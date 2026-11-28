@@ -53,13 +53,16 @@
         box.style.transform = `translate(${rnd(-a, a).toFixed(1)}px, ${rnd(-a, a).toFixed(1)}px)`;
       } else if (box.style.transform) { box.style.transform = ''; shakeA = 0; }
     }
+    // ambiente (Classico: pioggia, nebbia, vento): si disegna a ogni fotogramma finché c'è
+    const amb = F && FX.ambientDraw && FX.on && !document.hidden && FX.ambientDraw();
+    if (amb) { F.world(); cx.save(); try { amb(cx, t / 1000, F); } catch (e) { /* niente */ } cx.restore(); }
     anims = anims.filter(a => {
       const p = a.dur > 0 ? (t - a.t0) / a.dur : 1;
       if (p >= 1 || a.run.dead) { a.done(); return false; }
       if (p >= 0 && F && a.draw) { F.world(); cx.save(); try { a.draw(cx, Math.max(0, p), F); } catch (e) { if (!FX.err) { FX.err = e; console.warn('animazione:', e); } } cx.restore(); }
       return true;
     });
-    if (anims.length || shakeA > 0) raf = requestAnimationFrame(loop);
+    if (anims.length || shakeA > 0 || amb) raf = requestAnimationFrame(loop);
     else if (F) cx.setTransform(1, 0, 0, 1, 0, 0);
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
@@ -96,6 +99,7 @@
     return R;
   }
   // Ferma subito tutto (nuova azione, menu, animazioni spente)
+  FX.ambient = () => kick();   // riaccende il ciclo (dopo ogni disegno della mappa)
   FX.finish = function () {
     if (run) { run.dead = true; if (!run.committed) run.commit(); run.unhide(); }
     anims.forEach(a => a.done()); anims = [];
