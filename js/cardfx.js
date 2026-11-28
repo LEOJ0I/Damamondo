@@ -223,6 +223,45 @@
     });
     return c;
   }
+  // pioggia, nebbia e vento che si muovono: disegnati a ogni fotogramma sopra la mappa (t in secondi)
+  DM.FX.ambientDraw = function () {
+    const G = DM.game;
+    if (!G || !DM.isClassic || !DM.isClassic() || !DM.eventOn || G.phase !== 'play' || (document.getElementById('game') || {}).hidden) return null;
+    const on = k => DM.eventOn(G, k), rain = on('pioggia'), fog = on('nebbia'), wind = on('vento');
+    if (!rain && !fog && !wind) return null;
+    const W = DM.W, H = DM.H;
+    return (cx, t, F) => {
+      const px = 1 / F.Z;
+      if (rain) {   // le gocce cadono in diagonale e ricominciano dall'alto
+        cx.fillStyle = 'rgba(30,50,70,.13)'; cx.fillRect(0, 0, W, H);
+        cx.strokeStyle = 'rgba(200,230,255,.55)'; cx.lineWidth = Math.max(.03, 1.2 * px); cx.beginPath();
+        const L = Math.max(.35, 14 * px);
+        for (let i = 0; i < 700; i++) {
+          const sp = 9 + hash(i + 77) * 5, y = ((hash(i + 900) * H + t * sp) % (H + 1)) - .5, x = (hash(i + 500) * W - t * sp * .3) % W;
+          const xx = x < 0 ? x + W : x;
+          cx.moveTo(xx, y); cx.lineTo(xx - L * .3, y + L);
+        }
+        cx.stroke();
+      }
+      if (fog) {   // i banchi di nebbia scivolano piano e "respirano"
+        for (let i = 0; i < 40; i++) {
+          const x = ((hash(i + 300) * (W + 10) + t * (.25 + hash(i + 330) * .25)) % (W + 10)) - 5, y = hash(i + 310) * H + Math.sin(t * .3 + i) * .6;
+          const r = (3 + hash(i + 320) * 5) * (1 + .08 * Math.sin(t * .5 + i * 2));
+          const g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(235,240,245,.5)'); g.addColorStop(1, 'rgba(235,240,245,0)');
+          cx.fillStyle = g; cx.fillRect(x - r, y - r, 2 * r, 2 * r);
+        }
+      }
+      if (wind) {   // folate che attraversano la mappa
+        cx.strokeStyle = 'rgba(255,255,255,.6)'; cx.lineWidth = Math.max(.05, 1.6 * px); cx.lineCap = 'round';
+        for (let i = 0; i < 50; i++) {
+          const sp = 4 + hash(i + 95) * 3, x = ((hash(i + 70) * (W + 6) + t * sp) % (W + 6)) - 3, y = hash(i + 80) * H, Lw = 1 + hash(i + 90) * 1.5;
+          cx.globalAlpha = .4 + .4 * Math.sin(t * 2 + i);
+          cx.beginPath(); cx.moveTo(x, y); cx.quadraticCurveTo(x + Lw / 2, y - .25, x + Lw, y); cx.stroke();
+        }
+        cx.globalAlpha = 1;
+      }
+    };
+  };
   // disegnato da render.js sopra tutto (cx in centimetri; px = un pixel in cm)
   DM.drawWeather = function (cx, G, px) {
     if (!DM.isClassic || !DM.isClassic() || !DM.eventOn) return;
@@ -230,13 +269,6 @@
     if (on('gelo')) { cx.save(); cx.imageSmoothingEnabled = false; cx.globalAlpha = .9; cx.drawImage(DM.iceLayer(G), 0, 0, W, H); cx.restore(); }
     if (on('tempesta')) { cx.save(); cx.imageSmoothingEnabled = false; cx.drawImage(stormLayer(G), 0, 0, W, H); cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.lineWidth = Math.max(.04, 1.2 * px);
       for (let i = 0; i < 260; i++) { const x = hash(i) * W, y = hash(i + 1) * H; if (DM.bAt(G, x, y) !== 'S') continue; cx.beginPath(); cx.arc(x, y + .15, .2, Math.PI * 1.15, Math.PI * 1.85); cx.stroke(); } cx.restore(); }
-    if (on('pioggia')) { cx.save(); cx.fillStyle = 'rgba(30,50,70,.15)'; cx.fillRect(0, 0, W, H); cx.strokeStyle = 'rgba(200,230,255,.45)'; cx.lineWidth = Math.max(.03, 1 * px);
-      for (let i = 0; i < 700; i++) { const x = hash(i + 500) * W, y = hash(i + 900) * H; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x - .12, y + .35); cx.stroke(); } cx.restore(); }
-    if (on('vento')) { cx.save(); cx.strokeStyle = 'rgba(255,255,255,.55)'; cx.lineWidth = Math.max(.05, 1.5 * px); cx.lineCap = 'round';
-      for (let i = 0; i < 60; i++) { const x = hash(i + 70) * W, y = hash(i + 80) * H, L = 1 + hash(i + 90) * 1.5; cx.beginPath(); cx.moveTo(x, y); cx.quadraticCurveTo(x + L / 2, y - .25, x + L, y); cx.stroke(); } cx.restore(); }
-    if (on('nebbia')) { cx.save();
-      for (let i = 0; i < 40; i++) { const x = hash(i + 300) * W, y = hash(i + 310) * H, r = 3 + hash(i + 320) * 5, g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(235,240,245,.55)'); g.addColorStop(1, 'rgba(235,240,245,0)'); cx.fillStyle = g; cx.fillRect(x - r, y - r, 2 * r, 2 * r); }
-      cx.restore(); }
     if (on('notte')) {
       cx.save(); cx.drawImage(nightLayer(G), 0, 0, W, H);
       // le luci delle città: un alone caldo giallo-arancio e tante finestrelle accese

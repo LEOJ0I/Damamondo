@@ -41,14 +41,19 @@
     DM.draw($('c'), G, ui, view(), ui.Z);
     hud(); info(); eco(); reserveMenu(); legend(); buttons();
     autosave(); savesPanel(); bubble(); cardPop();
+    if (DM.FX.ambient) DM.FX.ambient();   // Classico: pioggia, nebbia e vento che si muovono
     if (botNow() && !botBusy) setTimeout(maybeBot, 0);   // tocca a un bot: gioca da solo
   }
   // Classico: la carta pescata, in una finestrella che si gira; un tocco la chiude (e mostra la prossima, se ce n'è)
   const DECK = { giri5: ['⏳', 'Carta 5 giri'], giri10: ['⌛', 'Carta 10 giri'], M: ['⛰️', 'Carta Montagna'], A: ['🏔️', 'Carta Alta montagna'], F: ['🌊', 'Carta Fiume/lago'] };
   function cardPop() {
     const el = $('cardPop');
-    if (ui.cardFx && DM.cardFx) { const f = ui.cardFx; ui.cardFx = null; el.hidden = true; el.dataset.k = ''; setTimeout(() => DM.cardFx(G, f), 0); return; }
-    const c = !DM.FX.busy && G && G.cardsShown && G.cardsShown[0];
+    if (ui.cardFx && DM.cardFx) {
+      const f = ui.cardFx; ui.cardFx = null; ui.cardAnim = true; el.hidden = true; el.dataset.k = '';
+      setTimeout(() => DM.cardFx(G, f).then(() => { ui.cardAnim = false; render(); }), 0);
+      return;
+    }
+    const c = !ui.cardAnim && !DM.FX.busy && G && G.cardsShown && G.cardsShown[0];
     if (!c) { el.hidden = true; el.dataset.k = ''; return; }
     const k = c.deck + c.text + G.cardsShown.length;
     if (el.dataset.k === k) return;
