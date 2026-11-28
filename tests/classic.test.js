@@ -90,11 +90,18 @@ test('Classico: guado dei fiumi a metà velocità, Montagna :2, Alta montagna :4
 test('Classico: Superbomba (area per 5 giri, 100 danni a turno) e ponte liv. 2 come miglioramento', () => {
   const G = classic();
   const cap = DM.capitalOf(G, 0), q = G.players[0];
-  // ponte liv. 2: 1.000 soldi e un pezzo di liv. 1 della riserva
-  assert.match(DM.buy(G, cap, 'ponte2'), /liv\. 2/);
-  assert.deepEqual([q.res.ponte1, q.res.ponte2, cap.inv.mon], [4, 1, 29000]);
-  q.res.ponte1 = 0;
-  assert.match(DM.buy(G, cap, 'ponte2'), /serve un pezzo di ponte liv\. 1/);
+  // il liv. 2 non si compra: si compra il miglioramento (1.000 a cm) e si usa su un ponte già costruito
+  assert.match(DM.buy(G, cap, 'ponte2'), /non si può comprare/);
+  assert.match(DM.buy(G, cap, 'upg_ponte'), /Miglioramento ponte/);
+  DM.buy(G, cap, 'upg_ponte');
+  assert.deepEqual([cap.inv.mat.upg_ponte, cap.inv.mon], [2, 28000]);
+  const br = { o: 0, x1: cap.x + 3, y1: cap.y, x2: cap.x + 4.5, y2: cap.y, lv: 1, hp: 5000 }; br.x = cap.x + 3.75; br.y = cap.y; DM.bridgeId(G, br); G.bridges.push(br);
+  assert.match(DM.applyUpgrade(G, cap, 'upg_ponte', 50, 40), /Tocca un tuo ponte/);
+  cap.inv.mat.upg_ponte = 1;
+  assert.match(DM.applyUpgrade(G, cap, 'upg_ponte', br.x, br.y), /servono 2 miglioramenti/);
+  cap.inv.mat.upg_ponte = 2;
+  assert.match(DM.applyUpgrade(G, cap, 'upg_ponte', br.x, br.y), /livello 2/);
+  assert.deepEqual([br.lv, cap.inv.mat.upg_ponte], [2, 0]);
   // Superbomba
   cap.inv.mon = 200000;
   assert.match(DM.buy(G, cap, 'superbomba'), /Superbomba creata/);
@@ -220,8 +227,8 @@ test('Classico: mine nascoste, l’esercito nemico si ferma e prende 1.000 a tru
   const G = classic();
   const cap = DM.capitalOf(G, 0); cap.inv.mon = 50000;
   DM.buy(G, cap, 'mina'); DM.buy(G, cap, 'mina');
-  assert.match(DM.buy(G, cap, 'minaA'), /migliorata/);
-  assert.deepEqual([G.players[0].res.mina, G.players[0].res.minaA], [1, 1]);
+  DM.buy(G, cap, 'upg_mina');
+  assert.deepEqual([G.players[0].res.mina, cap.inv.mat.upg_mina], [2, 1]);
   // una pianura libera per la prova
   let P = null;
   for (let y = 4; y < 38 && !P; y += .5) for (let x = 4; x < 56 && !P; x += .5) if ([0, 1, 2, 3, 4].every(i => DM.bAt(G, x + i, y) === 'P')) P = [x, y];
@@ -240,7 +247,8 @@ test('Classico: mine nascoste, l’esercito nemico si ferma e prende 1.000 a tru
   // un Elicottero passa sopra una mina normale, ma non sopra una migliorata
   DM.endTurn(G); G.moved = 0;
   DM.addUnit(G, 'S', 0, P[0] + 2, P[1] - 1);
-  DM.placeMine(G, 'minaA', P[0] + 2, P[1] - 1.5);
+  DM.placeMine(G, 'mina', P[0] + 2, P[1] - 1.5);
+  assert.match(DM.applyUpgrade(G, cap, 'upg_mina', P[0] + 2, P[1] - 1.5), /colpisce anche gli Elicotteri/);
   DM.endTurn(G); G.moved = 0;
   const e = DM.addUnit(G, 'E', 1, P[0], P[1] - 1.5);
   assert.match(DM.moveUnit(G, e, P[0] + 3, P[1] - 1.5), /mina nemica/);
@@ -272,8 +280,8 @@ test('Classico: muri (bloccano le truppe di terra nemiche, si spara oltre, migli
   const G = classic();
   const cap = DM.capitalOf(G, 0); cap.inv.mon = 100000;
   for (let i = 0; i < 3; i++) DM.buy(G, cap, 'muro');
-  DM.buy(G, cap, 'muroUp');
-  assert.deepEqual([G.players[0].res.muro, G.players[0].res.muroUp], [3, 5]);
+  DM.buy(G, cap, 'upg_muro');
+  assert.deepEqual([G.players[0].res.muro, cap.inv.mat.upg_muro], [3, 5]);
   // un muro verticale di 2 cm in una pianura del territorio
   let P = null;
   for (let y = 4; y < 38 && !P; y += .5) for (let xx = 4; xx < 56 && !P; xx += .5) if ([1, 1.5, 2, 2.5, 3, 3.5].every(i => [-1, -.5, 0, .5, 1].every(j => DM.bAt(G, xx + i, y + j) === 'P'))) P = [xx, y];
@@ -296,10 +304,37 @@ test('Classico: muri (bloccano le truppe di terra nemiche, si spara oltre, migli
   // muro migliorato: il pulsante lo fa crollare e congela tutto entro 2 cm
   DM.endTurn(G); G.p = 0;
   const w = G.walls[0];
-  assert.match(DM.upgradeWall(G, w), /migliorato/);
+  assert.match(DM.applyUpgrade(G, cap, 'upg_muro', w.x, w.y), /migliorato/);
   assert.equal(w.hp, 2500);
   const m = DM.triggerWall(G, w);
   assert.match(m, /congelamento.*Congelate/);
   assert.equal(G.walls.length, 1);
   assert.ok(DM.frozen(G, s));
+});
+
+test('Damamondo normale: criolite (Glaciale e Tundra), congelamento solo con la criolite, mura da 3.000 e miglioramenti', () => {
+  const G = DM.newGame({}, 3);
+  assert.equal(DM.mode, 'normale');
+  assert.deepEqual(DM.MINE_TABLE.H.split(' ').filter(m => m === 'criolite').length, 3);
+  assert.deepEqual(DM.MINE_TABLE.T.split(' ').filter(m => m === 'criolite').length, 1);
+  assert.deepEqual([DM.QTY.criolite, DM.BANK.criolite[1]], [100, 40000]);
+  assert.equal(DM.COST.poz_congela.length, 1, 'una sola ricetta');
+  assert.deepEqual(DM.COST.poz_congela[0], { m: 20000, r: { criolite: 100 } });
+  assert.ok(!DM.COST.ponte2, 'il liv. 2 non si compra');
+  assert.equal(DM.WALL.hp, 3000);
+  DM.setPlayers(G, 2);
+  DM.chooseKit(G, 4);   // Maghi: niente Congelamento nel kit
+  let ok = false; for (let y = 5; y < 38 && !ok; y += .5) for (let x = 5; x < 56 && !ok; x += .5) if (!DM.capitalSpotError(G, x, y, 2)) { DM.placeCapital(G, x, y); ok = true; }
+  const cap = DM.capitalOf(G, 0); G.p = 0;
+  assert.ok(!cap.inv.mat.poz_congela);
+  cap.inv.mon = 200000;
+  assert.match(DM.buy(G, cap, 'poz_congela'), /Non hai abbastanza/);
+  cap.inv.mat.criolite = 400;
+  assert.match(DM.buy(G, cap, 'poz_congela'), /creata/);
+  assert.match(DM.buy(G, cap, 'upg_muro'), /5 × Miglioramento muro/);
+  assert.equal(cap.inv.mat.criolite, 100);
+  // il muro blocca anche nel gioco normale
+  assert.equal(DM.cur(G).res.muro || 0, 0);
+  cap.inv.mat.ferro = 5000;
+  assert.match(DM.buy(G, cap, 'muro'), /riserva/);
 });

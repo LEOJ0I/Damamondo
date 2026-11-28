@@ -71,23 +71,23 @@
 
   // ---- Materiali ----
   DM.MATERIALS = ['carbone', 'rame', 'piombo', 'ferro', 'oro', 'argento', 'platino', 'diamanti',
-    'titanio', 'uranio', 'petrolio', 'ossidiana'];
+    'titanio', 'uranio', 'petrolio', 'ossidiana', 'criolite'];
   DM.UNIT = { carbone: 't', rame: 't', piombo: 't', petrolio: 'l' };     // gli altri in kg
   DM.SYMBOL = { carbone: 'C', rame: 'Cu', piombo: 'Pb', ferro: 'Fe', oro: 'Au', argento: 'Ag',
-    platino: 'Pt', diamanti: 'Di', titanio: 'Ti', uranio: 'U', petrolio: 'Pe', ossidiana: 'Os' };
+    platino: 'Pt', diamanti: 'Di', titanio: 'Ti', uranio: 'U', petrolio: 'Pe', ossidiana: 'Os', criolite: 'Cr' };
   // 9.2 produzione di una miniera (= 1 punto cose, 6.3)
   DM.QTY = { carbone: 5, rame: 5, piombo: 10, ferro: 1000, oro: 100, argento: 500, platino: 200,
-    diamanti: 50, titanio: 500, uranio: 20, petrolio: 500, ossidiana: 100 };
+    diamanti: 50, titanio: 500, uranio: 20, petrolio: 500, ossidiana: 100, criolite: 100 };
   // 10 Banco: [lotto, prezzo]
   DM.BANK = { carbone: [1, 1e3], rame: [1, 1e3], piombo: [1, 1e3], ferro: [500, 3e3], oro: [100, 35e3],
     argento: [500, 25e3], platino: [100, 4e4], diamanti: [50, 4e4], titanio: [500, 5e3],
-    uranio: [20, 3e4], petrolio: [500, 15e3], ossidiana: [100, 5e4] };
+    uranio: [20, 3e4], petrolio: [500, 15e3], ossidiana: [100, 5e4], criolite: [100, 4e4] };
   // 9.1 minerale per bioma e dado
   DM.MINE_TABLE = {
     G: 'diamanti diamanti ferro ferro oro oro', D: 'diamanti diamanti oro oro petrolio petrolio',
-    L: 'titanio titanio uranio uranio petrolio petrolio', T: 'titanio titanio titanio titanio oro oro',
+    L: 'titanio titanio uranio uranio petrolio petrolio', T: 'titanio titanio titanio titanio oro criolite',
     M: 'argento argento argento ferro ferro platino', A: 'argento ferro ferro platino platino platino',
-    P: 'carbone carbone rame rame piombo piombo', H: 'ferro ferro diamanti diamanti diamanti petrolio',
+    P: 'carbone carbone rame rame piombo piombo', H: 'ferro diamanti diamanti criolite criolite criolite',
     V: 'oro ferro ferro ossidiana ossidiana ossidiana'
   };
 
@@ -96,13 +96,15 @@
   DM.BERRY_OF_BIOME = { D: 'deserto', G: 'giungla', L: 'palude', T: 'tundra' };
   DM.POTIONS = { poz_stipendio: 'Stipendio+', poz_velocita: 'Velocità', poz_curacitta: 'Curacittà',
     poz_concime: 'Concime', poz_miglioracitta: 'Miglioracittà', poz_curatruppe: 'Curatruppe',
-    poz_ignifuga: 'Ignifuga' };
+    poz_ignifuga: 'Ignifuga', poz_congela: 'Congelamento' };
+  // Miglioramenti: si comprano in un edificio come le pozioni e si usano toccando la cosa da migliorare (già costruita)
+  DM.UPGRADES = { upg_ponte: 'Miglioramento ponte', upg_muro: 'Miglioramento muro' };
   // Tutto quello che può stare in un inventario, con i punti (6.3): quantità per 1 punto.
   DM.ITEMS = DM.MATERIALS.concat(['bomba', 'superbomba'],
-    Object.keys(DM.BERRIES).map(b => 'bacca_' + b), Object.keys(DM.POTIONS));
+    Object.keys(DM.BERRIES).map(b => 'bacca_' + b), Object.keys(DM.POTIONS), ['upg_ponte', 'upg_muro', 'upg_mina']);
   DM.PER_POINT = Object.assign({}, DM.QTY, { bomba: 1 / 40, superbomba: 1 / 100 });
   Object.keys(DM.BERRIES).forEach(b => { DM.PER_POINT['bacca_' + b] = 1; DM.UNIT['bacca_' + b] = '×'; });
-  Object.keys(DM.POTIONS).forEach(k => { DM.PER_POINT[k] = 0.5; DM.UNIT[k] = '×'; });
+  Object.keys(DM.POTIONS).concat(['upg_ponte', 'upg_muro', 'upg_mina']).forEach(k => { DM.PER_POINT[k] = 0.5; DM.UNIT[k] = '×'; });
   DM.UNIT.bomba = '×'; DM.UNIT.superbomba = '×';
   DM.MONEY_PER_POINT = 30000;
   DM.unitOf = m => DM.UNIT[m] || 'kg';
@@ -132,7 +134,10 @@
     bomba: [{ m: 2e5, r: { uranio: 30 } }],
     superbomba: [{ m: 5e5, r: { uranio: 50 } }],
     ponte1: [{ m: 5e3, r: { ferro: 100 } }],   // un pezzo di ponte = 1 cm
-    ponte2: [{ m: 1e4, r: { ferro: 200 } }],
+    upg_ponte: [{ m: 5e3, r: { ferro: 100 } }],     // porta al liv. 2 un pezzo (1 cm) di un ponte già costruito
+    muro: [{ m: 1e4, r: { ferro: 500 } }],          // un pezzo di muro (1 cm)
+    upg_muro: [{ m: 5e4, r: { criolite: 200 } }],   // 5 miglioramenti di muro (solo con la criolite)
+    poz_congela: [{ m: 2e4, r: { criolite: 100 } }],
     poz_stipendio: [{ m: 5e4, r: { oro: 20 } }],
     poz_velocita: [{ m: 1e4, r: { argento: 100 } }],
     poz_curacitta: [{ m: 5e3, r: { platino: 50 } }, { m: 5e3, r: { argento: 100 } }],
@@ -144,6 +149,8 @@
   // Per cm di ponte, per pezzo di strada (max 5 cm)
   DM.BRIDGE_COST = { 1: { m: 5e3, r: { ferro: 100 } }, 2: { m: 1e4, r: { ferro: 200 } } };
   DM.BRIDGE_HP = { 1: 5e3, 2: 1e4 };
+  DM.WALL = { hp: 3000, up: 500, max: 5 };   // mura: vita di un pezzo, vita in più se migliorato, lunghezza massima di un tratto
+  DM.UPG_PACK = { upg_muro: 5 };              // quanti miglioramenti si ricevono per ogni acquisto
   DM.ROAD_COST = { m: 1e4, r: { ferro: 2000, oro: 100 } };
   DM.ROAD_PIECE = 5;
 
@@ -155,7 +162,8 @@
 
   DM.NAMES = Object.assign({
     cap: 'Capitale', citta: 'Città', acc: 'Accampamento', porto: 'Porto', aer: 'Aeroporto',
-    col: 'Coltivazione', min: 'Miniera', ponte1: 'Pezzo di ponte liv. 1', ponte2: 'Pezzo di ponte liv. 2', bomba: 'Bomba', superbomba: 'Superbomba'
+    col: 'Coltivazione', min: 'Miniera', ponte1: 'Pezzo di ponte liv. 1', ponte2: 'Pezzo di ponte liv. 2', bomba: 'Bomba', superbomba: 'Superbomba', mina: 'Mina', muro: 'Pezzo di muro',
+    upg_ponte: 'Miglioramento ponte', upg_muro: 'Miglioramento muro', upg_mina: 'Miglioramento mina'
   }, DM.POTIONS);
   DM.nameOf = k => DM.TROOPS[k] ? DM.TROOPS[k].name : (DM.NAMES[k] || (k.startsWith('bacca_') ? 'Bacca ' + k.slice(6) : k));
 

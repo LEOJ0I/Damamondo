@@ -61,16 +61,15 @@
     if (k === 'superbomba' && !DM.BOMB.superbomba.from.includes(site.k)) return 'Le Superbombe si creano in Capitale o Città.';
     if (!DM.COST[k]) return DM.nameOf(k) + ' non si può comprare in questa modalità.';
     // Classico: il ponte di liv. 2 è un miglioramento di un pezzo di liv. 1 della riserva
-    const up2 = DM.isClassic && DM.isClassic() && k === 'ponte2';
-    if (up2 && !(q.res.ponte1 > 0)) return 'Per il liv. 2 serve un pezzo di ponte liv. 1 nella riserva da migliorare.';
-    if (k === 'minaA' && !(q.res.mina > 0)) return 'Per il miglioramento serve una mina nella riserva.';
     const invs = DM.payInvs ? DM.payInvs(G, site) : [site.inv];
     const cost = DM.costOf ? DM.costOf(G, k) : DM.COST[k];
     if (!DM.pay(invs, cost)) return 'Non hai abbastanza risorse ' + (invs.length > 1 ? '' : 'in questo edificio ') + 'per ' + DM.nameOf(k) + '. Serve: ' + cost.map(DM.costText).join(' oppure ') + '.';
     if (DM.balanceMoney) DM.balanceMoney(G, G.p);
-    if (up2) { q.res.ponte1--; q.res.ponte2 = (q.res.ponte2 || 0) + 1; return 'Un pezzo di ponte è passato al liv. 2: lo trovi nella riserva.'; }
-    if (k === 'minaA') { q.res.mina--; q.res.minaA = (q.res.minaA || 0) + 1; return 'Mina migliorata (colpisce anche gli Elicotteri): la trovi nella riserva.'; }
-    if (k === 'muroUp') { q.res.muroUp = (q.res.muroUp || 0) + 5; return 'Miglioramento delle mura per 5 pezzi: seleziona un tuo pezzo di muro e premi "Migliora".'; }
+    if (DM.UPGRADES[k]) {   // i miglioramenti restano nell'edificio, come le pozioni
+      const n = (DM.UPG_PACK && DM.UPG_PACK[k]) || 1;
+      site.inv.mat[k] = (site.inv.mat[k] || 0) + n;
+      return (n > 1 ? n + ' × ' : '') + DM.nameOf(k) + ' in ' + DM.nameOf(site.k) + ': selezionalo da qui e tocca la cosa da migliorare.';
+    }
     if (T[k]) {
       DM.addUnit(G, k, G.p, at[0], at[1]);
       DM.claim(G, G.p, site.x, site.y);

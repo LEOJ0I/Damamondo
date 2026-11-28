@@ -47,7 +47,7 @@
         ['Accampamenti', ...DM.KITS.map(k => k.acc || '–')], ['Città', ...DM.KITS.map(k => k.citta || '–')], ['Porti', ...DM.KITS.map(k => k.porto || '–')],
         ['Miniere', ...DM.KITS.map(k => k.min ? k.min + (k.diceChoice ? ' (*)' : '') : '–')], ['Aeroporti', ...DM.KITS.map(k => k.aer || '–')],
         ['Pezzi di ponte liv. 1', ...DM.KITS.map(k => k.ponte1 || '–')], ['Materiali', ...DM.KITS.map(k => k.materials ? '1 punto di ogni materiale' : '–')],
-        ['Pozioni', ...DM.KITS.map(k => k.potions ? '2 di ogni tipo (1 di Stipendio+)' : '–')]]) +
+        ['Pozioni', ...DM.KITS.map(k => k.potions ? '2 di ogni tipo (1 di Stipendio+, nessun Congelamento)' : '–')]]) +
       '<p class="note">(*) Per ciascuna di queste miniere il giocatore sceglie il minerale tra quelli che il bioma può produrre, invece di tirare il dado.</p>' +
       art('Ogni kit comprende inoltre la Capitale e un Carro. La prima Città o Capitale di ogni giocatore contiene gratuitamente un Aeroporto. Tribù è il kit standard.', 'Dotazione comune') +
       art('La Capitale non può essere collocata in Mare, Giungla, Palude, Alta montagna, Lavico, Banchisa, né su fiumi o laghi. La distanza minima tra due Capitali è di <b>15 cm con due giocatori</b> e di <b>10 cm con tre o più</b>.', 'Collocazione della Capitale') +
@@ -121,7 +121,8 @@
       table(['Edificio', 'Vita', 'Costo'], [['Capitale', n(DM.BUILDING_HP.cap), 'compresa nel kit'], ['Città', n(DM.BUILDING_HP.citta), cost('citta')],
         ['Accampamento', n(DM.BUILDING_HP.acc), cost('acc')], ['Porto', n(DM.BUILDING_HP.porto), cost('porto')], ['Aeroporto', n(DM.BUILDING_HP.aer), cost('aer')],
         ['Coltivazione', n(DM.BUILDING_HP.col), cost('col')], ['Miniera', n(DM.BUILDING_HP.min), cost('min')],
-        ['Ponte liv. 1', n(DM.BRIDGE_HP[1]), cost('ponte1') + ' per pezzo (1 cm)'], ['Ponte liv. 2', n(DM.BRIDGE_HP[2]), cost('ponte2') + ' per pezzo (1 cm)'],
+        ['Ponte liv. 1', n(DM.BRIDGE_HP[1]), cost('ponte1') + ' per pezzo (1 cm)'], ['Ponte liv. 2', n(DM.BRIDGE_HP[2]), 'Miglioramento ponte: ' + cost('upg_ponte') + ' per ogni cm del ponte'],
+        ['Muro', n(DM.WALL.hp), cost('muro') + ' per pezzo (1 cm)'], ['Muro migliorato', '+' + n(DM.WALL.up), DM.UPG_PACK.upg_muro + ' miglioramenti di muro: ' + cost('upg_muro')],
         ['Strada', '5.000', n(DM.ROAD_COST.m) + ' soldi + 2 t ferro + 100 kg oro per tratto (massimo 5 cm)']]) +
       art('Gli edifici si costruiscono nel proprio territorio, con una propria truppa entro 2 cm, e mai su mare, fiumi, laghi, Banchisa o Lavico. Città, Capitale e Accampamenti non si costruiscono in Giungla, Palude e Alta montagna. La Coltivazione si costruisce soltanto in Deserto, Giungla, Palude e Tundra, gli unici biomi che producono bacche.', 'Costruzione') +
       '<h4>Porti</h4>' +
@@ -131,14 +132,18 @@
       art('L\'Aeroporto consente il decollo e l\'atterraggio dell\'Aereo Carro e dà agli Elicotteri 2 cm aggiuntivi alla partenza. Può essere costruito anche all\'interno di una Città.', 'Funzione') +
       '<h4>Ponti</h4>' +
       art('I ponti si acquistano a <b>pezzi</b>; ogni pezzo corrisponde a 1 cm. Il ponte si posa indicando un punto di terra su ciascuna riva: copre l\'acqua compresa tra le rive e usa un pezzo per ogni centimetro, arrotondando per eccesso (un ponte di 0,7 cm usa 1 pezzo, uno di 1,3 cm ne usa 2). Occorrono una propria truppa entro 2 cm e almeno una riva nel proprio territorio.', 'Posa') +
-      art('Attraversa fiumi e laghi, ma non il mare. I Carrarmati non vi transitano e le Navi non vi passano sotto.', 'Livello 1') +
-      art('Le Navi vi passano sotto e i Carrarmati vi transitano. Sul mare può essere costruito solo se più corto di 2 cm. Se colpito da una Bomba, torna al livello 1.', 'Livello 2') +
+      art('Attraversa fiumi e laghi, e il mare solo se è più corto di 2 cm. I Carrarmati non vi transitano e le Navi non vi passano sotto.', 'Livello 1') +
+      art('Le Navi vi passano sotto e i Carrarmati vi transitano. Il livello 2 non si compra: si compra il <b>Miglioramento ponte</b>, che si tiene in un edificio come le pozioni, e lo si usa toccando un proprio ponte già costruito; ne serve uno per ogni centimetro del ponte. Se colpito da una Bomba, il ponte torna al livello 1.', 'Livello 2') +
       art('I ponti possono essere attaccati soltanto con Bombe, Superbombe e Navi.', 'Attacco ai ponti') +
       '<h4>Strade</h4>' +
       art('La strada collega due edifici del giocatore, oppure un edificio e l\'estremità di un proprio ponte. Ogni tratto misura al massimo 5 cm e si paga soltanto la parte su terraferma.', 'Tracciato') +
       art('Quando incontra l\'acqua la strada si interrompe; collegata a un ponte, il percorso prosegue sul ponte.', 'Acqua e ponti') +
       art('Le truppe che viaggiano su strada raddoppiano la velocità, ad eccezione di Navi, truppe aeree e Carro. Un viaggio può attraversare più edifici collegati tra loro.', 'Velocità') +
       art('Nei biomi in cui non si costruiscono città (Giungla, Palude, Alta montagna) la strada costa il doppio. Non si costruisce su Banchisa e Lavico.', 'Costo e limiti') +
+      '<h4>Mura</h4>' +
+      art('Le mura si comprano a pezzi da 1 cm e si posano dalla riserva toccando l’inizio e la fine (al massimo ' + DM.WALL.max + ' cm alla volta), nel proprio territorio, con una propria truppa entro 2 cm, e mai sull’acqua.', 'Costruzione') +
+      art('Bloccano le truppe di terra avversarie; le proprie truppe, le truppe aeree e quelle di mare passano. Si spara oltre le mura. Ogni pezzo si colpisce come un edificio e, quando crolla, apre un varco.', 'Effetto') +
+      art('Il <b>Miglioramento muro</b> si compra (a ' + DM.UPG_PACK.upg_muro + ' per volta, solo con la criolite), si tiene in un edificio come le pozioni e si usa toccando un proprio pezzo di muro: ' + n(DM.WALL.up) + ' di vita in più e un congelamento dentro. Il pezzo migliorato libera il congelamento quando crolla, oppure quando il proprietario lo fa scattare con un pulsante: il pezzo crolla e tutte le truppe entro 2 cm restano congelate per 2 giri.', 'Mura migliorate') +
       '<h4>Bombe e Superbombe</h4>' +
       table(['Arma', 'Danno', 'Gittata', 'Costo'], [['Bomba', n(DM.BOMB.bomba.dmg), '15 cm da Capitale o Città, 10 cm da un Accampamento', cost('bomba')], ['Superbomba', n(DM.BOMB.superbomba.dmg), '30 cm da Capitale o Città', cost('superbomba')]]) +
       art('La gittata si misura dall\'edificio in cui si trova l\'arma. Le Superbombe si lanciano soltanto da Capitale e Città.', 'Lancio') +
@@ -201,7 +206,7 @@
 
     const PZ = { poz_stipendio: 'Tre truppe o eserciti a scelta infliggono danni doppi per 1 turno.', poz_velocita: 'Una truppa o un esercito guadagna 1 cm di movimento; nei biomi che riducono la velocità, la velocità raddoppia (dopo la riduzione).',
       poz_curacitta: 'Ripristina 1.000 punti vita a un Accampamento, 2.000 a una Città, 4.000 a una Capitale.', poz_concime: 'Riduce di 2 turni l\'attesa di una Coltivazione.', poz_miglioracitta: 'Aumenta di 10.000 la rendita e di 5.000 la vita di una Città.',
-      poz_curatruppe: 'Ripristina il 50% della vita di una truppa, ovunque si trovi.', poz_ignifuga: 'Protegge un edificio dalle eruzioni finché non viene distrutto.' };
+      poz_curatruppe: 'Ripristina il 50% della vita di una truppa, ovunque si trovi.', poz_congela: 'Si usa su un punto qualsiasi della mappa: tutte le truppe, proprie e avversarie, entro 2 cm (un cerchio di 4 cm) non possono fare niente per 2 giri, ma possono essere colpite. Si fa solo con la criolite.', poz_ignifuga: 'Protegge un edificio dalle eruzioni finché non viene distrutto.' };
     add('Le pozioni', () =>
       art('Le pozioni si acquistano negli edifici del giocatore e si usano dall\'edificio in cui sono custodite.', 'Uso') +
       table(['Pozione', 'Costo', 'Effetto'], Object.keys(PZ).map(k => [DM.POTIONS[k], cost(k), PZ[k]])));

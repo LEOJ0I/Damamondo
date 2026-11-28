@@ -6,7 +6,7 @@
 (function (DM) {
   'use strict';
   const clone = o => JSON.parse(JSON.stringify(o));
-  const KEYS = ['TROOPS', 'COST', 'BUILDING_HP', 'INCOME', 'BOMB', 'SPAWNS', 'POTIONS', 'KITS', 'SPAWN_R'];
+  const KEYS = ['TROOPS', 'COST', 'BUILDING_HP', 'INCOME', 'BOMB', 'SPAWNS', 'POTIONS', 'KITS', 'SPAWN_R', 'UPGRADES', 'WALL'];
   const NORMAL = {}; KEYS.forEach(k => { NORMAL[k] = clone(DM[k]); });
   const NORMAL_SCALARS = { CITY_MIN_MONEY: DM.CITY_MIN_MONEY };
 
@@ -24,12 +24,12 @@
   C.COST = {
     S: money(1000), N: money(5000), E: money(7000), T: money(15000),
     citta: money(5000), acc: money(5000), porto: money(5000),
-    ponte1: money(1000), ponte2: money(1000),   // liv. 2: si migliora un pezzo di liv. 1 della riserva
+    ponte1: money(1000), upg_ponte: money(1000),   // il miglioramento porta al liv. 2 un pezzo di un ponte già costruito
     bomba: money(25000), superbomba: money(100000),
     poz_stipendio: money(4000), poz_velocita: money(2000), poz_curacitta: money(1000), poz_congela: money(3000),
     U: money(3000),
-    mina: money(5000), minaA: money(2000),   // minaA: miglioramento di una mina della riserva (colpisce anche gli Elicotteri)
-    muro: money(2000), muroUp: money(12000)  // muroUp: miglioramento di 5 pezzi di muro
+    mina: money(5000), upg_mina: money(2000),   // il miglioramento si usa su una mina già posata: colpisce anche gli Elicotteri
+    muro: money(2000), upg_muro: money(12000)   // 5 miglioramenti di muro
   };
   Object.assign(C.BUILDING_HP, { cap: 20000, citta: 10000 });
   C.INCOME = { cap: 20000, citta: 10000 };
@@ -38,12 +38,10 @@
   C.SPAWNS = { cap: 'SETU', citta: 'SETU', acc: 'SETU', porto: 'NU', aer: '', col: '', min: '' };
   C.SPAWN_R = { cap: 2, citta: 1, acc: 1, aer: 1 };
   C.POTIONS = { poz_stipendio: 'Stipendio+', poz_velocita: 'Velocità', poz_curacitta: 'Curacittà', poz_congela: 'Congelamento' };
-  // nomi e "punti" delle cose nuove (valgono in tutte e due le modalità, ma esistono solo nel Classico)
-  Object.assign(DM.NAMES, { poz_congela: 'Congelamento', mina: 'Mina', minaA: 'Miglioramento mina', muro: 'Pezzo di muro', muroUp: 'Miglioramento mura (5 pezzi)' });
-  if (!DM.ITEMS.includes('poz_congela')) DM.ITEMS.push('poz_congela');
-  DM.PER_POINT.poz_congela = .5; DM.UNIT.poz_congela = '×';
+  C.UPGRADES = { upg_ponte: 'Miglioramento ponte', upg_muro: 'Miglioramento muro', upg_mina: 'Miglioramento mina' };
+  C.WALL = { hp: 2000, up: 500, max: 5 };
   DM.TROOP_CAP.U = 20;   // il sottomarino porta 20 punti truppa (20 Soldati o 1 Carrarmato)
-  C.FREEZE_R = 2; C.FREEZE_TURNS = 2; C.MINE_R = .5; C.MINE_DMG = 1000; C.WALL_HP = 2000; C.WALL_UP_HP = 500; C.WALL_MAX = 5; C.SONAR = 2;
+  C.FREEZE_R = 2; C.FREEZE_TURNS = 2; C.MINE_R = .5; C.MINE_DMG = 1000; C.SONAR = 2;
   C.KITS = [{ name: 'Classico', money: 30000, S: 2, N: 0, E: 0, C: 0, acc: 0, citta: 0, porto: 10, min: 0, aer: 0, ponte1: 5 }];
   const CLASSIC_SCALARS = { CITY_MIN_MONEY: 0 };
 
@@ -237,14 +235,14 @@
   // ---- mine: nascoste; un esercito nemico che ci passa si ferma lì e ogni sua truppa prende 1.000 danni ----
   DM.placeMine = function (G, k, x, y) {
     const q = DM.cur(G);
-    if (!(q.res[k] > 0)) return 'Non hai ' + (k === 'minaA' ? 'mine migliorate' : 'mine') + ' nella riserva.';
+    if (!(q.res[k] > 0)) return 'Non hai mine nella riserva.';
     if (!DM.bAt(G, x, y)) return 'Fuori dalla mappa.';
     if (!G.units.some(u => u.o === G.p && !u.carried && Math.hypot(u.x - x, u.y - y) <= 1)) return 'Serve una tua truppa entro 1 cm.';
     if ((G.mines || []).some(m => Math.hypot(m.x - x, m.y - y) < .3)) return 'C’è già una mina lì.';
     q.res[k]--;
     G.mines = G.mines || [];
-    G.mines.push({ id: (G.mines.reduce((t, m) => Math.max(t, m.id), 0) || 0) + 1, o: G.p, x, y, air: k === 'minaA' });
-    return '💣 Mina posata' + (k === 'minaA' ? ' (migliorata: colpisce anche gli Elicotteri)' : '') + '. Gli avversari non la vedono.';
+    G.mines.push({ id: (G.mines.reduce((t, m) => Math.max(t, m.id), 0) || 0) + 1, o: G.p, x, y, air: false });
+    return '💣 Mina posata. Gli avversari non la vedono.';
   };
   const airOnly = A => A.every(u => DM.TROOPS[u.t].kind === 'air');
   // la prima mina nemica lungo il percorso: restituisce dove si ferma l'esercito
@@ -285,7 +283,7 @@
   DM.buildWall = function (G, x1, y1, x2, y2) {
     const q = DM.cur(G), L = Math.hypot(x2 - x1, y2 - y1);
     if (L < .3) return 'Tocca due punti un po’ distanti: il muro è la linea tra i due.';
-    if (L > C.WALL_MAX + 1e-9) return 'Un muro si costruisce al massimo ' + C.WALL_MAX + ' cm alla volta.';
+    if (L > DM.WALL.max + 1e-9) return 'Un muro si costruisce al massimo ' + DM.WALL.max + ' cm alla volta.';
     const n = Math.ceil(L - 1e-9);
     for (let i = 0; i <= 20; i++) { const x = x1 + (x2 - x1) * i / 20, y = y1 + (y2 - y1) * i / 20, b = DM.bAt(G, x, y); if (!b || DM.WATER.includes(b)) return 'Il muro non si costruisce sull’acqua.'; }
     if (DM.terrAt(G, x1, y1) !== G.p || DM.terrAt(G, x2, y2) !== G.p) return 'Il muro va costruito nel tuo territorio.';
@@ -295,20 +293,42 @@
     G.walls = G.walls || [];
     let id = G.walls.reduce((t, w) => Math.max(t, w.id), 0);
     for (let i = 0; i < n; i++) {
-      const a = i / n, b = (i + 1) / n, w = { id: ++id, o: G.p, x1: x1 + (x2 - x1) * a, y1: y1 + (y2 - y1) * a, x2: x1 + (x2 - x1) * b, y2: y1 + (y2 - y1) * b, hp: C.WALL_HP, mx: C.WALL_HP, up: false };
+      const a = i / n, b = (i + 1) / n, w = { id: ++id, o: G.p, x1: x1 + (x2 - x1) * a, y1: y1 + (y2 - y1) * a, x2: x1 + (x2 - x1) * b, y2: y1 + (y2 - y1) * b, hp: DM.WALL.hp, mx: DM.WALL.hp, up: false };
       w.x = (w.x1 + w.x2) / 2; w.y = (w.y1 + w.y2) / 2;
       G.walls.push(w);
     }
     return '🧱 Muro costruito: ' + n + (n > 1 ? ' pezzi.' : ' pezzo.');
   };
   DM.wallAt = (G, x, y, r) => (G.walls || []).filter(w => DM.segD(x, y, w) <= (r || G.tapR)).sort((a, b) => DM.segD(x, y, a) - DM.segD(x, y, b))[0] || null;
-  DM.upgradeWall = function (G, w) {
-    const q = DM.cur(G);
-    if (!w || w.o !== G.p) return 'Seleziona un tuo pezzo di muro.';
-    if (w.up) return 'Questo pezzo è già migliorato.';
-    if (!(q.res.muroUp > 0)) return 'Non hai miglioramenti delle mura: si comprano nel Negozio (12.000 per 5 pezzi).';
-    q.res.muroUp--; w.up = true; w.mx += C.WALL_UP_HP; w.hp += C.WALL_UP_HP;
-    return 'Pezzo di muro migliorato: +' + C.WALL_UP_HP + ' di vita e un congelamento dentro. Miglioramenti rimasti: ' + q.res.muroUp + '.';
+  // ---- miglioramenti: si usano da un edificio, toccando la cosa (già costruita) da migliorare ----
+  DM.applyUpgrade = function (G, site, k, x, y) {
+    const I = site && site.inv;
+    if (!site || site.o !== G.p) return 'Seleziona un tuo edificio.';
+    if (!(I.mat[k] > 0)) return 'Qui non c’è questo miglioramento.';
+    if (k === 'upg_muro') {
+      const w = DM.wallAt(G, x, y);
+      if (!w || w.o !== G.p) return 'Tocca un tuo pezzo di muro.';
+      if (w.up) return 'Questo pezzo è già migliorato.';
+      I.mat[k]--; w.up = true; w.mx += DM.WALL.up; w.hp += DM.WALL.up;
+      return 'Muro migliorato: +' + DM.WALL.up + ' di vita e un congelamento dentro.';
+    }
+    if (k === 'upg_mina') {
+      const m = (G.mines || []).find(z => z.o === G.p && Math.hypot(z.x - x, z.y - y) <= Math.max(.5, G.tapR));
+      if (!m) return 'Tocca una tua mina.';
+      if (m.air) return 'Questa mina è già migliorata.';
+      I.mat[k]--; m.air = true;
+      return 'Mina migliorata: ora colpisce anche gli Elicotteri.';
+    }
+    if (k === 'upg_ponte') {
+      const b = G.bridges.filter(r => r.o === G.p && DM.segD(x, y, r) < G.tapR).sort((p, q) => DM.segD(x, y, p) - DM.segD(x, y, q))[0];
+      if (!b) return 'Tocca un tuo ponte.';
+      if (b.lv === 2) return 'Questo ponte è già di livello 2.';
+      const n = Math.max(1, Math.ceil(Math.hypot(b.x2 - b.x1, b.y2 - b.y1) - 1e-9));
+      if (I.mat[k] < n) return 'Questo ponte è lungo ' + n + ' cm: servono ' + n + ' miglioramenti, qui ne hai ' + I.mat[k] + '.';
+      I.mat[k] -= n; b.lv = 2; b.hp = DM.BRIDGE_HP[2];
+      return 'Ponte portato al livello 2 (' + n + (n > 1 ? ' miglioramenti usati' : ' miglioramento usato') + '): ora ci passano i Carrarmati sopra e le Navi sotto.';
+    }
+    return 'Miglioramento sconosciuto.';
   };
   // il pezzo crolla; se era migliorato libera il congelamento
   DM.breakWall = function (G, w) {
@@ -343,18 +363,18 @@
       art(`A terra la velocità si divide per 2 in Montagna e per 4 in Alta montagna. Fiumi e laghi si attraversano anche a guado, a velocità dimezzata (Soldato ${sp(T.S.land.F)} cm, Carrarmato ${sp(T.T.land.F)} cm); sui ponti si va a velocità piena.`, 'Biomi') +
       table(['Edificio o arma', 'Costo', 'Note'], [
         ['Città', n(C.COST.citta[0].m), 'vita ' + n(C.BUILDING_HP.citta)], ['Accampamento', n(C.COST.acc[0].m), 'serve a schierare truppe'], ['Porto', n(C.COST.porto[0].m), ''],
-        ['Pezzo di ponte liv. 1', n(C.COST.ponte1[0].m), '1 cm'], ['Ponte liv. 2', n(C.COST.ponte2[0].m), 'migliora un pezzo di liv. 1 della riserva: sopra passano i Carrarmati, sotto le Navi'],
+        ['Pezzo di ponte liv. 1', n(C.COST.ponte1[0].m), '1 cm'], ['Miglioramento ponte', n(C.COST.upg_ponte[0].m), 'porta al liv. 2 un pezzo (1 cm) di un ponte già costruito: sopra passano i Carrarmati, sotto le Navi'],
         ['Bomba', n(C.COST.bomba[0].m), 'danno ' + n(C.BOMB.bomba.dmg)], ['Superbomba', n(C.COST.superbomba[0].m), 'danno ' + n(C.BOMB.superbomba.dmg) + '; area radioattiva per ' + C.BOMB.superbomba.radTurns + ' giri, ' + C.BOMB.superbomba.radDmg + ' danni a turno a chi ci resta dentro'],
         ['Stipendio+', n(C.COST.poz_stipendio[0].m), ''], ['Velocità', n(C.COST.poz_velocita[0].m), ''], ['Curacittà', n(C.COST.poz_curacitta[0].m), ''],
         ['Congelamento', n(C.COST.poz_congela[0].m), 'pozione: in un punto qualsiasi, tutte le truppe entro 2 cm (anche le tue) ferme per 2 giri'],
-        ['Mina', n(C.COST.mina[0].m), 'nascosta; miglioramento ' + n(C.COST.minaA[0].m) + ' per colpire anche gli Elicotteri'],
-        ['Pezzo di muro', n(C.COST.muro[0].m), '1 cm, vita ' + n(C.WALL_HP) + '; miglioramento di 5 pezzi ' + n(C.COST.muroUp[0].m)]]) +
+        ['Mina', n(C.COST.mina[0].m), 'nascosta; miglioramento ' + n(C.COST.upg_mina[0].m) + ' per colpire anche gli Elicotteri'],
+        ['Pezzo di muro', n(C.COST.muro[0].m), '1 cm, vita ' + n(C.WALL.hp) + '; 5 miglioramenti ' + n(C.COST.upg_muro[0].m)]]) +
       '<h4>Congelamento, mine, Sottomarino e mura</h4>' +
       art('Si sceglie un punto qualsiasi della mappa: tutte le truppe, tue e avversarie, entro 2 cm (un cerchio di 4 cm) non possono fare niente per 2 giri: niente movimento, niente spari, non salgono e non scendono dai mezzi. Possono però essere colpite. Sulla carta si usa un cerchio di cartone di 4 cm.', 'Congelamento') +
       art('Si compra in una città e va nella riserva; si posa entro 1 cm da una propria truppa, sulla terra o in acqua, ed è nascosta agli avversari (sulla carta si scrive la posizione in cm su un foglietto). Quando un esercito avversario passa o si ferma entro 0,5 cm dalla mina, si ferma lì e ogni sua truppa subisce 1.000 danni (anche le altre truppe avversarie nel cerchio); poi la mina sparisce. Le truppe del proprietario non la fanno esplodere. Gli Elicotteri ci passano sopra, a meno che la mina sia migliorata.', 'Mine') +
       art('Nasce in acqua entro 1 cm da una propria città, senza bisogno del Porto, e va dappertutto: mare, fiumi e laghi. È nascosto agli avversari: si vede quando spara (fino al suo turno successivo) e dalle Navi nemiche entro 2 cm. Lo può colpire qualsiasi truppa che lo vede. Porta 20 punti truppa e non entra nelle flotte.', 'Sottomarino') +
       art('Si comprano a pezzi da 1 cm e si posano toccando l’inizio e la fine (al massimo 5 cm alla volta), nel proprio territorio e non sull’acqua. Bloccano le truppe di terra avversarie; le proprie truppe, gli Elicotteri e le truppe di mare passano. Si spara oltre i muri. Ogni pezzo si colpisce come un edificio e, quando crolla, apre un varco.', 'Mura') +
-      art('Con 12.000 si migliorano 5 pezzi a scelta: ' + C.WALL_UP_HP + ' di vita in più e, quando crollano, liberano un congelamento. Il proprietario può anche farli scattare quando vuole con un pulsante: il pezzo crolla e congela tutto entro 2 cm.', 'Mura migliorate') +
+      art('I miglioramenti (ponte, muro, mina) si comprano in una città come le pozioni e si usano toccando la cosa già costruita. Con 12.000 si hanno 5 miglioramenti di muro: ogni pezzo migliorato ha ' + C.WALL.up + ' di vita in più e, quando crollano, liberano un congelamento. Il proprietario può anche farli scattare quando vuole con un pulsante: il pezzo crolla e congela tutto entro 2 cm.', 'Mura migliorate') +
       art('Se la Capitale viene distrutta, diventa Capitale la Città più ricca del giocatore.', 'Capitale distrutta') +
       '<h4>Le carte</h4>' +
       art('All’inizio di ogni 5° giro si pesca una carta dal mazzo «5 giri», e di ogni 10° giro dal mazzo «10 giri» (al 10°, 20°… si pescano tutte e due). Valgono per tutti.', 'Carte dei giri') +

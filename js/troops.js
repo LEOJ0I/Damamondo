@@ -89,7 +89,7 @@
       for (const u of us) s = Math.min(s, DM.speedAt(G, u, u.x + sx, u.y + sy));
       if (s <= 0) break;
       // Classico: i muri nemici bloccano le truppe di terra (le truppe aeree volano sopra)
-      if (DM.isClassic && DM.isClassic() && us.some(u => T[u.t].kind === 'land') && DM.wallBlocks(G, us[0].o, mx + fx, my + fy, mx + sx, my + sy)) break;
+      if ((G.walls || []).length && us.some(u => T[u.t].kind === 'land') && DM.wallBlocks(G, us[0].o, mx + fx, my + fy, mx + sx, my + sy)) break;
       const c = (L / n) / s;
       if (bud < c - 1e-9) break;
       bud -= c; fx = sx; fy = sy;
