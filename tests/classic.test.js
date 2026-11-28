@@ -186,6 +186,15 @@ test('Classico: entrando in Montagna si pesca una carta e la mossa non si annull
   assert.match(msg, /🃏 Pagati/);
   assert.equal(G.cardsShown.at(-1).deck, 'M');
   assert.match(DM.undoMove(G, u), /pescato una carta/);
+  // già dentro la Montagna: muovendosi ancora lì si pesca di nuovo
+  let Q = null;
+  for (let y = 3; y < 39 && !Q; y += .1) for (let x = 3; x < 57 && !Q; x += .1) if ([0, .3, .6, .9].every(d => DM.bAt(G, x + d, y) === 'M')) Q = [x, y];
+  const v = DM.addUnit(G, 'T', 0, Q[0], Q[1]);
+  G.moved = 0; const n0 = G.cardsShown.length;
+  DM.rand = () => .99;   // l'ultima carta (frana): non toglie truppe
+  DM.moveUnit(G, v, Q[0] + .9, Q[1]);
+  DM.rand = Math.random;
+  assert.equal(G.cardsShown.length, n0 + 1, 'si pesca anche restando nel bioma');
   // nel gioco normale niente carte
   const N = DM.newGame({}, 12);
   assert.equal(DM.roundCards(N), '');
