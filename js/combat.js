@@ -133,6 +133,7 @@
     if (!site || site.o !== G.p) return 'Seleziona un tuo edificio.';
     if (!B.from.includes(site.k)) return k === 'bomba' ? 'Le Bombe partono da Capitale, Città o Accampamenti.' : 'Le Superbombe partono da Capitale o Città.';
     if (!(site.inv.mat[k] > 0)) return 'Qui non ci sono ' + (k === 'bomba' ? 'Bombe.' : 'Superbombe.');
+    if (DM.eventOn && DM.eventOn(G, 'nebbia')) return 'C’è una nebbia fitta: per ora niente Bombe e Superbombe.';
     // Correzione: la Bomba si può lanciare anche con limite < 3 (una sola, conta 3 spari)
     if (G.shots + B.shots <= lim) return '';
     if (k === 'bomba' && lim < B.shots && G.shots === 0) return '';
