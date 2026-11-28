@@ -48,7 +48,7 @@ Miniere | – | 5 | – | – | 2 (*)
 Aeroporti | – | – | – | 2 | –
 Pezzi di ponte liv. 1 | 1 | – | – | – | –
 Materiali | – | 1 punto di ogni materiale | – | – | –
-Pozioni | – | – | – | – | 2 di ogni tipo (1 di Stipendio+)
+Pozioni | – | – | – | – | 2 di ogni tipo (1 di Stipendio+, nessun Congelamento)
 
 (*) Per ciascuna di queste miniere il giocatore sceglie il minerale tra quelli che il bioma può produrre, invece di tirare il dado.
 
@@ -188,6 +188,7 @@ Diamanti | 50 kg diamanti
 Titanio | 500 kg titanio
 Uranio | 20 kg uranio
 Petrolio | 500 l petrolio
+Criolite | 100 kg criolite
 Soldi | 30.000
 Bacca (qualsiasi) | 1 bacca
 Pozione | 2 punti ciascuna
@@ -236,7 +237,9 @@ oppure 15.000 soldi + 1000 l petrolio + 2 t ferro
 Coltivazione | 5000 | 25.000 soldi + 200 kg ferro + 2 t carbone
 Miniera | 5000 | 5000 soldi
 Ponte liv. 1 | 5000 | 5000 soldi + 100 kg ferro per pezzo (1 cm)
-Ponte liv. 2 | 10.000 | 10.000 soldi + 200 kg ferro per pezzo (1 cm)
+Ponte liv. 2 | 10.000 | Miglioramento ponte: 5000 soldi + 100 kg ferro per ogni cm del ponte
+Muro | 3000 | 10.000 soldi + 500 kg ferro per pezzo (1 cm)
+Muro migliorato | +500 | 5 miglioramenti di muro: 50.000 soldi + 200 kg criolite
 Strada | 5.000 | 10.000 soldi + 2 t ferro + 100 kg oro per tratto (massimo 5 cm)
 
 8.1 Costruzione. Gli edifici si costruiscono nel proprio territorio, con una propria truppa entro 2 cm, e mai su mare, fiumi, laghi, Banchisa o Lavico. Città, Capitale e Accampamenti non si costruiscono in Giungla, Palude e Alta montagna. La Coltivazione si costruisce soltanto in Deserto, Giungla, Palude e Tundra, gli unici biomi che producono bacche.
@@ -255,9 +258,9 @@ Strada | 5.000 | 10.000 soldi + 2 t ferro + 100 kg oro per tratto (massimo 5 cm)
 
 8.5 Posa. I ponti si acquistano a pezzi; ogni pezzo corrisponde a 1 cm. Il ponte si posa indicando un punto di terra su ciascuna riva: copre l'acqua compresa tra le rive e usa un pezzo per ogni centimetro, arrotondando per eccesso (un ponte di 0,7 cm usa 1 pezzo, uno di 1,3 cm ne usa 2). Occorrono una propria truppa entro 2 cm e almeno una riva nel proprio territorio.
 
-8.6 Livello 1. Attraversa fiumi e laghi, ma non il mare. I Carrarmati non vi transitano e le Navi non vi passano sotto.
+8.6 Livello 1. Attraversa fiumi e laghi, e il mare solo se è più corto di 2 cm. I Carrarmati non vi transitano e le Navi non vi passano sotto.
 
-8.7 Livello 2. Le Navi vi passano sotto e i Carrarmati vi transitano. Sul mare può essere costruito solo se più corto di 2 cm. Se colpito da una Bomba, torna al livello 1.
+8.7 Livello 2. Le Navi vi passano sotto e i Carrarmati vi transitano. Il livello 2 non si compra: si compra il Miglioramento ponte, che si tiene in un edificio come le pozioni, e lo si usa toccando un proprio ponte già costruito; ne serve uno per ogni centimetro del ponte. Se colpito da una Bomba, il ponte torna al livello 1.
 
 8.8 Attacco ai ponti. I ponti possono essere attaccati soltanto con Bombe, Superbombe e Navi.
 
@@ -271,19 +274,27 @@ Strada | 5.000 | 10.000 soldi + 2 t ferro + 100 kg oro per tratto (massimo 5 cm)
 
 8.12 Costo e limiti. Nei biomi in cui non si costruiscono città (Giungla, Palude, Alta montagna) la strada costa il doppio. Non si costruisce su Banchisa e Lavico.
 
+### Mura
+
+8.13 Costruzione. Le mura si comprano a pezzi da 1 cm e si posano dalla riserva toccando l’inizio e la fine (al massimo 5 cm alla volta), nel proprio territorio, con una propria truppa entro 2 cm, e mai sull’acqua.
+
+8.14 Effetto. Bloccano le truppe di terra avversarie; le proprie truppe, le truppe aeree e quelle di mare passano. Si spara oltre le mura. Ogni pezzo si colpisce come un edificio e, quando crolla, apre un varco.
+
+8.15 Mura migliorate. Il Miglioramento muro si compra (a 5 per volta, solo con la criolite), si tiene in un edificio come le pozioni e si usa toccando un proprio pezzo di muro: 500 di vita in più e un congelamento dentro. Il pezzo migliorato libera il congelamento quando crolla, oppure quando il proprietario lo fa scattare con un pulsante: il pezzo crolla e tutte le truppe entro 2 cm restano congelate per 2 giri.
+
 ### Bombe e Superbombe
 
 Arma | Danno | Gittata | Costo
 Bomba | 5000 | 15 cm da Capitale o Città, 10 cm da un Accampamento | 200.000 soldi + 30 kg uranio
 Superbomba | 20.000 | 30 cm da Capitale o Città | 500.000 soldi + 50 kg uranio
 
-8.13 Lancio. La gittata si misura dall'edificio in cui si trova l'arma. Le Superbombe si lanciano soltanto da Capitale e Città.
+8.16 Lancio. La gittata si misura dall'edificio in cui si trova l'arma. Le Superbombe si lanciano soltanto da Capitale e Città.
 
-8.14 Bersaglio. Chi lancia sceglie il bersaglio, anche tra i propri edifici (per esempio per distruggere una propria Città prima che venga conquistata).
+8.17 Bersaglio. Chi lancia sceglie il bersaglio, anche tra i propri edifici (per esempio per distruggere una propria Città prima che venga conquistata).
 
-8.15 Effetto della Bomba. Danno ad area: colpisce tutte le truppe dell'esercito bersaglio; se colpisce un edificio, colpisce anche tutto ciò che contiene, truppe comprese.
+8.18 Effetto della Bomba. Danno ad area: colpisce tutte le truppe dell'esercito bersaglio; se colpisce un edificio, colpisce anche tutto ciò che contiene, truppe comprese.
 
-8.16 Effetto della Superbomba. Colpisce tutto ciò che si trova entro 0,5 cm dal punto d'impatto e lascia un'area radioattiva per 3 giri (cap. 12, «Area radioattiva»).
+8.19 Effetto della Superbomba. Colpisce tutto ciò che si trova entro 0,5 cm dal punto d'impatto e lascia un'area radioattiva per 3 giri (cap. 12, «Area radioattiva»).
 
 ## 9. Miniere
 
@@ -294,11 +305,11 @@ Bioma | 1 | 2 | 3 | 4 | 5 | 6
 Giungla | Diamanti | Diamanti | Ferro | Ferro | Oro | Oro
 Deserto | Diamanti | Diamanti | Oro | Oro | Petrolio | Petrolio
 Palude | Titanio | Titanio | Uranio | Uranio | Petrolio | Petrolio
-Tundra | Titanio | Titanio | Titanio | Titanio | Oro | Oro
+Tundra | Titanio | Titanio | Titanio | Titanio | Oro | Criolite
 Montagna | Argento | Argento | Argento | Ferro | Ferro | Platino
 Alta montagna | Argento | Ferro | Ferro | Platino | Platino | Platino
 Pianura | Carbone | Carbone | Rame | Rame | Piombo | Piombo
-Glaciale | Ferro | Ferro | Diamanti | Diamanti | Diamanti | Petrolio
+Glaciale | Ferro | Diamanti | Diamanti | Criolite | Criolite | Criolite
 Vulcanico | Oro | Ferro | Ferro | Ossidiana | Ossidiana | Ossidiana
 
 9.3 Produzione. La miniera produce subito una prima quantità e poi la stessa quantità ogni 5 giri, finché non viene distrutta o non esce dal territorio del proprietario.
@@ -315,6 +326,7 @@ Titanio | 500 kg titanio
 Uranio | 20 kg uranio
 Petrolio | 500 l petrolio
 Ossidiana | 100 kg ossidiana
+Criolite | 100 kg criolite
 
 9.4 Passaggio di proprietà. Un avversario entra in possesso di una miniera conquistandone il territorio oppure acquistandola dal proprietario.
 
@@ -334,6 +346,7 @@ Titanio | 500 kg titanio | 5000
 Uranio | 20 kg uranio | 30.000
 Petrolio | 500 l petrolio | 15.000
 Ossidiana | 100 kg ossidiana | 50.000
+Criolite | 100 kg criolite | 40.000
 
 10.2 Scambi tra giocatori. Gli scambi tra giocatori sono sempre ammessi: le parti si incontrano in un Porto o in una Città e depongono materiali e soldi dove preferiscono.
 
@@ -442,6 +455,7 @@ Miglioracittà | 25.000 soldi + 50 kg diamanti + 100 kg platino
 oppure 25.000 soldi + 50 kg diamanti + 200 kg argento | Aumenta di 10.000 la rendita e di 5.000 la vita di una Città.
 Curatruppe | 15.000 soldi + 100 kg platino
 oppure 15.000 soldi + 200 kg argento | Ripristina il 50% della vita di una truppa, ovunque si trovi.
+Congelamento | 20.000 soldi + 100 kg criolite | Si usa su un punto qualsiasi della mappa: tutte le truppe, proprie e avversarie, entro 2 cm (un cerchio di 4 cm) non possono fare niente per 2 giri, ma possono essere colpite. Si fa solo con la criolite.
 Ignifuga | 20.000 soldi + 300 kg ossidiana | Protegge un edificio dalle eruzioni finché non viene distrutto.
 
 ## 15. Consigli di gioco

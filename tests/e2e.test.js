@@ -929,13 +929,13 @@ test('modalità Classico: si sblocca con la mappa originale, 5 biomi, kit unico,
   assert.equal(await page.locator('#bancoBox').isHidden(), true);
   const shopTxt = await page.locator('#shop').innerText();
   assert.doesNotMatch(shopTxt, /Carro|Miniera|Aeroporto|Coltivazione|Ignifuga/);
-  assert.match(shopTxt, /Migliora un pezzo di ponte al liv\. 2/);
+  assert.doesNotMatch(shopTxt, /Pezzo di ponte liv\. 2/);
   await page.locator('#shop button[data-arg=S]').click();
   assert.equal(await ev(() => DM.moneyOf(DM.game, 0)), 29000);
   await closeSide();
-  assert.match(shopTxt, /Sottomarino[\s\S]*Difese[\s\S]*Mina[\s\S]*Pezzo di muro[\s\S]*Miglioramento mura[\s\S]*Congelamento/i);
+  assert.match(shopTxt, /Sottomarino[\s\S]*Difese[\s\S]*Mina[\s\S]*Pezzo di muro[\s\S]*Miglioramenti[\s\S]*Miglioramento ponte[\s\S]*miglioramenti di muro[\s\S]*Miglioramento mina[\s\S]*Congelamento/i);
   // mina e muro dalla riserva, poi il muro si tocca e si migliora
-  await ev(() => { const G = DM.game, q = G.players[0]; q.res.mina = 1; q.res.muro = 2; q.res.muroUp = 5; DM.capitalOf(G, 0).inv.mon = 100000; DM.redraw(); });
+  await ev(() => { const G = DM.game, q = G.players[0]; q.res.mina = 1; q.res.muro = 2; DM.capitalOf(G, 0).inv.mat.upg_muro = 5; DM.capitalOf(G, 0).inv.mon = 100000; DM.redraw(); });
   const C0 = await ev(() => { const c = DM.capitalOf(DM.game, 0); return [c.x, c.y]; });
   const U0 = await ev(([x, y]) => { const u = DM.addUnit(DM.game, 'S', 0, x, y + 1.3); DM.redraw(); return [u.x, u.y]; }, C0);
   await page.selectOption('#sp', 'mina');
@@ -949,8 +949,13 @@ test('modalità Classico: si sblocca con la mappa originale, 5 biomi, kit unico,
   const W = await ev(() => { const w = DM.game.walls[0]; return [w.x, w.y]; });
   await tapCm(W[0], W[1]);
   assert.match(await info(), /Muro · vita 2000/);
-  await act('Migliora');
-  assert.match(await info(), /migliorato/);
+  // il miglioramento si usa dalla Capitale, toccando il muro
+  await ev(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.ui.selW = null; DM.redraw(); });
+  await act('Usa Miglioramento muro');
+  await tapCm(W[0], W[1]);
+  assert.match(await info(), /Muro migliorato/);
+  await tapCm(W[0], W[1]);
+  assert.match(await info(), /Fai scattare il congelamento/);
   await shot('classico-difese');
   // spostare soldi dalla Capitale alla Città
   await ev(([x, y]) => { DM.ui.selB = DM.game.sites.find(s => s.k === 'citta' && Math.hypot(s.x - x, s.y - y) < .1); DM.redraw(); }, city);

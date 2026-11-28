@@ -128,26 +128,28 @@ test('ponti a pezzi da 1 cm: si comprano, si posano tra due rive; liv.1 per Sold
   assert.match(DM.buildBridge(G, 29, 25, 31, 24, 2), /servono 2 pezzi di ponte liv. 2, ne hai 0/);
   const cap = DM.capitalOf(G, 0);
   cap.inv.mat.ferro = 1000;
-  assert.match(DM.buy(G, cap, 'ponte2'), /riserva/);
-  DM.buy(G, cap, 'ponte2');
-  assert.deepEqual([G.players[0].res.ponte2, cap.inv.mon, cap.inv.mat.ferro], [2, 230000, 600]);
-  assert.match(DM.buildBridge(G, 29, 25, 31, 24, 2), /1,1 cm, 2 pezzi usati/);
-  assert.equal(G.players[0].res.ponte2, 0);
+  // il liv. 2 non si compra: si costruisce un liv. 1 e lo si migliora (un miglioramento per cm)
+  assert.match(DM.buy(G, cap, 'ponte2'), /non si può comprare/);
+  DM.buy(G, cap, 'upg_ponte'); DM.buy(G, cap, 'upg_ponte');
+  assert.deepEqual([cap.inv.mat.upg_ponte, cap.inv.mon, cap.inv.mat.ferro], [2, 240000, 800]);
+  G.players[0].res.ponte1 = 2;
+  assert.match(DM.buildBridge(G, 29, 25, 31, 24, 1), /1,1 cm, 2 pezzi usati/);
+  const b2 = G.bridges.at(-1);
+  assert.match(DM.applyUpgrade(G, cap, 'upg_ponte', b2.x, b2.y), /livello 2/);
   assert.equal(DM.baseSpeed(G, 'T', 30, 24.5), 1);
   // serve una tua truppa vicino e una riva nel tuo territorio
   G.players[0].res.ponte1 = 3;
   assert.match(DM.buildBridge(G, 29, 10, 31, 10, 1), /territorio|truppa/);
 });
 
-test('ponti sul mare: liv.1 vietato, liv.2 più corto di 2 cm; 0,7 cm usa 1 pezzo', () => {
+test('ponti sul mare: solo se più corti di 2 cm; 0,7 cm usa 1 pezzo', () => {
   const G = testGame({ biome: (x, y) => (x < 1 || y < 1 || x > 59 || y > 41) ? 'S' : (x > 30 && x < 31.5) || (x > 40 && x < 43) || (x > 50 && x < 50.7) ? 'S' : 'P' });
   G.players[0].res.ponte1 = 5; G.players[0].res.ponte2 = 10;
   for (const x of [29.5, 39.5, 49.5]) { DM.addUnit(G, 'S', 0, x, 25); DM.claim(G, 0, x, 25); }
-  assert.match(DM.buildBridge(G, 29.8, 25, 32, 25, 1), /non si piazza sul mare/);
-  assert.match(DM.buildBridge(G, 29.8, 25, 32, 25, 2), /1,5 cm, 2 pezzi usati/);
-  assert.match(DM.buildBridge(G, 39.8, 25, 43.5, 25, 2), /più corto di 2 cm/);
+  assert.match(DM.buildBridge(G, 29.8, 25, 32, 25, 1), /1,5 cm, 2 pezzi usati/);
+  assert.match(DM.buildBridge(G, 39.8, 25, 43.5, 25, 1), /più corto di 2 cm/);
   assert.match(DM.buildBridge(G, 49.8, 25, 51, 25, 2), /0,7 cm, 1 pezzo usato/);
-  assert.equal(G.players[0].res.ponte2, 7);
+  assert.equal(G.players[0].res.ponte2, 9);
 });
 
 test('strade: costo per pezzo, doppio nei biomi difficili, acqua solo con ponte, viaggio tra edifici a velocità doppia', () => {

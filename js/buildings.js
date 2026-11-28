@@ -126,8 +126,7 @@
     const t1 = Math.max(0, (first - .5) / n), t2 = Math.min(1, (last + .5) / n);
     const a = [x1 + (x2 - x1) * t1, y1 + (y2 - y1) * t1], b = [x1 + (x2 - x1) * t2, y1 + (y2 - y1) * t2];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (lv === 1 && sea) return { err: 'Il ponte liv. 1 non si piazza sul mare (solo fiumi e laghi).' };
-    if (lv === 2 && sea && len >= 2) return { err: 'Sul mare il ponte liv. 2 deve essere più corto di 2 cm.' };
+    if (sea && len >= 2) return { err: 'Sul mare il ponte deve essere più corto di 2 cm.' };
     // punti di terra subito prima e subito dopo l'acqua (per controllare territorio e truppe)
     const pt = i => [x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n];
     return { a, b, len, pieces: Math.max(1, Math.ceil(len - 1e-9)), landA: pt(Math.max(0, first - 1)), landB: pt(Math.min(n, last + 1)) };

@@ -136,7 +136,7 @@
     else if (ui.sel) s = unitInfo(ui.sel);
     else if (ui.selB) s = siteInfo(ui.selB);
     else if (ui.selW && (G.walls || []).includes(ui.selW)) s = wallInfo(ui.selW);
-    if (['road', 'bomb', 'berry', 'pz', 'shoot', 'army'].includes(ui.mode) || ui.spawn) s = row(btn('cancel', ui.mode === 'pz' && !ui.pz.first ? 'Fatto' : ui.spawn && !ui.mode ? 'Deseleziona' : 'Annulla')) + s;
+    if (['road', 'bomb', 'berry', 'pz', 'shoot', 'army', 'upg'].includes(ui.mode) || ui.spawn) s = row(btn('cancel', ui.mode === 'pz' && !ui.pz.first ? 'Fatto' : ui.spawn && !ui.mode ? 'Deseleziona' : 'Annulla')) + s;
     f.innerHTML = (ui.msg ? `<p class="msg">${ui.msg}</p>` : '') + (s || (!ui.msg ? '<small>Tocca una tua truppa o un tuo edificio.</small>' : ''));
   }
 
@@ -152,7 +152,6 @@
     let s = `<b style="color:${pcol(w.o)}">Muro${w.up ? ' migliorato ❄️' : ''}</b> · vita ${w.hp}/${w.mx}`;
     if (!mine) return s + '<br><small>Blocca le truppe di terra; si può colpire con qualsiasi truppa.</small>';
     const b = [];
-    if (!w.up && q.res.muroUp > 0) b.push(btn('wallup', 'Migliora (' + q.res.muroUp + ')'));
     if (w.up) b.push(btn('walltrig', '❄️ Fai scattare il congelamento', '', 'go'));
     return s + row(b.join('')) + '<small>' + (w.up ? 'Il pezzo crolla e congela per 2 giri tutte le truppe entro 2 cm, anche le tue.' : 'Blocca le truppe di terra nemiche (gli Elicotteri volano sopra).') + '</small>';
   }
@@ -208,6 +207,7 @@
     if (I.mat.superbomba > 0 && DM.BOMB.superbomba.from.includes(s.k)) b.push(btn('bombmode', 'Lancia Superbomba (' + I.mat.superbomba + ')', 'superbomba'));
     if (DM.BERRY_RANGE[s.k]) Object.keys(DM.BERRIES).filter(k => I.mat['bacca_' + k] > 0).forEach(k => b.push(btn('berrymode', 'Bacca ' + k + ' (' + I.mat['bacca_' + k] + ')', k)));
     Object.keys(DM.POTIONS).filter(k => I.mat[k] > 0).forEach(k => b.push(btn('potion', 'Usa ' + DM.POTIONS[k] + ' (' + I.mat[k] + ')', k)));
+    Object.keys(DM.UPGRADES).filter(k => I.mat[k] > 0).forEach(k => b.push(btn('upg', 'Usa ' + DM.UPGRADES[k] + ' (' + I.mat[k] + ')', k)));
     if (DM.isCityLike(s) || s.k === 'porto' || s.k === 'aer' || s.k === 'min') b.push(btn('bank', DM.isClassic() ? 'Negozio' : 'Banco e acquisti'));
     if (s.k !== 'cap') b.push(btn('cedeb', 'Cedi edificio'));
     h += row(b.join(''));
@@ -255,17 +255,15 @@
 
   // Negozio: tutto quello che si compra, con il costo; più chiaro quello che qui non si può comprare
   const SHOP = [['Truppe', ['S', 'N', 'E', 'T', 'U', 'C', 'X', 'A']], ['Edifici (vanno nella riserva)', ['acc', 'citta', 'porto', 'aer', 'col', 'min']],
-    ['Difese (vanno nella riserva)', ['mina', 'minaA', 'muro', 'muroUp']],
-    ['Ponti (a pezzi da 1 cm)', ['ponte1', 'ponte2']], ['Armi', ['bomba', 'superbomba']], ['Pozioni', Object.keys(DM.POTIONS)]];
+    ['Difese (vanno nella riserva)', ['mina', 'muro']],
+    ['Ponti (a pezzi da 1 cm)', ['ponte1']], ['Miglioramenti (restano nell’edificio, come le pozioni)', ['upg_ponte', 'upg_muro', 'upg_mina']], ['Armi', ['bomba', 'superbomba']], ['Pozioni', Object.keys(DM.POTIONS)]];
   const chip = (t, cls) => `<span class="chip${cls ? ' ' + cls : ''}">${t}</span>`;
   const costChips = o => chip('💰 ' + DM.fmtN(o.m)) + Object.keys(o.r).map(m => chip(DM.fmtN(o.r[m]) + ' ' + DM.unitOf(m) + ' ' + m)).join('');
   function canBuyHere(s, k) {
     if (!s || s.o !== G.p) return false;
     if (T[k]) { if (k === 'U') return DM.SPAWNS[s.k].includes(k) && !!DM.waterSpot(G, s); if (k === 'N' && (s.k === 'cap' || s.k === 'citta')) return !!DM.riverSpot(G, s); if (!DM.SPAWNS[s.k].includes(k)) return false; }
-    if (k === 'minaA' && !(DM.cur(G).res.mina > 0)) return false;
     if (k === 'bomba' && !DM.BOMB.bomba.from.includes(s.k)) return false;
     if (k === 'superbomba' && !DM.BOMB.superbomba.from.includes(s.k)) return false;
-    if (k === 'ponte2' && DM.isClassic() && !(DM.cur(G).res.ponte1 > 0)) return false;
     return DM.costOf(G, k).some(o => DM.canPay(DM.payInvs(G, s), o));
   }
   function shop(s) {
@@ -273,7 +271,7 @@
     $('shop').innerHTML = (s && s.o === G.p ? '' : '<small>Tocca un tuo edificio sulla mappa per comprare' + (cl ? '.' : ' con quello che contiene.') + '</small>') +
       SHOP.map(([title, ks]) => [title, (title === 'Pozioni' ? Object.keys(DM.POTIONS) : ks).filter(k => DM.COST[k])]).filter(([, ks]) => ks.length).map(([title, ks]) => `<h4>${title}</h4>` + ks.map(k => {
         const ok = canBuyHere(s, k);
-        return `<div class="item${ok ? '' : ' no'}"><div class="what"><b>${cl && k === 'ponte2' ? 'Migliora un pezzo di ponte al liv. 2' : k === 'minaA' ? 'Migliora una mina (colpisce anche gli Elicotteri)' : k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k)}</b><div class="cost">${DM.costOf(G, k).map(costChips).join('<small class="or">oppure</small>')}${DM.costOf(G, k) !== DM.COST[k] ? chip('☄️ metà prezzo', 'gold') : ''}</div></div>` +
+        return `<div class="item${ok ? '' : ' no'}"><div class="what"><b>${k === 'upg_ponte' ? 'Miglioramento ponte (1 cm al liv. 2)' : k === 'upg_mina' ? 'Miglioramento mina (colpisce anche gli Elicotteri)' : k === 'upg_muro' ? DM.UPG_PACK.upg_muro + ' miglioramenti di muro (+vita e congelamento)' : k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k)}</b><div class="cost">${DM.costOf(G, k).map(costChips).join('<small class="or">oppure</small>')}${DM.costOf(G, k) !== DM.COST[k] ? chip('☄️ metà prezzo', 'gold') : ''}</div></div>` +
           `<button type="button" class="playonly${ok ? ' go' : ''}" data-act="buyk" data-arg="${k}">Compra</button></div>`;
       }).join('')).join('');
   }
@@ -334,13 +332,13 @@
 
   function reserveMenu() {
     const sp = $('sp'), r = G.phase === 'play' ? DM.cur(G).res : {};
-    const keys = Object.keys(r).filter(k => r[k] > 0 && k !== 'muroUp');   // i miglioramenti delle mura si usano toccando il muro
+    const keys = Object.keys(r).filter(k => r[k] > 0);
     const want = keys.map(k => k + r[k]).join(',');
     if (sp.dataset.k !== want) {
       sp.dataset.k = want;
       sp.length = 1;
       keys.forEach(k => sp.add(new Option(T[k] ? 'Schiera ' + DM.nameOf(k) + ' (' + r[k] + ')' :
-        k === 'mina' || k === 'minaA' ? 'Posa ' + (k === 'minaA' ? 'mina migliorata' : 'mina') + ' (' + r[k] + ')' : k === 'muro' ? 'Costruisci muro (' + r[k] + (r[k] > 1 ? ' pezzi)' : ' pezzo)') :
+        k === 'mina' ? 'Posa mina (' + r[k] + ')' : k === 'muro' ? 'Costruisci muro (' + r[k] + (r[k] > 1 ? ' pezzi)' : ' pezzo)') :
         k.startsWith('ponte') ? 'Costruisci ponte liv. ' + k.slice(5) + ' (' + r[k] + (r[k] > 1 ? ' pezzi)' : ' pezzo)') : 'Costruisci ' + DM.nameOf(k) + ' (' + r[k] + ')', k)));
     }
     sp.options[0].text = ui.spawn ? '✕ Deseleziona' : 'Schiera o costruisci dalla riserva…';
@@ -397,6 +395,7 @@
         t => ['berry', { sx: site.x, sy: site.y, tx: t ? t.x : x, ty: t ? t.y : y, col: DM.BIOME_COLOR[DM.BERRIES[k]] }]);
       return;
     }
+    if (m === 'upg') { ui.msg = DM.applyUpgrade(G, ui.selB, ui.upgK, x, y); if (!/^Tocca/.test(ui.msg)) ui.mode = ''; draw(); return; }
     if (m === 'pz') {
       Object.assign(pend.x, { potion: true, at: [x, y] });
       const r = DM.potionOnUnit(G, ui.selB, ui.pz.k, x, y, ui.pz.first);
@@ -435,7 +434,7 @@
     ui.selW = null;
     if (!hit && !ui.sel && sites.length) { DM.Sfx.play('select'); ui.selB = sites[(sites.indexOf(ui.selB) + 1) % sites.length]; ui.msg = ''; ui.cedeBTo = false; draw(); return; }
     // Classico: un pezzo di muro (proprio o avversario)
-    const wall = !hit && !ui.sel && DM.isClassic() ? DM.wallAt(G, x, y) : null;
+    const wall = !hit && !ui.sel ? DM.wallAt(G, x, y) : null;
     if (wall) { DM.Sfx.play('select'); ui.selW = wall; ui.selB = null; ui.msg = ''; draw(); return; }
     if (hit) { DM.Sfx.play('select'); ui.sel = hit; ui.selB = null; ui.msg = !hit.m ? 'Tocca la destinazione.' : DM.movesLeft(G, hit) ? 'Tocca la destinazione: può muoversi ancora in questo turno.' : 'Questa truppa ha già mosso.'; draw(); return; }
     if (!ui.sel) {
@@ -463,7 +462,7 @@
 
   function spawnTap(x, y) {
     const k = ui.spawn;
-    if (k === 'mina' || k === 'minaA') { ui.msg = DM.placeMine(G, k, x, y); keepSpawn(k); draw(); return; }
+    if (k === 'mina') { ui.msg = DM.placeMine(G, k, x, y); keepSpawn(k); draw(); return; }
     if (k === 'muro') {   // il muro si posa con due tocchi: inizio e fine
       if (!ui.bridgeA) { ui.bridgeA = [x, y]; ui.msg = 'Ora tocca dove finisce il muro.'; draw(); return; }
       ui.msg = DM.buildWall(G, ui.bridgeA[0], ui.bridgeA[1], x, y);
@@ -568,7 +567,7 @@
     done: () => { resetModes(); ui.msg = ''; },
     bank: () => { openSide('ecoP'); },
     cardok: () => { const c = G.cardsShown && G.cardsShown.shift(); if (c) ui.cardFx = c; },   // dopo l'OK: l'animazione della carta
-    wallup: () => { ui.msg = DM.upgradeWall(G, ui.selW); },
+    upg: k => { resetModes(); ui.mode = 'upg'; ui.upgK = k; ui.msg = k === 'upg_ponte' ? 'Tocca il tuo ponte da portare al liv. 2 (serve un miglioramento per ogni cm).' : k === 'upg_mina' ? 'Tocca la tua mina da migliorare.' : 'Tocca il pezzo di muro da migliorare.'; },
     walltrig: () => { ui.msg = DM.triggerWall(G, ui.selW); ui.selW = null; },
     moneyin: () => { ui.msg = DM.moveMoney(G, ui.selB, ui.moneyQty || 1000, true); },
     moneyout: () => { ui.msg = DM.moveMoney(G, ui.selB, ui.moneyQty || 1000, false); },
@@ -578,7 +577,7 @@
   };
 
   // azioni dei pulsanti che mostrano un'animazione (le altre: solo pannelli)
-  const FXK = { buyk: 'act', moneyin: 'act', moneyout: 'act', wallup: 'act', walltrig: 'act', deployhere: 'act', upgrade: 'act', makecap: 'act', inside: 'act', choose: 'act', potion: 'act', cedebto: 'act', load: 'act', unload: 'act',
+  const FXK = { buyk: 'act', moneyin: 'act', moneyout: 'act', upg: 'tap', walltrig: 'act', deployhere: 'act', upgrade: 'act', makecap: 'act', inside: 'act', choose: 'act', potion: 'act', cedebto: 'act', load: 'act', unload: 'act',
     cedeto: 'act', cedenew: 'act', board: 'act', unboard: 'act', leave: 'act' };
   function onAction(e) {
     const b = e.target.closest('[data-act]');
@@ -859,7 +858,7 @@
       ui.sel = null;
       if (!k) { ui.msg = ''; draw(); return; }   // "Deseleziona"
       ui.msg = ui.spawn ? (T[ui.spawn] ? 'Tocca la mappa per schierare ' + T[ui.spawn].name + (T[ui.spawn].kind === 'sea' ? ' (dentro un tuo Porto).' : ui.spawn === 'A' ? ' (dentro un tuo Aeroporto).' : ' (entro 2 cm dalla Capitale, 1 cm da Città e Accampamenti).') :
-        ui.spawn === 'mina' || ui.spawn === 'minaA' ? 'Tocca dove posare la mina (entro 1 cm da una tua truppa). Gli avversari non la vedranno.' :
+        ui.spawn === 'mina' ? 'Tocca dove posare la mina (entro 1 cm da una tua truppa). Gli avversari non la vedranno.' :
         ui.spawn === 'muro' ? 'Tocca l’inizio del muro, poi la fine (1 pezzo per cm, al massimo 5 cm, nel tuo territorio).' :
         ui.spawn.startsWith('ponte') ? 'Tocca la terra da una parte dell’acqua, poi dall’altra. Ogni cm di ponte usa un pezzo (anche 0,7 cm usa 1 pezzo, 1,3 cm ne usa 2).' :
         'Tocca la mappa per costruire ' + DM.nameOf(ui.spawn) + (ui.spawn === 'porto' ? ' (in acqua, vicino alla tua costa).' : ' (nel tuo territorio, con una tua truppa entro 2 cm).')) : '';
