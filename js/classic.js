@@ -196,7 +196,8 @@
       const L = Math.hypot(qx - px, qy - py), n = Math.max(1, Math.ceil(L / .1));
       for (let i = 1; i <= n; i++) {
         const k = kindOf(x0 + px + (qx - px) * i / n, y0 + py + (qy - py) * i / n);
-        if (k !== prev && 'MAF'.includes(k) && k.length === 1 && !out.includes(k)) { out.push(k); out.at = out.at || {}; out.at[k] = [x0 + px + (qx - px) * i / n, y0 + py + (qy - py) * i / n]; }
+        // ogni mossa che passa (o resta) dentro Montagna, Alta montagna o un fiume fa pescare, anche se l'esercito c'era già
+        if ('MAF'.includes(k) && k.length === 1 && !out.includes(k)) { out.push(k); out.at = out.at || {}; out.at[k] = [x0 + px + (qx - px) * i / n, y0 + py + (qy - py) * i / n]; }
         prev = k;
       }
       px = qx; py = qy;
@@ -357,7 +358,7 @@
       art('Se la Capitale viene distrutta, diventa Capitale la Città più ricca del giocatore.', 'Capitale distrutta') +
       '<h4>Le carte</h4>' +
       art('All’inizio di ogni 5° giro si pesca una carta dal mazzo «5 giri», e di ogni 10° giro dal mazzo «10 giri» (al 10°, 20°… si pescano tutte e due). Valgono per tutti.', 'Carte dei giri') +
-      art('Ogni volta che una truppa o un esercito entra in Montagna, in Alta montagna o in un fiume/lago (non sui ponti) si pesca una carta del mazzo di quel bioma. Le truppe volanti non pescano. Dopo una carta la mossa non si può annullare.', 'Carte dei biomi') +
+      art('Ogni volta che una truppa o un esercito si muove dentro la Montagna, l’Alta montagna o un fiume/lago (non sui ponti) si pesca una carta del mazzo di quel bioma, anche se ci era già: una carta per ogni bioma attraversato nella mossa. Le truppe volanti non pescano. Dopo una carta la mossa non si può annullare.', 'Carte dei biomi') +
       art('Le carte tornano nel mazzo: ogni volta se ne pesca una a caso. Le percentuali si arrotondano per difetto, ma valgono i minimi scritti sulla carta (se le truppe sono meno del minimo, le subiscono tutte).', 'Mazzo') +
       table(['Mazzo', 'Carta'], [['5 giri', 'giri5'], ['10 giri', 'giri10'], ['Montagna', 'M'], ['Fiume/lago', 'F'], ['Alta montagna', 'A']]
         .flatMap(([name, k]) => DM.CARDS[k].map(c => [name, c.text.replace(/^…/, '')]))) +
