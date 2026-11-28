@@ -218,7 +218,7 @@
     g.globalCompositeOperation = 'destination-out';
     G.sites.filter(s => !s.par && (s.k === 'cap' || s.k === 'citta' || s.k === 'acc')).forEach(s => {
       const r = (s.k === 'acc' ? 1.6 : s.k === 'cap' ? 3.6 : 3) * 4, x = s.x * 4, y = s.y * 4;
-      const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.55, 'rgba(0,0,0,.8)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(.5, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
     });
     return c;
@@ -237,6 +237,23 @@
     if (on('nebbia')) { cx.save();
       for (let i = 0; i < 40; i++) { const x = hash(i + 300) * W, y = hash(i + 310) * H, r = 3 + hash(i + 320) * 5, g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(235,240,245,.55)'); g.addColorStop(1, 'rgba(235,240,245,0)'); cx.fillStyle = g; cx.fillRect(x - r, y - r, 2 * r, 2 * r); }
       cx.restore(); }
-    if (on('notte')) { cx.save(); cx.drawImage(nightLayer(G), 0, 0, W, H); cx.restore(); }
+    if (on('notte')) {
+      cx.save(); cx.drawImage(nightLayer(G), 0, 0, W, H);
+      // le luci delle città: un alone caldo giallo-arancio e tante finestrelle accese
+      G.sites.filter(s => !s.par && (s.k === 'cap' || s.k === 'citta' || s.k === 'acc')).forEach((s, k) => {
+        const r = s.k === 'acc' ? 1.3 : s.k === 'cap' ? 3 : 2.5;
+        const g = cx.createRadialGradient(s.x, s.y, 0, s.x, s.y, r);
+        g.addColorStop(0, 'rgba(255,184,60,.42)'); g.addColorStop(.5, 'rgba(255,150,40,.2)'); g.addColorStop(1, 'rgba(255,130,30,0)');
+        cx.fillStyle = g; cx.beginPath(); cx.arc(s.x, s.y, r, 0, TAU); cx.fill();
+        const n = s.k === 'acc' ? 6 : s.k === 'cap' ? 26 : 18, q = Math.max(.1, 2.5 * px);
+        for (let i = 0; i < n; i++) {   // finestrelle: quadratini gialli sparsi attorno al centro
+          const a = hash(k * 31 + i) * TAU, d = Math.sqrt(hash(k * 17 + i + 5)) * r * .62, wx = s.x + Math.cos(a) * d, wy = s.y + Math.sin(a) * d;
+          if (DM.WATER.includes(DM.bAt(G, wx, wy) || 'S')) continue;   // niente finestre in acqua
+          cx.fillStyle = hash(i + k) > .3 ? 'rgba(255,225,120,.95)' : 'rgba(255,170,60,.9)';
+          cx.fillRect(wx - q / 2, wy - q / 2, q, q);
+        }
+      });
+      cx.restore();
+    }
   };
 })(globalThis.DM = globalThis.DM || {});
