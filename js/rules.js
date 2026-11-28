@@ -186,7 +186,7 @@
       '<h4>Danno nei biomi</h4>' + table(['Bioma', ...Object.keys(DM.BIOME_DMG).map(k => T[k].name)], ['D', 'G'].map(b => [DM.BIOME_NAME[b], ...Object.keys(DM.BIOME_DMG).map(k => n(DM.BIOME_DMG[k][b]))])) +
       box('imp', 'Nella Tundra la gittata raddoppia per Soldato, Elicottero e Carrarmato. Le truppe marine e aeree non subiscono le riduzioni di velocità del terreno. Nave Carro e Aereo Carro modificano le proprie caratteristiche soltanto per effetto delle bacche.') +
       '<h4>Vulcanico e Lavico</h4>' +
-      art('Ogni 10 giri si tira un dado per ciascun vulcano: con 1, il terreno entro 1 cm dal Vulcanico diventa Lavico per 3 giri e le truppe e gli edifici presenti vengono distrutti. La pozione Ignifuga protegge un edificio.', 'Eruzioni') +
+      art('Ogni 10 giri si tira un dado per ciascun vulcano: con 1, la lava scende dal bioma Vulcanico del vulcano: il terreno entro ' + DM.LAVA_FLOW + ' cm dal Vulcanico diventa Lavico per 3 giri e le truppe e gli edifici presenti vengono distrutti. La pozione Ignifuga protegge un edificio.', 'Eruzioni') +
       art('Velocità :2. Le truppe che vi si trovano subiscono bruciature per 3 turni (Soldato 20, Carrarmato 500, Carro 500 per turno); le bruciature non si sommano. Le truppe aeree non possono atterrarvi. Esistono zone di lava perenne.', 'Lavico') +
       art('Vulcanico e Lavico non modificano gittata e danno.', 'Gittata e danno') +
       '<h4>Glaciale e Banchisa</h4>' +

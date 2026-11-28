@@ -42,6 +42,10 @@
     return e;
   }
 
+  // Fin dove arriva la lava di un'eruzione: 2 cm oltre il bioma Vulcanico del vulcano (che è largo 1,1 cm; nelle mappe segrete il suo raggio)
+  DM.LAVA_FLOW = 2;
+  DM.lavaR = map => (map.sec ? map.sec.vr : 1.1) + DM.LAVA_FLOW;
+
   // Bioma nel punto (x, y) in cm, al giro "round".
   function biome(map, x, y, round) {
     if (map.secret) return DM.secretBiome(map, x, y, round);
@@ -62,7 +66,7 @@
     for (let i = 0; i < map.volc.length; i++) {
       const v = map.volc[i], d = Math.hypot(x - v[0], y - v[1]);
       const active = map.erupt.some(z => z.v === i && z.until > round);
-      if (comp > 1 && (d < .4 || (active && d < 2.1))) return 'Z';
+      if (comp > 1 && (d < .4 || (active && d < DM.lavaR(map)))) return 'Z';
       // gen 4: con varietà estrema ed estremissima la lava è più estesa e le colate arrivano più lontano
       const more = gen >= 4 ? comp - 2 : 0, flow = 1.7 + more * .45, thr = v[3] - more * .07;
       if (d < 1.1) return comp > 1 && v[2] && nz(x + 800, y + 800, .9) > thr ? 'Z' : 'V';
@@ -166,11 +170,11 @@
     }
   }
 
-  // Mappa disegnata da una funzione: le eruzioni attive coprono di Lavico 2,1 cm attorno al vulcano.
+  // Mappa disegnata da una funzione: le eruzioni attive coprono di Lavico la zona attorno al vulcano (DM.lavaR).
   function customBiome(map, x, y, round) {
     for (let i = 0; i < map.volc.length; i++) {
       const v = map.volc[i];
-      if (map.erupt.some(z => z.v === i && z.until > round) && Math.hypot(x - v[0], y - v[1]) < 2.1) return 'Z';
+      if (map.erupt.some(z => z.v === i && z.until > round) && Math.hypot(x - v[0], y - v[1]) < DM.lavaR(map)) return 'Z';
     }
     return map.custom(x, y);
   }
