@@ -725,7 +725,8 @@
   const MAXZ = 96;    // ingrandimento massimo (pixel per cm)
   const fitZoom = () => { const [w, h] = free(); return Math.max(3, Math.min(w / W, h / H, MAXZ)); };
   const coverZoom = () => { const v = $('vp'); return Math.max(fitZoom(), Math.min(MAXZ, Math.max(v.clientWidth / W, v.clientHeight / H))); };
-  const minZoom = fitZoom;
+  // il massimo che si può rimpicciolire: tutta la mappa grande quanto lo schermo (larga quanto il telefono), non più piccola
+  const minZoom = () => { const v = $('vp'); return Math.max(fitZoom(), Math.min(MAXZ, v.clientWidth / W, v.clientHeight / H)); };
   // porta la Capitale (o il punto x, y) un po' sopra il centro, dove non c'è il riquadro in basso
   function focus(x, y) {
     const c = x === undefined ? G.phase === 'play' && DM.capitalOf(G, G.p) : { x, y }, v = $('vp');
@@ -737,7 +738,7 @@
   // la "telecamera" per le animazioni delle carte: si sposta sull'evento (o mostra tutta la mappa) e poi torna dov'era
   DM.camera = {
     save: () => { const v = $('vp'); return { Z: ui.Z, l: v.scrollLeft, t: v.scrollTop }; },
-    all() { ui.Z = fitZoom(); render(); focus(W / 2, H / 2); },
+    all() { ui.Z = minZoom(); render(); focus(W / 2, H / 2); },
     at(x, y, Z) { ui.Z = Math.min(MAXZ, Math.max(ui.Z, Z || ui.Z)); render(); focus(x, y); },
     restore(s) { ui.Z = s.Z; render(); const v = $('vp'); v.scrollLeft = s.l; v.scrollTop = s.t; }
   };
