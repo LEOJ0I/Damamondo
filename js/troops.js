@@ -20,6 +20,8 @@
     const d = T[t], b = DM.bAt(G, x, y);
     if (!b) return 0;
     if (d.kind === 'air' || !DM.WATER.includes(b)) return DM.terrainSpeed(t, b);
+    // Classico, carta "inverno gelido": fiumi e laghi ghiacciati
+    if (b === 'F' && DM.eventOn && DM.eventOn(G, 'gelo')) return d.kind === 'sea' ? 0 : d.land.P;
     const br = DM.bridgeAt(G, x, y);
     if (d.kind === 'sea') return br && br.lv === 1 ? 0 : DM.terrainSpeed(t, b);
     // a terra sull'acqua: nel proprio Porto e sul suo molo fino alla riva
@@ -45,6 +47,8 @@
       const st = (DM.BERRY_STACK[u.t] || [0, 0, 0, 0])[3];
       v = d.kind === 'land' && b === 'L' ? Math.max(.05, v + st) : v / 5;
     }
+    // Classico, carte: vento forte (Elicotteri) e mare in tempesta (Navi e Sottomarini) a metà velocità
+    if (DM.eventOn && ((d.kind === 'air' && DM.eventOn(G, 'vento')) || (d.kind === 'sea' && DM.eventOn(G, 'tempesta')))) v = v / 2;
     if (DM.inRad(G, x, y)) v = Math.ceil(v / 2 * 10 - 1e-9) / 10;
     return v;
   };
@@ -65,6 +69,8 @@
     }
     if (f === 'T') g = DM.TUNDRA_RANGE.includes(u.t) && b === 'T' ? g + F[2] : t.range * 2;
     if (DM.eventOn && DM.eventOn(G, 'pioggia')) g = g / 2;   // Classico, carta della grande pioggia: gittata dimezzata
+    if (u.vista > G.round) g = g * 2;                         // carta "vista dalla cima": gittata doppia
+    if (DM.eventOn && DM.eventOn(G, 'notte')) g = Math.min(g, 1);   // carta "notte senza luna": al massimo 1 cm
     return [Math.max(0, d) * (u.dd === G.round && u.o === G.p ? 2 : 1), g];
   };
 
@@ -140,15 +146,17 @@
   DM.movesOf = A => Math.min(...A.map(v => DM.MOVES_PER_TURN[v.t] || 1));
   DM.movesLeft = (G, u) => { const A = DM.armyOf(G, u); return Math.max(0, DM.movesOf(A) - Math.max(...A.map(v => v.mc || 0))); };
   // 1 se può ancora muoversi (ogni mossa ha tutta la velocità), altrimenti 0
-  DM.moveLeft = (G, u) => DM.movesLeft(G, u) > 0 ? 1 : 0;
+  DM.moveLeft = (G, u) => DM.movesLeft(G, u) > 0 || DM.armyOf(G, u).every(v => v.free) ? 1 : 0;
 
   // Muove la truppa o l'esercito di u verso (tx, ty). Restituisce un messaggio.
   DM.moveUnit = function (G, u, tx, ty) {
     if (u.o !== G.p) return 'Non è una tua truppa.';
     if (u.carried) return 'È a bordo di un veicolo: prima falla scendere.';
     const A = DM.armyOf(G, u), again = A.some(v => v.m), budget = 1;
-    if (again && DM.movesOf(A) === 1) return 'Questa truppa ha già mosso in questo turno.';
-    if (again && !DM.movesLeft(G, u)) return 'Ha già fatto tutte le sue ' + DM.movesOf(A) + ' mosse di questo turno.';
+    const bonus = again && A.every(v => v.free);   // carta "sentiero nascosto": una mossa in più, che non conta
+    if (A.some(v => v.stopR === G.round)) return 'Una frana blocca la strada: l’esercito resta fermo in questo turno.';
+    if (again && !bonus && DM.movesOf(A) === 1) return 'Questa truppa ha già mosso in questo turno.';
+    if (again && !bonus && !DM.movesLeft(G, u)) return 'Ha già fatto tutte le sue ' + DM.movesOf(A) + ' mosse di questo turno.';
     if (DM.frozenError && DM.frozenError(G, A)) return DM.frozenError(G, A);
     if (!again && G.moved >= DM.moveLimit(G.round)) return 'Limite di movimento raggiunto: puoi muovere al massimo ' + DM.moveLimit(G.round) + ' truppe o eserciti.';
     const [mx, my] = centroid(A);
@@ -193,7 +201,7 @@
         for (let i = 1; i <= n; i++) v.cl.push(...DM.claim(G, v.o, v.px + ox + (qx - ox) * i / n, v.py + oy + (qy - oy) * i / n));
         ox = qx; oy = qy;
       });
-      v.x += dx; v.y += dy; v.m = true; v.mc = (v.mc || 0) + 1;
+      v.x += dx; v.y += dy; v.m = true; if (bonus) delete v.free; else v.mc = (v.mc || 0) + 1;
     });
     if (!again) G.moved++;
     DM.syncCarried(G);

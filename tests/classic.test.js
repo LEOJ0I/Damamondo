@@ -113,6 +113,7 @@ test('Classico: Superbomba (area per 5 giri, 100 danni a turno) e ponte liv. 2 c
 
 test('Classico: le carte dei giri (pioggia, meteoriti) e quelle dei biomi', () => {
   const G = classic();
+  DM.rand = () => 0;   // dai mazzi dei giri esce la prima carta: pioggia e meteoriti
   const cap = DM.capitalOf(G, 0);
   // al 5° giro la grande pioggia: gittata dimezzata per 3 giri
   const s = DM.addUnit(G, 'S', 0, cap.x + 1, cap.y);
@@ -132,23 +133,43 @@ test('Classico: le carte dei giri (pioggia, meteoriti) e quelle dei biomi', () =
   assert.match(DM.buy(G, cap, 'E'), /creato/);
   assert.equal(before - DM.moneyOf(G, 0), 3500);
   // carte dei biomi: un esercito di 10 Soldati che entra in Alta montagna (valanga 90%, almeno 6) — con il dado truccato
-  DM.rand = () => .3;   // seconda carta del mazzo "A": la valanga
-  const r = DM.drawCard(G, 'A', Array.from({ length: 10 }, (_, i) => DM.addUnit(G, 'S', 0, 30, 20 + i * .01)));
-  assert.match(r.result, /9 Soldati muoiono/);
-  assert.match(DM.drawCard(G, 'A', [DM.addUnit(G, 'S', 0, 31, 21)]).result, /1 Soldato muore/, 'se sono meno del minimo muoiono tutti');
+  DM.rand = () => .2;   // seconda carta del mazzo "A": la valanga
+  const r = DM.drawCard(G, 'A', Array.from({ length: 10 }, (_, i) => DM.addUnit(G, i < 8 ? 'S' : 'T', 0, 30, 20 + i * .01)).concat([DM.addUnit(G, 'E', 0, 30, 20.2)]));
+  assert.match(r.result, /9 truppe muoiono/);
+  assert.equal(G.units.filter(u => u.t === 'E' && u.x === 30).length, 1, 'gli Elicotteri sono esclusi');
+  assert.match(DM.drawCard(G, 'A', [DM.addUnit(G, 'S', 0, 31, 21)]).result, /1 truppa muore/, 'se sono meno del minimo muoiono tutti');
   // la multa: 1.000 a ogni altro giocatore
   DM.rand = () => 0;
   const m0 = DM.moneyOf(G, 0), m1 = DM.moneyOf(G, 1);
   assert.match(DM.drawCard(G, 'M', [s]).result, /Pagati 1\.?000/);
   assert.deepEqual([m0 - DM.moneyOf(G, 0), DM.moneyOf(G, 1) - m1], [1000, 1000]);
   // flotta di 1 Nave: nessuna affonda; flotta di 3: ne affonda 1, con i Soldati a bordo
-  DM.rand = () => .5;
+  DM.rand = () => .2;
   const n1 = DM.addUnit(G, 'N', 0, 2, 2);
   assert.match(DM.drawCard(G, 'F', [n1]).result, /meno di 2 Navi/);
   const fl = [0, 1, 2].map(i => DM.addUnit(G, 'N', 0, 2 + i * .1, 3));
   fl.forEach(v => { DM.addUnit(G, 'S', 0, v.x, v.y).carried = v.id; });
   const res = DM.drawCard(G, 'F', fl).result;
   assert.match(res, /1 Nave affonda, annegano 1 truppe/);
+  // le carte nuove: notte senza luna (gittata max 1), vento (Elicotteri), nebbia (niente bombe), vista dalla cima
+  const s2 = DM.addUnit(G, 'T', 0, 40, 20);
+  G.events.push({ k: 'notte', until: G.round + 3 });
+  assert.equal(DM.stat(G, s2)[1], 1);
+  G.events = [{ k: 'vento', until: G.round + 3 }];
+  const e2 = DM.addUnit(G, 'E', 0, 40, 21);
+  assert.equal(DM.speedAt(G, e2, 40, 21), 1.5);
+  G.events = [{ k: 'nebbia', until: G.round + 3 }];
+  cap.inv.mat.bomba = 1;
+  assert.match(DM.bombError(G, cap, 'bomba'), /nebbia/);
+  G.events = [];
+  s2.vista = G.round + 2;
+  assert.equal(DM.stat(G, s2)[1], 6);
+  // tesoro (+3.000) e Yeti (-3.000)
+  DM.rand = () => .6; const m0b = DM.moneyOf(G, 0);
+  assert.match(DM.drawCard(G, 'M', [s2]).result, /Ricevi 3.?000/);
+  DM.rand = () => .9;
+  assert.match(DM.drawCard(G, 'A', [s2]).result, /Paghi 3.?000/);
+  assert.equal(DM.moneyOf(G, 0), m0b);
   DM.rand = Math.random;
 });
 

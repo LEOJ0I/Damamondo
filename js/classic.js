@@ -71,10 +71,14 @@
   // Carte dei giri: ogni 5 giri si pesca dal mazzo "5 giri", ogni 10 dal mazzo "10 giri" (al 10°, 20°… tutte e due).
   // Carte dei biomi: ogni volta che una truppa (o un esercito) entra in Montagna, Alta montagna o in un fiume/lago, se ne pesca una
   // del mazzo di quel bioma. Le carte si rimettono nel mazzo: ogni volta se ne pesca una a caso.
-  const soldiers = A => A.filter(u => u.t === 'S');
+  // le carte dei biomi colpiscono le truppe che non volano (gli Elicotteri sono esclusi)
+  const ground = A => A.filter(u => DM.TROOPS[u.t].kind !== 'air');
   // quanti ne muoiono: la percentuale (per difetto) ma almeno "min" (e non più di quanti ce ne sono)
   const howMany = (n, pct, min) => Math.min(n, Math.max(min, Math.floor(n * pct / 100)));
-  const killSome = (G, list, n) => { list.slice().sort(() => DM.rand() - .5).slice(0, n).forEach(u => { u.hp = 0; u.lost = true; }); return n; };
+  const killSome = (G, list, n) => {
+    list.slice().sort(() => DM.rand() - .5).slice(0, n).forEach(u => { G.units.filter(v => v.carried === u.id).forEach(v => { v.hp = 0; v.lost = true; }); u.hp = 0; u.lost = true; });
+    return n;
+  };
   const fine = (G, p, each) => {   // paga "each" a ogni altro giocatore ancora in gioco
     const others = G.players.map((q, o) => o).filter(o => o !== p && !G.players[o].out);
     let paid = 0;
@@ -86,30 +90,45 @@
     DM.balanceAll(G);
     return paid;
   };
+  const gain = (G, p, n) => { const c = DM.capitalOf(G, p); if (!c) return 'Senza Capitale non ricevi niente.'; c.inv.mon += n; DM.balanceMoney(G, p); return 'Ricevi ' + DM.fmtN(n) + ' soldi nella Capitale.'; };
+  const lose = (G, p, n) => { const t = Math.min(n, DM.moneyOf(G, p)); DM.takeMoney(G, p, t); DM.balanceMoney(G, p); return 'Paghi ' + DM.fmtN(t) + ' soldi.'; };
   const deathCard = (pct, min, verb) => (G, A) => {
-    const S = soldiers(A), n = killSome(G, S, howMany(S.length, pct, min));
-    return n ? n + (n === 1 ? ' Soldato ' + verb : ' Soldati ' + (verb === 'muore' ? 'muoiono' : verb === 'scompare' ? 'scompaiono' : verb)) + '.' : 'Nessun Soldato nell’esercito: per questa volta niente.';
+    const S = ground(A), n = killSome(G, S, howMany(S.length, pct, min));
+    return n ? n + (n === 1 ? ' truppa ' + verb : ' truppe ' + (verb === 'muore' ? 'muoiono' : 'scompaiono')) + '.' : 'Nessuna truppa a terra nell’esercito: per questa volta niente.';
   };
+  const ev = (k, text) => G => { G.events.push({ k, until: G.round + 3 }); return text + ' fino al giro ' + (G.round + 2) + '.'; };
+  const alive = G => G.players.map((q, o) => o).filter(o => !G.players[o].out);
+  const T5 = 'È passato un po’ di tempo…', TM = 'Ti sei addentrato in Montagna…', TF = 'Ti sei addentrato in un fiume/lago…', TA = 'Ti sei addentrato in Alta montagna…';
   DM.CARDS = {
     giri5: [
-      { title: 'È passato un po’ di tempo…', text: '…c’è una grande pioggia: per i prossimi 3 giri la gittata di tutte le truppe diminuisce del 50%.',
-        play: G => { G.events.push({ k: 'pioggia', until: G.round + 3 }); return 'Gittata dimezzata fino al giro ' + (G.round + 2) + '.'; } }
+      { title: T5, text: '…c’è una grande pioggia: per i prossimi 3 giri la gittata di tutte le truppe diminuisce del 50%.', play: ev('pioggia', 'Gittata dimezzata') },
+      { title: T5, text: '…c’è un vento fortissimo: per 3 giri gli Elicotteri vanno a metà velocità.', play: ev('vento', 'Elicotteri a metà velocità') },
+      { title: T5, text: '…il mare è in tempesta: per 3 giri Navi e Sottomarini vanno a metà velocità.', play: ev('tempesta', 'Navi e Sottomarini a metà velocità') },
+      { title: T5, text: '…è festa nazionale: ogni Capitale riceve 5.000 soldi.', play: G => { alive(G).forEach(o => gain(G, o, 5000)); return 'Ogni Capitale riceve 5.000 soldi.'; } },
+      { title: T5, text: '…c’è una nebbia fitta: per 3 giri nessuno può lanciare Bombe e Superbombe.', play: ev('nebbia', 'Niente Bombe e Superbombe') },
+      { title: T5, text: '…è una notte senza luna, buio pesto: per 3 giri nessuno può sparare oltre 1 cm.', play: ev('notte', 'Gittata al massimo 1 cm') }
     ],
     giri10: [
-      { title: 'È passato un po’ di tempo…', text: '…c’è una pioggia di meteoriti: per i prossimi 3 giri costruire Elicotteri, Navi e Carrarmati costa la metà.',
-        play: G => { G.events.push({ k: 'meteoriti', until: G.round + 3 }); return 'Elicotteri, Navi e Carrarmati a metà prezzo fino al giro ' + (G.round + 2) + '.'; } }
+      { title: T5, text: '…c’è una pioggia di meteoriti: per i prossimi 3 giri costruire Elicotteri, Navi e Carrarmati costa la metà.', play: ev('meteoriti', 'Elicotteri, Navi e Carrarmati a metà prezzo') },
+      { title: T5, text: '…c’è stato un terremoto: ogni edificio perde 2.000 di vita.',
+        play: G => { let m = ''; G.sites.slice().forEach(s => { if (!G.sites.includes(s)) return; s.hp -= 2000; if (s.hp <= 0) m += ' ' + DM.nameOf(s.k) + ' distrutto!' + DM.destroySite(G, s); }); return 'Ogni edificio perde 2.000 di vita.' + m; } },
+      { title: T5, text: '…è arrivato un inverno gelido: per 3 giri fiumi e laghi ghiacciano. Le truppe di terra ci camminano sopra a velocità piena, Navi e Sottomarini non ci navigano.', play: ev('gelo', 'Fiumi e laghi ghiacciati') },
+      { title: T5, text: '…è l’età dell’oro: ogni Capitale riceve 20.000 soldi.', play: G => { alive(G).forEach(o => gain(G, o, 20000)); return 'Ogni Capitale riceve 20.000 soldi.'; } }
     ],
     M: [
-      { title: 'Ti sei addentrato in Montagna…', text: '…alcuni tuoi Soldati hanno mangiato delle piante protette: paga 1.000 soldi a ogni giocatore.',
-        play: (G, A, p) => 'Pagati ' + DM.fmtN(fine(G, p, 1000)) + ' soldi.' },
-      { title: 'Ti sei addentrato in Montagna…', text: '…il 10% dei Soldati che ti ha fatto pescare questa carta ha mangiato delle bacche velenose, quindi muore (deve morire almeno 1 Soldato).', play: deathCard(10, 1, 'muore') },
-      { title: 'Ti sei addentrato in Montagna…', text: '…oh no, ci sono delle slavine: il 50% dei Soldati dell’esercito che ti ha fatto pescare questa carta muore (devono morire almeno 3 Soldati).', play: deathCard(50, 3, 'muore') },
-      { title: 'Ti sei addentrato in Montagna…', text: '…c’è stata una nevicata: il 20% dei Soldati dell’esercito che ti ha fatto pescare questa carta è scomparso (devono scomparire almeno 2 Soldati).', play: deathCard(20, 2, 'scompare') }
+      { title: TM, text: '…alcune tue truppe hanno mangiato delle piante protette: paga 1.000 soldi a ogni giocatore.', play: (G, A, p) => 'Pagati ' + DM.fmtN(fine(G, p, 1000)) + ' soldi.' },
+      { title: TM, text: '…il 10% delle truppe che ti hanno fatto pescare questa carta ha mangiato delle bacche velenose, quindi muore (deve morire almeno 1 truppa).', play: deathCard(10, 1, 'muore') },
+      { title: TM, text: '…oh no, ci sono delle slavine: il 50% delle truppe dell’esercito che ti ha fatto pescare questa carta muore (devono morire almeno 3 truppe).', play: deathCard(50, 3, 'muore') },
+      { title: TM, text: '…c’è stata una nevicata: il 20% delle truppe dell’esercito che ti ha fatto pescare questa carta è scomparso (devono scomparire almeno 2 truppe).', play: deathCard(20, 2, 'scompare') },
+      { title: TM, text: '…in una grotta trovi un tesoro nascosto: ricevi 3.000 soldi.', play: (G, A, p) => gain(G, p, 3000) },
+      { title: TM, text: '…le tue guide trovano un sentiero nascosto: l’esercito può muoversi ancora una volta in questo turno.',
+        play: G => { const A = G.cardArmy || []; A.forEach(v => { v.free = true; }); return 'L’esercito può muoversi ancora una volta (non conta nel limite).'; } },
+      { title: TM, text: '…una frana blocca la strada: l’esercito non può muoversi nel prossimo turno.',
+        play: G => { (G.cardArmy || []).forEach(v => { v.stopR = G.round + 1; }); return 'L’esercito resta fermo nel prossimo turno.'; } }
     ],
     F: [
-      { title: 'Ti sei addentrato in un fiume/lago…', text: '…la tua Nave uccide un banco di pesci protetti: paga una multa di 2.000 soldi a ogni giocatore.',
-        play: (G, A, p) => 'Pagati ' + DM.fmtN(fine(G, p, 2000)) + ' soldi di multa.' },
-      { title: 'Ti sei addentrato in un fiume/lago…', text: '…il 10% delle Navi nella flotta che ti ha fatto pescare questa carta affonda (deve affondare almeno una Nave, a meno che nella flotta ci siano meno di 2 Navi) e annegano tutti i Soldati a bordo.',
+      { title: TF, text: '…la tua Nave uccide un banco di pesci protetti: paga una multa di 2.000 soldi a ogni giocatore.', play: (G, A, p) => 'Pagati ' + DM.fmtN(fine(G, p, 2000)) + ' soldi di multa.' },
+      { title: TF, text: '…il 10% delle Navi nella flotta che ti ha fatto pescare questa carta affonda (deve affondare almeno una Nave, a meno che nella flotta ci siano meno di 2 Navi) e annegano tutte le truppe a bordo.',
         play: G => G.cardArmy ? (() => {
           const N = G.cardArmy.filter(u => u.t === 'N');
           const n = N.length < 2 ? 0 : howMany(N.length, 10, 1);
@@ -117,24 +136,39 @@
           N.slice().sort(() => DM.rand() - .5).slice(0, n).forEach(v => { G.units.filter(u => u.carried === v.id).forEach(u => { u.hp = 0; u.lost = true; drowned++; }); v.hp = 0; v.lost = true; });
           return n ? n + (n === 1 ? ' Nave affonda' : ' Navi affondano') + (drowned ? ', annegano ' + drowned + ' truppe a bordo' : '') + '.' : 'Nella flotta ci sono meno di 2 Navi: si salvano tutte.';
         })() : '' },
-      { title: 'Ti sei addentrato in un fiume/lago…', text: '…il 10% dei Soldati dell’esercito che ti ha fatto pescare questa carta è caduto nel fiume ed è morto (deve morire almeno 1 Soldato).', play: deathCard(10, 1, 'muore') }
+      { title: TF, text: '…il 10% delle truppe dell’esercito che ti ha fatto pescare questa carta è caduto nel fiume ed è morto (deve morire almeno 1 truppa).', play: deathCard(10, 1, 'muore') },
+      { title: TF, text: '…i tuoi soldati pescano tantissimo: ricevi 2.000 soldi.', play: (G, A, p) => gain(G, p, 2000) },
+      { title: TF, text: '…la corrente è fortissima e trascina l’esercito: si ferma subito, dove è entrato nel fiume.',
+        play: (G, A, p, at) => {
+          const B = G.cardArmy || [];
+          if (!at || !B.length) return 'Per fortuna la corrente si calma.';
+          const cx = B.reduce((t, u) => t + u.x, 0) / B.length, cy = B.reduce((t, u) => t + u.y, 0) / B.length;
+          B.forEach(u => { u.x += at[0] - cx; u.y += at[1] - cy; });
+          DM.syncCarried(G);
+          return 'L’esercito si ferma dove è entrato nel fiume.';
+        } },
+      { title: TF, text: '…coccodrilli! Il 20% delle truppe dell’esercito che ti ha fatto pescare questa carta viene mangiato (almeno 1 truppa).', play: deathCard(20, 1, 'muore') }
     ],
     A: [
-      { title: 'Ti sei addentrato in Alta montagna…', text: '…sei così in alto che manca l’ossigeno: muore il 50% dei Soldati dell’esercito che ti ha fatto pescare questa carta (devono morire almeno 4 Soldati).', play: deathCard(50, 4, 'muore') },
-      { title: 'Ti sei addentrato in Alta montagna…', text: '…oh no, una valanga! Il 90% dei Soldati dell’esercito che ti ha fatto pescare questa carta muore (devono morire almeno 6 Soldati).', play: deathCard(90, 6, 'muore') },
-      { title: 'Ti sei addentrato in Alta montagna…', text: '…fa tanto freddo: il 60% dei Soldati dell’esercito che ti ha fatto pescare questa carta muore di ipotermia (devono morire almeno 5 Soldati).', play: deathCard(60, 5, 'muore') },
-      { title: 'Ti sei addentrato in Alta montagna…', text: '…c’è stata una grande nevicata: il 50% dei Soldati dell’esercito che ti ha fatto pescare questa carta scompare (devono scomparire almeno 5 Soldati).', play: deathCard(50, 5, 'scompare') }
+      { title: TA, text: '…sei così in alto che manca l’ossigeno: muore il 50% delle truppe dell’esercito che ti ha fatto pescare questa carta (devono morire almeno 4 truppe).', play: deathCard(50, 4, 'muore') },
+      { title: TA, text: '…oh no, una valanga! Il 90% delle truppe dell’esercito che ti ha fatto pescare questa carta muore (devono morire almeno 6 truppe).', play: deathCard(90, 6, 'muore') },
+      { title: TA, text: '…fa tanto freddo: il 60% delle truppe dell’esercito che ti ha fatto pescare questa carta muore di ipotermia (devono morire almeno 5 truppe).', play: deathCard(60, 5, 'muore') },
+      { title: TA, text: '…c’è stata una grande nevicata: il 50% delle truppe dell’esercito che ti ha fatto pescare questa carta scompare (devono scomparire almeno 5 truppe).', play: deathCard(50, 5, 'scompare') },
+      { title: TA, text: '…da lassù vedi lontanissimo: per 2 giri la gittata delle truppe di questo esercito raddoppia.',
+        play: G => { (G.cardArmy || []).forEach(v => { v.vista = G.round + 2; }); return 'Gittata doppia per 2 giri.'; } },
+      { title: TA, text: '…trovi un rifugio di montagna: le tue truppe si riposano e non succede niente.', play: () => 'Per fortuna non succede niente.' },
+      { title: TA, text: '…lo Yeti ha rubato le vostre provviste: paga 3.000 soldi.', play: (G, A, p) => lose(G, p, 3000) }
     ]
   };
   // costo di una cosa adesso (Classico, pioggia di meteoriti: Elicotteri, Navi e Carrarmati a metà)
   DM.costOf = (G, k) => DM.COST[k] && DM.eventOn(G, 'meteoriti') && 'ENT'.includes(k) && k.length === 1 ? DM.COST[k].map(o => ({ m: o.m / 2, r: o.r })) : DM.COST[k];
   DM.eventOn = (G, k) => !!(G.events || []).some(e => e.k === k && e.until > G.round);
   // pesca una carta dal mazzo e la gioca. A = l'esercito che l'ha fatta pescare (per le carte dei biomi)
-  DM.drawCard = function (G, deck, A, p) {
+  DM.drawCard = function (G, deck, A, p, at) {
     const list = DM.CARDS[deck], c = list[Math.min(list.length - 1, Math.floor(DM.rand() * list.length))];
     G.events = G.events || [];
     G.cardArmy = A || null;
-    const result = c.play(G, A || [], p === undefined ? G.p : p);
+    const result = c.play(G, A || [], p === undefined ? G.p : p, at);
     G.cardArmy = null;
     const dead = DM.cleanupDead(G);
     const card = { deck, title: c.title, text: c.text, result };
@@ -160,7 +194,7 @@
       const L = Math.hypot(qx - px, qy - py), n = Math.max(1, Math.ceil(L / .1));
       for (let i = 1; i <= n; i++) {
         const k = kindOf(x0 + px + (qx - px) * i / n, y0 + py + (qy - py) * i / n);
-        if (k !== prev && 'MAF'.includes(k) && k.length === 1 && !out.includes(k)) out.push(k);
+        if (k !== prev && 'MAF'.includes(k) && k.length === 1 && !out.includes(k)) { out.push(k); out.at = out.at || {}; out.at[k] = [x0 + px + (qx - px) * i / n, y0 + py + (qy - py) * i / n]; }
         prev = k;
       }
       px = qx; py = qy;
@@ -169,7 +203,7 @@
   };
   DM.biomeCards = function (G, A, entered) {
     let msg = '';
-    entered.forEach(b => { if (G.units.some(u => A.includes(u))) msg += ' 🃏 ' + DM.drawCard(G, b, A.filter(u => G.units.includes(u))).result; });
+    entered.forEach(b => { if (G.units.some(u => A.includes(u))) msg += ' 🃏 ' + DM.drawCard(G, b, A.filter(u => G.units.includes(u)), G.p, entered.at && entered.at[b]).result; });
     if (msg) A.forEach(u => { u.card = true; });   // dopo una carta la mossa non si annulla
     return msg;
   };

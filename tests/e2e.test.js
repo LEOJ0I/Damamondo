@@ -957,9 +957,9 @@ test('modalità Classico: si sblocca con la mappa originale, 5 biomi, kit unico,
   await page.fill('#mq', '5000'); await act('Porta qui dalla Capitale');
   assert.match(await info(), /Spostati 5\.?000 soldi dalla Capitale/);
   // una carta pescata: compare la finestrella, OK la chiude
-  await ev(() => { DM.rand = () => .6; DM.drawCard(DM.game, 'M', [DM.addUnit(DM.game, 'S', 0, 30, 20), DM.addUnit(DM.game, 'S', 0, 30, 20.1)]); DM.rand = Math.random; DM.redraw(); });
+  await ev(() => { DM.rand = () => .35; DM.drawCard(DM.game, 'M', [DM.addUnit(DM.game, 'S', 0, 30, 20), DM.addUnit(DM.game, 'S', 0, 30, 20.1)]); DM.rand = Math.random; DM.redraw(); });
   assert.equal(await page.locator('#cardPop').isHidden(), false);
-  assert.match(await page.locator('#cardPop').innerText(), /Carta Montagna[\s\S]*slavine[\s\S]*2 Soldati muoiono/i);
+  assert.match(await page.locator('#cardPop').innerText(), /Carta Montagna[\s\S]*slavine[\s\S]*2 truppe muoiono/i);
   await shot('classico-carta');
   await page.locator('#cardPop button').click();
   assert.equal(await page.locator('#cardPop').isHidden(), true);
