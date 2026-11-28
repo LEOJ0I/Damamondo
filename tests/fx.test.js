@@ -254,3 +254,33 @@ test('animazioni e suoni', async (t) => {
 
   await t.test('nessun errore JavaScript', () => { assert.deepEqual(errors, []); });
 });
+
+test('Classico: ogni carta ha la sua animazione (si vede qualcosa, un tocco la salta, poi il gioco riparte) e il meteo resta sulla mappa', async () => {
+  await ev(() => {
+    const G = DM.newGame({ mode: 'classico' }, 12); DM.setPlayers(G, 2);
+    for (let i = 0; i < 2; i++) { DM.chooseKit(G, 0); let ok = false; for (let y = 5; y < 38 && !ok; y += .5) for (let x = 5 + i * 25; x < 56 && !ok; x += .5) if (!DM.capitalSpotError(G, x, y, 2)) { DM.placeCapital(G, x, y); ok = true; } }
+    DM.playGame(G, null);
+  });
+  const decks = await ev(() => Object.fromEntries(Object.keys(DM.CARDS).map(k => [k, DM.CARDS[k].length])));
+  for (const [deck, n] of Object.entries(decks)) for (let i = 0; i < n; i++) {
+    const name = await ev(([deck, i]) => {
+      const G = DM.game, c = DM.capitalOf(G, 0);
+      const card = { deck, idx: i, at: [c.x + 1, c.y + 1] };
+      DM.cardFx(G, card);
+      return DM.cardFxName(card);
+    }, [deck, i]);
+    assert.ok(name, deck + ' ' + i + ': manca l’animazione');
+    await page.waitForTimeout(500);
+    assert.ok(await ev(() => DM.FX.busy), name + ': durante l’animazione non si gioca');
+    assert.ok(await fxInk() > 0, name + ': si vede qualcosa');
+    await ev(() => DM.FX.skip());
+    await idle();
+  }
+  // il meteo resta disegnato: con la notte la mappa è più scura
+  const lum = () => ev(() => { const c = document.getElementById('c'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0, n = 0; for (let i = 0; i < d.length; i += 400) { s += d[i] + d[i + 1] + d[i + 2]; n++; } return s / n; });
+  const day = await lum();
+  await ev(() => { DM.game.events = [{ k: 'notte', until: DM.game.round + 3 }]; DM.redraw(); });
+  assert.ok(await lum() < day * .7, 'di notte è buio');
+  await ev(() => { DM.game.events = []; DM.newGame({}, 3); });
+  assert.deepEqual(errors, []);
+});

@@ -46,7 +46,9 @@
   // Classico: la carta pescata, in una finestrella che si gira; un tocco la chiude (e mostra la prossima, se ce n'è)
   const DECK = { giri5: ['⏳', 'Carta 5 giri'], giri10: ['⌛', 'Carta 10 giri'], M: ['⛰️', 'Carta Montagna'], A: ['🏔️', 'Carta Alta montagna'], F: ['🌊', 'Carta Fiume/lago'] };
   function cardPop() {
-    const el = $('cardPop'), c = G && G.cardsShown && G.cardsShown[0];
+    const el = $('cardPop');
+    if (ui.cardFx && DM.cardFx) { const f = ui.cardFx; ui.cardFx = null; el.hidden = true; el.dataset.k = ''; setTimeout(() => DM.cardFx(G, f), 0); return; }
+    const c = !DM.FX.busy && G && G.cardsShown && G.cardsShown[0];
     if (!c) { el.hidden = true; el.dataset.k = ''; return; }
     const k = c.deck + c.text + G.cardsShown.length;
     if (el.dataset.k === k) return;
@@ -560,7 +562,7 @@
     unboard: a => { const [v, u] = a.split(':'); ui.msg = DM.unboard(G, DM.unitById(G, v), DM.unitById(G, u)); },
     done: () => { resetModes(); ui.msg = ''; },
     bank: () => { openSide('ecoP'); },
-    cardok: () => { if (G.cardsShown) G.cardsShown.shift(); },
+    cardok: () => { const c = G.cardsShown && G.cardsShown.shift(); if (c) ui.cardFx = c; },   // dopo l'OK: l'animazione della carta
     wallup: () => { ui.msg = DM.upgradeWall(G, ui.selW); },
     walltrig: () => { ui.msg = DM.triggerWall(G, ui.selW); ui.selW = null; },
     moneyin: () => { ui.msg = DM.moveMoney(G, ui.selB, ui.moneyQty || 1000, true); },
@@ -732,6 +734,13 @@
     v.scrollLeft = ox + c.x * ui.Z - v.clientWidth / 2; v.scrollTop = oy + c.y * ui.Z - v.clientHeight * .4;
   }
   DM.focusMap = focus;
+  // la "telecamera" per le animazioni delle carte: si sposta sull'evento (o mostra tutta la mappa) e poi torna dov'era
+  DM.camera = {
+    save: () => { const v = $('vp'); return { Z: ui.Z, l: v.scrollLeft, t: v.scrollTop }; },
+    all() { ui.Z = fitZoom(); render(); focus(W / 2, H / 2); },
+    at(x, y, Z) { ui.Z = Math.min(MAXZ, Math.max(ui.Z, Z || ui.Z)); render(); focus(x, y); },
+    restore(s) { ui.Z = s.Z; render(); const v = $('vp'); v.scrollLeft = s.l; v.scrollTop = s.t; }
+  };
 
   // Due dita: si allarga e si stringe la mappa (durante il gesto si ingrandisce l'immagine, alla fine si ridisegna)
   function pinch() {

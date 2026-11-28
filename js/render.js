@@ -323,6 +323,7 @@
         DM.drawUnit(cx, G, u, Z, detail, { picked, moved: u.o === G.p && u.m });
       });
     }
+    if (DM.drawWeather) DM.drawWeather(cx, G, px);   // Classico: notte, pioggia, nebbia, vento, tempesta, fiumi ghiacciati
     // Classico: le aree congelate, sopra le truppe (così quelle congelate si vedono "dentro il ghiaccio"), come un incantesimo: bordo luminoso, dentro azzurro trasparente con i fiocchi di neve
     (G.freezes || []).filter(z => z.until > G.round).forEach(z => {
       cx.save();

@@ -165,13 +165,15 @@
   DM.eventOn = (G, k) => !!(G.events || []).some(e => e.k === k && e.until > G.round);
   // pesca una carta dal mazzo e la gioca. A = l'esercito che l'ha fatta pescare (per le carte dei biomi)
   DM.drawCard = function (G, deck, A, p, at) {
-    const list = DM.CARDS[deck], c = list[Math.min(list.length - 1, Math.floor(DM.rand() * list.length))];
+    const list = DM.CARDS[deck], idx = Math.min(list.length - 1, Math.floor(DM.rand() * list.length)), c = list[idx];
+    // dove succede (per l'animazione): l'esercito che ha pescato
+    const where = A && A.length ? [A.reduce((t, u) => t + u.x, 0) / A.length, A.reduce((t, u) => t + u.y, 0) / A.length] : null;
     G.events = G.events || [];
     G.cardArmy = A || null;
     const result = c.play(G, A || [], p === undefined ? G.p : p, at);
     G.cardArmy = null;
     const dead = DM.cleanupDead(G);
-    const card = { deck, title: c.title, text: c.text, result };
+    const card = { deck, idx, title: c.title, text: c.text, result, at: where };
     (G.cardsShown = G.cardsShown || []).push(card);   // per la finestrella della carta (non si salva)
     return card;
   };

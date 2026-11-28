@@ -32,6 +32,7 @@ Si apre `index.html` nel browser: non serve installare niente.
 | `js/prefs.js` | le Impostazioni ricordate nel telefono |
 | `js/sfx.js` | effetti sonori fatti dal browser (bombe, eruzioni, passi, dado, cantiere, monete, bacche…) e vibrazione |
 | `js/fx.js` | animazioni: truppe che viaggiano, bombe in volo, esplosioni, cantieri, dado, cartello del turno, scosse |
+| `js/cardfx.js` | Classico: animazioni delle carte pescate (la telecamera va sull’evento) e meteo che resta sulla mappa (notte, pioggia, nebbia, vento, tempesta, fiumi ghiacciati) |
 | `js/settings.js` | la finestra Impostazioni (ingranaggio): musica, effetti sonori, animazioni, vibrazione, dettagli quando ingrandisci |
 | `js/main.js` | avvio |
 | `tools/build-pages.js` | crea `regole.html`, `llms.txt` e `llms-full.txt` dalle regole del gioco (`npm run pagine`) |

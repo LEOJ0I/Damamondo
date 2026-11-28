@@ -1,0 +1,242 @@
+// Damamondo – Classico: animazioni delle carte pescate e "meteo" che resta sulla mappa finché dura l'evento.
+// Dopo "OK" sulla carta parte l'animazione (2–4 secondi, un tocco la salta): la telecamera va dove succede la cosa
+// (l'esercito che ha pescato, un fiume) oppure mostra tutta la mappa per gli eventi che valgono per tutti, poi torna dov'era.
+// Gli eventi che durano 3 giri (notte, pioggia, nebbia, vento, tempesta, fiumi ghiacciati) restano disegnati sulla mappa.
+(function (DM) {
+  'use strict';
+  const TAU = Math.PI * 2;
+  const ease = p => p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+  const easeOut = p => 1 - Math.pow(1 - p, 3);
+  const fade = (p, a, b) => p < a ? p / a : p > b ? (1 - p) / (1 - b) : 1;   // sale fino ad a, resta, scende dopo b
+  // numeri "casuali" sempre uguali (così i disegni non tremano tra un fotogramma e l'altro)
+  const hash = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+  // quale animazione per ogni carta (stesso ordine dei mazzi in classic.js)
+  const FXMAP = {
+    giri5: ['pioggia', 'vento', 'tempesta', 'festa', 'nebbia', 'notte'],
+    giri10: ['meteoriti', 'terremoto', 'gelo', 'oro'],
+    M: ['multa', 'veleno', 'slavina', 'neve', 'tesoro', 'sentiero', 'frana'],
+    F: ['multaPesci', 'affonda', 'caduta', 'pesca', 'corrente', 'coccodrilli'],
+    A: ['ossigeno', 'valanga', 'freddo', 'neve', 'vista', 'rifugio', 'yeti']
+  };
+  DM.cardFxName = c => (FXMAP[c.deck] || [])[c.idx] || '';
+  const GLOBAL = ['pioggia', 'vento', 'tempesta', 'festa', 'nebbia', 'notte', 'meteoriti', 'terremoto', 'oro'];
+
+  // ---------- disegni ----------
+  const emoji = (c, s, x, y, size, a) => { c.globalAlpha = a === undefined ? 1 : a; c.font = size + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y); c.globalAlpha = 1; };
+  const dot = (c, x, y, r, col, a) => { c.globalAlpha = a; c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.globalAlpha = 1; };
+  // pioggia sullo schermo (F.screen): righe oblique che cadono
+  function rainScreen(c, F, p, n, col, a) {
+    c.strokeStyle = col; c.lineWidth = 1.5; c.globalAlpha = a;
+    for (let i = 0; i < n; i++) {
+      const x = hash(i) * (F.w + 200) - 100, sp = .8 + hash(i + 99) * .6, y = ((hash(i + 7) + p * 3 * sp) % 1) * (F.h + 60) - 30;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x - 8, y + 22); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  function tint(c, F, col, a) { c.globalAlpha = a; c.fillStyle = col; c.fillRect(0, 0, F.w, F.h); c.globalAlpha = 1; }
+  // particelle che cadono attorno a un punto (neve, rocce…)
+  function fall(c, x, y, p, n, r, col, spread, size) {
+    for (let i = 0; i < n; i++) {
+      const sx = x + (hash(i) - .5) * spread, t = (p * 1.4 - hash(i + 3) * .4);
+      if (t <= 0 || t >= 1) continue;
+      dot(c, sx + Math.sin(t * 6 + i) * .15, y - spread / 2 + t * spread, size * (.6 + hash(i + 5) * .6), col, Math.min(1, (1 - t) * 2));
+    }
+  }
+
+  // ---------- le animazioni ----------
+  const S = {
+    pioggia: (R, F0) => R.anim(3, (c, p, F) => { F.screen(); tint(c, F, '#1c2a3a', .35 * fade(p, .2, .8)); rainScreen(c, F, p, 220, '#bfe3ff', .75 * fade(p, .15, .85)); }),
+    vento: R => R.anim(3, (c, p, F) => {
+      F.screen(); c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.lineCap = 'round';
+      for (let i = 0; i < 26; i++) {
+        const y = hash(i) * F.h, x = ((hash(i + 4) + p * 2.2) % 1.3 - .15) * F.w, L = 60 + hash(i + 9) * 90;
+        c.globalAlpha = .7 * fade(p, .15, .85);
+        c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + L / 2, y - 14, x + L, y); c.stroke();
+      }
+      c.globalAlpha = 1;
+    }),
+    tempesta: R => { R.sfx('bombBoom', {}, .7); R.shake(6, 1); return R.anim(3, (c, p, F) => {
+      F.screen(); tint(c, F, '#0b1622', .45 * fade(p, .15, .85)); rainScreen(c, F, p, 160, '#d4ecff', .6 * fade(p, .15, .85));
+      if ((p > .22 && p < .26) || (p > .55 && p < .58)) tint(c, F, '#fff', .7);   // fulmini
+    }); },
+    nebbia: R => R.anim(3, (c, p, F) => {
+      F.screen();
+      for (let i = 0; i < 18; i++) {
+        const x = (hash(i) * 1.4 - .2 + p * .15) * F.w, y = hash(i + 2) * F.h, r = 80 + hash(i + 6) * 140;
+        const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(235,240,245,.75)'); g.addColorStop(1, 'rgba(235,240,245,0)');
+        c.globalAlpha = easeOut(Math.min(1, p * 1.6)); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r);
+      }
+      c.globalAlpha = 1;
+    }),
+    notte: R => R.anim(2.5, (c, p, F) => { F.screen(); tint(c, F, '#050a18', .6 * easeOut(p)); for (let i = 0; i < 40; i++) dot(c, hash(i) * F.w, hash(i + 1) * F.h * .7, 1 + hash(i + 2) * 1.5, '#fff', p * (.4 + .6 * Math.abs(Math.sin(p * 9 + i)))); }),
+    festa: (R, G) => {
+      R.sfx('coins'); const caps = G.sites.filter(s => s.k === 'cap');
+      return R.anim(3.2, (c, p, F) => caps.forEach((s, k) => {
+        const z = Math.max(1, 10 / F.Z);
+        for (let b = 0; b < 3; b++) {
+          const t = p * 2 - b * .35 - k * .05; if (t <= 0 || t >= 1) continue;
+          const cx = s.x + (hash(k * 9 + b) - .5) * 3, cy = s.y - 1.5 - hash(k + b * 3) * 2, col = ['#ffd54a', '#ff6b6b', '#6bd4ff', '#a8ff6b'][(k + b) % 4];
+          for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, r = easeOut(t) * 1.6 * z; dot(c, cx + Math.cos(a) * r, cy + Math.sin(a) * r + t * t * .6, .12 * z, col, 1 - t); }
+        }
+      }));
+    },
+    oro: (R, G) => {
+      R.sfx('coins'); R.sfx('coins', {}, .6); const caps = G.sites.filter(s => s.k === 'cap');
+      return R.anim(3.2, (c, p, F) => {
+        caps.forEach((s, k) => {
+          const g = c.createRadialGradient(s.x, s.y, 0, s.x, s.y, 4); g.addColorStop(0, 'rgba(255,215,90,' + (.6 * fade(p, .2, .8)) + ')'); g.addColorStop(1, 'rgba(255,215,90,0)');
+          c.fillStyle = g; c.beginPath(); c.arc(s.x, s.y, 4, 0, TAU); c.fill();
+          const z = Math.max(1, 10 / F.Z);
+          for (let i = 0; i < 10; i++) { const t = (p * 1.5 - hash(i + k) * .5); if (t > 0 && t < 1) emoji(c, '🪙', s.x + (hash(i * 3 + k) - .5) * 3 * z, s.y + (-3 + t * 3) * z, .9 * z, 1 - t); }
+        });
+      });
+    },
+    meteoriti: (R, G) => {
+      const pts = [];
+      for (let i = 0; i < 10; i++) pts.push([3 + hash(i + 40) * (DM.W - 6), 3 + hash(i + 50) * (DM.H - 6), i * .055]);
+      pts.forEach(([, , d]) => { R.sfx('bombBoom', {}, d * 3.5 + .5); });
+      setTimeout(() => R.shake(9, 1.6), 900);
+      return R.anim(3.8, (c, p, F) => { const k = Math.max(1, 10 / F.Z); pts.forEach(([x, y, d]) => {
+        const t = (p - d) / .3;
+        if (t > 0 && t < 1) {   // in volo: da in alto a sinistra, con la scia
+          const sx = x - 8 * (1 - t), sy = y - 10 * (1 - t);
+          const g = c.createLinearGradient(sx - 2.4 * k, sy - 3 * k, sx, sy); g.addColorStop(0, 'rgba(255,140,40,0)'); g.addColorStop(1, 'rgba(255,200,90,.95)');
+          c.strokeStyle = g; c.lineWidth = .35 * k; c.lineCap = 'round'; c.beginPath(); c.moveTo(sx - 2.4 * k, sy - 3 * k); c.lineTo(sx, sy); c.stroke();
+          dot(c, sx, sy, .3 * k, '#ffe08a', 1);
+        } else if (t >= 1 && t < 2.2) {   // impatto
+          const q = (t - 1) / 1.2; dot(c, x, y, (.4 + q * 1.8) * k, '#ff9a3c', .7 * (1 - q)); dot(c, x, y, (.3 + q * .8) * k, '#fff3c4', .9 * (1 - q));
+        }
+      }); });
+    },
+    terremoto: (R, G) => {
+      R.sfx('crumble'); R.sfx('crumble', {}, .8); R.shake(14, 2.6);
+      const sites = G.sites.filter(s => !s.par);
+      return R.anim(3, (c, p, F) => sites.forEach((s, k) => {
+        c.strokeStyle = 'rgba(40,25,15,' + (.8 * fade(p, .1, .85)) + ')'; c.lineWidth = Math.max(.08, 1.5 / F.Z);
+        for (let j = 0; j < 3; j++) {   // crepe che si allungano
+          c.beginPath(); let x = s.x, y = s.y; c.moveTo(x, y);
+          const a = hash(k * 7 + j) * TAU, L = easeOut(Math.min(1, p * 1.5)) * 1.6;
+          for (let q = 1; q <= 5; q++) { x = s.x + Math.cos(a) * L * q / 5 + (hash(k + j * 5 + q) - .5) * .3; y = s.y + Math.sin(a) * L * q / 5 + (hash(k * 3 + q) - .5) * .3; c.lineTo(x, y); }
+          c.stroke();
+        }
+        dot(c, s.x, s.y + .4, .5 + p, '#b49a7a', .35 * fade(p, .2, .7));
+      }));
+    },
+    gelo: (R, G, card, F0) => {
+      R.sfx('potion');
+      const at = card.river;
+      return R.anim(3.2, (c, p) => {
+        const layer = DM.iceLayer(G);
+        c.save(); c.beginPath(); c.arc(at[0], at[1], easeOut(p) * 18, 0, TAU); c.clip();
+        c.globalAlpha = .95; c.imageSmoothingEnabled = false; c.drawImage(layer, 0, 0, DM.W, DM.H); c.restore();
+        for (let i = 0; i < 16; i++) { const a = hash(i) * TAU, r = easeOut(p) * (2 + hash(i + 3) * 8); emoji(c, '❄', at[0] + Math.cos(a) * r, at[1] + Math.sin(a) * r, .7, 1 - p); }
+      });
+    },
+    // ---- carte dei biomi: attorno all'esercito ----
+    multa: (R, G, card) => coinsAway(R, card.at),
+    multaPesci: (R, G, card) => { R.anim(2.5, (c, p) => { for (let i = 0; i < 5; i++) emoji(c, '🐟', card.at[0] + (hash(i) - .5) * 2, card.at[1] + .5 - p * 1.5 + hash(i + 3) * .5, .8, 1 - p); }); return coinsAway(R, card.at); },
+    veleno: (R, G, card) => { R.sfx('death', {}, .5); return R.anim(2.6, (c, p) => { for (let i = 0; i < 18; i++) { const t = (p * 1.3 - hash(i) * .3); if (t > 0 && t < 1) dot(c, card.at[0] + (hash(i + 1) - .5) * 1.6, card.at[1] - t * 2, .1 + hash(i + 2) * .15, '#6ad13a', 1 - t); } emoji(c, '🫐', card.at[0], card.at[1] - .9, .9, fade(p, .2, .6)); }); },
+    slavina: (R, G, card) => snow(R, card.at, true),
+    valanga: (R, G, card) => snow(R, card.at, true),
+    neve: (R, G, card) => snow(R, card.at, false),
+    freddo: (R, G, card) => { R.anim(2.8, (c, p) => { const g = c.createRadialGradient(card.at[0], card.at[1], 0, card.at[0], card.at[1], 2.5); g.addColorStop(0, 'rgba(170,225,255,' + .55 * fade(p, .3, .7) + ')'); g.addColorStop(1, 'rgba(170,225,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(card.at[0], card.at[1], 2.5, 0, TAU); c.fill(); }); return snow(R, card.at, false); },
+    ossigeno: (R, G, card) => R.anim(2.6, (c, p) => { for (let i = 0; i < 3; i++) { const r = ((p * 1.5 + i / 3) % 1) * 2.2; c.strokeStyle = 'rgba(255,255,255,' + (1 - r / 2.2) * .8 + ')'; c.lineWidth = .08; c.beginPath(); c.arc(card.at[0], card.at[1], r, 0, TAU); c.stroke(); } emoji(c, '💨', card.at[0] + .8, card.at[1] - .8, .9, fade(p, .2, .7)); }),
+    tesoro: (R, G, card) => { R.sfx('coins'); return R.anim(2.8, (c, p) => { emoji(c, '💰', card.at[0], card.at[1] - .6 - easeOut(Math.min(1, p * 2)) * .6, 1.2, fade(p, .15, .8)); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, r = easeOut(p) * 1.6; emoji(c, '✨', card.at[0] + Math.cos(a) * r, card.at[1] - .6 + Math.sin(a) * r, .5, 1 - p); } }); },
+    sentiero: (R, G, card) => R.anim(2.6, (c, p) => { c.setLineDash([.25, .2]); c.strokeStyle = 'rgba(255,215,90,' + fade(p, .2, .8) + ')'; c.lineWidth = .18; c.beginPath(); c.moveTo(card.at[0], card.at[1]); c.quadraticCurveTo(card.at[0] + 1.2, card.at[1] - 1.8, card.at[0] + 2.6 * easeOut(p), card.at[1] - 1.4 * easeOut(p)); c.stroke(); c.setLineDash([]); emoji(c, '🧭', card.at[0], card.at[1] - .9, .9, fade(p, .2, .7)); }),
+    frana: (R, G, card) => { R.sfx('crumble'); R.shake(8, 1.2); return R.anim(2.6, (c, p) => fall(c, card.at[0], card.at[1], p, 26, .2, '#7a6550', 3, .22)); },
+    affonda: (R, G, card) => splash(R, card.at, true),
+    caduta: (R, G, card) => splash(R, card.at, false),
+    pesca: (R, G, card) => { R.sfx('coins', {}, 1); return R.anim(2.8, (c, p) => { for (let i = 0; i < 4; i++) { const t = (p * 1.6 - i * .2); if (t > 0 && t < 1) { const x = card.at[0] - 1 + i * .7, y = card.at[1] - Math.sin(t * Math.PI) * 1.4; emoji(c, '🐟', x + t * .8, y, .8, 1); } } }); },
+    corrente: (R, G, card) => R.anim(2.6, (c, p) => { c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = .1; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(card.at[0], card.at[1], .4 + i * .35, p * 10 + i, p * 10 + i + 3.5); c.stroke(); } }),
+    coccodrilli: (R, G, card) => { R.sfx('death', {}, .8); return R.anim(2.6, (c, p) => { const q = Math.min(1, p * 2); emoji(c, '🐊', card.at[0], card.at[1] + .8 - easeOut(q) * .9, 1.3 + .15 * Math.sin(p * 30), fade(p, .15, .85)); }); },
+    vista: (R, G, card) => { R.sfx('potion'); return R.anim(2.6, (c, p) => { for (let i = 0; i < 3; i++) { const r = ((p + i / 3) % 1) * 4; c.strokeStyle = 'rgba(255,230,120,' + (1 - r / 4) + ')'; c.lineWidth = .1; c.beginPath(); c.arc(card.at[0], card.at[1], r, 0, TAU); c.stroke(); } emoji(c, '🔭', card.at[0], card.at[1] - 1, .9, fade(p, .2, .8)); }); },
+    rifugio: (R, G, card) => R.anim(2.6, (c, p) => { emoji(c, '🏠', card.at[0], card.at[1] - .9, 1.2, fade(p, .2, .8)); emoji(c, '💤', card.at[0] + .9, card.at[1] - 1.6 - p * .6, .7, fade(p, .3, .9)); }),
+    yeti: (R, G, card) => R.anim(3, (c, p) => { for (let i = 0; i < 6; i++) { const t = p * 1.4 - i * .12; if (t > 0) emoji(c, '👣', card.at[0] - 2 + i * .7, card.at[1] + (i % 2 ? .3 : -.3), .6, Math.min(1, (1.2 - t))); } emoji(c, '🦶', card.at[0] + 2.4, card.at[1], 1.1, fade(p, .5, .9)); })
+  };
+  function coinsAway(R, at) { R.sfx('coins'); return R.anim(2.4, (c, p) => { for (let i = 0; i < 8; i++) { const t = p * 1.3 - hash(i) * .3; if (t > 0 && t < 1) emoji(c, '🪙', at[0] + (hash(i + 2) - .5) * 1.2 + t * 2.5, at[1] - t * 2.5, .7, 1 - t); } }); }
+  function snow(R, at, big) {
+    if (big) { R.sfx('crumble'); R.shake(10, 1.5); }
+    return R.anim(2.8, (c, p) => {
+      fall(c, at[0], at[1], p, big ? 60 : 36, .15, '#ffffff', big ? 4 : 3, big ? .2 : .12);
+      if (big) { const w = easeOut(p) * 5; c.fillStyle = 'rgba(255,255,255,' + .55 * fade(p, .2, .7) + ')'; c.beginPath(); c.ellipse(at[0] - 2 + w * .6, at[1] - 1 + w * .3, w * .6, w * .35, .5, 0, TAU); c.fill(); }
+    });
+  }
+  function splash(R, at, ship) {
+    R.sfx('death', {}, .6);
+    return R.anim(2.6, (c, p) => {
+      for (let i = 0; i < 3; i++) { const r = Math.max(0, p * 1.4 - i * .25) * 1.8; c.strokeStyle = 'rgba(255,255,255,' + Math.max(0, .9 - r / 2) + ')'; c.lineWidth = .08; c.beginPath(); c.ellipse(at[0], at[1], r, r * .55, 0, 0, TAU); c.stroke(); }
+      for (let i = 0; i < 10; i++) { const t = p * 1.3 - hash(i) * .3; if (t > 0 && t < 1) dot(c, at[0] + (hash(i + 1) - .5), at[1] - t * 1.2, .07, '#e8f6ff', 1 - t); }
+      if (ship) emoji(c, '⚓', at[0], at[1] + p * .8, .9, 1 - p);
+    });
+  }
+
+  // Animazione della carta: la telecamera va sull'evento (o mostra tutta la mappa), poi torna dov'era
+  DM.cardFx = function (G, card) {
+    const name = DM.cardFxName(card), fn = S[name];
+    if (!fn || !DM.FX || !DM.FX.on) return Promise.resolve();
+    const global = GLOBAL.includes(name);
+    if (name === 'gelo') card.river = DM.someRiver(G);
+    const cam = DM.camera && DM.camera.save();
+    if (DM.camera) { if (global) DM.camera.all(); else if (name === 'gelo' && card.river) DM.camera.at(card.river[0], card.river[1], 14); else if (card.at) DM.camera.at(card.at[0], card.at[1], 30); }
+    return DM.FX.play(async R => { await fn(R, G, card); }, () => { if (DM.camera && cam) DM.camera.restore(cam); if (DM.redraw) DM.redraw(); });
+  };
+  // un punto di fiume o lago (il più vicino al centro della mappa)
+  DM.someRiver = function (G) {
+    let best = null, bd = Infinity;
+    for (let y = 2; y < DM.H - 2; y += .5) for (let x = 2; x < DM.W - 2; x += .5) if (DM.bAt(G, x, y) === 'F') { const d = Math.hypot(x - DM.W / 2, y - DM.H / 2); if (d < bd) { bd = d; best = [x, y]; } }
+    return best || [DM.W / 2, DM.H / 2];
+  };
+
+  // ---------- il "meteo" che resta sulla mappa ----------
+  // strati a 1 mm per cella (600 × 420), tenuti in memoria finché la mappa non cambia
+  function layer(G, key, paint) {
+    const m = G.map, cache = m._fx || (Object.defineProperty(m, '_fx', { value: {}, enumerable: false }), m._fx);
+    if (cache[key] && cache[key].v === m.version) return cache[key].c;
+    const w = DM.W * DM.MR, h = DM.H * DM.MR, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'), img = g.createImageData(w, h);
+    paint(img.data, m.cells, w, h);
+    g.putImageData(img, 0, 0);
+    cache[key] = { v: m.version, c };
+    return c;
+  }
+  // fiumi e laghi ghiacciati
+  DM.iceLayer = G => layer(G, 'ice', (d, cells, w, h) => {
+    const F = DM.BIOMES.indexOf('F');
+    for (let i = 0; i < cells.length; i++) if (cells[i] === F) { const x = i % w, y = (i / w) | 0, n = hash(x * 3.1 + y * 7.7); d[i * 4] = 220 + n * 30; d[i * 4 + 1] = 240 + n * 15; d[i * 4 + 2] = 255; d[i * 4 + 3] = 235; }
+  });
+  // il mare in tempesta: più scuro
+  const stormLayer = G => layer(G, 'storm', (d, cells, w) => {
+    const S2 = DM.BIOMES.indexOf('S');
+    for (let i = 0; i < cells.length; i++) if (cells[i] === S2) { d[i * 4] = 15; d[i * 4 + 1] = 30; d[i * 4 + 2] = 50; d[i * 4 + 3] = 110; }
+  });
+  // la notte: buio, con la luce attorno alle città (più grande) e agli accampamenti (più piccola)
+  function nightLayer(G) {
+    const w = DM.W * 4, h = DM.H * 4, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(5,10,28,.62)'; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'destination-out';
+    G.sites.filter(s => !s.par && (s.k === 'cap' || s.k === 'citta' || s.k === 'acc')).forEach(s => {
+      const r = (s.k === 'acc' ? 1.6 : s.k === 'cap' ? 3.6 : 3) * 4, x = s.x * 4, y = s.y * 4;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.55, 'rgba(0,0,0,.8)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    });
+    return c;
+  }
+  // disegnato da render.js sopra tutto (cx in centimetri; px = un pixel in cm)
+  DM.drawWeather = function (cx, G, px) {
+    if (!DM.isClassic || !DM.isClassic() || !DM.eventOn) return;
+    const on = k => DM.eventOn(G, k), W = DM.W, H = DM.H;
+    if (on('gelo')) { cx.save(); cx.imageSmoothingEnabled = false; cx.globalAlpha = .9; cx.drawImage(DM.iceLayer(G), 0, 0, W, H); cx.restore(); }
+    if (on('tempesta')) { cx.save(); cx.imageSmoothingEnabled = false; cx.drawImage(stormLayer(G), 0, 0, W, H); cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.lineWidth = Math.max(.04, 1.2 * px);
+      for (let i = 0; i < 260; i++) { const x = hash(i) * W, y = hash(i + 1) * H; if (DM.bAt(G, x, y) !== 'S') continue; cx.beginPath(); cx.arc(x, y + .15, .2, Math.PI * 1.15, Math.PI * 1.85); cx.stroke(); } cx.restore(); }
+    if (on('pioggia')) { cx.save(); cx.fillStyle = 'rgba(30,50,70,.15)'; cx.fillRect(0, 0, W, H); cx.strokeStyle = 'rgba(200,230,255,.45)'; cx.lineWidth = Math.max(.03, 1 * px);
+      for (let i = 0; i < 700; i++) { const x = hash(i + 500) * W, y = hash(i + 900) * H; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x - .12, y + .35); cx.stroke(); } cx.restore(); }
+    if (on('vento')) { cx.save(); cx.strokeStyle = 'rgba(255,255,255,.55)'; cx.lineWidth = Math.max(.05, 1.5 * px); cx.lineCap = 'round';
+      for (let i = 0; i < 60; i++) { const x = hash(i + 70) * W, y = hash(i + 80) * H, L = 1 + hash(i + 90) * 1.5; cx.beginPath(); cx.moveTo(x, y); cx.quadraticCurveTo(x + L / 2, y - .25, x + L, y); cx.stroke(); } cx.restore(); }
+    if (on('nebbia')) { cx.save();
+      for (let i = 0; i < 40; i++) { const x = hash(i + 300) * W, y = hash(i + 310) * H, r = 3 + hash(i + 320) * 5, g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(235,240,245,.55)'); g.addColorStop(1, 'rgba(235,240,245,0)'); cx.fillStyle = g; cx.fillRect(x - r, y - r, 2 * r, 2 * r); }
+      cx.restore(); }
+    if (on('notte')) { cx.save(); cx.drawImage(nightLayer(G), 0, 0, W, H); cx.restore(); }
+  };
+})(globalThis.DM = globalThis.DM || {});
