@@ -120,7 +120,7 @@ test('Lavico: brucia 3 turni (Soldato 20, Carrarmato 500), non si somma, l’ari
 test('eruzioni: ogni 10 giri dado, con 1 Lavico per 3 giri e distrugge truppe ed edifici (Ignifuga protegge)', () => {
   const volcBiome = (x, y) => (x < 2 || y < 2 || x > 58 || y > 40) ? 'S' : Math.hypot(x - 30, y - 30) < 1.1 ? 'V' : 'P';
   const G = testGame({ biome: volcBiome, volc: [[30, 30]] });
-  const u = DM.addUnit(G, 'S', 1, 31.5, 30), far = DM.addUnit(G, 'S', 1, 33, 30);
+  const u = DM.addUnit(G, 'S', 1, 31.5, 30), u2 = DM.addUnit(G, 'S', 1, 32.9, 30), far = DM.addUnit(G, 'S', 1, 33.3, 30);   // la lava arriva a 2 cm oltre il Vulcanico (1,1 + 2 = 3,1 cm)
   const a = DM.addSite(G, 1, 'acc', 30, 31.8), b = DM.addSite(G, 1, 'acc', 31.8, 30.3); b.ign = true;
   DM.rand = () => 0;   // dado 1
   G.round = 9; G.p = 1;
@@ -128,7 +128,7 @@ test('eruzioni: ogni 10 giri dado, con 1 Lavico per 3 giri e distrugge truppe ed
   DM.rand = Math.random;
   assert.equal(G.round, 10);
   assert.match(msg, /vulcano è eruttato/);
-  assert.ok(!G.units.includes(u) && G.units.includes(far));
+  assert.ok(!G.units.includes(u) && !G.units.includes(u2) && G.units.includes(far));
   assert.ok(!G.sites.includes(a) && G.sites.includes(b));
   assert.equal(DM.bAt(G, 31.5, 30), 'Z');
   nextRound(G); nextRound(G);

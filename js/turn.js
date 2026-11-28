@@ -5,7 +5,7 @@
   DM.erupt = function (G, i) {
     const v = G.map.volc[i];
     G.map.erupt.push({ v: i, until: G.round + 3 });
-    const near = (x, y) => Math.hypot(x - v[0], y - v[1]) <= 2.1;
+    const near = (x, y) => Math.hypot(x - v[0], y - v[1]) <= DM.lavaR(G.map);
     G.units = G.units.filter(u => !near(u.x, u.y));
     let msg = ' Un vulcano è eruttato!';
     G.sites.filter(s => near(s.x, s.y) && !s.ign).forEach(s => { msg += DM.destroySite(G, s); });

@@ -484,7 +484,7 @@
     for (let i = 0; i < map.volc.length; i++) {
       const v = map.volc[i], d = Math.hypot(x - v[0], y - v[1]);
       const active = map.erupt.some(z => z.v === i && z.until > round);
-      if (active && d < 2.1) return 'Z';
+      if (active && d < DM.lavaR(map)) return 'Z';
       if (d < map.sec.crater && v[2]) return 'Z';
       if (d < map.sec.vr) return 'V';
     }
