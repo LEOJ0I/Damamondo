@@ -121,9 +121,9 @@ oppure 500.000 soldi + 10 t ferro + 2500 l petrolio
 
 4.8 Carro. Trasporta materiali, soldi, bombe, pozioni e bacche. Non ha capacità di attacco e la strada non ne raddoppia la velocità.
 
-4.9 Più mosse per i mezzi da carico. Il Carro può essere mosso fino a 3 volte per turno e la Nave Carro fino a 2 volte, ogni volta con tutta la propria velocità; l'Aereo Carro una sola volta, come le altre truppe. Solo la prima mossa conta nel limite dei movimenti (art. 3.2).
+4.9 Più mosse per i mezzi da carico. Il Carro può essere mosso fino a 3 volte per turno e la Nave Carro fino a 2 volte, ogni volta con tutta la propria velocità; l'Aereo Carro una sola volta, come le altre truppe. Ogni mossa conta nel limite dei movimenti (art. 3.2): tre mosse del Carro valgono come tre truppe mosse.
 
-Esempio: Un Carro in Pianura ha velocità 4 cm: può percorrere 4 cm fino a una miniera per caricare i minerali, altri 4 cm verso la Capitale e altri 4 cm ancora, contando un solo movimento.
+Esempio: Un Carro in Pianura ha velocità 4 cm: può percorrere 4 cm fino a una miniera per caricare i minerali, altri 4 cm verso la Capitale e altri 4 cm ancora: contano come 3 movimenti (dal 16° giro, quando se ne possono fare 5, gliene restano 2 per le altre truppe).
 
 4.10 Carro in omaggio. L'acquisto di una Nave Carro o di un Aereo Carro comprende un Carro in omaggio, già a bordo.
 

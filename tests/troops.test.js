@@ -297,26 +297,28 @@ test('eserciti sui ponti: con un Carrarmato il liv.1 non si passa, il liv.2 sì'
   assert.equal(DM.baseSpeed(G, 'N', 30, 25), 0);
 });
 
-test('mosse per turno: Carro 3, Nave Carro 2, Aereo Carro 1, ognuna con tutta la velocità; una sola conta nel limite', () => {
+test('mosse per turno: Carro 3, Nave Carro 2, Aereo Carro 1, ognuna con tutta la velocità; ognuna conta nel limite', () => {
   const G = testGame();
   const c = DM.addUnit(G, 'C', 0, 16, 22), s = DM.addUnit(G, 'S', 0, 17, 22);
-  G.moved = 0;
+  G.moved = 0; G.round = 16;   // al 16° giro si muovono 5 cose
   assert.equal(DM.speedAt(G, c, c.x, c.y), 4);   // Pianura
   assert.match(DM.moveUnit(G, c, 16, 30), /Mossa completata: velocità esaurita\. Può muoversi ancora 2 volte/);
   near(c.y, 26, .06); assert.equal(G.moved, 1);
-  // seconda e terza mossa: di nuovo 4 cm, e non contano nel limite (al 1° giro si muove 1 sola cosa)
+  // seconda e terza mossa: di nuovo 4 cm, e ognuna conta come una truppa mossa
   assert.match(DM.moveUnit(G, c, 20, 26), /ancora 1 volta/); near(c.x, 20, .06);
   assert.match(DM.moveUnit(G, c, 20, 22), /Mosse finite/); near(c.y, 22, .06);
-  assert.equal(G.moved, 1);
+  assert.equal(G.moved, 3);
   assert.match(DM.moveUnit(G, c, 20, 21), /tutte le sue 3 mosse/);
-  // le altre truppe no
+  // restano 2 movimenti per le altre truppe; al 1° giro (limite 1) il Carro ne farebbe solo 1
+  G.moved = 5;
   assert.match(DM.moveUnit(G, s, 17, 23), /Limite di movimento/);
-  G.moved = 0;
+  G.moved = 4;
   DM.moveUnit(G, s, 17, 23);
   assert.match(DM.moveUnit(G, s, 17, 23.5), /già mosso/);
   // annulla: si torna indietro una mossa alla volta
   DM.undoMove(G, c); near(c.x, 20, .06); near(c.y, 26, .06); assert.equal(c.m, true); assert.equal(DM.movesLeft(G, c), 1);
   DM.undoMove(G, c); DM.undoMove(G, c); near(c.x, 16, .06); near(c.y, 22, .06); assert.equal(c.m, false);
+  assert.equal(G.moved, 2, 'annullando si riprendono i movimenti');
   // Nave Carro 2, Aereo Carro 1
   assert.deepEqual(['X', 'A', 'S', 'N'].map(t => DM.movesOf([{ t }])), [2, 1, 1, 1]);
   // al turno dopo si riparte da capo
