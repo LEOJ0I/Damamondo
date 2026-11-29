@@ -425,7 +425,12 @@
     if (ui.spawn) { spawnTap(x, y); return; }
 
     const own = v => v.o === G.p;
-    const hit = DM.unitNear(G, x, y, own);
+    // con una truppa selezionata le altre non si possono toccare (così si muove anche in mezzo alla folla):
+    // si tocca solo la destinazione, oppure di nuovo la truppa scelta per deselezionarla
+    const selA = ui.sel && G.units.includes(ui.sel) ? DM.armyOf(G, ui.sel) : null;
+    let hit = DM.unitNear(G, x, y, v => own(v) && (!selA || selA.includes(v)));
+    // per deselezionare bisogna toccare proprio il pallino della truppa: poco più in là è una mossa
+    if (hit && selA && Math.hypot(hit.x - x, hit.y - y) > DM.unitRadius(ui.sel, ui.Z) * 1.1) hit = null;
     const sites = DM.siteNear(G, x, y, own);
     pend.kind = 'tap';
     if (hit && hit === ui.sel) {   // secondo tocco sulla truppa: passa all'edificio sotto, oppure deseleziona
