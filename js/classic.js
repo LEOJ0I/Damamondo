@@ -23,7 +23,7 @@
   const money = m => [{ m, r: {} }];
   C.COST = {
     S: money(1000), N: money(5000), E: money(7000), T: money(15000),
-    citta: money(5000), acc: money(5000), porto: money(5000),
+    citta: money(10000), acc: money(5000), porto: money(5000),
     ponte1: money(1000), upg_ponte: money(1000),   // il miglioramento porta al liv. 2 un pezzo di un ponte già costruito
     bomba: money(25000), superbomba: money(100000),
     poz_stipendio: money(4000), poz_velocita: money(2000), poz_curacitta: money(1000), poz_congela: money(3000),
