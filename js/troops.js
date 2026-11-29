@@ -158,7 +158,8 @@
     if (again && !bonus && DM.movesOf(A) === 1) return 'Questa truppa ha già mosso in questo turno.';
     if (again && !bonus && !DM.movesLeft(G, u)) return 'Ha già fatto tutte le sue ' + DM.movesOf(A) + ' mosse di questo turno.';
     if (DM.frozenError && DM.frozenError(G, A)) return DM.frozenError(G, A);
-    if (!again && G.moved >= DM.moveLimit(G.round)) return 'Limite di movimento raggiunto: puoi muovere al massimo ' + DM.moveLimit(G.round) + ' truppe o eserciti.';
+    // ogni mossa conta nel limite, anche la 2ª e la 3ª del Carro (tranne quella del "sentiero nascosto")
+    if (!bonus && G.moved >= DM.moveLimit(G.round)) return 'Limite di movimento raggiunto: puoi muovere al massimo ' + DM.moveLimit(G.round) + ' truppe o eserciti.';
     const [mx, my] = centroid(A);
     const own = s => s.o === G.p;
     let target = DM.siteNear(G, tx, ty, own)[0];
@@ -203,7 +204,7 @@
       });
       v.x += dx; v.y += dy; v.m = true; if (bonus) delete v.free; else v.mc = (v.mc || 0) + 1;
     });
-    if (!again) G.moved++;
+    if (!bonus) G.moved++;
     DM.syncCarried(G);
     const boom = mine ? DM.explodeMine(G, mine.m, A) : '';
     const cards = entered.length ? DM.biomeCards(G, A.filter(v => G.units.includes(v)), entered) : '';
@@ -222,7 +223,7 @@
       v.x = p[0]; v.y = p[1]; v.cl = p[2]; v.mc = Math.max(0, (v.mc || 1) - 1);
       v.m = !!(v.prev && v.prev.length);   // un Carro torna alla mossa precedente; altrimenti come se non avesse mosso
     });
-    if (!A.some(v => v.m)) G.moved--;
+    G.moved = Math.max(0, G.moved - 1);
     DM.syncCarried(G);
     return 'Mossa annullata, anche i territori presi con quella mossa.';
   };
