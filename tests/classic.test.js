@@ -19,7 +19,7 @@ test('Classico: tabelle e kit; tornando al normale tutto torna com’era', () =>
   assert.equal(DM.mode, 'classico');
   assert.equal(G.phase, 'play');
   assert.deepEqual([DM.COST.S[0].m, DM.COST.N[0].m, DM.COST.E[0].m, DM.COST.T[0].m], [1000, 5000, 7000, 15000]);
-  assert.deepEqual([DM.COST.citta[0].m, DM.COST.acc[0].m, DM.COST.porto[0].m, DM.COST.ponte1[0].m, DM.COST.bomba[0].m, DM.COST.superbomba[0].m], [5000, 5000, 5000, 1000, 25000, 100000]);
+  assert.deepEqual([DM.COST.citta[0].m, DM.COST.acc[0].m, DM.COST.porto[0].m, DM.COST.ponte1[0].m, DM.COST.bomba[0].m, DM.COST.superbomba[0].m], [10000, 5000, 5000, 1000, 25000, 100000]);
   assert.deepEqual(Object.keys(DM.POTIONS), ['poz_stipendio', 'poz_velocita', 'poz_curacitta', 'poz_congela']);
   assert.ok(!DM.COST.C && !DM.COST.min && !DM.COST.aer && !DM.COST.col, 'niente Carri, miniere, Aeroporti, Coltivazioni');
   const T = DM.TROOPS;
