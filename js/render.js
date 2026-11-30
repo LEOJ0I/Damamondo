@@ -283,7 +283,7 @@
       if (ui.selW === w) { cx.strokeStyle = '#ffd54a'; cx.lineWidth = Math.max(.08, 2 * px); cx.beginPath(); cx.arc(w.x, w.y, .7, 0, 7); cx.stroke(); }
     });
     (G.mines || []).filter(m => m.o === G.p).forEach(m => {
-      cx.setLineDash([.12, .1]); cx.strokeStyle = 'rgba(200,30,30,.6)'; cx.lineWidth = Math.max(.04, px); cx.beginPath(); cx.arc(m.x, m.y, .5, 0, 7); cx.stroke(); cx.setLineDash([]);
+      cx.setLineDash([.12, .1]); cx.strokeStyle = 'rgba(200,30,30,.6)'; cx.lineWidth = Math.max(.04, px); cx.beginPath(); cx.arc(m.x, m.y, DM.MINE_R || .75, 0, 7); cx.stroke(); cx.setLineDash([]);
       cx.fillStyle = '#1b1b1b'; cx.beginPath(); cx.arc(m.x, m.y, .2, 0, 7); cx.fill();
       cx.fillStyle = m.air ? '#8fdcff' : '#e0372b'; cx.beginPath(); cx.arc(m.x, m.y, .08, 0, 7); cx.fill();
     });

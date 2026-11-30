@@ -147,6 +147,7 @@ test('la mappa del simbolo (sfondo dell’icona e del menu): numero 6 prima dell
 });
 
 test('ogni mappa segreta ha la sua curiosità', () => {
+  for (const s of DM.SECRETS) assert.ok(s.hint && s.hint.length > 10, s.id + ': manca l’indizio');
   for (const s of DM.SECRETS.concat(DM.SECRET_ORIGINAL)) assert.ok(s.fact && s.fact.length > 40 && s.fact.length < 260, s.id + ': ' + s.fact);
   assert.equal(new Set(DM.SECRETS.map(s => s.fact)).size, DM.SECRETS.length, 'tutte diverse');
 });

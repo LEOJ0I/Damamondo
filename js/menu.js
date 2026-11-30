@@ -67,7 +67,12 @@
         (orig ? step(true, false, '⭐ La mappa del simbolo si è spostata: ora è al numero più grande fatto di soli 9') : '') + '</ol>';
       return '<h2>🧭 Esploratore</h2><div class="card"><p class="center"><b>' + n + ' di ' + tot + '</b> mappe segrete trovate ' + md + '</p>' +
         '<p class="note"><small>🥉 con 3 · 🥈 con 7 · 🥇 con tutte. Si trovano scegliendo certi numeri mappa e certe opzioni in “Nuova partita”…</small></p>' +
-        '<ul class="secrets">' + DM.SECRETS.map(s2 => got.includes(s2.id) ? `<li>${s2.emoji} ${s2.name}<small class="fact">💡 ${s2.fact}</small></li>` : '<li class="no">❔ ???</li>').join('') + '</ul></div>' +
+        '<ul class="secrets">' + (() => {
+          // indizi uno alla volta: si vede quello di una mappa ancora da trovare, più uno per ogni mappa trovata
+          let left = n + 1;
+          return DM.SECRETS.map(s2 => got.includes(s2.id) ? `<li>${s2.emoji} ${s2.name}<small class="fact">💡 ${s2.fact}</small></li>` :
+            left-- > 0 ? `<li class="no hint">🔎 Indizio: <i>${s2.hint}</i></li>` : '<li class="no">❔ ???</li>').join('');
+        })() + '</ul>' + (n < tot ? '<p class="note"><small>Ogni mappa che trovi sblocca un indizio nuovo.</small></p>' : '') + '</div>' +
         '<div class="card"><b>E dopo?</b>' + chain + '</div>' +
         '<div class="stack">' + b('home', '← Menu', 'back') + '</div>';
     },

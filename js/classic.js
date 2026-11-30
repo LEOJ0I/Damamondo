@@ -41,7 +41,8 @@
   C.UPGRADES = { upg_ponte: 'Miglioramento ponte', upg_muro: 'Miglioramento muro', upg_mina: 'Miglioramento mina' };
   C.WALL = { hp: 2000, up: 500, max: 5 };
   DM.TROOP_CAP.U = 20;   // il sottomarino porta 20 punti truppa (20 Soldati o 1 Carrarmato)
-  C.FREEZE_R = 2; C.FREEZE_TURNS = 2; C.MINE_R = .5; C.MINE_DMG = 1000; C.SONAR = 2;
+  C.FREEZE_R = 2; C.FREEZE_TURNS = 2; C.MINE_R = .75;   // la mina scatta in un cerchio di 1,5 cm di diametro
+  DM.MINE_R = C.MINE_R; C.MINE_DMG = 1000; C.SONAR = 2;
   C.KITS = [{ name: 'Classico', money: 30000, S: 2, N: 0, E: 0, C: 0, acc: 0, citta: 0, porto: 10, min: 0, aer: 0, ponte1: 5 }];
   const CLASSIC_SCALARS = { CITY_MIN_MONEY: 0 };
 
@@ -371,7 +372,7 @@
         ['Pezzo di muro', n(C.COST.muro[0].m), '1 cm, vita ' + n(C.WALL.hp) + '; 5 miglioramenti ' + n(C.COST.upg_muro[0].m)]]) +
       '<h4>Congelamento, mine, Sottomarino e mura</h4>' +
       art('Si sceglie un punto qualsiasi della mappa: tutte le truppe, tue e avversarie, entro 2 cm (un cerchio di 4 cm) non possono fare niente per 2 giri: niente movimento, niente spari, non salgono e non scendono dai mezzi. Possono però essere colpite. Sulla carta si usa un cerchio di cartone di 4 cm.', 'Congelamento') +
-      art('Si compra in una città e va nella riserva; si posa entro 1 cm da una propria truppa, sulla terra o in acqua, ed è nascosta agli avversari (sulla carta si scrive la posizione in cm su un foglietto). Quando un esercito avversario passa o si ferma entro 0,5 cm dalla mina, si ferma lì e ogni sua truppa subisce 1.000 danni (anche le altre truppe avversarie nel cerchio); poi la mina sparisce. Le truppe del proprietario non la fanno esplodere. Gli Elicotteri ci passano sopra, a meno che la mina sia migliorata.', 'Mine') +
+      art('Si compra in una città e va nella riserva; si posa entro 1 cm da una propria truppa, sulla terra o in acqua, ed è nascosta agli avversari (sulla carta si scrive la posizione in cm su un foglietto). Quando un esercito avversario passa o si ferma entro 0,75 cm dalla mina (un cerchio di 1,5 cm), si ferma lì e ogni sua truppa subisce 1.000 danni (anche le altre truppe avversarie nel cerchio); poi la mina sparisce. Le truppe del proprietario non la fanno esplodere. Gli Elicotteri ci passano sopra, a meno che la mina sia migliorata.', 'Mine') +
       art('Nasce in acqua entro 1 cm da una propria città, senza bisogno del Porto, e va dappertutto: mare, fiumi e laghi. È nascosto agli avversari: si vede quando spara (fino al suo turno successivo) e dalle Navi nemiche entro 2 cm. Lo può colpire qualsiasi truppa che lo vede. Porta 20 punti truppa e non entra nelle flotte.', 'Sottomarino') +
       art('Si comprano a pezzi da 1 cm e si posano toccando l’inizio e la fine (al massimo 5 cm alla volta), nel proprio territorio e non sull’acqua. Bloccano le truppe di terra avversarie; le proprie truppe, gli Elicotteri e le truppe di mare passano. Si spara oltre i muri. Ogni pezzo si colpisce come un edificio e, quando crolla, apre un varco.', 'Mura') +
       art('I miglioramenti (ponte, muro, mina) si comprano in una città come le pozioni e si usano toccando la cosa già costruita. Con 12.000 si hanno 5 miglioramenti di muro: ogni pezzo migliorato ha ' + C.WALL.up + ' di vita in più e, quando crollano, liberano un congelamento. Il proprietario può anche farli scattare quando vuole con un pulsante: il pezzo crolla e congela tutto entro 2 cm.', 'Mura migliorate') +
