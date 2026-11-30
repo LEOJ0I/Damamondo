@@ -774,6 +774,9 @@ test('mappe segrete: numero 0 = la Terra di oggi, messaggio e Esploratore', asyn
   const list = await page.locator('#menu').innerText();
   assert.match(list, /Esploratore[\s\S]*1 di 14[\s\S]*la Terra di oggi[\s\S]*\?\?\?/);
   assert.equal(await page.locator('ul.secrets li.no').count(), 13);
+  // con 1 mappa trovata si vedono 2 indizi (uno in più per ogni mappa trovata)
+  assert.equal(await page.locator('ul.secrets li.hint').count(), 2);
+  assert.match(list, /Indizio: Zero… e poche terre/);
   assert.match(list, /la Terra di oggi\s*💡 Circa il 71%/);
   assert.match(list, /Trova tutte le 14 mappe segrete \(1 di 14\)/);
   await page.locator('[data-m=home]').first().click();
