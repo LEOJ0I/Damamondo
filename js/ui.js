@@ -74,7 +74,8 @@
     const side = `<button type="button" class="hb side" data-side="ecoP" aria-label="Risorse, Banco e opzioni">${ICON('<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>')}</button>`;
     const gear = `<button type="button" class="hb gearbtn" data-settings aria-label="Impostazioni">${GEAR}</button>`;
     let who;
-    if (G.phase !== 'play') who = `<b>Preparazione</b><small>${G.phase === 'num' ? 'Quanti giocatori?' : G.names[G.p]}</small>`;
+    if (G.phase === 'over') who = `<b style="color:${pcol(G.winner)}">🏆 Vince ${G.names[G.winner]}!</b><small>Partita finita al giro ${G.round}</small>`;
+    else if (G.phase !== 'play') who = `<b>Preparazione</b><small>${G.phase === 'num' ? 'Quanti giocatori?' : G.names[G.p]}</small>`;
     else {
       const q = DM.cur(G);
       who = `<b style="color:${pcol(G.p)}"><i style="background:${pcol(G.p)}"></i>${G.names[G.p]}${DM.isBot(G, G.p) ? ' <span class="botmark" title="Bot">🤖</span>' : ''}</b>` +
@@ -106,6 +107,13 @@
         : `<p class="msg"><span style="color:${pcol(G.p)}">${G.names[G.p]}</span> 🤖 sta giocando…</p>` + (ui.msg ? `<p class="botsays">${ui.msg}</p>` : '')) +
         row((all ? btn('botpause', paused ? '▶ Riprendi' : '⏸ Pausa', '', paused ? 'go' : '') : '') +
           (paused ? '' : btn('botfast', ui.botFast ? 'Velocità normale' : 'Più veloce', '', ui.botFast ? 'on' : '')));
+      return;
+    }
+    if (G.phase === 'over') {   // fine partita
+      f.innerHTML = `<p class="msg">${ui.msg || ''}</p><div class="win"><b style="color:${pcol(G.winner)}">🏆 ${G.names[G.winner]} ha vinto!</b>` +
+        `<small>${G.round} giri · ${(n => n + (n === 1 ? ' edificio' : ' edifici'))(DM.sitesOf(G, G.winner).length)} · ${DM.fmtN(DM.moneyOf(G, G.winner))} soldi</small></div>` +
+        row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
+      if (!ui.wonShown) { ui.wonShown = true; if (DM.Sfx) DM.Sfx.play('secretBig'); }
       return;
     }
     if (G.phase === 'num') { f.innerHTML = '<b>Quanti giocatori?</b>' + row([2, 3, 4, 5, 6].map(n => btn('players', n, n)).join('')); return; }
@@ -843,7 +851,7 @@
     botSeq++; botBusy = false; DM.FX.quick = false;
     DM.FX.stopAll();
     G = DM.game = H;
-    Object.assign(ui, { sel: null, selB: null, msg: '', slot: slot || null, autoOk: undefined, paused: false });
+    Object.assign(ui, { sel: null, selB: null, msg: '', slot: slot || null, autoOk: undefined, paused: false, wonShown: H.phase === 'over' });
     resetModes();
     lastAuto = '';
     $('menu').hidden = true; $('game').hidden = false; closeSide();

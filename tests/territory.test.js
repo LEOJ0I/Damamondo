@@ -137,3 +137,20 @@ test('eruzioni: ogni 10 giri dado, con 1 Lavico per 3 giri e distrugge truppe ed
   assert.equal(G.round, 13);
   assert.equal(DM.bAt(G, 31.5, 30), 'P', 'dopo 3 giri torna com’era');
 });
+
+test('fine partita: quando resta un solo giocatore la partita finisce (anche nel Classico e nei salvataggi vecchi)', () => {
+  for (const mode of ['normale', 'classico']) {
+    const G = DM.newGame({ mode }, 12); DM.setPlayers(G, 2);
+    for (let i = 0; i < 2; i++) { DM.chooseKit(G, 0); let ok = false; for (let y = 5; y < 38 && !ok; y += .5) for (let x = 5 + i * 25; x < 56 && !ok; x += .5) if (!DM.capitalSpotError(G, x, y, 2)) { DM.placeCapital(G, x, y); ok = true; } }
+    const msg = DM.destroySite(G, DM.capitalOf(G, 1));
+    assert.match(msg, /ha perso!.*Vince Giocatore 1/, mode);
+    assert.deepEqual([G.phase, G.winner], ['over', 0], mode);
+    assert.equal(DM.endTurn(G), '', 'il turno non va più avanti');
+    // salvataggio vecchio: giocatore 2 fuori ma partita ancora "in corso"
+    G.phase = 'play'; delete G.winner;
+    assert.match(DM.endTurn(G), /Vince Giocatore 1/);
+    assert.equal(G.phase, 'over');
+    const H = DM.deserialize(DM.serialize(G));
+    assert.deepEqual([H.phase, H.winner], ['over', 0]);
+  }
+});

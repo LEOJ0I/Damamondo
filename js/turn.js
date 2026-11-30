@@ -30,6 +30,8 @@
   };
 
   DM.endTurn = function (G) {
+    // partite salvate prima della correzione: se è rimasto un solo giocatore la partita finisce qui
+    if (G.phase === 'play') { const left = G.players.map((q, i) => i).filter(i => !G.players[i].out); if (left.length === 1) { DM.endGame(G, left[0]); return ' Vince ' + G.names[left[0]] + '!'; } }
     if (G.phase !== 'play') return '';
     let msg = '';
     const q0 = G.p;
