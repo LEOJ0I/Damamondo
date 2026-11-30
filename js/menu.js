@@ -82,7 +82,7 @@
       const l = DM.Slots.list();
       const cards = l.map((s, i) => {
         const a = DM.saveSummary(s.text) || {};
-        const state = a.phase === 'play' ? `giro ${a.round} · tocca a ${a.turn}` : 'in preparazione';
+        const state = a.phase === 'over' ? `🏆 finita al giro ${a.round}` : a.phase === 'play' ? `giro ${a.round} · tocca a ${a.turn}` : 'in preparazione';
         const info = `<div><b>Partita ${i + 1}</b>${a.classic ? ' · 🏛️ Classico' : ''}<br><small>${a.np} giocatori · ${state}<br>salvata ${when(s.when)}</small></div>`;
         if (asking === s.id) return `<div class="card slot ask">${info}<p class="warn">Eliminare questa partita? Non si può tornare indietro.</p>` +
           `<div class="r">${b('eliminaSi', 'Sì, elimina', 'small danger', s.id)}${b('eliminaNo', 'No', 'small')}</div></div>`;

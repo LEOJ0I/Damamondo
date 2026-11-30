@@ -120,7 +120,13 @@
     G.sites = G.sites.filter(s => s.o !== o);
     G.roads = G.roads.filter(r => r.o !== o);
     const left = G.players.map((z, i) => i).filter(i => !G.players[i].out);
+    if (left.length === 1) DM.endGame(G, left[0]);
     return ' ' + G.names[o] + ' ha perso!' + (left.length === 1 ? ' Vince ' + G.names[left[0]] + '!' : '');
+  };
+  // Fine della partita: resta un solo giocatore
+  DM.endGame = function (G, w) {
+    G.phase = 'over'; G.winner = w; G.p = w;
+    G.units.forEach(u => { u.m = false; u.s = false; });
   };
   DM.chooseCapital = function (G, s) {
     const q = G.players[s.o];
