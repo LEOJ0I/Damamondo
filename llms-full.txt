@@ -48,7 +48,7 @@ Miniere | – | 5 | – | – | 2 (*)
 Aeroporti | – | – | – | 2 | –
 Pezzi di ponte liv. 1 | 1 | – | – | – | –
 Materiali | – | 1 punto di ogni materiale | – | – | –
-Pozioni | – | – | – | – | 2 di ogni tipo (1 di Stipendio+, nessun Congelamento)
+Pozioni | – | – | – | – | 2 di ogni tipo
 
 (*) Per ciascuna di queste miniere il giocatore sceglie il minerale tra quelli che il bioma può produrre, invece di tirare il dado.
 

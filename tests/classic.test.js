@@ -323,10 +323,10 @@ test('Damamondo normale: criolite (Glaciale e Tundra), congelamento solo con la 
   assert.ok(!DM.COST.ponte2, 'il liv. 2 non si compra');
   assert.equal(DM.WALL.hp, 3000);
   DM.setPlayers(G, 2);
-  DM.chooseKit(G, 4);   // Maghi: niente Congelamento nel kit
+  DM.chooseKit(G, 4);   // Maghi: 2 pozioni di ogni tipo, anche Congelamento e Stipendio+
   let ok = false; for (let y = 5; y < 38 && !ok; y += .5) for (let x = 5; x < 56 && !ok; x += .5) if (!DM.capitalSpotError(G, x, y, 2)) { DM.placeCapital(G, x, y); ok = true; }
   const cap = DM.capitalOf(G, 0); G.p = 0;
-  assert.ok(!cap.inv.mat.poz_congela);
+  assert.deepEqual([cap.inv.mat.poz_congela, cap.inv.mat.poz_stipendio], [2, 2]);
   cap.inv.mon = 200000;
   assert.match(DM.buy(G, cap, 'poz_congela'), /Non hai abbastanza/);
   cap.inv.mat.criolite = 400;

@@ -298,7 +298,7 @@ test('pozioni: Curacittà, Miglioracittà, Ignifuga, Concime, Stipendio+ (3), Ve
   assert.match(DM.potionOnUnit(G, cap, 'poz_stipendio', 16, 20, true).msg, /Danni doppi/);
   assert.match(DM.potionOnUnit(G, cap, 'poz_stipendio', 16, 20, false).err, /non ancora/);
   assert.match(DM.potionOnUnit(G, cap, 'poz_stipendio', 17, 20, false).msg, /Danni doppi/);
-  assert.equal(cap.inv.mat.poz_stipendio, 0);
+  assert.equal(cap.inv.mat.poz_stipendio, 1);   // i Maghi ne hanno 2: una usata
   assert.equal(DM.stat(G, u2)[0], 140);
   assert.match(DM.potionOnUnit(G, cap, 'poz_velocita', 16, 20, true).msg, /Velocità/);
   assert.equal(cap.inv.mat.poz_velocita, 1);

@@ -170,7 +170,7 @@
     const cap = DM.addSite(G, o, 'cap', x, y);
     cap.inv.mon = k.money;
     if (k.materials) DM.MATERIALS.forEach(m => { if (m !== 'ossidiana' && m !== 'criolite') cap.inv.mat[m] = DM.QTY[m]; });
-    if (k.potions) Object.keys(DM.POTIONS).filter(pz => pz !== 'poz_congela').forEach(pz => { cap.inv.mat[pz] = pz === 'poz_stipendio' ? 1 : 2; });
+    if (k.potions) Object.keys(DM.POTIONS).forEach(pz => { cap.inv.mat[pz] = 2; });   // Maghi: 2 pozioni di ogni tipo
     if (!(DM.isClassic && DM.isClassic())) DM.addSite(G, o, 'aer', x, y, { par: cap.id });   // Aeroporto gratis nella prima città (correzione); nel Classico gli Aeroporti non ci sono
     DM.claim(G, o, x, y);
     return cap;
