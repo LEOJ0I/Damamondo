@@ -155,6 +155,7 @@
     if (Math.hypot(tx - site.x, ty - site.y) > R) return 'Fuori portata: massimo ' + R + ' cm da questo edificio.';
     site.inv.mat[k]--;
     G.shots += B.shots;
+    if (DM.trophyEvent) DM.trophyEvent(G, 'bomb', { o: site.o });
     let us, zs;
     if (sb) {
       us = G.units.filter(v => !v.carried && Math.hypot(v.x - tx, v.y - ty) <= B.radius);

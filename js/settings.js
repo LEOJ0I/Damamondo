@@ -22,7 +22,7 @@
     const prize = !!(DM.Secrets && DM.Secrets.hasOrig());
     $('setPrize').hidden = !prize;
     $('setTheme').value = prize && s.theme === 'epica' ? 'epica' : 'classica';
-    $('setGold').checked = prize && s.gold;
+    $('setGold').checked = prize && s.gold && !(DM.capStyle && DM.Trophies.rewardOk(s.pcap));
     $('setVibraNote').textContent = DM.Sfx.canBuzz ? 'Per bombe, eruzioni e colpi' : 'Questo telefono o browser non la permette (iPhone e iPad)';
   }
   function open(from) { back = from || null; show(); $('settings').hidden = false; $('setClose').focus(); }
@@ -43,7 +43,7 @@
     $('setVibra').onchange = e => { P.set({ vibra: e.target.checked }); show(); if (e.target.checked) DM.Sfx.buzz('hit'); };
     $('setDetail').onchange = e => { P.set({ detail: e.target.checked }); show(); redraw(); };
     $('setTheme').onchange = e => { DM.Music.setTheme(e.target.value); show(); };
-    $('setGold').onchange = e => { P.set({ gold: e.target.checked }); show(); redraw(); if (e.target.checked) DM.Sfx.play('capNew'); };
+    $('setGold').onchange = e => { P.set(e.target.checked ? { gold: true, pcap: '' } : { gold: false }); show(); redraw(); if (e.target.checked) DM.Sfx.play('capNew'); };
   };
   DM.openSettings = open;
 })(globalThis.DM = globalThis.DM || {});

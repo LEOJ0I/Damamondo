@@ -84,19 +84,20 @@
     const lone = us.length === 1 ? us[0] : null;
     // Elicottero che parte da un Aeroporto: +2 cm (4 → 6)
     let bud = budget !== undefined ? budget : lone && lone.t === 'E' && G.sites.some(s => s.o === lone.o && s.k === 'aer' && Math.hypot(s.x - lone.x, s.y - lone.y) <= .3) ? 1.5 : 1;
-    let fx = 0, fy = 0;
+    let fx = 0, fy = 0, wall = null;
     for (let i = 1; i <= n; i++) {
       const sx = dx * i / n, sy = dy * i / n;
       let s = Infinity;
       for (const u of us) s = Math.min(s, DM.speedAt(G, u, u.x + sx, u.y + sy));
       if (s <= 0) break;
       // Classico: i muri nemici bloccano le truppe di terra (le truppe aeree volano sopra)
-      if ((G.walls || []).length && us.some(u => T[u.t].kind === 'land') && DM.wallBlocks(G, us[0].o, mx + fx, my + fy, mx + sx, my + sy)) break;
+      const wb = (G.walls || []).length && us.some(u => T[u.t].kind === 'land') && DM.wallBlocker(G, us[0].o, mx + fx, my + fy, mx + sx, my + sy);
+      if (wb) { wall = wb; break; }
       const c = (L / n) / s;
       if (bud < c - 1e-9) break;
       bud -= c; fx = sx; fy = sy;
     }
-    return { dx: fx, dy: fy, left: bud, path: null };
+    return { dx: fx, dy: fy, left: bud, path: null, wall };
   };
 
   // Costo (in frazioni di turno) di un tratto di strada per il gruppo
@@ -184,6 +185,8 @@
     if (!plan) plan = DM.planStraight(G, A, target ? target.x : tx, target ? target.y : ty);
     let { dx, dy } = plan;
     if (plane && Math.hypot(mx + dx - target.x, my + dy - target.y) > .05) return 'Aeroporto troppo lontano per un turno (' + DM.TROOPS.A.air + ' cm).';
+    // trofeo "Muraglia": un muro ha fermato questo esercito (prima di arrivare dove voleva)
+    if (plan.wall && DM.trophyEvent) DM.trophyEvent(G, 'wallStop', { o: plan.wall.o, army: A[0].o + ':' + (A[0].g ? 'g' + A[0].g : 'u' + A[0].id) });
     if (Math.hypot(dx, dy) < .05) return 'Non puoi muoverti verso quel punto.';
     if (A.some(v => T[v.t].kind === 'air' && 'ZI'.includes(DM.bAt(G, v.x + dx, v.y + dy) || ' '))) return 'Le truppe aeree non possono atterrare su Lavico o Banchisa.';
     // punti del percorso per prendere le terre di nessuno lungo la strada

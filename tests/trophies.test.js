@@ -1,0 +1,117 @@
+// Trofei: chi li può vincere (una persona contro i bot), conteggi, premi.
+const test = require('node:test'), assert = require('node:assert/strict');
+const { DM, testGame } = require('./helpers');
+
+// partita: giocatore 0 persona, gli altri bot del livello scelto
+const vsBots = (np, lvl, kits) => {
+  const G = testGame({ np, kits });
+  for (let i = 1; i < np; i++) DM.setBot(G, i, lvl);
+  return G;
+};
+const win = G => { for (let i = 1; i < G.np; i++) DM.eliminate(G, i); DM.trophyCheck(G); };
+
+test('trofei: solo una persona contro i bot; i semplici con ogni livello', () => {
+  DM.Trophies.reset();
+  // due persone: niente trofei
+  const P = testGame({ np: 2 });
+  assert.equal(DM.trophyMe(P), -1);
+  DM.addSite(P, 0, 'min', 16, 22, { mt: 'ferro' }); DM.trophyCheck(P);
+  assert.ok(!DM.Trophies.has('minatore'));
+  // contro un bot Facile: Minatore e Primi passi sì, Conquistatore no
+  const G = vsBots(2, 'facile');
+  assert.equal(DM.trophyMe(G), 0);
+  DM.addSite(G, 0, 'min', 16, 22, { mt: 'ferro' }); DM.trophyCheck(G);
+  assert.ok(DM.Trophies.has('minatore'));
+  win(G);
+  assert.equal(G.phase, 'over');
+  assert.ok(DM.Trophies.has('primi'));
+  assert.ok(!DM.Trophies.has('pacifista') && !DM.Trophies.has('lampo'), 'contro bot non Difficili niente trofei difficili');
+});
+
+test('trofei difficili: vittoria contro 3 bot Difficili, Pacifista, Fanteria, Lampo, conteggio dei kit', () => {
+  DM.Trophies.reset();
+  const G = vsBots(4, 'difficile', [3, 0, 0, 0]);
+  DM.trophyCheck(G);
+  win(G);
+  for (const id of ['primi', 'conquistatore', 'pacifista', 'fanteria', 'lampo']) assert.ok(DM.Trophies.has(id), id);
+  assert.ok(!DM.Trophies.has('imperatore'), 'servono 5 bot');
+  assert.equal(DM.Trophies.count('kit3'), 1, 'una vittoria con i Navigatori');
+  DM.trophyCheck(G);
+  assert.equal(DM.Trophies.count('kit3'), 1, 'la stessa partita conta una volta sola');
+  // con una Bomba lanciata e una Nave sulla mappa: niente Pacifista né Fanteria
+  DM.Trophies.reset();
+  const H = vsBots(2, 'difficile');
+  DM.trophyEvent(H, 'bomb', { o: 0 });
+  DM.addUnit(H, 'N', 0, 55, 10); DM.trophyCheck(H);
+  win(H);
+  assert.ok(DM.Trophies.has('primi') && !DM.Trophies.has('pacifista') && !DM.Trophies.has('fanteria'));
+  // si salva con la partita (mappa generata: quelle disegnate a mano non si salvano)
+  const S = DM.newGame({}, 12); DM.setPlayers(S, 2); DM.setBot(S, 1, 'difficile');
+  for (let i = 0; i < 2; i++) { DM.chooseKit(S, 0); let ok = false; for (let y = 5; y < 38 && !ok; y += .5) for (let x = 5 + i * 25; x < 56 && !ok; x += .5) if (!DM.capitalSpotError(S, x, y, 2)) { DM.placeCapital(S, x, y); ok = true; } }
+  DM.trophyEvent(S, 'bomb', { o: 0 });
+  assert.equal(DM.deserialize(DM.serialize(S)).tstat.bomb, 1);
+});
+
+test('trofei a conteggio: Signore del gelo, Sopravvissuto, Muraglia; Spaziale con tutti i difficilissimi', () => {
+  DM.Trophies.reset();
+  const G = vsBots(2, 'difficile');
+  const enemy = Array.from({ length: 12 }, () => ({ o: 1 }));
+  DM.trophyEvent(G, 'freeze', { by: 0, hit: enemy.concat([{ o: 0 }]) });
+  assert.equal(DM.Trophies.count('gelo'), 12, 'le tue truppe non contano');
+  DM.trophyEvent(G, 'freeze', { by: 1, hit: enemy });
+  assert.equal(DM.Trophies.count('gelo'), 12, 'il congelamento degli altri non conta');
+  DM.trophyEvent(G, 'freeze', { by: 0, hit: enemy });
+  assert.ok(DM.Trophies.has('gelo'));
+  for (let i = 0; i < 3; i++) DM.trophyEvent(G, 'erupt', { safe: [0] });
+  assert.ok(DM.Trophies.has('sopravvissuto'));
+  ['1:g1', '1:g1', '1:u5', '1:g2', '1:u7'].forEach(a => DM.trophyEvent(G, 'wallStop', { o: 0, army: a }));
+  assert.ok(!DM.Trophies.has('muraglia'), '4 eserciti diversi');
+  DM.trophyEvent(G, 'wallStop', { o: 0, army: '1:g3' });
+  assert.ok(DM.Trophies.has('muraglia'));
+  // Spaziale: tutti i difficilissimi (anche Fortunato, che per ora è solo nel Classico)
+  ['imperatore', 'pacifista', 'fanteria'].forEach(id => DM.Trophies.unlock(id));
+  assert.ok(!DM.Trophies.has('spaziale'));
+  DM.Trophies.unlock('fortunato');
+  assert.ok(DM.Trophies.has('spaziale'));
+});
+
+test('eruzione: la Capitale vicina alla lava che resta in piedi conta per Sopravvissuto', () => {
+  DM.Trophies.reset();
+  const G = testGame({ np: 2, volc: [[15 + DM.lavaR({}) + 1, 20]] });
+  DM.setBot(G, 1, 'difficile');
+  DM.erupt(G, 0);
+  assert.ok(DM.capitalOf(G, 0), 'la Capitale è fuori dalla lava');
+  assert.equal(DM.Trophies.count('vulc'), 1);
+});
+
+test('premi: si usano solo se sbloccati, solo per la prima persona', () => {
+  DM.Trophies.reset();
+  const store = {}; DM.Prefs = { get: k => store[k] };
+  const G = vsBots(2, 'difficile');
+  store.pcolor = 'argento'; store.ptitle = 'minatore'; store.pcap = 'castello';
+  DM.applyLook(G);
+  assert.equal(DM.PLAYER_COLORS[0], '#c0392b', 'premi non ancora vinti');
+  assert.equal(DM.titleOf(G, 0), '');
+  ['conquistatore', 'minatore', 'magnate'].forEach(id => DM.Trophies.unlock(id));
+  DM.applyLook(G);
+  assert.equal(DM.PLAYER_COLORS[0], DM.REWARDS.argento.col);
+  assert.equal(DM.titleOf(G, 0), 'Minatore');
+  assert.equal(DM.capStyle(G, 0), 'castello');
+  assert.equal(DM.capStyle(G, 1), '', 'mai ai bot');
+  DM.applyLook(null);
+  assert.equal(DM.PLAYER_COLORS[0], '#c0392b', 'nel menu i colori normali');
+  delete DM.Prefs; DM.Trophies.reset();
+});
+
+test('Muraglia: il muro che ferma davvero un esercito nemico in una mossa (le prove dei bot non contano)', () => {
+  DM.Trophies.reset();
+  const G = vsBots(2, 'difficile');
+  G.walls = [{ id: 1, o: 0, x1: 34, y1: 25, x2: 34, y2: 27, x: 34, y: 26, hp: 3000, mx: 3000, up: false }];
+  G.p = 1;
+  const u = DM.addUnit(G, 'S', 1, 35, 26);
+  DM.planStraight(G, [u], 33, 26);   // solo una prova: non conta
+  assert.equal((G.tstat || {}).walls, undefined);
+  DM.moveUnit(G, u, 33, 26);
+  assert.ok(u.x > 34, 'il muro lo ferma');
+  assert.deepEqual(G.tstat.walls, ['1:u' + u.id]);
+});

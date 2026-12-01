@@ -93,6 +93,7 @@
   const lose = (G, p, n) => { const t = Math.min(n, DM.moneyOf(G, p)); DM.takeMoney(G, p, t); DM.balanceMoney(G, p); return 'Paghi ' + DM.fmtN(t) + ' soldi.'; };
   const deathCard = (pct, min, verb) => (G, A) => {
     const S = ground(A), n = killSome(G, S, howMany(S.length, pct, min));
+    if (pct === 90 && A.length && DM.trophyEvent) DM.trophyEvent(G, 'valanga', { o: A[0].o, left: A.filter(u => G.units.includes(u)).length });
     return n ? n + (n === 1 ? ' truppa ' + verb : ' truppe ' + (verb === 'muore' ? 'muoiono' : 'scompaiono')) + '.' : 'Nessuna truppa a terra nell’esercito: per questa volta niente.';
   };
   const ev = (k, text) => G => { G.events.push({ k, until: G.round + 3 }); return text + ' fino al giro ' + (G.round + 2) + '.'; };
@@ -277,8 +278,9 @@
 
   // ---- congelamento: tutte le truppe (tue e avversarie) entro 2 cm non fanno niente per 2 giri ----
   DM.frozen = (G, u) => !!(u && u.fz > G.round);
-  DM.freezeAt = function (G, x, y) {
+  DM.freezeAt = function (G, x, y, by) {
     const hit = G.units.filter(u => Math.hypot(u.x - x, u.y - y) <= C.FREEZE_R + 1e-9);
+    if (DM.trophyEvent) DM.trophyEvent(G, 'freeze', { by: by === undefined ? G.p : by, hit });
     hit.forEach(u => { u.fz = Math.max(u.fz || 0, G.round + C.FREEZE_TURNS); });
     // l'area congelata resta disegnata sulla mappa finché dura (si salva con la partita)
     (G.freezes = (G.freezes || []).filter(z => z.until > G.round)).push({ x, y, r: C.FREEZE_R, until: G.round + C.FREEZE_TURNS });
@@ -345,7 +347,8 @@
     const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d;
     return t >= 0 && t <= 1 && u >= 0 && u <= 1;
   };
-  DM.wallBlocks = (G, o, ax, ay, bx, by) => (G.walls || []).some(w => w.o !== o && cross(ax, ay, bx, by, w.x1, w.y1, w.x2, w.y2));
+  DM.wallBlocker = (G, o, ax, ay, bx, by) => (G.walls || []).find(w => w.o !== o && cross(ax, ay, bx, by, w.x1, w.y1, w.x2, w.y2)) || null;
+  DM.wallBlocks = (G, o, ax, ay, bx, by) => !!DM.wallBlocker(G, o, ax, ay, bx, by);
   DM.buildWall = function (G, x1, y1, x2, y2) {
     const q = DM.cur(G), L = Math.hypot(x2 - x1, y2 - y1);
     if (L < .3) return 'Tocca due punti un po’ distanti: il muro è la linea tra i due.';
@@ -399,7 +402,7 @@
   // il pezzo crolla; se era migliorato libera il congelamento
   DM.breakWall = function (G, w) {
     G.walls = (G.walls || []).filter(z => z !== w);
-    return w.up ? ' Il muro crolla e libera il congelamento! ' + DM.freezeAt(G, w.x, w.y) : ' Il muro crolla.';
+    return w.up ? ' Il muro crolla e libera il congelamento! ' + DM.freezeAt(G, w.x, w.y, w.o) : ' Il muro crolla.';
   };
   DM.triggerWall = function (G, w) {
     if (!w || w.o !== G.p || !w.up) return 'Seleziona un tuo pezzo di muro migliorato.';

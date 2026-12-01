@@ -105,6 +105,47 @@
     cx.restore();
   }
 
+  // Capitali dei trofei: castello (Magnate), cristallo (Imperatore), torre (Pacifista). r = come il raggio della stella
+  function capPrize(cx, k, x, y, r, col) {
+    cx.save(); cx.translate(x, y); cx.scale(r, r);
+    cx.lineJoin = 'round'; cx.lineWidth = .12; cx.strokeStyle = '#fff';
+    const battl = (x0, x1, top, n) => { const w = (x1 - x0) / (2 * n - 1); cx.lineTo(x0, top); for (let i = 0; i < n; i++) { const a = x0 + i * 2 * w; cx.lineTo(a, top - .22); cx.lineTo(a + w, top - .22); cx.lineTo(a + w, top); if (i < n - 1) cx.lineTo(a + 2 * w, top); } };
+    if (k === 'castello') {
+      cx.beginPath(); cx.moveTo(-1, .85);
+      battl(-1, -.5, -.55, 2); cx.lineTo(-.5, -.15);   // torre a sinistra
+      battl(-.5, .5, -.15, 3); cx.lineTo(.5, -.55);     // mura in mezzo
+      battl(.5, 1, -.55, 2); cx.lineTo(1, .85); cx.closePath();
+      cx.fillStyle = col; cx.fill(); cx.stroke();
+      cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(-.22, .85); cx.lineTo(-.22, .35); cx.arc(0, .35, .22, Math.PI, 0); cx.lineTo(.22, .85); cx.closePath(); cx.fill();
+      cx.fillStyle = 'rgba(255,255,255,.85)'; cx.fillRect(-.82, -.28, .14, .24); cx.fillRect(.68, -.28, .14, .24);
+      cx.strokeStyle = '#fff'; cx.lineWidth = .07; cx.beginPath(); cx.moveTo(0, -.37); cx.lineTo(0, -1); cx.stroke();
+      cx.fillStyle = '#f2c230'; cx.beginPath(); cx.moveTo(0, -1); cx.lineTo(.42, -.86); cx.lineTo(0, -.72); cx.closePath(); cx.fill();
+    } else if (k === 'torre') {
+      cx.beginPath(); cx.moveTo(-.42, .95); cx.lineTo(-.34, -.35); battl(-.52, .52, -.35, 3); cx.lineTo(.34, -.35); cx.lineTo(.42, .95); cx.closePath();
+      cx.moveTo(-.34, -.35);
+      cx.fillStyle = col; cx.fill(); cx.stroke();
+      cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(-.13, .95); cx.lineTo(-.13, .62); cx.arc(0, .62, .13, Math.PI, 0); cx.lineTo(.13, .95); cx.closePath(); cx.fill();
+      cx.fillStyle = '#ffe58a'; cx.beginPath(); cx.moveTo(-.08, .15); cx.lineTo(-.08, -.03); cx.arc(0, -.03, .08, Math.PI, 0); cx.lineTo(.08, .15); cx.closePath(); cx.fill();
+      cx.strokeStyle = '#fff'; cx.lineWidth = .07; cx.beginPath(); cx.moveTo(0, -.57); cx.lineTo(0, -1.12); cx.stroke();
+      cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(0, -1.12); cx.lineTo(.4, -1); cx.lineTo(0, -.86); cx.closePath(); cx.fill();
+    } else {   // cristallo: gemma con le facce
+      const P = [[0, -1], [.62, -.45], [.62, .4], [0, 1], [-.62, .4], [-.62, -.45]];
+      const h = cx.createRadialGradient(0, 0, 0, 0, 0, 1.5); h.addColorStop(0, 'rgba(190,240,255,.6)'); h.addColorStop(1, 'rgba(190,240,255,0)');
+      cx.fillStyle = h; cx.beginPath(); cx.arc(0, 0, 1.5, 0, 7); cx.fill();
+      cx.beginPath(); P.forEach(([a, b], i) => i ? cx.lineTo(a, b) : cx.moveTo(a, b)); cx.closePath();
+      cx.lineWidth = .3; cx.strokeStyle = col; cx.stroke();
+      const g = cx.createLinearGradient(-.6, -1, .6, 1); g.addColorStop(0, '#f2fcff'); g.addColorStop(.5, '#8fdcf5'); g.addColorStop(1, '#3a8fc0');
+      cx.fillStyle = g; cx.fill();
+      cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = .06;
+      cx.beginPath(); cx.moveTo(-.62, -.45); cx.lineTo(-.25, -.1); cx.lineTo(.25, -.1); cx.lineTo(.62, -.45); cx.moveTo(-.25, -.1); cx.lineTo(0, -1); cx.lineTo(.25, -.1);
+      cx.moveTo(-.25, -.1); cx.lineTo(0, 1); cx.lineTo(.25, -.1); cx.stroke();
+      cx.fillStyle = 'rgba(255,255,255,.75)'; cx.beginPath(); cx.moveTo(-.45, -.4); cx.lineTo(-.2, -.18); cx.lineTo(-.1, -.7); cx.closePath(); cx.fill();
+      cx.lineWidth = .08; cx.strokeStyle = '#fff'; cx.beginPath(); P.forEach(([a, b], i) => i ? cx.lineTo(a, b) : cx.moveTo(a, b)); cx.closePath(); cx.stroke();
+    }
+    cx.restore();
+  }
+  DM.drawCapPrize = capPrize;
+
   // ---- un edificio (usato anche dalle animazioni) ----
   const ICON = { porto: 1, aer: 1, col: 1 }, FILL = { porto: '#1e6fd9', aer: '#ffffff', col: '#6ab04c' }, INK = { porto: '#fff', aer: '#111', col: '#fff' };
   // simboli disegnati a mano (i caratteri ✈ ⚓ non ci sono su tutti i telefoni)
@@ -126,15 +167,17 @@
     cx.restore();
   }
   // capitale dorata: solo per le persone (non per i bot), se il premio è stato sbloccato e acceso nelle Impostazioni
-  DM.goldCap = (G, o) => !!(DM.Prefs && DM.Prefs.get('gold') && DM.Secrets && DM.Secrets.hasOrig() && !(DM.isBot && DM.isBot(G, o)));
+  DM.goldCap = (G, o) => { const L = DM.lookOf && DM.lookOf(G, o); return !!(L && L.gold); };
   DM.siteSize = (s, Z) => { const sz = Math.max(1, 6 / Z); return s.k === 'cap' ? .75 * sz : s.k === 'min' ? .4 * sz : ICON[s.k] ? .38 * sz : (s.k === 'citta' ? .55 : .35) * sz; };
   DM.drawSite = function (cx, G, s, Z, detail) {
     const px = 1 / Z, sz = Math.max(1, 6 * px), col = DM.PLAYER_COLORS[s.o];
     cx.lineWidth = .12; cx.textAlign = 'center'; cx.textBaseline = 'middle';
     if (s.k === 'cap') {
       if (detail && Z >= 14) DM.drawBuildingDetail(cx, s, sz, col);
-      star(cx, s.x, s.y, .75 * sz);
-      if (DM.goldCap(G, s.o)) goldStar(cx, s.x, s.y, .75 * sz, col);   // la capitale dorata (premio della mappa originale)
+      const cs = DM.capStyle ? DM.capStyle(G, s.o) : '';
+      if (cs) capPrize(cx, cs, s.x, s.y, .75 * sz, col);   // premio dei trofei (scelto in Personalizza)
+      else star(cx, s.x, s.y, .75 * sz);
+      if (cs) { /* già disegnata */ } else if (DM.goldCap(G, s.o)) goldStar(cx, s.x, s.y, .75 * sz, col);   // la capitale dorata (premio della mappa originale)
       else { cx.fillStyle = col; cx.fill(); cx.strokeStyle = '#fff'; cx.stroke(); }
     } else if (s.k === 'min') {
       cx.beginPath();
@@ -339,7 +382,7 @@
       cx.fillStyle = 'rgba(255,255,255,.9)'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
       for (let i = 0; i < 9; i++) {
         const a = i * 2.39996 + z.x * 3.1, d = z.r * Math.sqrt((i + .5) / 9) * .82, f = z.r * (i % 3 === 0 ? .22 : .14);
-        cx.font = f + 'px sans-serif'; cx.fillText('❄', z.x + Math.cos(a) * d, z.y + Math.sin(a) * d);
+        if (DM.drawIcon) DM.drawIcon(cx, '❄', z.x + Math.cos(a) * d, z.y + Math.sin(a) * d, f * 1.1, .9); else { cx.font = f + 'px sans-serif'; cx.fillText('❄', z.x + Math.cos(a) * d, z.y + Math.sin(a) * d); }
       }
       cx.restore();
     });
