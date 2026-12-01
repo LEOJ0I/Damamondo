@@ -174,6 +174,59 @@
         c.lineWidth = .025; c.beginPath(); c.moveTo(.12 + .5 * Math.cos(-1.05), -.05 + .5 * Math.sin(-1.05)); c.lineTo(.3, -.05); c.lineTo(.12 + .5 * Math.cos(1.05), -.05 + .5 * Math.sin(1.05)); c.stroke();
         c.lineWidth = .04; c.beginPath(); c.moveTo(.3, -.05); c.lineTo(.78, -.05); c.stroke();
         c.beginPath(); c.moveTo(.82, -.05); c.lineTo(.7, -.11); c.lineTo(.7, .01); c.closePath(); c.fill();
+      },
+      N(c, col) {   // canoa con due rematori
+        c.beginPath(); c.moveTo(-.8, -.02); c.quadraticCurveTo(0, .45, .8, -.02); c.quadraticCurveTo(0, .22, -.8, -.02); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(-.8, -.02); c.quadraticCurveTo(0, .45, .8, -.02); c.lineTo(.8, .05); c.quadraticCurveTo(0, .55, -.8, .05); c.closePath(); c.fill();
+        c.fillStyle = col; c.fillRect(-.5, .12, 1.0, .05); c.fillStyle = '#fff';
+        [[-.25, -.12], [.25, -.12]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y - .18, .09, 0, 7); c.fill(); c.fillRect(x - .08, y - .1, .16, .2); });
+        c.fillStyle = col; c.beginPath(); c.ellipse(-.25, -.4, .03, .08, -.3, 0, 7); c.ellipse(.25, -.4, .03, .08, .3, 0, 7); c.fill(); c.fillStyle = '#fff';   // piume
+        c.lineWidth = .04; c.beginPath(); c.moveTo(-.1, -.2); c.lineTo(-.45, .35); c.moveTo(.4, -.2); c.lineTo(.05, .35); c.stroke();   // remi
+        c.beginPath(); c.ellipse(-.45, .38, .04, .09, .6, 0, 7); c.ellipse(.05, .38, .04, .09, .6, 0, 7); c.fill();
+      },
+      T(c, col) {   // pelo lungo a frange, testa a cupola, zanne enormi arricciate
+        c.beginPath(); c.moveTo(-.6, .1); c.quadraticCurveTo(-.6, -.35, -.2, -.38); c.quadraticCurveTo(.05, -.5, .3, -.42);   // schiena con la gobba
+        c.quadraticCurveTo(.58, -.5, .62, -.15); c.lineTo(.6, .1);
+        for (let i = 0; i <= 10; i++) { const x = .6 - i * .12, y = .3 + (i % 2) * .08; c.lineTo(x, y); }   // pelo a frange sotto
+        c.closePath(); c.fill();
+        c.lineWidth = .11; [-.45, -.25, .15, .35].forEach(x => { c.beginPath(); c.moveTo(x, .3); c.lineTo(x, .58); c.stroke(); });
+        c.lineWidth = .09; c.beginPath(); c.moveTo(.62, -.05); c.quadraticCurveTo(.72, .25, .6, .5); c.stroke();   // proboscide
+        c.strokeStyle = col; c.lineWidth = .025; for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(-.45 + i * .2, -.2); c.lineTo(-.5 + i * .2, .15); c.stroke(); } c.strokeStyle = '#fff';   // ciocche di pelo
+        c.strokeStyle = '#fff'; c.lineWidth = .07; c.beginPath(); c.moveTo(.55, .08); c.quadraticCurveTo(.95, .2, .88, -.1); c.quadraticCurveTo(.84, -.25, .74, -.2); c.stroke();   // zanna arricciata
+        c.fillStyle = col; c.beginPath(); c.arc(.45, -.2, .035, 0, 7); c.fill();
+      },
+      E(c, col) {   // uccello del tuono: grandi ali con i disegni a zig-zag
+        c.beginPath(); c.moveTo(0, -.1); c.lineTo(-.85, -.35); c.lineTo(-.72, -.18); c.lineTo(-.85, -.08); c.lineTo(-.7, 0); c.lineTo(-.8, .1); c.lineTo(0, .12); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(0, -.1); c.lineTo(.85, -.35); c.lineTo(.72, -.18); c.lineTo(.85, -.08); c.lineTo(.7, 0); c.lineTo(.8, .1); c.lineTo(0, .12); c.closePath(); c.fill();
+        c.strokeStyle = col; c.lineWidth = .05; [-1, 1].forEach(s => { c.beginPath(); c.moveTo(s * .15, -.04); c.lineTo(s * .3, -.14); c.lineTo(s * .42, -.02); c.lineTo(s * .56, -.14); c.lineTo(s * .68, -.04); c.stroke(); }); c.strokeStyle = '#fff';
+        c.beginPath(); c.moveTo(-.13, -.15); c.lineTo(.13, -.15); c.lineTo(.1, .35); c.lineTo(-.1, .35); c.closePath(); c.fill();
+        c.beginPath(); c.arc(0, -.3, .13, 0, 7); c.fill();
+        c.beginPath(); c.moveTo(-.06, -.4); c.quadraticCurveTo(0, -.6, .12, -.5); c.lineTo(.04, -.38); c.closePath(); c.fill();   // becco ricurvo
+        c.beginPath(); c.moveTo(-.16, .35); c.lineTo(0, .58); c.lineTo(.16, .35); c.closePath(); c.fill();
+        c.fillStyle = col; c.beginPath(); c.arc(-.04, -.32, .03, 0, 7); c.fill();
+      },
+      C(c, col) {   // slitta trainata da due cani
+        c.lineWidth = .05; c.beginPath(); c.moveTo(-.78, .28); c.lineTo(-.15, .28); c.quadraticCurveTo(-.05, .28, -.05, .18); c.stroke();
+        c.fillRect(-.72, -.05, .5, .26); c.fillStyle = col; c.fillRect(-.72, .04, .5, .05); c.fillStyle = '#fff';   // carico
+        c.lineWidth = .03; c.beginPath(); c.moveTo(-.2, .1); c.lineTo(.08, .05); c.stroke();
+        [[.22, .0], [.55, .12]].forEach(([x, y]) => { c.beginPath(); c.ellipse(x, y, .14, .07, 0, 0, 7); c.fill(); c.beginPath(); c.arc(x + .15, y - .06, .06, 0, 7); c.fill(); c.beginPath(); c.moveTo(x + .15, y - .11); c.lineTo(x + .17, y - .18); c.lineTo(x + .2, y - .1); c.fill(); c.lineWidth = .035; [-.08, .08].forEach(d => { c.beginPath(); c.moveTo(x + d, y + .05); c.lineTo(x + d, y + .17); c.stroke(); }); c.beginPath(); c.moveTo(x - .13, y - .02); c.quadraticCurveTo(x - .2, y - .1, x - .16, y - .14); c.stroke(); });
+      },
+      X(c, col) {   // zattera di tronchi con la vela e i vasi
+        c.fillRect(-.62, -.05, 1.24, .4);
+        c.strokeStyle = col; c.lineWidth = .03; for (let i = 1; i < 5; i++) { c.beginPath(); c.moveTo(-.62, -.05 + i * .08); c.lineTo(.62, -.05 + i * .08); c.stroke(); } c.strokeStyle = '#fff';
+        c.lineWidth = .06; c.beginPath(); c.moveTo(0, -.05); c.lineTo(0, -.75); c.stroke();
+        c.beginPath(); c.moveTo(.02, -.72); c.quadraticCurveTo(.5, -.45, .02, -.15); c.closePath(); c.fill();   // vela
+        c.fillStyle = col; c.beginPath(); c.moveTo(.08, -.55); c.lineTo(.22, -.45); c.lineTo(.08, -.35); c.closePath(); c.fill(); c.fillStyle = '#fff';
+        [[-.4, -.15], [-.2, -.17], [.4, -.15]].forEach(([x, y]) => { c.beginPath(); c.ellipse(x, y, .08, .1, 0, 0, 7); c.fill(); c.fillRect(x - .04, y - .16, .08, .06); });
+      },
+      A(c, col) {   // aquilone gigante a forma di uccello, con il cesto
+        c.beginPath(); c.moveTo(0, -.75); c.lineTo(.6, -.2); c.lineTo(0, .2); c.lineTo(-.6, -.2); c.closePath(); c.fill();
+        c.strokeStyle = col; c.lineWidth = .04; c.beginPath(); c.moveTo(0, -.75); c.lineTo(0, .2); c.moveTo(-.6, -.2); c.lineTo(.6, -.2); c.stroke();
+        c.fillStyle = col; c.beginPath(); c.arc(0, -.42, .08, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.strokeStyle = '#fff'; c.lineWidth = .03; c.beginPath(); c.moveTo(0, .2); c.quadraticCurveTo(.15, .3, .05, .4); c.quadraticCurveTo(-.08, .48, .05, .58); c.stroke();   // coda
+        [[.12, .32], [-.03, .45], [.1, .55]].forEach(([x, y], i) => { c.fillStyle = i % 2 ? col : '#fff'; c.beginPath(); c.moveTo(x, y - .05); c.lineTo(x + .05, y); c.lineTo(x, y + .05); c.lineTo(x - .05, y); c.closePath(); c.fill(); });
+        c.fillStyle = '#fff'; c.lineWidth = .02; c.beginPath(); c.moveTo(-.3, -.05); c.lineTo(-.45, .25); c.moveTo(.3, -.05); c.lineTo(.45, .25); c.stroke();
+        c.fillRect(-.58, .25, .26, .18); c.fillRect(.32, .25, .26, .18);
       }
     },
     mercanti: {   // Gran mercante (Mercanti): nave mercantile con le vele colorate, carovana con il cammello
@@ -474,6 +527,20 @@
     c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(x + .3 * z, y - .3 * z, .05 * z, 0, 7); c.fill();
     house(x - .6 * z, y + .35 * z, .2 * z, '#6b4a32'); house(x - .15 * z, y + .55 * z, .2 * z, '#8b3a2a'); house(x + .35 * z, y + .38 * z, .2 * z, '#6b4a32'); house(x + .7 * z, y + .6 * z, .17 * z, '#8b3a2a');
   };
+  // Città della tribù: villaggio con le tende intorno al totem e il fuoco davanti
+  DM.drawTribeVillage = function (c, s, sz, col) {
+    const z = .55 * sz * .82, x = s.x, y = s.y;
+    const tent = (tx, ty, w) => { c.fillStyle = '#e8d9b5'; c.beginPath(); c.moveTo(tx - w, ty + w); c.lineTo(tx, ty - w * 1.1); c.lineTo(tx + w, ty + w); c.closePath(); c.fill(); c.strokeStyle = '#6b5333'; c.lineWidth = w * .1; c.stroke(); c.fillStyle = '#6b5333'; c.beginPath(); c.moveTo(tx - w * .25, ty + w); c.lineTo(tx, ty + w * .2); c.lineTo(tx + w * .25, ty + w); c.closePath(); c.fill(); c.beginPath(); c.moveTo(tx - w * .2, ty - w * 1.4); c.lineTo(tx, ty - w * 1.05); c.lineTo(tx + w * .2, ty - w * 1.4); c.stroke(); c.fillStyle = col; c.fillRect(tx - w * .6, ty + w * .1, w * 1.2, w * .14); };
+    tent(x - .55 * z, y - .4 * z, .28 * z); tent(x + .55 * z, y - .4 * z, .28 * z); tent(x - .55 * z, y + .45 * z, .26 * z); tent(x + .55 * z, y + .45 * z, .26 * z);
+    // totem al centro
+    c.fillStyle = '#8b5a2b'; c.fillRect(x - .1 * z, y - .7 * z, .2 * z, .9 * z);
+    c.fillStyle = '#d6332a'; c.fillRect(x - .1 * z, y - .55 * z, .2 * z, .08 * z); c.fillStyle = '#2e86de'; c.fillRect(x - .1 * z, y - .25 * z, .2 * z, .08 * z);
+    c.fillStyle = '#fff'; [[-.04, -.62], [.04, -.62], [-.04, -.32], [.04, -.32]].forEach(([dx, dy]) => { c.beginPath(); c.arc(x + dx * z, y + dy * z, .025 * z, 0, 7); c.fill(); });
+    c.fillStyle = '#8b5a2b'; c.beginPath(); c.moveTo(x - .3 * z, y - .72 * z); c.lineTo(x, y - .62 * z); c.lineTo(x + .3 * z, y - .72 * z); c.lineTo(x, y - .82 * z); c.closePath(); c.fill();   // ali del totem
+    // fuoco davanti
+    c.strokeStyle = '#5a3a1e'; c.lineWidth = z * .06; c.beginPath(); c.moveTo(x - .15 * z, y + .6 * z); c.lineTo(x + .15 * z, y + .5 * z); c.moveTo(x + .15 * z, y + .6 * z); c.lineTo(x - .15 * z, y + .5 * z); c.stroke();
+    [[1, '#ff7a1a'], [.6, '#ffd54a']].forEach(([k, f]) => { c.fillStyle = f; c.beginPath(); c.moveTo(x - .12 * z * k, y + .55 * z); c.quadraticCurveTo(x - .09 * z * k, y + .33 * z, x, y + (.55 - .35 * k) * z); c.quadraticCurveTo(x + .09 * z * k, y + .33 * z, x + .12 * z * k, y + .55 * z); c.closePath(); c.fill(); });
+    };
   // Città vichinga: due case lunghe con il tetto di paglia e le teste di drago sul colmo
   DM.drawLonghouses = function (c, s, sz) {
     const z = .55 * sz;
