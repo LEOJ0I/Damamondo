@@ -98,3 +98,21 @@ test('senza Capitale il bot sceglie una Città appena ha lì metà dei soldi', (
   assert.equal(DM.capitalOf(G, 0).id, city.id);
   assert.equal(q.noCap, false);
 });
+
+test('bot: il percorso aggira l’acqua; il Congelamento si usa contro un esercito vicino alla Capitale', () => {
+  const { testGame } = require('./helpers');
+  // percorso: dal lato sinistro del fiume (x 29,5–30,5) non si arriva a piedi dall'altra parte (senza ponti)
+  const G = testGame({ np: 2 });
+  DM.setBot(G, 0, 'difficile'); DM.setBot(G, 1, 'difficile');
+  const F = DM.botField(G, 'S', 0, 15, 20);
+  assert.ok(F.near(25, 20, 1)[1] < Infinity, 'di qua dal fiume sì');
+  assert.equal(F.near(45, 20, 1)[1], Infinity, 'di là dal fiume no');
+  // Congelamento: 4 truppe nemiche a 3 cm dalla Capitale del bot
+  const cap = DM.capitalOf(G, 0);
+  cap.inv.mat.poz_congela = 1;
+  for (let i = 0; i < 4; i++) DM.addUnit(G, 'S', 1, cap.x + 3, cap.y + i * .3);
+  G.p = 0; G.round = 30;
+  const log = DM.botPlayTurn(G);
+  assert.ok(log.some(a => /Congelate 4 truppe/.test(a.msg)), log.map(a => a.msg).join(' | '));
+  assert.equal(cap.inv.mat.poz_congela, 0);
+});
