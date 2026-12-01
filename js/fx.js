@@ -408,7 +408,7 @@
     const trail = [];
     R.sfx('magicFly', { dur, big });
     return R.anim(dur, (c, p, F) => {
-      const K = big ? Math.max(.55, minCm(F, 20)) : Math.max(.38, minCm(F, 14));
+      const K = (big ? Math.max(.55, minCm(F, 20)) : Math.max(.38, minCm(F, 14))) * 1.3 * (1 + Math.sin(p * Math.PI) * .6);
       const q = big ? p * p * (3 - 2 * p) : p;
       const gx = lerp(x0, x1, q), gy = lerp(y0, y1, q), by = gy - Math.sin(q * Math.PI) * (Math.max(1.5, L * .35) + K * 2);
       trail.push([gx, by]); if (trail.length > 14) trail.shift();
@@ -425,7 +425,7 @@
   function spellBurst(R, x, y, big) {
     const dur = big ? 2.3 : 1.2, ps = parts(big ? 20 : 11, () => ({ a: rnd(0, TAU), v: rnd(.4, 1.3) }));
     return R.anim(dur, (c, p, F) => {
-      const K = big ? Math.max(1.6, minCm(F, 80)) : Math.max(.9, minCm(F, 44)), fade = p > .6 ? 1 - (p - .6) / .4 : 1;
+      const K = (big ? Math.max(1.6, minCm(F, 80)) : Math.max(.9, minCm(F, 44))) * 1.45, fade = p > .6 ? 1 - (p - .6) / .4 : 1;
       if (big && p < .15) { F.screen(); c.fillStyle = '#f6d9ff'; c.globalAlpha = .6 * (1 - p / .15); c.fillRect(0, 0, F.w, F.h); c.globalAlpha = 1; F.world(); }
       const R0 = K * (big ? 1.6 : 1.1) * Math.min(1, p * 3);
       // cerchio magico a terra con le rune disegnate
@@ -483,7 +483,7 @@
     const L = Math.hypot(x1 - x0, y1 - y0), dur = big ? clamp(.9 + L * .03, 1.1, 1.8) : clamp(.55 + L * .035, .65, 1.25);
     R.sfx('chestFly', { dur });
     return R.anim(dur, (c, p, F) => {
-      const K = (big ? Math.max(.55, minCm(F, 20)) : Math.max(.38, minCm(F, 14))) * (big ? 1.3 : 1);
+      const K = ((big ? Math.max(.55, minCm(F, 20)) : Math.max(.38, minCm(F, 14))) * (big ? 1.3 : 1)) * 1.3 * (1 + Math.sin(p * Math.PI) * .6);
       const gx = lerp(x0, x1, p), gy = lerp(y0, y1, p), by = gy - Math.sin(p * Math.PI) * (Math.max(1.5, L * .35) + K * 2);
       puff(c, gx, gy, K * .6 * (.5 + p * .5), '#000', .22);
       c.save(); c.translate(gx, by); c.rotate(Math.sin(p * 12) * .25);
@@ -498,7 +498,7 @@
     const cs = parts(big ? 40 : 22, () => ({ a: rnd(-Math.PI, 0), v: rnd(.5, 1.4), r: rnd(.7, 1.1) }));
     const dur = big ? 2.2 : 1.3;
     return R.anim(dur, (c, p, F) => {
-      const K = big ? Math.max(1.6, minCm(F, 80)) : Math.max(.9, minCm(F, 44));
+      const K = (big ? Math.max(1.6, minCm(F, 80)) : Math.max(.9, minCm(F, 44))) * 1.45;
       if (big && p < .15) { F.screen(); c.fillStyle = '#fff3c4'; c.globalAlpha = .6 * (1 - p / .15); c.fillRect(0, 0, F.w, F.h); c.globalAlpha = 1; F.world(); }
       // lampo dorato
       const f = clamp(p / .2, 0, 1), fr = K * (.3 + .7 * easeOut(f)) * (p < .4 ? 1 : 1 - (p - .4)), al = p < .35 ? 1 : Math.max(0, 1 - (p - .35) / .35);
@@ -542,7 +542,7 @@
     const trail = [];
     R.sfx('rockFly', { dur, big });
     return R.anim(dur, (c, p, F) => {
-      const K = (big ? Math.max(.55, minCm(F, 20)) : Math.max(.38, minCm(F, 14))) * (big ? 1.4 : 1);
+      const K = ((big ? Math.max(.55, minCm(F, 20)) : Math.max(.38, minCm(F, 14))) * (big ? 1.4 : 1)) * 1.3 * (1 + Math.sin(p * Math.PI) * .6);
       const gx = lerp(x0, x1, p), gy = lerp(y0, y1, p), by = gy - Math.sin(p * Math.PI) * (Math.max(1.5, L * .35) + K * 2);
       trail.push([gx, by]); if (trail.length > 16) trail.shift();
       puff(c, gx, gy, K * .6 * (.5 + p * .5), '#000', .22);
@@ -565,7 +565,7 @@
     const L = Math.hypot(x1 - x0, y1 - y0), dur = big ? clamp(.9 + L * .03, 1.1, 1.8) : clamp(.55 + L * .035, .65, 1.25);
     R.sfx(snd[0], Object.assign({ dur, big }, snd[1] || {}));
     return R.anim(dur, (c, p, F) => {
-      const K = big ? Math.max(.55, minCm(F, 20)) : Math.max(.38, minCm(F, 14));
+      const K = (big ? Math.max(.55, minCm(F, 20)) : Math.max(.38, minCm(F, 14))) * 1.3 * (1 + Math.sin(p * Math.PI) * .6);
       const gx = lerp(x0, x1, p), gy = lerp(y0, y1, p), by = gy - Math.sin(p * Math.PI) * (Math.max(1.5, L * .35) + K * 2);
       puff(c, gx, gy, K * .6 * (.5 + p * .5), '#000', .22);
       draw(c, gx, by, K, p);
@@ -591,7 +591,7 @@
     R.sfx('fire');
     const fl = parts(8, i => [rnd(-1, 1), rnd(-.3, .45), rnd(.7, 1.1)]);
     return R.anim(1.6, (c, p, F) => {
-      const K = Math.max(.9, minCm(F, 44)), fade = p > .6 ? 1 - (p - .6) / .4 : 1;
+      const K = (Math.max(.9, minCm(F, 44))) * 1.45, fade = p > .6 ? 1 - (p - .6) / .4 : 1;
       if (p < .2) puff(c, x, y, K * (.4 + p * 3), '#ffb347', .8 * (1 - p * 5));
       scorch(c, x, y, K * 1.8 * Math.min(1, p * 4), 'rgba(30,20,10,.8)', fade);
       fl.forEach(([dx, dy, s], i) => fireTongue(c, x + dx * K * Math.min(1, p * 3), y + dy * K, K * .5 * s * fade * (.85 + .15 * Math.sin(p * 30 + i))));
@@ -601,7 +601,7 @@
   function boltStrike(R, x, y) {
     R.sfx('thunder');
     return R.anim(1.2, (c, p, F) => {
-      const K = Math.max(1.6, minCm(F, 80));
+      const K = (Math.max(1.6, minCm(F, 80))) * 1.3;
       F.screen(); c.fillStyle = 'rgba(15,20,40,' + (.45 * Math.min(1, p * 3)) + ')'; c.fillRect(0, 0, F.w, F.h); F.world();
       [[-1.5, -6.2, 1.6], [0, -6.6, 2], [1.6, -6.1, 1.5], [-.6, -5.4, 1.4], [.8, -5.5, 1.5]].forEach(([dx, dy, r]) => puff(c, x + dx * K * .5, y + dy * K * .5, r * K * .5, '#3b4258', Math.min(1, p * 3)));
       if (p > .55) {
@@ -615,7 +615,7 @@
   }
   function boltScar(R, x, y) {
     return R.anim(2, (c, p, F) => {
-      const K = Math.max(1.6, minCm(F, 80)), fade = p > .5 ? 1 - (p - .5) / .5 : 1;
+      const K = (Math.max(1.6, minCm(F, 80))) * 1.45, fade = p > .5 ? 1 - (p - .5) / .5 : 1;
       scorch(c, x, y, K * 1.4, 'rgba(25,20,20,.85)', fade);
       c.strokeStyle = '#ffcf6b'; c.lineWidth = K * .06; c.globalAlpha = fade;
       for (let i = 0; i < 7; i++) { const a = i * .9; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * K * 1.2 * Math.min(1, p * 4), y + Math.sin(a) * K * .6 * Math.min(1, p * 4)); c.stroke(); }
@@ -629,7 +629,7 @@
     R.sfx('magicFly', { dur: 1.4, big: true });
     const st = parts(9, i => ({ dx: (i - 4) * .3 + rnd(-.1, .1), dy: rnd(-.25, .25), t: i * .07 + rnd(0, .05) }));
     return R.anim(1.4, (c, p, F) => {
-      const K = Math.max(1.6, minCm(F, 80));
+      const K = (Math.max(1.6, minCm(F, 80))) * 1.45;
       c.save(); c.translate(x, y); c.scale(1, .5); c.strokeStyle = '#ff7ad9'; c.lineWidth = K * .06; c.globalAlpha = Math.min(1, p * 3);
       c.beginPath(); c.arc(0, 0, K * 1.4, 0, TAU); c.stroke(); c.beginPath(); c.arc(0, 0, K * 1.05, 0, TAU); c.stroke(); c.restore(); c.globalAlpha = 1;
       st.forEach(s => {
@@ -654,7 +654,7 @@
   function crater(R, x, y) {
     const rk = parts(14, i => ({ a: i * .45 + rnd(0, .2), d: rnd(1.1, 1.6), r: rnd(.08, .16) }));
     return R.anim(2.6, (c, p, F) => {
-      const K = Math.max(1.6, minCm(F, 80)), fade = p > .6 ? 1 - (p - .6) / .4 : 1;
+      const K = (Math.max(1.6, minCm(F, 80))) * 1.45, fade = p > .6 ? 1 - (p - .6) / .4 : 1;
       c.globalAlpha = fade; c.save(); c.translate(x, y); c.scale(1, .45);
       c.fillStyle = '#6b5a48'; c.beginPath(); c.arc(0, 0, K * 1.2 * Math.min(1, p * 4), 0, TAU); c.fill();
       c.fillStyle = '#3e3227'; c.beginPath(); c.arc(0, K * .1, K * .85 * Math.min(1, p * 4), 0, TAU); c.fill(); c.restore(); c.globalAlpha = 1;
@@ -673,7 +673,7 @@
   function coinFountain(R, x, y) {
     const cs = parts(30, () => ({ a: -Math.PI / 2 + rnd(-1.1, 1.1), v: rnd(.6, 1.5), r: rnd(.7, 1.1) }));
     return R.anim(2.3, (c, p, F) => {
-      const K = Math.max(1.6, minCm(F, 80)), fade = p > .6 ? 1 - (p - .6) / .4 : 1;
+      const K = (Math.max(1.6, minCm(F, 80))) * 1.45, fade = p > .6 ? 1 - (p - .6) / .4 : 1;
       if (p < .15) { F.screen(); c.fillStyle = '#fff3c4'; c.globalAlpha = .5 * (1 - p / .15); c.fillRect(0, 0, F.w, F.h); c.globalAlpha = 1; F.world(); }
       scorch(c, x, y + K * .15, K * 1.2, 'rgba(60,40,10,.6)', fade);
       c.globalAlpha = fade; ingotShape(c, x, y + K * .1 - (1 - Math.min(1, p * 6)) * K * .3, K * .6); c.globalAlpha = 1;
@@ -687,7 +687,7 @@
     R.sfx('fire', { big: true });
     const fr = parts(6, i => ({ a: i * 1.05 + rnd(-.2, .2), d: rnd(1, 1.5) }));
     return R.anim(2.2, (c, p, F) => {
-      const K = Math.max(1.6, minCm(F, 80)), fade = p > .6 ? 1 - (p - .6) / .4 : 1;
+      const K = (Math.max(1.6, minCm(F, 80))) * 1.45, fade = p > .6 ? 1 - (p - .6) / .4 : 1;
       if (p < .2) puff(c, x, y, K * (.4 + p * 3), '#ffb347', .8 * (1 - p * 5));
       fr.forEach((q, i) => {
         const t = Math.min(1, p * 2.2), px = x + Math.cos(q.a) * K * q.d * t, py = y + Math.sin(q.a) * K * q.d * .5 * t - Math.sin(t * Math.PI) * K * .9;
