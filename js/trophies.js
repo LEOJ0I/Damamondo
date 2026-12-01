@@ -1,0 +1,156 @@
+// Damamondo – trofei e premi (solo estetici). Nessun DOM qui: si provano anche in Node.
+// Regola: i trofei si vincono solo con UNA persona contro i bot. I "semplici" valgono contro bot di ogni livello,
+// gli altri solo se TUTTI gli avversari sono bot Difficili. Le partite tra persone sullo stesso telefono non contano.
+// I progressi restano in questo telefono (più avanti: profilo con codice).
+(function (DM) {
+  'use strict';
+  const KEY = 'damamondo-trofei';
+  let mem = null;   // senza memoria del browser (Node, finestre private): vale solo per questa visita
+  const store = {
+    get() { try { if (typeof localStorage !== 'undefined') return localStorage.getItem(KEY); } catch (e) { /* niente */ } return mem; },
+    set(v) { mem = v; try { if (typeof localStorage !== 'undefined') localStorage.setItem(KEY, v); } catch (e) { /* niente */ } }
+  };
+  const read = () => { try { const o = JSON.parse(store.get() || '{}'); return { got: o.got || {}, st: o.st || {} }; } catch (e) { return { got: {}, st: {} }; } };
+
+  // premi: color (colore del giocatore), title (titolo), cap (aspetto della Capitale), soon (arriva più avanti)
+  DM.REWARDS = {
+    bronzo: { kind: 'color', name: 'Colore bronzo', col: '#a8692e' },
+    argento: { kind: 'color', name: 'Colore argento', col: '#8d99a6' },
+    ghiaccio: { kind: 'color', name: 'Colore ghiaccio', col: '#4fc3e8' },
+    lava: { kind: 'color', name: 'Colore lava', col: '#ff4b14' },
+    minatore: { kind: 'title', name: 'Titolo “Minatore”', title: 'Minatore' },
+    esploratore: { kind: 'title', name: 'Titolo “Esploratore”', title: 'Esploratore' },
+    costruttore: { kind: 'title', name: 'Titolo “Costruttore”', title: 'Costruttore' },
+    castello: { kind: 'cap', name: 'Capitale castello' },
+    cristallo: { kind: 'cap', name: 'Capitale cristallo' },
+    torre: { kind: 'cap', name: 'Capitale torre' },
+    stendardo: { kind: 'soon', name: 'Stendardo e Marcia dei Soldati' },
+    matita: { kind: 'soon', name: 'Mappa “a matita”' },
+    pergamena: { kind: 'soon', name: 'Mappa “pergamena”' },
+    kitNav: { kind: 'soon', name: 'Stile vichingo (Navigatori)' },
+    kitMag: { kind: 'soon', name: 'Stile dei maghi (Maghi)' },
+    kitMin: { kind: 'soon', name: 'Stile da miniera (Minatori)' },
+    kitMer: { kind: 'soon', name: 'Stile dei mercanti (Mercanti)' },
+    kitTri: { kind: 'soon', name: 'Stile della tribù (Tribù)' },
+    lampo: { kind: 'soon', name: 'Sigla “Lampo”' },
+    leggenda: { kind: 'soon', name: 'Sigla “Leggenda”' },
+    spaziale: { kind: 'soon', name: 'Sigla “Spaziale”' }
+  };
+  // tier: semplice, difficile, difficilissimo, kit, segreto. classic: si vede solo dopo aver sbloccato il Classico.
+  // need: per i trofei a conteggio (st = chiave del conteggio)
+  DM.TROPHIES = [
+    { id: 'primi', tier: 'semplice', name: 'Primi passi', desc: 'Finisci una partita contro i bot.', prize: 'bronzo' },
+    { id: 'minatore', tier: 'semplice', name: 'Minatore', desc: 'Costruisci la tua prima miniera in una partita contro i bot.', prize: 'minatore' },
+    { id: 'curioso', tier: 'semplice', name: 'Curioso', desc: 'Trova la tua prima mappa segreta.', prize: 'esploratore' },
+    { id: 'conquistatore', tier: 'difficile', name: 'Conquistatore', desc: 'Vinci contro 3 bot Difficili nella stessa partita.', prize: 'argento' },
+    { id: 'magnate', tier: 'difficile', name: 'Magnate', desc: 'Arriva a 1.000.000 di soldi in una partita.', prize: 'castello' },
+    { id: 'gelo', tier: 'difficile', name: 'Signore del gelo', desc: 'Congela 20 truppe nemiche (in tutto, anche in più partite).', prize: 'ghiaccio', need: 20, st: 'gelo' },
+    { id: 'muraglia', tier: 'difficile', name: 'Muraglia', desc: 'In una partita ferma con le tue mura 5 eserciti nemici diversi.', prize: 'costruttore' },
+    { id: 'sopravvissuto', tier: 'difficile', name: 'Sopravvissuto', desc: 'Un vulcano erutta a meno di 2 cm dalla lava alla tua Capitale e lei resta in piedi: 3 volte. L’Ignifuga non vale.', prize: 'lava', need: 3, st: 'vulc' },
+    { id: 'nostalgico', tier: 'difficile', classic: true, name: 'Nostalgico', desc: 'Vinci a Damamondo Classico.', prize: 'matita' },
+    { id: 'imperatore', tier: 'difficilissimo', name: 'Imperatore', desc: 'Vinci contro 5 bot Difficili.', prize: 'cristallo' },
+    { id: 'pacifista', tier: 'difficilissimo', name: 'Pacifista', desc: 'Vinci senza lanciare Bombe né Superbombe.', prize: 'torre' },
+    { id: 'fanteria', tier: 'difficilissimo', name: 'Fanteria', desc: 'Vinci usando solo Soldati (niente Navi, Elicotteri e Carrarmati sulla mappa; i Carri sì).', prize: 'stendardo' },
+    { id: 'fortunato', tier: 'difficilissimo', classic: true, name: 'Fortunato', desc: 'Nel Classico sopravvivi a una valanga con almeno 6 truppe.', prize: 'pergamena' },
+    { id: 'kit3', tier: 'kit', kit: 3, name: 'Ammiraglio', desc: 'Vinci 10 partite con i Navigatori.', prize: 'kitNav', need: 10, st: 'kit3' },
+    { id: 'kit4', tier: 'kit', kit: 4, name: 'Arcimago', desc: 'Vinci 10 partite con i Maghi.', prize: 'kitMag', need: 10, st: 'kit4' },
+    { id: 'kit1', tier: 'kit', kit: 1, name: 'Re della miniera', desc: 'Vinci 10 partite con i Minatori.', prize: 'kitMin', need: 10, st: 'kit1' },
+    { id: 'kit2', tier: 'kit', kit: 2, name: 'Gran mercante', desc: 'Vinci 10 partite con i Mercanti.', prize: 'kitMer', need: 10, st: 'kit2' },
+    { id: 'kit0', tier: 'kit', kit: 0, name: 'Capotribù', desc: 'Vinci 10 partite con la Tribù.', prize: 'kitTri', need: 10, st: 'kit0' },
+    { id: 'lampo', tier: 'segreto', name: 'Lampo', desc: 'Vinci in meno di 15 giri.', prize: 'lampo' },
+    { id: 'leggenda', tier: 'segreto', name: 'Leggenda', desc: 'Vinci sulla mappa originale contro 5 bot Difficili.', prize: 'leggenda' },
+    { id: 'spaziale', tier: 'segreto', name: 'Spaziale', desc: 'Ottieni tutti i trofei difficilissimi.', prize: 'spaziale' }
+  ];
+  DM.TROPHY_TIERS = { semplice: 'Semplici', difficile: 'Difficili', difficilissimo: 'Difficilissimi', kit: 'Un trofeo per kit', segreto: 'Segreti' };
+  const byId = id => DM.TROPHIES.find(t => t.id === id);
+
+  const listeners = [];
+  DM.Trophies = {
+    has: id => !!read().got[id],
+    list: () => Object.keys(read().got),
+    count: k => read().st[k] || 0,
+    // per le prove: ricomincia da zero
+    reset() { store.set('{}'); },
+    onUnlock: f => { listeners.push(f); },
+    // il premio si può usare? (trofeo vinto; "oro" = capitale dorata della mappa originale)
+    rewardOk(r) { if (r === 'oro') return !!(DM.Secrets && DM.Secrets.hasOrig()); return DM.TROPHIES.some(t => t.prize === r && this.has(t.id)); },
+    unlock(id) {
+      const s = read();
+      if (s.got[id] || !byId(id)) return false;
+      s.got[id] = Date.now(); store.set(JSON.stringify(s));
+      listeners.forEach(f => { try { f(byId(id)); } catch (e) { /* niente */ } });
+      // tutti i difficilissimi → Spaziale
+      if (DM.TROPHIES.filter(t => t.tier === 'difficilissimo').every(t => s.got[t.id])) this.unlock('spaziale');
+      return true;
+    },
+    add(k, n) {
+      const s = read(); s.st[k] = (s.st[k] || 0) + n; store.set(JSON.stringify(s));
+      DM.TROPHIES.filter(t => t.st === k && s.st[k] >= t.need).forEach(t => this.unlock(t.id));
+    }
+  };
+
+  // chi è "te": l'unica persona in una partita contro i bot (altrimenti -1: niente trofei)
+  DM.trophyMe = G => {
+    if (!G || !G.bots) return -1;
+    const ppl = G.players.map((q, i) => i).filter(i => !DM.isBot(G, i));
+    return ppl.length === 1 && G.np >= 2 ? ppl[0] : -1;
+  };
+  // tutti gli avversari sono bot Difficili?
+  const hard = (G, me) => me >= 0 && G.players.every((q, i) => i === me || (G.bots && G.bots[i] === 'difficile'));
+  const tst = G => (G.tstat = G.tstat || {});
+
+  // eventi dalle regole: freeze {by, x, y, hit}, wallStop {o, army}, bomb {o}, erupt {safe: [o…]}, valanga {o, left}
+  DM.trophyEvent = function (G, kind, d) {
+    const me = DM.trophyMe(G);
+    if (me < 0) return;
+    const T = DM.Trophies, H = hard(G, me), s = tst(G);
+    if (kind === 'bomb' && d.o === me) s.bomb = 1;
+    if (!H) return;
+    if (kind === 'freeze' && d.by === me) { const n = d.hit.filter(u => u.o !== me).length; if (n) T.add('gelo', n); }
+    if (kind === 'wallStop' && d.o === me) { s.walls = s.walls || []; if (!s.walls.includes(d.army)) s.walls.push(d.army); if (s.walls.length >= 5) T.unlock('muraglia'); }
+    if (kind === 'erupt' && d.safe.includes(me)) T.add('vulc', 1);
+    if (kind === 'valanga' && d.o === me && d.left >= 6 && DM.isClassic && DM.isClassic()) T.unlock('fortunato');
+  };
+
+  // controllo dello stato della partita (dopo ogni azione)
+  DM.trophyCheck = function (G) {
+    const me = DM.trophyMe(G);
+    if (me < 0 || G.phase === 'num' || G.phase === 'kit') return;
+    const T = DM.Trophies, H = hard(G, me), s = tst(G), q = G.players[me];
+    if (G.sites.some(x => x.o === me && x.k === 'min')) T.unlock('minatore');
+    if (H && G.phase === 'play' && DM.moneyOf(G, me) >= 1e6) T.unlock('magnate');
+    // Fanteria: sulla mappa mai truppe da combattimento diverse dai Soldati (i Carri sono trasporti)
+    if (G.units.some(u => u.o === me && 'NETU'.includes(u.t))) s.mix = 1;
+    const over = G.phase === 'over' || (q && q.out);
+    if (!over || s.done) return;
+    s.done = 1;
+    T.unlock('primi');
+    if (G.phase !== 'over' || G.winner !== me || !H) return;
+    const bots = G.np - 1, cl = DM.isClassic && DM.isClassic();
+    if (bots >= 3) T.unlock('conquistatore');
+    if (bots >= 5) T.unlock('imperatore');
+    if (!s.bomb) T.unlock('pacifista');
+    if (!s.mix) T.unlock('fanteria');
+    if (G.round < 15) T.unlock('lampo');
+    if (bots >= 5 && G.map.opts.orig) T.unlock('leggenda');
+    if (cl) T.unlock('nostalgico');
+    if (q && q.kit !== undefined && q.kit !== null && !cl) T.add('kit' + q.kit, 1);
+  };
+  // ---- i premi scelti in "Personalizza" (Prefs: pcolor, ptitle, pcap) ----
+  const pref = k => DM.Prefs ? DM.Prefs.get(k) : '';
+  const BASE = (DM.PLAYER_COLORS || []).slice();
+  // a chi vanno: alla prima persona della partita (mai ai bot)
+  DM.lookOwner = G => { if (!G) return -1; for (let i = 0; i < G.np; i++) if (!DM.isBot(G, i)) return i; return -1; };
+  const okPrize = (k, kind) => k && DM.REWARDS[k] && DM.REWARDS[k].kind === kind && DM.Trophies.rewardOk(k) ? k : '';
+  // colore: si cambia la tabella dei colori per questa partita (senza G si torna ai colori normali)
+  DM.applyLook = function (G) {
+    BASE.forEach((c, i) => { DM.PLAYER_COLORS[i] = c; });
+    const o = DM.lookOwner(G), k = okPrize(pref('pcolor'), 'color');
+    if (o >= 0 && k) DM.PLAYER_COLORS[o] = DM.REWARDS[k].col;
+  };
+  DM.titleOf = (G, o) => { const k = okPrize(pref('ptitle'), 'title'); return k && o === DM.lookOwner(G) ? DM.REWARDS[k].title : ''; };
+  DM.capStyle = (G, o) => { const k = okPrize(pref('pcap'), 'cap'); return k && o === DM.lookOwner(G) ? k : ''; };
+
+  // mappe segrete: la prima trovata
+  DM.trophySecrets = () => { if (DM.Secrets && DM.Secrets.list().some(id => id !== 'originale')) DM.Trophies.unlock('curioso'); };
+})(globalThis.DM = globalThis.DM || {});

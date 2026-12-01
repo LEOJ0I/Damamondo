@@ -53,7 +53,48 @@
     home: () => {
       const S = DM.Secrets, n = S.list().filter(id => id !== 'originale').length, tot = DM.SECRETS.length;
       return title + '<div class="stack">' + b('gioca', 'Gioca', 'go') + b('regole', 'Regole') + '</div>' +
-        `<button type="button" class="explorer" data-m="segreti">🧭 Mappe segrete: <b>${n} di ${tot}</b> ${S.medal(n)}${S.hasOrig() ? ' 📜' : ''}</button>`;
+        `<button type="button" class="explorer" data-m="segreti">🧭 Mappe segrete: <b>${n} di ${tot}</b> ${S.medal(n)}${S.hasOrig() ? ' 📜' : ''}</button>` +
+        `<div class="explorer-row"><button type="button" class="explorer" data-m="trofei">🏆 Trofei: <b>${DM.Trophies.list().length} di ${visibleTrophies().length}</b></button>` +
+        '<button type="button" class="explorer" data-m="personalizza">🎨 Personalizza</button></div>';
+    },
+    trofei: () => {
+      const T = DM.Trophies, R = DM.REWARDS;
+      const sec = Object.keys(DM.TROPHY_TIERS).map(tier => {
+        const list = visibleTrophies().filter(t => t.tier === tier);
+        const rows = list.map(t => {
+          const ok = T.has(t.id), r = R[t.prize];
+          if (tier === 'segreto' && !ok) return '<li class="tr no"><span class="ti">❔</span><div><b>Trofeo segreto</b><small>Chissà come si vince…</small></div></li>';
+          const prog = t.need && !ok ? ` <span class="prog">${Math.min(T.count(t.st), t.need)} di ${t.need}</span>` : '';
+          const later = t.classic ? '<small class="soon">Non ancora disponibile: arriverà con i bot nel Classico.</small>' : '';
+          return `<li class="tr${ok ? ' ok' : ' no'}"><span class="ti">${ok ? '🏆' : '🔒'}</span><div><b>${t.name}</b>${prog}<small>${t.desc}</small>` +
+            `<small class="prize">🎁 ${r.name}${r.kind === 'soon' ? ' <i>(in arrivo)</i>' : ''}</small>${later}</div></li>`;
+        }).join('');
+        return `<div class="card"><b>${DM.TROPHY_TIERS[tier]}</b><ul class="trophies">${rows}</ul></div>`;
+      }).join('');
+      return '<h2>🏆 Trofei</h2><div class="card"><p class="note"><small>Si vincono giocando da soli contro i bot. I trofei <b>semplici</b> valgono contro bot di ogni livello; ' +
+        'tutti gli altri solo se <b>tutti gli avversari sono bot Difficili</b>. I premi sono solo estetici: si scelgono in 🎨 Personalizza.</small></p></div>' + sec +
+        '<div class="stack">' + b('personalizza', '🎨 Personalizza') + b('home', '← Menu', 'back') + '</div>';
+    },
+    personalizza: () => {
+      const T = DM.Trophies, R = DM.REWARDS, P = DM.Prefs;
+      const who = k => { const t = DM.TROPHIES.find(z => z.prize === k); return t ? t.name : ''; };
+      const opt = (group, k, label, ok, on, extra) => `<button type="button" class="look${on ? ' on' : ''}${ok ? '' : ' locked'}" data-m="look" data-arg="${group}:${k}"${ok ? '' : ' disabled'} aria-pressed="${on}">` +
+        `${extra || ''}<span>${label}</span>${ok ? '' : `<small>🔒 ${who(k) || 'Mappa originale'}</small>`}</button>`;
+      const cur = { pcolor: T.rewardOk(P.get('pcolor')) ? P.get('pcolor') : '', ptitle: T.rewardOk(P.get('ptitle')) ? P.get('ptitle') : '',
+        pcap: T.rewardOk(P.get('pcap')) ? P.get('pcap') : P.get('gold') && T.rewardOk('oro') ? 'oro' : '' };
+      const of = kind => Object.keys(R).filter(k => R[k].kind === kind);
+      const sw = c => `<i class="sw" style="background:${c}"></i>`;
+      const colors = opt('pcolor', '', 'Normale', true, !cur.pcolor, sw('linear-gradient(90deg,#c0392b,#2563a8,#2e8b57)')) +
+        of('color').map(k => opt('pcolor', k, cap1(R[k].name.replace('Colore ', '')), T.rewardOk(k), cur.pcolor === k, sw(R[k].col))).join('');
+      const titles = opt('ptitle', '', 'Nessuno', true, !cur.ptitle) + of('title').map(k => opt('ptitle', k, R[k].title, T.rewardOk(k), cur.ptitle === k)).join('');
+      const caps = opt('pcap', '', 'Stella', true, !cur.pcap, '<canvas class="capprev" data-cap=""></canvas>') +
+        (T.rewardOk('oro') ? opt('pcap', 'oro', 'Dorata', true, cur.pcap === 'oro', '<canvas class="capprev" data-cap="oro"></canvas>') : '') +
+        of('cap').map(k => opt('pcap', k, cap1(R[k].name.replace('Capitale ', '')), T.rewardOk(k), cur.pcap === k, `<canvas class="capprev" data-cap="${k}"></canvas>`)).join('');
+      return '<h2>🎨 Personalizza</h2><p class="note center"><small>Valgono per la prima persona di ogni partita (non per i bot).</small></p>' +
+        `<div class="card"><b>Colore</b><div class="looks">${colors}</div></div>` +
+        `<div class="card"><b>Titolo</b><small class="sub">Si legge accanto al tuo nome in partita.</small><div class="looks">${titles}</div></div>` +
+        `<div class="card"><b>Capitale</b><div class="looks">${caps}</div></div>` +
+        '<div class="stack">' + b('trofei', '🏆 Trofei') + b('home', '← Menu', 'back') + '</div>';
     },
     segreti: () => {
       const S = DM.Secrets, got = S.list(), n = got.filter(id => id !== 'originale').length, tot = DM.SECRETS.length, md = S.medal(n);
@@ -120,6 +161,23 @@
       '<div class="rules">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div>'
   };
 
+  // trofei che si vedono: quelli del Classico solo dopo averlo sbloccato
+  const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const visibleTrophies = () => DM.TROPHIES.filter(t => !t.classic || DM.Secrets.hasOrig());
+  // anteprime delle Capitali in Personalizza
+  function capPreviews() {
+    document.querySelectorAll('canvas.capprev').forEach(cv => {
+      const k = cv.dataset.cap, d = 2, s = 34;
+      cv.width = cv.height = s * d; cv.style.width = cv.style.height = s + 'px';
+      const c = cv.getContext('2d'); c.scale(d, d);
+      const col = DM.PLAYER_COLORS[0];
+      if (k === 'oro' || !k) {   // stella (normale o dorata) come sulla mappa
+        c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 5.5 : 13; c.lineTo(17 + Math.cos(a) * r, 18 + Math.sin(a) * r); } c.closePath();
+        c.fillStyle = k ? '#f2c230' : col; c.fill(); c.lineWidth = 1.6; c.strokeStyle = k ? col : '#fff'; c.stroke();
+      } else DM.drawCapPrize(c, k, 17, 18, 13, col);
+    });
+  }
+
   // Chi gioca: persona o bot (con il livello), per ogni giocatore
   function whoCard() {
     const lv = DM.BOT_LEVELS;
@@ -144,7 +202,10 @@
     $('game').hidden = true; $('menu').hidden = false; document.body.classList.remove('ingame');
     if (DM.Music) DM.Music.setScene('menu');
     $('menu').className = 'menu' + (cur === 'regole' ? ' long' : '');
+    if (DM.applyLook) DM.applyLook(null);   // nel menu i colori normali
+    if (DM.trophySecrets) DM.trophySecrets();
     $('menuBody').innerHTML = SCREENS[cur]();
+    if (cur === 'personalizza') capPreviews();
     msg = '';
     window.scrollTo(0, 0);
     background();
@@ -186,6 +247,7 @@
       }
       if (G.map.secret && opts.mode !== 'classico') {   // mappa segreta trovata!
         const s2 = DM.secretInfo(G.map.secret), first = DM.Secrets.found(G.map.secret), n = DM.Secrets.list().length;
+        if (DM.trophySecrets) DM.trophySecrets();
         if (G.map.secret === 'originale') DM.ui.msg = `${s2.emoji} Hai trovato ${s2.name}!` + (first ? ' Premi sbloccati: la sigla epica 🎺 e la capitale dorata ⭐ (si accendono nelle Impostazioni ⚙️), e una modalità nuova: Damamondo Classico 🏛️ (in Nuova partita).' : '');
         else {
           const k = n - (DM.Secrets.hasOrig() ? 1 : 0), tot = DM.SECRETS.length;
@@ -203,6 +265,16 @@
   const ACT = {
     home: () => DM.showMenu('home'), gioca: () => DM.showMenu('gioca'), multi: () => DM.showMenu('multi'),
     locale: () => DM.showMenu('locale'), regole: () => DM.showMenu('regole'), segreti: () => DM.showMenu('segreti'),
+    trofei: () => DM.showMenu('trofei'), personalizza: () => DM.showMenu('personalizza'),
+    // Personalizza: "gruppo:premio" (la capitale dorata è l'impostazione "gold" di prima)
+    look: a => {
+      const [g, k] = a.split(':');
+      if (k && k !== 'oro' && !DM.Trophies.rewardOk(k)) return;
+      if (g === 'pcap') DM.Prefs.set({ pcap: k === 'oro' ? '' : k, gold: k === 'oro' });
+      else DM.Prefs.set({ [g]: k });
+      if (DM.Sfx) DM.Sfx.play('capNew');
+      const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y);
+    },
     nuova: () => { np = 2; DM.showMenu('nuova'); },
     mode: m => { mode = m === 'classico' && DM.Secrets.hasOrig() ? 'classico' : 'normale'; DM.showMenu('nuova'); },
     np: n => { np = +n; document.querySelectorAll('[data-m=np]').forEach(x => { x.classList.toggle('on', +x.dataset.arg === np); x.setAttribute('aria-pressed', +x.dataset.arg === np); }); redrawWho(); },

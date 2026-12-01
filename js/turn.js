@@ -8,7 +8,10 @@
     const near = (x, y) => Math.hypot(x - v[0], y - v[1]) <= DM.lavaR(G.map);
     G.units = G.units.filter(u => !near(u.x, u.y));
     let msg = ' Un vulcano è eruttato!';
+    // trofeo "Sopravvissuto": Capitali vicine alla lava (entro 2 cm dal bordo) senza Ignifuga
+    const close = G.sites.filter(s => s.k === 'cap' && !s.ign && Math.hypot(s.x - v[0], s.y - v[1]) <= DM.lavaR(G.map) + 2);
     G.sites.filter(s => near(s.x, s.y) && !s.ign).forEach(s => { msg += DM.destroySite(G, s); });
+    if (DM.trophyEvent) DM.trophyEvent(G, 'erupt', { safe: close.filter(s => G.sites.includes(s) && s.k === 'cap').map(s => s.o) });
     return msg;
   };
 

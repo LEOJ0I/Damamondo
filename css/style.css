@@ -295,6 +295,34 @@ small.fact { display: block; margin-top: 4px; font-size: 13px; line-height: 1.4;
 ul.secrets li.no { background: color-mix(in srgb, var(--fg) 6%, transparent); opacity: .7; }
 ul.secrets li.hint { opacity: 1; }
 
+/* Trofei e Personalizza */
+.explorer-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+ul.trophies { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+ul.trophies li.tr { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--fg) 6%, transparent); }
+ul.trophies li.tr.ok { background: color-mix(in srgb, var(--ac) 18%, transparent); }
+ul.trophies li.tr.no > div { opacity: .8; }
+ul.trophies .ti { font-size: 20px; line-height: 1.2; }
+ul.trophies small { display: block; font-size: 13px; line-height: 1.35; opacity: .85; }
+ul.trophies small.prize { margin-top: 3px; opacity: 1; }
+ul.trophies small.soon { color: var(--warn); opacity: 1; }
+ul.trophies .prog { font-size: 12.5px; padding: 0 7px; border-radius: 999px; background: color-mix(in srgb, var(--ac) 25%, transparent); white-space: nowrap; }
+.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin-top: 8px; }
+button.look { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 52px; padding: 7px 6px; border-radius: 12px; border: 2px solid transparent;
+  background: color-mix(in srgb, var(--fg) 6%, transparent); color: var(--fg); font: inherit; font-size: 14px; cursor: pointer; }
+button.look.on { border-color: var(--ac); background: color-mix(in srgb, var(--ac) 18%, transparent); font-weight: 700; }
+button.look.locked { opacity: .55; cursor: default; }
+button.look small { font-size: 11.5px; line-height: 1.2; font-weight: 400; }
+button.look canvas.capprev { background: transparent; }
+button.look .sw { display: block; width: 26px; height: 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .7); box-shadow: 0 0 0 1px rgba(0, 0, 0, .15); }
+.ptitle { font-weight: 500; font-size: .85em; opacity: .85; }
+/* avviso "trofeo sbloccato" */
+.toast { position: fixed; left: 50%; top: calc(70px + env(safe-area-inset-top, 0px)); z-index: 90; transform: translateX(-50%); width: min(360px, calc(100vw - 32px));
+  padding: 10px 14px; border-radius: 14px; background: var(--pn); color: var(--fg); box-shadow: var(--shadow); border: 2px solid var(--ac);
+  display: flex; gap: 10px; align-items: center; animation: pop .25s ease-out; pointer-events: none; }
+.toast[hidden] { display: none; }
+.toast .big { font-size: 26px; }
+.toast small { display: block; font-size: 13px; opacity: .85; }
+
 /* Classico: la carta pescata */
 #cardPop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(10, 14, 20, .55); padding: 20px; }
 #cardPop[hidden] { display: none; }

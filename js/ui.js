@@ -39,6 +39,7 @@
     if (ui.sel && !G.units.includes(ui.sel)) ui.sel = null;
     if (ui.selB && !G.sites.includes(ui.selB)) ui.selB = null;
     DM.draw($('c'), G, ui, view(), ui.Z);
+    if (DM.trophyCheck) DM.trophyCheck(G);   // trofei: controlla lo stato (prima del salvataggio, che tiene i conteggi della partita)
     hud(); info(); eco(); reserveMenu(); legend(); buttons();
     autosave(); savesPanel(); bubble(); cardPop();
     if (DM.FX.ambient) DM.FX.ambient();   // Classico: pioggia, nebbia e vento che si muovono
@@ -80,7 +81,7 @@
     else if (G.phase !== 'play') who = `<b>Preparazione</b><small>${G.phase === 'num' ? 'Quanti giocatori?' : G.names[G.p]}</small>`;
     else {
       const q = DM.cur(G);
-      who = `<b style="color:${pcol(G.p)}"><i style="background:${pcol(G.p)}"></i>${G.names[G.p]}${DM.isBot(G, G.p) ? ' <span class="botmark" title="Bot">🤖</span>' : ''}</b>` +
+      who = `<b style="color:${pcol(G.p)}"><i style="background:${pcol(G.p)}"></i>${G.names[G.p]}${DM.isBot(G, G.p) ? ' <span class="botmark" title="Bot">🤖</span>' : ''}${DM.titleOf(G, G.p) ? ` <span class="ptitle">· ${DM.titleOf(G, G.p)}</span>` : ''}</b>` +
         `<small>Giro ${G.round} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` +
         (q.noCap ? ' · <span class="warn">Senza Capitale!</span>' : '') + '</small>';
     }
@@ -853,6 +854,7 @@
     botSeq++; botBusy = false; DM.FX.quick = false;
     DM.FX.stopAll();
     G = DM.game = H;
+    DM.applyLook(G);   // colore scelto in Personalizza
     Object.assign(ui, { sel: null, selB: null, msg: '', slot: slot || null, autoOk: undefined, paused: false, wonShown: H.phase === 'over' });
     resetModes();
     lastAuto = '';
@@ -865,6 +867,20 @@
   DM.leaveGame = function () { botSeq++; botBusy = false; DM.FX.quick = false; DM.FX.stopAll(); if (G) autosave(); };
 
   DM.startUI = function () {
+    // trofeo sbloccato: avviso in alto per qualche secondo (uno alla volta), con la fanfara
+    const toasts = [];
+    let toastOn = false;
+    const nextToast = () => {
+      if (toastOn || !toasts.length) return;
+      const t = toasts.shift(), r = DM.REWARDS[t.prize];
+      let el = $('toast');
+      if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+      el.innerHTML = `<span class="big">🏆</span><div><b>Trofeo sbloccato: ${t.name}!</b><small>🎁 ${r.name}${r.kind === 'soon' ? ' (in arrivo)' : ' · sceglilo in 🎨 Personalizza'}</small></div>`;
+      el.hidden = false; toastOn = true;
+      if (DM.Sfx) DM.Sfx.play('secret');
+      setTimeout(() => { el.hidden = true; toastOn = false; setTimeout(nextToast, 250); }, 4200);
+    };
+    DM.Trophies.onUnlock(t => { toasts.push(t); nextToast(); });
     $('sp').onchange = e => {
       if (G.phase !== 'play') return;
       const k = e.target.value;

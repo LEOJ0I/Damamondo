@@ -758,7 +758,7 @@ test('partita di soli bot: pausa, si toccano truppe ed edifici di tutti (solo da
 test('mappe segrete: numero 0 = la Terra di oggi, messaggio e Esploratore', async () => {
   if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
   if (await page.locator('[data-m=gioca]').count() === 0) await page.locator('[data-m=home]').first().click();
-  assert.match(await page.locator('.explorer').innerText(), /Mappe segrete: 0 di 14/);
+  assert.match(await page.locator('.explorer[data-m=segreti]').innerText(), /Mappe segrete: 0 di 14/);
   await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
   while ((await page.locator('[data-m=elimina]').count()) >= 3) { await page.locator('[data-m=elimina]').last().click(); await page.click('[data-m=eliminaSi]'); }
   await page.click('[data-m=nuova]');
@@ -771,8 +771,8 @@ test('mappe segrete: numero 0 = la Terra di oggi, messaggio e Esploratore', asyn
   // il Sahara è deserto anche nella pagina
   assert.equal(await ev(() => { const v = DM.SECRET_MASKS.mondo.view; return DM.bAt(DM.game, (10 - v[0]) / (v[1] - v[0]) * 60, (23 - v[2]) / (v[3] - v[2]) * 42); }), 'D');
   await page.click('#toMenu');
-  assert.match(await page.locator('.explorer').innerText(), /1 di 14/);
-  await page.click('.explorer');
+  assert.match(await page.locator('.explorer[data-m=segreti]').innerText(), /1 di 14/);
+  await page.click('.explorer[data-m=segreti]');
   const list = await page.locator('#menu').innerText();
   assert.match(list, /Esploratore[\s\S]*1 di 14[\s\S]*la Terra di oggi[\s\S]*\?\?\?/);
   assert.equal(await page.locator('ul.secrets li.no').count(), 13);
@@ -781,6 +781,18 @@ test('mappe segrete: numero 0 = la Terra di oggi, messaggio e Esploratore', asyn
   assert.match(list, /Indizio: Zero… e poche terre/);
   assert.match(list, /la Terra di oggi\s*💡 Circa il 71%/);
   assert.match(list, /Trova tutte le 14 mappe segrete \(1 di 14\)/);
+  await page.locator('[data-m=home]').first().click();
+  // trofeo "Curioso" (prima mappa segreta): si vede nei Trofei e il titolo si sceglie in Personalizza
+  assert.match(await page.locator('[data-m=trofei]').innerText(), /Trofei: 1 di \d+/);
+  await page.click('[data-m=trofei]');
+  assert.match(await page.locator('li.tr.ok').innerText(), /Curioso/);
+  assert.equal(await page.locator('li.tr.ok').count(), 1);
+  await page.click('.stack [data-m=personalizza]');
+  assert.ok(await page.locator('[data-arg="ptitle:minatore"]').isDisabled(), 'premio non ancora vinto');
+  await page.click('[data-arg="ptitle:esploratore"]');
+  assert.equal(await page.locator('[data-arg="ptitle:esploratore"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await ev(() => DM.Prefs.get('ptitle')), 'esploratore');
+  await page.evaluate(() => DM.Prefs.set({ ptitle: '' }));
   await page.locator('[data-m=home]').first().click();
   assert.deepEqual(errors, []);
 });
@@ -810,9 +822,9 @@ test('mappa originale: si sblocca con tutte le mappe segrete (numero 6), poi sig
   // tutte le 14 trovate
   await ev(() => localStorage.setItem('damamondo-segreti', JSON.stringify(DM.SECRETS.map(s => s.id))));
   await page.click('#toMenu');
-  if (await page.locator('.explorer').count() === 0) await page.locator('[data-m=home]').first().click();
-  assert.match(await page.locator('.explorer').innerText(), /14 di 14 🥇/);
-  await page.click('.explorer');
+  if (await page.locator('.explorer[data-m=segreti]').count() === 0) await page.locator('[data-m=home]').first().click();
+  assert.match(await page.locator('.explorer[data-m=segreti]').innerText(), /14 di 14 🥇/);
+  await page.click('.explorer[data-m=segreti]');
   assert.match(await page.locator('#menu').innerText(), /Sbloccata: la mappa originale/);
   await shot('orig-esploratore-1');
   // le Impostazioni non mostrano ancora i premi
@@ -854,13 +866,13 @@ test('mappa originale: si sblocca con tutte le mappe segrete (numero 6), poi sig
   const peak = await ev(async () => { const b = await DM.Music.render(8, [], null, true); let m = 0; for (let c = 0; c < 2; c++) for (const v of b.getChannelData(c)) m = Math.max(m, Math.abs(v)); return m; });
   assert.ok(peak > .05 && peak < 1, 'picco ' + peak);
   // l'Esploratore mostra la catena completa
-  await page.click('#toMenu'); await page.click('.explorer');
+  await page.click('#toMenu'); await page.click('.explorer[data-m=segreti]');
   assert.match(await page.locator('#menu').innerText(), /Trovata la mappa originale[\s\S]*Premi: la sigla epica[\s\S]*soli 9/);
   await page.locator('[data-m=home]').first().click();
   await newFromMenu(2, 999999999999999);
   assert.deepEqual(await ev(() => [DM.game.seed, DM.game.map.symbol]), [999999999999999, true]);
   assert.doesNotMatch(await info(), /ultima parola/, 'col numero dei 9 niente indizio');
-  await page.click('#toMenu'); await page.click('.explorer');
+  await page.click('#toMenu'); await page.click('.explorer[data-m=segreti]');
   await ev(() => { localStorage.removeItem('damamondo-segreti'); DM.Prefs.set({ theme: 'classica', gold: false }); });
   await page.locator('[data-m=home]').first().click();
   assert.deepEqual(errors, []);
