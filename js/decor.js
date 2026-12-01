@@ -197,6 +197,52 @@
         c.beginPath(); c.arc(-.48, -.08, .24, Math.PI, 0); c.lineTo(-.24, .14); c.lineTo(-.72, .14); c.closePath(); c.fill();
         c.fillStyle = col; c.fillRect(-.7, -.02, .44, .05); c.fillStyle = '#fff';
         c.beginPath(); c.arc(-.48, .26, .1, 0, 7); c.fill();
+      },
+      S(c, col) {   // guardia del mercato: turbante con la gemma, veste lunga, lancia con la bandierina
+        c.beginPath(); c.arc(0, -.36, .15, 0, 7); c.fill();
+        c.beginPath(); c.ellipse(0, -.48, .22, .13, 0, 0, 7); c.fill();
+        c.fillStyle = col; c.beginPath(); c.arc(0, -.5, .05, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(-.2, -.2); c.lineTo(.2, -.2); c.lineTo(.3, .6); c.lineTo(-.3, .6); c.closePath(); c.fill();
+        c.fillStyle = col; c.fillRect(-.22, .05, .44, .07); c.fillStyle = '#fff';
+        c.lineWidth = .06; c.beginPath(); c.moveTo(.42, .62); c.lineTo(.42, -.62); c.stroke();
+        c.beginPath(); c.moveTo(.42, -.78); c.lineTo(.36, -.6); c.lineTo(.48, -.6); c.closePath(); c.fill();
+        c.fillStyle = col; c.beginPath(); c.moveTo(.42, -.58); c.lineTo(.68, -.5); c.lineTo(.42, -.42); c.closePath(); c.fill();
+      },
+      T(c, col) {   // elefante con il palanchino a strisce
+        c.beginPath(); c.ellipse(-.05, .1, .45, .27, 0, 0, 7); c.fill();
+        c.beginPath(); c.arc(.4, -.02, .2, 0, 7); c.fill();
+        c.lineWidth = .1; c.beginPath(); c.moveTo(.55, .05); c.quadraticCurveTo(.68, .3, .58, .48); c.stroke();
+        c.beginPath(); c.ellipse(.3, .02, .1, .16, -.3, 0, 7); c.fill();
+        [-.35, -.15, .1, .25].forEach(x => { c.beginPath(); c.moveTo(x, .3); c.lineTo(x, .55); c.stroke(); });
+        c.fillRect(-.35, -.3, .5, .18); c.fillStyle = col; c.fillRect(-.35, -.24, .5, .05); c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(-.4, -.3); c.quadraticCurveTo(-.1, -.62, .2, -.3); c.closePath(); c.fill();
+        c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(-.1, -.5, .04, 0, 7); c.fill();
+      },
+      E(c, col) {   // falco messaggero con il sacchetto di monete
+        c.beginPath(); c.moveTo(0, -.1); c.quadraticCurveTo(-.45, -.45, -.85, -.3); c.lineTo(-.65, -.18); c.lineTo(-.78, -.08); c.quadraticCurveTo(-.4, .02, 0, .08); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(0, -.1); c.quadraticCurveTo(.45, -.45, .85, -.3); c.lineTo(.65, -.18); c.lineTo(.78, -.08); c.quadraticCurveTo(.4, .02, 0, .08); c.closePath(); c.fill();
+        c.beginPath(); c.ellipse(0, .02, .11, .25, 0, 0, 7); c.fill();
+        c.beginPath(); c.arc(0, -.26, .1, 0, 7); c.fill();
+        c.fillStyle = '#ffd54a'; c.beginPath(); c.moveTo(-.03, -.34); c.lineTo(0, -.43); c.lineTo(.03, -.34); c.closePath(); c.fill(); c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(-.1, .25); c.lineTo(0, .42); c.lineTo(.1, .25); c.closePath(); c.fill();
+        c.beginPath(); c.arc(0, .56, .14, 0, 7); c.fill(); c.fillRect(-.06, .38, .12, .08);
+        c.fillStyle = col; c.fillRect(-.07, .44, .14, .04); c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(0, .58, .05, 0, 7); c.fill();
+      },
+      X(c, col) {   // galeone a tre alberi con il forziere sul ponte
+        c.beginPath(); c.moveTo(-.72, -.04); c.lineTo(.62, -.04); c.lineTo(.72, -.2); c.lineTo(.6, .36); c.lineTo(-.6, .36); c.closePath(); c.fill();
+        c.fillStyle = col; for (let i = 0; i < 5; i++) c.fillRect(-.5 + i * .24, .1, .1, .08); c.fillStyle = '#fff';
+        c.lineWidth = .05; [-.35, .05, .4].forEach(x => { c.beginPath(); c.moveTo(x, -.04); c.lineTo(x, -.7 + Math.abs(x) * .2); c.stroke(); });
+        [[-.35, -.62, .3, .45], [.05, -.68, .34, .5], [.4, -.56, .26, .4]].forEach(([x, y, w, h]) => { c.beginPath(); c.moveTo(x - w / 2, y); c.quadraticCurveTo(x, y + h * .2, x + w / 2, y); c.lineTo(x + w / 2, y + h); c.quadraticCurveTo(x, y + h * 1.15, x - w / 2, y + h); c.closePath(); c.fill(); });
+        c.fillStyle = col; c.fillRect(-.6, -.2, .2, .14); c.fillStyle = '#ffd54a'; c.fillRect(-.53, -.15, .06, .05);
+      },
+      A(c, col) {   // galeone volante con le ali di seta a righe
+        c.beginPath(); c.moveTo(-.1, -.15); c.quadraticCurveTo(-.5, -.65, -.85, -.35); c.quadraticCurveTo(-.5, -.25, -.15, .05); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(.1, -.15); c.quadraticCurveTo(.5, -.65, .85, -.35); c.quadraticCurveTo(.5, -.25, .15, .05); c.closePath(); c.fill();
+        c.strokeStyle = col; c.lineWidth = .05; c.beginPath(); c.moveTo(-.15, -.12); c.quadraticCurveTo(-.45, -.42, -.75, -.33); c.moveTo(.15, -.12); c.quadraticCurveTo(.45, -.42, .75, -.33); c.stroke(); c.strokeStyle = '#fff';
+        c.beginPath(); c.moveTo(-.6, .05); c.lineTo(.6, .05); c.quadraticCurveTo(.45, .42, 0, .42); c.quadraticCurveTo(-.45, .42, -.6, .05); c.closePath(); c.fill();
+        c.lineWidth = .05; c.beginPath(); c.moveTo(0, .05); c.lineTo(0, -.6); c.stroke();
+        c.beginPath(); c.moveTo(-.2, -.56); c.quadraticCurveTo(0, -.45, .2, -.56); c.lineTo(.2, -.2); c.quadraticCurveTo(0, -.1, -.2, -.2); c.closePath(); c.fill();
+        c.fillStyle = col; c.fillRect(-.2, -.42, .4, .07);
       }
     },
     miniera: {   // Re della miniera (Minatori): minatore con elmetto e piccone, trivella, carrello da miniera

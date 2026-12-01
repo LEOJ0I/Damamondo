@@ -31,7 +31,7 @@
     kitNav: { kind: 'style', name: 'Stile vichingo', style: 'vichingo', troops: 'tutte le truppe, Città, colpi e Bombe' },
     kitMag: { kind: 'style', name: 'Stile dei maghi', style: 'maghi', troops: 'tutte le truppe, Città, colpi e Bombe' },
     kitMin: { kind: 'style', name: 'Stile da miniera', style: 'miniera', troops: 'tutte le truppe, Città, miniere e Bombe' },
-    kitMer: { kind: 'style', name: 'Stile dei mercanti', style: 'mercanti', troops: 'Navi, Carri, Città, colpi e Bombe' },
+    kitMer: { kind: 'style', name: 'Stile dei mercanti', style: 'mercanti', troops: 'tutte le truppe, Città, colpi e Bombe' },
     kitTri: { kind: 'style', name: 'Stile della tribù', style: 'tribu', troops: 'Soldati, Accampamenti, colpi e Bombe' },
     lampo: { kind: 'soon', name: 'Sigla “Lampo”' },
     leggenda: { kind: 'soon', name: 'Sigla “Leggenda”' },
