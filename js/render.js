@@ -211,14 +211,15 @@
     cx.beginPath(); cx.arc(u.x, u.y, u.g ? ur * 1.3 : ur, 0, 7); cx.fill(); cx.stroke();
     cx.fillStyle = '#fff'; cx.font = 'bold ' + ur + 'px sans-serif';
     // ingrandendo, al posto della lettera c'è il disegno della truppa (l'esercito tiene il numero)
-    if (detail && Z >= 14 && !u.g && u.t !== 'U') DM.drawTroopIcon(cx, u.t, u.x, u.y, ur * .9);
+    const sty = DM.troopStyle ? DM.troopStyle(G, u.o) : '';
+    if (detail && Z >= 14 && !u.g && u.t !== 'U') DM.drawTroopIcon(cx, u.t, u.x, u.y, ur * .9, sty, pc[u.o]);
     else cx.fillText(u.g ? String(u.an) : DM.TROOPS[u.t].label, u.x, u.y + .02);
     if (detail && Z >= 14 && u.g) {   // nell'esercito: piccolo disegno della truppa più forte
       const best = DM.armyOf(G, u).sort((a, b) => DM.TROOPS[b.t].hp - DM.TROOPS[a.t].hp)[0];
       const bx = u.x - ur * 1.05, by = u.y + ur * 1.05;
       cx.fillStyle = pc[u.o]; cx.strokeStyle = '#111'; cx.lineWidth = ur * .12;
       cx.beginPath(); cx.arc(bx, by, ur * .55, 0, 7); cx.fill(); cx.stroke();
-      DM.drawTroopIcon(cx, best.t, bx, by, ur * .45);
+      DM.drawTroopIcon(cx, best.t, bx, by, ur * .45, sty, pc[u.o]);
     }
     if (u.t === 'U' && !u.rv) {   // il sottomarino nascosto agli avversari: bordo tratteggiato
       cx.setLineDash([ur * .3, ur * .25]); cx.strokeStyle = '#111'; cx.lineWidth = ur * .18; cx.beginPath(); cx.arc(u.x, u.y, ur * 1.15, 0, 7); cx.stroke(); cx.setLineDash([]);

@@ -115,3 +115,18 @@ test('Muraglia: il muro che ferma davvero un esercito nemico in una mossa (le pr
   assert.ok(u.x > 34, 'il muro lo ferma');
   assert.deepEqual(G.tstat.walls, ['1:u' + u.id]);
 });
+
+test('stile vichingo: solo con il trofeo Ammiraglio, solo per le tue truppe', () => {
+  DM.Trophies.reset();
+  const store = { pstyle: 'vichingo' }; DM.Prefs = { get: k => store[k] };
+  const G = vsBots(2, 'difficile');
+  assert.equal(DM.troopStyle(G, 0), '', 'premio non ancora vinto');
+  DM.Trophies.add('kit3', 10);
+  assert.ok(DM.Trophies.has('kit3'));
+  assert.equal(DM.troopStyle(G, 0), 'vichingo');
+  assert.equal(DM.troopStyle(G, 1), '', 'mai ai bot');
+  // l'aspetto di un amico che ha vinto Ammiraglio
+  assert.equal(DM.lookFromProfile({ trophies: ['kit3'], look: { pstyle: 'vichingo' } }).pstyle, 'vichingo');
+  assert.equal(DM.lookFromProfile({ trophies: [], look: { pstyle: 'vichingo' } }).pstyle, '');
+  delete DM.Prefs; DM.Trophies.reset();
+});

@@ -28,7 +28,7 @@
     stendardo: { kind: 'soon', name: 'Stendardo e Marcia dei Soldati' },
     matita: { kind: 'soon', name: 'Mappa “a matita”' },
     pergamena: { kind: 'soon', name: 'Mappa “pergamena”' },
-    kitNav: { kind: 'soon', name: 'Stile vichingo (Navigatori)' },
+    kitNav: { kind: 'style', name: 'Stile vichingo', style: 'vichingo', troops: 'Soldati e Navi' },
     kitMag: { kind: 'soon', name: 'Stile dei maghi (Maghi)' },
     kitMin: { kind: 'soon', name: 'Stile da miniera (Minatori)' },
     kitMer: { kind: 'soon', name: 'Stile dei mercanti (Mercanti)' },
@@ -156,7 +156,8 @@
   const BASE = (DM.PLAYER_COLORS || []).slice();
   const okPrize = (k, kind) => k && DM.REWARDS[k] && DM.REWARDS[k].kind === kind && DM.Trophies.rewardOk(k) ? k : '';
   // il tuo aspetto (profilo attivo): le scelte di Personalizza, solo con i premi vinti
-  const selfLook = () => ({ self: true, pcolor: okPrize(pref('pcolor'), 'color'), ptitle: okPrize(pref('ptitle'), 'title'), pcap: okPrize(pref('pcap'), 'cap'),
+  const styleOk = k => { const r = Object.keys(DM.REWARDS).find(z => DM.REWARDS[z].kind === 'style' && DM.REWARDS[z].style === k); return r && DM.Trophies.rewardOk(r) ? k : ''; };
+  const selfLook = () => ({ self: true, pcolor: okPrize(pref('pcolor'), 'color'), ptitle: okPrize(pref('ptitle'), 'title'), pcap: okPrize(pref('pcap'), 'cap'), pstyle: styleOk(pref('pstyle')),
     gold: !!pref('gold') && DM.Trophies.rewardOk('oro') && !okPrize(pref('pcap'), 'cap') });
   // l'aspetto di un altro profilo (dal telefono o dal codice di un amico): solo i premi dei suoi trofei
   DM.lookFromProfile = function (p) {
@@ -164,7 +165,8 @@
     const won = k => k === 'aurora' ? DM.isPioneer(p) : DM.TROPHIES.some(t => t.prize === k && tr.includes(t.id));
     const ok = (k, kind) => k && DM.REWARDS[k] && DM.REWARDS[k].kind === kind && won(k) ? k : '';
     const orig = (p.secrets || []).includes('originale');
-    return { pid: p.id, name: p.name, medal: DM.profileMedal ? DM.profileMedal(p) : '', pioneer: DM.isPioneer(p), pcolor: ok(L.pcolor, 'color'), ptitle: ok(L.ptitle, 'title'), pcap: ok(L.pcap, 'cap'),
+    const stR = Object.keys(DM.REWARDS).find(z => DM.REWARDS[z].kind === 'style' && DM.REWARDS[z].style === L.pstyle);
+    return { pid: p.id, name: p.name, medal: DM.profileMedal ? DM.profileMedal(p) : '', pioneer: DM.isPioneer(p), pstyle: stR && won(stR) ? L.pstyle : '', pcolor: ok(L.pcolor, 'color'), ptitle: ok(L.ptitle, 'title'), pcap: ok(L.pcap, 'cap'),
       gold: !!L.gold && orig && !ok(L.pcap, 'cap') };
   };
   // G.looks[i]: {self: true} = il profilo attivo; {name, medal, pcolor…} = un altro profilo o un amico ospite; null = persona senza profilo.
@@ -182,6 +184,7 @@
     for (let o = 0; o < G.np; o++) { const L = DM.lookOf(G, o); if (L && L.pcolor && DM.REWARDS[L.pcolor]) DM.PLAYER_COLORS[o] = DM.REWARDS[L.pcolor].aurora ? DM.auroraColor() : DM.REWARDS[L.pcolor].col; }
   };
   DM.titleOf = (G, o) => { const L = DM.lookOf(G, o); return L && L.ptitle && DM.REWARDS[L.ptitle] ? DM.REWARDS[L.ptitle].title : ''; };
+  DM.troopStyle = (G, o) => { const L = DM.lookOf(G, o); return (L && L.pstyle) || ''; };
   DM.capStyle = (G, o) => { const L = DM.lookOf(G, o); return L && L.pcap && DM.REWARDS[L.pcap] ? L.pcap : ''; };
   // c'è un colore aurora in partita? (allora si ridisegna piano piano)
   DM.hasAurora = G => !!G && Array.from({ length: G.np }, (_, o) => DM.lookOf(G, o)).some(L => L && L.pcolor === 'aurora');

@@ -9,6 +9,7 @@
   // ATTENZIONE: gli elenchi qui sotto si possono solo ALLUNGARE in fondo (l'ordine decide i bit del codice)
   const SECRET_IDS = 'oggi pangea glaciale cretaceo saharaverde anello italia napoli mediterraneo atlantico nordatlantico himalaya alpi luna originale'.split(' ');
   const TROPHY_IDS = 'primi minatore curioso conquistatore magnate gelo muraglia sopravvissuto nostalgico imperatore pacifista fanteria fortunato kit3 kit4 kit1 kit2 kit0 lampo leggenda spaziale'.split(' ');
+  const STYLES = ['', 'vichingo'];   // stili delle truppe (si allunga in fondo: maghi, miniera, mercanti, tribù…)
   const COLORS = ['', 'bronzo', 'argento', 'ghiaccio', 'lava', 'aurora'], TITLES = ['', 'minatore', 'esploratore', 'costruttore'], CAPS = ['', 'oro', 'castello', 'cristallo', 'torre'];
   const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 32 segni, senza 0/O e 1/I (non si confondono scrivendo)
   const KEYX = [83, 17, 201, 66, 140, 9, 250, 37];   // rimescola i byte: il codice non si legge a occhio
@@ -21,7 +22,7 @@
 
   // p = { id (numero), name, created (ms), secrets: [...], trophies: [...], st: {gelo, vulc, kit0…kit4}, look: {pcolor, ptitle, pcap, gold} }
   DM.profileCode = function (p) {
-    const b = [1];
+    const b = [2];   // versione 2: con lo stile delle truppe
     num(b, p.id % 16777216, 3);
     num(b, Math.max(0, Math.min(65535, Math.floor(((p.created || Date.now()) - DAY0) / DAY))), 2);
     num(b, bits(SECRET_IDS, p.secrets || []), 2);
@@ -30,6 +31,7 @@
     b.push(c('gelo'), c('vulc'), c('kit0'), c('kit1'), c('kit2'), c('kit3'), c('kit4'));
     const L = p.look || {}, cap = L.pcap ? CAPS.indexOf(L.pcap) : L.gold ? 1 : 0;
     b.push(Math.max(0, COLORS.indexOf(L.pcolor || '')) * 16 + Math.max(0, TITLES.indexOf(L.ptitle || '')) * 4 + Math.floor(Math.max(0, cap) / 4), Math.max(0, cap) % 4);
+    b.push(Math.max(0, STYLES.indexOf(L.pstyle || '')));
     const name = Array.from(new TextEncoder().encode(String(p.name || '').slice(0, 16)));
     b.push(name.length, ...name);
     num(b, check(b), 2);
@@ -48,15 +50,17 @@
     let acc = 0, n = 0;
     for (const ch of s) { acc = acc * 32 + ABC.indexOf(ch); n += 5; if (n >= 8) { n -= 8; x.push(Math.floor(acc / 2 ** n) % 256); acc %= 2 ** n; } }
     const b = x.map((v, i) => v ^ KEYX[i % KEYX.length] ^ (i * 7 % 256));
-    if (b[0] !== 1 || b.length < 23) return null;
-    const nl = b[20];
-    if (b.length < 23 + nl) return null;
-    const body = b.slice(0, 21 + nl);
-    if (take(b, 21 + nl, 2) !== check(body)) return null;
+    // versione 1 (prima degli stili) o 2 (con un byte per lo stile delle truppe)
+    const v = b[0], o = v === 2 ? 1 : 0;
+    if ((v !== 1 && v !== 2) || b.length < 23 + o) return null;
+    const nl = b[20 + o];
+    if (b.length < 23 + o + nl) return null;
+    const body = b.slice(0, 21 + o + nl);
+    if (take(b, 21 + o + nl, 2) !== check(body)) return null;
     let name;
-    try { name = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(b.slice(21, 21 + nl))); } catch (e) { return null; }
+    try { name = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(b.slice(21 + o, 21 + o + nl))); } catch (e) { return null; }
     const cap = (b[18] % 4) * 4 + b[19];
-    const look = { pcolor: COLORS[Math.floor(b[18] / 16)] || '', ptitle: TITLES[Math.floor(b[18] / 4) % 4] || '', pcap: CAPS[cap] === 'oro' ? '' : CAPS[cap] || '', gold: CAPS[cap] === 'oro' };
+    const look = { pcolor: COLORS[Math.floor(b[18] / 16)] || '', ptitle: TITLES[Math.floor(b[18] / 4) % 4] || '', pcap: CAPS[cap] === 'oro' ? '' : CAPS[cap] || '', gold: CAPS[cap] === 'oro', pstyle: o ? STYLES[b[20]] || '' : '' };
     const st = {};
     ['gelo', 'vulc', 'kit0', 'kit1', 'kit2', 'kit3', 'kit4'].forEach((k, i) => { if (b[11 + i]) st[k] = b[11 + i]; });
     return { id: take(b, 1, 3), name, created: DAY0 + take(b, 4, 2) * DAY, secrets: unbits(SECRET_IDS, take(b, 6, 2)), trophies: unbits(TROPHY_IDS, take(b, 8, 3)), st, look };
@@ -73,7 +77,7 @@
   const jget = (k, d) => { try { return JSON.parse(ls.get(k)) || d; } catch (e) { return d; } };
   // { active: id, list: [{ id, name, created, secrets, trophies: {got, st}, look }] } — il profilo attivo ha i dati veri nelle memorie solite
   const readAll = () => { const o = jget(KEY, {}); return { active: o.active || 0, list: Array.isArray(o.list) ? o.list : [] }; };
-  const LOOK = ['pcolor', 'ptitle', 'pcap', 'gold'];
+  const LOOK = ['pcolor', 'ptitle', 'pcap', 'gold', 'pstyle'];
   // i progressi del profilo attivo, presi dalle memorie solite
   const live = () => {
     const P = DM.Prefs, t = jget(TKEY, {});
@@ -82,7 +86,7 @@
   const putLive = d => {
     ls.set(SKEY, JSON.stringify(d.secrets || []));
     ls.set(TKEY, JSON.stringify(d.trophies || { got: {}, st: {} }));
-    if (DM.Prefs) DM.Prefs.set(Object.assign({ pcolor: '', ptitle: '', pcap: '', gold: false }, d.look || {}));
+    if (DM.Prefs) DM.Prefs.set(Object.assign({ pcolor: '', ptitle: '', pcap: '', gold: false, pstyle: '' }, d.look || {}));
   };
   const newId = () => 1 + Math.floor(Math.random() * 16777214);
 

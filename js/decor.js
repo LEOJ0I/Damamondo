@@ -134,8 +134,42 @@
     }
   };
 
+  // ---- stili delle truppe (premi dei trofei dei kit) ----
+  const STYLE_ICONS = {
+    vichingo: {   // Ammiraglio (Navigatori): Soldato con elmo cornuto, scudo e ascia; Nave drakkar
+      S(c, col) {
+        c.beginPath(); c.arc(0, -.36, .2, Math.PI, 0); c.fill();
+        c.fillRect(-.21, -.37, .42, .06);
+        c.lineWidth = .08;
+        c.beginPath(); c.moveTo(-.18, -.42); c.quadraticCurveTo(-.4, -.5, -.36, -.72); c.stroke();
+        c.beginPath(); c.moveTo(.18, -.42); c.quadraticCurveTo(.4, -.5, .36, -.72); c.stroke();
+        c.beginPath(); c.moveTo(-.13, -.3); c.lineTo(.13, -.3); c.lineTo(0, -.08); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(-.22, -.16); c.lineTo(.22, -.16); c.lineTo(.18, .3); c.lineTo(-.18, .3); c.closePath(); c.fill();
+        c.lineWidth = .1;
+        c.beginPath(); c.moveTo(-.1, .3); c.lineTo(-.14, .62); c.moveTo(.1, .3); c.lineTo(.14, .62); c.stroke();
+        c.beginPath(); c.arc(-.34, .08, .2, 0, 7); c.fill();
+        c.fillStyle = col; c.beginPath(); c.arc(-.34, .08, .07, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.lineWidth = .08; c.beginPath(); c.moveTo(.32, .35); c.lineTo(.32, -.42); c.stroke();
+        c.beginPath(); c.moveTo(.32, -.4); c.quadraticCurveTo(.62, -.36, .58, -.1); c.lineTo(.32, -.18); c.closePath(); c.fill();
+      },
+      N(c, col) {
+        c.beginPath(); c.moveTo(-.62, -.02); c.lineTo(.62, -.02); c.quadraticCurveTo(.4, .42, 0, .42); c.quadraticCurveTo(-.4, .42, -.62, -.02); c.closePath(); c.fill();
+        c.lineWidth = .1;
+        c.beginPath(); c.moveTo(.55, 0); c.quadraticCurveTo(.75, -.1, .68, -.38); c.stroke();
+        c.beginPath(); c.moveTo(.68, -.38); c.lineTo(.82, -.34); c.stroke();
+        c.beginPath(); c.moveTo(-.55, 0); c.quadraticCurveTo(-.75, -.12, -.6, -.34); c.stroke();
+        c.lineWidth = .07; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -.66); c.stroke();
+        c.fillRect(-.32, -.6, .64, .48);
+        c.fillStyle = col; c.fillRect(-.32, -.47, .64, .08); c.fillRect(-.32, -.29, .64, .08);
+        for (let i = -2; i <= 2; i++) { c.beginPath(); c.arc(i * .2, .12, .075, 0, 7); c.fill(); }
+      }
+    }
+  };
+
   // ---- disegni delle truppe, dentro il pallino (r = raggio del pallino, in cm) ----
-  DM.drawTroopIcon = function (c, t, x, y, r) {
+  // style: stile delle truppe (premio dei trofei dei kit), col: colore del giocatore (per i dettagli)
+  DM.drawTroopIcon = function (c, t, x, y, r, style, col) {
+    if (style && STYLE_ICONS[style] && STYLE_ICONS[style][t]) { c.save(); c.translate(x, y); c.scale(r, r); c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; STYLE_ICONS[style][t](c, col || '#888'); c.restore(); return; }
     c.save(); c.translate(x, y); c.scale(r, r);
     c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = .1;
     const P = pts => { c.beginPath(); pts.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.closePath(); c.fill(); };

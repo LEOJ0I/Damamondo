@@ -12,7 +12,7 @@ const clear = () => { Object.keys(mem).forEach(k => delete mem[k]); Object.keys(
 
 test('codice del profilo: si rilegge uguale; un errore di battitura si scopre', () => {
   const p = { id: 4242, name: 'Leo ⭐', created: Date.UTC(2026, 11, 1), secrets: ['oggi', 'alpi', 'luna', 'originale'], trophies: ['primi', 'magnate', 'kit3', 'spaziale'],
-    st: { gelo: 7, vulc: 2, kit3: 4 }, look: { pcolor: 'argento', ptitle: 'minatore', pcap: 'castello', gold: false } };
+    st: { gelo: 7, vulc: 2, kit3: 4 }, look: { pcolor: 'argento', ptitle: 'minatore', pcap: 'castello', gold: false, pstyle: 'vichingo' } };
   const c = DM.profileCode(p);
   assert.match(c, /^([2-9A-HJ-NP-Z]{4}-)+[2-9A-HJ-NP-Z]{1,4}$/, 'solo lettere e cifre che non si confondono, a gruppi di 4');
   assert.deepEqual(DM.readProfileCode(c), p);
