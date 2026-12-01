@@ -227,6 +227,42 @@
         [[-.3, -.22, .14], [0, -.28, .16], [.28, -.2, .13]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
         c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(0, -.3, .06, 0, 7); c.fill(); c.fillStyle = '#fff';
         c.beginPath(); c.arc(-.28, .33, .1, 0, 7); c.arc(.28, .33, .1, 0, 7); c.fill();
+      },
+      N(c, col) {   // chiatta di legno carica di carbone, con il cannoncino
+        c.beginPath(); c.moveTo(-.68, -.02); c.lineTo(.68, -.02); c.lineTo(.56, .34); c.lineTo(-.56, .34); c.closePath(); c.fill();
+        c.fillStyle = col; c.fillRect(-.6, .08, 1.2, .06); c.fillStyle = '#fff';
+        [[-.35, -.12, .13], [-.15, -.18, .15], [.08, -.12, .13]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
+        c.fillStyle = col; c.beginPath(); c.arc(-.15, -.2, .05, 0, 7); c.arc(.08, -.14, .04, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.fillRect(.3, -.2, .16, .18); c.lineWidth = .07; c.beginPath(); c.moveTo(.4, -.14); c.lineTo(.7, -.3); c.stroke();
+      },
+      E(c, col) {   // dirigibile da esplorazione con la lampada e l'elica
+        c.beginPath(); c.ellipse(0, -.2, .62, .3, 0, 0, 7); c.fill();
+        c.fillStyle = col; c.fillRect(-.5, -.23, 1.0, .06); c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(-.6, -.2); c.lineTo(-.8, -.42); c.lineTo(-.8, .02); c.closePath(); c.fill();
+        c.lineWidth = .03; c.beginPath(); c.moveTo(-.2, .08); c.lineTo(-.15, .2); c.moveTo(.2, .08); c.lineTo(.15, .2); c.stroke();
+        c.fillRect(-.2, .2, .4, .16);
+        c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(.24, .28, .06, 0, 7); c.fill();
+        c.fillStyle = 'rgba(255,240,150,.5)'; c.beginPath(); c.moveTo(.28, .28); c.lineTo(.7, .5); c.lineTo(.7, .1); c.closePath(); c.fill(); c.fillStyle = '#fff';
+        c.lineWidth = .05; c.beginPath(); c.moveTo(.62, -.32); c.lineTo(.62, -.08); c.stroke();
+      },
+      X(c, col) {   // battello a vapore con la ciminiera e la ruota a pale
+        c.beginPath(); c.moveTo(-.7, 0); c.lineTo(.7, 0); c.lineTo(.55, .34); c.lineTo(-.55, .34); c.closePath(); c.fill();
+        c.fillRect(-.4, -.28, .55, .28);
+        c.fillStyle = col; c.fillRect(-.33, -.2, .12, .1); c.fillRect(-.12, -.2, .12, .1); c.fillStyle = '#fff';
+        c.fillRect(.2, -.62, .14, .62); c.fillStyle = col; c.fillRect(.2, -.52, .14, .06);
+        c.fillStyle = 'rgba(255,255,255,.75)'; [[.32, -.76, .1], [.46, -.88, .12], [.62, -.95, .09]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }); c.fillStyle = '#fff';
+        c.beginPath(); c.arc(.48, .1, .2, Math.PI, 0); c.fill();
+        c.strokeStyle = col; c.lineWidth = .04; for (let i = 0; i < 4; i++) { const a = Math.PI + i * Math.PI / 4 + .3; c.beginPath(); c.moveTo(.48, .1); c.lineTo(.48 + Math.cos(a) * .2, .1 + Math.sin(a) * .2); c.stroke(); }
+      },
+      A(c, col) {   // gru volante: piattaforma con le eliche e il gancio con la cassa
+        c.fillRect(-.6, -.3, 1.2, .14);
+        c.lineWidth = .05; c.beginPath(); c.moveTo(-.5, -.3); c.lineTo(-.5, -.45); c.moveTo(.5, -.3); c.lineTo(.5, -.45); c.stroke();
+        c.lineWidth = .06; c.beginPath(); c.moveTo(-.72, -.47); c.lineTo(-.28, -.47); c.moveTo(.28, -.47); c.lineTo(.72, -.47); c.stroke();
+        c.fillStyle = col; c.fillRect(-.15, -.27, .3, .08); c.fillStyle = '#fff';
+        c.lineWidth = .03; c.beginPath(); c.moveTo(0, -.16); c.lineTo(0, .18); c.stroke();
+        c.lineWidth = .05; c.beginPath(); c.arc(0, .22, .06, -.3, Math.PI + .3); c.stroke();
+        c.beginPath(); c.moveTo(-.22, .3); c.lineTo(0, .18); c.lineTo(.22, .3); c.stroke();
+        c.fillRect(-.24, .3, .48, .3); c.fillStyle = col; c.fillRect(-.24, .42, .48, .05);
       }
     },
     maghi: {   // Arcimago (Maghi): Soldato con cappello a punta, barba, tunica e bastone con la sfera luminosa
@@ -378,6 +414,19 @@
     c.fillStyle = '#ffe58a'; c.beginPath(); c.moveTo(x - .08 * z, y + .05 * z); c.lineTo(x - .08 * z, y - .1 * z); c.arc(x, y - .1 * z, .08 * z, Math.PI, 0); c.lineTo(x + .08 * z, y + .05 * z); c.closePath(); c.fill();
     c.fillStyle = '#5b3a2a'; c.fillRect(x - .1 * z, y + .35 * z, .2 * z, .25 * z);
     c.fillStyle = '#fff6b0'; [[-.45, -.6, .07], [.5, -.7, .06], [.55, -.2, .05]].forEach(([dx, dy, r]) => star5(c, x + dx * z, y + dy * z, r * z));
+  };
+  // Città da miniera: la montagna con la galleria e il paese ai suoi piedi
+  DM.drawMineTown = function (c, s, sz) {
+    const z = .55 * sz, x = s.x, y = s.y;
+    const house = (hx, hy, w, roof) => { c.fillStyle = '#efe6d4'; c.fillRect(hx - w, hy - w * .4, 2 * w, w * 1.2); c.fillStyle = roof; c.beginPath(); c.moveTo(hx - w * 1.2, hy - w * .4); c.lineTo(hx, hy - w * 1.25); c.lineTo(hx + w * 1.2, hy - w * .4); c.closePath(); c.fill(); c.fillStyle = '#ffd86b'; c.fillRect(hx - w * .5, hy - w * .1, w * .35, w * .35); c.fillStyle = '#5b3a2a'; c.fillRect(hx + w * .2, hy + w * .2, w * .35, w * .6); };
+    const my = y - .15 * z;
+    c.fillStyle = '#8a7a66'; c.beginPath(); c.moveTo(x - .95 * z, my + .2 * z); c.lineTo(x - .35 * z, my - .9 * z); c.lineTo(x + .05 * z, my - .55 * z); c.lineTo(x + .45 * z, my - .85 * z); c.lineTo(x + .95 * z, my + .2 * z); c.closePath(); c.fill();
+    c.fillStyle = '#e8eef2'; c.beginPath(); c.moveTo(x - .47 * z, my - .66 * z); c.lineTo(x - .35 * z, my - .9 * z); c.lineTo(x - .23 * z, my - .66 * z); c.closePath(); c.fill();
+    const tx = x - .05 * z, ty = y - .2 * z, r = .2 * z;
+    c.fillStyle = '#2a201a'; c.beginPath(); c.moveTo(tx - r, ty + r * .8); c.lineTo(tx - r, ty); c.arc(tx, ty, r, Math.PI, 0); c.lineTo(tx + r, ty + r * .8); c.closePath(); c.fill();
+    c.strokeStyle = '#8b5a2b'; c.lineWidth = r * .25; c.beginPath(); c.moveTo(tx - r * 1.1, ty + r * .8); c.lineTo(tx - r * 1.1, ty - r * .1); c.lineTo(tx + r * 1.1, ty - r * .1); c.lineTo(tx + r * 1.1, ty + r * .8); c.stroke();
+    c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(x + .3 * z, y - .3 * z, .05 * z, 0, 7); c.fill();
+    house(x - .6 * z, y + .35 * z, .2 * z, '#6b4a32'); house(x - .15 * z, y + .55 * z, .2 * z, '#8b3a2a'); house(x + .35 * z, y + .38 * z, .2 * z, '#6b4a32'); house(x + .7 * z, y + .6 * z, .17 * z, '#8b3a2a');
   };
   // Città vichinga: due case lunghe con il tetto di paglia e le teste di drago sul colmo
   DM.drawLonghouses = function (c, s, sz) {

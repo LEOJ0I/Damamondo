@@ -210,6 +210,7 @@
         else if (s.k === 'acc' && DM.troopStyle && DM.troopStyle(G, s.o) === 'tribu') DM.drawCamp(cx, s, sz, col);   // stile della tribù: tende e fuoco
         else if (s.k === 'citta' && DM.troopStyle && DM.troopStyle(G, s.o) === 'vichingo') DM.drawLonghouses(cx, s, sz);   // stile vichingo: case lunghe
         else if (s.k === 'citta' && DM.troopStyle && DM.troopStyle(G, s.o) === 'maghi') DM.drawMageTower(cx, s, sz);   // stile dei maghi: la torre
+        else if (s.k === 'citta' && DM.troopStyle && DM.troopStyle(G, s.o) === 'miniera') DM.drawMineTown(cx, s, sz);   // stile da miniera: il paese sotto la montagna
         else DM.drawBuildingDetail(cx, s, sz, col);
       }
     }
