@@ -261,8 +261,8 @@
     });
   }
   // esplosione: lampo, palla di fuoco, onda d'urto, schegge, fumo. big = Superbomba
-  function explosion(R, x, y, big) {
-    const deb = parts(big ? 26 : 14, () => ({ a: rnd(0, TAU), v: rnd(.5, 1.2), r: rnd(.5, 1) }));
+  function explosion(R, x, y, big, rocks) {
+    const deb = parts((big ? 26 : 14) * (rocks ? 2 : 1), () => ({ a: rnd(0, TAU), v: rnd(.5, 1.2), r: rnd(.5, 1) * (rocks ? 1.8 : 1) }));
     const smoke = parts(big ? 12 : 7, () => ({ a: rnd(0, TAU), v: rnd(.2, .9), r: rnd(.6, 1.1) }));
     const dur = big ? 2.3 : 1;
     return R.anim(dur, (c, p, F) => {
@@ -281,7 +281,7 @@
         c.fillStyle = g; c.beginPath(); c.arc(x, y, Math.max(.01, fr), 0, TAU); c.fill();
       }
       // schegge
-      deb.forEach(q => { const d = K * 1.3 * q.v * easeOut(clamp(p * 1.6, 0, 1)); puff(c, x + Math.cos(q.a) * d, y + Math.sin(q.a) * d, K * .05 * q.r, p < .3 ? '#ffb347' : '#3a2f2a', 1 - p); });
+      deb.forEach((q, i) => { const d = K * 1.3 * q.v * easeOut(clamp(p * 1.6, 0, 1)), fall = rocks ? p * p * K * .8 : 0; puff(c, x + Math.cos(q.a) * d, y + Math.sin(q.a) * d + fall, K * .05 * q.r, rocks && i % 2 ? '#8a7a66' : p < .3 ? '#ffb347' : '#3a2f2a', 1 - p); });
       // fumo che sale
       smoke.forEach(q => { const s = clamp((p - .15) / .85, 0, 1); if (s > 0) puff(c, x + Math.cos(q.a) * K * q.v * .8, y + Math.sin(q.a) * K * q.v * .5 - s * K * .7, K * .3 * q.r * (1 + s), '#6f6a64', .55 * (1 - s)); });
       // Superbomba: fungo
@@ -303,10 +303,10 @@
     });
   }
   // bomba in volo: arco, ombra a terra che si avvicina. Bomba: palla nera con la miccia. Superbomba: razzo con la fiamma.
-  function bombFlight(R, x0, y0, x1, y1, big) {
+  function bombFlight(R, x0, y0, x1, y1, big, dyn) {
     const L = Math.hypot(x1 - x0, y1 - y0), dur = big ? clamp(.9 + L * .03, 1.1, 1.8) : clamp(.55 + L * .035, .65, 1.25);
     const trail = [];
-    R.sfx(big ? 'superFly' : 'bombFly', { dur });
+    R.sfx(dyn ? 'fuseFly' : big ? 'superFly' : 'bombFly', { dur });
     return R.anim(dur, (c, p, F) => {
       const K = big ? Math.max(.55, minCm(F, 20)) : Math.max(.38, minCm(F, 14));
       const q = big ? p * p * (3 - 2 * p) : p;
@@ -318,7 +318,15 @@
       // scia
       trail.forEach((t, i) => puff(c, t[0], t[1] + K * .2, K * (big ? .32 : .18) * (i / trail.length), big ? '#f4f1ea' : '#a7a29a', .5 * i / trail.length));
       c.save(); c.translate(bx, by); c.scale(sc, sc);
-      if (!big) {
+      if (dyn) {   // stile da miniera: mazzo di candelotti di dinamite con la miccia accesa
+        c.rotate(p * 7);
+        const n = big ? 5 : 3, k = K * (big ? .9 : .75);
+        for (let i = 0; i < n; i++) { const dx = (i - (n - 1) / 2) * k * .24; c.fillStyle = '#d6332a'; c.fillRect(dx - k * .11, -k * .42, k * .22, k * .84); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(dx - k * .09, -k * .4, k * .05, k * .8); }
+        c.fillStyle = '#3a2a1a'; c.fillRect(-k * .12 * n - k * .06, -k * .08, k * .24 * n + k * .1, k * .14);
+        c.strokeStyle = '#c8a26a'; c.lineWidth = k * .05; c.beginPath(); c.moveTo(0, -k * .42); c.quadraticCurveTo(k * .2, -k * .65, k * .1, -k * .78); c.stroke();
+        const fl = .7 + Math.random() * .6;
+        puff(c, k * .1, -k * .8, k * .12 * fl, '#ffd54a', 1); puff(c, k * .1, -k * .8, k * .06 * fl, '#fff', 1);
+      } else if (!big) {
         c.rotate(p * 8);
         c.fillStyle = '#20232a'; c.beginPath(); c.arc(0, 0, K * .42, 0, TAU); c.fill();
         c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(-K * .13, -K * .13, K * .12, 0, TAU); c.fill();
@@ -609,13 +617,13 @@
     if (!changed) { FX.finish(); commit(); return Promise.resolve(); }
     return FX.play(async R => {
       const pc = DM.PLAYER_COLORS;
-      const magic = DM.troopStyle && DM.troopStyle(G, G.p) === 'maghi';   // stile dei maghi di chi sta giocando
+      const sty = DM.troopStyle ? DM.troopStyle(G, G.p) : '', magic = sty === 'maghi', dyn = sty === 'miniera';   // stile di chi sta giocando
       // ---- fase "prima": la mappa mostra ancora com'era ----
       if (kind === 'shoot' && x.from && x.from.length) {
         await (magic ? magicShots : shots)(R, x.from, x.tx, x.ty);
       } else if (kind === 'bomb') {
         const big = x.k === 'superbomba';
-        await (magic ? spellFlight : bombFlight)(R, x.sx, x.sy, x.tx, x.ty, big);
+        await (magic ? spellFlight : bombFlight)(R, x.sx, x.sy, x.tx, x.ty, big, dyn);
       } else if (kind === 'berry') {
         await berryFlight(R, x.sx, x.sy, x.tx, x.ty, x.col);
       } else if (kind === 'mine' && x.die) {
@@ -658,8 +666,9 @@
       if (kind === 'bomb') {
         const big = x.k === 'superbomba';
         if (magic) R.sfx('magicBoom', { big }); else R.sfx(big ? 'superBoom' : 'bombBoom');
+        if (dyn) R.sfx('rocks', { big });
         R.buzz(big ? 'super' : 'bomb'); R.shake(big ? 18 : 9, big ? 1.1 : .5);
-        jobs.push((magic ? spellBurst : explosion)(R, x.tx, x.ty, big));
+        jobs.push((magic ? spellBurst : explosion)(R, x.tx, x.ty, big, dyn));
       }
       if (kind === 'berry') { R.sfx('berrySplat'); jobs.push(splat(R, x.tx, x.ty, x.col)); }
       if (kind === 'shoot' && x.from && x.from.length) { jobs.push(impact(R, x.tx, x.ty)); R.buzz('hit'); }

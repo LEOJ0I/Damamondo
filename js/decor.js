@@ -137,6 +137,36 @@
   // ---- stili delle truppe (premi dei trofei dei kit) ----
   const star5 = (c, x, y, r) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fill(); };
   const STYLE_ICONS = {
+    miniera: {   // Re della miniera (Minatori): minatore con elmetto e piccone, trivella, carrello da miniera
+      S(c, col) {
+        c.fillStyle = 'rgba(255,240,150,.55)'; c.beginPath(); c.moveTo(.12, -.48); c.lineTo(.75, -.72); c.lineTo(.75, -.3); c.closePath(); c.fill(); c.fillStyle = '#fff';
+        c.beginPath(); c.arc(0, -.38, .16, 0, 7); c.fill();
+        c.beginPath(); c.arc(0, -.44, .24, Math.PI, 0); c.fill(); c.fillRect(-.3, -.46, .6, .06);
+        c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(.12, -.52, .07, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(-.22, -.18); c.lineTo(.22, -.18); c.lineTo(.18, .3); c.lineTo(-.18, .3); c.closePath(); c.fill();
+        c.fillStyle = col; c.fillRect(-.2, -.02, .4, .06); c.fillStyle = '#fff';
+        c.lineWidth = .1; c.beginPath(); c.moveTo(-.1, .3); c.lineTo(-.14, .62); c.moveTo(.1, .3); c.lineTo(.14, .62); c.stroke();
+        c.lineWidth = .08; c.beginPath(); c.moveTo(-.5, .45); c.lineTo(-.3, -.2); c.stroke();
+        c.beginPath(); c.moveTo(-.62, -.06); c.quadraticCurveTo(-.36, -.36, -.02, -.3); c.quadraticCurveTo(-.34, -.24, -.62, -.06); c.closePath(); c.fill();
+        c.lineWidth = .06; c.beginPath(); c.moveTo(-.62, -.06); c.quadraticCurveTo(-.36, -.36, -.02, -.3); c.stroke();
+      },
+      T(c, col) {
+        c.beginPath(); if (c.roundRect) c.roundRect(-.62, .1, 1.0, .3, .15); else c.rect(-.62, .1, 1.0, .3); c.fill();
+        c.fillStyle = col; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(-.48 + i * .24, .25, .06, 0, 7); c.fill(); } c.fillStyle = '#fff';
+        c.fillRect(-.5, -.25, .7, .35);
+        c.fillStyle = col; c.fillRect(-.38, -.18, .2, .14); c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(.2, -.22); c.lineTo(.78, -.04); c.lineTo(.2, .14); c.closePath(); c.fill();
+        c.strokeStyle = col; c.lineWidth = .05; for (let i = 0; i < 3; i++) { const x = .3 + i * .14; c.beginPath(); c.moveTo(x, -.18 + i * .045); c.lineTo(x + .08, .1 - i * .045); c.stroke(); } c.strokeStyle = '#fff';
+      },
+      C(c, col) {
+        c.lineWidth = .06; c.beginPath(); c.moveTo(-.7, .45); c.lineTo(.7, .45); c.stroke();
+        c.beginPath(); c.moveTo(-.55, -.15); c.lineTo(.55, -.15); c.lineTo(.42, .25); c.lineTo(-.42, .25); c.closePath(); c.fill();
+        c.fillStyle = col; c.fillRect(-.5, -.04, 1.0, .05); c.fillStyle = '#fff';
+        [[-.3, -.22, .14], [0, -.28, .16], [.28, -.2, .13]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
+        c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(0, -.3, .06, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.beginPath(); c.arc(-.28, .33, .1, 0, 7); c.arc(.28, .33, .1, 0, 7); c.fill();
+      }
+    },
     maghi: {   // Arcimago (Maghi): Soldato con cappello a punta, barba, tunica e bastone con la sfera luminosa
       S(c, col) {
         c.beginPath(); c.moveTo(-.3, -.3); c.quadraticCurveTo(-.05, -.55, .02, -.82); c.quadraticCurveTo(.12, -.7, .2, -.68); c.quadraticCurveTo(.1, -.55, .3, -.3); c.closePath(); c.fill();

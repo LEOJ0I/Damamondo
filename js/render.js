@@ -180,6 +180,17 @@
       if (cs) { /* già disegnata */ } else if (DM.goldCap(G, s.o)) goldStar(cx, s.x, s.y, .75 * sz, col);   // la capitale dorata (premio della mappa originale)
       else { cx.fillStyle = col; cx.fill(); cx.strokeStyle = '#fff'; cx.stroke(); }
     } else if (s.k === 'min') {
+      if (detail && Z >= 12 && DM.troopStyle && DM.troopStyle(G, s.o) === 'miniera') {   // stile da miniera: le tue miniere brillano
+        const r = .4 * sz, g = cx.createRadialGradient(s.x, s.y, r * .8, s.x, s.y, r * 1.5);
+        g.addColorStop(0, 'rgba(255,220,90,.45)'); g.addColorStop(1, 'rgba(255,220,90,0)');
+        cx.fillStyle = g; cx.beginPath(); cx.arc(s.x, s.y, r * 1.5, 0, 7); cx.fill();
+        cx.fillStyle = '#ffe066';
+        for (let i = 0; i < 5; i++) {
+          const a = s.id * 1.3 + i * 1.2566, px = s.x + Math.cos(a) * r * 1.2, py = s.y + Math.sin(a) * r * 1.2, k = r * (.18 + (i % 3) * .06);
+          cx.beginPath(); cx.moveTo(px, py - k); cx.lineTo(px + k * .3, py); cx.lineTo(px, py + k); cx.lineTo(px - k * .3, py); cx.closePath(); cx.fill();
+          cx.beginPath(); cx.moveTo(px - k, py); cx.lineTo(px, py + k * .3); cx.lineTo(px + k, py); cx.lineTo(px, py - k * .3); cx.closePath(); cx.fill();
+        }
+      }
       cx.beginPath();
       for (let i = 0; i < 6; i++) cx.lineTo(s.x + Math.cos(i * 1.047) * .4 * sz, s.y + Math.sin(i * 1.047) * .4 * sz);
       cx.closePath(); cx.fillStyle = col; cx.fill(); cx.strokeStyle = '#fff'; cx.lineWidth = .08; cx.stroke();

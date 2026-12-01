@@ -121,6 +121,14 @@
       L().drum(c, o, t, big ? 70 : 100, 35, .4, big ? 1.4 : .7);
       for (let k = 0; k < (big ? 14 : 7); k++) ting(c, o, t + .15 + k * .08, hz(86 + [0, 3, 7, 10, 12, 15, 19][k % 7]), .035);
     },
+    // stile da miniera: miccia che sfrigola mentre la dinamite vola, poi sassi che ricadono dopo il boom
+    fuseFly: (c, o, t, { dur = .9 } = {}) => {
+      hiss(c, o, t, { dur, vol: .12, type: 'highpass', f: 4500, a: .02 });
+      for (let k = 0; k < Math.round(dur * 14); k++) hiss(c, o, t + Math.random() * dur, { dur: .02, vol: .07, type: 'bandpass', f: 3000 + Math.random() * 3000, q: 3 });
+    },
+    rocks: (c, o, t, { big } = {}) => {
+      for (let k = 0; k < (big ? 16 : 9); k++) { const tt = t + .35 + Math.random() * (big ? 1.4 : .8); knock(c, o, tt, 180 + Math.random() * 260, .12); }
+    },
     impact: (c, o, t) => { L().drum(c, o, t, 110, 50, .22, .25); hiss(c, o, t, { dur: .2, vol: .1, type: 'lowpass', f: 900 }); },
 
     // Bomba: fischio che scende; Superbomba: razzo che rimbomba + fischio più grave
@@ -183,7 +191,7 @@
   // Bilanciamento: quanto alzare ogni effetto (misurato registrandoli: così si sentono tutti a un volume simile)
   const GAIN = { click: 1.6, move: 7, berryThrow: 9, death: 3.2, road: 3.2, upgrade: 3.2, diceRoll: 3.6, coins: 3.4, potion: 3.2, cargo: 3.2,
     select: 3, error: 2.6, deploy: 2.8, board: 2.8, berryGrow: 3.2, bombFly: 2.6, superFly: 2.6, berrySplat: 2.6, shot: 2.4, impact: 2.2,
-    conquer: 2.4, build: 2.2, crumble: 2.4, diceStop: 2.2, mine: 2.2, capNew: 2.4, secret: .7, secretBig: .65, army: 2, turn: 1.8, capLost: 1.4, bombBoom: 1.15, superBoom: 1, erupt: .95, magicShot: 2.4, magicFly: 2.6, magicBoom: 1.6 };
+    conquer: 2.4, build: 2.2, crumble: 2.4, diceStop: 2.2, mine: 2.2, capNew: 2.4, secret: .7, secretBig: .65, army: 2, turn: 1.8, capLost: 1.4, bombBoom: 1.15, superBoom: 1, erupt: .95, magicShot: 2.4, magicFly: 2.6, magicBoom: 1.6, fuseFly: 2.6, rocks: 2.2 };
   function voice(c, name) { const g = c.createGain(); g.gain.value = GAIN[name] || 2; g.connect(output(c)); return g; }
 
   // Vibrazione (millisecondi: vibra, pausa, vibra…)
