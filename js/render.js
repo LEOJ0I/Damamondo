@@ -207,6 +207,7 @@
       cx.fillRect(s.x - z, s.y - z, 2 * z, 2 * z); cx.strokeRect(s.x - z, s.y - z, 2 * z, 2 * z);
       if (detail && Z >= 14) {
         if (s.k === 'citta' && DM.troopStyle && DM.troopStyle(G, s.o) === 'mercanti') DM.drawMarket(cx, s, sz);   // stile dei mercanti: il mercato
+        else if (s.k === 'acc' && DM.troopStyle && DM.troopStyle(G, s.o) === 'tribu') DM.drawCamp(cx, s, sz, col);   // stile della tribù: tende e fuoco
         else DM.drawBuildingDetail(cx, s, sz, col);
       }
     }

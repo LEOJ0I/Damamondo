@@ -32,7 +32,7 @@
     kitMag: { kind: 'style', name: 'Stile dei maghi', style: 'maghi', troops: 'Soldati, colpi e Bombe' },
     kitMin: { kind: 'style', name: 'Stile da miniera', style: 'miniera', troops: 'Soldati, Carrarmati, Carri, miniere e Bombe' },
     kitMer: { kind: 'style', name: 'Stile dei mercanti', style: 'mercanti', troops: 'Navi, Carri, Città, colpi e Bombe' },
-    kitTri: { kind: 'soon', name: 'Stile della tribù (Tribù)' },
+    kitTri: { kind: 'style', name: 'Stile della tribù', style: 'tribu', troops: 'Soldati, Accampamenti, colpi e Bombe' },
     lampo: { kind: 'soon', name: 'Sigla “Lampo”' },
     leggenda: { kind: 'soon', name: 'Sigla “Leggenda”' },
     spaziale: { kind: 'soon', name: 'Sigla “Spaziale”' }

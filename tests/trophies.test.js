@@ -165,3 +165,16 @@ test('stile dei mercanti: con il trofeo Gran mercante; nel codice del profilo', 
   assert.equal(DM.readProfileCode(DM.profileCode({ id: 7, name: 'Mercante', created: Date.UTC(2026, 11, 1), trophies: ['kit2'], look: { pstyle: 'mercanti' } })).look.pstyle, 'mercanti');
   delete DM.Prefs; DM.Trophies.reset();
 });
+
+test('stile della tribù: con il trofeo Capotribù; nel codice del profilo', () => {
+  DM.Trophies.reset();
+  const store = { pstyle: 'tribu' }; DM.Prefs = { get: k => store[k] };
+  const G = vsBots(2, 'difficile');
+  assert.equal(DM.troopStyle(G, 0), '');
+  DM.Trophies.add('kit0', 10);
+  assert.equal(DM.troopStyle(G, 0), 'tribu');
+  assert.equal(DM.readProfileCode(DM.profileCode({ id: 8, name: 'Capo', created: Date.UTC(2026, 11, 1), trophies: ['kit0'], look: { pstyle: 'tribu' } })).look.pstyle, 'tribu');
+  // ogni trofeo dei kit ora ha il suo stile (niente più "in arrivo")
+  assert.ok(['kit0', 'kit1', 'kit2', 'kit3', 'kit4'].every(id => DM.REWARDS[DM.TROPHIES.find(t => t.id === id).prize].kind === 'style'));
+  delete DM.Prefs; DM.Trophies.reset();
+});

@@ -515,6 +515,50 @@
       if (big && p > .3) { c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * (1 - p); c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
     });
   }
+  // ---- stile della tribù (premio Capotribù): frecce, pietra infuocata al posto delle bombe ----
+  function arrowShots(R, from, x1, y1) {
+    let longest = 0;
+    from.forEach(s => { longest = Math.max(longest, Math.hypot(x1 - s.x, y1 - s.y)); });
+    const dur = clamp(.3 + longest * .06, .35, .7);
+    from.forEach((s, i) => R.sfx('arrowShot', { i }));
+    return R.anim(dur + from.length * .07, (c, p, F) => {
+      const K = Math.max(.1, minCm(F, 3)), tot = dur + from.length * .07;
+      from.forEach((s, i) => {
+        const q = clamp((p * tot - i * .07) / dur, 0, 1);
+        if (q <= 0 || q >= 1) return;
+        const L = Math.hypot(x1 - s.x, y1 - s.y), h = Math.max(.6, L * .25), y0 = s.y, x0 = s.x;
+        const x = lerp(x0, x1, q), y = lerp(y0, y1, q) - Math.sin(q * Math.PI) * h;
+        const q2 = Math.min(1, q + .02), a = Math.atan2(lerp(y0, y1, q2) - Math.sin(q2 * Math.PI) * h - y, lerp(x0, x1, q2) - x);
+        c.save(); c.translate(x, y); c.rotate(a);
+        c.strokeStyle = '#7a5230'; c.lineWidth = K * .35; c.beginPath(); c.moveTo(-K * 4, 0); c.lineTo(K * 2, 0); c.stroke();
+        c.fillStyle = '#555'; c.beginPath(); c.moveTo(K * 3, 0); c.lineTo(K * 1.6, -K * .9); c.lineTo(K * 1.6, K * .9); c.closePath(); c.fill();
+        c.fillStyle = '#e74c3c'; c.beginPath(); c.moveTo(-K * 4, 0); c.lineTo(-K * 3, -K); c.lineTo(-K * 2.4, 0); c.lineTo(-K * 3, K); c.closePath(); c.fill();
+        c.restore();
+      });
+    });
+  }
+  function rockFlight(R, x0, y0, x1, y1, big) {
+    const L = Math.hypot(x1 - x0, y1 - y0), dur = big ? clamp(.9 + L * .03, 1.1, 1.8) : clamp(.55 + L * .035, .65, 1.25);
+    const trail = [];
+    R.sfx('rockFly', { dur, big });
+    return R.anim(dur, (c, p, F) => {
+      const K = (big ? Math.max(.55, minCm(F, 20)) : Math.max(.38, minCm(F, 14))) * (big ? 1.4 : 1);
+      const gx = lerp(x0, x1, p), gy = lerp(y0, y1, p), by = gy - Math.sin(p * Math.PI) * (Math.max(1.5, L * .35) + K * 2);
+      trail.push([gx, by]); if (trail.length > 16) trail.shift();
+      puff(c, gx, gy, K * .6 * (.5 + p * .5), '#000', .22);
+      // scia di fuoco e fumo
+      trail.forEach((t, i) => { const k = i / trail.length; puff(c, t[0], t[1] - K * .1 * (1 - k), K * .45 * k, k > .6 ? '#ffb347' : '#6f6a64', .5 * k); });
+      const fl = .8 + Math.random() * .4;
+      puff(c, gx, by, K * .75 * fl, 'rgba(255,120,30,.55)', 1);
+      // la pietra: bitorzoluta e scura, con le crepe incandescenti
+      c.save(); c.translate(gx, by); c.rotate(p * 6);
+      c.fillStyle = '#4a3f38'; c.beginPath();
+      for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, r = K * .45 * (.82 + (i % 3) * .1); c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      c.closePath(); c.fill();
+      c.strokeStyle = '#ffb347'; c.lineWidth = K * .06; c.beginPath(); c.moveTo(-K * .2, -K * .1); c.lineTo(0, K * .05); c.lineTo(K * .15, -K * .15); c.moveTo(0, K * .05); c.lineTo(K * .05, K * .25); c.stroke();
+      c.restore();
+    });
+  }
   // colpi: dal tiratore al bersaglio, diversi per tipo di truppa
   function shots(R, from, x1, y1) {
     let longest = 0;
@@ -679,13 +723,13 @@
     if (!changed) { FX.finish(); commit(); return Promise.resolve(); }
     return FX.play(async R => {
       const pc = DM.PLAYER_COLORS;
-      const sty = DM.troopStyle ? DM.troopStyle(G, G.p) : '', magic = sty === 'maghi', dyn = sty === 'miniera', merc = sty === 'mercanti';   // stile di chi sta giocando
+      const sty = DM.troopStyle ? DM.troopStyle(G, G.p) : '', magic = sty === 'maghi', dyn = sty === 'miniera', merc = sty === 'mercanti', tribe = sty === 'tribu';   // stile di chi sta giocando
       // ---- fase "prima": la mappa mostra ancora com'era ----
       if (kind === 'shoot' && x.from && x.from.length) {
-        await (magic ? magicShots : merc ? coinShots : shots)(R, x.from, x.tx, x.ty);
+        await (magic ? magicShots : merc ? coinShots : tribe ? arrowShots : shots)(R, x.from, x.tx, x.ty);
       } else if (kind === 'bomb') {
         const big = x.k === 'superbomba';
-        await (magic ? spellFlight : merc ? chestFlight : bombFlight)(R, x.sx, x.sy, x.tx, x.ty, big, dyn);
+        await (magic ? spellFlight : merc ? chestFlight : tribe ? rockFlight : bombFlight)(R, x.sx, x.sy, x.tx, x.ty, big, dyn);
       } else if (kind === 'berry') {
         await berryFlight(R, x.sx, x.sy, x.tx, x.ty, x.col);
       } else if (kind === 'mine' && x.die) {
@@ -728,9 +772,9 @@
       if (kind === 'bomb') {
         const big = x.k === 'superbomba';
         if (magic) R.sfx('magicBoom', { big }); else if (merc) R.sfx('chestBoom', { big }); else R.sfx(big ? 'superBoom' : 'bombBoom');
-        if (dyn) R.sfx('rocks', { big });
+        if (dyn || tribe) R.sfx('rocks', { big });
         R.buzz(big ? 'super' : 'bomb'); R.shake(big ? 18 : 9, big ? 1.1 : .5);
-        jobs.push((magic ? spellBurst : merc ? chestBurst : explosion)(R, x.tx, x.ty, big, dyn));
+        jobs.push((magic ? spellBurst : merc ? chestBurst : explosion)(R, x.tx, x.ty, big, dyn || tribe));
       }
       if (kind === 'berry') { R.sfx('berrySplat'); jobs.push(splat(R, x.tx, x.ty, x.col)); }
       if (kind === 'shoot' && x.from && x.from.length) { jobs.push(impact(R, x.tx, x.ty)); R.buzz('hit'); }

@@ -9,7 +9,7 @@
   // ATTENZIONE: gli elenchi qui sotto si possono solo ALLUNGARE in fondo (l'ordine decide i bit del codice)
   const SECRET_IDS = 'oggi pangea glaciale cretaceo saharaverde anello italia napoli mediterraneo atlantico nordatlantico himalaya alpi luna originale'.split(' ');
   const TROPHY_IDS = 'primi minatore curioso conquistatore magnate gelo muraglia sopravvissuto nostalgico imperatore pacifista fanteria fortunato kit3 kit4 kit1 kit2 kit0 lampo leggenda spaziale'.split(' ');
-  const STYLES = ['', 'vichingo', 'maghi', 'miniera', 'mercanti'];   // stili delle truppe (si allunga in fondo: maghi, miniera, mercanti, tribù…)
+  const STYLES = ['', 'vichingo', 'maghi', 'miniera', 'mercanti', 'tribu'];   // stili delle truppe (si allunga in fondo: maghi, miniera, mercanti, tribù…)
   const COLORS = ['', 'bronzo', 'argento', 'ghiaccio', 'lava', 'aurora'], TITLES = ['', 'minatore', 'esploratore', 'costruttore'], CAPS = ['', 'oro', 'castello', 'cristallo', 'torre'];
   const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 32 segni, senza 0/O e 1/I (non si confondono scrivendo)
   const KEYX = [83, 17, 201, 66, 140, 9, 250, 37];   // rimescola i byte: il codice non si legge a occhio

@@ -146,7 +146,36 @@
     const k = .55 * z;   // mezzo lato del quadrato della Città
     stall(s.x - .42 * k, s.y + .05 * k, .32 * k, '#e74c3c'); stall(s.x + .42 * k, s.y + .1 * k, .32 * k, '#2e86de'); stall(s.x, s.y - .45 * k, .34 * k, '#f39c12');
   };
+  // Accampamento della tribù: due tende a cono e il fuoco in mezzo
+  DM.drawCamp = function (c, s, sz, col) {
+    const z = .35 * sz, x = s.x, y = s.y;
+    const tent = (tx, ty, w) => {
+      c.fillStyle = '#e8d9b5'; c.beginPath(); c.moveTo(tx - w, ty + w); c.lineTo(tx, ty - w * 1.1); c.lineTo(tx + w, ty + w); c.closePath(); c.fill();
+      c.strokeStyle = '#6b5333'; c.lineWidth = w * .1; c.stroke();
+      c.fillStyle = '#6b5333'; c.beginPath(); c.moveTo(tx - w * .25, ty + w); c.lineTo(tx, ty + w * .2); c.lineTo(tx + w * .25, ty + w); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(tx - w * .2, ty - w * 1.4); c.lineTo(tx, ty - w * 1.05); c.lineTo(tx + w * .2, ty - w * 1.4); c.stroke();
+      c.fillStyle = col; c.fillRect(tx - w * .6, ty + w * .1, w * 1.2, w * .14);
+    };
+    tent(x - .45 * z, y - .1 * z, .4 * z); tent(x + .45 * z, y - .1 * z, .4 * z);
+    c.strokeStyle = '#5a3a1e'; c.lineWidth = z * .08; c.beginPath(); c.moveTo(x - .2 * z, y + .75 * z); c.lineTo(x + .2 * z, y + .6 * z); c.moveTo(x + .2 * z, y + .75 * z); c.lineTo(x - .2 * z, y + .6 * z); c.stroke();
+    const fl = (k, f) => { c.fillStyle = f; c.beginPath(); c.moveTo(x - .16 * z * k, y + .68 * z); c.quadraticCurveTo(x - .12 * z * k, y + .38 * z * k, x, y + (.68 - .48 * k) * z); c.quadraticCurveTo(x + .12 * z * k, y + .38 * z * k, x + .16 * z * k, y + .68 * z); c.closePath(); c.fill(); };
+    fl(1, '#ff7a1a'); fl(.65, '#ffd54a');
+  };
   const STYLE_ICONS = {
+    tribu: {   // Capotribù (Tribù): guerriero con la fascia e le piume, arco teso con la freccia
+      S(c, col) {
+        c.beginPath(); c.arc(0, -.36, .16, 0, 7); c.fill();
+        c.fillStyle = col; c.fillRect(-.17, -.44, .34, .06); c.fillStyle = '#fff';
+        [[-.1, -.5, -.3], [.02, -.52, 0], [.13, -.5, .3]].forEach(([x, y, a]) => { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.ellipse(0, -.13, .045, .14, 0, 0, 7); c.fill(); c.restore(); });
+        c.beginPath(); c.moveTo(-.2, -.18); c.lineTo(.2, -.18); c.lineTo(.16, .28); c.lineTo(-.16, .28); c.closePath(); c.fill();
+        c.fillStyle = col; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-.16 + i * .11, .18); c.lineTo(-.105 + i * .11, .28); c.lineTo(-.05 + i * .11, .18); c.closePath(); c.fill(); } c.fillStyle = '#fff';
+        c.lineWidth = .1; c.beginPath(); c.moveTo(-.1, .28); c.lineTo(-.14, .62); c.moveTo(.1, .28); c.lineTo(.14, .62); c.stroke();
+        c.lineWidth = .07; c.beginPath(); c.arc(.12, -.05, .5, -1.05, 1.05); c.stroke();
+        c.lineWidth = .025; c.beginPath(); c.moveTo(.12 + .5 * Math.cos(-1.05), -.05 + .5 * Math.sin(-1.05)); c.lineTo(.3, -.05); c.lineTo(.12 + .5 * Math.cos(1.05), -.05 + .5 * Math.sin(1.05)); c.stroke();
+        c.lineWidth = .04; c.beginPath(); c.moveTo(.3, -.05); c.lineTo(.78, -.05); c.stroke();
+        c.beginPath(); c.moveTo(.82, -.05); c.lineTo(.7, -.11); c.lineTo(.7, .01); c.closePath(); c.fill();
+      }
+    },
     mercanti: {   // Gran mercante (Mercanti): nave mercantile con le vele colorate, carovana con il cammello
       N(c, col) {
         c.beginPath(); c.moveTo(-.66, .02); c.lineTo(.62, .02); c.quadraticCurveTo(.5, .42, 0, .4); c.quadraticCurveTo(-.5, .42, -.66, .02); c.closePath(); c.fill();
