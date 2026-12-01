@@ -19,8 +19,8 @@
     F: ['multaPesci', 'affonda', 'caduta', 'pesca', 'corrente', 'coccodrilli'],
     A: ['ossigeno', 'valanga', 'freddo', 'neve', 'vista', 'rifugio', 'yeti']
   };
-  DM.cardFxName = c => (FXMAP[c.deck] || [])[c.idx] || '';
-  const GLOBAL = ['pioggia', 'vento', 'tempesta', 'festa', 'nebbia', 'notte', 'meteoriti', 'terremoto', 'oro'];
+  DM.cardFxName = c => c.fx || (FXMAP[c.deck] || [])[c.idx] || '';
+  const GLOBAL = ['pioggia', 'vento', 'tempesta', 'festa', 'nebbia', 'notte', 'meteoriti', 'terremoto', 'oro', 'caldo', 'primavera', 'sabbia', 'strade', 'fiera', 'carovana', 'eruzione', 'corsa', 'vena', 'maremoto', 'epidemia', 'aurora', 'crollo'];
 
   // ---------- disegni ----------
   const emoji = (c, s, x, y, size, a) => { c.globalAlpha = a === undefined ? 1 : a; c.font = size + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y); c.globalAlpha = 1; };
@@ -154,6 +154,27 @@
     rifugio: (R, G, card) => R.anim(2.6, (c, p) => { emoji(c, '🏠', card.at[0], card.at[1] - .9, 1.2, fade(p, .2, .8)); emoji(c, '💤', card.at[0] + .9, card.at[1] - 1.6 - p * .6, .7, fade(p, .3, .9)); }),
     yeti: (R, G, card) => R.anim(3, (c, p) => { for (let i = 0; i < 6; i++) { const t = p * 1.4 - i * .12; if (t > 0) emoji(c, '👣', card.at[0] - 2 + i * .7, card.at[1] + (i % 2 ? .3 : -.3), .6, Math.min(1, (1.2 - t))); } emoji(c, '🦶', card.at[0] + 2.4, card.at[1], 1.1, fade(p, .5, .9)); })
   };
+  // ---- animazioni delle carte del Damamondo di oggi ----
+  const sitesK = (G, k) => G.sites.filter(s => !s.par && (Array.isArray(k) ? k.includes(s.k) : s.k === k));
+  const overSites = (R, list, sym, dur, sfx) => { if (sfx) R.sfx(sfx); return R.anim(dur || 2.8, (c, p, F) => { const z = Math.max(1, 10 / F.Z); list.forEach((s, k) => { for (let i = 0; i < 5; i++) { const t = p * 1.4 - hash(i + k * 7) * .4; if (t > 0 && t < 1) emoji(c, sym, s.x + (hash(i * 3 + k) - .5) * 2 * z, s.y - t * 2.2 * z, .8 * z, 1 - t); } }); }); };
+  Object.assign(S, {
+    caldo: R => R.anim(3, (c, p, F) => { F.screen(); tint(c, F, '#ff8a30', .28 * fade(p, .2, .8)); c.strokeStyle = 'rgba(255,240,200,.5)'; c.lineWidth = 2;
+      for (let i = 0; i < 14; i++) { const y = hash(i) * F.h; c.beginPath(); for (let x = 0; x <= F.w; x += 20) c.lineTo(x, y + Math.sin(x / 40 + p * 12 + i) * 6); c.globalAlpha = .6 * fade(p, .2, .8); c.stroke(); } c.globalAlpha = 1; }),
+    primavera: (R, G) => { R.sfx('berryGrow'); return R.anim(3, (c, p, F) => { F.screen(); for (let i = 0; i < 40; i++) { const x = (hash(i) * F.w + p * 120 + Math.sin(p * 6 + i) * 20) % F.w, y = ((hash(i + 9) + p * .9) % 1) * F.h; emoji(c, '🌸', x, y, 16, fade(p, .15, .85)); } }); },
+    sabbia: R => R.anim(3, (c, p, F) => { F.screen(); tint(c, F, '#d9b36a', .38 * fade(p, .2, .8)); c.strokeStyle = 'rgba(240,215,160,.7)'; c.lineWidth = 2;
+      for (let i = 0; i < 40; i++) { const y = hash(i) * F.h, x = ((hash(i + 5) + p * 2) % 1.2 - .1) * F.w; c.globalAlpha = fade(p, .15, .85); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 50, y + 4); c.stroke(); } c.globalAlpha = 1; }),
+    strade: R => R.anim(3, (c, p, F) => { F.screen(); tint(c, F, '#2a5f9a', .25 * fade(p, .2, .8)); rainScreen(c, F, p, 180, '#cfe8ff', .7 * fade(p, .15, .85)); }),
+    fiera: (R, G) => overSites(R, sitesK(G, ['cap', 'citta']), '🧪', 3, 'potion'),
+    carovana: (R, G) => { R.sfx('coins'); const caps = sitesK(G, 'cap'); return R.anim(3.2, (c, p, F) => { const z = Math.max(1, 10 / F.Z); caps.forEach((s, k) => emoji(c, '🐫', s.x - 4 * z + easeOut(Math.min(1, p * 1.3)) * 4 * z, s.y + .8 * z + Math.abs(Math.sin(p * 18)) * -.2 * z, 1.4 * z, fade(p, .1, .85))); }); },
+    eruzione: R => { R.shake(12, 2); R.sfx('erupt'); return R.anim(2.6, (c, p, F) => { F.screen(); tint(c, F, '#ff3d00', .3 * fade(p, .1, .7)); }); },
+    corsa: (R, G) => overSites(R, sitesK(G, 'cap'), '💰', 3, 'coins'),
+    vena: (R, G) => overSites(R, sitesK(G, 'min'), '✨', 3, 'mine'),
+    maremoto: R => { R.shake(10, 2.2); R.sfx('bombBoom', {}, .4); return R.anim(3.2, (c, p, F) => { F.screen(); const x = (-.05 + p * 1.3) * F.w; const g = c.createLinearGradient(x - 220, 0, x, 0); g.addColorStop(0, 'rgba(40,110,200,0)'); g.addColorStop(.8, 'rgba(60,140,230,.55)'); g.addColorStop(1, 'rgba(235,250,255,.85)'); c.fillStyle = g; c.fillRect(x - 220, 0, 220, F.h); }); },
+    epidemia: (R, G) => { R.sfx('death'); const armies = G.units.filter(u => u.g && u.t === 'S'); return R.anim(2.8, (c, p, F) => { F.screen(); tint(c, F, '#4f8a1e', .22 * fade(p, .2, .8)); F.world(); const z = Math.max(1, 10 / F.Z); armies.slice(0, 40).forEach((u, k) => { for (let i = 0; i < 3; i++) { const t = p * 1.4 - hash(i + k) * .4; if (t > 0 && t < 1) dot(c, u.x + (hash(k * 5 + i) - .5) * z, u.y - t * 1.5 * z, .15 * z, '#7bd13a', 1 - t); } }); }); },
+    aurora: R => R.anim(3.4, (c, p, F) => { F.screen(); for (let b = 0; b < 3; b++) { const g = c.createLinearGradient(0, 0, 0, F.h * .6); g.addColorStop(0, ['rgba(80,255,170,0)', 'rgba(140,110,255,0)', 'rgba(80,220,255,0)'][b]); g.addColorStop(.5, ['rgba(80,255,170,.35)', 'rgba(140,110,255,.3)', 'rgba(80,220,255,.3)'][b]); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.globalAlpha = fade(p, .2, .8); c.fillStyle = g; c.beginPath(); c.moveTo(0, F.h * .1 * b); for (let x = 0; x <= F.w; x += 20) c.lineTo(x, F.h * (.12 + .08 * b) + Math.sin(x / 90 + p * 4 + b) * 30); c.lineTo(F.w, 0); c.lineTo(0, 0); c.fill(); } c.globalAlpha = 1; }),
+    crollo: R => { R.sfx('capLost'); return R.anim(2.8, (c, p, F) => { F.screen(); tint(c, F, '#7a0f0f', .25 * fade(p, .2, .8)); emoji(c, '📉', F.w / 2, F.h * .4, 90, fade(p, .2, .8)); }); }
+  });
   function coinsAway(R, at) { R.sfx('coins'); return R.anim(2.4, (c, p) => { for (let i = 0; i < 8; i++) { const t = p * 1.3 - hash(i) * .3; if (t > 0 && t < 1) emoji(c, '🪙', at[0] + (hash(i + 2) - .5) * 1.2 + t * 2.5, at[1] - t * 2.5, .7, 1 - t); } }); }
   function snow(R, at, big) {
     if (big) { R.sfx('crumble'); R.shake(10, 1.5); }
@@ -226,7 +247,7 @@
   // pioggia, nebbia e vento che si muovono: disegnati a ogni fotogramma sopra la mappa (t in secondi)
   DM.FX.ambientDraw = function () {
     const G = DM.game;
-    if (!G || !DM.isClassic || !DM.isClassic() || !DM.eventOn || G.phase !== 'play' || (document.getElementById('game') || {}).hidden) return null;
+    if (!G || !DM.eventsOn || !DM.eventsOn(G) || !DM.eventOn || G.phase !== 'play' || (document.getElementById('game') || {}).hidden) return null;
     const on = k => DM.eventOn(G, k), rain = on('pioggia'), fog = on('nebbia'), wind = on('vento');
     if (!rain && !fog && !wind) return null;
     const W = DM.W, H = DM.H;
@@ -264,8 +285,11 @@
   };
   // disegnato da render.js sopra tutto (cx in centimetri; px = un pixel in cm)
   DM.drawWeather = function (cx, G, px) {
-    if (!DM.isClassic || !DM.isClassic() || !DM.eventOn) return;
+    if (!DM.eventsOn || !DM.eventsOn(G) || !DM.eventOn) return;
     const on = k => DM.eventOn(G, k), W = DM.W, H = DM.H;
+    if (on('caldo')) { cx.save(); cx.imageSmoothingEnabled = false; cx.drawImage(layer(G, 'melt', (d, cells) => { const I = DM.BIOMES.indexOf('I'); for (let i = 0; i < cells.length; i++) if (cells[i] === I) { d[i * 4] = 74; d[i * 4 + 1] = 134; d[i * 4 + 2] = 197; d[i * 4 + 3] = 255; } }), 0, 0, W, H); cx.restore(); }
+    if (on('sabbia')) { cx.save(); cx.imageSmoothingEnabled = false; cx.drawImage(layer(G, 'sand', (d, cells) => { const D2 = DM.BIOMES.indexOf('D'); for (let i = 0; i < cells.length; i++) if (cells[i] === D2) { d[i * 4] = 200; d[i * 4 + 1] = 150; d[i * 4 + 2] = 80; d[i * 4 + 3] = 120; } }), 0, 0, W, H); cx.restore(); }
+    if (on('aurora')) { cx.save(); cx.imageSmoothingEnabled = false; cx.drawImage(layer(G, 'aurora', (d, cells) => { const T2 = DM.BIOMES.indexOf('T'), H2 = DM.BIOMES.indexOf('H'); for (let i = 0; i < cells.length; i++) if (cells[i] === T2 || cells[i] === H2) { d[i * 4] = 90; d[i * 4 + 1] = 255; d[i * 4 + 2] = 180; d[i * 4 + 3] = 70; } }), 0, 0, W, H); cx.restore(); }
     if (on('gelo')) { cx.save(); cx.imageSmoothingEnabled = false; cx.globalAlpha = .9; cx.drawImage(DM.iceLayer(G), 0, 0, W, H); cx.restore(); }
     if (on('tempesta')) { cx.save(); cx.imageSmoothingEnabled = false; cx.drawImage(stormLayer(G), 0, 0, W, H); cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.lineWidth = Math.max(.04, 1.2 * px);
       for (let i = 0; i < 260; i++) { const x = hash(i) * W, y = hash(i + 1) * H; if (DM.bAt(G, x, y) !== 'S') continue; cx.beginPath(); cx.arc(x, y + .15, .2, Math.PI * 1.15, Math.PI * 1.85); cx.stroke(); } cx.restore(); }

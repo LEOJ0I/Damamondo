@@ -8,7 +8,7 @@ const ROOT = path.join(__dirname, '..');
 const SITE = 'https://leoj0i.github.io/Damamondo/';
 
 function loadDM() {
-  for (const f of ['data', 'map', 'game', 'territory', 'troops', 'combat', 'economy', 'buildings', 'transport', 'turn', 'save', 'rules']) {
+  for (const f of ['data', 'classic', 'map', 'game', 'territory', 'troops', 'combat', 'economy', 'buildings', 'transport', 'turn', 'save', 'rules']) {
     require(path.join(ROOT, 'js', f + '.js'));
   }
   return globalThis.DM;

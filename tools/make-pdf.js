@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), os = require('os');
 const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
-for (const f of ['data', 'map', 'game', 'territory', 'troops', 'combat', 'economy', 'buildings', 'transport', 'turn', 'save', 'rules']) require(path.join(ROOT, 'js', f + '.js'));
+for (const f of ['data', 'classic', 'map', 'game', 'territory', 'troops', 'combat', 'economy', 'buildings', 'transport', 'turn', 'save', 'rules']) require(path.join(ROOT, 'js', f + '.js'));
 const DM = globalThis.DM;
 
 const NAVY = '#1f2a44', GOLD = '#b8902a';

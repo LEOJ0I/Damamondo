@@ -21,7 +21,8 @@
     if (!b) return 0;
     if (d.kind === 'air' || !DM.WATER.includes(b)) return DM.terrainSpeed(t, b);
     // Classico, carta "inverno gelido": fiumi e laghi ghiacciati
-    if (b === 'F' && DM.eventOn && DM.eventOn(G, 'gelo')) return d.kind === 'sea' ? 0 : d.land.P;
+    if (b === 'F' && DM.eventOn && DM.eventOn(G, 'gelo')) return DM.isClassic() ? (d.kind === 'sea' ? 0 : d.land.P) : DM.terrainSpeed(t, 'I');   // fiumi ghiacciati (oggi: come la Banchisa)
+    if (b === 'I' && DM.eventOn && DM.eventOn(G, 'caldo')) return DM.terrainSpeed(t, 'S');   // ondata di caldo: la Banchisa è mare
     const br = DM.bridgeAt(G, x, y);
     if (d.kind === 'sea') return br && br.lv === 1 ? 0 : DM.terrainSpeed(t, b);
     // a terra sull'acqua: nel proprio Porto e sul suo molo fino alla riva
@@ -38,7 +39,7 @@
     const d = T[u.t], b = DM.bAt(G, x, y);
     let v = DM.baseSpeed(G, u.t, x, y, u.o);
     if (v <= 0) return 0;
-    if (road && (u.t === 'S' || u.t === 'T')) v *= 2;
+    if (road && (u.t === 'S' || u.t === 'T') && !(DM.eventOn && DM.eventOn(G, 'strade'))) v *= 2;   // carta "strade allagate"
     if (u.vp === G.round && u.o === G.p) {
       // Pozione Velocità: +1 cm, oppure x2 se il bioma ha un malus (calcolato dopo il malus)
       v = d.kind === 'land' && v < d.land.P ? v * 2 : v + 1;
@@ -70,6 +71,7 @@
     if (f === 'T') g = DM.TUNDRA_RANGE.includes(u.t) && b === 'T' ? g + F[2] : t.range * 2;
     if (DM.eventOn && DM.eventOn(G, 'pioggia')) g = g / 2;   // Classico, carta della grande pioggia: gittata dimezzata
     if (u.vista > G.round) g = g * 2;                         // carta "vista dalla cima": gittata doppia
+    if (DM.eventOn && DM.eventOn(G, 'aurora') && (b === 'T' || b === 'H')) g = g * 2;   // aurora boreale
     if (DM.eventOn && DM.eventOn(G, 'notte')) g = Math.min(g, 1);   // carta "notte senza luna": al massimo 1 cm
     return [Math.max(0, d) * (u.dd === G.round && u.o === G.p ? 2 : 1), g];
   };

@@ -110,6 +110,7 @@
         <label>Isole <select id="isl"><option value="0">Poche</option><option value="1" selected>Medie</option><option value="2">Tante</option></select></label>
         <label>Umidità <select id="hum"><option value="0">Bassa</option><option value="1">Medio bassa</option><option value="2" selected>Media</option><option value="3">Medio alta</option><option value="4">Alta</option></select></label>
         <label>Temperatura <select id="tmp"><option value="0">Calda</option><option value="1">Medio calda</option><option value="2" selected>Media</option><option value="3">Medio fredda</option><option value="4">Fredda</option></select></label>
+        <label>Eventi (carte dei giri) <select id="evt"><option value="1" selected>Sì</option><option value="0">No</option></select></label>
         <label>Varietà dei biomi <select id="cmp"><option value="0">Semplicissima</option><option value="1">Semplice</option><option value="2" selected>Media</option><option value="3">Estrema</option><option value="4">Estremissima</option></select></label>
         <label>Numero mappa <input type="text" id="seed" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="a caso"></label>
       </div><small>Stesse opzioni e stesso numero danno la stessa mappa.</small></div>`) +
@@ -152,6 +153,7 @@
   function start() {
     const cl = mode === 'classico' && DM.Secrets.hasOrig();
     const opts = cl ? { isl: +$('isl').value, mode: 'classico' } : { isl: +$('isl').value, hum: +$('hum').value, temp: +$('tmp').value, comp: +$('cmp').value };
+    if (!cl && $('evt').value === '1') opts.events = 1;   // carte dei giri (le mappe segrete restano le stesse: "events" non cambia la mappa)
     // numero mappa: vuoto = a caso; lo 0 vale (mappe segrete)
     const raw = $('seed').value.trim(), seed = raw !== '' && isFinite(+raw) ? Math.max(0, Math.floor(+raw)) : Math.floor(Math.random() * 9999) + 1;
     // il 6 dà la mappa originale solo dopo aver trovato tutte le mappe segrete (resta scritto nella partita salvata)

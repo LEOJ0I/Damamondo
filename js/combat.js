@@ -72,6 +72,7 @@
     if (u.carried) return 'Le truppe a bordo non possono sparare.';
     if (A.some(v => v.s)) return 'Ha già sparato in questo turno.';
     if (DM.frozenError && DM.frozenError(G, A)) return DM.frozenError(G, A);
+    if (DM.eventOn && DM.eventOn(G, 'sabbia') && A.every(v => DM.bAt(G, v.x, v.y) === 'D')) return 'C’è una tempesta di sabbia: dal Deserto non si spara.';
     if (!A.some(v => T[v.t].dmg > 0)) return 'Nessuna truppa qui può sparare (il Carro non ha attacco).';
     return '';
   };
@@ -185,6 +186,7 @@
   // ---- Bacche: su qualsiasi truppa (tutto il gruppo scelto) ----
   DM.berryTargets = (G, x, y) => DM.targetsAt(G, x, y, () => true, () => false);
   DM.throwBerryAt = function (G, site, kind, tg) {
+    if (DM.eventOn && DM.eventOn(G, 'nebbia')) return 'C’è una nebbia fitta: per ora niente bacche.';
     if (G.berried) return 'Puoi lanciare una sola bacca per turno.';
     if (!site || site.o !== G.p || !DM.BERRY_RANGE[site.k]) return 'Le bacche si lanciano da Capitale, Città o Accampamenti.';
     const key = 'bacca_' + kind;

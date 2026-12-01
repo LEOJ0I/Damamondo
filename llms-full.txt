@@ -78,6 +78,34 @@ dal 21° in poi | 8 | 8
 
 3.5 Bacche. Il lancio di una bacca non conta come sparo. Si può lanciare al massimo una bacca per turno.
 
+### Eventi (facoltativi)
+
+3.6 Carte dei giri. Se all’inizio della partita si scelgono gli Eventi, all’inizio di ogni 5° giro si pesca una carta dal mazzo «5 giri» e di ogni 10° giro dal mazzo «10 giri» (al 10°, 20°… tutte e due). Valgono per tutti; le carte tornano nel mazzo e ogni volta se ne pesca una a caso.
+Mazzo | Carta
+5 giri | c’è una grande pioggia: per i prossimi 3 giri la gittata di tutte le truppe diminuisce del 50%.
+5 giri | c’è un vento fortissimo: per 3 giri Elicotteri e Aerei Carro vanno a metà velocità.
+5 giri | il mare è in tempesta: per 3 giri Navi e Navi Carro vanno a metà velocità.
+5 giri | è festa nazionale: ogni Capitale riceve 20.000 soldi.
+5 giri | c’è una nebbia fitta: per 3 giri nessuno può lanciare Bombe, Superbombe e bacche.
+5 giri | è una notte senza luna, buio pesto: per 3 giri nessuno può sparare oltre 1 cm.
+5 giri | c’è un’ondata di caldo: per 3 giri la Banchisa si scioglie e diventa mare. Le truppe di terra che ci stanno sopra annegano!
+5 giri | è arrivata la primavera: ogni Coltivazione produce subito una bacca in più.
+5 giri | c’è una tempesta di sabbia: per 3 giri le truppe nel Deserto non possono sparare.
+5 giri | le strade sono allagate: per 3 giri le strade non raddoppiano la velocità.
+5 giri | è arrivata la fiera degli alchimisti: per 3 giri le pozioni costano la metà.
+5 giri | passa una carovana di mercanti: ogni Capitale riceve 1 punto di un minerale a caso.
+10 giri | c’è una pioggia di meteoriti, ricchi di metalli: per 3 giri tutti i veicoli (Navi, Elicotteri, Carrarmati, Carri, Navi Carro, Aerei Carro) costano metà soldi e metà minerali, ma il Banco paga la metà i metalli.
+10 giri | c’è stato un terremoto: ogni edificio perde 2.000 di vita, anche le miniere.
+10 giri | è arrivato un inverno gelido: per 3 giri fiumi e laghi diventano Banchisa (si cammina sopra a metà velocità, le Navi rallentano).
+10 giri | è l’età dell’oro: ogni Capitale riceve 80.000 soldi.
+10 giri | un vulcano si risveglia: un vulcano a caso erutta subito.
+10 giri | è scoppiata la corsa all’oro: per 3 giri il Banco paga il triplo un minerale a caso.
+10 giri | i minatori trovano una vena ricchissima: tutte le miniere producono subito una quantità in più.
+10 giri | un maremoto! Gli edifici entro 1 cm dal mare perdono 3.000 di vita, anche i Porti.
+10 giri | un’epidemia: in ogni esercito muore il 10% dei Soldati.
+10 giri | in cielo c’è l’aurora boreale: per 3 giri nella Tundra e nel Glaciale la gittata raddoppia.
+10 giri | il Banco è in crisi: per 3 giri paga la metà tutti i minerali.
+
 ## 4. Le truppe
 
 4.1 Caratteristiche. Le truppe si acquistano negli edifici del giocatore e si schierano secondo l'art. 2.5. Le loro caratteristiche sono riportate nelle tabelle seguenti; la velocità indicata è quella in Pianura.
