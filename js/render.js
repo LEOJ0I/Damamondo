@@ -339,7 +339,7 @@
       cx.fillStyle = 'rgba(255,255,255,.9)'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
       for (let i = 0; i < 9; i++) {
         const a = i * 2.39996 + z.x * 3.1, d = z.r * Math.sqrt((i + .5) / 9) * .82, f = z.r * (i % 3 === 0 ? .22 : .14);
-        cx.font = f + 'px sans-serif'; cx.fillText('❄', z.x + Math.cos(a) * d, z.y + Math.sin(a) * d);
+        if (DM.drawIcon) DM.drawIcon(cx, '❄', z.x + Math.cos(a) * d, z.y + Math.sin(a) * d, f * 1.1, .9); else { cx.font = f + 'px sans-serif'; cx.fillText('❄', z.x + Math.cos(a) * d, z.y + Math.sin(a) * d); }
       }
       cx.restore();
     });
