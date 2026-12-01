@@ -1,0 +1,90 @@
+// Profili e codice del profilo: il codice contiene tutto e si rilegge uguale; più profili nello stesso telefono; ospiti.
+const test = require('node:test'), assert = require('node:assert/strict');
+const { DM, testGame } = require('./helpers');
+
+// memoria finta del browser e Impostazioni finte (in Node non ci sono)
+const mem = {};
+globalThis.localStorage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
+const prefs = {};
+DM.Prefs = { get: k => prefs[k], set: o => Object.assign(prefs, o) };
+DM.Secrets = DM.Secrets || { list: () => JSON.parse(mem['damamondo-segreti'] || '[]'), medal: n => n >= 14 ? '🥇' : n >= 7 ? '🥈' : n >= 3 ? '🥉' : '', hasOrig: () => DM.Secrets.list().includes('originale') };
+const clear = () => { Object.keys(mem).forEach(k => delete mem[k]); Object.keys(prefs).forEach(k => delete prefs[k]); };
+
+test('codice del profilo: si rilegge uguale; un errore di battitura si scopre', () => {
+  const p = { id: 4242, name: 'Leo ⭐', created: Date.UTC(2026, 11, 1), secrets: ['oggi', 'alpi', 'luna', 'originale'], trophies: ['primi', 'magnate', 'kit3', 'spaziale'],
+    st: { gelo: 7, vulc: 2, kit3: 4 }, look: { pcolor: 'argento', ptitle: 'minatore', pcap: 'castello', gold: false } };
+  const c = DM.profileCode(p);
+  assert.match(c, /^([2-9A-HJ-NP-Z]{4}-)+[2-9A-HJ-NP-Z]{1,4}$/, 'solo lettere e cifre che non si confondono, a gruppi di 4');
+  assert.deepEqual(DM.readProfileCode(c), p);
+  assert.deepEqual(DM.readProfileCode(c.toLowerCase().replace(/-/g, ' ')), p, 'minuscole e spazi vanno bene');
+  // una lettera sbagliata, un pezzo mancante, scritte a caso: codice rifiutato
+  const wrong = c.slice(0, 7) + (c[7] === 'A' ? 'B' : 'A') + c.slice(8);
+  for (const bad of [wrong, c.slice(0, -5), 'CIAO', '', 'AAAA-'.repeat(12)]) assert.equal(DM.readProfileCode(bad), null, bad);
+  // capitale dorata
+  assert.equal(DM.readProfileCode(DM.profileCode(Object.assign({}, p, { look: { gold: true } }))).look.gold, true);
+});
+
+test('profili nel telefono: il primo tiene i progressi; un secondo profilo è vuoto; si scambiano; codice su un altro telefono', () => {
+  clear();
+  mem['damamondo-segreti'] = JSON.stringify(['oggi']);
+  mem['damamondo-trofei'] = JSON.stringify({ got: { curioso: 1 }, st: {} });
+  prefs.ptitle = 'esploratore';
+  assert.equal(DM.Profiles.me(), null);
+  DM.Profiles.create('Leo');
+  const leo = DM.Profiles.me();
+  assert.equal(leo.name, 'Leo');
+  assert.deepEqual(leo.secrets, ['oggi'], 'le mappe già trovate restano tue');
+  assert.ok(leo.trophies.got.curioso);
+  // il fratello: profilo nuovo, vuoto
+  DM.Profiles.createEmpty('Fratello');
+  assert.equal(DM.Profiles.me().name, 'Fratello');
+  assert.deepEqual(DM.Secrets.list(), []);
+  assert.ok(!DM.Trophies.has('curioso'));
+  assert.equal(prefs.ptitle, '');
+  DM.Trophies.unlock('primi');
+  // si torna a Leo: i suoi progressi tornano, quelli del fratello restano suoi
+  DM.Profiles.use(leo.id);
+  assert.deepEqual(DM.Secrets.list(), ['oggi']);
+  assert.ok(DM.Trophies.has('curioso') && !DM.Trophies.has('primi'));
+  assert.equal(prefs.ptitle, 'esploratore');
+  const bro = DM.Profiles.others()[0];
+  assert.ok(bro.trophies.got.primi);
+  // il codice di Leo su un telefono nuovo
+  const code = DM.Profiles.code();
+  clear();
+  const r = DM.Profiles.fromCode(code);
+  assert.equal(r.name, 'Leo');
+  assert.equal(DM.Profiles.me().id, leo.id);
+  assert.deepEqual(DM.Secrets.list(), ['oggi']);
+  assert.ok(DM.Trophies.has('curioso'));
+  assert.equal(prefs.ptitle, 'esploratore');
+  // lo stesso codice di nuovo: aggiorna, non raddoppia
+  DM.Profiles.fromCode(code);
+  assert.equal(DM.Profiles.all().length, 1);
+  assert.equal(DM.Profiles.fromCode('sbagliato'), null);
+});
+
+test('in partita: amico ospite con i suoi premi; i trofei solo al profilo attivo', () => {
+  clear();
+  DM.Profiles.create('Leo');
+  // l'aspetto dell'ospite: solo i premi dei trofei che ha davvero
+  const look = DM.lookFromProfile({ id: 7, name: 'Amico', secrets: ['oggi', 'alpi', 'luna'], trophies: ['conquistatore'], look: { pcolor: 'argento', ptitle: 'minatore', pcap: 'torre', gold: true } });
+  assert.deepEqual([look.pcolor, look.ptitle, look.pcap, look.gold, look.medal], ['argento', '', '', false, '🥉']);
+  // partita: Leo (tu) contro un bot
+  const G = testGame({ np: 2 }); DM.setBot(G, 1, 'difficile');
+  G.looks = [{ self: true }, null]; G.owner = DM.Profiles.me().id;
+  assert.equal(DM.trophyMe(G), 0);
+  // un amico ospite contro un bot: i trofei non vanno a te
+  const H = testGame({ np: 2 }); DM.setBot(H, 1, 'difficile');
+  H.looks = [look, null];
+  assert.equal(DM.trophyMe(H), -1);
+  DM.applyLook(H);
+  assert.equal(DM.PLAYER_COLORS[0], DM.REWARDS.argento.col);
+  assert.equal(DM.titleOf(H, 0), '');
+  assert.equal(DM.medalOf(H, 0), '🥉');
+  DM.applyLook(null);
+  // la partita di Leo continuata dal profilo del fratello: niente trofei
+  DM.Profiles.createEmpty('Fratello');
+  assert.equal(DM.trophyMe(G), -1);
+  clear();
+});

@@ -167,7 +167,7 @@
     cx.restore();
   }
   // capitale dorata: solo per le persone (non per i bot), se il premio è stato sbloccato e acceso nelle Impostazioni
-  DM.goldCap = (G, o) => !!(DM.Prefs && DM.Prefs.get('gold') && DM.Secrets && DM.Secrets.hasOrig() && !(DM.isBot && DM.isBot(G, o)));
+  DM.goldCap = (G, o) => { const L = DM.lookOf && DM.lookOf(G, o); return !!(L && L.gold); };
   DM.siteSize = (s, Z) => { const sz = Math.max(1, 6 / Z); return s.k === 'cap' ? .75 * sz : s.k === 'min' ? .4 * sz : ICON[s.k] ? .38 * sz : (s.k === 'citta' ? .55 : .35) * sz; };
   DM.drawSite = function (cx, G, s, Z, detail) {
     const px = 1 / Z, sz = Math.max(1, 6 * px), col = DM.PLAYER_COLORS[s.o];

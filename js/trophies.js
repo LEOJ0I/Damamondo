@@ -93,7 +93,12 @@
   DM.trophyMe = G => {
     if (!G || !G.bots) return -1;
     const ppl = G.players.map((q, i) => i).filter(i => !DM.isBot(G, i));
-    return ppl.length === 1 && G.np >= 2 ? ppl[0] : -1;
+    if (ppl.length !== 1 || G.np < 2) return -1;
+    // la persona deve essere il profilo attivo del telefono (non un amico ospite o un altro profilo)
+    if (G.looks && !(G.looks[ppl[0]] && G.looks[ppl[0]].self)) return -1;
+    const me = DM.Profiles && DM.Profiles.me();
+    if (G.owner && (!me || me.id !== G.owner)) return -1;
+    return ppl[0];
   };
   // tutti gli avversari sono bot Difficili?
   const hard = (G, me) => me >= 0 && G.players.every((q, i) => i === me || (G.bots && G.bots[i] === 'difficile'));
@@ -139,17 +144,41 @@
   // ---- i premi scelti in "Personalizza" (Prefs: pcolor, ptitle, pcap) ----
   const pref = k => DM.Prefs ? DM.Prefs.get(k) : '';
   const BASE = (DM.PLAYER_COLORS || []).slice();
-  // a chi vanno: alla prima persona della partita (mai ai bot)
-  DM.lookOwner = G => { if (!G) return -1; for (let i = 0; i < G.np; i++) if (!DM.isBot(G, i)) return i; return -1; };
   const okPrize = (k, kind) => k && DM.REWARDS[k] && DM.REWARDS[k].kind === kind && DM.Trophies.rewardOk(k) ? k : '';
+  // il tuo aspetto (profilo attivo): le scelte di Personalizza, solo con i premi vinti
+  const selfLook = () => ({ self: true, pcolor: okPrize(pref('pcolor'), 'color'), ptitle: okPrize(pref('ptitle'), 'title'), pcap: okPrize(pref('pcap'), 'cap'),
+    gold: !!pref('gold') && DM.Trophies.rewardOk('oro') && !okPrize(pref('pcap'), 'cap') });
+  // l'aspetto di un altro profilo (dal telefono o dal codice di un amico): solo i premi dei suoi trofei
+  DM.lookFromProfile = function (p) {
+    const tr = Array.isArray(p.trophies) ? p.trophies : Object.keys((p.trophies || {}).got || {}), L = p.look || {};
+    const won = k => DM.TROPHIES.some(t => t.prize === k && tr.includes(t.id));
+    const ok = (k, kind) => k && DM.REWARDS[k] && DM.REWARDS[k].kind === kind && won(k) ? k : '';
+    const orig = (p.secrets || []).includes('originale');
+    return { pid: p.id, name: p.name, medal: DM.profileMedal ? DM.profileMedal(p) : '', pcolor: ok(L.pcolor, 'color'), ptitle: ok(L.ptitle, 'title'), pcap: ok(L.pcap, 'cap'),
+      gold: !!L.gold && orig && !ok(L.pcap, 'cap') };
+  };
+  // G.looks[i]: {self: true} = il profilo attivo; {name, medal, pcolor…} = un altro profilo o un amico ospite; null = persona senza profilo.
+  // Partite di prima (senza looks): i premi vanno alla prima persona.
+  DM.lookOwner = G => { if (!G) return -1; for (let i = 0; i < G.np; i++) if (!DM.isBot(G, i)) return i; return -1; };
+  DM.lookOf = function (G, o) {
+    if (!G || o < 0 || o >= G.np || DM.isBot(G, o)) return null;
+    if (G.looks) { const L = G.looks[o]; return L ? (L.self ? selfLook() : L) : null; }
+    return o === DM.lookOwner(G) ? selfLook() : null;
+  };
   // colore: si cambia la tabella dei colori per questa partita (senza G si torna ai colori normali)
   DM.applyLook = function (G) {
     BASE.forEach((c, i) => { DM.PLAYER_COLORS[i] = c; });
-    const o = DM.lookOwner(G), k = okPrize(pref('pcolor'), 'color');
-    if (o >= 0 && k) DM.PLAYER_COLORS[o] = DM.REWARDS[k].col;
+    if (!G) return;
+    for (let o = 0; o < G.np; o++) { const L = DM.lookOf(G, o); if (L && L.pcolor && DM.REWARDS[L.pcolor]) DM.PLAYER_COLORS[o] = DM.REWARDS[L.pcolor].col; }
   };
-  DM.titleOf = (G, o) => { const k = okPrize(pref('ptitle'), 'title'); return k && o === DM.lookOwner(G) ? DM.REWARDS[k].title : ''; };
-  DM.capStyle = (G, o) => { const k = okPrize(pref('pcap'), 'cap'); return k && o === DM.lookOwner(G) ? k : ''; };
+  DM.titleOf = (G, o) => { const L = DM.lookOf(G, o); return L && L.ptitle && DM.REWARDS[L.ptitle] ? DM.REWARDS[L.ptitle].title : ''; };
+  DM.capStyle = (G, o) => { const L = DM.lookOf(G, o); return L && L.pcap && DM.REWARDS[L.pcap] ? L.pcap : ''; };
+  DM.medalOf = (G, o) => {
+    const L = DM.lookOf(G, o);
+    if (!L) return '';
+    if (L.self) { const n = DM.Secrets ? DM.Secrets.list().filter(id => id !== 'originale').length : 0; return DM.Secrets ? DM.Secrets.medal(n) : ''; }
+    return L.medal || '';
+  };
 
   // mappe segrete: la prima trovata
   DM.trophySecrets = () => { if (DM.Secrets && DM.Secrets.list().some(id => id !== 'originale')) DM.Trophies.unlock('curioso'); };

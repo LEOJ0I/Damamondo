@@ -47,12 +47,16 @@
   const title = '<h1 class="title">DAMAMONDO</h1>';
   let msg = '', np = 2, asking = null, mode = 'normale';   // mode: 'normale' o 'classico' (dopo la mappa originale)
   let who = ['', '', '', '', '', ''];   // per ogni giocatore: '' = persona, oppure il livello del bot
+  // per ogni persona: 'me' = il tuo profilo, un numero = un altro profilo del telefono, 'guest' = amico ospite (col suo codice), '' = senza profilo
+  const prof = ['me', '', '', '', '', ''], gcode = ['', '', '', '', '', ''];
   const lastLvl = ['normale', 'normale', 'normale', 'normale', 'normale', 'normale'];   // il livello si ricorda anche passando a "Persona"   // asking: partita di cui si chiede conferma per eliminarla
 
   const SCREENS = {
     home: () => {
       const S = DM.Secrets, n = S.list().filter(id => id !== 'originale').length, tot = DM.SECRETS.length;
-      return title + '<div class="stack">' + b('gioca', 'Gioca', 'go') + b('regole', 'Regole') + '</div>' +
+      const me = DM.Profiles.me();
+      return title + `<button type="button" class="explorer profbtn" data-m="profilo">👤 ${me ? `<b>${me.name}</b> ${DM.profileMedal(me)}` : 'Crea il tuo profilo'}</button>` +
+        '<div class="stack">' + b('gioca', 'Gioca', 'go') + b('regole', 'Regole') + '</div>' +
         `<button type="button" class="explorer" data-m="segreti">🧭 Mappe segrete: <b>${n} di ${tot}</b> ${S.medal(n)}${S.hasOrig() ? ' 📜' : ''}</button>` +
         `<div class="explorer-row"><button type="button" class="explorer" data-m="trofei">🏆 Trofei: <b>${DM.Trophies.list().length} di ${visibleTrophies().length}</b></button>` +
         '<button type="button" class="explorer" data-m="personalizza">🎨 Personalizza</button></div>';
@@ -74,6 +78,37 @@
       return '<h2>🏆 Trofei</h2><div class="card"><p class="note"><small>Si vincono giocando da soli contro i bot. I trofei <b>semplici</b> valgono contro bot di ogni livello; ' +
         'tutti gli altri solo se <b>tutti gli avversari sono bot Difficili</b>. I premi sono solo estetici: si scelgono in 🎨 Personalizza.</small></p></div>' + sec +
         '<div class="stack">' + b('personalizza', '🎨 Personalizza') + b('home', '← Menu', 'back') + '</div>';
+    },
+    profilo: () => {
+      const P = DM.Profiles, me = P.me(), others = P.others();
+      const back = '<div class="stack">' + b('home', '← Menu', 'back') + '</div>';
+      const err = msg ? `<p class="msg">${msg}</p>` : '';
+      const importCard = '<div class="card"><b>Ho già un profilo</b><small class="sub">Scrivi il codice del tuo profilo (lo trovi in “Il mio codice” sull’altro telefono).</small>' +
+        '<input type="text" id="pcode" class="codein" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-…">' +
+        '<div class="r">' + b('pimporta', 'Usa questo codice', 'small go') + '</div></div>';
+      if (!me) return '<h2>👤 Profilo</h2>' + err +
+        '<div class="card"><b>Crea il tuo profilo</b><small class="sub">Basta un nome (non serve altro). Le mappe segrete e i trofei già trovati in questo telefono restano tuoi.</small>' +
+        '<input type="text" id="pname" maxlength="16" autocomplete="off" placeholder="Il tuo nome">' +
+        '<div class="r">' + b('pcrea', 'Crea profilo', 'small go') + '</div></div>' + importCard + back;
+      const nT = Object.keys(me.trophies.got).length, nS = me.secrets.filter(id => id !== 'originale').length;
+      const day = new Date(me.created).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+      let main = `<div class="card center"><p class="pname">👤 <b>${me.name}</b> ${DM.profileMedal(me)}</p>` +
+        `<small class="sub">🧭 ${nS} mappe segrete · 🏆 ${nT} trofei · creato il ${day}</small>` +
+        '<div class="r">' + b('pcodice', '🔑 Il mio codice', 'small') + b('prinomina', '✏️ Cambia nome', 'small') + '</div>';
+      if (pmode === 'codice') main += `<div class="codebox"><code id="mycode">${P.code()}</code>` +
+        '<div class="r">' + b('pcopia', 'Copia', 'small') + '<span id="copied" class="ok" hidden>✓ Copiato</span></div>' +
+        '<small class="sub">Con questo codice ritrovi il tuo profilo su un altro telefono (“Ho già un profilo”) o giochi da ospite da un amico. ' +
+        'Tienilo per te: chi lo ha può usare il tuo profilo. Il codice cambia quando trovi o vinci qualcosa: copia sempre quello nuovo.</small></div>';
+      if (pmode === 'rinomina') main += `<input type="text" id="pname" maxlength="16" autocomplete="off" value="${me.name}"><div class="r">${b('psalvanome', 'Salva', 'small go')}</div>`;
+      main += '</div>';
+      const list = others.map(o => asking === 'p' + o.id ?
+        `<li><span>Eliminare il profilo di <b>${o.name}</b>? I suoi progressi si perdono (a meno che abbia il suo codice).</span><span class="r">${b('peliminaSi', 'Sì, elimina', 'small danger', o.id)}${b('peliminaNo', 'No', 'small')}</span></li>` :
+        `<li><span>👤 <b>${o.name}</b> ${DM.profileMedal(o)}</span><span class="r">${b('pusa', 'Usa', 'small', o.id)}${b('pelimina', 'Elimina', 'small', o.id)}</span></li>`).join('');
+      const more = '<div class="card"><b>Altri profili in questo telefono</b><small class="sub">Per chi gioca con te sullo stesso telefono: ognuno ha i suoi trofei e le sue mappe segrete.</small>' +
+        (list ? `<ul class="profs">${list}</ul>` : '') +
+        (pmode === 'nuovo' ? `<input type="text" id="pname2" maxlength="16" autocomplete="off" placeholder="Nome del nuovo profilo"><div class="r">${b('pnuovoSi', 'Crea e usa', 'small go')}${b('pannulla', 'Annulla', 'small')}</div>` :
+          '<div class="r">' + b('pnuovo', '➕ Nuovo profilo', 'small') + '</div>') + '</div>';
+      return '<h2>👤 Profilo</h2>' + err + main + more + importCard + back;
     },
     personalizza: () => {
       const T = DM.Trophies, R = DM.REWARDS, P = DM.Prefs;
@@ -181,24 +216,57 @@
   // Chi gioca: persona o bot (con il livello), per ogni giocatore
   function whoCard() {
     const lv = DM.BOT_LEVELS;
+    // il tuo profilo va sempre a una persona: se il suo giocatore diventa un bot, passa alla prima persona senza profilo
+    const person = i => !(who[i] && mode !== 'classico');
+    for (let i = 0; i < 6; i++) if (prof[i] === 'me' && (i >= np || !person(i))) prof[i] = '';
+    if (!prof.some(x => x === 'me')) { const i = Array.from({ length: np }, (_, j) => j).find(j => person(j) && !prof[j]); if (i !== undefined) prof[i] = 'me'; }
     // Classico: per ora solo persone (i bot arriveranno più avanti)
     if (mode === 'classico') return '<b>Chi gioca?</b><small class="sub">Nel Classico per ora giocano solo persone: i bot arriveranno più avanti.</small>' +
-      Array.from({ length: np }, (_, i) => `<div class="who-row"><span class="pname"><i style="background:${DM.PLAYER_COLORS[i]}"></i>Giocatore ${i + 1}</span></div>`).join('');
+      Array.from({ length: np }, (_, i) => `<div class="who-row"><span class="pname"><i style="background:${DM.PLAYER_COLORS[i]}"></i>Giocatore ${i + 1}</span>${personSel(i)}</div>${guestIn(i)}`).join('');
     return '<b>Chi gioca?</b><small class="sub">I bot giocano da soli, con le stesse regole.</small>' + Array.from({ length: np }, (_, i) => {
       const bot = who[i], name = bot ? DM.BOT_NAMES[i] : 'Giocatore ' + (i + 1);
       return `<div class="who-row"><span class="pname"><i style="background:${DM.PLAYER_COLORS[i]}"></i>${name}</span>` +
         `<span class="seg" role="group" aria-label="${name}: persona o bot">` +
         `<button type="button" data-m="who" data-arg="${i}:" aria-pressed="${!bot}"${!bot ? ' class="on"' : ''}>Persona</button>` +
         `<button type="button" data-m="who" data-arg="${i}:${bot || lastLvl[i]}" aria-pressed="${!!bot}"${bot ? ' class="on"' : ''}>Bot</button></span>` +
-        (bot ? `<select data-lvl="${i}" aria-label="Livello di ${name}">${Object.keys(lv).map(k => `<option value="${k}"${k === bot ? ' selected' : ''}>${lv[k]}</option>`).join('')}</select>` : '') + '</div>';
+        (bot ? `<select data-lvl="${i}" aria-label="Livello di ${name}">${Object.keys(lv).map(k => `<option value="${k}"${k === bot ? ' selected' : ''}>${lv[k]}</option>`).join('')}</select>` : personSel(i)) + '</div>' + (bot ? '' : guestIn(i));
     }).join('');
+  }
+  // persona: con quale profilo gioca
+  function personSel(i) {
+    const me = DM.Profiles.me(), o = DM.Profiles.others();
+    const opts = [['me', me ? '👤 ' + me.name + ' (tu)' : '👤 Tu']].concat(o.map(p => [String(p.id), '👤 ' + p.name]), [['', 'Senza profilo'], ['guest', 'Amico ospite (codice)']]);
+    return `<select data-prof="${i}" aria-label="Profilo del giocatore ${i + 1}">${opts.map(([v, t]) => `<option value="${v}"${prof[i] === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+  }
+  const guestIn = i => (who[i] && mode !== 'classico') || prof[i] !== 'guest' ? '' :
+    `<input type="text" class="codein guest" data-gcode="${i}" value="${gcode[i]}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Codice dell’amico (giocatore ${i + 1})">`;
+  // i profili dei giocatori per la partita: G.looks e i nomi (errore se un codice ospite non va)
+  function looksFor(n) {
+    const looks = [], names = [];
+    for (let i = 0; i < n; i++) {
+      if (who[i] && mode !== 'classico') { looks.push(null); names.push(null); continue; }
+      const k = prof[i];
+      if (k === 'me') { const me = DM.Profiles.me(); looks.push({ self: true }); names.push(me ? me.name : null); }
+      else if (k === 'guest') {
+        const d = DM.readProfileCode(gcode[i]);
+        if (!d) return { err: 'Il codice dell’amico (giocatore ' + (i + 1) + ') non va: controllalo.' };
+        const me = DM.Profiles.me();
+        if (me && d.id === me.id) return { err: 'Il codice del giocatore ' + (i + 1) + ' è il tuo: l’amico deve scrivere il suo.' };
+        if (looks.some(z => z && z.pid === d.id)) return { err: 'Lo stesso codice è scritto due volte.' };
+        looks.push(DM.lookFromProfile(d)); names.push(d.name);
+      } else if (k) {
+        const p = DM.Profiles.others().find(z => String(z.id) === k);
+        if (p) { looks.push(DM.lookFromProfile(p)); names.push(p.name); } else { looks.push(null); names.push(null); }
+      } else { looks.push(null); names.push(null); }
+    }
+    return { looks, names };
   }
   const redrawWho = () => { const c = $('whoCard'); if (c) c.innerHTML = whoCard(); };
 
-  let cur = 'home';
+  let cur = 'home', pmode = '';
   DM.showMenu = function (screen) {
     cur = screen || 'home';
-    if (cur !== 'locale') asking = null;
+    if (cur !== 'locale' && cur !== 'profilo') asking = null;
     $('game').hidden = true; $('menu').hidden = false; document.body.classList.remove('ingame');
     if (DM.Music) DM.Music.setScene('menu');
     $('menu').className = 'menu' + (cur === 'regole' ? ' long' : '');
@@ -231,11 +299,20 @@
     startWith(opts, seed);
   }
   function startWith(opts, seed) {
+    const L = looksFor(np);
+    if (L.err) {
+      let m = $('seedMsg');
+      if (!m) { m = document.createElement('p'); m.id = 'seedMsg'; m.className = 'msg'; $('whoCard').appendChild(m); }
+      m.textContent = L.err; return;
+    }
     $('menuBody').innerHTML = title + '<p class="msg center">Creo la mappa…</p>';
     setTimeout(() => {
       const G = DM.newGame(opts, seed);
       DM.setPlayers(G, np);
       if (opts.mode !== 'classico') for (let i = 0; i < np; i++) if (who[i]) DM.setBot(G, i, who[i]);
+      // profili: nomi, medaglie e premi di chi gioca; i trofei vanno solo al profilo attivo
+      G.looks = L.looks; L.names.forEach((n, i) => { if (n) G.names[i] = n; });
+      const me = DM.Profiles.me(); if (me) G.owner = me.id;
       const slot = DM.Slots.create(DM.serialize(G));
       DM.playGame(G, slot);
       if (G.map.symbol && opts.mode !== 'classico') {   // la mappa del simbolo (sfondo dell'icona e del menu)
@@ -266,6 +343,29 @@
     home: () => DM.showMenu('home'), gioca: () => DM.showMenu('gioca'), multi: () => DM.showMenu('multi'),
     locale: () => DM.showMenu('locale'), regole: () => DM.showMenu('regole'), segreti: () => DM.showMenu('segreti'),
     trofei: () => DM.showMenu('trofei'), personalizza: () => DM.showMenu('personalizza'),
+    // ---- profilo ----
+    profilo: () => { pmode = ''; DM.showMenu('profilo'); },
+    pcrea: () => { const n = $('pname').value.trim(); if (!n) { msg = 'Scrivi un nome.'; return DM.showMenu('profilo'); } DM.Profiles.create(n); msg = '👤 Profilo creato! Benvenuto, ' + DM.Profiles.me().name + '.'; DM.showMenu('profilo'); },
+    pcodice: () => { pmode = pmode === 'codice' ? '' : 'codice'; DM.showMenu('profilo'); },
+    pcopia: () => {
+      const t = $('mycode').textContent;
+      try { navigator.clipboard.writeText(t).then(() => { const m = $('copied'); if (m) m.hidden = false; }, () => {}); } catch (e) { /* si copia a mano */ }
+      const r = document.createRange(); r.selectNodeContents($('mycode')); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    },
+    prinomina: () => { pmode = pmode === 'rinomina' ? '' : 'rinomina'; DM.showMenu('profilo'); },
+    psalvanome: () => { const n = $('pname').value.trim(); if (n) DM.Profiles.rename(n); pmode = ''; DM.showMenu('profilo'); },
+    pnuovo: () => { pmode = 'nuovo'; DM.showMenu('profilo'); },
+    pannulla: () => { pmode = ''; DM.showMenu('profilo'); },
+    pnuovoSi: () => { const n = $('pname2').value.trim(); if (!n) { msg = 'Scrivi un nome.'; return DM.showMenu('profilo'); } DM.Profiles.createEmpty(n); pmode = ''; msg = '👤 Ora usi il profilo di ' + DM.Profiles.me().name + '.'; DM.showMenu('profilo'); },
+    pusa: id => { DM.Profiles.use(+id); prof.fill(''); prof[0] = 'me'; msg = '👤 Ora usi il profilo di ' + DM.Profiles.me().name + '.'; DM.showMenu('profilo'); },
+    pelimina: id => { asking = 'p' + id; DM.showMenu('profilo'); },
+    peliminaNo: () => { asking = null; DM.showMenu('profilo'); },
+    peliminaSi: id => { asking = null; DM.Profiles.remove(+id); prof.forEach((x, j) => { if (x === String(id)) prof[j] = ''; }); msg = 'Profilo eliminato.'; DM.showMenu('profilo'); },
+    pimporta: () => {
+      const r = DM.Profiles.fromCode($('pcode').value);
+      msg = r ? '👤 Bentornato, ' + r.name + '! Il profilo è pronto in questo telefono.' : 'Questo codice non va: controlla di averlo scritto tutto e giusto.';
+      pmode = ''; DM.showMenu('profilo');
+    },
     // Personalizza: "gruppo:premio" (la capitale dorata è l'impostazione "gold" di prima)
     look: a => {
       const [g, k] = a.split(':');
@@ -310,12 +410,17 @@
 
   DM.startMenu = function () {
     // numero mappa: solo cifre, al massimo 15 (oltre, il numero non resterebbe preciso)
-    document.addEventListener('input', e => { if (e.target.id === 'seed') { const v = e.target.value.replace(/\D/g, '').slice(0, 15); if (v !== e.target.value) e.target.value = v; } });
+    document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.gcode !== undefined) gcode[+e.target.dataset.gcode] = e.target.value; if (e.target.id === 'seed') { const v = e.target.value.replace(/\D/g, '').slice(0, 15); if (v !== e.target.value) e.target.value = v; } });
     $('menuBody').addEventListener('click', e => {
       const x = e.target.closest('[data-m]');
       if (x && ACT[x.dataset.m]) ACT[x.dataset.m](x.dataset.arg);
     });
     $('menuBody').addEventListener('change', e => {
+      if (e.target.dataset.prof !== undefined) {
+        const i = +e.target.dataset.prof, v = e.target.value;
+        if (v && v !== 'guest') prof.forEach((x, j) => { if (j !== i && x === v) prof[j] = ''; });   // lo stesso profilo non gioca due volte
+        prof[i] = v; redrawWho(); return;
+      }
       if (e.target.dataset.lvl !== undefined) { who[+e.target.dataset.lvl] = lastLvl[+e.target.dataset.lvl] = e.target.value; redrawWho(); return; }
       if (e.target.id !== 'menufile' || !e.target.files[0]) return;
       const r = new FileReader();

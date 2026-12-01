@@ -1000,3 +1000,34 @@ test('modalità Classico: si sblocca con la mappa originale, 5 biomi, kit unico,
   await ev(() => { localStorage.removeItem('damamondo-segreti'); });
   assert.deepEqual(errors, []);
 });
+
+test('profilo: crea, codice, secondo profilo, ospite in Nuova partita', async () => {
+  if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
+  if (await page.locator('[data-m=gioca]').count() === 0) await page.locator('[data-m=home]').first().click();
+  await page.click('[data-m=profilo]');
+  await page.fill('#pname', 'Prova'); await page.click('[data-m=pcrea]');
+  await page.click('[data-m=pcodice]');
+  const code = await page.locator('#mycode').innerText();
+  assert.deepEqual(await ev(c => DM.readProfileCode(c) && DM.readProfileCode(c).name, code), 'Prova');
+  // secondo profilo (vuoto), poi si torna al primo
+  await page.click('[data-m=pnuovo]'); await page.fill('#pname2', 'Secondo'); await page.click('[data-m=pnuovoSi]');
+  assert.equal(await ev(() => DM.Profiles.me().name), 'Secondo');
+  const code2 = await ev(() => DM.Profiles.code());
+  await page.click('[data-m=pusa]');
+  assert.equal(await ev(() => DM.Profiles.me().name), 'Prova');
+  // nuova partita: il secondo profilo come amico ospite (col suo codice)
+  await page.locator('[data-m=home]').first().click();
+  assert.match(await page.locator('.profbtn').innerText(), /Prova/);
+  await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
+  while ((await page.locator('[data-m=elimina]').count()) >= 3) { await page.locator('[data-m=elimina]').last().click(); await page.click('[data-m=eliminaSi]'); }
+  await page.click('[data-m=nuova]');
+  await page.click('[data-m=who][data-arg="0:"]'); await page.click('[data-m=who][data-arg="1:"]');
+  await page.selectOption('[data-prof="1"]', 'guest'); await page.fill('[data-gcode="1"]', code2);
+  await noEvents(); await page.click('[data-m=inizia]');
+  await page.waitForSelector('[data-act=kit]');
+  assert.deepEqual(await ev(() => DM.game.names), ['Prova', 'Secondo']);
+  assert.match(await hud(), /Prova/);
+  await page.click('#toMenu');
+  await ev(() => { localStorage.removeItem('damamondo-profili'); });
+  assert.deepEqual(errors, []);
+});
