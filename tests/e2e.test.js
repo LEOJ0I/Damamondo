@@ -43,12 +43,14 @@ async function newFromMenu(np, seed) {
   await page.click('[data-m=nuova]');
   await page.click(`[data-m=np][data-arg="${np}"]`);
   if (seed) await page.fill('#seed', String(seed));
-  await page.click('[data-m=inizia]');
+  await noEvents(); await page.click('[data-m=inizia]');
   await page.waitForSelector('[data-act=kit]');
 }
 // la tendina (Banco, Vista, Partita, Aiuto)
 const side = async tab => { await page.click('#hud [data-side]'); await page.click(`#side [data-tab=${tab}]`); };
 const closeSide = () => page.click('#side .x');
+// le carte dei giri hanno la loro prova (fx.test.js): qui gli Eventi sono spenti
+const noEvents = async () => { if (await page.locator('#evt').count()) await page.selectOption('#evt', '0'); };
 const act = async (text) => { await page.locator('#info button', { hasText: text }).first().click(); };
 
 // Punto di Pianura con tanta Pianura intorno, lontano da "lontano"
@@ -106,7 +108,7 @@ test('partita completa sul telefono', async (t) => {
   await t.test('preparazione: giocatori, kit, Capitali (anche nei punti vietati)', async () => {
     await page.click('[data-m=nuova]');
     await page.fill('#seed', '7');
-    await page.click('[data-m=inizia]');
+    await noEvents(); await page.click('[data-m=inizia]');
     await page.waitForSelector('[data-act=kit]');
     assert.match(await info(), /Giocatore 1.*scegli il kit/s);
     await act('Tribù');
@@ -531,7 +533,7 @@ test('salvataggi: ricaricare la pagina e riprendere, copie, file', async (t) => 
   await t.test('al massimo 3 partite; Elimina fa posto', async () => {
     await page.click('#toMenu'); await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
     while ((await page.locator('.card.slot').count()) < 3) {
-      await page.click('[data-m=nuova]'); await page.click('[data-m=inizia]'); await page.waitForSelector('[data-act=kit]');
+      await page.click('[data-m=nuova]'); await noEvents(); await page.click('[data-m=inizia]'); await page.waitForSelector('[data-act=kit]');
       await page.click('#toMenu'); await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
     }
     assert.equal(await page.locator('[data-m=nuova]').count(), 0);
@@ -681,7 +683,7 @@ test('bot: si sceglie nel menu, gioca da solo il suo turno, poi tocca di nuovo a
   await page.click('[data-m=who][data-arg="2:"]');          // ci ripenso: il 3 è una persona…
   await page.click('[data-m=who][data-arg="2:facile"]');    // …no, bot facile
   assert.match(await page.locator('#whoCard').innerText(), /Ammiraglia Blu[\s\S]*Barone Verde/);
-  await page.fill('#seed', '7'); await page.click('[data-m=inizia]');
+  await page.fill('#seed', '7'); await noEvents(); await page.click('[data-m=inizia]');
   await page.waitForSelector('[data-act=kit]');
   assert.deepEqual(await ev(() => DM.game.bots), [null, 'normale', 'facile']);
   await act('Tribù');
@@ -723,7 +725,7 @@ test('partita di soli bot: pausa, si toccano truppe ed edifici di tutti (solo da
   await page.click('[data-m=nuova]');
   await page.click('[data-m=who][data-arg="0:normale"]');
   await page.click('[data-m=who][data-arg="1:normale"]');
-  await page.fill('#seed', '7'); await page.click('[data-m=inizia]');
+  await page.fill('#seed', '7'); await noEvents(); await page.click('[data-m=inizia]');
   // i bot preparano e giocano da soli; la pausa c'è solo perché giocano tutti bot
   await page.waitForFunction(() => DM.game && DM.game.np === 2 && DM.game.bots && DM.game.bots[0] && DM.game.bots[1] && DM.game.phase === 'play' && DM.game.units.length > 3, null, { timeout: 30000 });
   await page.locator('#info button', { hasText: 'Pausa' }).click();
@@ -761,7 +763,7 @@ test('mappe segrete: numero 0 = la Terra di oggi, messaggio e Esploratore', asyn
   while ((await page.locator('[data-m=elimina]').count()) >= 3) { await page.locator('[data-m=elimina]').last().click(); await page.click('[data-m=eliminaSi]'); }
   await page.click('[data-m=nuova]');
   await page.click('[data-m=who][data-arg="0:"]'); await page.click('[data-m=who][data-arg="1:"]');   // due persone (il menu ricorda le scelte di prima)
-  await page.fill('#seed', '0'); await page.click('[data-m=inizia]');
+  await page.fill('#seed', '0'); await noEvents(); await page.click('[data-m=inizia]');
   await page.waitForSelector('[data-act=kit]');
   assert.equal(await ev(() => DM.game.map.secret), 'oggi');
   assert.match(await info(), /Hai trovato una mappa segreta: la Terra di oggi!.*1 di 14/s);
@@ -796,7 +798,7 @@ test('mappa originale: si sblocca con tutte le mappe segrete (numero 6), poi sig
   // il numero dei 9 prima della mappa originale: "troppo grande", e non parte nessuna partita
   await page.click('#toMenu'); await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
   while ((await page.locator('[data-m=elimina]').count()) >= 3) { await page.locator('[data-m=elimina]').last().click(); await page.click('[data-m=eliminaSi]'); }
-  await page.click('[data-m=nuova]'); await page.fill('#seed', '999999999999999'); await page.click('[data-m=inizia]');
+  await page.click('[data-m=nuova]'); await page.fill('#seed', '999999999999999'); await noEvents(); await page.click('[data-m=inizia]');
   assert.match(await page.locator('#seedMsg').innerText(), /troppo grande… per ora/);
   assert.equal(await page.locator('#game').isHidden(), true);
   // più di 15 cifre non si possono scrivere (anche incollando), e le lettere non entrano
@@ -804,7 +806,7 @@ test('mappa originale: si sblocca con tutte le mappe segrete (numero 6), poi sig
   assert.equal(await page.inputValue('#seed'), '123456789012345');
   await page.fill('#seed', '9a9-9999999999999999999');
   assert.equal(await page.inputValue('#seed'), '999999999999999');
-  await page.fill('#seed', '12'); await page.click('[data-m=inizia]'); await page.waitForSelector('[data-act=kit]');
+  await page.fill('#seed', '12'); await noEvents(); await page.click('[data-m=inizia]'); await page.waitForSelector('[data-act=kit]');
   // tutte le 14 trovate
   await ev(() => localStorage.setItem('damamondo-segreti', JSON.stringify(DM.SECRETS.map(s => s.id))));
   await page.click('#toMenu');
@@ -914,7 +916,7 @@ test('modalità Classico: si sblocca con la mappa originale, 5 biomi, kit unico,
   await page.click('[data-m=mode][data-arg=classico]');
   assert.equal(await page.locator('#hum').count(), 0, 'nel Classico niente umidità, temperatura, varietà');
   assert.match(await page.locator('#whoCard').innerText(), /solo persone/);
-  await page.fill('#seed', '12'); await page.click('[data-m=inizia]');
+  await page.fill('#seed', '12'); await noEvents(); await page.click('[data-m=inizia]');
   await page.waitForSelector('[data-act=kit]');
   assert.deepEqual(await ev(() => [DM.mode, DM.game.map.opts.mode, DM.KITS.length]), ['classico', 'classico', 1]);
   assert.equal(await ev(() => [...new Set(DM.game.map.cells)].map(c => DM.BIOMES[c]).filter(b => !'PSFMA'.includes(b)).length), 0);

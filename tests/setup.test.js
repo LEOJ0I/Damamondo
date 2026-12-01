@@ -45,7 +45,7 @@ test('kit: contenuto, Carro, Aeroporto gratis nella Capitale', () => {
   assert.equal(capInv(1).mat.ferro, 1000);
   assert.equal(capInv(1).mat.uranio, 20);
   assert.equal(capInv(1).mat.ossidiana, undefined);
-  assert.equal(capInv(4).mat.poz_stipendio, 1);
+  assert.equal(capInv(4).mat.poz_stipendio, 2);
   assert.equal(capInv(4).mat.poz_ignifuga, 2);
   for (let o = 0; o < 5; o++) {
     const cap = DM.capitalOf(G, o);

@@ -159,12 +159,77 @@
       { title: TA, text: '…lo Yeti ha rubato le vostre provviste: paga 3.000 soldi.', play: (G, A, p) => lose(G, p, 3000) }
     ]
   };
+  // ---- le carte dei giri del Damamondo di oggi (facoltative: "Eventi" in Nuova partita) ----
+  const METALS = ['ferro', 'rame', 'piombo', 'oro', 'argento', 'platino', 'titanio'];
+  const pick = list => list[Math.min(list.length - 1, Math.floor(DM.rand() * list.length))];
+  const giftMats = () => DM.MATERIALS.filter(m => m !== 'ossidiana' && m !== 'criolite');
+  const hitSites = (G, list, dmg) => { let m = ''; list.forEach(s => { if (!G.sites.includes(s)) return; s.hp -= dmg; if (s.hp <= 0) m += ' ' + DM.nameOf(s.k) + ' distrutto!' + DM.destroySite(G, s); }); return m; };
+  DM.CARDS_NORMAL = {
+    giri5: [
+      { fx: 'pioggia', title: T5, text: '…c’è una grande pioggia: per i prossimi 3 giri la gittata di tutte le truppe diminuisce del 50%.', play: ev('pioggia', 'Gittata dimezzata') },
+      { fx: 'vento', title: T5, text: '…c’è un vento fortissimo: per 3 giri Elicotteri e Aerei Carro vanno a metà velocità.', play: ev('vento', 'Elicotteri e Aerei Carro a metà velocità') },
+      { fx: 'tempesta', title: T5, text: '…il mare è in tempesta: per 3 giri Navi e Navi Carro vanno a metà velocità.', play: ev('tempesta', 'Navi e Navi Carro a metà velocità') },
+      { fx: 'festa', title: T5, text: '…è festa nazionale: ogni Capitale riceve 20.000 soldi.', play: G => { alive(G).forEach(o => gain(G, o, 20000)); return 'Ogni Capitale riceve 20.000 soldi.'; } },
+      { fx: 'nebbia', title: T5, text: '…c’è una nebbia fitta: per 3 giri nessuno può lanciare Bombe, Superbombe e bacche.', play: ev('nebbia', 'Niente Bombe, Superbombe e bacche') },
+      { fx: 'notte', title: T5, text: '…è una notte senza luna, buio pesto: per 3 giri nessuno può sparare oltre 1 cm.', play: ev('notte', 'Gittata al massimo 1 cm') },
+      { fx: 'caldo', title: T5, text: '…c’è un’ondata di caldo: per 3 giri la Banchisa si scioglie e diventa mare. Le truppe di terra che ci stanno sopra annegano!',
+        play: G => { G.events.push({ k: 'caldo', until: G.round + 3 }); let n = 0;
+          G.units.forEach(u => { if (!u.carried && DM.TROOPS[u.t].kind === 'land' && DM.bAt(G, u.x, u.y) === 'I') { u.hp = 0; u.lost = true; n++; G.units.filter(v => v.carried === u.id).forEach(v => { v.hp = 0; v.lost = true; }); } });
+          return 'La Banchisa è mare fino al giro ' + (G.round + 2) + '.' + (n ? ' ' + n + (n === 1 ? ' truppa annega.' : ' truppe annegano.') : ''); } },
+      { fx: 'primavera', title: T5, text: '…è arrivata la primavera: ogni Coltivazione produce subito una bacca in più.',
+        play: G => { let n = 0; G.sites.filter(s => s.k === 'col').forEach(s => { const k = DM.BERRY_OF_BIOME[DM.bAt(G, s.x, s.y)]; if (k) { s.inv.mat['bacca_' + k] = (s.inv.mat['bacca_' + k] || 0) + 1; n++; } }); return n ? n + (n === 1 ? ' Coltivazione produce' : ' Coltivazioni producono') + ' una bacca in più.' : 'Nessuna Coltivazione sulla mappa.'; } },
+      { fx: 'sabbia', title: T5, text: '…c’è una tempesta di sabbia: per 3 giri le truppe nel Deserto non possono sparare.', play: ev('sabbia', 'Niente spari dal Deserto') },
+      { fx: 'strade', title: T5, text: '…le strade sono allagate: per 3 giri le strade non raddoppiano la velocità.', play: ev('strade', 'Strade senza velocità doppia') },
+      { fx: 'fiera', title: T5, text: '…è arrivata la fiera degli alchimisti: per 3 giri le pozioni costano la metà.', play: ev('fiera', 'Pozioni a metà prezzo') },
+      { fx: 'carovana', title: T5, text: '…passa una carovana di mercanti: ogni Capitale riceve 1 punto di un minerale a caso.',
+        play: G => alive(G).map(o => { const c = DM.capitalOf(G, o); if (!c) return ''; const m = pick(giftMats()); c.inv.mat[m] = (c.inv.mat[m] || 0) + DM.QTY[m]; return G.names[o] + ': ' + DM.fmtN(DM.QTY[m]) + ' ' + DM.unitOf(m) + ' ' + m; }).filter(Boolean).join(' · ') + '.' }
+    ],
+    giri10: [
+      { fx: 'meteoriti', title: T5, text: '…c’è una pioggia di meteoriti, ricchi di metalli: per 3 giri tutti i veicoli (Navi, Elicotteri, Carrarmati, Carri, Navi Carro, Aerei Carro) costano metà soldi e metà minerali, ma il Banco paga la metà i metalli.',
+        play: ev('meteoriti', 'Veicoli a metà prezzo, metalli pagati la metà') },
+      { fx: 'terremoto', title: T5, text: '…c’è stato un terremoto: ogni edificio perde 2.000 di vita, anche le miniere.', play: G => 'Ogni edificio perde 2.000 di vita.' + hitSites(G, G.sites.slice(), 2000) },
+      { fx: 'gelo', title: T5, text: '…è arrivato un inverno gelido: per 3 giri fiumi e laghi diventano Banchisa (si cammina sopra a metà velocità, le Navi rallentano).', play: ev('gelo', 'Fiumi e laghi sono Banchisa') },
+      { fx: 'oro', title: T5, text: '…è l’età dell’oro: ogni Capitale riceve 80.000 soldi.', play: G => { alive(G).forEach(o => gain(G, o, 80000)); return 'Ogni Capitale riceve 80.000 soldi.'; } },
+      { fx: 'eruzione', title: T5, text: '…un vulcano si risveglia: un vulcano a caso erutta subito.',
+        play: G => { const v = G.map.volc; if (!v.length) return 'Sulla mappa non ci sono vulcani: per fortuna non succede niente.'; const i = Math.min(v.length - 1, Math.floor(DM.rand() * v.length)); const m = DM.erupt(G, i); DM.rebuildMap(G.map, G.round); return m.trim(); } },
+      { fx: 'corsa', title: T5, text: '…è scoppiata la corsa all’oro: per 3 giri il Banco paga il triplo un minerale a caso.',
+        play: G => { const m = pick(DM.MATERIALS); G.events.push({ k: 'corsa', m, until: G.round + 3 }); return 'Il Banco paga il triplo: ' + m + ', fino al giro ' + (G.round + 2) + '.'; } },
+      { fx: 'vena', title: T5, text: '…i minatori trovano una vena ricchissima: tutte le miniere producono subito una quantità in più.',
+        play: G => { const ms = G.sites.filter(s => s.k === 'min'); ms.forEach(s => { s.inv.mat[s.mt] = (s.inv.mat[s.mt] || 0) + DM.QTY[s.mt]; }); return ms.length ? ms.length + (ms.length === 1 ? ' miniera produce' : ' miniere producono') + ' una quantità in più.' : 'Nessuna miniera sulla mappa.'; } },
+      { fx: 'maremoto', title: T5, text: '…un maremoto! Gli edifici entro 1 cm dal mare perdono 3.000 di vita, anche i Porti.',
+        play: G => { const near = s => s.k === 'porto' || Array.from({ length: 16 }, (_, i) => DM.bAt(G, s.x + Math.cos(i * Math.PI / 8), s.y + Math.sin(i * Math.PI / 8))).includes('S');
+          const list = G.sites.filter(near); return list.length + (list.length === 1 ? ' edificio sulla costa colpito.' : ' edifici sulla costa colpiti.') + hitSites(G, list, 3000); } },
+      { fx: 'epidemia', title: T5, text: '…un’epidemia: in ogni esercito muore il 10% dei Soldati.',
+        play: G => { let n = 0; new Set(G.units.filter(u => u.g).map(u => u.g)).forEach(g => { const S = G.units.filter(u => u.g === g && u.t === 'S'); n += killSome(G, S, Math.floor(S.length / 10)); }); return n ? n + (n === 1 ? ' Soldato muore.' : ' Soldati muoiono.') : 'Per fortuna nessun esercito è abbastanza grande da ammalarsi.'; } },
+      { fx: 'aurora', title: T5, text: '…in cielo c’è l’aurora boreale: per 3 giri nella Tundra e nel Glaciale la gittata raddoppia.', play: ev('aurora', 'Gittata doppia in Tundra e Glaciale') },
+      { fx: 'crollo', title: T5, text: '…il Banco è in crisi: per 3 giri paga la metà tutti i minerali.', play: ev('crollo', 'Il Banco paga la metà') }
+    ]
+  };
+  // gli Eventi valgono nel Classico (sempre) e nel Damamondo di oggi se scelti in Nuova partita
+  DM.eventsOn = G => !!G && (DM.isClassic() || !!(G.map && G.map.opts && G.map.opts.events));
+  const deckOf = (G, deck) => DM.isClassic() ? DM.CARDS[deck] : DM.CARDS_NORMAL[deck];
+  // quanto paga il Banco adesso (corsa all'oro ×3, meteoriti: metalli a metà, crollo del Banco a metà)
+  DM.bankPrice = (G, m) => {
+    let p = DM.BANK[m][1];
+    if (DM.eventOn(G, 'crollo')) p /= 2;
+    if (!DM.isClassic() && DM.eventOn(G, 'meteoriti') && METALS.includes(m)) p /= 2;
+    if ((G.events || []).some(e => e.k === 'corsa' && e.m === m && e.until > G.round)) p *= 3;
+    return Math.round(p);
+  };
   // costo di una cosa adesso (Classico, pioggia di meteoriti: Elicotteri, Navi e Carrarmati a metà)
-  DM.costOf = (G, k) => DM.COST[k] && DM.eventOn(G, 'meteoriti') && 'ENT'.includes(k) && k.length === 1 ? DM.COST[k].map(o => ({ m: o.m / 2, r: o.r })) : DM.COST[k];
+  const halfAll = o => ({ m: o.m / 2, r: Object.fromEntries(Object.entries(o.r).map(([m, q]) => [m, Math.ceil(q / 2)])) });
+  DM.costOf = (G, k) => {
+    const c = DM.COST[k];
+    if (!c) return c;
+    if (DM.isClassic()) return DM.eventOn(G, 'meteoriti') && k.length === 1 && 'ENT'.includes(k) ? c.map(o => ({ m: o.m / 2, r: o.r })) : c;
+    if (DM.eventOn(G, 'meteoriti') && k.length === 1 && 'NETCXA'.includes(k)) return c.map(halfAll);   // veicoli a metà
+    if (DM.eventOn(G, 'fiera') && DM.POTIONS[k]) return c.map(halfAll);                                   // pozioni a metà
+    return c;
+  };
   DM.eventOn = (G, k) => !!(G.events || []).some(e => e.k === k && e.until > G.round);
   // pesca una carta dal mazzo e la gioca. A = l'esercito che l'ha fatta pescare (per le carte dei biomi)
   DM.drawCard = function (G, deck, A, p, at) {
-    const list = DM.CARDS[deck], idx = Math.min(list.length - 1, Math.floor(DM.rand() * list.length)), c = list[idx];
+    const list = deckOf(G, deck), idx = Math.min(list.length - 1, Math.floor(DM.rand() * list.length)), c = list[idx];
     // dove succede (per l'animazione): l'esercito che ha pescato
     const where = A && A.length ? [A.reduce((t, u) => t + u.x, 0) / A.length, A.reduce((t, u) => t + u.y, 0) / A.length] : null;
     G.events = G.events || [];
@@ -172,13 +237,13 @@
     const result = c.play(G, A || [], p === undefined ? G.p : p, at);
     G.cardArmy = null;
     const dead = DM.cleanupDead(G);
-    const card = { deck, idx, title: c.title, text: c.text, result, at: where };
+    const card = { deck, idx, fx: c.fx, title: c.title, text: c.text, result, at: where };
     (G.cardsShown = G.cardsShown || []).push(card);   // per la finestrella della carta (non si salva)
     return card;
   };
   // inizio giro: le carte dei giri
   DM.roundCards = function (G) {
-    if (!DM.isClassic()) return '';
+    if (!DM.eventsOn(G)) return '';
     G.events = (G.events || []).filter(e => e.until > G.round);
     let msg = '';
     if (G.round % 5 === 0) msg += ' 🃏 ' + DM.drawCard(G, 'giri5', null, -1).result;

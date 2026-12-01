@@ -63,6 +63,8 @@
       (c.result ? `<p class="res">${c.result}</p>` : '') + `<button type="button" data-act="cardok" class="go">${G.cardsShown.length > 1 ? 'Avanti (' + (G.cardsShown.length - 1) + ')' : 'OK'}</button></div>`;
     el.hidden = false;
     if (DM.Sfx) DM.Sfx.play('cargo');
+    // durante il turno di un bot la carta si legge e poi si chiude da sola (non blocca chi guarda)
+    if (botNow()) setTimeout(() => { if (G.cardsShown && G.cardsShown[0] === c) { G.cardsShown.shift(); ui.cardFx = c; render(); } }, ui.botFast ? 1200 : 3500);
   }
   DM.redraw = render;
 

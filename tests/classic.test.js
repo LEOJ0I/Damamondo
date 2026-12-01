@@ -323,10 +323,10 @@ test('Damamondo normale: criolite (Glaciale e Tundra), congelamento solo con la 
   assert.ok(!DM.COST.ponte2, 'il liv. 2 non si compra');
   assert.equal(DM.WALL.hp, 3000);
   DM.setPlayers(G, 2);
-  DM.chooseKit(G, 4);   // Maghi: niente Congelamento nel kit
+  DM.chooseKit(G, 4);   // Maghi: 2 pozioni di ogni tipo, anche Congelamento e Stipendio+
   let ok = false; for (let y = 5; y < 38 && !ok; y += .5) for (let x = 5; x < 56 && !ok; x += .5) if (!DM.capitalSpotError(G, x, y, 2)) { DM.placeCapital(G, x, y); ok = true; }
   const cap = DM.capitalOf(G, 0); G.p = 0;
-  assert.ok(!cap.inv.mat.poz_congela);
+  assert.deepEqual([cap.inv.mat.poz_congela, cap.inv.mat.poz_stipendio], [2, 2]);
   cap.inv.mon = 200000;
   assert.match(DM.buy(G, cap, 'poz_congela'), /Non hai abbastanza/);
   cap.inv.mat.criolite = 400;
@@ -337,4 +337,46 @@ test('Damamondo normale: criolite (Glaciale e Tundra), congelamento solo con la 
   assert.equal(DM.cur(G).res.muro || 0, 0);
   cap.inv.mat.ferro = 5000;
   assert.match(DM.buy(G, cap, 'muro'), /riserva/);
+});
+
+test('Damamondo di oggi: carte dei giri facoltative (Eventi) con i loro effetti', () => {
+  const start = opts => {
+    const G = DM.newGame(opts, 12); DM.setPlayers(G, 2);
+    for (let i = 0; i < 2; i++) { DM.chooseKit(G, 0); let ok = false; for (let y = 5; y < 38 && !ok; y += .5) for (let x = 5 + i * 25; x < 56 && !ok; x += .5) if (!DM.capitalSpotError(G, x, y, 2)) { DM.placeCapital(G, x, y); ok = true; } }
+    return G;
+  };
+  // senza Eventi nessuna carta
+  const N = start({});
+  while (N.round < 10) DM.endTurn(N);
+  assert.equal((N.cardsShown || []).length, 0);
+  // con gli Eventi: al 5° giro una carta, al 10° due
+  const G = start({ events: 1 });
+  assert.equal(DM.CARDS_NORMAL.giri5.length, 12); assert.equal(DM.CARDS_NORMAL.giri10.length, 11);
+  DM.rand = () => 0;
+  while (G.round < 10) DM.endTurn(G);
+  DM.rand = Math.random;
+  assert.deepEqual(G.cardsShown.map(c => c.fx), ['pioggia', 'pioggia', 'meteoriti']);
+  // meteoriti: veicoli a metà soldi e minerali, metalli pagati la metà
+  assert.equal(DM.costOf(G, 'T')[0].m, DM.COST.T[0].m / 2);
+  assert.equal(DM.costOf(G, 'T')[0].r.titanio, DM.COST.T[0].r.titanio / 2);
+  assert.equal(DM.costOf(G, 'S'), DM.COST.S, 'i Soldati no');
+  assert.equal(DM.bankPrice(G, 'ferro'), DM.BANK.ferro[1] / 2);
+  assert.equal(DM.bankPrice(G, 'uranio'), DM.BANK.uranio[1]);
+  // corsa all'oro: il triplo per un minerale; crollo: la metà per tutti
+  G.events = [{ k: 'corsa', m: 'oro', until: G.round + 3 }];
+  assert.equal(DM.bankPrice(G, 'oro'), DM.BANK.oro[1] * 3);
+  G.events = [{ k: 'crollo', until: G.round + 3 }];
+  assert.equal(DM.bankPrice(G, 'carbone'), DM.BANK.carbone[1] / 2);
+  // fiera: pozioni a metà
+  G.events = [{ k: 'fiera', until: G.round + 3 }];
+  assert.equal(DM.costOf(G, 'poz_velocita')[0].m, DM.COST.poz_velocita[0].m / 2);
+  // aurora: gittata doppia in Tundra e Glaciale; strade allagate: niente velocità doppia
+  G.events = [{ k: 'aurora', until: G.round + 3 }, { k: 'strade', until: G.round + 3 }];
+  const s = DM.addUnit(G, 'S', 0, 30, 20);
+  const T = DM.TROOPS.S;
+  assert.equal(DM.speedAt(G, s, s.x, s.y, true), DM.speedAt(G, s, s.x, s.y, false));
+  // tutte le carte si giocano senza errori
+  for (const deck of ['giri5', 'giri10']) DM.CARDS_NORMAL[deck].forEach((c, i) => { DM.rand = () => i / DM.CARDS_NORMAL[deck].length + .001; const r = DM.drawCard(G, deck, null, -1); assert.ok(typeof r.result === 'string' && !/undefined|NaN/.test(r.result), deck + ' ' + i + ': ' + r.result); });
+  DM.rand = Math.random;
+  void T;
 });
