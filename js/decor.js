@@ -241,6 +241,60 @@
         c.lineWidth = .08; c.beginPath(); c.moveTo(.42, .62); c.lineTo(.42, -.4); c.stroke();
         const g = c.createRadialGradient(.42, -.5, 0, .42, -.5, .2); g.addColorStop(0, '#fff'); g.addColorStop(.5, '#e2b8ff'); g.addColorStop(1, 'rgba(200,140,255,0)');
         c.fillStyle = g; c.beginPath(); c.arc(.42, -.5, .2, 0, 7); c.fill();
+      },
+      N(c, col) {   // barca della luna: vela a mezzaluna con le stelle
+        c.beginPath(); c.moveTo(-.65, .05); c.lineTo(.65, .05); c.quadraticCurveTo(.45, .42, 0, .42); c.quadraticCurveTo(-.45, .42, -.65, .05); c.closePath(); c.fill();
+        c.lineWidth = .06; c.beginPath(); c.moveTo(-.05, .05); c.lineTo(-.05, -.7); c.stroke();
+        c.beginPath(); c.arc(-.05, -.32, .38, -Math.PI / 2, Math.PI / 2); c.arc(-.18, -.32, .3, Math.PI / 2, -Math.PI / 2, true); c.closePath(); c.fill();
+        c.fillStyle = col; star5(c, .16, -.42, .07); star5(c, .2, -.2, .05);
+        c.beginPath(); c.arc(-.4, .18, .05, 0, 7); c.arc(.35, .18, .05, 0, 7); c.fill();
+      },
+      T(c, col) {   // golem di pietra con la runa
+        c.beginPath(); c.moveTo(-.32, -.35); c.lineTo(.32, -.35); c.lineTo(.38, .25); c.lineTo(-.38, .25); c.closePath(); c.fill();
+        c.fillRect(-.18, -.62, .36, .26);
+        c.beginPath(); c.moveTo(-.32, -.3); c.lineTo(-.62, .1); c.lineTo(-.5, .2); c.lineTo(-.3, -.05); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(.32, -.3); c.lineTo(.62, .1); c.lineTo(.5, .2); c.lineTo(.3, -.05); c.closePath(); c.fill();
+        c.fillRect(-.3, .25, .2, .38); c.fillRect(.1, .25, .2, .38);
+        c.fillStyle = col; c.fillRect(-.1, -.54, .07, .07); c.fillRect(.03, -.54, .07, .07);
+        c.strokeStyle = col; c.lineWidth = .05; c.beginPath(); c.moveTo(-.12, -.2); c.lineTo(0, -.02); c.lineTo(.12, -.2); c.moveTo(0, -.02); c.lineTo(0, .15); c.stroke();
+      },
+      E(c, col) {   // mago sulla scopa volante
+        c.lineWidth = .07; c.beginPath(); c.moveTo(-.55, .2); c.lineTo(.5, -.05); c.stroke();
+        c.beginPath(); c.moveTo(-.5, .19); c.lineTo(-.85, .05); c.lineTo(-.82, .38); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(-.15, .1); c.lineTo(.2, .02); c.lineTo(.1, -.35); c.lineTo(-.1, -.33); c.closePath(); c.fill();
+        c.beginPath(); c.arc(0, -.42, .1, 0, 7); c.fill();
+        c.beginPath(); c.moveTo(-.18, -.48); c.quadraticCurveTo(0, -.6, .05, -.85); c.quadraticCurveTo(.1, -.6, .2, -.48); c.closePath(); c.fill(); c.beginPath(); c.ellipse(0, -.48, .22, .05, 0, 0, 7); c.fill();
+        c.fillStyle = col; star5(c, .04, -.6, .06);
+        c.fillStyle = '#e2b8ff'; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(-.9 - i * .08, .2 + (i % 2) * .1, .04, 0, 7); c.fill(); }
+      },
+      C(c, col) {   // carretto trainato da un unicorno
+        c.beginPath(); c.arc(-.48, -.05, .26, Math.PI, 0); c.lineTo(-.22, .14); c.lineTo(-.74, .14); c.closePath(); c.fill();
+        c.fillStyle = col; star5(c, -.48, -.06, .09); c.fillStyle = '#fff';
+        c.beginPath(); c.arc(-.48, .26, .1, 0, 7); c.fill();
+        c.lineWidth = .05; c.beginPath(); c.moveTo(-.2, .02); c.lineTo(-.02, .02); c.stroke();
+        c.beginPath(); c.ellipse(.2, 0, .24, .13, 0, 0, 7); c.fill();
+        c.lineWidth = .09; c.beginPath(); c.moveTo(.38, -.04); c.lineTo(.48, -.28); c.stroke();
+        c.beginPath(); c.ellipse(.55, -.3, .12, .07, -.3, 0, 7); c.fill();
+        c.lineWidth = .04; c.beginPath(); c.moveTo(.56, -.36); c.lineTo(.68, -.58); c.stroke();
+        c.strokeStyle = col; c.lineWidth = .06; c.beginPath(); c.moveTo(.44, -.32); c.quadraticCurveTo(.32, -.25, .34, -.08); c.stroke(); c.strokeStyle = '#fff';
+        c.lineWidth = .05; [.05, .14, .28, .36].forEach(x => { c.beginPath(); c.moveTo(x, .08); c.lineTo(x, .32); c.stroke(); });
+      },
+      X(c, col) {   // nave fantasma: mezza trasparente, vele strappate, lanterne azzurre
+        c.globalAlpha = .75;
+        c.beginPath(); c.moveTo(-.7, 0); c.lineTo(.7, 0); c.quadraticCurveTo(.5, .42, 0, .42); c.quadraticCurveTo(-.5, .42, -.7, 0); c.closePath(); c.fill();
+        c.lineWidth = .05; c.beginPath(); c.moveTo(-.25, 0); c.lineTo(-.25, -.7); c.moveTo(.25, 0); c.lineTo(.25, -.6); c.stroke();
+        [[-.25, -.66, .4, .5], [.25, -.56, .34, .42]].forEach(([x, y, w, h]) => { c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineTo(x + w / 2, y + h * .7); c.lineTo(x + w * .2, y + h); c.lineTo(x, y + h * .75); c.lineTo(x - w * .2, y + h); c.lineTo(x - w / 2, y + h * .8); c.closePath(); c.fill(); });
+        c.globalAlpha = 1;
+        c.fillStyle = '#c9f7ff'; [[-.45, .15], [0, .2], [.45, .15]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, .06, 0, 7); c.fill(); });
+        c.fillStyle = col; c.fillRect(-.42, -.25, .34, .06); c.fillRect(.1, -.2, .3, .06);
+      },
+      A(c, col) {   // tappeto volante con le frange e un forziere sopra
+        c.beginPath(); c.moveTo(-.72, -.05); c.quadraticCurveTo(-.36, -.2, 0, -.05); c.quadraticCurveTo(.36, .1, .72, -.05); c.lineTo(.62, .28); c.quadraticCurveTo(.3, .4, 0, .28); c.quadraticCurveTo(-.3, .16, -.62, .28); c.closePath(); c.fill();
+        c.strokeStyle = col; c.lineWidth = .05; c.beginPath(); c.moveTo(-.6, .05); c.quadraticCurveTo(-.3, -.05, 0, .07); c.quadraticCurveTo(.3, .18, .6, .07); c.stroke();
+        c.fillStyle = col; star5(c, -.3, .1, .06); star5(c, .3, .17, .06); c.fillStyle = '#fff';
+        c.lineWidth = .03; c.strokeStyle = '#fff'; for (let i = 0; i < 5; i++) { const x = -.62 + i * .06; c.beginPath(); c.moveTo(x, .29 - i * .01); c.lineTo(x - .03, .4); c.stroke(); c.beginPath(); c.moveTo(.62 - i * .06, .29 - i * .01); c.lineTo(.65 - i * .06, .4); c.stroke(); }
+        c.fillRect(-.16, -.42, .32, .24); c.beginPath(); c.arc(0, -.42, .16, Math.PI, 0); c.fill();
+        c.fillStyle = col; c.fillRect(-.03, -.38, .06, .08);
       }
     },
     vichingo: {   // Ammiraglio (Navigatori): Soldato con elmo cornuto, scudo e ascia; Nave drakkar
@@ -314,6 +368,16 @@
         c.lineWidth = .06; c.beginPath(); c.moveTo(.36, .3); c.quadraticCurveTo(.52, .2, .46, .06); c.stroke();
       }
     }
+  };
+  // Città dei Maghi: torre tonda con il tetto a punta, la finestra luminosa e le stelle
+  DM.drawMageTower = function (c, s, sz) {
+    const z = .55 * sz, x = s.x, y = s.y;
+    c.fillStyle = '#d8d0e8'; c.fillRect(x - .28 * z, y - .35 * z, .56 * z, .95 * z);
+    c.fillStyle = '#b6a9cf'; c.beginPath(); c.ellipse(x, y + .6 * z, .28 * z, .08 * z, 0, 0, 7); c.fill();
+    c.fillStyle = '#5b3a8e'; c.beginPath(); c.moveTo(x - .4 * z, y - .35 * z); c.quadraticCurveTo(x - .05 * z, y - .6 * z, x + .02 * z, y - .95 * z); c.quadraticCurveTo(x + .08 * z, y - .6 * z, x + .4 * z, y - .35 * z); c.closePath(); c.fill();
+    c.fillStyle = '#ffe58a'; c.beginPath(); c.moveTo(x - .08 * z, y + .05 * z); c.lineTo(x - .08 * z, y - .1 * z); c.arc(x, y - .1 * z, .08 * z, Math.PI, 0); c.lineTo(x + .08 * z, y + .05 * z); c.closePath(); c.fill();
+    c.fillStyle = '#5b3a2a'; c.fillRect(x - .1 * z, y + .35 * z, .2 * z, .25 * z);
+    c.fillStyle = '#fff6b0'; [[-.45, -.6, .07], [.5, -.7, .06], [.55, -.2, .05]].forEach(([dx, dy, r]) => star5(c, x + dx * z, y + dy * z, r * z));
   };
   // Città vichinga: due case lunghe con il tetto di paglia e le teste di drago sul colmo
   DM.drawLonghouses = function (c, s, sz) {

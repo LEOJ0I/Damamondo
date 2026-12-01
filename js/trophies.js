@@ -29,7 +29,7 @@
     matita: { kind: 'soon', name: 'Mappa “a matita”' },
     pergamena: { kind: 'soon', name: 'Mappa “pergamena”' },
     kitNav: { kind: 'style', name: 'Stile vichingo', style: 'vichingo', troops: 'tutte le truppe, Città, colpi e Bombe' },
-    kitMag: { kind: 'style', name: 'Stile dei maghi', style: 'maghi', troops: 'Soldati, colpi e Bombe' },
+    kitMag: { kind: 'style', name: 'Stile dei maghi', style: 'maghi', troops: 'tutte le truppe, Città, colpi e Bombe' },
     kitMin: { kind: 'style', name: 'Stile da miniera', style: 'miniera', troops: 'Soldati, Carrarmati, Carri, miniere e Bombe' },
     kitMer: { kind: 'style', name: 'Stile dei mercanti', style: 'mercanti', troops: 'Navi, Carri, Città, colpi e Bombe' },
     kitTri: { kind: 'style', name: 'Stile della tribù', style: 'tribu', troops: 'Soldati, Accampamenti, colpi e Bombe' },
