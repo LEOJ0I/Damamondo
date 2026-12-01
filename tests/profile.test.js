@@ -88,3 +88,28 @@ test('in partita: amico ospite con i suoi premi; i trofei solo al profilo attivo
   assert.equal(DM.trophyMe(G), -1);
   clear();
 });
+
+test('Pioniere 2026: distintivo e colore aurora per i profili creati nel 2026 (anche dal codice)', () => {
+  clear();
+  DM.Profiles.create('Leo');
+  const me = DM.Profiles.me();
+  assert.ok(DM.isPioneer(me), 'creato a dicembre 2026');
+  assert.ok(DM.Trophies.rewardOk('aurora'));
+  prefs.pcolor = 'aurora';
+  const G = testGame({ np: 2 }); DM.setBot(G, 1, 'difficile'); G.looks = [{ self: true }, null];
+  DM.applyLook(G);
+  assert.match(DM.PLAYER_COLORS[0], /^#[0-9a-f]{6}$/);
+  assert.notEqual(DM.auroraColor(0), DM.auroraColor(3000), 'il colore cambia piano piano');
+  assert.ok(DM.hasAurora(G) && DM.pioneerOf(G, 0));
+  DM.applyLook(null);
+  // dal codice: resta Pioniere; un profilo del 2027 no
+  const d = DM.readProfileCode(DM.Profiles.code());
+  assert.ok(DM.isPioneer(d));
+  assert.equal(d.look.pcolor, 'aurora');
+  const late = Object.assign({}, d, { created: Date.UTC(2027, 0, 2) });
+  assert.ok(!DM.isPioneer(DM.readProfileCode(DM.profileCode(late))));
+  const L = DM.lookFromProfile(Object.assign({}, late, { look: { pcolor: 'aurora' } }));
+  assert.equal(L.pcolor, '', 'aurora solo ai pionieri');
+  assert.equal(DM.lookFromProfile(d).pioneer, true);
+  clear();
+});

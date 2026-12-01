@@ -9,7 +9,7 @@
   // ATTENZIONE: gli elenchi qui sotto si possono solo ALLUNGARE in fondo (l'ordine decide i bit del codice)
   const SECRET_IDS = 'oggi pangea glaciale cretaceo saharaverde anello italia napoli mediterraneo atlantico nordatlantico himalaya alpi luna originale'.split(' ');
   const TROPHY_IDS = 'primi minatore curioso conquistatore magnate gelo muraglia sopravvissuto nostalgico imperatore pacifista fanteria fortunato kit3 kit4 kit1 kit2 kit0 lampo leggenda spaziale'.split(' ');
-  const COLORS = ['', 'bronzo', 'argento', 'ghiaccio', 'lava'], TITLES = ['', 'minatore', 'esploratore', 'costruttore'], CAPS = ['', 'oro', 'castello', 'cristallo', 'torre'];
+  const COLORS = ['', 'bronzo', 'argento', 'ghiaccio', 'lava', 'aurora'], TITLES = ['', 'minatore', 'esploratore', 'costruttore'], CAPS = ['', 'oro', 'castello', 'cristallo', 'torre'];
   const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 32 segni, senza 0/O e 1/I (non si confondono scrivendo)
   const KEYX = [83, 17, 201, 66, 140, 9, 250, 37];   // rimescola i byte: il codice non si legge a occhio
   const DAY0 = Date.UTC(2026, 0, 1), DAY = 864e5;
@@ -61,6 +61,7 @@
     ['gelo', 'vulc', 'kit0', 'kit1', 'kit2', 'kit3', 'kit4'].forEach((k, i) => { if (b[11 + i]) st[k] = b[11 + i]; });
     return { id: take(b, 1, 3), name, created: DAY0 + take(b, 4, 2) * DAY, secrets: unbits(SECRET_IDS, take(b, 6, 2)), trophies: unbits(TROPHY_IDS, take(b, 8, 3)), st, look };
   };
+  DM.profileBadge = p => DM.isPioneer && DM.isPioneer(p) ? ' <span class="pioneer" title="Pioniere 2026">🚀</span>' : '';
   DM.profileMedal = p => { const n = (p.secrets || []).filter(id => id !== 'originale').length; return DM.Secrets ? DM.Secrets.medal(n) : ''; };
 
   // ---------- i profili del telefono ----------

@@ -81,7 +81,7 @@
     else if (G.phase !== 'play') who = `<b>Preparazione</b><small>${G.phase === 'num' ? 'Quanti giocatori?' : G.names[G.p]}</small>`;
     else {
       const q = DM.cur(G);
-      who = `<b style="color:${pcol(G.p)}"><i style="background:${pcol(G.p)}"></i>${G.names[G.p]}${DM.isBot(G, G.p) ? ' <span class="botmark" title="Bot">🤖</span>' : ''}${DM.medalOf(G, G.p) ? ' ' + DM.medalOf(G, G.p) : ''}${DM.titleOf(G, G.p) ? ` <span class="ptitle">· ${DM.titleOf(G, G.p)}</span>` : ''}</b>` +
+      who = `<b style="color:${pcol(G.p)}"><i style="background:${pcol(G.p)}"></i>${G.names[G.p]}${DM.isBot(G, G.p) ? ' <span class="botmark" title="Bot">🤖</span>' : ''}${DM.pioneerOf(G, G.p) ? ' <span class="pioneer" title="Pioniere 2026">🚀</span>' : ''}${DM.medalOf(G, G.p) ? ' ' + DM.medalOf(G, G.p) : ''}${DM.titleOf(G, G.p) ? ` <span class="ptitle">· ${DM.titleOf(G, G.p)}</span>` : ''}</b>` +
         `<small>Giro ${G.round} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` +
         (q.noCap ? ' · <span class="warn">Senza Capitale!</span>' : '') + '</small>';
     }
@@ -881,6 +881,12 @@
       setTimeout(() => { el.hidden = true; toastOn = false; setTimeout(nextToast, 250); }, 4200);
     };
     DM.Trophies.onUnlock(t => { toasts.push(t); nextToast(); });
+    // colore aurora (premio Pioniere 2026): ogni secondo la mappa si ridisegna col colore nuovo (non durante le animazioni)
+    setInterval(() => {
+      if (!G || $('game').hidden || document.hidden || DM.FX.busy || !DM.hasAurora(G)) return;
+      DM.applyLook(G);
+      DM.draw($('c'), G, ui, view(), ui.Z); hud();
+    }, 1000);
     $('sp').onchange = e => {
       if (G.phase !== 'play') return;
       const k = e.target.value;

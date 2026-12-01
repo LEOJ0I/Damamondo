@@ -55,7 +55,8 @@
     home: () => {
       const S = DM.Secrets, n = S.list().filter(id => id !== 'originale').length, tot = DM.SECRETS.length;
       const me = DM.Profiles.me();
-      return title + `<button type="button" class="explorer profbtn" data-m="profilo">👤 ${me ? `<b>${me.name}</b> ${DM.profileMedal(me)}` : 'Crea il tuo profilo'}</button>` +
+      const promo = !me && Date.now() < DM.PIONEER_END ? '<small class="promo">🚀 Crealo entro il 31 dicembre 2026: premio <b>Pioniere 2026</b>!</small>' : '';
+      return title + `<button type="button" class="explorer profbtn" data-m="profilo">👤 ${me ? `<b>${me.name}</b>${DM.profileBadge(me)} ${DM.profileMedal(me)}` : 'Crea il tuo profilo'}</button>${promo}` +
         '<div class="stack">' + b('gioca', 'Gioca', 'go') + b('regole', 'Regole') + '</div>' +
         `<button type="button" class="explorer" data-m="segreti">🧭 Mappe segrete: <b>${n} di ${tot}</b> ${S.medal(n)}${S.hasOrig() ? ' 📜' : ''}</button>` +
         `<div class="explorer-row"><button type="button" class="explorer" data-m="trofei">🏆 Trofei: <b>${DM.Trophies.list().length} di ${visibleTrophies().length}</b></button>` +
@@ -87,12 +88,14 @@
         '<input type="text" id="pcode" class="codein" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-…">' +
         '<div class="r">' + b('pimporta', 'Usa questo codice', 'small go') + '</div></div>';
       if (!me) return '<h2>👤 Profilo</h2>' + err +
-        '<div class="card"><b>Crea il tuo profilo</b><small class="sub">Basta un nome (non serve altro). Le mappe segrete e i trofei già trovati in questo telefono restano tuoi.</small>' +
+        '<div class="card"><b>Crea il tuo profilo</b><small class="sub">Basta un nome (non serve altro). Le mappe segrete e i trofei già trovati in questo telefono restano tuoi.' +
+        (Date.now() < DM.PIONEER_END ? ' Se lo crei entro il 31 dicembre 2026 ricevi il premio <b>Pioniere 2026</b> 🚀: il distintivo accanto al nome e il colore <b>Aurora</b>. Dopo non si potrà più avere!' : '') + '</small>' +
         '<input type="text" id="pname" maxlength="16" autocomplete="off" placeholder="Il tuo nome">' +
         '<div class="r">' + b('pcrea', 'Crea profilo', 'small go') + '</div></div>' + importCard + back;
       const nT = Object.keys(me.trophies.got).length, nS = me.secrets.filter(id => id !== 'originale').length;
       const day = new Date(me.created).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
-      let main = `<div class="card center"><p class="pname">👤 <b>${me.name}</b> ${DM.profileMedal(me)}</p>` +
+      let main = `<div class="card center"><p class="pname">👤 <b>${me.name}</b>${DM.profileBadge(me)} ${DM.profileMedal(me)}</p>` +
+        (DM.isPioneer(me) ? '<p class="pioneer-tag">🚀 Pioniere 2026</p>' : '') +
         `<small class="sub">🧭 ${nS} mappe segrete · 🏆 ${nT} trofei · creato il ${day}</small>` +
         '<div class="r">' + b('pcodice', '🔑 Il mio codice', 'small') + b('prinomina', '✏️ Cambia nome', 'small') + '</div>';
       if (pmode === 'codice') main += `<div class="codebox"><code id="mycode">${P.code()}</code>` +
@@ -103,7 +106,7 @@
       main += '</div>';
       const list = others.map(o => asking === 'p' + o.id ?
         `<li><span>Eliminare il profilo di <b>${o.name}</b>? I suoi progressi si perdono (a meno che abbia il suo codice).</span><span class="r">${b('peliminaSi', 'Sì, elimina', 'small danger', o.id)}${b('peliminaNo', 'No', 'small')}</span></li>` :
-        `<li><span>👤 <b>${o.name}</b> ${DM.profileMedal(o)}</span><span class="r">${b('pusa', 'Usa', 'small', o.id)}${b('pelimina', 'Elimina', 'small', o.id)}</span></li>`).join('');
+        `<li><span>👤 <b>${o.name}</b>${DM.profileBadge(o)} ${DM.profileMedal(o)}</span><span class="r">${b('pusa', 'Usa', 'small', o.id)}${b('pelimina', 'Elimina', 'small', o.id)}</span></li>`).join('');
       const more = '<div class="card"><b>Altri profili in questo telefono</b><small class="sub">Per chi gioca con te sullo stesso telefono: ognuno ha i suoi trofei e le sue mappe segrete.</small>' +
         (list ? `<ul class="profs">${list}</ul>` : '') +
         (pmode === 'nuovo' ? `<input type="text" id="pname2" maxlength="16" autocomplete="off" placeholder="Nome del nuovo profilo"><div class="r">${b('pnuovoSi', 'Crea e usa', 'small go')}${b('pannulla', 'Annulla', 'small')}</div>` :
@@ -112,7 +115,7 @@
     },
     personalizza: () => {
       const T = DM.Trophies, R = DM.REWARDS, P = DM.Prefs;
-      const who = k => { const t = DM.TROPHIES.find(z => z.prize === k); return t ? t.name : ''; };
+      const who = k => { if (k === 'aurora') return 'Pioniere 2026 (profilo creato nel 2026)'; const t = DM.TROPHIES.find(z => z.prize === k); return t ? t.name : ''; };
       const opt = (group, k, label, ok, on, extra) => `<button type="button" class="look${on ? ' on' : ''}${ok ? '' : ' locked'}" data-m="look" data-arg="${group}:${k}"${ok ? '' : ' disabled'} aria-pressed="${on}">` +
         `${extra || ''}<span>${label}</span>${ok ? '' : `<small>🔒 ${who(k) || 'Mappa originale'}</small>`}</button>`;
       const cur = { pcolor: T.rewardOk(P.get('pcolor')) ? P.get('pcolor') : '', ptitle: T.rewardOk(P.get('ptitle')) ? P.get('ptitle') : '',
@@ -120,7 +123,7 @@
       const of = kind => Object.keys(R).filter(k => R[k].kind === kind);
       const sw = c => `<i class="sw" style="background:${c}"></i>`;
       const colors = opt('pcolor', '', 'Normale', true, !cur.pcolor, sw('linear-gradient(90deg,#c0392b,#2563a8,#2e8b57)')) +
-        of('color').map(k => opt('pcolor', k, cap1(R[k].name.replace('Colore ', '')), T.rewardOk(k), cur.pcolor === k, sw(R[k].col))).join('');
+        of('color').filter(k => k !== 'aurora' || T.rewardOk(k) || Date.now() < DM.PIONEER_END).map(k => opt('pcolor', k, cap1(R[k].name.replace('Colore ', '')), T.rewardOk(k), cur.pcolor === k, sw(R[k].sw || R[k].col))).join('');
       const titles = opt('ptitle', '', 'Nessuno', true, !cur.ptitle) + of('title').map(k => opt('ptitle', k, R[k].title, T.rewardOk(k), cur.ptitle === k)).join('');
       const caps = opt('pcap', '', 'Stella', true, !cur.pcap, '<canvas class="capprev" data-cap=""></canvas>') +
         (T.rewardOk('oro') ? opt('pcap', 'oro', 'Dorata', true, cur.pcap === 'oro', '<canvas class="capprev" data-cap="oro"></canvas>') : '') +

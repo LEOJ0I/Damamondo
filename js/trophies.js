@@ -18,6 +18,7 @@
     argento: { kind: 'color', name: 'Colore argento', col: '#8d99a6' },
     ghiaccio: { kind: 'color', name: 'Colore ghiaccio', col: '#4fc3e8' },
     lava: { kind: 'color', name: 'Colore lava', col: '#ff4b14' },
+    aurora: { kind: 'color', name: 'Colore aurora', col: '#2fd6a0', aurora: true, sw: 'linear-gradient(90deg,#2fd6a0,#3cc3e8,#8e5cf0)' },   // premio Pioniere 2026: sfuma tra verde, azzurro e viola
     minatore: { kind: 'title', name: 'Titolo “Minatore”', title: 'Minatore' },
     esploratore: { kind: 'title', name: 'Titolo “Esploratore”', title: 'Esploratore' },
     costruttore: { kind: 'title', name: 'Titolo “Costruttore”', title: 'Costruttore' },
@@ -64,6 +65,15 @@
   DM.TROPHY_TIERS = { semplice: 'Semplici', difficile: 'Difficili', difficilissimo: 'Difficilissimi', kit: 'Un trofeo per kit', segreto: 'Segreti' };
   const byId = id => DM.TROPHIES.find(t => t.id === id);
 
+  // Pioniere 2026: profilo creato entro il 2026 (distintivo 🚀 e colore aurora, che dopo non si possono più avere)
+  DM.PIONEER_END = Date.UTC(2027, 0, 1);
+  DM.isPioneer = p => !!(p && p.created && p.created < DM.PIONEER_END);
+  // il colore aurora di adesso: va piano da verde ad azzurro a viola e torna (un giro ogni 12 secondi)
+  DM.auroraColor = function (t) {
+    const k = (Math.sin((t === undefined ? Date.now() : t) / 12000 * Math.PI * 2) + 1) / 2, h = 150 + k * 125, s = .8, l = .6;
+    const f = n => { const a = (n + h / 30) % 12, c = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(a - 3, 9 - a, 1)); return Math.round(c * 255).toString(16).padStart(2, '0'); };
+    return '#' + f(0) + f(8) + f(4);
+  };
   const listeners = [];
   DM.Trophies = {
     has: id => !!read().got[id],
@@ -73,7 +83,7 @@
     reset() { store.set('{}'); },
     onUnlock: f => { listeners.push(f); },
     // il premio si può usare? (trofeo vinto; "oro" = capitale dorata della mappa originale)
-    rewardOk(r) { if (r === 'oro') return !!(DM.Secrets && DM.Secrets.hasOrig()); return DM.TROPHIES.some(t => t.prize === r && this.has(t.id)); },
+    rewardOk(r) { if (r === 'oro') return !!(DM.Secrets && DM.Secrets.hasOrig()); if (r === 'aurora') return DM.isPioneer(DM.Profiles && DM.Profiles.me()); return DM.TROPHIES.some(t => t.prize === r && this.has(t.id)); },
     unlock(id) {
       const s = read();
       if (s.got[id] || !byId(id)) return false;
@@ -151,10 +161,10 @@
   // l'aspetto di un altro profilo (dal telefono o dal codice di un amico): solo i premi dei suoi trofei
   DM.lookFromProfile = function (p) {
     const tr = Array.isArray(p.trophies) ? p.trophies : Object.keys((p.trophies || {}).got || {}), L = p.look || {};
-    const won = k => DM.TROPHIES.some(t => t.prize === k && tr.includes(t.id));
+    const won = k => k === 'aurora' ? DM.isPioneer(p) : DM.TROPHIES.some(t => t.prize === k && tr.includes(t.id));
     const ok = (k, kind) => k && DM.REWARDS[k] && DM.REWARDS[k].kind === kind && won(k) ? k : '';
     const orig = (p.secrets || []).includes('originale');
-    return { pid: p.id, name: p.name, medal: DM.profileMedal ? DM.profileMedal(p) : '', pcolor: ok(L.pcolor, 'color'), ptitle: ok(L.ptitle, 'title'), pcap: ok(L.pcap, 'cap'),
+    return { pid: p.id, name: p.name, medal: DM.profileMedal ? DM.profileMedal(p) : '', pioneer: DM.isPioneer(p), pcolor: ok(L.pcolor, 'color'), ptitle: ok(L.ptitle, 'title'), pcap: ok(L.pcap, 'cap'),
       gold: !!L.gold && orig && !ok(L.pcap, 'cap') };
   };
   // G.looks[i]: {self: true} = il profilo attivo; {name, medal, pcolor…} = un altro profilo o un amico ospite; null = persona senza profilo.
@@ -169,10 +179,13 @@
   DM.applyLook = function (G) {
     BASE.forEach((c, i) => { DM.PLAYER_COLORS[i] = c; });
     if (!G) return;
-    for (let o = 0; o < G.np; o++) { const L = DM.lookOf(G, o); if (L && L.pcolor && DM.REWARDS[L.pcolor]) DM.PLAYER_COLORS[o] = DM.REWARDS[L.pcolor].col; }
+    for (let o = 0; o < G.np; o++) { const L = DM.lookOf(G, o); if (L && L.pcolor && DM.REWARDS[L.pcolor]) DM.PLAYER_COLORS[o] = DM.REWARDS[L.pcolor].aurora ? DM.auroraColor() : DM.REWARDS[L.pcolor].col; }
   };
   DM.titleOf = (G, o) => { const L = DM.lookOf(G, o); return L && L.ptitle && DM.REWARDS[L.ptitle] ? DM.REWARDS[L.ptitle].title : ''; };
   DM.capStyle = (G, o) => { const L = DM.lookOf(G, o); return L && L.pcap && DM.REWARDS[L.pcap] ? L.pcap : ''; };
+  // c'è un colore aurora in partita? (allora si ridisegna piano piano)
+  DM.hasAurora = G => !!G && Array.from({ length: G.np }, (_, o) => DM.lookOf(G, o)).some(L => L && L.pcolor === 'aurora');
+  DM.pioneerOf = (G, o) => { const L = DM.lookOf(G, o); return !!L && (L.self ? DM.isPioneer(DM.Profiles && DM.Profiles.me()) : !!L.pioneer); };
   DM.medalOf = (G, o) => {
     const L = DM.lookOf(G, o);
     if (!L) return '';
