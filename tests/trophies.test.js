@@ -130,3 +130,16 @@ test('stile vichingo: solo con il trofeo Ammiraglio, solo per le tue truppe', ()
   assert.equal(DM.lookFromProfile({ trophies: [], look: { pstyle: 'vichingo' } }).pstyle, '');
   delete DM.Prefs; DM.Trophies.reset();
 });
+
+test('stile dei maghi: con il trofeo Arcimago; nel codice del profilo', () => {
+  DM.Trophies.reset();
+  const store = { pstyle: 'maghi' }; DM.Prefs = { get: k => store[k] };
+  const G = vsBots(2, 'difficile');
+  assert.equal(DM.troopStyle(G, 0), '');
+  DM.Trophies.add('kit4', 10);
+  assert.equal(DM.troopStyle(G, 0), 'maghi');
+  const d = DM.readProfileCode(DM.profileCode({ id: 5, name: 'Mago', created: Date.UTC(2026, 11, 1), trophies: ['kit4'], look: { pstyle: 'maghi' } }));
+  assert.equal(d.look.pstyle, 'maghi');
+  assert.equal(DM.lookFromProfile(d).pstyle, 'maghi');
+  delete DM.Prefs; DM.Trophies.reset();
+});

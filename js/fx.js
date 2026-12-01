@@ -367,6 +367,84 @@
       puff(c, x, y, K * .45 * (1 - p * .3), col, .6 * (1 - p));
     });
   }
+  // ---- stile dei maghi (premio Arcimago): scintille viola, incantesimi al posto delle bombe ----
+  function sparkle(c, x, y, r, col, a) {
+    c.globalAlpha = Math.max(0, a); c.fillStyle = col;
+    c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * .25, y); c.lineTo(x, y + r); c.lineTo(x - r * .25, y); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(x - r, y); c.lineTo(x, y + r * .25); c.lineTo(x + r, y); c.lineTo(x, y - r * .25); c.closePath(); c.fill();
+    c.globalAlpha = 1;
+  }
+  function magicShots(R, from, x1, y1) {
+    let longest = 0;
+    from.forEach(s => { longest = Math.max(longest, Math.hypot(x1 - s.x, y1 - s.y)); });
+    const dur = clamp(.3 + longest * .05, .3, .6);
+    from.forEach((s, i) => R.sfx('magicShot', { i }));
+    return R.anim(dur + from.length * .07, (c, p, F) => {
+      const K = Math.max(.15, minCm(F, 4)), tot = dur + from.length * .07;
+      from.forEach((s, i) => {
+        const q = clamp((p * tot - i * .07) / dur, 0, 1);
+        if (q <= 0 || q >= 1) return;
+        for (let k = 0; k < 7; k++) {
+          const t = q - k * .05; if (t < 0) continue;
+          const x = lerp(s.x, x1, t), y = lerp(s.y, y1, t) + Math.sin(t * 18 + i) * K * .5;
+          sparkle(c, x, y, K * (1.5 - k * .17), k ? '#c58cff' : '#fff', 1 - k * .12);
+        }
+        const hx = lerp(s.x, x1, q), hy = lerp(s.y, y1, q), g = c.createRadialGradient(hx, hy, 0, hx, hy, K * 2.4);
+        g.addColorStop(0, 'rgba(230,190,255,.9)'); g.addColorStop(1, 'rgba(170,90,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(hx, hy, K * 2.4, 0, TAU); c.fill();
+        if (q < .2) sparkle(c, s.x, s.y, K * 2.5 * (1 - q * 5), '#e9d4ff', .9);
+      });
+    });
+  }
+  function spellFlight(R, x0, y0, x1, y1, big) {
+    const L = Math.hypot(x1 - x0, y1 - y0), dur = big ? clamp(.9 + L * .03, 1.1, 1.8) : clamp(.55 + L * .035, .65, 1.25);
+    const trail = [];
+    R.sfx('magicFly', { dur, big });
+    return R.anim(dur, (c, p, F) => {
+      const K = big ? Math.max(.55, minCm(F, 20)) : Math.max(.38, minCm(F, 14));
+      const q = big ? p * p * (3 - 2 * p) : p;
+      const gx = lerp(x0, x1, q), gy = lerp(y0, y1, q), by = gy - Math.sin(q * Math.PI) * (Math.max(1.5, L * .35) + K * 2);
+      trail.push([gx, by]); if (trail.length > 14) trail.shift();
+      puff(c, gx, gy, K * .6 * (.5 + q * .5), '#2a0a4a', .22);
+      trail.forEach((t, i) => sparkle(c, t[0] + Math.sin(i * 2.1) * K * .3, t[1] + Math.cos(i * 1.7) * K * .3, K * .3 * (i / trail.length), i % 2 ? '#fff' : '#d9a6ff', i / trail.length));
+      const r = K * (big ? .75 : .55), g = c.createRadialGradient(gx, by, 0, gx, by, r);
+      g.addColorStop(0, '#fff'); g.addColorStop(.35, big ? '#ffd1f2' : '#e2c2ff'); g.addColorStop(.75, big ? '#d43fa6' : '#8b3fe0'); g.addColorStop(1, 'rgba(90,20,160,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(gx, by, r, 0, TAU); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = r * .06;
+      c.beginPath(); c.ellipse(gx, by, r * 1.25, r * .45, p * 8, 0, TAU); c.stroke();
+      for (let i = 0; i < 6; i++) { const a = p * 12 + i * TAU / 6; sparkle(c, gx + Math.cos(a) * r * 1.25, by + Math.sin(a) * r * .45, r * .16, '#fff', .9); }
+    });
+  }
+  function spellBurst(R, x, y, big) {
+    const dur = big ? 2.3 : 1.2, ps = parts(big ? 20 : 11, () => ({ a: rnd(0, TAU), v: rnd(.4, 1.3) }));
+    return R.anim(dur, (c, p, F) => {
+      const K = big ? Math.max(1.6, minCm(F, 80)) : Math.max(.9, minCm(F, 44)), fade = p > .6 ? 1 - (p - .6) / .4 : 1;
+      if (big && p < .15) { F.screen(); c.fillStyle = '#f6d9ff'; c.globalAlpha = .6 * (1 - p / .15); c.fillRect(0, 0, F.w, F.h); c.globalAlpha = 1; F.world(); }
+      const R0 = K * (big ? 1.6 : 1.1) * Math.min(1, p * 3);
+      // cerchio magico a terra con le rune disegnate
+      c.save(); c.translate(x, y); c.scale(1, .5); c.globalAlpha = fade;
+      c.strokeStyle = big ? '#ff7ad9' : '#b77bff'; c.lineWidth = K * .07;
+      c.beginPath(); c.arc(0, 0, R0, 0, TAU); c.stroke(); c.beginPath(); c.arc(0, 0, R0 * .75, 0, TAU); c.stroke();
+      c.beginPath(); for (let i = 0; i < 6; i++) { const a = p * 2 + i * TAU / 6; c.lineTo(Math.cos(a) * R0 * .75, Math.sin(a) * R0 * .75); } c.closePath(); c.stroke();
+      c.strokeStyle = '#fff'; c.lineWidth = K * .05;
+      for (let i = 0; i < 8; i++) {
+        const a = -p * 2 + i * TAU / 8, rx = Math.cos(a) * R0 * .87, ry = Math.sin(a) * R0 * .87, k = K * .13;
+        c.beginPath();
+        if (i % 3 === 0) { c.moveTo(rx, ry - k); c.lineTo(rx, ry + k); c.moveTo(rx, ry - k * .3); c.lineTo(rx + k * .7, ry - k); }
+        else if (i % 3 === 1) { c.moveTo(rx - k * .6, ry + k); c.lineTo(rx, ry - k); c.lineTo(rx + k * .6, ry + k); }
+        else { c.moveTo(rx - k * .6, ry - k); c.lineTo(rx + k * .6, ry + k); c.moveTo(rx + k * .6, ry - k); c.lineTo(rx - k * .6, ry + k); }
+        c.stroke();
+      }
+      c.restore(); c.globalAlpha = 1;
+      // colonna di luce
+      const h = K * (big ? 3.5 : 2.2) * Math.min(1, p * 3) * fade, w = K * (big ? .5 : .32);
+      const g = c.createLinearGradient(x, y, x, y - h); g.addColorStop(0, big ? 'rgba(255,160,230,.85)' : 'rgba(210,170,255,.85)'); g.addColorStop(1, 'rgba(170,90,255,0)');
+      c.fillStyle = g; c.fillRect(x - w, y - h, 2 * w, h);
+      // scintille che volano via
+      ps.forEach((q, i) => { const d = K * 1.3 * q.v * easeOut(clamp(p * 1.4, 0, 1)); sparkle(c, x + Math.cos(q.a) * d, y + Math.sin(q.a) * d * .6 - p * K * .8, K * .16, i % 2 ? '#fff' : '#d9a6ff', 1 - p); });
+      // Superbomba: l'area radioattiva resta (fa parte delle regole)
+      if (big && p > .3) { c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
+    });
+  }
   // colpi: dal tiratore al bersaglio, diversi per tipo di truppa
   function shots(R, from, x1, y1) {
     let longest = 0;
@@ -531,12 +609,13 @@
     if (!changed) { FX.finish(); commit(); return Promise.resolve(); }
     return FX.play(async R => {
       const pc = DM.PLAYER_COLORS;
+      const magic = DM.troopStyle && DM.troopStyle(G, G.p) === 'maghi';   // stile dei maghi di chi sta giocando
       // ---- fase "prima": la mappa mostra ancora com'era ----
       if (kind === 'shoot' && x.from && x.from.length) {
-        await shots(R, x.from, x.tx, x.ty);
+        await (magic ? magicShots : shots)(R, x.from, x.tx, x.ty);
       } else if (kind === 'bomb') {
         const big = x.k === 'superbomba';
-        await bombFlight(R, x.sx, x.sy, x.tx, x.ty, big);
+        await (magic ? spellFlight : bombFlight)(R, x.sx, x.sy, x.tx, x.ty, big);
       } else if (kind === 'berry') {
         await berryFlight(R, x.sx, x.sy, x.tx, x.ty, x.col);
       } else if (kind === 'mine' && x.die) {
@@ -578,8 +657,9 @@
       }
       if (kind === 'bomb') {
         const big = x.k === 'superbomba';
-        R.sfx(big ? 'superBoom' : 'bombBoom'); R.buzz(big ? 'super' : 'bomb'); R.shake(big ? 18 : 9, big ? 1.1 : .5);
-        jobs.push(explosion(R, x.tx, x.ty, big));
+        if (magic) R.sfx('magicBoom', { big }); else R.sfx(big ? 'superBoom' : 'bombBoom');
+        R.buzz(big ? 'super' : 'bomb'); R.shake(big ? 18 : 9, big ? 1.1 : .5);
+        jobs.push((magic ? spellBurst : explosion)(R, x.tx, x.ty, big));
       }
       if (kind === 'berry') { R.sfx('berrySplat'); jobs.push(splat(R, x.tx, x.ty, x.col)); }
       if (kind === 'shoot' && x.from && x.from.length) { jobs.push(impact(R, x.tx, x.ty)); R.buzz('hit'); }

@@ -135,7 +135,22 @@
   };
 
   // ---- stili delle truppe (premi dei trofei dei kit) ----
+  const star5 = (c, x, y, r) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fill(); };
   const STYLE_ICONS = {
+    maghi: {   // Arcimago (Maghi): Soldato con cappello a punta, barba, tunica e bastone con la sfera luminosa
+      S(c, col) {
+        c.beginPath(); c.moveTo(-.3, -.3); c.quadraticCurveTo(-.05, -.55, .02, -.82); c.quadraticCurveTo(.12, -.7, .2, -.68); c.quadraticCurveTo(.1, -.55, .3, -.3); c.closePath(); c.fill();
+        c.beginPath(); c.ellipse(0, -.3, .36, .07, 0, 0, 7); c.fill();
+        c.fillStyle = col; star5(c, .02, -.46, .08); c.fillStyle = '#fff';
+        c.beginPath(); c.arc(0, -.18, .12, 0, 7); c.fill();
+        c.beginPath(); c.moveTo(-.1, -.12); c.lineTo(.1, -.12); c.lineTo(0, .12); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(-.18, -.05); c.lineTo(.18, -.05); c.lineTo(.3, .62); c.lineTo(-.3, .62); c.closePath(); c.fill();
+        c.fillStyle = col; c.fillRect(-.3, .5, .6, .05); c.fillStyle = '#fff';
+        c.lineWidth = .08; c.beginPath(); c.moveTo(.42, .62); c.lineTo(.42, -.4); c.stroke();
+        const g = c.createRadialGradient(.42, -.5, 0, .42, -.5, .2); g.addColorStop(0, '#fff'); g.addColorStop(.5, '#e2b8ff'); g.addColorStop(1, 'rgba(200,140,255,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(.42, -.5, .2, 0, 7); c.fill();
+      }
+    },
     vichingo: {   // Ammiraglio (Navigatori): Soldato con elmo cornuto, scudo e ascia; Nave drakkar
       S(c, col) {
         c.beginPath(); c.arc(0, -.36, .2, Math.PI, 0); c.fill();
