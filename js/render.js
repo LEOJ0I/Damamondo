@@ -208,6 +208,7 @@
       if (detail && Z >= 14) {
         if (s.k === 'citta' && DM.troopStyle && DM.troopStyle(G, s.o) === 'mercanti') DM.drawMarket(cx, s, sz);   // stile dei mercanti: il mercato
         else if (s.k === 'acc' && DM.troopStyle && DM.troopStyle(G, s.o) === 'tribu') DM.drawCamp(cx, s, sz, col);   // stile della tribù: tende e fuoco
+        else if (s.k === 'citta' && DM.troopStyle && DM.troopStyle(G, s.o) === 'vichingo') DM.drawLonghouses(cx, s, sz);   // stile vichingo: case lunghe
         else DM.drawBuildingDetail(cx, s, sz, col);
       }
     }

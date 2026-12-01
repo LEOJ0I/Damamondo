@@ -153,6 +153,8 @@
     },
     // fuoco che crepita (barile di pece, pioggia di fuoco)
     fire: (c, o, t, { big } = {}) => { hiss(c, o, t, { dur: big ? 1.6 : 1, vol: .15, type: 'bandpass', f: 1200, q: .6 }); for (let k = 0; k < (big ? 30 : 16); k++) hiss(c, o, t + Math.random() * (big ? 1.5 : .9), { dur: .02, vol: .1, type: 'bandpass', f: 1800 + Math.random() * 2500, q: 2 }); },
+    // stile vichingo: ascia lanciata che gira ("zing")
+    axeShot: (c, o, t, { i = 0 } = {}) => { t += i * .07; for (let k = 0; k < 3; k++) hiss(c, o, t + k * .06, { dur: .06, vol: .1, type: 'bandpass', f: 1800 + k * 300, q: 3 }); ting(c, o, t + .2, 1500 + Math.random() * 300, .03); },
     impact: (c, o, t) => { L().drum(c, o, t, 110, 50, .22, .25); hiss(c, o, t, { dur: .2, vol: .1, type: 'lowpass', f: 900 }); },
 
     // Bomba: fischio che scende; Superbomba: razzo che rimbomba + fischio più grave
@@ -215,7 +217,7 @@
   // Bilanciamento: quanto alzare ogni effetto (misurato registrandoli: così si sentono tutti a un volume simile)
   const GAIN = { click: 1.6, move: 7, berryThrow: 9, death: 3.2, road: 3.2, upgrade: 3.2, diceRoll: 3.6, coins: 3.4, potion: 3.2, cargo: 3.2,
     select: 3, error: 2.6, deploy: 2.8, board: 2.8, berryGrow: 3.2, bombFly: 2.6, superFly: 2.6, berrySplat: 2.6, shot: 2.4, impact: 2.2,
-    conquer: 2.4, build: 2.2, crumble: 2.4, diceStop: 2.2, mine: 2.2, capNew: 2.4, secret: .7, secretBig: .65, army: 2, turn: 1.8, capLost: 1.4, bombBoom: 1.15, superBoom: 1, erupt: .95, magicShot: 2.4, magicFly: 2.6, magicBoom: 1.6, fuseFly: 2.6, rocks: 2.2, coinShot: 2.4, chestFly: 2.6, chestBoom: 1.4, arrowShot: 2.4, rockFly: 2.6, thunder: 1, fire: 2.2 };
+    conquer: 2.4, build: 2.2, crumble: 2.4, diceStop: 2.2, mine: 2.2, capNew: 2.4, secret: .7, secretBig: .65, army: 2, turn: 1.8, capLost: 1.4, bombBoom: 1.15, superBoom: 1, erupt: .95, magicShot: 2.4, magicFly: 2.6, magicBoom: 1.6, fuseFly: 2.6, rocks: 2.2, coinShot: 2.4, chestFly: 2.6, chestBoom: 1.4, arrowShot: 2.4, rockFly: 2.6, thunder: 1, fire: 2.2, axeShot: 2.4 };
   function voice(c, name) { const g = c.createGain(); g.gain.value = GAIN[name] || 2; g.connect(output(c)); return g; }
 
   // Vibrazione (millisecondi: vibra, pausa, vibra…)

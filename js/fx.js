@@ -697,6 +697,25 @@
       c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
     });
   }
+  // stile vichingo: asce lanciate che girano in volo
+  function axeShots(R, from, x1, y1) {
+    let longest = 0;
+    from.forEach(s => { longest = Math.max(longest, Math.hypot(x1 - s.x, y1 - s.y)); });
+    const dur = clamp(.3 + longest * .06, .35, .7);
+    from.forEach((s, i) => R.sfx('axeShot', { i }));
+    return R.anim(dur + from.length * .07, (c, p, F) => {
+      const K = Math.max(.1, minCm(F, 4)), tot = dur + from.length * .07;
+      from.forEach((s, i) => {
+        const q = clamp((p * tot - i * .07) / dur, 0, 1);
+        if (q <= 0 || q >= 1) return;
+        const L = Math.hypot(x1 - s.x, y1 - s.y), x = lerp(s.x, x1, q), y = lerp(s.y, y1, q) - Math.sin(q * Math.PI) * Math.max(.5, L * .25);
+        c.save(); c.translate(x, y); c.rotate(q * 14);
+        c.strokeStyle = '#7a5230'; c.lineWidth = K * .3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-K * 1.5, 0); c.lineTo(K, 0); c.stroke();
+        c.fillStyle = '#9aa5b1'; c.beginPath(); c.moveTo(K * .6, -K * .15); c.quadraticCurveTo(K * 1.6, -K, K * 1.5, 0); c.quadraticCurveTo(K * 1.6, K * .9, K * .6, K * .15); c.closePath(); c.fill();
+        c.restore();
+      });
+    });
+  }
   // colpi: dal tiratore al bersaglio, diversi per tipo di truppa
   function shots(R, from, x1, y1) {
     let longest = 0;
@@ -864,7 +883,7 @@
       const sty = DM.troopStyle ? DM.troopStyle(G, G.p) : '', magic = sty === 'maghi', dyn = sty === 'miniera', merc = sty === 'mercanti', tribe = sty === 'tribu';   // stile di chi sta giocando
       // ---- fase "prima": la mappa mostra ancora com'era ----
       if (kind === 'shoot' && x.from && x.from.length) {
-        await (magic ? magicShots : merc ? coinShots : tribe ? arrowShots : shots)(R, x.from, x.tx, x.ty);
+        await (magic ? magicShots : merc ? coinShots : tribe ? arrowShots : sty === 'vichingo' ? axeShots : shots)(R, x.from, x.tx, x.ty);
       } else if (kind === 'bomb') {
         const big = x.k === 'superbomba';
         // il volo: diverso per stile (e per Bomba / Superbomba)

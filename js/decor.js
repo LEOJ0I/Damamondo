@@ -269,8 +269,62 @@
         c.fillRect(-.32, -.6, .64, .48);
         c.fillStyle = col; c.fillRect(-.32, -.47, .64, .08); c.fillRect(-.32, -.29, .64, .08);
         for (let i = -2; i <= 2; i++) { c.beginPath(); c.arc(i * .2, .12, .075, 0, 7); c.fill(); }
+      },
+      T(c, col) {   // catapulta: base con le ruote, braccio con il cesto e la pietra
+        c.fillRect(-.6, .05, 1.1, .14);
+        c.beginPath(); c.arc(-.42, .3, .14, 0, 7); c.arc(.32, .3, .14, 0, 7); c.fill();
+        c.fillStyle = col; c.beginPath(); c.arc(-.42, .3, .05, 0, 7); c.arc(.32, .3, .05, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(-.1, .05); c.lineTo(.05, -.25); c.lineTo(.2, .05); c.closePath(); c.fill();
+        c.lineWidth = .09; c.beginPath(); c.moveTo(.45, .02); c.lineTo(-.45, -.55); c.stroke();
+        c.beginPath(); c.arc(-.5, -.58, .13, 0, Math.PI); c.fill();
+        c.fillStyle = col; c.beginPath(); c.arc(-.5, -.66, .1, 0, 7); c.fill();
+      },
+      E(c, col) {   // drago con le ali spiegate (visto dall'alto)
+        c.beginPath(); c.moveTo(0, -.15); c.quadraticCurveTo(-.4, -.6, -.85, -.25); c.quadraticCurveTo(-.55, -.25, -.6, 0); c.quadraticCurveTo(-.35, -.08, 0, .1); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(0, -.15); c.quadraticCurveTo(.4, -.6, .85, -.25); c.quadraticCurveTo(.55, -.25, .6, 0); c.quadraticCurveTo(.35, -.08, 0, .1); c.closePath(); c.fill();
+        c.fillStyle = col; c.beginPath(); c.moveTo(-.05, -.1); c.lineTo(-.55, -.32); c.lineTo(-.4, -.12); c.closePath(); c.moveTo(.05, -.1); c.lineTo(.55, -.32); c.lineTo(.4, -.12); c.closePath(); c.fill(); c.fillStyle = '#fff';
+        c.beginPath(); c.ellipse(0, .05, .13, .3, 0, 0, 7); c.fill();
+        c.beginPath(); c.moveTo(-.09, -.2); c.lineTo(0, -.52); c.lineTo(.09, -.2); c.closePath(); c.fill();
+        c.lineWidth = .07; c.beginPath(); c.moveTo(0, .3); c.quadraticCurveTo(.2, .5, .05, .66); c.stroke();
+        c.beginPath(); c.moveTo(.05, .66); c.lineTo(-.06, .58); c.lineTo(.12, .56); c.closePath(); c.fill();
+      },
+      C(c, col) {   // carro di legno con lo scudo, trainato da un bue
+        c.fillRect(-.68, -.22, .7, .38);
+        c.fillStyle = col; c.beginPath(); c.arc(-.33, -.03, .12, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.beginPath(); c.arc(-.5, .26, .14, 0, 7); c.arc(-.12, .26, .14, 0, 7); c.fill();
+        c.lineWidth = .06; c.beginPath(); c.moveTo(.02, .02); c.lineTo(.2, .02); c.stroke();
+        c.beginPath(); c.ellipse(.42, -.02, .24, .14, 0, 0, 7); c.fill();
+        c.beginPath(); c.arc(.66, -.1, .1, 0, 7); c.fill();
+        c.lineWidth = .05; c.beginPath(); c.moveTo(.62, -.18); c.quadraticCurveTo(.6, -.3, .52, -.3); c.moveTo(.72, -.18); c.quadraticCurveTo(.76, -.3, .84, -.28); c.stroke();
+        [.25, .35, .5, .6].forEach(x => { c.beginPath(); c.moveTo(x, .08); c.lineTo(x, .3); c.stroke(); });
+      },
+      X(c, col) {   // knarr: nave da carico larga, vela a strisce, casse e barili
+        c.beginPath(); c.moveTo(-.7, -.02); c.lineTo(.7, -.02); c.quadraticCurveTo(.5, .45, 0, .45); c.quadraticCurveTo(-.5, .45, -.7, -.02); c.closePath(); c.fill();
+        c.lineWidth = .08; c.beginPath(); c.moveTo(.62, 0); c.quadraticCurveTo(.8, -.12, .72, -.3); c.stroke(); c.beginPath(); c.moveTo(-.62, 0); c.quadraticCurveTo(-.8, -.12, -.72, -.3); c.stroke();
+        c.lineWidth = .06; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -.66); c.stroke();
+        c.fillRect(-.26, -.62, .52, .4); c.fillStyle = col; c.fillRect(-.26, -.48, .52, .07); c.fillRect(-.26, -.33, .52, .07);
+        c.fillRect(-.55, -.14, .18, .14); c.fillRect(.36, -.14, .18, .14);
+        c.beginPath(); c.ellipse(-.22, -.08, .08, .1, 0, 0, 7); c.ellipse(.2, -.08, .08, .1, 0, 0, 7); c.fill(); c.fillStyle = '#fff';
+      },
+      A(c, col) {   // mongolfiera: pallone a strisce con il cesto a forma di drakkar
+        c.beginPath(); c.arc(0, -.28, .42, 0, 7); c.fill();
+        c.fillStyle = col; c.beginPath(); c.ellipse(0, -.28, .14, .42, 0, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(0, -.28, .05, .42, 0, 0, 7); c.fill();
+        c.lineWidth = .03; c.beginPath(); c.moveTo(-.3, 0); c.lineTo(-.22, .28); c.moveTo(.3, 0); c.lineTo(.22, .28); c.stroke();
+        c.beginPath(); c.moveTo(-.4, .28); c.lineTo(.4, .28); c.quadraticCurveTo(.3, .55, 0, .55); c.quadraticCurveTo(-.3, .55, -.4, .28); c.closePath(); c.fill();
+        c.lineWidth = .06; c.beginPath(); c.moveTo(.36, .3); c.quadraticCurveTo(.52, .2, .46, .06); c.stroke();
       }
     }
+  };
+  // Città vichinga: due case lunghe con il tetto di paglia e le teste di drago sul colmo
+  DM.drawLonghouses = function (c, s, sz) {
+    const z = .55 * sz;
+    const lh = (hx, hy, w) => {
+      c.fillStyle = '#8b5a2b'; c.fillRect(hx - w, hy - w * .1, w * 2, w * .5);
+      c.fillStyle = '#d9b45a'; c.beginPath(); c.moveTo(hx - w * 1.1, hy); c.quadraticCurveTo(hx, hy - w * .8, hx + w * 1.1, hy); c.closePath(); c.fill();
+      c.strokeStyle = '#3d2b1f'; c.lineWidth = w * .07; c.beginPath(); c.moveTo(hx - w * .95, hy - w * .05); c.quadraticCurveTo(hx - w * 1.15, hy - w * .5, hx - w, hy - w * .6); c.moveTo(hx + w * .95, hy - w * .05); c.quadraticCurveTo(hx + w * 1.15, hy - w * .5, hx + w, hy - w * .6); c.stroke();
+      c.fillStyle = '#3d2b1f'; c.fillRect(hx - w * .12, hy + w * .1, w * .24, w * .3);
+    };
+    lh(s.x, s.y - .35 * z, .5 * z); lh(s.x, s.y + .4 * z, .5 * z);
   };
 
   // ---- disegni delle truppe, dentro il pallino (r = raggio del pallino, in cm) ----
