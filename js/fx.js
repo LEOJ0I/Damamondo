@@ -376,7 +376,7 @@
     });
   }
   // ---- stile dei maghi (premio Arcimago): scintille viola, incantesimi al posto delle bombe ----
-  function sparkle(c, x, y, r, col, a) {
+  function star4(c, x, y, r, col, a) {
     c.globalAlpha = Math.max(0, a); c.fillStyle = col;
     c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * .25, y); c.lineTo(x, y + r); c.lineTo(x - r * .25, y); c.closePath(); c.fill();
     c.beginPath(); c.moveTo(x - r, y); c.lineTo(x, y + r * .25); c.lineTo(x + r, y); c.lineTo(x, y - r * .25); c.closePath(); c.fill();
@@ -395,11 +395,11 @@
         for (let k = 0; k < 7; k++) {
           const t = q - k * .05; if (t < 0) continue;
           const x = lerp(s.x, x1, t), y = lerp(s.y, y1, t) + Math.sin(t * 18 + i) * K * .5;
-          sparkle(c, x, y, K * (1.5 - k * .17), k ? '#c58cff' : '#fff', 1 - k * .12);
+          star4(c, x, y, K * (1.5 - k * .17), k ? '#c58cff' : '#fff', 1 - k * .12);
         }
         const hx = lerp(s.x, x1, q), hy = lerp(s.y, y1, q), g = c.createRadialGradient(hx, hy, 0, hx, hy, K * 2.4);
         g.addColorStop(0, 'rgba(230,190,255,.9)'); g.addColorStop(1, 'rgba(170,90,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(hx, hy, K * 2.4, 0, TAU); c.fill();
-        if (q < .2) sparkle(c, s.x, s.y, K * 2.5 * (1 - q * 5), '#e9d4ff', .9);
+        if (q < .2) star4(c, s.x, s.y, K * 2.5 * (1 - q * 5), '#e9d4ff', .9);
       });
     });
   }
@@ -413,13 +413,13 @@
       const gx = lerp(x0, x1, q), gy = lerp(y0, y1, q), by = gy - Math.sin(q * Math.PI) * (Math.max(1.5, L * .35) + K * 2);
       trail.push([gx, by]); if (trail.length > 14) trail.shift();
       puff(c, gx, gy, K * .6 * (.5 + q * .5), '#2a0a4a', .22);
-      trail.forEach((t, i) => sparkle(c, t[0] + Math.sin(i * 2.1) * K * .3, t[1] + Math.cos(i * 1.7) * K * .3, K * .3 * (i / trail.length), i % 2 ? '#fff' : '#d9a6ff', i / trail.length));
+      trail.forEach((t, i) => star4(c, t[0] + Math.sin(i * 2.1) * K * .3, t[1] + Math.cos(i * 1.7) * K * .3, K * .3 * (i / trail.length), i % 2 ? '#fff' : '#d9a6ff', i / trail.length));
       const r = K * (big ? .75 : .55), g = c.createRadialGradient(gx, by, 0, gx, by, r);
       g.addColorStop(0, '#fff'); g.addColorStop(.35, big ? '#ffd1f2' : '#e2c2ff'); g.addColorStop(.75, big ? '#d43fa6' : '#8b3fe0'); g.addColorStop(1, 'rgba(90,20,160,0)');
       c.fillStyle = g; c.beginPath(); c.arc(gx, by, r, 0, TAU); c.fill();
       c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = r * .06;
       c.beginPath(); c.ellipse(gx, by, r * 1.25, r * .45, p * 8, 0, TAU); c.stroke();
-      for (let i = 0; i < 6; i++) { const a = p * 12 + i * TAU / 6; sparkle(c, gx + Math.cos(a) * r * 1.25, by + Math.sin(a) * r * .45, r * .16, '#fff', .9); }
+      for (let i = 0; i < 6; i++) { const a = p * 12 + i * TAU / 6; star4(c, gx + Math.cos(a) * r * 1.25, by + Math.sin(a) * r * .45, r * .16, '#fff', .9); }
     });
   }
   function spellBurst(R, x, y, big) {
@@ -448,9 +448,71 @@
       const g = c.createLinearGradient(x, y, x, y - h); g.addColorStop(0, big ? 'rgba(255,160,230,.85)' : 'rgba(210,170,255,.85)'); g.addColorStop(1, 'rgba(170,90,255,0)');
       c.fillStyle = g; c.fillRect(x - w, y - h, 2 * w, h);
       // scintille che volano via
-      ps.forEach((q, i) => { const d = K * 1.3 * q.v * easeOut(clamp(p * 1.4, 0, 1)); sparkle(c, x + Math.cos(q.a) * d, y + Math.sin(q.a) * d * .6 - p * K * .8, K * .16, i % 2 ? '#fff' : '#d9a6ff', 1 - p); });
+      ps.forEach((q, i) => { const d = K * 1.3 * q.v * easeOut(clamp(p * 1.4, 0, 1)); star4(c, x + Math.cos(q.a) * d, y + Math.sin(q.a) * d * .6 - p * K * .8, K * .16, i % 2 ? '#fff' : '#d9a6ff', 1 - p); });
       // Superbomba: l'area radioattiva resta (fa parte delle regole)
       if (big && p > .3) { c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
+    });
+  }
+  // ---- stile dei mercanti (premio Gran mercante): monete lanciate, forziere al posto delle bombe, monete della rendita ----
+  function coin(c, x, y, r, a) {
+    c.globalAlpha = Math.max(0, a);
+    c.fillStyle = '#b8860b'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+    c.fillStyle = '#f2c230'; c.beginPath(); c.arc(x, y, r * .82, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(x - r * .3, y - r * .3, r * .22, 0, TAU); c.fill();
+    c.globalAlpha = 1;
+  }
+  function coinShots(R, from, x1, y1) {
+    let longest = 0;
+    from.forEach(s => { longest = Math.max(longest, Math.hypot(x1 - s.x, y1 - s.y)); });
+    const dur = clamp(.3 + longest * .06, .35, .7);
+    from.forEach((s, i) => R.sfx('coinShot', { i }));
+    return R.anim(dur + from.length * .07, (c, p, F) => {
+      const K = Math.max(.15, minCm(F, 4)), tot = dur + from.length * .07;
+      from.forEach((s, i) => {
+        const q = clamp((p * tot - i * .07) / dur, 0, 1);
+        if (q <= 0 || q >= 1) return;
+        const L = Math.hypot(x1 - s.x, y1 - s.y);
+        for (let k = 0; k < 3; k++) {   // una moneta e due "ombre" dietro
+          const t = Math.max(0, q - k * .06), x = lerp(s.x, x1, t), y = lerp(s.y, y1, t) - Math.sin(t * Math.PI) * Math.max(.6, L * .3);
+          coin(c, x, y, K * (1.3 - k * .25), 1 - k * .35);
+        }
+      });
+    });
+  }
+  function chestFlight(R, x0, y0, x1, y1, big) {
+    const L = Math.hypot(x1 - x0, y1 - y0), dur = big ? clamp(.9 + L * .03, 1.1, 1.8) : clamp(.55 + L * .035, .65, 1.25);
+    R.sfx('chestFly', { dur });
+    return R.anim(dur, (c, p, F) => {
+      const K = (big ? Math.max(.55, minCm(F, 20)) : Math.max(.38, minCm(F, 14))) * (big ? 1.3 : 1);
+      const gx = lerp(x0, x1, p), gy = lerp(y0, y1, p), by = gy - Math.sin(p * Math.PI) * (Math.max(1.5, L * .35) + K * 2);
+      puff(c, gx, gy, K * .6 * (.5 + p * .5), '#000', .22);
+      c.save(); c.translate(gx, by); c.rotate(Math.sin(p * 12) * .25);
+      c.fillStyle = '#8b5a2b'; c.fillRect(-K * .55, -K * .2, K * 1.1, K * .6);                                   // cassa
+      c.beginPath(); c.moveTo(-K * .55, -K * .2); c.quadraticCurveTo(0, -K * .65, K * .55, -K * .2); c.closePath(); c.fill();   // coperchio tondo
+      c.fillStyle = '#d4a017'; c.fillRect(-K * .55, -K * .24, K * 1.1, K * .08); c.fillRect(-K * .35, -K * .5, K * .1, K * .9); c.fillRect(K * .25, -K * .5, K * .1, K * .9);   // bordi d'oro
+      c.fillStyle = '#f2c230'; c.fillRect(-K * .09, -K * .18, K * .18, K * .2);                                    // serratura
+      c.restore();
+    });
+  }
+  function chestBurst(R, x, y, big) {
+    const cs = parts(big ? 40 : 22, () => ({ a: rnd(-Math.PI, 0), v: rnd(.5, 1.4), r: rnd(.7, 1.1) }));
+    const dur = big ? 2.2 : 1.3;
+    return R.anim(dur, (c, p, F) => {
+      const K = big ? Math.max(1.6, minCm(F, 80)) : Math.max(.9, minCm(F, 44));
+      if (big && p < .15) { F.screen(); c.fillStyle = '#fff3c4'; c.globalAlpha = .6 * (1 - p / .15); c.fillRect(0, 0, F.w, F.h); c.globalAlpha = 1; F.world(); }
+      // lampo dorato
+      const f = clamp(p / .2, 0, 1), fr = K * (.3 + .7 * easeOut(f)) * (p < .4 ? 1 : 1 - (p - .4)), al = p < .35 ? 1 : Math.max(0, 1 - (p - .35) / .35);
+      if (al > 0 && fr > 0) { const g = c.createRadialGradient(x, y, 0, x, y, fr); g.addColorStop(0, 'rgba(255,255,230,' + al + ')'); g.addColorStop(.5, 'rgba(255,210,80,' + .9 * al + ')'); g.addColorStop(1, 'rgba(200,140,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, fr, 0, TAU); c.fill(); }
+      // il forziere aperto
+      if (p < .7) {
+        c.globalAlpha = 1 - p / .7; const k = K * .45;
+        c.fillStyle = '#8b5a2b'; c.fillRect(x - k, y - k * .2, 2 * k, k * .9);
+        c.save(); c.translate(x - k, y - k * .2); c.rotate(-1.1 * easeOut(clamp(p * 4, 0, 1))); c.fillRect(0, -k * .5, 2 * k, k * .5); c.restore();
+        c.fillStyle = '#f2c230'; c.fillRect(x - k * .9, y - k * .3, k * 1.8, k * .2); c.globalAlpha = 1;
+      }
+      // pioggia di monete: salgono e ricadono
+      cs.forEach(q => { const t = clamp(p * 1.3, 0, 1), d = K * 1.4 * q.v * t, px = x + Math.cos(q.a) * d, py = y + Math.sin(q.a) * d * 1.2 + t * t * K * 1.6; coin(c, px, py, K * .07 * q.r, 1 - p); });
+      if (big && p > .3) { c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * (1 - p); c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
     });
   }
   // colpi: dal tiratore al bersaglio, diversi per tipo di truppa
@@ -617,13 +679,13 @@
     if (!changed) { FX.finish(); commit(); return Promise.resolve(); }
     return FX.play(async R => {
       const pc = DM.PLAYER_COLORS;
-      const sty = DM.troopStyle ? DM.troopStyle(G, G.p) : '', magic = sty === 'maghi', dyn = sty === 'miniera';   // stile di chi sta giocando
+      const sty = DM.troopStyle ? DM.troopStyle(G, G.p) : '', magic = sty === 'maghi', dyn = sty === 'miniera', merc = sty === 'mercanti';   // stile di chi sta giocando
       // ---- fase "prima": la mappa mostra ancora com'era ----
       if (kind === 'shoot' && x.from && x.from.length) {
-        await (magic ? magicShots : shots)(R, x.from, x.tx, x.ty);
+        await (magic ? magicShots : merc ? coinShots : shots)(R, x.from, x.tx, x.ty);
       } else if (kind === 'bomb') {
         const big = x.k === 'superbomba';
-        await (magic ? spellFlight : bombFlight)(R, x.sx, x.sy, x.tx, x.ty, big, dyn);
+        await (magic ? spellFlight : merc ? chestFlight : bombFlight)(R, x.sx, x.sy, x.tx, x.ty, big, dyn);
       } else if (kind === 'berry') {
         await berryFlight(R, x.sx, x.sy, x.tx, x.ty, x.col);
       } else if (kind === 'mine' && x.die) {
@@ -665,10 +727,10 @@
       }
       if (kind === 'bomb') {
         const big = x.k === 'superbomba';
-        if (magic) R.sfx('magicBoom', { big }); else R.sfx(big ? 'superBoom' : 'bombBoom');
+        if (magic) R.sfx('magicBoom', { big }); else if (merc) R.sfx('chestBoom', { big }); else R.sfx(big ? 'superBoom' : 'bombBoom');
         if (dyn) R.sfx('rocks', { big });
         R.buzz(big ? 'super' : 'bomb'); R.shake(big ? 18 : 9, big ? 1.1 : .5);
-        jobs.push((magic ? spellBurst : explosion)(R, x.tx, x.ty, big, dyn));
+        jobs.push((magic ? spellBurst : merc ? chestBurst : explosion)(R, x.tx, x.ty, big, dyn));
       }
       if (kind === 'berry') { R.sfx('berrySplat'); jobs.push(splat(R, x.tx, x.ty, x.col)); }
       if (kind === 'shoot' && x.from && x.from.length) { jobs.push(impact(R, x.tx, x.ty)); R.buzz('hit'); }
@@ -698,6 +760,12 @@
       if (kind === 'turn') {
         const inc = ch.money.filter(m => m.d > 0);
         if (inc.length) { R.sfx('coins', { n: 4 }, .5); inc.forEach(m => jobs.push(R.anim(1.2, (c, p, F) => text(c, F, m.s.x, m.s.y, '+' + DM.fmtN(m.d), '#ffd54a', p), .5))); }
+        // stile dei mercanti: dalle Città e dalla Capitale di chi gioca saltano fuori le monete
+        if (merc) {
+          const mine = inc.filter(m => m.s.o === G.p && (m.s.k === 'cap' || m.s.k === 'citta'));
+          if (mine.length) R.sfx('coins', { n: 6 }, .6);
+          mine.forEach(m => { const cs = parts(6, () => ({ a: rnd(-2.6, -.5), v: rnd(.6, 1.2) })); jobs.push(R.anim(1.1, (c, p, F) => { const K = Math.max(.25, minCm(F, 10)); cs.forEach(q => coin(c, m.s.x + Math.cos(q.a) * K * 2 * q.v * p, m.s.y + Math.sin(q.a) * K * 3 * q.v * p + p * p * K * 3, K * .35, 1 - p)); }, .5)); });
+        }
         if (ch.ores.length) { R.sfx('mine', null, .7); ch.ores.forEach(s => jobs.push(sparkle(R, s.x, s.y, '#e6edf3', 8, .7))); }
         if (ch.berries.length) { R.sfx('berryGrow', null, .9); ch.berries.forEach(s => jobs.push(sparkle(R, s.x, s.y, '#ff7aa8', 10, .8))); }
       }

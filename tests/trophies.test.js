@@ -154,3 +154,14 @@ test('stile da miniera: con il trofeo Re della miniera; nel codice del profilo',
   assert.equal(DM.readProfileCode(DM.profileCode({ id: 6, name: 'Minatore', created: Date.UTC(2026, 11, 1), trophies: ['kit1'], look: { pstyle: 'miniera' } })).look.pstyle, 'miniera');
   delete DM.Prefs; DM.Trophies.reset();
 });
+
+test('stile dei mercanti: con il trofeo Gran mercante; nel codice del profilo', () => {
+  DM.Trophies.reset();
+  const store = { pstyle: 'mercanti' }; DM.Prefs = { get: k => store[k] };
+  const G = vsBots(2, 'difficile');
+  assert.equal(DM.troopStyle(G, 0), '');
+  DM.Trophies.add('kit2', 10);
+  assert.equal(DM.troopStyle(G, 0), 'mercanti');
+  assert.equal(DM.readProfileCode(DM.profileCode({ id: 7, name: 'Mercante', created: Date.UTC(2026, 11, 1), trophies: ['kit2'], look: { pstyle: 'mercanti' } })).look.pstyle, 'mercanti');
+  delete DM.Prefs; DM.Trophies.reset();
+});

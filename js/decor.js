@@ -136,7 +136,40 @@
 
   // ---- stili delle truppe (premi dei trofei dei kit) ----
   const star5 = (c, x, y, r) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fill(); };
+  // Città dei mercanti: tre bancarelle con le tende colorate al posto delle casette
+  DM.drawMarket = function (c, s, z) {
+    const stall = (sx, sy, w, stripe) => {
+      c.fillStyle = '#e9d9b8'; c.fillRect(sx - w * .8, sy, w * 1.6, w * .9);
+      for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#fff' : stripe; c.beginPath(); c.moveTo(sx - w + i * w * .5, sy); c.lineTo(sx - w + (i + .5) * w * .5, sy - w * .7); c.lineTo(sx - w + (i + 1) * w * .5, sy); c.closePath(); c.fill(); c.fillRect(sx - w + i * w * .5, sy, w * .5, w * .18); }
+      c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(sx - w * .3, sy + w * .45, w * .14, 0, 7); c.arc(sx + w * .3, sy + w * .45, w * .14, 0, 7); c.fill();
+    };
+    const k = .55 * z;   // mezzo lato del quadrato della Città
+    stall(s.x - .42 * k, s.y + .05 * k, .32 * k, '#e74c3c'); stall(s.x + .42 * k, s.y + .1 * k, .32 * k, '#2e86de'); stall(s.x, s.y - .45 * k, .34 * k, '#f39c12');
+  };
   const STYLE_ICONS = {
+    mercanti: {   // Gran mercante (Mercanti): nave mercantile con le vele colorate, carovana con il cammello
+      N(c, col) {
+        c.beginPath(); c.moveTo(-.66, .02); c.lineTo(.62, .02); c.quadraticCurveTo(.5, .42, 0, .4); c.quadraticCurveTo(-.5, .42, -.66, .02); c.closePath(); c.fill();
+        c.lineWidth = .06; c.beginPath(); c.moveTo(-.22, .02); c.lineTo(-.22, -.68); c.moveTo(.26, .02); c.lineTo(.26, -.56); c.stroke();
+        [[-.22, -.64, .34, .5], [.26, -.52, .28, .4]].forEach(([x, y, w, h]) => {
+          c.beginPath(); c.moveTo(x - w / 2, y); c.quadraticCurveTo(x, y + h * .15, x + w / 2, y); c.lineTo(x + w / 2, y + h); c.quadraticCurveTo(x, y + h * 1.12, x - w / 2, y + h); c.closePath(); c.fill();
+          c.fillStyle = col; c.fillRect(x - w / 2, y + h * .3, w, h * .16); c.fillRect(x - w / 2, y + h * .65, w, h * .16); c.fillStyle = '#fff';
+        });
+        c.fillStyle = col; c.fillRect(.4, -.12, .14, .12); c.fillRect(-.56, -.12, .14, .12); c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(.26, -.56); c.lineTo(.48, -.62); c.lineTo(.26, -.68); c.closePath(); c.fill();
+      },
+      C(c, col) {
+        c.beginPath(); c.ellipse(.22, -.02, .26, .14, 0, 0, 7); c.fill();
+        c.beginPath(); c.arc(.14, -.15, .1, 0, 7); c.arc(.32, -.14, .09, 0, 7); c.fill();
+        c.lineWidth = .09; c.beginPath(); c.moveTo(.42, -.04); c.quadraticCurveTo(.56, -.12, .56, -.34); c.stroke();
+        c.beginPath(); c.ellipse(.62, -.36, .1, .06, 0, 0, 7); c.fill();
+        c.lineWidth = .06; [.05, .15, .3, .4].forEach(x => { c.beginPath(); c.moveTo(x, .08); c.lineTo(x, .38); c.stroke(); });
+        c.beginPath(); c.moveTo(-.05, 0); c.lineTo(-.2, .02); c.stroke();
+        c.beginPath(); c.arc(-.48, -.08, .24, Math.PI, 0); c.lineTo(-.24, .14); c.lineTo(-.72, .14); c.closePath(); c.fill();
+        c.fillStyle = col; c.fillRect(-.7, -.02, .44, .05); c.fillStyle = '#fff';
+        c.beginPath(); c.arc(-.48, .26, .1, 0, 7); c.fill();
+      }
+    },
     miniera: {   // Re della miniera (Minatori): minatore con elmetto e piccone, trivella, carrello da miniera
       S(c, col) {
         c.fillStyle = 'rgba(255,240,150,.55)'; c.beginPath(); c.moveTo(.12, -.48); c.lineTo(.75, -.72); c.lineTo(.75, -.3); c.closePath(); c.fill(); c.fillStyle = '#fff';

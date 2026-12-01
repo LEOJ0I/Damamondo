@@ -129,6 +129,14 @@
     rocks: (c, o, t, { big } = {}) => {
       for (let k = 0; k < (big ? 16 : 9); k++) { const tt = t + .35 + Math.random() * (big ? 1.4 : .8); knock(c, o, tt, 180 + Math.random() * 260, .12); }
     },
+    // stile dei mercanti: moneta lanciata ("cling"), forziere che cade (fischio e catene), forziere che si apre (boom e pioggia di monete)
+    coinShot: (c, o, t, { i = 0 } = {}) => { t += i * .07; ting(c, o, t, 2400 + Math.random() * 500, .07); ting(c, o, t + .05, 3100 + Math.random() * 400, .04); },
+    chestFly: (c, o, t, { dur = .9 } = {}) => { tone(c, o, t, { f0: 1400, f1: 500, vol: .05, a: .05, hold: dur - .1, rel: .08, glide: dur }); for (let k = 0; k < 5; k++) ting(c, o, t + k * dur / 5, 1700 + Math.random() * 400, .03); },
+    chestBoom: (c, o, t, { big } = {}) => {
+      L().drum(c, o, t, big ? 90 : 120, 30, .6, big ? 1.6 : 1);
+      hiss(c, o, t, { dur: big ? 1.4 : .8, vol: .25, type: 'lowpass', f: 2500, f1: 200 });
+      for (let k = 0; k < (big ? 26 : 14); k++) ting(c, o, t + .1 + Math.random() * (big ? 1.4 : .8), 1900 + Math.random() * 1500, .05);
+    },
     impact: (c, o, t) => { L().drum(c, o, t, 110, 50, .22, .25); hiss(c, o, t, { dur: .2, vol: .1, type: 'lowpass', f: 900 }); },
 
     // Bomba: fischio che scende; Superbomba: razzo che rimbomba + fischio più grave
@@ -191,7 +199,7 @@
   // Bilanciamento: quanto alzare ogni effetto (misurato registrandoli: così si sentono tutti a un volume simile)
   const GAIN = { click: 1.6, move: 7, berryThrow: 9, death: 3.2, road: 3.2, upgrade: 3.2, diceRoll: 3.6, coins: 3.4, potion: 3.2, cargo: 3.2,
     select: 3, error: 2.6, deploy: 2.8, board: 2.8, berryGrow: 3.2, bombFly: 2.6, superFly: 2.6, berrySplat: 2.6, shot: 2.4, impact: 2.2,
-    conquer: 2.4, build: 2.2, crumble: 2.4, diceStop: 2.2, mine: 2.2, capNew: 2.4, secret: .7, secretBig: .65, army: 2, turn: 1.8, capLost: 1.4, bombBoom: 1.15, superBoom: 1, erupt: .95, magicShot: 2.4, magicFly: 2.6, magicBoom: 1.6, fuseFly: 2.6, rocks: 2.2 };
+    conquer: 2.4, build: 2.2, crumble: 2.4, diceStop: 2.2, mine: 2.2, capNew: 2.4, secret: .7, secretBig: .65, army: 2, turn: 1.8, capLost: 1.4, bombBoom: 1.15, superBoom: 1, erupt: .95, magicShot: 2.4, magicFly: 2.6, magicBoom: 1.6, fuseFly: 2.6, rocks: 2.2, coinShot: 2.4, chestFly: 2.6, chestBoom: 1.4 };
   function voice(c, name) { const g = c.createGain(); g.gain.value = GAIN[name] || 2; g.connect(output(c)); return g; }
 
   // Vibrazione (millisecondi: vibra, pausa, vibra…)

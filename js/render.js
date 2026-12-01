@@ -205,7 +205,10 @@
       const z = (s.k === 'citta' ? .55 : .35) * sz;
       cx.fillStyle = col; cx.strokeStyle = '#fff';
       cx.fillRect(s.x - z, s.y - z, 2 * z, 2 * z); cx.strokeRect(s.x - z, s.y - z, 2 * z, 2 * z);
-      if (detail && Z >= 14) DM.drawBuildingDetail(cx, s, sz, col);
+      if (detail && Z >= 14) {
+        if (s.k === 'citta' && DM.troopStyle && DM.troopStyle(G, s.o) === 'mercanti') DM.drawMarket(cx, s, sz);   // stile dei mercanti: il mercato
+        else DM.drawBuildingDetail(cx, s, sz, col);
+      }
     }
   };
 
