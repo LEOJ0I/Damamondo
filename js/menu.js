@@ -111,7 +111,11 @@
         (list ? `<ul class="profs">${list}</ul>` : '') +
         (pmode === 'nuovo' ? `<input type="text" id="pname2" maxlength="16" autocomplete="off" placeholder="Nome del nuovo profilo"><div class="r">${b('pnuovoSi', 'Crea e usa', 'small go')}${b('pannulla', 'Annulla', 'small')}</div>` :
           '<div class="r">' + b('pnuovo', '➕ Nuovo profilo', 'small') + '</div>') + '</div>';
-      return '<h2>👤 Profilo</h2>' + err + main + more + importCard + back;
+      const giftCard = '<div class="card"><b>🎁 Riscatta un regalo</b><small class="sub">Se hai ricevuto un codice regalo, scrivilo qui: vale solo per il profilo a cui è stato fatto.</small>' +
+        (DM.Gifts.has('creatore') ? '<p class="pioneer-tag creator">👑 Creatore di Damamondo</p>' : '') +
+        '<input type="text" id="pgift" class="codein" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Codice regalo">' +
+        '<div class="r">' + b('pregalo', 'Riscatta', 'small go') + '</div></div>';
+      return '<h2>👤 Profilo</h2>' + err + main + giftCard + more + importCard + back;
     },
     personalizza: () => {
       const T = DM.Trophies, R = DM.REWARDS, P = DM.Prefs;
@@ -120,7 +124,7 @@
         `${extra || ''}<span>${label}</span>${ok ? '' : `<small>🔒 ${who(k) || 'Mappa originale'}</small>`}</button>`;
       const cur = { pcolor: T.rewardOk(P.get('pcolor')) ? P.get('pcolor') : '', ptitle: T.rewardOk(P.get('ptitle')) ? P.get('ptitle') : '',
         pcap: T.rewardOk(P.get('pcap')) ? P.get('pcap') : P.get('gold') && T.rewardOk('oro') ? 'oro' : '' };
-      const of = kind => Object.keys(R).filter(k => R[k].kind === kind);
+      const of = kind => Object.keys(R).filter(k => R[k].kind === kind && (!R[k].gift || T.rewardOk(k)));   // i premi esclusivi si vedono solo se li hai
       const sw = c => `<i class="sw" style="background:${c}"></i>`;
       const colors = opt('pcolor', '', 'Normale', true, !cur.pcolor, sw('linear-gradient(90deg,#c0392b,#2563a8,#2e8b57)')) +
         of('color').filter(k => k !== 'aurora' || T.rewardOk(k) || Date.now() < DM.PIONEER_END).map(k => opt('pcolor', k, cap1(R[k].name.replace('Colore ', '')), T.rewardOk(k), cur.pcolor === k, sw(R[k].sw || R[k].col))).join('');
@@ -320,7 +324,12 @@
     }
     startWith(opts, seed);
   }
-  function startWith(opts, seed) {
+  function startWith(opts, seed, ready) {
+    if (!ready) {   // prima si controllano le firme dei regali (amici ospiti e altri profili del telefono), poi si parte
+      const list = DM.Profiles.others().concat(gcode.slice(0, np).map((c, i) => prof[i] === 'guest' ? DM.readProfileCode(c) : null));
+      DM.Gifts.prepare(list).then(() => startWith(opts, seed, true), () => startWith(opts, seed, true));
+      return;
+    }
     const L = looksFor(np);
     if (L.err) {
       let m = $('seedMsg');
@@ -383,6 +392,13 @@
     pelimina: id => { asking = 'p' + id; DM.showMenu('profilo'); },
     peliminaNo: () => { asking = null; DM.showMenu('profilo'); },
     peliminaSi: id => { asking = null; DM.Profiles.remove(+id); prof.forEach((x, j) => { if (x === String(id)) prof[j] = ''; }); msg = 'Profilo eliminato.'; DM.showMenu('profilo'); },
+    pregalo: () => {
+      DM.Profiles.redeem($('pgift').value).then(r => {
+        if (r.ok) { msg = '🎁 Regalo ricevuto: ' + (r.t === 'creatore' ? '👑 Creatore di Damamondo! Trovi il titolo “Creatore”, il colore Damamondo e la Capitale Stella cometa in 🎨 Personalizza.' : r.t); if (DM.Sfx) DM.Sfx.play('secretBig'); }
+        else msg = r.err;
+        DM.showMenu('profilo');
+      });
+    },
     pimporta: () => {
       const r = DM.Profiles.fromCode($('pcode').value);
       msg = r ? '👤 Bentornato, ' + r.name + '! Il profilo è pronto in questo telefono.' : 'Questo codice non va: controlla di averlo scritto tutto e giusto.';
@@ -433,6 +449,8 @@
   }
 
   DM.startMenu = function () {
+    // i regali firmati si controllano un attimo dopo l'avvio: quando sono pronti si ridisegna
+    DM.Gifts.on(() => { if (!$('menu').hidden) DM.showMenu(cur); else if (DM.game) { DM.applyLook(DM.game); DM.redraw(); } });
     // numero mappa: solo cifre, al massimo 15 (oltre, il numero non resterebbe preciso)
     document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.gcode !== undefined) gcode[+e.target.dataset.gcode] = e.target.value; if (e.target.id === 'seed') { const v = e.target.value.replace(/\D/g, '').slice(0, 15); if (v !== e.target.value) e.target.value = v; } });
     $('menuBody').addEventListener('click', e => {

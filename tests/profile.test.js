@@ -12,7 +12,7 @@ const clear = () => { Object.keys(mem).forEach(k => delete mem[k]); Object.keys(
 
 test('codice del profilo: si rilegge uguale; un errore di battitura si scopre', () => {
   const p = { id: 4242, name: 'Leo ⭐', created: Date.UTC(2026, 11, 1), secrets: ['oggi', 'alpi', 'luna', 'originale'], trophies: ['primi', 'magnate', 'kit3', 'spaziale'],
-    st: { gelo: 7, vulc: 2, kit3: 4 }, look: { pcolor: 'argento', ptitle: 'minatore', pcap: 'castello', gold: false, pstyle: 'vichingo', pbanner: true, pmarch: false } };
+    st: { gelo: 7, vulc: 2, kit3: 4 }, look: { pcolor: 'argento', ptitle: 'minatore', pcap: 'castello', gold: false, pstyle: 'vichingo', pbanner: true, pmarch: false }, gifts: [] };
   const c = DM.profileCode(p);
   assert.match(c, /^([2-9A-HJ-NP-Z]{4}-)+[2-9A-HJ-NP-Z]{1,4}$/, 'solo lettere e cifre che non si confondono, a gruppi di 4');
   assert.deepEqual(DM.readProfileCode(c), p);
@@ -112,4 +112,43 @@ test('Pioniere 2026: distintivo e colore aurora per i profili creati nel 2026 (a
   assert.equal(L.pcolor, '', 'aurora solo ai pionieri');
   assert.equal(DM.lookFromProfile(d).pioneer, true);
   clear();
+});
+
+test('regali firmati: valgono solo per il profilo giusto; entrano nel codice del profilo; i premi del Creatore', async () => {
+  clear();
+  // chiave di prova (la chiave vera non è nei file)
+  const S = globalThis.crypto.subtle;
+  const k = await S.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  DM.giftTestKey(Buffer.from(await S.exportKey('raw', k.publicKey)).toString('base64'));
+  const sign = async (t, id) => Buffer.from(await S.sign({ name: 'ECDSA', hash: 'SHA-256' }, k.privateKey, new TextEncoder().encode('damamondo-regalo:' + t + ':' + id))).toString('hex');
+  DM.Profiles.create('Leo');
+  const me = DM.Profiles.me();
+  assert.ok(!DM.Trophies.rewardOk('creatore'));
+  // un regalo fatto per un altro profilo non vale
+  assert.match((await DM.Profiles.redeem(DM.giftCode('creatore', await sign('creatore', me.id + 1)))).err, /non è per il tuo profilo/);
+  assert.match((await DM.Profiles.redeem('ABCD-EFGH')).err, /non va/);
+  const r = await DM.Profiles.redeem(DM.giftCode('creatore', await sign('creatore', me.id)));
+  assert.ok(r.ok);
+  assert.ok(DM.Trophies.rewardOk('creatore') && DM.Trophies.rewardOk('damamondo') && DM.Trophies.rewardOk('cometa'));
+  // il codice del profilo ora contiene il regalo: su un altro telefono il regalo c'è ancora
+  prefs.ptitle = 'creatore'; prefs.pcolor = 'damamondo'; prefs.pcap = 'cometa';
+  const code = DM.Profiles.code();
+  assert.ok(code.length > 150, 'codice più lungo');
+  clear(); DM.Gifts.mine = [];
+  DM.Profiles.fromCode(code);
+  await DM.Gifts.refresh();
+  assert.ok(DM.Gifts.has('creatore'));
+  assert.equal(prefs.ptitle, 'creatore');
+  // da ospite: il telefono dell'amico controlla la firma e mostra i premi
+  const d = DM.readProfileCode(code);
+  await DM.Gifts.prepare([d]);
+  const L = DM.lookFromProfile(d);
+  assert.deepEqual([L.ptitle, L.pcolor, L.pcap], ['creatore', 'damamondo', 'cometa']);
+  // un codice con la firma "copiata" su un altro numero di profilo non vale
+  const fake = Object.assign({}, d, { id: d.id + 7 });
+  const d2 = DM.readProfileCode(DM.profileCode(fake));
+  await DM.Gifts.prepare([d2]);
+  assert.equal(DM.lookFromProfile(d2).ptitle, '');
+  assert.match(DM.damaColor(1000), /^#[0-9a-f]{6}$/);
+  DM.giftTestKey(null); clear(); DM.Gifts.mine = [];
 });

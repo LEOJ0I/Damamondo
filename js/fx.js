@@ -56,6 +56,9 @@
     // ambiente (Classico: pioggia, nebbia, vento): si disegna a ogni fotogramma finché c'è
     const amb = F && FX.ambientDraw && FX.on && !document.hidden && FX.ambientDraw();
     if (amb) { F.world(); cx.save(); try { amb(cx, t / 1000, F); } catch (e) { /* niente */ } cx.restore(); }
+    // sopra la mappa, a ogni fotogramma: la Stella cometa (premio del Creatore) che gira attorno alla Capitale
+    const ov = F && FX.on && !document.hidden && DM.game && !$('game').hidden && DM.cometSites && DM.cometSites(DM.game);
+    if (ov && ov.length) { F.world(); cx.save(); try { ov.forEach(s => DM.drawComet(cx, s, t / 1000, F.Z)); } catch (e) { /* niente */ } cx.restore(); }
     // tracce che restano un po' e svaniscono da sole (orme della Marcia): non bloccano il gioco
     trails = trails.filter(a => {
       const p = (t - a.t0) / a.life;
@@ -69,7 +72,7 @@
       if (p >= 0 && F && a.draw) { F.world(); cx.save(); try { a.draw(cx, Math.max(0, p), F); } catch (e) { if (!FX.err) { FX.err = e; console.warn('animazione:', e); } } cx.restore(); }
       return true;
     });
-    if (anims.length || shakeA > 0 || amb || trails.length) raf = requestAnimationFrame(loop);
+    if (anims.length || shakeA > 0 || amb || trails.length || (ov && ov.length)) raf = requestAnimationFrame(loop);
     else if (F) cx.setTransform(1, 0, 0, 1, 0, 0);
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
