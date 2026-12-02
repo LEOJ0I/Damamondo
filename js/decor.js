@@ -134,8 +134,429 @@
     }
   };
 
+  // ---- stili delle truppe (premi dei trofei dei kit) ----
+  const star5 = (c, x, y, r) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fill(); };
+  // Città dei mercanti: tre bancarelle con le tende colorate al posto delle casette
+  DM.drawMarket = function (c, s, z) {
+    const stall = (sx, sy, w, stripe) => {
+      c.fillStyle = '#e9d9b8'; c.fillRect(sx - w * .8, sy, w * 1.6, w * .9);
+      for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#fff' : stripe; c.beginPath(); c.moveTo(sx - w + i * w * .5, sy); c.lineTo(sx - w + (i + .5) * w * .5, sy - w * .7); c.lineTo(sx - w + (i + 1) * w * .5, sy); c.closePath(); c.fill(); c.fillRect(sx - w + i * w * .5, sy, w * .5, w * .18); }
+      c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(sx - w * .3, sy + w * .45, w * .14, 0, 7); c.arc(sx + w * .3, sy + w * .45, w * .14, 0, 7); c.fill();
+    };
+    const k = .55 * z;   // mezzo lato del quadrato della Città
+    stall(s.x - .42 * k, s.y + .05 * k, .32 * k, '#e74c3c'); stall(s.x + .42 * k, s.y + .1 * k, .32 * k, '#2e86de'); stall(s.x, s.y - .45 * k, .34 * k, '#f39c12');
+  };
+  // Accampamento della tribù: due tende a cono e il fuoco in mezzo
+  DM.drawCamp = function (c, s, sz, col) {
+    const z = .35 * sz, x = s.x, y = s.y;
+    const tent = (tx, ty, w) => {
+      c.fillStyle = '#e8d9b5'; c.beginPath(); c.moveTo(tx - w, ty + w); c.lineTo(tx, ty - w * 1.1); c.lineTo(tx + w, ty + w); c.closePath(); c.fill();
+      c.strokeStyle = '#6b5333'; c.lineWidth = w * .1; c.stroke();
+      c.fillStyle = '#6b5333'; c.beginPath(); c.moveTo(tx - w * .25, ty + w); c.lineTo(tx, ty + w * .2); c.lineTo(tx + w * .25, ty + w); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(tx - w * .2, ty - w * 1.4); c.lineTo(tx, ty - w * 1.05); c.lineTo(tx + w * .2, ty - w * 1.4); c.stroke();
+      c.fillStyle = col; c.fillRect(tx - w * .6, ty + w * .1, w * 1.2, w * .14);
+    };
+    tent(x - .45 * z, y - .1 * z, .4 * z); tent(x + .45 * z, y - .1 * z, .4 * z);
+    c.strokeStyle = '#5a3a1e'; c.lineWidth = z * .08; c.beginPath(); c.moveTo(x - .2 * z, y + .75 * z); c.lineTo(x + .2 * z, y + .6 * z); c.moveTo(x + .2 * z, y + .75 * z); c.lineTo(x - .2 * z, y + .6 * z); c.stroke();
+    const fl = (k, f) => { c.fillStyle = f; c.beginPath(); c.moveTo(x - .16 * z * k, y + .68 * z); c.quadraticCurveTo(x - .12 * z * k, y + .38 * z * k, x, y + (.68 - .48 * k) * z); c.quadraticCurveTo(x + .12 * z * k, y + .38 * z * k, x + .16 * z * k, y + .68 * z); c.closePath(); c.fill(); };
+    fl(1, '#ff7a1a'); fl(.65, '#ffd54a');
+  };
+  const STYLE_ICONS = {
+    tribu: {   // Capotribù (Tribù): guerriero con la fascia e le piume, arco teso con la freccia
+      S(c, col) {
+        c.beginPath(); c.arc(0, -.36, .16, 0, 7); c.fill();
+        c.fillStyle = col; c.fillRect(-.17, -.44, .34, .06); c.fillStyle = '#fff';
+        [[-.1, -.5, -.3], [.02, -.52, 0], [.13, -.5, .3]].forEach(([x, y, a]) => { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.ellipse(0, -.13, .045, .14, 0, 0, 7); c.fill(); c.restore(); });
+        c.beginPath(); c.moveTo(-.2, -.18); c.lineTo(.2, -.18); c.lineTo(.16, .28); c.lineTo(-.16, .28); c.closePath(); c.fill();
+        c.fillStyle = col; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-.16 + i * .11, .18); c.lineTo(-.105 + i * .11, .28); c.lineTo(-.05 + i * .11, .18); c.closePath(); c.fill(); } c.fillStyle = '#fff';
+        c.lineWidth = .1; c.beginPath(); c.moveTo(-.1, .28); c.lineTo(-.14, .62); c.moveTo(.1, .28); c.lineTo(.14, .62); c.stroke();
+        c.lineWidth = .07; c.beginPath(); c.arc(.12, -.05, .5, -1.05, 1.05); c.stroke();
+        c.lineWidth = .025; c.beginPath(); c.moveTo(.12 + .5 * Math.cos(-1.05), -.05 + .5 * Math.sin(-1.05)); c.lineTo(.3, -.05); c.lineTo(.12 + .5 * Math.cos(1.05), -.05 + .5 * Math.sin(1.05)); c.stroke();
+        c.lineWidth = .04; c.beginPath(); c.moveTo(.3, -.05); c.lineTo(.78, -.05); c.stroke();
+        c.beginPath(); c.moveTo(.82, -.05); c.lineTo(.7, -.11); c.lineTo(.7, .01); c.closePath(); c.fill();
+      },
+      N(c, col) {   // canoa con due rematori
+        c.beginPath(); c.moveTo(-.8, -.02); c.quadraticCurveTo(0, .45, .8, -.02); c.quadraticCurveTo(0, .22, -.8, -.02); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(-.8, -.02); c.quadraticCurveTo(0, .45, .8, -.02); c.lineTo(.8, .05); c.quadraticCurveTo(0, .55, -.8, .05); c.closePath(); c.fill();
+        c.fillStyle = col; c.fillRect(-.5, .12, 1.0, .05); c.fillStyle = '#fff';
+        [[-.25, -.12], [.25, -.12]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y - .18, .09, 0, 7); c.fill(); c.fillRect(x - .08, y - .1, .16, .2); });
+        c.fillStyle = col; c.beginPath(); c.ellipse(-.25, -.4, .03, .08, -.3, 0, 7); c.ellipse(.25, -.4, .03, .08, .3, 0, 7); c.fill(); c.fillStyle = '#fff';   // piume
+        c.lineWidth = .04; c.beginPath(); c.moveTo(-.1, -.2); c.lineTo(-.45, .35); c.moveTo(.4, -.2); c.lineTo(.05, .35); c.stroke();   // remi
+        c.beginPath(); c.ellipse(-.45, .38, .04, .09, .6, 0, 7); c.ellipse(.05, .38, .04, .09, .6, 0, 7); c.fill();
+      },
+      T(c, col) {   // pelo lungo a frange, testa a cupola, zanne enormi arricciate
+        c.beginPath(); c.moveTo(-.6, .1); c.quadraticCurveTo(-.6, -.35, -.2, -.38); c.quadraticCurveTo(.05, -.5, .3, -.42);   // schiena con la gobba
+        c.quadraticCurveTo(.58, -.5, .62, -.15); c.lineTo(.6, .1);
+        for (let i = 0; i <= 10; i++) { const x = .6 - i * .12, y = .3 + (i % 2) * .08; c.lineTo(x, y); }   // pelo a frange sotto
+        c.closePath(); c.fill();
+        c.lineWidth = .11; [-.45, -.25, .15, .35].forEach(x => { c.beginPath(); c.moveTo(x, .3); c.lineTo(x, .58); c.stroke(); });
+        c.lineWidth = .09; c.beginPath(); c.moveTo(.62, -.05); c.quadraticCurveTo(.72, .25, .6, .5); c.stroke();   // proboscide
+        c.strokeStyle = col; c.lineWidth = .025; for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(-.45 + i * .2, -.2); c.lineTo(-.5 + i * .2, .15); c.stroke(); } c.strokeStyle = '#fff';   // ciocche di pelo
+        c.strokeStyle = '#fff'; c.lineWidth = .07; c.beginPath(); c.moveTo(.55, .08); c.quadraticCurveTo(.95, .2, .88, -.1); c.quadraticCurveTo(.84, -.25, .74, -.2); c.stroke();   // zanna arricciata
+        c.fillStyle = col; c.beginPath(); c.arc(.45, -.2, .035, 0, 7); c.fill();
+      },
+      E(c, col) {   // uccello del tuono: grandi ali con i disegni a zig-zag
+        c.beginPath(); c.moveTo(0, -.1); c.lineTo(-.85, -.35); c.lineTo(-.72, -.18); c.lineTo(-.85, -.08); c.lineTo(-.7, 0); c.lineTo(-.8, .1); c.lineTo(0, .12); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(0, -.1); c.lineTo(.85, -.35); c.lineTo(.72, -.18); c.lineTo(.85, -.08); c.lineTo(.7, 0); c.lineTo(.8, .1); c.lineTo(0, .12); c.closePath(); c.fill();
+        c.strokeStyle = col; c.lineWidth = .05; [-1, 1].forEach(s => { c.beginPath(); c.moveTo(s * .15, -.04); c.lineTo(s * .3, -.14); c.lineTo(s * .42, -.02); c.lineTo(s * .56, -.14); c.lineTo(s * .68, -.04); c.stroke(); }); c.strokeStyle = '#fff';
+        c.beginPath(); c.moveTo(-.13, -.15); c.lineTo(.13, -.15); c.lineTo(.1, .35); c.lineTo(-.1, .35); c.closePath(); c.fill();
+        c.beginPath(); c.arc(0, -.3, .13, 0, 7); c.fill();
+        c.beginPath(); c.moveTo(-.06, -.4); c.quadraticCurveTo(0, -.6, .12, -.5); c.lineTo(.04, -.38); c.closePath(); c.fill();   // becco ricurvo
+        c.beginPath(); c.moveTo(-.16, .35); c.lineTo(0, .58); c.lineTo(.16, .35); c.closePath(); c.fill();
+        c.fillStyle = col; c.beginPath(); c.arc(-.04, -.32, .03, 0, 7); c.fill();
+      },
+      C(c, col) {   // slitta trainata da due cani
+        c.lineWidth = .05; c.beginPath(); c.moveTo(-.78, .28); c.lineTo(-.15, .28); c.quadraticCurveTo(-.05, .28, -.05, .18); c.stroke();
+        c.fillRect(-.72, -.05, .5, .26); c.fillStyle = col; c.fillRect(-.72, .04, .5, .05); c.fillStyle = '#fff';   // carico
+        c.lineWidth = .03; c.beginPath(); c.moveTo(-.2, .1); c.lineTo(.08, .05); c.stroke();
+        [[.22, .0], [.55, .12]].forEach(([x, y]) => { c.beginPath(); c.ellipse(x, y, .14, .07, 0, 0, 7); c.fill(); c.beginPath(); c.arc(x + .15, y - .06, .06, 0, 7); c.fill(); c.beginPath(); c.moveTo(x + .15, y - .11); c.lineTo(x + .17, y - .18); c.lineTo(x + .2, y - .1); c.fill(); c.lineWidth = .035; [-.08, .08].forEach(d => { c.beginPath(); c.moveTo(x + d, y + .05); c.lineTo(x + d, y + .17); c.stroke(); }); c.beginPath(); c.moveTo(x - .13, y - .02); c.quadraticCurveTo(x - .2, y - .1, x - .16, y - .14); c.stroke(); });
+      },
+      X(c, col) {   // zattera di tronchi con la vela e i vasi
+        c.fillRect(-.62, -.05, 1.24, .4);
+        c.strokeStyle = col; c.lineWidth = .03; for (let i = 1; i < 5; i++) { c.beginPath(); c.moveTo(-.62, -.05 + i * .08); c.lineTo(.62, -.05 + i * .08); c.stroke(); } c.strokeStyle = '#fff';
+        c.lineWidth = .06; c.beginPath(); c.moveTo(0, -.05); c.lineTo(0, -.75); c.stroke();
+        c.beginPath(); c.moveTo(.02, -.72); c.quadraticCurveTo(.5, -.45, .02, -.15); c.closePath(); c.fill();   // vela
+        c.fillStyle = col; c.beginPath(); c.moveTo(.08, -.55); c.lineTo(.22, -.45); c.lineTo(.08, -.35); c.closePath(); c.fill(); c.fillStyle = '#fff';
+        [[-.4, -.15], [-.2, -.17], [.4, -.15]].forEach(([x, y]) => { c.beginPath(); c.ellipse(x, y, .08, .1, 0, 0, 7); c.fill(); c.fillRect(x - .04, y - .16, .08, .06); });
+      },
+      A(c, col) {   // aquilone gigante a forma di uccello, con il cesto
+        c.beginPath(); c.moveTo(0, -.75); c.lineTo(.6, -.2); c.lineTo(0, .2); c.lineTo(-.6, -.2); c.closePath(); c.fill();
+        c.strokeStyle = col; c.lineWidth = .04; c.beginPath(); c.moveTo(0, -.75); c.lineTo(0, .2); c.moveTo(-.6, -.2); c.lineTo(.6, -.2); c.stroke();
+        c.fillStyle = col; c.beginPath(); c.arc(0, -.42, .08, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.strokeStyle = '#fff'; c.lineWidth = .03; c.beginPath(); c.moveTo(0, .2); c.quadraticCurveTo(.15, .3, .05, .4); c.quadraticCurveTo(-.08, .48, .05, .58); c.stroke();   // coda
+        [[.12, .32], [-.03, .45], [.1, .55]].forEach(([x, y], i) => { c.fillStyle = i % 2 ? col : '#fff'; c.beginPath(); c.moveTo(x, y - .05); c.lineTo(x + .05, y); c.lineTo(x, y + .05); c.lineTo(x - .05, y); c.closePath(); c.fill(); });
+        c.fillStyle = '#fff'; c.lineWidth = .02; c.beginPath(); c.moveTo(-.3, -.05); c.lineTo(-.45, .25); c.moveTo(.3, -.05); c.lineTo(.45, .25); c.stroke();
+        c.fillRect(-.58, .25, .26, .18); c.fillRect(.32, .25, .26, .18);
+      }
+    },
+    mercanti: {   // Gran mercante (Mercanti): nave mercantile con le vele colorate, carovana con il cammello
+      N(c, col) {
+        c.beginPath(); c.moveTo(-.66, .02); c.lineTo(.62, .02); c.quadraticCurveTo(.5, .42, 0, .4); c.quadraticCurveTo(-.5, .42, -.66, .02); c.closePath(); c.fill();
+        c.lineWidth = .06; c.beginPath(); c.moveTo(-.22, .02); c.lineTo(-.22, -.68); c.moveTo(.26, .02); c.lineTo(.26, -.56); c.stroke();
+        [[-.22, -.64, .34, .5], [.26, -.52, .28, .4]].forEach(([x, y, w, h]) => {
+          c.beginPath(); c.moveTo(x - w / 2, y); c.quadraticCurveTo(x, y + h * .15, x + w / 2, y); c.lineTo(x + w / 2, y + h); c.quadraticCurveTo(x, y + h * 1.12, x - w / 2, y + h); c.closePath(); c.fill();
+          c.fillStyle = col; c.fillRect(x - w / 2, y + h * .3, w, h * .16); c.fillRect(x - w / 2, y + h * .65, w, h * .16); c.fillStyle = '#fff';
+        });
+        c.fillStyle = col; c.fillRect(.4, -.12, .14, .12); c.fillRect(-.56, -.12, .14, .12); c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(.26, -.56); c.lineTo(.48, -.62); c.lineTo(.26, -.68); c.closePath(); c.fill();
+      },
+      C(c, col) {
+        c.beginPath(); c.ellipse(.22, -.02, .26, .14, 0, 0, 7); c.fill();
+        c.beginPath(); c.arc(.14, -.15, .1, 0, 7); c.arc(.32, -.14, .09, 0, 7); c.fill();
+        c.lineWidth = .09; c.beginPath(); c.moveTo(.42, -.04); c.quadraticCurveTo(.56, -.12, .56, -.34); c.stroke();
+        c.beginPath(); c.ellipse(.62, -.36, .1, .06, 0, 0, 7); c.fill();
+        c.lineWidth = .06; [.05, .15, .3, .4].forEach(x => { c.beginPath(); c.moveTo(x, .08); c.lineTo(x, .38); c.stroke(); });
+        c.beginPath(); c.moveTo(-.05, 0); c.lineTo(-.2, .02); c.stroke();
+        c.beginPath(); c.arc(-.48, -.08, .24, Math.PI, 0); c.lineTo(-.24, .14); c.lineTo(-.72, .14); c.closePath(); c.fill();
+        c.fillStyle = col; c.fillRect(-.7, -.02, .44, .05); c.fillStyle = '#fff';
+        c.beginPath(); c.arc(-.48, .26, .1, 0, 7); c.fill();
+      },
+      S(c, col) {   // guardia del mercato: turbante con la gemma, veste lunga, lancia con la bandierina
+        c.beginPath(); c.arc(0, -.36, .15, 0, 7); c.fill();
+        c.beginPath(); c.ellipse(0, -.48, .22, .13, 0, 0, 7); c.fill();
+        c.fillStyle = col; c.beginPath(); c.arc(0, -.5, .05, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(-.2, -.2); c.lineTo(.2, -.2); c.lineTo(.3, .6); c.lineTo(-.3, .6); c.closePath(); c.fill();
+        c.fillStyle = col; c.fillRect(-.22, .05, .44, .07); c.fillStyle = '#fff';
+        c.lineWidth = .06; c.beginPath(); c.moveTo(.42, .62); c.lineTo(.42, -.62); c.stroke();
+        c.beginPath(); c.moveTo(.42, -.78); c.lineTo(.36, -.6); c.lineTo(.48, -.6); c.closePath(); c.fill();
+        c.fillStyle = col; c.beginPath(); c.moveTo(.42, -.58); c.lineTo(.68, -.5); c.lineTo(.42, -.42); c.closePath(); c.fill();
+      },
+      T(c, col) {   // elefante con il palanchino a strisce
+        c.beginPath(); c.ellipse(-.05, .1, .45, .27, 0, 0, 7); c.fill();
+        c.beginPath(); c.arc(.4, -.02, .2, 0, 7); c.fill();
+        c.lineWidth = .1; c.beginPath(); c.moveTo(.55, .05); c.quadraticCurveTo(.68, .3, .58, .48); c.stroke();
+        c.beginPath(); c.ellipse(.3, .02, .1, .16, -.3, 0, 7); c.fill();
+        [-.35, -.15, .1, .25].forEach(x => { c.beginPath(); c.moveTo(x, .3); c.lineTo(x, .55); c.stroke(); });
+        c.fillRect(-.35, -.3, .5, .18); c.fillStyle = col; c.fillRect(-.35, -.24, .5, .05); c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(-.4, -.3); c.quadraticCurveTo(-.1, -.62, .2, -.3); c.closePath(); c.fill();
+        c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(-.1, -.5, .04, 0, 7); c.fill();
+      },
+      E(c, col) {   // falco messaggero con il sacchetto di monete
+        c.beginPath(); c.moveTo(0, -.1); c.quadraticCurveTo(-.45, -.45, -.85, -.3); c.lineTo(-.65, -.18); c.lineTo(-.78, -.08); c.quadraticCurveTo(-.4, .02, 0, .08); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(0, -.1); c.quadraticCurveTo(.45, -.45, .85, -.3); c.lineTo(.65, -.18); c.lineTo(.78, -.08); c.quadraticCurveTo(.4, .02, 0, .08); c.closePath(); c.fill();
+        c.beginPath(); c.ellipse(0, .02, .11, .25, 0, 0, 7); c.fill();
+        c.beginPath(); c.arc(0, -.26, .1, 0, 7); c.fill();
+        c.fillStyle = '#ffd54a'; c.beginPath(); c.moveTo(-.03, -.34); c.lineTo(0, -.43); c.lineTo(.03, -.34); c.closePath(); c.fill(); c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(-.1, .25); c.lineTo(0, .42); c.lineTo(.1, .25); c.closePath(); c.fill();
+        c.beginPath(); c.arc(0, .56, .14, 0, 7); c.fill(); c.fillRect(-.06, .38, .12, .08);
+        c.fillStyle = col; c.fillRect(-.07, .44, .14, .04); c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(0, .58, .05, 0, 7); c.fill();
+      },
+      X(c, col) {   // galeone a tre alberi con il forziere sul ponte
+        c.beginPath(); c.moveTo(-.72, -.04); c.lineTo(.62, -.04); c.lineTo(.72, -.2); c.lineTo(.6, .36); c.lineTo(-.6, .36); c.closePath(); c.fill();
+        c.fillStyle = col; for (let i = 0; i < 5; i++) c.fillRect(-.5 + i * .24, .1, .1, .08); c.fillStyle = '#fff';
+        c.lineWidth = .05; [-.35, .05, .4].forEach(x => { c.beginPath(); c.moveTo(x, -.04); c.lineTo(x, -.7 + Math.abs(x) * .2); c.stroke(); });
+        [[-.35, -.62, .3, .45], [.05, -.68, .34, .5], [.4, -.56, .26, .4]].forEach(([x, y, w, h]) => { c.beginPath(); c.moveTo(x - w / 2, y); c.quadraticCurveTo(x, y + h * .2, x + w / 2, y); c.lineTo(x + w / 2, y + h); c.quadraticCurveTo(x, y + h * 1.15, x - w / 2, y + h); c.closePath(); c.fill(); });
+        c.fillStyle = col; c.fillRect(-.6, -.2, .2, .14); c.fillStyle = '#ffd54a'; c.fillRect(-.53, -.15, .06, .05);
+      },
+      A(c, col) {   // galeone volante con le ali di seta a righe
+        c.beginPath(); c.moveTo(-.1, -.15); c.quadraticCurveTo(-.5, -.65, -.85, -.35); c.quadraticCurveTo(-.5, -.25, -.15, .05); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(.1, -.15); c.quadraticCurveTo(.5, -.65, .85, -.35); c.quadraticCurveTo(.5, -.25, .15, .05); c.closePath(); c.fill();
+        c.strokeStyle = col; c.lineWidth = .05; c.beginPath(); c.moveTo(-.15, -.12); c.quadraticCurveTo(-.45, -.42, -.75, -.33); c.moveTo(.15, -.12); c.quadraticCurveTo(.45, -.42, .75, -.33); c.stroke(); c.strokeStyle = '#fff';
+        c.beginPath(); c.moveTo(-.6, .05); c.lineTo(.6, .05); c.quadraticCurveTo(.45, .42, 0, .42); c.quadraticCurveTo(-.45, .42, -.6, .05); c.closePath(); c.fill();
+        c.lineWidth = .05; c.beginPath(); c.moveTo(0, .05); c.lineTo(0, -.6); c.stroke();
+        c.beginPath(); c.moveTo(-.2, -.56); c.quadraticCurveTo(0, -.45, .2, -.56); c.lineTo(.2, -.2); c.quadraticCurveTo(0, -.1, -.2, -.2); c.closePath(); c.fill();
+        c.fillStyle = col; c.fillRect(-.2, -.42, .4, .07);
+      }
+    },
+    miniera: {   // Re della miniera (Minatori): minatore con elmetto e piccone, trivella, carrello da miniera
+      S(c, col) {
+        c.fillStyle = 'rgba(255,240,150,.55)'; c.beginPath(); c.moveTo(.12, -.48); c.lineTo(.75, -.72); c.lineTo(.75, -.3); c.closePath(); c.fill(); c.fillStyle = '#fff';
+        c.beginPath(); c.arc(0, -.38, .16, 0, 7); c.fill();
+        c.beginPath(); c.arc(0, -.44, .24, Math.PI, 0); c.fill(); c.fillRect(-.3, -.46, .6, .06);
+        c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(.12, -.52, .07, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(-.22, -.18); c.lineTo(.22, -.18); c.lineTo(.18, .3); c.lineTo(-.18, .3); c.closePath(); c.fill();
+        c.fillStyle = col; c.fillRect(-.2, -.02, .4, .06); c.fillStyle = '#fff';
+        c.lineWidth = .1; c.beginPath(); c.moveTo(-.1, .3); c.lineTo(-.14, .62); c.moveTo(.1, .3); c.lineTo(.14, .62); c.stroke();
+        c.lineWidth = .08; c.beginPath(); c.moveTo(-.5, .45); c.lineTo(-.3, -.2); c.stroke();
+        c.beginPath(); c.moveTo(-.62, -.06); c.quadraticCurveTo(-.36, -.36, -.02, -.3); c.quadraticCurveTo(-.34, -.24, -.62, -.06); c.closePath(); c.fill();
+        c.lineWidth = .06; c.beginPath(); c.moveTo(-.62, -.06); c.quadraticCurveTo(-.36, -.36, -.02, -.3); c.stroke();
+      },
+      T(c, col) {
+        c.beginPath(); if (c.roundRect) c.roundRect(-.62, .1, 1.0, .3, .15); else c.rect(-.62, .1, 1.0, .3); c.fill();
+        c.fillStyle = col; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(-.48 + i * .24, .25, .06, 0, 7); c.fill(); } c.fillStyle = '#fff';
+        c.fillRect(-.5, -.25, .7, .35);
+        c.fillStyle = col; c.fillRect(-.38, -.18, .2, .14); c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(.2, -.22); c.lineTo(.78, -.04); c.lineTo(.2, .14); c.closePath(); c.fill();
+        c.strokeStyle = col; c.lineWidth = .05; for (let i = 0; i < 3; i++) { const x = .3 + i * .14; c.beginPath(); c.moveTo(x, -.18 + i * .045); c.lineTo(x + .08, .1 - i * .045); c.stroke(); } c.strokeStyle = '#fff';
+      },
+      C(c, col) {
+        c.lineWidth = .06; c.beginPath(); c.moveTo(-.7, .45); c.lineTo(.7, .45); c.stroke();
+        c.beginPath(); c.moveTo(-.55, -.15); c.lineTo(.55, -.15); c.lineTo(.42, .25); c.lineTo(-.42, .25); c.closePath(); c.fill();
+        c.fillStyle = col; c.fillRect(-.5, -.04, 1.0, .05); c.fillStyle = '#fff';
+        [[-.3, -.22, .14], [0, -.28, .16], [.28, -.2, .13]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
+        c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(0, -.3, .06, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.beginPath(); c.arc(-.28, .33, .1, 0, 7); c.arc(.28, .33, .1, 0, 7); c.fill();
+      },
+      N(c, col) {   // chiatta di legno carica di carbone, con il cannoncino
+        c.beginPath(); c.moveTo(-.68, -.02); c.lineTo(.68, -.02); c.lineTo(.56, .34); c.lineTo(-.56, .34); c.closePath(); c.fill();
+        c.fillStyle = col; c.fillRect(-.6, .08, 1.2, .06); c.fillStyle = '#fff';
+        [[-.35, -.12, .13], [-.15, -.18, .15], [.08, -.12, .13]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
+        c.fillStyle = col; c.beginPath(); c.arc(-.15, -.2, .05, 0, 7); c.arc(.08, -.14, .04, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.fillRect(.3, -.2, .16, .18); c.lineWidth = .07; c.beginPath(); c.moveTo(.4, -.14); c.lineTo(.7, -.3); c.stroke();
+      },
+      E(c, col) {   // dirigibile da esplorazione con la lampada e l'elica
+        c.beginPath(); c.ellipse(0, -.2, .62, .3, 0, 0, 7); c.fill();
+        c.fillStyle = col; c.fillRect(-.5, -.23, 1.0, .06); c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(-.6, -.2); c.lineTo(-.8, -.42); c.lineTo(-.8, .02); c.closePath(); c.fill();
+        c.lineWidth = .03; c.beginPath(); c.moveTo(-.2, .08); c.lineTo(-.15, .2); c.moveTo(.2, .08); c.lineTo(.15, .2); c.stroke();
+        c.fillRect(-.2, .2, .4, .16);
+        c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(.24, .28, .06, 0, 7); c.fill();
+        c.fillStyle = 'rgba(255,240,150,.5)'; c.beginPath(); c.moveTo(.28, .28); c.lineTo(.7, .5); c.lineTo(.7, .1); c.closePath(); c.fill(); c.fillStyle = '#fff';
+        c.lineWidth = .05; c.beginPath(); c.moveTo(.62, -.32); c.lineTo(.62, -.08); c.stroke();
+      },
+      X(c, col) {   // battello a vapore con la ciminiera e la ruota a pale
+        c.beginPath(); c.moveTo(-.7, 0); c.lineTo(.7, 0); c.lineTo(.55, .34); c.lineTo(-.55, .34); c.closePath(); c.fill();
+        c.fillRect(-.4, -.28, .55, .28);
+        c.fillStyle = col; c.fillRect(-.33, -.2, .12, .1); c.fillRect(-.12, -.2, .12, .1); c.fillStyle = '#fff';
+        c.fillRect(.2, -.62, .14, .62); c.fillStyle = col; c.fillRect(.2, -.52, .14, .06);
+        c.fillStyle = 'rgba(255,255,255,.75)'; [[.32, -.76, .1], [.46, -.88, .12], [.62, -.95, .09]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }); c.fillStyle = '#fff';
+        c.beginPath(); c.arc(.48, .1, .2, Math.PI, 0); c.fill();
+        c.strokeStyle = col; c.lineWidth = .04; for (let i = 0; i < 4; i++) { const a = Math.PI + i * Math.PI / 4 + .3; c.beginPath(); c.moveTo(.48, .1); c.lineTo(.48 + Math.cos(a) * .2, .1 + Math.sin(a) * .2); c.stroke(); }
+      },
+      A(c, col) {   // gru volante: piattaforma con le eliche e il gancio con la cassa
+        c.fillRect(-.6, -.3, 1.2, .14);
+        c.lineWidth = .05; c.beginPath(); c.moveTo(-.5, -.3); c.lineTo(-.5, -.45); c.moveTo(.5, -.3); c.lineTo(.5, -.45); c.stroke();
+        c.lineWidth = .06; c.beginPath(); c.moveTo(-.72, -.47); c.lineTo(-.28, -.47); c.moveTo(.28, -.47); c.lineTo(.72, -.47); c.stroke();
+        c.fillStyle = col; c.fillRect(-.15, -.27, .3, .08); c.fillStyle = '#fff';
+        c.lineWidth = .03; c.beginPath(); c.moveTo(0, -.16); c.lineTo(0, .18); c.stroke();
+        c.lineWidth = .05; c.beginPath(); c.arc(0, .22, .06, -.3, Math.PI + .3); c.stroke();
+        c.beginPath(); c.moveTo(-.22, .3); c.lineTo(0, .18); c.lineTo(.22, .3); c.stroke();
+        c.fillRect(-.24, .3, .48, .3); c.fillStyle = col; c.fillRect(-.24, .42, .48, .05);
+      }
+    },
+    maghi: {   // Arcimago (Maghi): Soldato con cappello a punta, barba, tunica e bastone con la sfera luminosa
+      S(c, col) {
+        c.beginPath(); c.moveTo(-.3, -.3); c.quadraticCurveTo(-.05, -.55, .02, -.82); c.quadraticCurveTo(.12, -.7, .2, -.68); c.quadraticCurveTo(.1, -.55, .3, -.3); c.closePath(); c.fill();
+        c.beginPath(); c.ellipse(0, -.3, .36, .07, 0, 0, 7); c.fill();
+        c.fillStyle = col; star5(c, .02, -.46, .08); c.fillStyle = '#fff';
+        c.beginPath(); c.arc(0, -.18, .12, 0, 7); c.fill();
+        c.beginPath(); c.moveTo(-.1, -.12); c.lineTo(.1, -.12); c.lineTo(0, .12); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(-.18, -.05); c.lineTo(.18, -.05); c.lineTo(.3, .62); c.lineTo(-.3, .62); c.closePath(); c.fill();
+        c.fillStyle = col; c.fillRect(-.3, .5, .6, .05); c.fillStyle = '#fff';
+        c.lineWidth = .08; c.beginPath(); c.moveTo(.42, .62); c.lineTo(.42, -.4); c.stroke();
+        const g = c.createRadialGradient(.42, -.5, 0, .42, -.5, .2); g.addColorStop(0, '#fff'); g.addColorStop(.5, '#e2b8ff'); g.addColorStop(1, 'rgba(200,140,255,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(.42, -.5, .2, 0, 7); c.fill();
+      },
+      N(c, col) {   // barca della luna: vela a mezzaluna con le stelle
+        c.beginPath(); c.moveTo(-.65, .05); c.lineTo(.65, .05); c.quadraticCurveTo(.45, .42, 0, .42); c.quadraticCurveTo(-.45, .42, -.65, .05); c.closePath(); c.fill();
+        c.lineWidth = .06; c.beginPath(); c.moveTo(-.05, .05); c.lineTo(-.05, -.7); c.stroke();
+        c.beginPath(); c.arc(-.05, -.32, .38, -Math.PI / 2, Math.PI / 2); c.arc(-.18, -.32, .3, Math.PI / 2, -Math.PI / 2, true); c.closePath(); c.fill();
+        c.fillStyle = col; star5(c, .16, -.42, .07); star5(c, .2, -.2, .05);
+        c.beginPath(); c.arc(-.4, .18, .05, 0, 7); c.arc(.35, .18, .05, 0, 7); c.fill();
+      },
+      T(c, col) {   // golem di pietra con la runa
+        c.beginPath(); c.moveTo(-.32, -.35); c.lineTo(.32, -.35); c.lineTo(.38, .25); c.lineTo(-.38, .25); c.closePath(); c.fill();
+        c.fillRect(-.18, -.62, .36, .26);
+        c.beginPath(); c.moveTo(-.32, -.3); c.lineTo(-.62, .1); c.lineTo(-.5, .2); c.lineTo(-.3, -.05); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(.32, -.3); c.lineTo(.62, .1); c.lineTo(.5, .2); c.lineTo(.3, -.05); c.closePath(); c.fill();
+        c.fillRect(-.3, .25, .2, .38); c.fillRect(.1, .25, .2, .38);
+        c.fillStyle = col; c.fillRect(-.1, -.54, .07, .07); c.fillRect(.03, -.54, .07, .07);
+        c.strokeStyle = col; c.lineWidth = .05; c.beginPath(); c.moveTo(-.12, -.2); c.lineTo(0, -.02); c.lineTo(.12, -.2); c.moveTo(0, -.02); c.lineTo(0, .15); c.stroke();
+      },
+      E(c, col) {   // mago sulla scopa volante
+        c.lineWidth = .07; c.beginPath(); c.moveTo(-.55, .2); c.lineTo(.5, -.05); c.stroke();
+        c.beginPath(); c.moveTo(-.5, .19); c.lineTo(-.85, .05); c.lineTo(-.82, .38); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(-.15, .1); c.lineTo(.2, .02); c.lineTo(.1, -.35); c.lineTo(-.1, -.33); c.closePath(); c.fill();
+        c.beginPath(); c.arc(0, -.42, .1, 0, 7); c.fill();
+        c.beginPath(); c.moveTo(-.18, -.48); c.quadraticCurveTo(0, -.6, .05, -.85); c.quadraticCurveTo(.1, -.6, .2, -.48); c.closePath(); c.fill(); c.beginPath(); c.ellipse(0, -.48, .22, .05, 0, 0, 7); c.fill();
+        c.fillStyle = col; star5(c, .04, -.6, .06);
+        c.fillStyle = '#e2b8ff'; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(-.9 - i * .08, .2 + (i % 2) * .1, .04, 0, 7); c.fill(); }
+      },
+      C(c, col) {   // carretto trainato da un unicorno
+        c.beginPath(); c.arc(-.48, -.05, .26, Math.PI, 0); c.lineTo(-.22, .14); c.lineTo(-.74, .14); c.closePath(); c.fill();
+        c.fillStyle = col; star5(c, -.48, -.06, .09); c.fillStyle = '#fff';
+        c.beginPath(); c.arc(-.48, .26, .1, 0, 7); c.fill();
+        c.lineWidth = .05; c.beginPath(); c.moveTo(-.2, .02); c.lineTo(-.02, .02); c.stroke();
+        c.beginPath(); c.ellipse(.2, 0, .24, .13, 0, 0, 7); c.fill();
+        c.lineWidth = .09; c.beginPath(); c.moveTo(.38, -.04); c.lineTo(.48, -.28); c.stroke();
+        c.beginPath(); c.ellipse(.55, -.3, .12, .07, -.3, 0, 7); c.fill();
+        c.lineWidth = .04; c.beginPath(); c.moveTo(.56, -.36); c.lineTo(.68, -.58); c.stroke();
+        c.strokeStyle = col; c.lineWidth = .06; c.beginPath(); c.moveTo(.44, -.32); c.quadraticCurveTo(.32, -.25, .34, -.08); c.stroke(); c.strokeStyle = '#fff';
+        c.lineWidth = .05; [.05, .14, .28, .36].forEach(x => { c.beginPath(); c.moveTo(x, .08); c.lineTo(x, .32); c.stroke(); });
+      },
+      X(c, col) {   // nave fantasma: mezza trasparente, vele strappate, lanterne azzurre
+        c.globalAlpha = .75;
+        c.beginPath(); c.moveTo(-.7, 0); c.lineTo(.7, 0); c.quadraticCurveTo(.5, .42, 0, .42); c.quadraticCurveTo(-.5, .42, -.7, 0); c.closePath(); c.fill();
+        c.lineWidth = .05; c.beginPath(); c.moveTo(-.25, 0); c.lineTo(-.25, -.7); c.moveTo(.25, 0); c.lineTo(.25, -.6); c.stroke();
+        [[-.25, -.66, .4, .5], [.25, -.56, .34, .42]].forEach(([x, y, w, h]) => { c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineTo(x + w / 2, y + h * .7); c.lineTo(x + w * .2, y + h); c.lineTo(x, y + h * .75); c.lineTo(x - w * .2, y + h); c.lineTo(x - w / 2, y + h * .8); c.closePath(); c.fill(); });
+        c.globalAlpha = 1;
+        c.fillStyle = '#c9f7ff'; [[-.45, .15], [0, .2], [.45, .15]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, .06, 0, 7); c.fill(); });
+        c.fillStyle = col; c.fillRect(-.42, -.25, .34, .06); c.fillRect(.1, -.2, .3, .06);
+      },
+      A(c, col) {   // tappeto volante con le frange e un forziere sopra
+        c.beginPath(); c.moveTo(-.72, -.05); c.quadraticCurveTo(-.36, -.2, 0, -.05); c.quadraticCurveTo(.36, .1, .72, -.05); c.lineTo(.62, .28); c.quadraticCurveTo(.3, .4, 0, .28); c.quadraticCurveTo(-.3, .16, -.62, .28); c.closePath(); c.fill();
+        c.strokeStyle = col; c.lineWidth = .05; c.beginPath(); c.moveTo(-.6, .05); c.quadraticCurveTo(-.3, -.05, 0, .07); c.quadraticCurveTo(.3, .18, .6, .07); c.stroke();
+        c.fillStyle = col; star5(c, -.3, .1, .06); star5(c, .3, .17, .06); c.fillStyle = '#fff';
+        c.lineWidth = .03; c.strokeStyle = '#fff'; for (let i = 0; i < 5; i++) { const x = -.62 + i * .06; c.beginPath(); c.moveTo(x, .29 - i * .01); c.lineTo(x - .03, .4); c.stroke(); c.beginPath(); c.moveTo(.62 - i * .06, .29 - i * .01); c.lineTo(.65 - i * .06, .4); c.stroke(); }
+        c.fillRect(-.16, -.42, .32, .24); c.beginPath(); c.arc(0, -.42, .16, Math.PI, 0); c.fill();
+        c.fillStyle = col; c.fillRect(-.03, -.38, .06, .08);
+      }
+    },
+    vichingo: {   // Ammiraglio (Navigatori): Soldato con elmo cornuto, scudo e ascia; Nave drakkar
+      S(c, col) {
+        c.beginPath(); c.arc(0, -.36, .2, Math.PI, 0); c.fill();
+        c.fillRect(-.21, -.37, .42, .06);
+        c.lineWidth = .08;
+        c.beginPath(); c.moveTo(-.18, -.42); c.quadraticCurveTo(-.4, -.5, -.36, -.72); c.stroke();
+        c.beginPath(); c.moveTo(.18, -.42); c.quadraticCurveTo(.4, -.5, .36, -.72); c.stroke();
+        c.beginPath(); c.moveTo(-.13, -.3); c.lineTo(.13, -.3); c.lineTo(0, -.08); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(-.22, -.16); c.lineTo(.22, -.16); c.lineTo(.18, .3); c.lineTo(-.18, .3); c.closePath(); c.fill();
+        c.lineWidth = .1;
+        c.beginPath(); c.moveTo(-.1, .3); c.lineTo(-.14, .62); c.moveTo(.1, .3); c.lineTo(.14, .62); c.stroke();
+        c.beginPath(); c.arc(-.34, .08, .2, 0, 7); c.fill();
+        c.fillStyle = col; c.beginPath(); c.arc(-.34, .08, .07, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.lineWidth = .08; c.beginPath(); c.moveTo(.32, .35); c.lineTo(.32, -.42); c.stroke();
+        c.beginPath(); c.moveTo(.32, -.4); c.quadraticCurveTo(.62, -.36, .58, -.1); c.lineTo(.32, -.18); c.closePath(); c.fill();
+      },
+      N(c, col) {
+        c.beginPath(); c.moveTo(-.62, -.02); c.lineTo(.62, -.02); c.quadraticCurveTo(.4, .42, 0, .42); c.quadraticCurveTo(-.4, .42, -.62, -.02); c.closePath(); c.fill();
+        c.lineWidth = .1;
+        c.beginPath(); c.moveTo(.55, 0); c.quadraticCurveTo(.75, -.1, .68, -.38); c.stroke();
+        c.beginPath(); c.moveTo(.68, -.38); c.lineTo(.82, -.34); c.stroke();
+        c.beginPath(); c.moveTo(-.55, 0); c.quadraticCurveTo(-.75, -.12, -.6, -.34); c.stroke();
+        c.lineWidth = .07; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -.66); c.stroke();
+        c.fillRect(-.32, -.6, .64, .48);
+        c.fillStyle = col; c.fillRect(-.32, -.47, .64, .08); c.fillRect(-.32, -.29, .64, .08);
+        for (let i = -2; i <= 2; i++) { c.beginPath(); c.arc(i * .2, .12, .075, 0, 7); c.fill(); }
+      },
+      T(c, col) {   // catapulta: base con le ruote, braccio con il cesto e la pietra
+        c.fillRect(-.6, .05, 1.1, .14);
+        c.beginPath(); c.arc(-.42, .3, .14, 0, 7); c.arc(.32, .3, .14, 0, 7); c.fill();
+        c.fillStyle = col; c.beginPath(); c.arc(-.42, .3, .05, 0, 7); c.arc(.32, .3, .05, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(-.1, .05); c.lineTo(.05, -.25); c.lineTo(.2, .05); c.closePath(); c.fill();
+        c.lineWidth = .09; c.beginPath(); c.moveTo(.45, .02); c.lineTo(-.45, -.55); c.stroke();
+        c.beginPath(); c.arc(-.5, -.58, .13, 0, Math.PI); c.fill();
+        c.fillStyle = col; c.beginPath(); c.arc(-.5, -.66, .1, 0, 7); c.fill();
+      },
+      E(c, col) {   // drago con le ali spiegate (visto dall'alto)
+        c.beginPath(); c.moveTo(0, -.15); c.quadraticCurveTo(-.4, -.6, -.85, -.25); c.quadraticCurveTo(-.55, -.25, -.6, 0); c.quadraticCurveTo(-.35, -.08, 0, .1); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(0, -.15); c.quadraticCurveTo(.4, -.6, .85, -.25); c.quadraticCurveTo(.55, -.25, .6, 0); c.quadraticCurveTo(.35, -.08, 0, .1); c.closePath(); c.fill();
+        c.fillStyle = col; c.beginPath(); c.moveTo(-.05, -.1); c.lineTo(-.55, -.32); c.lineTo(-.4, -.12); c.closePath(); c.moveTo(.05, -.1); c.lineTo(.55, -.32); c.lineTo(.4, -.12); c.closePath(); c.fill(); c.fillStyle = '#fff';
+        c.beginPath(); c.ellipse(0, .05, .13, .3, 0, 0, 7); c.fill();
+        c.beginPath(); c.moveTo(-.09, -.2); c.lineTo(0, -.52); c.lineTo(.09, -.2); c.closePath(); c.fill();
+        c.lineWidth = .07; c.beginPath(); c.moveTo(0, .3); c.quadraticCurveTo(.2, .5, .05, .66); c.stroke();
+        c.beginPath(); c.moveTo(.05, .66); c.lineTo(-.06, .58); c.lineTo(.12, .56); c.closePath(); c.fill();
+      },
+      C(c, col) {   // carro di legno con lo scudo, trainato da un bue
+        c.fillRect(-.68, -.22, .7, .38);
+        c.fillStyle = col; c.beginPath(); c.arc(-.33, -.03, .12, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.beginPath(); c.arc(-.5, .26, .14, 0, 7); c.arc(-.12, .26, .14, 0, 7); c.fill();
+        c.lineWidth = .06; c.beginPath(); c.moveTo(.02, .02); c.lineTo(.2, .02); c.stroke();
+        c.beginPath(); c.ellipse(.42, -.02, .24, .14, 0, 0, 7); c.fill();
+        c.beginPath(); c.arc(.66, -.1, .1, 0, 7); c.fill();
+        c.lineWidth = .05; c.beginPath(); c.moveTo(.62, -.18); c.quadraticCurveTo(.6, -.3, .52, -.3); c.moveTo(.72, -.18); c.quadraticCurveTo(.76, -.3, .84, -.28); c.stroke();
+        [.25, .35, .5, .6].forEach(x => { c.beginPath(); c.moveTo(x, .08); c.lineTo(x, .3); c.stroke(); });
+      },
+      X(c, col) {   // knarr: nave da carico larga, vela a strisce, casse e barili
+        c.beginPath(); c.moveTo(-.7, -.02); c.lineTo(.7, -.02); c.quadraticCurveTo(.5, .45, 0, .45); c.quadraticCurveTo(-.5, .45, -.7, -.02); c.closePath(); c.fill();
+        c.lineWidth = .08; c.beginPath(); c.moveTo(.62, 0); c.quadraticCurveTo(.8, -.12, .72, -.3); c.stroke(); c.beginPath(); c.moveTo(-.62, 0); c.quadraticCurveTo(-.8, -.12, -.72, -.3); c.stroke();
+        c.lineWidth = .06; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -.66); c.stroke();
+        c.fillRect(-.26, -.62, .52, .4); c.fillStyle = col; c.fillRect(-.26, -.48, .52, .07); c.fillRect(-.26, -.33, .52, .07);
+        c.fillRect(-.55, -.14, .18, .14); c.fillRect(.36, -.14, .18, .14);
+        c.beginPath(); c.ellipse(-.22, -.08, .08, .1, 0, 0, 7); c.ellipse(.2, -.08, .08, .1, 0, 0, 7); c.fill(); c.fillStyle = '#fff';
+      },
+      A(c, col) {   // mongolfiera: pallone a strisce con il cesto a forma di drakkar
+        c.beginPath(); c.arc(0, -.28, .42, 0, 7); c.fill();
+        c.fillStyle = col; c.beginPath(); c.ellipse(0, -.28, .14, .42, 0, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(0, -.28, .05, .42, 0, 0, 7); c.fill();
+        c.lineWidth = .03; c.beginPath(); c.moveTo(-.3, 0); c.lineTo(-.22, .28); c.moveTo(.3, 0); c.lineTo(.22, .28); c.stroke();
+        c.beginPath(); c.moveTo(-.4, .28); c.lineTo(.4, .28); c.quadraticCurveTo(.3, .55, 0, .55); c.quadraticCurveTo(-.3, .55, -.4, .28); c.closePath(); c.fill();
+        c.lineWidth = .06; c.beginPath(); c.moveTo(.36, .3); c.quadraticCurveTo(.52, .2, .46, .06); c.stroke();
+      }
+    }
+  };
+  // Città dei Maghi: torre tonda con il tetto a punta, la finestra luminosa e le stelle
+  DM.drawMageTower = function (c, s, sz) {
+    const z = .55 * sz, x = s.x, y = s.y;
+    c.fillStyle = '#d8d0e8'; c.fillRect(x - .28 * z, y - .35 * z, .56 * z, .95 * z);
+    c.fillStyle = '#b6a9cf'; c.beginPath(); c.ellipse(x, y + .6 * z, .28 * z, .08 * z, 0, 0, 7); c.fill();
+    c.fillStyle = '#5b3a8e'; c.beginPath(); c.moveTo(x - .4 * z, y - .35 * z); c.quadraticCurveTo(x - .05 * z, y - .6 * z, x + .02 * z, y - .95 * z); c.quadraticCurveTo(x + .08 * z, y - .6 * z, x + .4 * z, y - .35 * z); c.closePath(); c.fill();
+    c.fillStyle = '#ffe58a'; c.beginPath(); c.moveTo(x - .08 * z, y + .05 * z); c.lineTo(x - .08 * z, y - .1 * z); c.arc(x, y - .1 * z, .08 * z, Math.PI, 0); c.lineTo(x + .08 * z, y + .05 * z); c.closePath(); c.fill();
+    c.fillStyle = '#5b3a2a'; c.fillRect(x - .1 * z, y + .35 * z, .2 * z, .25 * z);
+    c.fillStyle = '#fff6b0'; [[-.45, -.6, .07], [.5, -.7, .06], [.55, -.2, .05]].forEach(([dx, dy, r]) => star5(c, x + dx * z, y + dy * z, r * z));
+  };
+  // Città da miniera: la montagna con la galleria e il paese ai suoi piedi
+  DM.drawMineTown = function (c, s, sz) {
+    const z = .55 * sz, x = s.x, y = s.y;
+    const house = (hx, hy, w, roof) => { c.fillStyle = '#efe6d4'; c.fillRect(hx - w, hy - w * .4, 2 * w, w * 1.2); c.fillStyle = roof; c.beginPath(); c.moveTo(hx - w * 1.2, hy - w * .4); c.lineTo(hx, hy - w * 1.25); c.lineTo(hx + w * 1.2, hy - w * .4); c.closePath(); c.fill(); c.fillStyle = '#ffd86b'; c.fillRect(hx - w * .5, hy - w * .1, w * .35, w * .35); c.fillStyle = '#5b3a2a'; c.fillRect(hx + w * .2, hy + w * .2, w * .35, w * .6); };
+    const my = y - .15 * z;
+    c.fillStyle = '#8a7a66'; c.beginPath(); c.moveTo(x - .95 * z, my + .2 * z); c.lineTo(x - .35 * z, my - .9 * z); c.lineTo(x + .05 * z, my - .55 * z); c.lineTo(x + .45 * z, my - .85 * z); c.lineTo(x + .95 * z, my + .2 * z); c.closePath(); c.fill();
+    c.fillStyle = '#e8eef2'; c.beginPath(); c.moveTo(x - .47 * z, my - .66 * z); c.lineTo(x - .35 * z, my - .9 * z); c.lineTo(x - .23 * z, my - .66 * z); c.closePath(); c.fill();
+    const tx = x - .05 * z, ty = y - .2 * z, r = .2 * z;
+    c.fillStyle = '#2a201a'; c.beginPath(); c.moveTo(tx - r, ty + r * .8); c.lineTo(tx - r, ty); c.arc(tx, ty, r, Math.PI, 0); c.lineTo(tx + r, ty + r * .8); c.closePath(); c.fill();
+    c.strokeStyle = '#8b5a2b'; c.lineWidth = r * .25; c.beginPath(); c.moveTo(tx - r * 1.1, ty + r * .8); c.lineTo(tx - r * 1.1, ty - r * .1); c.lineTo(tx + r * 1.1, ty - r * .1); c.lineTo(tx + r * 1.1, ty + r * .8); c.stroke();
+    c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(x + .3 * z, y - .3 * z, .05 * z, 0, 7); c.fill();
+    house(x - .6 * z, y + .35 * z, .2 * z, '#6b4a32'); house(x - .15 * z, y + .55 * z, .2 * z, '#8b3a2a'); house(x + .35 * z, y + .38 * z, .2 * z, '#6b4a32'); house(x + .7 * z, y + .6 * z, .17 * z, '#8b3a2a');
+  };
+  // Città della tribù: villaggio con le tende intorno al totem e il fuoco davanti
+  DM.drawTribeVillage = function (c, s, sz, col) {
+    const z = .55 * sz * .82, x = s.x, y = s.y;
+    const tent = (tx, ty, w) => { c.fillStyle = '#e8d9b5'; c.beginPath(); c.moveTo(tx - w, ty + w); c.lineTo(tx, ty - w * 1.1); c.lineTo(tx + w, ty + w); c.closePath(); c.fill(); c.strokeStyle = '#6b5333'; c.lineWidth = w * .1; c.stroke(); c.fillStyle = '#6b5333'; c.beginPath(); c.moveTo(tx - w * .25, ty + w); c.lineTo(tx, ty + w * .2); c.lineTo(tx + w * .25, ty + w); c.closePath(); c.fill(); c.beginPath(); c.moveTo(tx - w * .2, ty - w * 1.4); c.lineTo(tx, ty - w * 1.05); c.lineTo(tx + w * .2, ty - w * 1.4); c.stroke(); c.fillStyle = col; c.fillRect(tx - w * .6, ty + w * .1, w * 1.2, w * .14); };
+    tent(x - .55 * z, y - .4 * z, .28 * z); tent(x + .55 * z, y - .4 * z, .28 * z); tent(x - .55 * z, y + .45 * z, .26 * z); tent(x + .55 * z, y + .45 * z, .26 * z);
+    // totem al centro
+    c.fillStyle = '#8b5a2b'; c.fillRect(x - .1 * z, y - .7 * z, .2 * z, .9 * z);
+    c.fillStyle = '#d6332a'; c.fillRect(x - .1 * z, y - .55 * z, .2 * z, .08 * z); c.fillStyle = '#2e86de'; c.fillRect(x - .1 * z, y - .25 * z, .2 * z, .08 * z);
+    c.fillStyle = '#fff'; [[-.04, -.62], [.04, -.62], [-.04, -.32], [.04, -.32]].forEach(([dx, dy]) => { c.beginPath(); c.arc(x + dx * z, y + dy * z, .025 * z, 0, 7); c.fill(); });
+    c.fillStyle = '#8b5a2b'; c.beginPath(); c.moveTo(x - .3 * z, y - .72 * z); c.lineTo(x, y - .62 * z); c.lineTo(x + .3 * z, y - .72 * z); c.lineTo(x, y - .82 * z); c.closePath(); c.fill();   // ali del totem
+    // fuoco davanti
+    c.strokeStyle = '#5a3a1e'; c.lineWidth = z * .06; c.beginPath(); c.moveTo(x - .15 * z, y + .6 * z); c.lineTo(x + .15 * z, y + .5 * z); c.moveTo(x + .15 * z, y + .6 * z); c.lineTo(x - .15 * z, y + .5 * z); c.stroke();
+    [[1, '#ff7a1a'], [.6, '#ffd54a']].forEach(([k, f]) => { c.fillStyle = f; c.beginPath(); c.moveTo(x - .12 * z * k, y + .55 * z); c.quadraticCurveTo(x - .09 * z * k, y + .33 * z, x, y + (.55 - .35 * k) * z); c.quadraticCurveTo(x + .09 * z * k, y + .33 * z, x + .12 * z * k, y + .55 * z); c.closePath(); c.fill(); });
+    };
+  // Città vichinga: due case lunghe con il tetto di paglia e le teste di drago sul colmo
+  DM.drawLonghouses = function (c, s, sz) {
+    const z = .55 * sz;
+    const lh = (hx, hy, w) => {
+      c.fillStyle = '#8b5a2b'; c.fillRect(hx - w, hy - w * .1, w * 2, w * .5);
+      c.fillStyle = '#d9b45a'; c.beginPath(); c.moveTo(hx - w * 1.1, hy); c.quadraticCurveTo(hx, hy - w * .8, hx + w * 1.1, hy); c.closePath(); c.fill();
+      c.strokeStyle = '#3d2b1f'; c.lineWidth = w * .07; c.beginPath(); c.moveTo(hx - w * .95, hy - w * .05); c.quadraticCurveTo(hx - w * 1.15, hy - w * .5, hx - w, hy - w * .6); c.moveTo(hx + w * .95, hy - w * .05); c.quadraticCurveTo(hx + w * 1.15, hy - w * .5, hx + w, hy - w * .6); c.stroke();
+      c.fillStyle = '#3d2b1f'; c.fillRect(hx - w * .12, hy + w * .1, w * .24, w * .3);
+    };
+    lh(s.x, s.y - .35 * z, .5 * z); lh(s.x, s.y + .4 * z, .5 * z);
+  };
+
   // ---- disegni delle truppe, dentro il pallino (r = raggio del pallino, in cm) ----
-  DM.drawTroopIcon = function (c, t, x, y, r) {
+  // style: stile delle truppe (premio dei trofei dei kit), col: colore del giocatore (per i dettagli)
+  DM.drawTroopIcon = function (c, t, x, y, r, style, col) {
+    if (style && STYLE_ICONS[style] && STYLE_ICONS[style][t]) { c.save(); c.translate(x, y); c.scale(r, r); c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; STYLE_ICONS[style][t](c, col || '#888'); c.restore(); return; }
     c.save(); c.translate(x, y); c.scale(r, r);
     c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = .1;
     const P = pts => { c.beginPath(); pts.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.closePath(); c.fill(); };

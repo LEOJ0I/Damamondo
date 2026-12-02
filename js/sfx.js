@@ -104,6 +104,57 @@
       if (tt === 'E') { for (let k = 0; k < 5; k++) hiss(c, o, t + k * .05, { dur: .04, vol: .16, type: 'highpass', f: 1800 }); return; }
       hiss(c, o, t, { dur: .12, vol: .22, type: 'highpass', f: 1500, f1: 600 }); tone(c, o, t, { f0: 900, f1: 220, type: 'square', vol: .025, rel: .1 });
     },
+    // stile dei maghi: scintilla ("plin" che sale), incantesimo in volo (luccichio), incantesimo che scoppia (accordo che si apre)
+    magicShot: (c, o, t, { i = 0 } = {}) => {
+      t += i * .07; const f = 1300 + Math.random() * 500;
+      tone(c, o, t, { f0: f, f1: f * 1.9, vol: .07, a: .005, rel: .18, glide: .12 }); ting(c, o, t + .04, f * 1.5, .04);
+      hiss(c, o, t, { dur: .15, vol: .05, type: 'highpass', f: 6000 });
+    },
+    magicFly: (c, o, t, { dur = .9, big } = {}) => {
+      for (let k = 0; k < Math.round(dur * 10); k++) ting(c, o, t + k * .1, hz((big ? 74 : 81) + [0, 4, 7, 12, 7, 4][k % 6]), .035);
+      tone(c, o, t, { f0: big ? 110 : 220, f1: big ? 220 : 440, type: 'triangle', vol: .05, a: .1, hold: dur - .2, rel: .1, glide: dur });
+    },
+    magicBoom: (c, o, t, { big } = {}) => {
+      const root = big ? 50 : 62;
+      [0, 3, 7, 10, 14].forEach((m, k) => tone(c, o, t + k * .03, { f0: hz(root + m), type: 'triangle', vol: .07, a: .02, hold: big ? .9 : .4, rel: big ? 1.4 : .8 }));
+      hiss(c, o, t, { dur: big ? 2 : 1, vol: .12, type: 'bandpass', f: 2500, f1: 9000, q: .6, a: .05 });
+      L().drum(c, o, t, big ? 70 : 100, 35, .4, big ? 1.4 : .7);
+      for (let k = 0; k < (big ? 14 : 7); k++) ting(c, o, t + .15 + k * .08, hz(86 + [0, 3, 7, 10, 12, 15, 19][k % 7]), .035);
+    },
+    // stile da miniera: miccia che sfrigola mentre la dinamite vola, poi sassi che ricadono dopo il boom
+    fuseFly: (c, o, t, { dur = .9 } = {}) => {
+      hiss(c, o, t, { dur, vol: .12, type: 'highpass', f: 4500, a: .02 });
+      for (let k = 0; k < Math.round(dur * 14); k++) hiss(c, o, t + Math.random() * dur, { dur: .02, vol: .07, type: 'bandpass', f: 3000 + Math.random() * 3000, q: 3 });
+    },
+    rocks: (c, o, t, { big } = {}) => {
+      for (let k = 0; k < (big ? 16 : 9); k++) { const tt = t + .35 + Math.random() * (big ? 1.4 : .8); knock(c, o, tt, 180 + Math.random() * 260, .12); }
+    },
+    // stile dei mercanti: moneta lanciata ("cling"), forziere che cade (fischio e catene), forziere che si apre (boom e pioggia di monete)
+    coinShot: (c, o, t, { i = 0 } = {}) => { t += i * .07; ting(c, o, t, 2400 + Math.random() * 500, .07); ting(c, o, t + .05, 3100 + Math.random() * 400, .04); },
+    chestFly: (c, o, t, { dur = .9 } = {}) => { tone(c, o, t, { f0: 1400, f1: 500, vol: .05, a: .05, hold: dur - .1, rel: .08, glide: dur }); for (let k = 0; k < 5; k++) ting(c, o, t + k * dur / 5, 1700 + Math.random() * 400, .03); },
+    chestBoom: (c, o, t, { big } = {}) => {
+      L().drum(c, o, t, big ? 90 : 120, 30, .6, big ? 1.6 : 1);
+      hiss(c, o, t, { dur: big ? 1.4 : .8, vol: .25, type: 'lowpass', f: 2500, f1: 200 });
+      for (let k = 0; k < (big ? 26 : 14); k++) ting(c, o, t + .1 + Math.random() * (big ? 1.4 : .8), 1900 + Math.random() * 1500, .05);
+    },
+    // stile della tribù: freccia che fischia, pietra infuocata che vola crepitando
+    arrowShot: (c, o, t, { i = 0 } = {}) => { t += i * .07; hiss(c, o, t, { dur: .25, vol: .14, type: 'bandpass', f: 2600, f1: 900, q: 2.5 }); knock(c, o, t, 500, .05); },
+    rockFly: (c, o, t, { dur = .9, big } = {}) => {
+      hiss(c, o, t, { dur, vol: .16, type: 'lowpass', f: 700, f1: 1400, a: .1 });
+      tone(c, o, t, { f0: big ? 300 : 500, f1: big ? 120 : 200, vol: .04, a: .05, hold: dur - .1, rel: .1, glide: dur });
+      for (let k = 0; k < Math.round(dur * 12); k++) hiss(c, o, t + Math.random() * dur, { dur: .03, vol: .08, type: 'bandpass', f: 1500 + Math.random() * 2000, q: 2 });
+    },
+    // tuono (fulmine vichingo): schiocco secco e rombo lungo
+    thunder: (c, o, t) => {
+      hiss(c, o, t, { dur: .12, vol: .5, type: 'highpass', f: 3000 });
+      L().drum(c, o, t + .05, 70, 25, .8, 2.2);
+      hiss(c, o, t + .05, { dur: 2.4, vol: .4, type: 'lowpass', f: 500, f1: 80, a: .05 });
+      for (let k = 0; k < 6; k++) hiss(c, o, t + .2 + Math.random() * 1.2, { dur: .2, vol: .12, type: 'lowpass', f: 300 });
+    },
+    // fuoco che crepita (barile di pece, pioggia di fuoco)
+    fire: (c, o, t, { big } = {}) => { hiss(c, o, t, { dur: big ? 1.6 : 1, vol: .15, type: 'bandpass', f: 1200, q: .6 }); for (let k = 0; k < (big ? 30 : 16); k++) hiss(c, o, t + Math.random() * (big ? 1.5 : .9), { dur: .02, vol: .1, type: 'bandpass', f: 1800 + Math.random() * 2500, q: 2 }); },
+    // stile vichingo: ascia lanciata che gira ("zing")
+    axeShot: (c, o, t, { i = 0 } = {}) => { t += i * .07; for (let k = 0; k < 3; k++) hiss(c, o, t + k * .06, { dur: .06, vol: .1, type: 'bandpass', f: 1800 + k * 300, q: 3 }); ting(c, o, t + .2, 1500 + Math.random() * 300, .03); },
     impact: (c, o, t) => { L().drum(c, o, t, 110, 50, .22, .25); hiss(c, o, t, { dur: .2, vol: .1, type: 'lowpass', f: 900 }); },
 
     // Bomba: fischio che scende; Superbomba: razzo che rimbomba + fischio più grave
@@ -166,7 +217,7 @@
   // Bilanciamento: quanto alzare ogni effetto (misurato registrandoli: così si sentono tutti a un volume simile)
   const GAIN = { click: 1.6, move: 7, berryThrow: 9, death: 3.2, road: 3.2, upgrade: 3.2, diceRoll: 3.6, coins: 3.4, potion: 3.2, cargo: 3.2,
     select: 3, error: 2.6, deploy: 2.8, board: 2.8, berryGrow: 3.2, bombFly: 2.6, superFly: 2.6, berrySplat: 2.6, shot: 2.4, impact: 2.2,
-    conquer: 2.4, build: 2.2, crumble: 2.4, diceStop: 2.2, mine: 2.2, capNew: 2.4, secret: .7, secretBig: .65, army: 2, turn: 1.8, capLost: 1.4, bombBoom: 1.15, superBoom: 1, erupt: .95 };
+    conquer: 2.4, build: 2.2, crumble: 2.4, diceStop: 2.2, mine: 2.2, capNew: 2.4, secret: .7, secretBig: .65, army: 2, turn: 1.8, capLost: 1.4, bombBoom: 1.15, superBoom: 1, erupt: .95, magicShot: 2.4, magicFly: 2.6, magicBoom: 1.6, fuseFly: 2.6, rocks: 2.2, coinShot: 2.4, chestFly: 2.6, chestBoom: 1.4, arrowShot: 2.4, rockFly: 2.6, thunder: 1, fire: 2.2, axeShot: 2.4 };
   function voice(c, name) { const g = c.createGain(); g.gain.value = GAIN[name] || 2; g.connect(output(c)); return g; }
 
   // Vibrazione (millisecondi: vibra, pausa, vibra…)

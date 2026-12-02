@@ -56,16 +56,25 @@
     // ambiente (Classico: pioggia, nebbia, vento): si disegna a ogni fotogramma finché c'è
     const amb = F && FX.ambientDraw && FX.on && !document.hidden && FX.ambientDraw();
     if (amb) { F.world(); cx.save(); try { amb(cx, t / 1000, F); } catch (e) { /* niente */ } cx.restore(); }
+    // tracce che restano un po' e svaniscono da sole (orme della Marcia): non bloccano il gioco
+    trails = trails.filter(a => {
+      const p = (t - a.t0) / a.life;
+      if (p >= 1) return false;
+      if (F) { F.world(); cx.save(); try { a.draw(cx, p, F); } catch (e) { /* niente */ } cx.restore(); }
+      return true;
+    });
     anims = anims.filter(a => {
       const p = a.dur > 0 ? (t - a.t0) / a.dur : 1;
       if (p >= 1 || a.run.dead) { a.done(); return false; }
       if (p >= 0 && F && a.draw) { F.world(); cx.save(); try { a.draw(cx, Math.max(0, p), F); } catch (e) { if (!FX.err) { FX.err = e; console.warn('animazione:', e); } } cx.restore(); }
       return true;
     });
-    if (anims.length || shakeA > 0 || amb) raf = requestAnimationFrame(loop);
+    if (anims.length || shakeA > 0 || amb || trails.length) raf = requestAnimationFrame(loop);
     else if (F) cx.setTransform(1, 0, 0, 1, 0, 0);
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
+  let trails = [];
+  FX.trail = (life, draw) => { if (!FX.on) return; trails.push({ t0: now(), life: life * 1000, draw }); kick(); };
 
   // Un'esecuzione: le animazioni di una sola azione
   function newRun(commit) {
@@ -170,6 +179,27 @@
   const detail = () => P.get('detail') !== false;
 
   // truppe in viaggio: items = [{u, pts}] (u: la truppa com'è dopo la mossa; pts: il percorso)
+  // premio Fanteria: le orme degli scarponi dietro ai Soldati (e agli eserciti con Soldati) che marciano; svaniscono dopo un po'
+  function marchPrints(R, G, items, dur) {
+    const its = items.filter(it => DM.marchOf && DM.marchOf(G, it.u.o) && DM.armyOf(G, it.u).some(v => v.t === 'S') && pathLen(it.pts) > .2);
+    if (!its.length) return;
+    FX.trail(dur + 1.6, (c, p, F) => {
+      const t = p * (dur + 1.6), q = ease(Math.min(1, t / dur)), fade = t > dur ? 1 - (t - dur) / 1.6 : 1;
+      its.forEach(it => {
+        const r = DM.unitRadius(it.u, F.Z), L = pathLen(it.pts), step = r * .8, n = Math.floor(L * q / step);
+        for (let i = 1; i <= n; i++) {
+          const a = (i * step) / L, [x, y] = along(it.pts, a), [x2, y2] = along(it.pts, Math.min(1, a + .01)), ang = Math.atan2(y2 - y, x2 - x), side = i % 2 ? 1 : -1;
+          if (L * q - i * step < r * .9) continue;   // non sotto il pallino
+          c.save(); c.translate(x + Math.cos(ang + Math.PI / 2) * side * r * .3, y + Math.sin(ang + Math.PI / 2) * side * r * .3); c.rotate(ang + Math.PI / 2);
+          c.globalAlpha = .85 * fade * (.45 + .55 * i / Math.max(1, n));
+          c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(0, -r * .07, r * .17, r * .26, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(0, r * .28, r * .15, r * .13, 0, 0, TAU); c.fill();
+          c.fillStyle = '#2b1d14'; c.beginPath(); c.ellipse(0, -r * .07, r * .13, r * .22, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(0, r * .28, r * .11, r * .09, 0, 0, TAU); c.fill();
+          c.restore();
+        }
+      });
+      c.globalAlpha = 1;
+    });
+  }
   function travel(R, G, items) {
     if (!items.length) return Promise.resolve();
     const len = Math.max(...items.map(i => pathLen(i.pts)));
@@ -261,8 +291,8 @@
     });
   }
   // esplosione: lampo, palla di fuoco, onda d'urto, schegge, fumo. big = Superbomba
-  function explosion(R, x, y, big) {
-    const deb = parts(big ? 26 : 14, () => ({ a: rnd(0, TAU), v: rnd(.5, 1.2), r: rnd(.5, 1) }));
+  function explosion(R, x, y, big, rocks) {
+    const deb = parts((big ? 26 : 14) * (rocks ? 2 : 1), () => ({ a: rnd(0, TAU), v: rnd(.5, 1.2), r: rnd(.5, 1) * (rocks ? 1.8 : 1) }));
     const smoke = parts(big ? 12 : 7, () => ({ a: rnd(0, TAU), v: rnd(.2, .9), r: rnd(.6, 1.1) }));
     const dur = big ? 2.3 : 1;
     return R.anim(dur, (c, p, F) => {
@@ -281,7 +311,7 @@
         c.fillStyle = g; c.beginPath(); c.arc(x, y, Math.max(.01, fr), 0, TAU); c.fill();
       }
       // schegge
-      deb.forEach(q => { const d = K * 1.3 * q.v * easeOut(clamp(p * 1.6, 0, 1)); puff(c, x + Math.cos(q.a) * d, y + Math.sin(q.a) * d, K * .05 * q.r, p < .3 ? '#ffb347' : '#3a2f2a', 1 - p); });
+      deb.forEach((q, i) => { const d = K * 1.3 * q.v * easeOut(clamp(p * 1.6, 0, 1)), fall = rocks ? p * p * K * .8 : 0; puff(c, x + Math.cos(q.a) * d, y + Math.sin(q.a) * d + fall, K * .05 * q.r, rocks && i % 2 ? '#8a7a66' : p < .3 ? '#ffb347' : '#3a2f2a', 1 - p); });
       // fumo che sale
       smoke.forEach(q => { const s = clamp((p - .15) / .85, 0, 1); if (s > 0) puff(c, x + Math.cos(q.a) * K * q.v * .8, y + Math.sin(q.a) * K * q.v * .5 - s * K * .7, K * .3 * q.r * (1 + s), '#6f6a64', .55 * (1 - s)); });
       // Superbomba: fungo
@@ -303,10 +333,10 @@
     });
   }
   // bomba in volo: arco, ombra a terra che si avvicina. Bomba: palla nera con la miccia. Superbomba: razzo con la fiamma.
-  function bombFlight(R, x0, y0, x1, y1, big) {
+  function bombFlight(R, x0, y0, x1, y1, big, dyn) {
     const L = Math.hypot(x1 - x0, y1 - y0), dur = big ? clamp(.9 + L * .03, 1.1, 1.8) : clamp(.55 + L * .035, .65, 1.25);
     const trail = [];
-    R.sfx(big ? 'superFly' : 'bombFly', { dur });
+    R.sfx(dyn ? 'fuseFly' : big ? 'superFly' : 'bombFly', { dur });
     return R.anim(dur, (c, p, F) => {
       const K = big ? Math.max(.55, minCm(F, 20)) : Math.max(.38, minCm(F, 14));
       const q = big ? p * p * (3 - 2 * p) : p;
@@ -318,7 +348,15 @@
       // scia
       trail.forEach((t, i) => puff(c, t[0], t[1] + K * .2, K * (big ? .32 : .18) * (i / trail.length), big ? '#f4f1ea' : '#a7a29a', .5 * i / trail.length));
       c.save(); c.translate(bx, by); c.scale(sc, sc);
-      if (!big) {
+      if (dyn) {   // stile da miniera: mazzo di candelotti di dinamite con la miccia accesa
+        c.rotate(p * 7);
+        const n = big ? 5 : 3, k = K * (big ? .9 : .75);
+        for (let i = 0; i < n; i++) { const dx = (i - (n - 1) / 2) * k * .24; c.fillStyle = '#d6332a'; c.fillRect(dx - k * .11, -k * .42, k * .22, k * .84); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(dx - k * .09, -k * .4, k * .05, k * .8); }
+        c.fillStyle = '#3a2a1a'; c.fillRect(-k * .12 * n - k * .06, -k * .08, k * .24 * n + k * .1, k * .14);
+        c.strokeStyle = '#c8a26a'; c.lineWidth = k * .05; c.beginPath(); c.moveTo(0, -k * .42); c.quadraticCurveTo(k * .2, -k * .65, k * .1, -k * .78); c.stroke();
+        const fl = .7 + Math.random() * .6;
+        puff(c, k * .1, -k * .8, k * .12 * fl, '#ffd54a', 1); puff(c, k * .1, -k * .8, k * .06 * fl, '#fff', 1);
+      } else if (!big) {
         c.rotate(p * 8);
         c.fillStyle = '#20232a'; c.beginPath(); c.arc(0, 0, K * .42, 0, TAU); c.fill();
         c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(-K * .13, -K * .13, K * .12, 0, TAU); c.fill();
@@ -365,6 +403,347 @@
       const K = Math.max(.6, minCm(F, 20));
       drops.forEach(q => puff(c, x + Math.cos(q.a) * K * q.v * easeOut(p), y + Math.sin(q.a) * K * q.v * easeOut(p) + p * p * K * .3, K * .1 * q.r * (1 - p * .5), col, 1 - p));
       puff(c, x, y, K * .45 * (1 - p * .3), col, .6 * (1 - p));
+    });
+  }
+  // ---- stile dei maghi (premio Arcimago): scintille viola, incantesimi al posto delle bombe ----
+  function star4(c, x, y, r, col, a) {
+    c.globalAlpha = Math.max(0, a); c.fillStyle = col;
+    c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * .25, y); c.lineTo(x, y + r); c.lineTo(x - r * .25, y); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(x - r, y); c.lineTo(x, y + r * .25); c.lineTo(x + r, y); c.lineTo(x, y - r * .25); c.closePath(); c.fill();
+    c.globalAlpha = 1;
+  }
+  function magicShots(R, from, x1, y1) {
+    let longest = 0;
+    from.forEach(s => { longest = Math.max(longest, Math.hypot(x1 - s.x, y1 - s.y)); });
+    const dur = clamp(.3 + longest * .05, .3, .6);
+    from.forEach((s, i) => R.sfx('magicShot', { i }));
+    return R.anim(dur + from.length * .07, (c, p, F) => {
+      const K = Math.max(.15, minCm(F, 4)), tot = dur + from.length * .07;
+      from.forEach((s, i) => {
+        const q = clamp((p * tot - i * .07) / dur, 0, 1);
+        if (q <= 0 || q >= 1) return;
+        for (let k = 0; k < 7; k++) {
+          const t = q - k * .05; if (t < 0) continue;
+          const x = lerp(s.x, x1, t), y = lerp(s.y, y1, t) + Math.sin(t * 18 + i) * K * .5;
+          star4(c, x, y, K * (1.5 - k * .17), k ? '#c58cff' : '#fff', 1 - k * .12);
+        }
+        const hx = lerp(s.x, x1, q), hy = lerp(s.y, y1, q), g = c.createRadialGradient(hx, hy, 0, hx, hy, K * 2.4);
+        g.addColorStop(0, 'rgba(230,190,255,.9)'); g.addColorStop(1, 'rgba(170,90,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(hx, hy, K * 2.4, 0, TAU); c.fill();
+        if (q < .2) star4(c, s.x, s.y, K * 2.5 * (1 - q * 5), '#e9d4ff', .9);
+      });
+    });
+  }
+  function spellFlight(R, x0, y0, x1, y1, big) {
+    const L = Math.hypot(x1 - x0, y1 - y0), dur = big ? clamp(.9 + L * .03, 1.1, 1.8) : clamp(.55 + L * .035, .65, 1.25);
+    const trail = [];
+    R.sfx('magicFly', { dur, big });
+    return R.anim(dur, (c, p, F) => {
+      const K = (big ? Math.max(.55, minCm(F, 20)) : Math.max(.38, minCm(F, 14))) * 1.3 * (1 + Math.sin(p * Math.PI) * .6);
+      const q = big ? p * p * (3 - 2 * p) : p;
+      const gx = lerp(x0, x1, q), gy = lerp(y0, y1, q), by = gy - Math.sin(q * Math.PI) * (Math.max(1.5, L * .35) + K * 2);
+      trail.push([gx, by]); if (trail.length > 14) trail.shift();
+      puff(c, gx, gy, K * .6 * (.5 + q * .5), '#2a0a4a', .22);
+      trail.forEach((t, i) => star4(c, t[0] + Math.sin(i * 2.1) * K * .3, t[1] + Math.cos(i * 1.7) * K * .3, K * .3 * (i / trail.length), i % 2 ? '#fff' : '#d9a6ff', i / trail.length));
+      const r = K * (big ? .75 : .55), g = c.createRadialGradient(gx, by, 0, gx, by, r);
+      g.addColorStop(0, '#fff'); g.addColorStop(.35, big ? '#ffd1f2' : '#e2c2ff'); g.addColorStop(.75, big ? '#d43fa6' : '#8b3fe0'); g.addColorStop(1, 'rgba(90,20,160,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(gx, by, r, 0, TAU); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = r * .06;
+      c.beginPath(); c.ellipse(gx, by, r * 1.25, r * .45, p * 8, 0, TAU); c.stroke();
+      for (let i = 0; i < 6; i++) { const a = p * 12 + i * TAU / 6; star4(c, gx + Math.cos(a) * r * 1.25, by + Math.sin(a) * r * .45, r * .16, '#fff', .9); }
+    });
+  }
+  function spellBurst(R, x, y, big) {
+    const dur = big ? 2.3 : 1.2, ps = parts(big ? 20 : 11, () => ({ a: rnd(0, TAU), v: rnd(.4, 1.3) }));
+    return R.anim(dur, (c, p, F) => {
+      const K = (big ? Math.max(1.6, minCm(F, 80)) : Math.max(.9, minCm(F, 44))) * 1.45, fade = p > .6 ? 1 - (p - .6) / .4 : 1;
+      if (big && p < .15) { F.screen(); c.fillStyle = '#f6d9ff'; c.globalAlpha = .6 * (1 - p / .15); c.fillRect(0, 0, F.w, F.h); c.globalAlpha = 1; F.world(); }
+      const R0 = K * (big ? 1.6 : 1.1) * Math.min(1, p * 3);
+      // cerchio magico a terra con le rune disegnate
+      c.save(); c.translate(x, y); c.scale(1, .5); c.globalAlpha = fade;
+      c.strokeStyle = big ? '#ff7ad9' : '#b77bff'; c.lineWidth = K * .07;
+      c.beginPath(); c.arc(0, 0, R0, 0, TAU); c.stroke(); c.beginPath(); c.arc(0, 0, R0 * .75, 0, TAU); c.stroke();
+      c.beginPath(); for (let i = 0; i < 6; i++) { const a = p * 2 + i * TAU / 6; c.lineTo(Math.cos(a) * R0 * .75, Math.sin(a) * R0 * .75); } c.closePath(); c.stroke();
+      c.strokeStyle = '#fff'; c.lineWidth = K * .05;
+      for (let i = 0; i < 8; i++) {
+        const a = -p * 2 + i * TAU / 8, rx = Math.cos(a) * R0 * .87, ry = Math.sin(a) * R0 * .87, k = K * .13;
+        c.beginPath();
+        if (i % 3 === 0) { c.moveTo(rx, ry - k); c.lineTo(rx, ry + k); c.moveTo(rx, ry - k * .3); c.lineTo(rx + k * .7, ry - k); }
+        else if (i % 3 === 1) { c.moveTo(rx - k * .6, ry + k); c.lineTo(rx, ry - k); c.lineTo(rx + k * .6, ry + k); }
+        else { c.moveTo(rx - k * .6, ry - k); c.lineTo(rx + k * .6, ry + k); c.moveTo(rx + k * .6, ry - k); c.lineTo(rx - k * .6, ry + k); }
+        c.stroke();
+      }
+      c.restore(); c.globalAlpha = 1;
+      // colonna di luce
+      const h = K * (big ? 3.5 : 2.2) * Math.min(1, p * 3) * fade, w = K * (big ? .5 : .32);
+      const g = c.createLinearGradient(x, y, x, y - h); g.addColorStop(0, big ? 'rgba(255,160,230,.85)' : 'rgba(210,170,255,.85)'); g.addColorStop(1, 'rgba(170,90,255,0)');
+      c.fillStyle = g; c.fillRect(x - w, y - h, 2 * w, h);
+      // scintille che volano via
+      ps.forEach((q, i) => { const d = K * 1.3 * q.v * easeOut(clamp(p * 1.4, 0, 1)); star4(c, x + Math.cos(q.a) * d, y + Math.sin(q.a) * d * .6 - p * K * .8, K * .16, i % 2 ? '#fff' : '#d9a6ff', 1 - p); });
+      // Superbomba: l'area radioattiva resta (fa parte delle regole)
+      if (big && p > .3) { c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
+    });
+  }
+  // ---- stile dei mercanti (premio Gran mercante): monete lanciate, forziere al posto delle bombe, monete della rendita ----
+  function coin(c, x, y, r, a) {
+    c.globalAlpha = Math.max(0, a);
+    c.fillStyle = '#b8860b'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+    c.fillStyle = '#f2c230'; c.beginPath(); c.arc(x, y, r * .82, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(x - r * .3, y - r * .3, r * .22, 0, TAU); c.fill();
+    c.globalAlpha = 1;
+  }
+  function coinShots(R, from, x1, y1) {
+    let longest = 0;
+    from.forEach(s => { longest = Math.max(longest, Math.hypot(x1 - s.x, y1 - s.y)); });
+    const dur = clamp(.3 + longest * .06, .35, .7);
+    from.forEach((s, i) => R.sfx('coinShot', { i }));
+    return R.anim(dur + from.length * .07, (c, p, F) => {
+      const K = Math.max(.15, minCm(F, 4)), tot = dur + from.length * .07;
+      from.forEach((s, i) => {
+        const q = clamp((p * tot - i * .07) / dur, 0, 1);
+        if (q <= 0 || q >= 1) return;
+        const L = Math.hypot(x1 - s.x, y1 - s.y);
+        for (let k = 0; k < 3; k++) {   // una moneta e due "ombre" dietro
+          const t = Math.max(0, q - k * .06), x = lerp(s.x, x1, t), y = lerp(s.y, y1, t) - Math.sin(t * Math.PI) * Math.max(.6, L * .3);
+          coin(c, x, y, K * (1.3 - k * .25), 1 - k * .35);
+        }
+      });
+    });
+  }
+  function chestFlight(R, x0, y0, x1, y1, big) {
+    const L = Math.hypot(x1 - x0, y1 - y0), dur = big ? clamp(.9 + L * .03, 1.1, 1.8) : clamp(.55 + L * .035, .65, 1.25);
+    R.sfx('chestFly', { dur });
+    return R.anim(dur, (c, p, F) => {
+      const K = ((big ? Math.max(.55, minCm(F, 20)) : Math.max(.38, minCm(F, 14))) * (big ? 1.3 : 1)) * 1.3 * (1 + Math.sin(p * Math.PI) * .6);
+      const gx = lerp(x0, x1, p), gy = lerp(y0, y1, p), by = gy - Math.sin(p * Math.PI) * (Math.max(1.5, L * .35) + K * 2);
+      puff(c, gx, gy, K * .6 * (.5 + p * .5), '#000', .22);
+      c.save(); c.translate(gx, by); c.rotate(Math.sin(p * 12) * .25);
+      c.fillStyle = '#8b5a2b'; c.fillRect(-K * .55, -K * .2, K * 1.1, K * .6);                                   // cassa
+      c.beginPath(); c.moveTo(-K * .55, -K * .2); c.quadraticCurveTo(0, -K * .65, K * .55, -K * .2); c.closePath(); c.fill();   // coperchio tondo
+      c.fillStyle = '#d4a017'; c.fillRect(-K * .55, -K * .24, K * 1.1, K * .08); c.fillRect(-K * .35, -K * .5, K * .1, K * .9); c.fillRect(K * .25, -K * .5, K * .1, K * .9);   // bordi d'oro
+      c.fillStyle = '#f2c230'; c.fillRect(-K * .09, -K * .18, K * .18, K * .2);                                    // serratura
+      c.restore();
+    });
+  }
+  function chestBurst(R, x, y, big) {
+    const cs = parts(big ? 40 : 22, () => ({ a: rnd(-Math.PI, 0), v: rnd(.5, 1.4), r: rnd(.7, 1.1) }));
+    const dur = big ? 2.2 : 1.3;
+    return R.anim(dur, (c, p, F) => {
+      const K = (big ? Math.max(1.6, minCm(F, 80)) : Math.max(.9, minCm(F, 44))) * 1.45;
+      if (big && p < .15) { F.screen(); c.fillStyle = '#fff3c4'; c.globalAlpha = .6 * (1 - p / .15); c.fillRect(0, 0, F.w, F.h); c.globalAlpha = 1; F.world(); }
+      // lampo dorato
+      const f = clamp(p / .2, 0, 1), fr = K * (.3 + .7 * easeOut(f)) * (p < .4 ? 1 : 1 - (p - .4)), al = p < .35 ? 1 : Math.max(0, 1 - (p - .35) / .35);
+      if (al > 0 && fr > 0) { const g = c.createRadialGradient(x, y, 0, x, y, fr); g.addColorStop(0, 'rgba(255,255,230,' + al + ')'); g.addColorStop(.5, 'rgba(255,210,80,' + .9 * al + ')'); g.addColorStop(1, 'rgba(200,140,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, fr, 0, TAU); c.fill(); }
+      // il forziere aperto
+      if (p < .7) {
+        c.globalAlpha = 1 - p / .7; const k = K * .45;
+        c.fillStyle = '#8b5a2b'; c.fillRect(x - k, y - k * .2, 2 * k, k * .9);
+        c.save(); c.translate(x - k, y - k * .2); c.rotate(-1.1 * easeOut(clamp(p * 4, 0, 1))); c.fillRect(0, -k * .5, 2 * k, k * .5); c.restore();
+        c.fillStyle = '#f2c230'; c.fillRect(x - k * .9, y - k * .3, k * 1.8, k * .2); c.globalAlpha = 1;
+      }
+      // pioggia di monete: salgono e ricadono
+      cs.forEach(q => { const t = clamp(p * 1.3, 0, 1), d = K * 1.4 * q.v * t, px = x + Math.cos(q.a) * d, py = y + Math.sin(q.a) * d * 1.2 + t * t * K * 1.6; coin(c, px, py, K * .07 * q.r, 1 - p); });
+      if (big && p > .3) { c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * (1 - p); c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
+    });
+  }
+  // ---- stile della tribù (premio Capotribù): frecce, pietra infuocata al posto delle bombe ----
+  function arrowShots(R, from, x1, y1) {
+    let longest = 0;
+    from.forEach(s => { longest = Math.max(longest, Math.hypot(x1 - s.x, y1 - s.y)); });
+    const dur = clamp(.3 + longest * .06, .35, .7);
+    from.forEach((s, i) => R.sfx('arrowShot', { i }));
+    return R.anim(dur + from.length * .07, (c, p, F) => {
+      const K = Math.max(.1, minCm(F, 3)), tot = dur + from.length * .07;
+      from.forEach((s, i) => {
+        const q = clamp((p * tot - i * .07) / dur, 0, 1);
+        if (q <= 0 || q >= 1) return;
+        const L = Math.hypot(x1 - s.x, y1 - s.y), h = Math.max(.6, L * .25), y0 = s.y, x0 = s.x;
+        const x = lerp(x0, x1, q), y = lerp(y0, y1, q) - Math.sin(q * Math.PI) * h;
+        const q2 = Math.min(1, q + .02), a = Math.atan2(lerp(y0, y1, q2) - Math.sin(q2 * Math.PI) * h - y, lerp(x0, x1, q2) - x);
+        c.save(); c.translate(x, y); c.rotate(a);
+        c.strokeStyle = '#7a5230'; c.lineWidth = K * .35; c.beginPath(); c.moveTo(-K * 4, 0); c.lineTo(K * 2, 0); c.stroke();
+        c.fillStyle = '#555'; c.beginPath(); c.moveTo(K * 3, 0); c.lineTo(K * 1.6, -K * .9); c.lineTo(K * 1.6, K * .9); c.closePath(); c.fill();
+        c.fillStyle = '#e74c3c'; c.beginPath(); c.moveTo(-K * 4, 0); c.lineTo(-K * 3, -K); c.lineTo(-K * 2.4, 0); c.lineTo(-K * 3, K); c.closePath(); c.fill();
+        c.restore();
+      });
+    });
+  }
+  function rockFlight(R, x0, y0, x1, y1, big) {
+    const L = Math.hypot(x1 - x0, y1 - y0), dur = big ? clamp(.9 + L * .03, 1.1, 1.8) : clamp(.55 + L * .035, .65, 1.25);
+    const trail = [];
+    R.sfx('rockFly', { dur, big });
+    return R.anim(dur, (c, p, F) => {
+      const K = ((big ? Math.max(.55, minCm(F, 20)) : Math.max(.38, minCm(F, 14))) * (big ? 1.4 : 1)) * 1.3 * (1 + Math.sin(p * Math.PI) * .6);
+      const gx = lerp(x0, x1, p), gy = lerp(y0, y1, p), by = gy - Math.sin(p * Math.PI) * (Math.max(1.5, L * .35) + K * 2);
+      trail.push([gx, by]); if (trail.length > 16) trail.shift();
+      puff(c, gx, gy, K * .6 * (.5 + p * .5), '#000', .22);
+      // scia di fuoco e fumo
+      trail.forEach((t, i) => { const k = i / trail.length; puff(c, t[0], t[1] - K * .1 * (1 - k), K * .45 * k, k > .6 ? '#ffb347' : '#6f6a64', .5 * k); });
+      const fl = .8 + Math.random() * .4;
+      puff(c, gx, by, K * .75 * fl, 'rgba(255,120,30,.55)', 1);
+      // la pietra: bitorzoluta e scura, con le crepe incandescenti
+      c.save(); c.translate(gx, by); c.rotate(p * 6);
+      c.fillStyle = '#4a3f38'; c.beginPath();
+      for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, r = K * .45 * (.82 + (i % 3) * .1); c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      c.closePath(); c.fill();
+      c.strokeStyle = '#ffb347'; c.lineWidth = K * .06; c.beginPath(); c.moveTo(-K * .2, -K * .1); c.lineTo(0, K * .05); c.lineTo(K * .15, -K * .15); c.moveTo(0, K * .05); c.lineTo(K * .05, K * .25); c.stroke();
+      c.restore();
+    });
+  }
+  // ---- Bombe e Superbombe diverse per ogni stile ----
+  // volo ad arco con un disegno qualsiasi (draw(c, x, y, K, p) nel punto in volo)
+  function arcFlight(R, x0, y0, x1, y1, big, snd, draw) {
+    const L = Math.hypot(x1 - x0, y1 - y0), dur = big ? clamp(.9 + L * .03, 1.1, 1.8) : clamp(.55 + L * .035, .65, 1.25);
+    R.sfx(snd[0], Object.assign({ dur, big }, snd[1] || {}));
+    return R.anim(dur, (c, p, F) => {
+      const K = (big ? Math.max(.55, minCm(F, 20)) : Math.max(.38, minCm(F, 14))) * 1.3 * (1 + Math.sin(p * Math.PI) * .6);
+      const gx = lerp(x0, x1, p), gy = lerp(y0, y1, p), by = gy - Math.sin(p * Math.PI) * (Math.max(1.5, L * .35) + K * 2);
+      puff(c, gx, gy, K * .6 * (.5 + p * .5), '#000', .22);
+      draw(c, gx, by, K, p);
+    });
+  }
+  const fireTongue = (c, x, y, s) => { [['#ff5a1a', 1], ['#ffb347', .7], ['#fff3b0', .4]].forEach(([col, k]) => { c.fillStyle = col; c.beginPath(); c.moveTo(x - s * .5 * k, y); c.quadraticCurveTo(x - s * .45 * k, y - s * .7 * k, x, y - s * 1.3 * k); c.quadraticCurveTo(x + s * .45 * k, y - s * .7 * k, x + s * .5 * k, y); c.closePath(); c.fill(); }); };
+  const scorch = (c, x, y, r, col, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = a; c.fillStyle = g; c.save(); c.translate(x, y); c.scale(1, .5); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.restore(); c.fill(); c.globalAlpha = 1; };
+  const rockShape = (c, x, y, k, rot) => {
+    c.save(); c.translate(x, y); c.rotate(rot); c.fillStyle = '#4a3f38'; c.beginPath();
+    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, r = k * (.82 + (i % 3) * .1); c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill();
+    c.strokeStyle = '#ffb347'; c.lineWidth = k * .08; c.beginPath(); c.moveTo(-k * .4, -k * .2); c.lineTo(0, k * .1); c.lineTo(k * .3, -k * .3); c.moveTo(0, k * .1); c.lineTo(k * .1, k * .5); c.stroke();
+    c.restore();
+  };
+  // Vichingo, Bomba: barile di pece infuocato
+  const barrelFlight = (R, x0, y0, x1, y1) => arcFlight(R, x0, y0, x1, y1, false, ['rockFly'], (c, x, y, K, p) => {
+    const k = K * .9;
+    c.save(); c.translate(x, y); c.rotate(p * 7);
+    c.fillStyle = '#7a4a22'; c.beginPath(); c.ellipse(0, 0, k * .5, k * .65, 0, 0, TAU); c.fill();
+    c.strokeStyle = '#3d2b1f'; c.lineWidth = k * .08; [-.35, .35].forEach(d => { c.beginPath(); c.moveTo(-k * .48, d * k); c.lineTo(k * .48, d * k); c.stroke(); });
+    c.restore(); fireTongue(c, x, y - k * .4, k * (.8 + Math.random() * .3));
+  });
+  function pitchFire(R, x, y) {
+    R.sfx('fire');
+    const fl = parts(8, i => [rnd(-1, 1), rnd(-.3, .45), rnd(.7, 1.1)]);
+    return R.anim(1.6, (c, p, F) => {
+      const K = (Math.max(.9, minCm(F, 44))) * 1.45, fade = p > .6 ? 1 - (p - .6) / .4 : 1;
+      if (p < .2) puff(c, x, y, K * (.4 + p * 3), '#ffb347', .8 * (1 - p * 5));
+      scorch(c, x, y, K * 1.8 * Math.min(1, p * 4), 'rgba(30,20,10,.8)', fade);
+      fl.forEach(([dx, dy, s], i) => fireTongue(c, x + dx * K * Math.min(1, p * 3), y + dy * K, K * .5 * s * fade * (.85 + .15 * Math.sin(p * 30 + i))));
+    });
+  }
+  // Vichingo, Superbomba: fulmine dal cielo
+  function boltStrike(R, x, y) {
+    R.sfx('thunder');
+    return R.anim(1.2, (c, p, F) => {
+      const K = (Math.max(1.6, minCm(F, 80))) * 1.3;
+      F.screen(); c.fillStyle = 'rgba(15,20,40,' + (.45 * Math.min(1, p * 3)) + ')'; c.fillRect(0, 0, F.w, F.h); F.world();
+      [[-1.5, -6.2, 1.6], [0, -6.6, 2], [1.6, -6.1, 1.5], [-.6, -5.4, 1.4], [.8, -5.5, 1.5]].forEach(([dx, dy, r]) => puff(c, x + dx * K * .5, y + dy * K * .5, r * K * .5, '#3b4258', Math.min(1, p * 3)));
+      if (p > .55) {
+        const pts = [[0, -5.2], [-.6, -3.6], [.3, -3.4], [-.5, -1.6], [.4, -1.5], [0, 0]].map(([a, b]) => [x + a * K * .5, y + b * K * .5]);
+        if (p < .62) { F.screen(); c.fillStyle = 'rgba(230,240,255,.8)'; c.fillRect(0, 0, F.w, F.h); F.world(); }
+        c.lineJoin = 'round';
+        [['rgba(180,220,255,.5)', K * .45], ['#fff', K * .15]].forEach(([col, w]) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.stroke(); });
+        puff(c, x, y, K * .6, 'rgba(210,235,255,.85)', 1);
+      }
+    });
+  }
+  function boltScar(R, x, y) {
+    return R.anim(2, (c, p, F) => {
+      const K = (Math.max(1.6, minCm(F, 80))) * 1.45, fade = p > .5 ? 1 - (p - .5) / .5 : 1;
+      scorch(c, x, y, K * 1.4, 'rgba(25,20,20,.85)', fade);
+      c.strokeStyle = '#ffcf6b'; c.lineWidth = K * .06; c.globalAlpha = fade;
+      for (let i = 0; i < 7; i++) { const a = i * .9; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * K * 1.2 * Math.min(1, p * 4), y + Math.sin(a) * K * .6 * Math.min(1, p * 4)); c.stroke(); }
+      c.globalAlpha = 1;
+      for (let i = 0; i < 6; i++) star4(c, x + Math.cos(i * 1.7) * K * (.4 + p), y + Math.sin(i * 1.7) * K * .4 - p * K * .4, K * .12, '#dff4ff', fade * (i % 2 ? 1 : .6));
+      c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    });
+  }
+  // Maghi, Superbomba: pioggia di stelle cadenti sul cerchio magico
+  function starRain(R, x, y) {
+    R.sfx('magicFly', { dur: 1.4, big: true });
+    const st = parts(9, i => ({ dx: (i - 4) * .3 + rnd(-.1, .1), dy: rnd(-.25, .25), t: i * .07 + rnd(0, .05) }));
+    return R.anim(1.4, (c, p, F) => {
+      const K = (Math.max(1.6, minCm(F, 80))) * 1.45;
+      c.save(); c.translate(x, y); c.scale(1, .5); c.strokeStyle = '#ff7ad9'; c.lineWidth = K * .06; c.globalAlpha = Math.min(1, p * 3);
+      c.beginPath(); c.arc(0, 0, K * 1.4, 0, TAU); c.stroke(); c.beginPath(); c.arc(0, 0, K * 1.05, 0, TAU); c.stroke(); c.restore(); c.globalAlpha = 1;
+      st.forEach(s => {
+        const q = clamp((p - s.t) / .45, 0, 1); if (q <= 0) return;
+        const tx = x + s.dx * K, ty = y + s.dy * K, h = (1 - q) * K * 4;
+        if (q < 1) { c.strokeStyle = 'rgba(210,160,255,.6)'; c.lineWidth = K * .08; c.beginPath(); c.moveTo(tx - K * .5 - h * .3, ty - h - K); c.lineTo(tx - h * .3, ty - h); c.stroke(); star4(c, tx - h * .3, ty - h, K * .2, '#fff', 1); }
+        else { puff(c, tx, ty, K * .3, 'rgba(200,120,255,.45)', 1); star4(c, tx, ty - K * .15, K * .25, '#fff', 1); }
+      });
+    });
+  }
+  // Miniera, Superbomba: barile TNT, poi cratere
+  const tntFlight = (R, x0, y0, x1, y1) => arcFlight(R, x0, y0, x1, y1, true, ['fuseFly'], (c, x, y, K, p) => {
+    const k = K * 1.2;
+    c.save(); c.translate(x, y); c.rotate(p * 6);
+    c.fillStyle = '#b8322a'; c.beginPath(); c.ellipse(0, 0, k * .62, k * .75, 0, 0, TAU); c.fill();
+    c.fillStyle = '#3d2b1f'; [-.45, .45].forEach(d => { c.beginPath(); c.ellipse(0, d * k, k * .58, k * .07, 0, 0, TAU); c.fill(); });
+    c.fillStyle = '#fff'; c.font = 'bold ' + (k * .42) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TNT', 0, 0);
+    c.strokeStyle = '#c8a26a'; c.lineWidth = k * .06; c.beginPath(); c.moveTo(0, -k * .75); c.quadraticCurveTo(k * .3, -k * 1.05, k * .15, -k * 1.2); c.stroke();
+    const fl = .7 + Math.random() * .6; puff(c, k * .15, -k * 1.22, k * .13 * fl, '#ffd54a', 1); puff(c, k * .15, -k * 1.22, k * .06 * fl, '#fff', 1);
+    c.restore();
+  });
+  function crater(R, x, y) {
+    const rk = parts(14, i => ({ a: i * .45 + rnd(0, .2), d: rnd(1.1, 1.6), r: rnd(.08, .16) }));
+    return R.anim(2.6, (c, p, F) => {
+      const K = (Math.max(1.6, minCm(F, 80))) * 1.45, fade = p > .6 ? 1 - (p - .6) / .4 : 1;
+      c.globalAlpha = fade; c.save(); c.translate(x, y); c.scale(1, .45);
+      c.fillStyle = '#6b5a48'; c.beginPath(); c.arc(0, 0, K * 1.2 * Math.min(1, p * 4), 0, TAU); c.fill();
+      c.fillStyle = '#3e3227'; c.beginPath(); c.arc(0, K * .1, K * .85 * Math.min(1, p * 4), 0, TAU); c.fill(); c.restore(); c.globalAlpha = 1;
+      rk.forEach((q, i) => { const t = Math.min(1, p * 2.5), px = x + Math.cos(q.a) * K * q.d * t, py = y + Math.sin(q.a) * K * q.d * .45 * t - Math.sin(t * Math.PI) * K * .6; puff(c, px, py, K * q.r, i % 2 ? '#8a7a66' : '#5e5146', fade); });
+      c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    });
+  }
+  // Mercanti, Superbomba: lingotto d'oro gigante, poi fontana di monete
+  const ingotShape = (c, x, y, k) => {
+    c.fillStyle = '#b8860b'; c.beginPath(); c.moveTo(x - k * 1.3, y + k * .4); c.lineTo(x + k * 1.3, y + k * .4); c.lineTo(x + k * .9, y - k * .4); c.lineTo(x - k * .9, y - k * .4); c.closePath(); c.fill();
+    c.fillStyle = '#f2c230'; c.beginPath(); c.moveTo(x - k * .9, y - k * .4); c.lineTo(x + k * .9, y - k * .4); c.lineTo(x + k * .7, y - k * .7); c.lineTo(x - k * .7, y - k * .7); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x - k * .6, y - k * .62, k * .5, k * .1);
+    c.fillStyle = '#7a5a10'; c.font = 'bold ' + (k * .45) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('999', x, y + k * .02);
+  };
+  const ingotFlight = (R, x0, y0, x1, y1) => arcFlight(R, x0, y0, x1, y1, true, ['chestFly'], (c, x, y, K, p) => { c.save(); c.translate(x, y); c.rotate(Math.sin(p * 10) * .2); ingotShape(c, 0, 0, K * .8); c.restore(); });
+  function coinFountain(R, x, y) {
+    const cs = parts(30, () => ({ a: -Math.PI / 2 + rnd(-1.1, 1.1), v: rnd(.6, 1.5), r: rnd(.7, 1.1) }));
+    return R.anim(2.3, (c, p, F) => {
+      const K = (Math.max(1.6, minCm(F, 80))) * 1.45, fade = p > .6 ? 1 - (p - .6) / .4 : 1;
+      if (p < .15) { F.screen(); c.fillStyle = '#fff3c4'; c.globalAlpha = .5 * (1 - p / .15); c.fillRect(0, 0, F.w, F.h); c.globalAlpha = 1; F.world(); }
+      scorch(c, x, y + K * .15, K * 1.2, 'rgba(60,40,10,.6)', fade);
+      c.globalAlpha = fade; ingotShape(c, x, y + K * .1 - (1 - Math.min(1, p * 6)) * K * .3, K * .6); c.globalAlpha = 1;
+      cs.forEach(q => { const t = clamp(p * 1.2, 0, 1), d = K * 1.6 * q.v * t; coin(c, x + Math.cos(q.a) * d, y - K * .2 + Math.sin(q.a) * d * 1.3 + t * t * K * 2.2, K * .08 * q.r, fade); });
+      c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    });
+  }
+  // Tribù, Superbomba: masso enorme che si spacca in una pioggia di fuoco
+  const bigRockFlight = (R, x0, y0, x1, y1) => arcFlight(R, x0, y0, x1, y1, true, ['rockFly'], (c, x, y, K, p) => { puff(c, x, y, K * 1.2, 'rgba(255,120,30,.5)', 1); rockShape(c, x, y, K * .8, p * 5); fireTongue(c, x, y - K * .6, K * .7); });
+  function fireRain(R, x, y) {
+    R.sfx('fire', { big: true });
+    const fr = parts(6, i => ({ a: i * 1.05 + rnd(-.2, .2), d: rnd(1, 1.5) }));
+    return R.anim(2.2, (c, p, F) => {
+      const K = (Math.max(1.6, minCm(F, 80))) * 1.45, fade = p > .6 ? 1 - (p - .6) / .4 : 1;
+      if (p < .2) puff(c, x, y, K * (.4 + p * 3), '#ffb347', .8 * (1 - p * 5));
+      fr.forEach((q, i) => {
+        const t = Math.min(1, p * 2.2), px = x + Math.cos(q.a) * K * q.d * t, py = y + Math.sin(q.a) * K * q.d * .5 * t - Math.sin(t * Math.PI) * K * .9;
+        if (t >= 1) { scorch(c, px, py, K * .5, 'rgba(30,20,10,.7)', fade); fireTongue(c, px, py, K * .35 * fade); }
+        else { puff(c, px, py, K * .3, 'rgba(255,120,30,.5)', 1); rockShape(c, px, py, K * .2, p * 8 + i); }
+      });
+      c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    });
+  }
+  // stile vichingo: asce lanciate che girano in volo
+  function axeShots(R, from, x1, y1) {
+    let longest = 0;
+    from.forEach(s => { longest = Math.max(longest, Math.hypot(x1 - s.x, y1 - s.y)); });
+    const dur = clamp(.3 + longest * .06, .35, .7);
+    from.forEach((s, i) => R.sfx('axeShot', { i }));
+    return R.anim(dur + from.length * .07, (c, p, F) => {
+      const K = Math.max(.1, minCm(F, 4)), tot = dur + from.length * .07;
+      from.forEach((s, i) => {
+        const q = clamp((p * tot - i * .07) / dur, 0, 1);
+        if (q <= 0 || q >= 1) return;
+        const L = Math.hypot(x1 - s.x, y1 - s.y), x = lerp(s.x, x1, q), y = lerp(s.y, y1, q) - Math.sin(q * Math.PI) * Math.max(.5, L * .25);
+        c.save(); c.translate(x, y); c.rotate(q * 14);
+        c.strokeStyle = '#7a5230'; c.lineWidth = K * .3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-K * 1.5, 0); c.lineTo(K, 0); c.stroke();
+        c.fillStyle = '#9aa5b1'; c.beginPath(); c.moveTo(K * .6, -K * .15); c.quadraticCurveTo(K * 1.6, -K, K * 1.5, 0); c.quadraticCurveTo(K * 1.6, K * .9, K * .6, K * .15); c.closePath(); c.fill();
+        c.restore();
+      });
     });
   }
   // colpi: dal tiratore al bersaglio, diversi per tipo di truppa
@@ -531,12 +910,18 @@
     if (!changed) { FX.finish(); commit(); return Promise.resolve(); }
     return FX.play(async R => {
       const pc = DM.PLAYER_COLORS;
+      const sty = DM.troopStyle ? DM.troopStyle(G, G.p) : '', magic = sty === 'maghi', dyn = sty === 'miniera', merc = sty === 'mercanti', tribe = sty === 'tribu';   // stile di chi sta giocando
       // ---- fase "prima": la mappa mostra ancora com'era ----
       if (kind === 'shoot' && x.from && x.from.length) {
-        await shots(R, x.from, x.tx, x.ty);
+        await (magic ? magicShots : merc ? coinShots : tribe ? arrowShots : sty === 'vichingo' ? axeShots : shots)(R, x.from, x.tx, x.ty);
       } else if (kind === 'bomb') {
         const big = x.k === 'superbomba';
-        await bombFlight(R, x.sx, x.sy, x.tx, x.ty, big);
+        // il volo: diverso per stile (e per Bomba / Superbomba)
+        // (il fulmine e la pioggia di stelle cadono dal cielo: sono loro il "volo")
+        const fly = sty === 'vichingo' ? (big ? (R2, a, b, tx, ty) => boltStrike(R2, tx, ty) : barrelFlight)
+          : big && magic ? (R2, a, b, tx, ty) => starRain(R2, tx, ty) : big && dyn ? tntFlight : big && merc ? ingotFlight : big && tribe ? bigRockFlight
+          : magic ? spellFlight : merc ? chestFlight : tribe ? rockFlight : bombFlight;
+        await fly(R, x.sx, x.sy, x.tx, x.ty, big, dyn);
       } else if (kind === 'berry') {
         await berryFlight(R, x.sx, x.sy, x.tx, x.ty, x.col);
       } else if (kind === 'mine' && x.die) {
@@ -578,12 +963,18 @@
       }
       if (kind === 'bomb') {
         const big = x.k === 'superbomba';
-        R.sfx(big ? 'superBoom' : 'bombBoom'); R.buzz(big ? 'super' : 'bomb'); R.shake(big ? 18 : 9, big ? 1.1 : .5);
-        jobs.push(explosion(R, x.tx, x.ty, big));
+        const vik = sty === 'vichingo';
+        if (magic) R.sfx('magicBoom', { big }); else if (merc) R.sfx('chestBoom', { big }); else if (!vik || !big) R.sfx(big ? 'superBoom' : 'bombBoom');
+        if (dyn || tribe) R.sfx('rocks', { big });
+        R.buzz(big ? 'super' : 'bomb'); R.shake(big ? 18 : 9, big ? 1.1 : .5);
+        // lo scoppio: diverso per stile (la Superbomba ha il suo)
+        const boom = vik ? (big ? boltScar : pitchFire) : big && magic ? spellBurst : big && dyn ? crater : big && merc ? coinFountain : big && tribe ? fireRain
+          : magic ? spellBurst : merc ? chestBurst : explosion;
+        jobs.push(boom(R, x.tx, x.ty, big, dyn || tribe));
       }
       if (kind === 'berry') { R.sfx('berrySplat'); jobs.push(splat(R, x.tx, x.ty, x.col)); }
       if (kind === 'shoot' && x.from && x.from.length) { jobs.push(impact(R, x.tx, x.ty)); R.buzz('hit'); }
-      if (items.length) jobs.push(travel(R, G, items));
+      if (items.length) { const len = Math.max(...items.map(i => pathLen(i.pts))); marchPrints(R, G, items, clamp(.35 + len * .07, .45, 1.2)); jobs.push(travel(R, G, items)); }
       ch.born.forEach(u => { jobs.push(spawn(R, G, u)); });
       if (ch.born.length && !items.length) R.sfx(ch.boarded ? 'board' : 'deploy');
       else if (ch.boarded) R.sfx('board');
@@ -609,6 +1000,12 @@
       if (kind === 'turn') {
         const inc = ch.money.filter(m => m.d > 0);
         if (inc.length) { R.sfx('coins', { n: 4 }, .5); inc.forEach(m => jobs.push(R.anim(1.2, (c, p, F) => text(c, F, m.s.x, m.s.y, '+' + DM.fmtN(m.d), '#ffd54a', p), .5))); }
+        // stile dei mercanti: dalle Città e dalla Capitale di chi gioca saltano fuori le monete
+        if (merc) {
+          const mine = inc.filter(m => m.s.o === G.p && (m.s.k === 'cap' || m.s.k === 'citta'));
+          if (mine.length) R.sfx('coins', { n: 6 }, .6);
+          mine.forEach(m => { const cs = parts(6, () => ({ a: rnd(-2.6, -.5), v: rnd(.6, 1.2) })); jobs.push(R.anim(1.1, (c, p, F) => { const K = Math.max(.25, minCm(F, 10)); cs.forEach(q => coin(c, m.s.x + Math.cos(q.a) * K * 2 * q.v * p, m.s.y + Math.sin(q.a) * K * 3 * q.v * p + p * p * K * 3, K * .35, 1 - p)); }, .5)); });
+        }
         if (ch.ores.length) { R.sfx('mine', null, .7); ch.ores.forEach(s => jobs.push(sparkle(R, s.x, s.y, '#e6edf3', 8, .7))); }
         if (ch.berries.length) { R.sfx('berryGrow', null, .9); ch.berries.forEach(s => jobs.push(sparkle(R, s.x, s.y, '#ff7aa8', 10, .8))); }
       }

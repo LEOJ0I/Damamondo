@@ -180,6 +180,17 @@
       if (cs) { /* già disegnata */ } else if (DM.goldCap(G, s.o)) goldStar(cx, s.x, s.y, .75 * sz, col);   // la capitale dorata (premio della mappa originale)
       else { cx.fillStyle = col; cx.fill(); cx.strokeStyle = '#fff'; cx.stroke(); }
     } else if (s.k === 'min') {
+      if (detail && Z >= 12 && DM.troopStyle && DM.troopStyle(G, s.o) === 'miniera') {   // stile da miniera: le tue miniere brillano
+        const r = .4 * sz, g = cx.createRadialGradient(s.x, s.y, r * .8, s.x, s.y, r * 1.5);
+        g.addColorStop(0, 'rgba(255,220,90,.45)'); g.addColorStop(1, 'rgba(255,220,90,0)');
+        cx.fillStyle = g; cx.beginPath(); cx.arc(s.x, s.y, r * 1.5, 0, 7); cx.fill();
+        cx.fillStyle = '#ffe066';
+        for (let i = 0; i < 5; i++) {
+          const a = s.id * 1.3 + i * 1.2566, px = s.x + Math.cos(a) * r * 1.2, py = s.y + Math.sin(a) * r * 1.2, k = r * (.18 + (i % 3) * .06);
+          cx.beginPath(); cx.moveTo(px, py - k); cx.lineTo(px + k * .3, py); cx.lineTo(px, py + k); cx.lineTo(px - k * .3, py); cx.closePath(); cx.fill();
+          cx.beginPath(); cx.moveTo(px - k, py); cx.lineTo(px, py + k * .3); cx.lineTo(px + k, py); cx.lineTo(px, py - k * .3); cx.closePath(); cx.fill();
+        }
+      }
       cx.beginPath();
       for (let i = 0; i < 6; i++) cx.lineTo(s.x + Math.cos(i * 1.047) * .4 * sz, s.y + Math.sin(i * 1.047) * .4 * sz);
       cx.closePath(); cx.fillStyle = col; cx.fill(); cx.strokeStyle = '#fff'; cx.lineWidth = .08; cx.stroke();
@@ -194,7 +205,15 @@
       const z = (s.k === 'citta' ? .55 : .35) * sz;
       cx.fillStyle = col; cx.strokeStyle = '#fff';
       cx.fillRect(s.x - z, s.y - z, 2 * z, 2 * z); cx.strokeRect(s.x - z, s.y - z, 2 * z, 2 * z);
-      if (detail && Z >= 14) DM.drawBuildingDetail(cx, s, sz, col);
+      if (detail && Z >= 14) {
+        if (s.k === 'citta' && DM.troopStyle && DM.troopStyle(G, s.o) === 'mercanti') DM.drawMarket(cx, s, sz);   // stile dei mercanti: il mercato
+        else if (s.k === 'acc' && DM.troopStyle && DM.troopStyle(G, s.o) === 'tribu') DM.drawCamp(cx, s, sz, col);   // stile della tribù: tende e fuoco
+        else if (s.k === 'citta' && DM.troopStyle && DM.troopStyle(G, s.o) === 'vichingo') DM.drawLonghouses(cx, s, sz);   // stile vichingo: case lunghe
+        else if (s.k === 'citta' && DM.troopStyle && DM.troopStyle(G, s.o) === 'maghi') DM.drawMageTower(cx, s, sz);   // stile dei maghi: la torre
+        else if (s.k === 'citta' && DM.troopStyle && DM.troopStyle(G, s.o) === 'miniera') DM.drawMineTown(cx, s, sz);   // stile da miniera: il paese sotto la montagna
+        else if (s.k === 'citta' && DM.troopStyle && DM.troopStyle(G, s.o) === 'tribu') DM.drawTribeVillage(cx, s, sz, col);   // stile della tribù: il villaggio con il totem
+        else DM.drawBuildingDetail(cx, s, sz, col);
+      }
     }
   };
 
@@ -205,20 +224,31 @@
     const pc = DM.PLAYER_COLORS, ur = Math.max(.42, 7 / Z);
     cx.textAlign = 'center'; cx.textBaseline = 'middle';
     cx.globalAlpha = (o.moved ? .55 : 1) * (o.alpha === undefined ? 1 : o.alpha);
+    if (u.g && DM.bannerOf && DM.bannerOf(G, u.o) && DM.armyOf(G, u).filter(v => v.t === 'S').length >= 10) {   // premio Fanteria: lo stendardo
+      const r = ur * 1.3, bx = u.x + r * .55, top = u.y - r * 2.1, w = r * 1.1, h = r * .7;
+      cx.strokeStyle = '#5a3a1e'; cx.lineWidth = r * .1; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(bx, u.y - r * .6); cx.lineTo(bx, top); cx.stroke();
+      cx.fillStyle = '#ffd54a'; cx.beginPath(); cx.arc(bx, top, r * .1, 0, 7); cx.fill();
+      cx.fillStyle = pc[u.o]; cx.strokeStyle = '#fff'; cx.lineWidth = r * .07;
+      cx.beginPath(); cx.moveTo(bx, top + r * .1); cx.quadraticCurveTo(bx + w * .5, top, bx + w, top + r * .1); cx.lineTo(bx + w * .82, top + r * .1 + h / 2); cx.lineTo(bx + w, top + r * .1 + h);
+      cx.quadraticCurveTo(bx + w * .5, top + h, bx, top + r * .1 + h); cx.closePath(); cx.fill(); cx.stroke();
+      const sx = bx + w * .4, sy = top + r * .1 + h / 2, sr = h * .3;
+      cx.fillStyle = '#fff'; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? sr * .45 : sr; cx.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } cx.closePath(); cx.fill();
+    }
     cx.fillStyle = pc[u.o];
     cx.strokeStyle = o.picked ? '#ffd54a' : u.g ? '#111' : '#fff';
     cx.lineWidth = o.picked ? ur * .4 : u.g ? ur * .35 : ur * .22;
     cx.beginPath(); cx.arc(u.x, u.y, u.g ? ur * 1.3 : ur, 0, 7); cx.fill(); cx.stroke();
     cx.fillStyle = '#fff'; cx.font = 'bold ' + ur + 'px sans-serif';
     // ingrandendo, al posto della lettera c'è il disegno della truppa (l'esercito tiene il numero)
-    if (detail && Z >= 14 && !u.g && u.t !== 'U') DM.drawTroopIcon(cx, u.t, u.x, u.y, ur * .9);
+    const sty = DM.troopStyle ? DM.troopStyle(G, u.o) : '';
+    if (detail && Z >= 14 && !u.g && u.t !== 'U') DM.drawTroopIcon(cx, u.t, u.x, u.y, ur * .9, sty, pc[u.o]);
     else cx.fillText(u.g ? String(u.an) : DM.TROOPS[u.t].label, u.x, u.y + .02);
     if (detail && Z >= 14 && u.g) {   // nell'esercito: piccolo disegno della truppa più forte
       const best = DM.armyOf(G, u).sort((a, b) => DM.TROOPS[b.t].hp - DM.TROOPS[a.t].hp)[0];
       const bx = u.x - ur * 1.05, by = u.y + ur * 1.05;
       cx.fillStyle = pc[u.o]; cx.strokeStyle = '#111'; cx.lineWidth = ur * .12;
       cx.beginPath(); cx.arc(bx, by, ur * .55, 0, 7); cx.fill(); cx.stroke();
-      DM.drawTroopIcon(cx, best.t, bx, by, ur * .45);
+      DM.drawTroopIcon(cx, best.t, bx, by, ur * .45, sty, pc[u.o]);
     }
     if (u.t === 'U' && !u.rv) {   // il sottomarino nascosto agli avversari: bordo tratteggiato
       cx.setLineDash([ur * .3, ur * .25]); cx.strokeStyle = '#111'; cx.lineWidth = ur * .18; cx.beginPath(); cx.arc(u.x, u.y, ur * 1.15, 0, 7); cx.stroke(); cx.setLineDash([]);

@@ -115,3 +115,83 @@ test('Muraglia: il muro che ferma davvero un esercito nemico in una mossa (le pr
   assert.ok(u.x > 34, 'il muro lo ferma');
   assert.deepEqual(G.tstat.walls, ['1:u' + u.id]);
 });
+
+test('stile vichingo: solo con il trofeo Ammiraglio, solo per le tue truppe', () => {
+  DM.Trophies.reset();
+  const store = { pstyle: 'vichingo' }; DM.Prefs = { get: k => store[k] };
+  const G = vsBots(2, 'difficile');
+  assert.equal(DM.troopStyle(G, 0), '', 'premio non ancora vinto');
+  DM.Trophies.add('kit3', 10);
+  assert.ok(DM.Trophies.has('kit3'));
+  assert.equal(DM.troopStyle(G, 0), 'vichingo');
+  assert.equal(DM.troopStyle(G, 1), '', 'mai ai bot');
+  // l'aspetto di un amico che ha vinto Ammiraglio
+  assert.equal(DM.lookFromProfile({ trophies: ['kit3'], look: { pstyle: 'vichingo' } }).pstyle, 'vichingo');
+  assert.equal(DM.lookFromProfile({ trophies: [], look: { pstyle: 'vichingo' } }).pstyle, '');
+  delete DM.Prefs; DM.Trophies.reset();
+});
+
+test('stile dei maghi: con il trofeo Arcimago; nel codice del profilo', () => {
+  DM.Trophies.reset();
+  const store = { pstyle: 'maghi' }; DM.Prefs = { get: k => store[k] };
+  const G = vsBots(2, 'difficile');
+  assert.equal(DM.troopStyle(G, 0), '');
+  DM.Trophies.add('kit4', 10);
+  assert.equal(DM.troopStyle(G, 0), 'maghi');
+  const d = DM.readProfileCode(DM.profileCode({ id: 5, name: 'Mago', created: Date.UTC(2026, 11, 1), trophies: ['kit4'], look: { pstyle: 'maghi' } }));
+  assert.equal(d.look.pstyle, 'maghi');
+  assert.equal(DM.lookFromProfile(d).pstyle, 'maghi');
+  delete DM.Prefs; DM.Trophies.reset();
+});
+
+test('stile da miniera: con il trofeo Re della miniera; nel codice del profilo', () => {
+  DM.Trophies.reset();
+  const store = { pstyle: 'miniera' }; DM.Prefs = { get: k => store[k] };
+  const G = vsBots(2, 'difficile');
+  assert.equal(DM.troopStyle(G, 0), '');
+  DM.Trophies.add('kit1', 10);
+  assert.equal(DM.troopStyle(G, 0), 'miniera');
+  assert.equal(DM.readProfileCode(DM.profileCode({ id: 6, name: 'Minatore', created: Date.UTC(2026, 11, 1), trophies: ['kit1'], look: { pstyle: 'miniera' } })).look.pstyle, 'miniera');
+  delete DM.Prefs; DM.Trophies.reset();
+});
+
+test('stile dei mercanti: con il trofeo Gran mercante; nel codice del profilo', () => {
+  DM.Trophies.reset();
+  const store = { pstyle: 'mercanti' }; DM.Prefs = { get: k => store[k] };
+  const G = vsBots(2, 'difficile');
+  assert.equal(DM.troopStyle(G, 0), '');
+  DM.Trophies.add('kit2', 10);
+  assert.equal(DM.troopStyle(G, 0), 'mercanti');
+  assert.equal(DM.readProfileCode(DM.profileCode({ id: 7, name: 'Mercante', created: Date.UTC(2026, 11, 1), trophies: ['kit2'], look: { pstyle: 'mercanti' } })).look.pstyle, 'mercanti');
+  delete DM.Prefs; DM.Trophies.reset();
+});
+
+test('stile della tribù: con il trofeo Capotribù; nel codice del profilo', () => {
+  DM.Trophies.reset();
+  const store = { pstyle: 'tribu' }; DM.Prefs = { get: k => store[k] };
+  const G = vsBots(2, 'difficile');
+  assert.equal(DM.troopStyle(G, 0), '');
+  DM.Trophies.add('kit0', 10);
+  assert.equal(DM.troopStyle(G, 0), 'tribu');
+  assert.equal(DM.readProfileCode(DM.profileCode({ id: 8, name: 'Capo', created: Date.UTC(2026, 11, 1), trophies: ['kit0'], look: { pstyle: 'tribu' } })).look.pstyle, 'tribu');
+  // ogni trofeo dei kit ora ha il suo stile (niente più "in arrivo")
+  assert.ok(['kit0', 'kit1', 'kit2', 'kit3', 'kit4'].every(id => DM.REWARDS[DM.TROPHIES.find(t => t.id === id).prize].kind === 'style'));
+  delete DM.Prefs; DM.Trophies.reset();
+});
+
+test('Fanteria: Stendardo e Marcia solo con il trofeo; si possono spegnere; passano con il codice', () => {
+  DM.Trophies.reset();
+  const store = { pbanner: true, pmarch: true }; DM.Prefs = { get: k => store[k] };
+  const G = vsBots(2, 'difficile');
+  assert.ok(!DM.bannerOf(G, 0) && !DM.marchOf(G, 0), 'senza il trofeo niente');
+  DM.Trophies.unlock('fanteria');
+  assert.ok(DM.bannerOf(G, 0) && DM.marchOf(G, 0));
+  assert.ok(!DM.bannerOf(G, 1), 'mai ai bot');
+  store.pmarch = false;
+  assert.ok(DM.bannerOf(G, 0) && !DM.marchOf(G, 0), 'la Marcia spenta');
+  const d = DM.readProfileCode(DM.profileCode({ id: 9, name: 'Fante', created: Date.UTC(2026, 11, 1), trophies: ['fanteria'], look: { pbanner: true, pmarch: false } }));
+  assert.deepEqual([d.look.pbanner, d.look.pmarch], [true, false]);
+  const L = DM.lookFromProfile(d);
+  assert.deepEqual([L.banner, L.march], [true, false]);
+  delete DM.Prefs; DM.Trophies.reset();
+});
