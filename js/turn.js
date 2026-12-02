@@ -28,6 +28,7 @@
     G.rad = G.rad.filter(z => z.until > G.round);
     if (DM.roundCards) msg += DM.roundCards(G);   // Classico: carte dei 5 e dei 10 giri
     DM.economyTick(G);
+    if (G.zb && DM.zombieTick) msg += DM.zombieTick(G);
     msg += DM.conquestTick(G);
     return msg;
   };

@@ -88,7 +88,7 @@
   DM.isSymbolMap = (opts, seed) => ((opts && opts.gen) || 5) >= 5 && ((seed === 6 && !(opts && opts.orig)) || seed === DM.SYMBOL_SEED);
 
   DM.makeMap = function (opts, seed) {
-    if (DM.isSymbolMap(opts, seed) && !(opts && opts.mode === 'classico')) { const m = DM.makeMap(Object.assign({ gen: (opts && opts.gen) || 5 }, opts && opts.events ? { events: 1 } : {}), 7); m.symbol = true; return m; }
+    if (DM.isSymbolMap(opts, seed) && !(opts && (opts.mode === 'classico' || opts.mode === 'zombie'))) { const m = DM.makeMap(Object.assign({ gen: (opts && opts.gen) || 5 }, opts && opts.events ? { events: 1 } : {}), 7); m.symbol = true; return m; }
     // gen: versione del generatore. Le partite salvate prima del 25/11/2026 non ce l'hanno (= 1) e tengono la loro mappa.
     // gen 2 (25/11/2026): più vulcani nelle mappe calde. gen 3: Banchisa lontana dai bordi, nessun minimo nelle mappe fredde.
     // gen 4: niente vulcani con varietà semplice; minimo 1/2/3 con media/estrema/estremissima; lava più estesa.
@@ -99,7 +99,7 @@
     // mappe segrete (numero 0 con certe opzioni, oppure numeri speciali): la Terra vera, la Pangea, l'Italia…
     const classic = map.opts.mode === 'classico';
     // nel Classico niente mappe segrete, tranne la mappa originale (che ha già solo i biomi del Classico)
-    const secret = gen >= 5 && DM.secretFor ? (s => s && (!classic || s.id === 'originale') ? s : null)(DM.secretFor(map.opts, seed)) : null;
+    const secret = gen >= 5 && DM.secretFor && map.opts.mode !== 'zombie' ? (s => s && (!classic || s.id === 'originale') ? s : null)(DM.secretFor(map.opts, seed)) : null;   // con gli zombi niente mappe segrete
     if (secret) { map.secret = secret.id; DM.secretSetup(map); return map; }
     if (gen >= 5 && map.opts.isl == 0) {
       const cx = W / 2 + (h(31, 17) - .5) * 12, cy = H / 2 + (h(19, 43) - .5) * 8;

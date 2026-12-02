@@ -99,7 +99,7 @@ test('partita completa sul telefono', async (t) => {
     assert.match(r, /1\. Introduzione/); assert.doesNotMatch(r, /Scelte del prototipo/); assert.match(r, /0,7 cm usa 1 pezzo/);
     assert.match(r, /Carrarmato\s+2\s+1500/);
     assert.doesNotMatch(r, /undefined|NaN/);
-    assert.equal(await page.locator('.rules section').count(), 16);
+    assert.equal(await page.locator('.rules section').count(), 17);   // 16 capitoli + la modalità Zombie
     await page.locator('[data-m=home]').first().click();
     await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
     assert.match(await page.locator('#menu').innerText(), /Nessuna partita salvata/);
@@ -933,7 +933,7 @@ test('modalità Classico: si sblocca con la mappa originale, 5 biomi, kit unico,
   // prima dello sblocco la scelta non c'è
   await ev(() => localStorage.removeItem('damamondo-segreti'));
   await go();
-  assert.equal(await page.locator('[data-m=mode]').count(), 0);
+  assert.equal(await page.locator('[data-m=mode][data-arg=classico]').count(), 0, 'il Classico non c’è ancora (Damamondo e Zombie sì)');
   await page.locator('[data-m=locale]').first().click(); await page.locator('[data-m=gioca]').first().click().catch(() => {});
   await page.locator('[data-m=home]').first().click().catch(() => {});
   await ev(() => localStorage.setItem('damamondo-segreti', JSON.stringify(DM.SECRETS.map(s => s.id).concat('originale'))));
@@ -1152,5 +1152,45 @@ test('tutorial: il Generale guida una partita intera, dal kit alla vittoria (tro
   assert.equal(await page.locator('#tutBox').isHidden(), true);
   assert.equal(await ev(() => DM.Slots.list().some(s => /Nemico/.test(s.text))), false, 'il tutorial non si salva');
   await ev(t => { if (t === null) localStorage.removeItem('damamondo-trofei'); else localStorage.setItem('damamondo-trofei', t); }, trof);
+  assert.deepEqual(errors, []);
+});
+
+test('modalità Zombie: dal menu, tane, ondate, negozio con soli soldi, fine con le ondate superate e il record', async () => {
+  if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
+  if (await page.locator('[data-m=gioca]').count() === 0) await page.locator('[data-m=home]').first().click();
+  await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
+  while ((await page.locator('[data-m=elimina]').count()) >= 3) { await page.locator('[data-m=elimina]').last().click(); await page.click('[data-m=eliminaSi]'); }
+  await page.click('[data-m=nuova]');
+  await page.click('[data-m=mode][data-arg=zombie]');
+  assert.equal(await page.locator('#whoCard').count(), 0, 'niente "Chi gioca": sei solo contro gli zombi');
+  assert.match(await page.locator('#menu').innerText(), /Livello[\s\S]*Facile[\s\S]*Normale[\s\S]*Difficile[\s\S]*Record/);
+  await page.click('[data-m=zlvl][data-arg=difficile]');
+  await page.fill('#seed', '33'); await page.click('[data-m=inizia]');
+  await page.waitForSelector('[data-act=kit]');
+  assert.deepEqual(await page.locator('#info [data-act=kit]').allInnerTexts(), ['Sopravvissuto']);
+  await page.locator('[data-act=kit]').first().click();
+  const P = await ev(() => { const G = DM.game; for (let y = 5; y < 37; y++) for (let x = 5; x < 55; x++) if (!DM.capitalSpotError(G, x, y, 2) && DM.bAt(G, x, y) === 'P') return [x, y]; });
+  await ev(([x, y]) => DM.focusMap(x, y), P);
+  await tapCm(P[0], P[1]);
+  assert.match(await info(), /tane degli zombi/);
+  assert.deepEqual(await ev(() => [DM.isZombie(), DM.game.zb.lvl, DM.game.sites.filter(s => s.k === 'tana').length > 0, DM.game.players[0].res.T]), [true, 'difficile', true, 1]);
+  assert.match(await page.locator('#hud').innerText(), /Ondata 1 · Mosse 0\/3 · Spari 0\/5/);
+  await page.click('#end');
+  await page.waitForFunction(() => DM.game.p === 0 && DM.game.round === 2, null, { timeout: 20000 });
+  assert.ok(await ev(() => DM.game.units.some(u => u.o === 1 && u.t === 'Z')), 'è arrivata la prima ondata');
+  // negozio: niente Banco, solo soldi
+  await ev(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.redraw(); });
+  await side('ecoP');
+  assert.equal(await page.locator('#ecoTab').innerText(), 'Negozio');
+  assert.equal(await page.locator('#bancoBox').isHidden(), true);
+  assert.doesNotMatch(await page.locator('#shop').innerText(), /rame|piombo|petrolio|Miniera/);
+  await closeSide();
+  await shot('zombie');
+  // la Capitale cade: vincono gli zombi, ondate superate e record
+  await ev(() => { localStorage.removeItem('damamondo-zombi'); DM.destroySite(DM.game, DM.capitalOf(DM.game, 0)); DM.redraw(); });
+  assert.match(await info(), /Gli zombi hanno vinto[\s\S]*Hai superato 1 ondata \(livello Difficile\)[\s\S]*Nuovo record/);
+  assert.equal(await ev(() => DM.ZombieRecord.get('difficile')), 1);
+  await ev(() => localStorage.removeItem('damamondo-zombi'));
+  await page.click('#toMenu');
   assert.deepEqual(errors, []);
 });

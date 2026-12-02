@@ -84,7 +84,7 @@
     else {
       const q = DM.cur(G);
       who = `<b style="color:${pcol(G.p)}"><i style="background:${pcol(G.p)}"></i>${G.names[G.p]}${DM.isBot(G, G.p) ? ' <span class="botmark" title="Bot">🤖</span>' : ''}${DM.pioneerOf(G, G.p) ? ' <span class="pioneer" title="Pioniere 2026">🚀</span>' : ''}${DM.medalOf(G, G.p) ? ' ' + DM.medalOf(G, G.p) : ''}${DM.titleOf(G, G.p) ? ` <span class="ptitle">· ${DM.titleOf(G, G.p)}</span>` : ''}</b>` +
-        `<small>Giro ${G.round} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` +
+        `<small>${G.zb ? '🧟 Ondata' : 'Giro'} ${G.round} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` +
         (q.noCap ? ' · <span class="warn">Senza Capitale!</span>' : '') + '</small>';
     }
     $('hud').innerHTML = menu + `<div class="who">${who}</div>` + side + gear;
@@ -112,6 +112,15 @@
         : `<p class="msg"><span style="color:${pcol(G.p)}">${G.names[G.p]}</span> 🤖 sta giocando…</p>` + (ui.msg ? `<p class="botsays">${ui.msg}</p>` : '')) +
         row((all ? btn('botpause', paused ? '▶ Riprendi' : '⏸ Pausa', '', paused ? 'go' : '') : '') +
           (paused ? '' : btn('botfast', ui.botFast ? 'Velocità normale' : 'Più veloce', '', ui.botFast ? 'on' : '')));
+      return;
+    }
+    if (G.phase === 'over' && G.zb) {   // modalità Zombie: quante ondate hai superato (e il record)
+      const n = DM.wavesSurvived(G), lv = G.zb.lvl, L = { facile: 'Facile', normale: 'Normale', difficile: 'Difficile' }[lv] || lv;
+      if (!ui.wonShown) { ui.wonShown = true; ui.newRecord = DM.ZombieRecord.put(lv, n); if (DM.Sfx) DM.Sfx.play('capLost'); }
+      f.innerHTML = `<p class="msg">${ui.msg || ''}</p><div class="win"><b>🧟 Gli zombi hanno vinto.</b>` +
+        `<small>Hai superato <b>${n}</b> ${n === 1 ? 'ondata' : 'ondate'} (livello ${L}) · zombi uccisi: ${G.zb.kills || 0}</small>` +
+        `<small>${ui.newRecord ? '🏅 Nuovo record!' : 'Record: ' + DM.ZombieRecord.get(lv) + ' ondate'}</small></div>` +
+        row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
       return;
     }
     if (G.phase === 'over') {   // fine partita
@@ -258,10 +267,11 @@
   function eco() {
     const s = ui.selB;
     $('ecoMsg').textContent = ui.msg && !/[<]/.test(ui.msg) ? ui.msg : '';
-    const cl = DM.isClassic();
-    $('bancoBox').hidden = cl; $('ecoTab').textContent = cl ? 'Negozio' : 'Banco';   // nel Classico il Banco non c'è
+    const cl = DM.isClassic() || (DM.isZombie && DM.isZombie());   // con gli zombi, come nel Classico: solo soldi, che si teletrasportano
+    const zm = DM.isZombie && DM.isZombie();
+    $('bancoBox').hidden = cl || zm; $('ecoTab').textContent = cl || zm ? 'Negozio' : 'Banco';   // nel Classico e con gli zombi il Banco non c'è
     $('ecoT').innerHTML = (s ? `Edificio scelto: <b style="color:${pcol(s.o)}">${DM.nameOf(s.k)}</b><br>Contiene: ${DM.fmtInv(s.inv)}` : '<small>Prima tocca un tuo edificio sulla mappa: ' + (cl ? 'si compra lì, con i soldi di tutte le tue città.' : 'si vende e si compra con quello che c’è dentro.') + '</small>') +
-      (G.phase === 'play' ? (cl ? `<br><small>Soldi totali: ${DM.fmtN(DM.moneyOf(G, G.p))} (la Capitale ne tiene più della metà)</small>` :
+      (G.phase === 'play' ? (cl ? `<br><small>Soldi totali: ${DM.fmtN(DM.moneyOf(G, G.p))}${zm ? '' : ' (la Capitale ne tiene più della metà)'}</small>` :
         `<br><small>Miniere: ${G.sites.filter(z => z.k === 'min' && z.o === G.p).length} · soldi totali: ${DM.fmtN(DM.moneyOf(G, G.p))}${DM.cur(G).sold ? ' · venduto in questo turno: ' + DM.cur(G).sold : ''}</small>`) : '');
     shop(s);
   }
@@ -280,7 +290,7 @@
     return DM.costOf(G, k).some(o => DM.canPay(DM.payInvs(G, s), o));
   }
   function shop(s) {
-    const cl = DM.isClassic();
+    const cl = DM.isClassic() || (DM.isZombie && DM.isZombie());
     $('shop').innerHTML = (s && s.o === G.p ? '' : '<small>Tocca un tuo edificio sulla mappa per comprare' + (cl ? '.' : ' con quello che contiene.') + '</small>') +
       SHOP.map(([title, ks]) => [title, (title === 'Pozioni' ? Object.keys(DM.POTIONS) : ks).filter(k => DM.COST[k])]).filter(([, ks]) => ks.length).map(([title, ks]) => `<h4>${title}</h4>` + ks.map(k => {
         const ok = canBuyHere(s, k);
@@ -399,7 +409,8 @@
     }
     if (m === 'bomb') {
       const site = ui.selB, k = ui.bombKind;
-      choose(DM.anyTargets(G, x, y), 'Cosa vuoi colpire con la ' + DM.nameOf(k) + '?', t => DM.launchBombAt(G, site, k, t, x, y), k === 'superbomba',
+      const area = k === 'superbomba' || DM.BOMB[k].area;   // ad area: cade nel punto toccato, niente elenco
+      choose(DM.BOMB[k].area ? [] : DM.anyTargets(G, x, y), 'Cosa vuoi colpire con la ' + DM.nameOf(k) + '?', t => DM.launchBombAt(G, site, k, t, x, y), area,
         t => ['bomb', { k, sx: site.x, sy: site.y, tx: t ? t.x : x, ty: t ? t.y : y }]);
       return;
     }
@@ -539,7 +550,7 @@
       const err = DM.bombError(G, ui.selB, k);
       if (err) { ui.msg = err; return; }
       resetModes(); ui.mode = 'bomb'; ui.bombKind = k;
-      ui.msg = 'Tocca il bersaglio (portata ' + DM.bombRange(ui.selB, k) + ' cm' + (k === 'superbomba' ? ', colpisce tutto entro 0,5 cm' : '') + ').';
+      ui.msg = 'Tocca il bersaglio (portata ' + DM.bombRange(ui.selB, k) + ' cm' + (k === 'superbomba' ? ', colpisce tutto entro 0,5 cm' : DM.BOMB[k].area ? ', colpisce tutto entro ' + String(DM.BOMB[k].area).replace('.', ',') + ' cm' : '') + ').';
     },
     berrymode: k => {
       if (G.berried) { ui.msg = 'Puoi lanciare una sola bacca per turno.'; return; }

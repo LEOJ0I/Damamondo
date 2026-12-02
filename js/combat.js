@@ -150,16 +150,17 @@
     const err = DM.bombError(G, site, k);
     if (err) return err;
     const B = DM.BOMB[k], sb = k === 'superbomba', R = DM.bombRange(site, k);
-    if (!tg && !sb) return 'Tocca un bersaglio (truppa, edificio o ponte).';
+    const area = sb ? B.radius : B.area || 0;   // colpisce tutto in un cerchio (Superbomba; la Bomba nella modalità Zombie)
+    if (!tg && !area) return 'Tocca un bersaglio (truppa, edificio o ponte).';
     const tx = tg ? tg.x : x, ty = tg ? tg.y : y;
     if (Math.hypot(tx - site.x, ty - site.y) > R) return 'Fuori portata: massimo ' + R + ' cm da questo edificio.';
     site.inv.mat[k]--;
     G.shots += B.shots;
     if (DM.trophyEvent) DM.trophyEvent(G, 'bomb', { o: site.o });
     let us, zs;
-    if (sb) {
-      us = G.units.filter(v => !v.carried && Math.hypot(v.x - tx, v.y - ty) <= B.radius);
-      zs = DM.targetsAt({ ...G, tapR: B.radius + 1e-9 }, tx, ty, () => false, () => true);
+    if (area) {
+      us = G.units.filter(v => !v.carried && Math.hypot(v.x - tx, v.y - ty) <= area);
+      zs = DM.targetsAt({ ...G, tapR: area + 1e-9 }, tx, ty, () => false, () => true);
     } else if (tg.type === 'units') {
       us = tg.units; zs = [];   // danno ad area: tutto l'esercito (o tutte le truppe dentro l'edificio)
     } else if (tg.type === 'site') {

@@ -38,6 +38,7 @@
     kitMin: { kind: 'style', name: 'Stile da miniera', style: 'miniera', troops: 'tutte le truppe, Città, miniere e Bombe' },
     kitMer: { kind: 'style', name: 'Stile dei mercanti', style: 'mercanti', troops: 'tutte le truppe, Città, colpi e Bombe' },
     kitTri: { kind: 'style', name: 'Stile della tribù', style: 'tribu', troops: 'tutte le truppe, Città, Accampamenti, colpi e Bombe' },
+    vintage: { kind: 'soon', name: 'Carrarmati vintage' },
     lampo: { kind: 'theme', name: 'Sigla “Lampo”' },
     leggenda: { kind: 'theme', name: 'Sigla “Leggenda”' },
     spaziale: { kind: 'theme', name: 'Sigla “Spaziale”' }
@@ -58,6 +59,7 @@
     { id: 'imperatore', tier: 'difficilissimo', name: 'Imperatore', desc: 'Vinci contro 5 bot Difficili.', prize: 'cristallo' },
     { id: 'pacifista', tier: 'difficilissimo', name: 'Pacifista', desc: 'Vinci senza lanciare Bombe né Superbombe.', prize: 'torre' },
     { id: 'fanteria', tier: 'difficilissimo', name: 'Fanteria', desc: 'Vinci usando solo Soldati (niente Navi, Elicotteri e Carrarmati sulla mappa; i Carri sì).', prize: 'stendardo' },
+    { id: 'umano', tier: 'difficilissimo', name: 'Ultimo umano', desc: 'Nella modalità Zombie supera 30 ondate (livello Normale o Difficile).', prize: 'vintage' },
     { id: 'fortunato', tier: 'difficilissimo', classic: true, name: 'Fortunato', desc: 'Nel Classico sopravvivi a una valanga con almeno 6 truppe.', prize: 'pergamena' },
     { id: 'kit3', tier: 'kit', kit: 3, name: 'Ammiraglio', desc: 'Vinci 10 partite con i Navigatori.', prize: 'kitNav', need: 10, st: 'kit3' },
     { id: 'kit4', tier: 'kit', kit: 4, name: 'Arcimago', desc: 'Vinci 10 partite con i Maghi.', prize: 'kitMag', need: 10, st: 'kit4' },
@@ -138,6 +140,8 @@
     const me = DM.trophyMe(G);
     if (me < 0 || G.phase === 'num' || G.phase === 'kit') return;
     const T = DM.Trophies, H = hard(G, me), s = tst(G), q = G.players[me];
+    // modalità Zombie: conta solo "Ultimo umano" (30 ondate superate, non a livello Facile)
+    if (G.zb) { if (G.phase === 'play' && G.round > 30 && G.zb.lvl !== 'facile' && q && !q.out) T.unlock('umano'); return; }
     if (G.sites.some(x => x.o === me && x.k === 'min')) T.unlock('minatore');
     if (H && G.phase === 'play' && DM.moneyOf(G, me) >= 1e6) T.unlock('magnate');
     // Fanteria: sulla mappa mai truppe da combattimento diverse dai Soldati (i Carri sono trasporti)

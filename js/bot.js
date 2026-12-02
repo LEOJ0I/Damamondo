@@ -173,6 +173,7 @@
 
   // ---------- il turno ----------
   DM.botTurn = function* (G) {
+    if (G.zb && G.p === G.zb.o && DM.zombieTurn) { yield* DM.zombieTurn(G); return; }   // modalità Zombie: il turno degli zombi
     const o = G.p, q = G.players[o];
     let L = LEVEL[(G.bots || [])[o]] || LEVEL.normale;
     // Classico: niente miniere né Banco, solo soldi (pochi): si tiene poco da parte, prima Città (rendono subito) e Soldati

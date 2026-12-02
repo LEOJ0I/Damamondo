@@ -8,7 +8,7 @@
   // ---------- il codice ----------
   // ATTENZIONE: gli elenchi qui sotto si possono solo ALLUNGARE in fondo (l'ordine decide i bit del codice)
   const SECRET_IDS = 'oggi pangea glaciale cretaceo saharaverde anello italia napoli mediterraneo atlantico nordatlantico himalaya alpi luna originale'.split(' ');
-  const TROPHY_IDS = 'primi minatore curioso conquistatore magnate gelo muraglia sopravvissuto nostalgico imperatore pacifista fanteria fortunato kit3 kit4 kit1 kit2 kit0 lampo leggenda spaziale allievo'.split(' ');
+  const TROPHY_IDS = 'primi minatore curioso conquistatore magnate gelo muraglia sopravvissuto nostalgico imperatore pacifista fanteria fortunato kit3 kit4 kit1 kit2 kit0 lampo leggenda spaziale allievo umano'.split(' ');
   const STYLES = ['', 'vichingo', 'maghi', 'miniera', 'mercanti', 'tribu'];   // stili delle truppe (si allunga in fondo: maghi, miniera, mercanti, tribù…)
   const MAPS = ['', 'matita', 'pergamena'];   // mappe del Classico (si allunga in fondo)
   const COLORS = ['', 'bronzo', 'argento', 'ghiaccio', 'lava', 'aurora', 'damamondo'], TITLES = ['', 'minatore', 'esploratore', 'costruttore', 'creatore', 'allievo'], CAPS = ['', 'oro', 'castello', 'cristallo', 'torre', 'cometa'];

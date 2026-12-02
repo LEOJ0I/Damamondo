@@ -29,6 +29,12 @@
     if (o !== undefined && DM.onPier(G, o, x, y)) return d.land.P;
     // altrimenti solo sui ponti. Il Carrarmato non passa sul liv. 1, il Carro non attraversa i fiumi.
     if (br && t !== 'C' && !(t === 'T' && br.lv === 1)) return d.land.P;
+    // zombi: fiumi e laghi a guado (a metà velocità); del mare solo le strisce sottilissime (terra a 1,5 mm da tutte e due le parti)
+    if (d.ford && b === 'F') return d.land.P * d.ford;
+    if (d.ford) {
+      const L = (px, py) => { const c = DM.bAt(G, px, py); return !!c && !DM.WATER.includes(c); };
+      if ((L(x - .15, y) && L(x + .15, y)) || (L(x, y - .15) && L(x, y + .15))) return d.land.P * d.ford;
+    }
     // Classico: fiumi e laghi si attraversano a guado, a velocità dimezzata
     return DM.isClassic && DM.isClassic() && b === 'F' ? d.land.F || 0 : 0;
   };
