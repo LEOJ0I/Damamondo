@@ -5,7 +5,45 @@
 (function (DM) {
   'use strict';
   const $ = id => document.getElementById(id);
-  const SEED = 79, A = [28, 12], B = [40, 12];   // mappa 79: pianura per la tua Capitale (A) e per quella nemica (B)
+  const A = [28, 21], B = [40, 21];   // la tua Capitale (A) e quella nemica (B), in mezzo all'isola
+
+  // La mappa del tutorial, fatta apposta: "l'Isola del Generale". Al centro una grande pianura (le due Capitali),
+  // a nord le montagne con la cima innevata, un fiume che scende al mare, un lago con la palude, la giungla a sud-ovest,
+  // il deserto a sud-est, la tundra a nord-est e la banchisa nel mare in alto a sinistra.
+  // rumore morbido (sempre uguale): rende naturali coste e confini
+  const hash = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const sm = t => t * t * (3 - 2 * t);
+  function vn(x, y) {
+    const i = Math.floor(x), j = Math.floor(y), fx = sm(x - i), fy = sm(y - j);
+    const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  }
+  const fbm = (x, y) => (vn(x, y) * 4 + vn(x * 2.1 + 5, y * 2.1 + 3) * 2 + vn(x * 4.3 + 9, y * 4.3 + 1)) / 7;
+  function island(x0, y0) {
+    // coordinate un po' "storte": i confini non sono più linee pulite
+    const x = x0 + (fbm(x0 / 5, y0 / 5) - .5) * 4, y = y0 + (fbm(x0 / 5 + 40, y0 / 5 + 40) - .5) * 4;
+    const dx = (x - 30) / 25, dy = (y - 21) / 16.5, th = Math.atan2(dy, dx);
+    const edge = 1 + .06 * Math.sin(3 * th + 1) + .04 * Math.sin(5 * th + 2) + (fbm(x0 / 3, y0 / 3) - .5) * .28;
+    const r = Math.hypot(dx, dy);
+    // isolotti
+    if (Math.hypot(x0 - 53, y0 - 36) < 1.8 + fbm(x0, y0) * 1.2 || Math.hypot(x0 - 6, y0 - 34) < 1.4 + fbm(x0 + 7, y0) * 1.2) return Math.hypot(x0 - 53, y0 - 36) < 3.5 ? 'D' : 'G';
+    if (r > edge) return x0 < 9 + fbm(x0 / 2, y0 / 2) * 6 && y0 < 6 + fbm(x0 / 2 + 3, y0 / 2) * 5 ? 'I' : 'S';
+    const ridge = 9 + 1.6 * Math.sin(x / 3.1) + (fbm(x / 2, 3) - .5) * 3;
+    if (y < ridge) {
+      const top = ridge - 2.2 - Math.abs(x - 31) * .13 - fbm(x / 1.5, y / 1.5) * 1.5;
+      if (x > 23 && x < 39 && y < top) return x > 28.5 && x < 34 && y < top - 1.6 ? 'H' : 'A';
+      return 'M';
+    }
+    if (Math.hypot(x0 - 47, y0 - 13) < 1.3 + fbm(x0, y0) * 1.5) return 'M';   // una collina isolata
+    const rx = 20.5 + 1.8 * Math.sin(y0 / 2.6) + (fbm(3, y0 / 2) - .5) * 1.5;   // il fiume: dalle montagne al mare, a ovest della tua Capitale
+    if (Math.abs(x0 - rx) < .3 + (y0 - ridge) * .01) return 'F';
+    if (((x0 - 12.5) / 2.4) ** 2 + ((y0 - 17) / 1.6) ** 2 < .8 + fbm(x0, y0) * .5) return 'F';   // il lago
+    if (((x - 12.5) / 4.4) ** 2 + ((y - 17.5) / 3.3) ** 2 < 1) return 'L';  // la palude attorno
+    if (x < 16.5 && y > 23) return 'G';
+    if (x > 45.5 && y > 21) return 'D';
+    if (x > 44 && y < 17.5) return 'T';
+    return 'P';
+  }
   const ME = 0, BOT = 1;
   let G = null, step = 0, els = null, raf = 0, snap = {};
 
@@ -149,7 +187,9 @@
     const c = box.querySelector('canvas').getContext('2d');
     c.fillStyle = '#2f6fb3'; c.beginPath(); c.arc(48, 48, 44, 0, 7); c.fill();
     c.lineWidth = 5; c.strokeStyle = '#ffcc2e'; c.stroke();
+    c.save(); c.beginPath(); c.arc(48, 48, 41, 0, 7); c.clip();   // il disegno resta dentro il tondo
     if (DM.drawTroopIcon) DM.drawTroopIcon(c, 'S', 48, 52, 36, '', '#2f6fb3');
+    c.restore();
     c.fillStyle = '#ffcc2e'; c.beginPath();
     for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 14, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(76 + Math.cos(a) * r, 20 + Math.sin(a) * r); }
     c.closePath(); c.fill(); c.lineWidth = 2; c.strokeStyle = '#2b1d05'; c.stroke();
@@ -279,7 +319,7 @@
 
   DM.Tutorial = {
     start() {
-      G = DM.newGame({}, SEED);
+      G = DM.newGame({}, 1, DM.mapFromFn(island));
       DM.setPlayers(G, 2);
       const me = DM.Profiles && DM.Profiles.me();
       G.names = [me ? me.name : 'Giocatore', 'Nemico'];
@@ -295,6 +335,6 @@
     get step() { return S[step].id; },
     // per le prove
     _go: id => { go(idx(id)); DM.redraw(); },
-    SEED, A, B
+    A, B, island
   };
 })(globalThis.DM = globalThis.DM || {});
