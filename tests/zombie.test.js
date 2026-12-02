@@ -229,3 +229,19 @@ test('Capitale unica: niente Città da comprare (solo Accampamenti, che non dive
   DM.destroySite(G, cap);
   assert.equal(G.phase, 'over'); assert.equal(G.winner, 1);
 });
+
+test('Elicotteri: gli Zombi li colpiscono da vicino, Giganti e Boss lanciano sassi fino a 2 cm; abbattuti non diventano zombi', () => {
+  const G = zgame();
+  G.sites = G.sites.filter(s => s.k !== 'tana'); G.zb.regrow = [99, 99, 99];
+  const e1 = DM.addUnit(G, 'E', 0, 22, 20); DM.addUnit(G, 'Z', 1, 22.4, 20);
+  const e2 = DM.addUnit(G, 'E', 0, 22, 30); const g = DM.addUnit(G, 'G', 1, 23.8, 30), gx = g.x;
+  const msgs = zombieTurn(G);
+  assert.equal(e1.hp, 2000 - 40, 'lo Zombi lo colpisce');
+  assert.equal(e2.hp, 2000 - 600, 'il sasso del Gigante');
+  assert.equal(g.x, gx, 'il Gigante lancia invece di camminare');
+  assert.match(msgs.join(' '), /Un sasso colpisce i tuoi Elicotteri/);
+  e2.hp = 100;
+  zombieTurn(G);
+  assert.ok(!G.units.includes(e2));
+  assert.ok(!G.units.some(u => u.o === 1 && u.risen), 'l’Elicottero abbattuto non si rialza');
+});
