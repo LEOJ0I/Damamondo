@@ -286,29 +286,31 @@ Strada | 5.000 | 10.000 soldi + 2 t ferro + 100 kg oro per tratto (massimo 5 cm)
 
 8.5 Posa. I ponti si acquistano a pezzi; ogni pezzo corrisponde a 1 cm. Il ponte si posa indicando un punto di terra su ciascuna riva: copre l'acqua compresa tra le rive e usa un pezzo per ogni centimetro, arrotondando per eccesso (un ponte di 0,7 cm usa 1 pezzo, uno di 1,3 cm ne usa 2). Occorrono una propria truppa entro 2 cm e almeno una riva nel proprio territorio.
 
-8.6 Livello 1. Attraversa fiumi e laghi, e il mare solo se è più corto di 2 cm. I Carrarmati non vi transitano e le Navi non vi passano sotto.
+8.6 Livello 1. Attraversa fiumi e laghi; non si posa sul mare. I Carrarmati non vi transitano e le Navi non vi passano sotto.
 
 8.7 Livello 2. Le Navi vi passano sotto e i Carrarmati vi transitano. Il livello 2 non si compra: si compra il Miglioramento ponte, che si tiene in un edificio come le pozioni, e lo si usa toccando un proprio ponte già costruito; ne serve uno per ogni centimetro del ponte. Se colpito da una Bomba, il ponte torna al livello 1.
 
-8.8 Attacco ai ponti. I ponti possono essere attaccati soltanto con Bombe, Superbombe e Navi.
+8.8 Ponti sul mare. Sul mare il ponte deve essere più corto di 2 cm ed è subito di livello 2: si posa come gli altri, usando insieme i pezzi di ponte e un Miglioramento ponte per ogni centimetro, presi dai propri edifici.
+
+8.9 Attacco ai ponti. I ponti possono essere attaccati soltanto con Bombe, Superbombe e Navi.
 
 ### Strade
 
-8.9 Tracciato. La strada collega due edifici del giocatore, oppure un edificio e l'estremità di un proprio ponte. Ogni tratto misura al massimo 5 cm e si paga soltanto la parte su terraferma.
+8.10 Tracciato. La strada collega due edifici del giocatore, oppure un edificio e l'estremità di un proprio ponte. Ogni tratto misura al massimo 5 cm e si paga soltanto la parte su terraferma.
 
-8.10 Acqua e ponti. Quando incontra l'acqua la strada si interrompe; collegata a un ponte, il percorso prosegue sul ponte.
+8.11 Acqua e ponti. Quando incontra l'acqua la strada si interrompe; collegata a un ponte, il percorso prosegue sul ponte.
 
-8.11 Velocità. Le truppe che viaggiano su strada raddoppiano la velocità, ad eccezione di Navi, truppe aeree e Carro. Un viaggio può attraversare più edifici collegati tra loro.
+8.12 Velocità. Le truppe che viaggiano su strada raddoppiano la velocità, ad eccezione di Navi, truppe aeree e Carro. Un viaggio può attraversare più edifici collegati tra loro.
 
-8.12 Costo e limiti. Nei biomi in cui non si costruiscono città (Giungla, Palude, Alta montagna) la strada costa il doppio. Non si costruisce su Banchisa e Lavico.
+8.13 Costo e limiti. Nei biomi in cui non si costruiscono città (Giungla, Palude, Alta montagna) la strada costa il doppio. Non si costruisce su Banchisa e Lavico.
 
 ### Mura
 
-8.13 Costruzione. Le mura si comprano a pezzi da 1 cm e si posano dalla riserva toccando l’inizio e la fine (al massimo 5 cm alla volta), nel proprio territorio, con una propria truppa entro 2 cm, e mai sull’acqua.
+8.14 Costruzione. Le mura si comprano a pezzi da 1 cm e si posano dalla riserva toccando l’inizio e la fine (al massimo 5 cm alla volta), nel proprio territorio, con una propria truppa entro 2 cm, e mai sull’acqua.
 
-8.14 Effetto. Bloccano le truppe di terra avversarie; le proprie truppe, le truppe aeree e quelle di mare passano. Si spara oltre le mura. Ogni pezzo si colpisce come un edificio e, quando crolla, apre un varco.
+8.15 Effetto. Bloccano le truppe di terra avversarie; le proprie truppe, le truppe aeree e quelle di mare passano. Si spara oltre le mura. Ogni pezzo si colpisce come un edificio e, quando crolla, apre un varco.
 
-8.15 Mura migliorate. Il Miglioramento muro si compra (a 5 per volta, solo con la criolite), si tiene in un edificio come le pozioni e si usa toccando un proprio pezzo di muro: 500 di vita in più e un congelamento dentro. Il pezzo migliorato libera il congelamento quando crolla, oppure quando il proprietario lo fa scattare con un pulsante: il pezzo crolla e tutte le truppe entro 2 cm restano congelate per 2 giri.
+8.16 Mura migliorate. Il Miglioramento muro si compra (a 5 per volta, solo con la criolite), si tiene in un edificio come le pozioni e si usa toccando un proprio pezzo di muro: 500 di vita in più e un congelamento dentro. Il pezzo migliorato libera il congelamento quando crolla, oppure quando il proprietario lo fa scattare con un pulsante: il pezzo crolla e tutte le truppe entro 2 cm restano congelate per 2 giri.
 
 ### Bombe e Superbombe
 
@@ -316,13 +318,13 @@ Arma | Danno | Gittata | Costo
 Bomba | 5000 | 15 cm da Capitale o Città, 10 cm da un Accampamento | 200.000 soldi + 30 kg uranio
 Superbomba | 20.000 | 30 cm da Capitale o Città | 500.000 soldi + 50 kg uranio
 
-8.16 Lancio. La gittata si misura dall'edificio in cui si trova l'arma. Le Superbombe si lanciano soltanto da Capitale e Città.
+8.17 Lancio. La gittata si misura dall'edificio in cui si trova l'arma. Le Superbombe si lanciano soltanto da Capitale e Città.
 
-8.17 Bersaglio. Chi lancia sceglie il bersaglio, anche tra i propri edifici (per esempio per distruggere una propria Città prima che venga conquistata).
+8.18 Bersaglio. Chi lancia sceglie il bersaglio, anche tra i propri edifici (per esempio per distruggere una propria Città prima che venga conquistata).
 
-8.18 Effetto della Bomba. Danno ad area: colpisce tutte le truppe dell'esercito bersaglio; se colpisce un edificio, colpisce anche tutto ciò che contiene, truppe comprese.
+8.19 Effetto della Bomba. Danno ad area: colpisce tutte le truppe dell'esercito bersaglio; se colpisce un edificio, colpisce anche tutto ciò che contiene, truppe comprese.
 
-8.19 Effetto della Superbomba. Colpisce tutto ciò che si trova entro 0,5 cm dal punto d'impatto e lascia un'area radioattiva per 3 giri (cap. 12, «Area radioattiva»).
+8.20 Effetto della Superbomba. Colpisce tutto ciò che si trova entro 0,5 cm dal punto d'impatto e lascia un'area radioattiva per 3 giri (cap. 12, «Area radioattiva»).
 
 ## 9. Miniere
 

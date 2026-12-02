@@ -135,8 +135,9 @@
       art('L\'Aeroporto consente il decollo e l\'atterraggio dell\'Aereo Carro e dà agli Elicotteri 2 cm aggiuntivi alla partenza. Può essere costruito anche all\'interno di una Città.', 'Funzione') +
       '<h4>Ponti</h4>' +
       art('I ponti si acquistano a <b>pezzi</b>; ogni pezzo corrisponde a 1 cm. Il ponte si posa indicando un punto di terra su ciascuna riva: copre l\'acqua compresa tra le rive e usa un pezzo per ogni centimetro, arrotondando per eccesso (un ponte di 0,7 cm usa 1 pezzo, uno di 1,3 cm ne usa 2). Occorrono una propria truppa entro 2 cm e almeno una riva nel proprio territorio.', 'Posa') +
-      art('Attraversa fiumi e laghi, e il mare solo se è più corto di 2 cm. I Carrarmati non vi transitano e le Navi non vi passano sotto.', 'Livello 1') +
+      art('Attraversa fiumi e laghi; non si posa sul mare. I Carrarmati non vi transitano e le Navi non vi passano sotto.', 'Livello 1') +
       art('Le Navi vi passano sotto e i Carrarmati vi transitano. Il livello 2 non si compra: si compra il <b>Miglioramento ponte</b>, che si tiene in un edificio come le pozioni, e lo si usa toccando un proprio ponte già costruito; ne serve uno per ogni centimetro del ponte. Se colpito da una Bomba, il ponte torna al livello 1.', 'Livello 2') +
+      art('Sul mare il ponte deve essere più corto di 2 cm ed è subito di <b>livello 2</b>: si posa come gli altri, usando insieme i pezzi di ponte e un Miglioramento ponte per ogni centimetro, presi dai propri edifici.', 'Ponti sul mare') +
       art('I ponti possono essere attaccati soltanto con Bombe, Superbombe e Navi.', 'Attacco ai ponti') +
       '<h4>Strade</h4>' +
       art('La strada collega due edifici del giocatore, oppure un edificio e l\'estremità di un proprio ponte. Ogni tratto misura al massimo 5 cm e si paga soltanto la parte su terraferma.', 'Tracciato') +

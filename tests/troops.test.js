@@ -142,11 +142,18 @@ test('ponti a pezzi da 1 cm: si comprano, si posano tra due rive; liv.1 per Sold
   assert.match(DM.buildBridge(G, 29, 10, 31, 10, 1), /territorio|truppa/);
 });
 
-test('ponti sul mare: solo se più corti di 2 cm; 0,7 cm usa 1 pezzo', () => {
+test('ponti sul mare: solo se più corti di 2 cm, e subito di livello 2 (con i Miglioramenti ponte); 0,7 cm usa 1 pezzo', () => {
   const G = testGame({ biome: (x, y) => (x < 1 || y < 1 || x > 59 || y > 41) ? 'S' : (x > 30 && x < 31.5) || (x > 40 && x < 43) || (x > 50 && x < 50.7) ? 'S' : 'P' });
   G.players[0].res.ponte1 = 5; G.players[0].res.ponte2 = 10;
   for (const x of [29.5, 39.5, 49.5]) { DM.addUnit(G, 'S', 0, x, 25); DM.claim(G, 0, x, 25); }
-  assert.match(DM.buildBridge(G, 29.8, 25, 32, 25, 1), /1,5 cm, 2 pezzi usati/);
+  // senza Miglioramenti ponte sul mare non si costruisce
+  assert.match(DM.buildBridge(G, 29.8, 25, 32, 25, 1), /subito di livello 2.*servono 2 Miglioramenti ponte.*ne hai 0/);
+  assert.equal(G.players[0].res.ponte1, 5);
+  const cap = DM.capitalOf(G, 0), acc = DM.addSite(G, 0, 'acc', 28, 20);
+  cap.inv.mat.upg_ponte = 1; acc.inv.mat.upg_ponte = 3;
+  assert.match(DM.buildBridge(G, 29.8, 25, 32, 25, 1), /Ponte liv. 2 costruito: 1,5 cm, 2 pezzi usati/);
+  assert.equal(G.bridges.at(-1).lv, 2, 'sul mare è subito di livello 2');
+  assert.deepEqual([G.players[0].res.ponte1, cap.inv.mat.upg_ponte + acc.inv.mat.upg_ponte], [3, 2], '2 pezzi e 2 miglioramenti usati');
   assert.match(DM.buildBridge(G, 39.8, 25, 43.5, 25, 1), /più corto di 2 cm/);
   assert.match(DM.buildBridge(G, 49.8, 25, 51, 25, 2), /0,7 cm, 1 pezzo usato/);
   assert.equal(G.players[0].res.ponte2, 9);
