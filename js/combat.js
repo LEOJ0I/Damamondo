@@ -177,7 +177,7 @@
     zs.sort((a, b) => (b.s && b.s.par ? 1 : 0) - (a.s && a.s.par ? 1 : 0)).forEach(q => { r += hitStructure(G, q, B.dmg, true); });
     if (sb) {
       const n = B.radTurns || 3;   // Classico: 5 giri, e brucia 100 a turno chi ci sta dentro
-      G.rad.push({ x: tx, y: ty, r: B.radius, until: G.round + n, dmg: B.radDmg || 0 });
+      G.rad.push({ x: tx, y: ty, r: B.radius, until: G.round + n, dmg: B.radDmg || 0, o: site.o });   // o: chi l'ha lanciata (per il colore dello stile)
       r += ' Area radioattiva per ' + n + ' giri' + (B.radDmg ? ' (' + B.radDmg + ' danni a turno a chi ci resta dentro)' : '') + '.';
     }
     return r + DM.vehicleNote(dead);

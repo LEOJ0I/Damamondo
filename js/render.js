@@ -322,7 +322,19 @@
     cx.textAlign = 'center'; cx.textBaseline = 'middle';
 
     // aree radioattive
-    G.rad.forEach(z => { if (z.until > G.round) { cx.fillStyle = 'rgba(120,220,40,.45)'; cx.beginPath(); cx.arc(z.x, z.y, z.r, 0, 7); cx.fill(); } });
+    // l'aspetto cambia con lo stile di chi ha lanciato la Superbomba (le regole sono le stesse)
+    const RAD = { '': ['rgba(120,220,40,.45)', '#9be82a', null], vichingo: ['rgba(55,65,90,.5)', '#9fd8ff', '#dff4ff'], maghi: ['rgba(150,80,220,.42)', '#e2b8ff', '#fff'],
+      miniera: ['rgba(105,135,60,.5)', '#c7e05a', '#3e3227'], mercanti: ['rgba(230,190,60,.42)', '#ffe066', '#fff6b0'], tribu: ['rgba(90,80,75,.5)', '#ff9a3c', '#ff7a1a'] };
+    G.rad.forEach(z => {
+      if (z.until <= G.round) return;
+      const st = z.o !== undefined && DM.troopStyle ? DM.troopStyle(G, z.o) : '', [fill, edge, dot] = RAD[st] || RAD[''];
+      cx.fillStyle = fill; cx.beginPath(); cx.arc(z.x, z.y, z.r, 0, 7); cx.fill();
+      if (dot) {   // puntini dentro: scintille, stelline, sassolini, monete, braci
+        cx.fillStyle = dot;
+        for (let i = 0; i < 14; i++) { const a = i * 2.4 + z.x, d = z.r * (.15 + ((i * 37) % 10) / 12), r = z.r * (.03 + (i % 3) * .015); cx.beginPath(); cx.arc(z.x + Math.cos(a) * d, z.y + Math.sin(a) * d, r, 0, 7); cx.fill(); }
+      }
+      cx.strokeStyle = edge; cx.lineWidth = Math.max(.05, 2 * px); cx.setLineDash([z.r * .15, z.r * .1]); cx.beginPath(); cx.arc(z.x, z.y, z.r, 0, 7); cx.stroke(); cx.setLineDash([]);
+    });
     // cessione in corso
     const cd = ui.cede;
     if (cd && cd.cells) { cx.fillStyle = 'rgba(214,36,159,.35)'; cd.cells.forEach(i => { const c = DM.cellCenter(i); cx.fillRect(c[0] - .125, c[1] - .125, .25, .25); }); }
