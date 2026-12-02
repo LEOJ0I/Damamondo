@@ -8,7 +8,7 @@
   const clone = o => JSON.parse(JSON.stringify(o));
   const KEYS = ['TROOPS', 'COST', 'BUILDING_HP', 'INCOME', 'BOMB', 'SPAWNS', 'POTIONS', 'KITS', 'SPAWN_R', 'UPGRADES', 'WALL'];
   const NORMAL = {}; KEYS.forEach(k => { NORMAL[k] = clone(DM[k]); });
-  const NORMAL_SCALARS = { CITY_MIN_MONEY: DM.CITY_MIN_MONEY };
+  const NORMAL_SCALARS = { CITY_MIN_MONEY: DM.CITY_MIN_MONEY, moveLimit: DM.moveLimit, shotLimit: DM.shotLimit };
 
   // ---- le tabelle del Classico ----
   const C = clone(NORMAL);
@@ -54,12 +54,14 @@
   }
   DM.mode = 'normale';
   DM.isClassic = () => DM.mode === 'classico';
+  // le modalità: tabelle (T) e valori semplici o funzioni (S). La modalità Zombie si aggiunge in js/zombie.js.
+  DM.MODE_TABLES = { normale: { T: NORMAL, S: NORMAL_SCALARS }, classico: { T: C, S: Object.assign({}, NORMAL_SCALARS, CLASSIC_SCALARS) } };
   DM.setMode = function (mode) {
-    mode = mode === 'classico' ? 'classico' : 'normale';
+    mode = DM.MODE_TABLES[mode] ? mode : 'normale';
     if (mode === DM.mode) return;
-    const src = mode === 'classico' ? C : NORMAL;
-    KEYS.forEach(k => put(DM[k], src[k]));
-    Object.assign(DM, mode === 'classico' ? CLASSIC_SCALARS : NORMAL_SCALARS);
+    const m = DM.MODE_TABLES[mode];
+    KEYS.forEach(k => put(DM[k], m.T[k]));
+    Object.assign(DM, NORMAL_SCALARS, m.S);
     DM.BUYABLE = Object.keys(DM.COST);
     DM.mode = mode;
   };
@@ -458,7 +460,7 @@
   const cityLike = s => s.k === 'cap' || s.k === 'citta' || s.k === 'acc';
   DM.moneyOf = (G, p) => G.sites.filter(s => s.o === p && cityLike(s)).reduce((t, s) => t + s.inv.mon, 0);
   // inventari da cui si paga: prima l'edificio scelto, poi le altre città del giocatore (i soldi si teletrasportano)
-  DM.payInvs = (G, site) => !DM.isClassic() ? [site.inv]
+  DM.payInvs = (G, site) => !DM.isClassic() && !(DM.isZombie && DM.isZombie()) ? [site.inv]   // nel Classico e con gli zombi i soldi si teletrasportano
     : [site.inv].concat(G.sites.filter(s => s !== site && s.o === site.o && cityLike(s)).sort((a, b) => (a.k === 'cap') - (b.k === 'cap')).map(s => s.inv));
   // la Capitale deve avere più della metà dei soldi: se non ce l'ha, le città le mandano il necessario
   DM.balanceMoney = function (G, p) {

@@ -110,7 +110,7 @@ Mazzo | Carta
 
 4.1 Caratteristiche. Le truppe si acquistano negli edifici del giocatore e si schierano secondo l'art. 2.5. Le loro caratteristiche sono riportate nelle tabelle seguenti; la velocità indicata è quella in Pianura.
 Truppa | Gittata (cm) | Danno | Vita | Velocità (cm)
-Soldato | 1 | 70 | 100 | 1
+Soldato | 1 | 70 | 100 | 1.5
 Nave | 3 | 500 | 3500 | 3 in mare, 4 sui fiumi
 Elicottero | 4 | 500 | 2000 | 4
 Carrarmato | 2 | 1500 | 5000 | 1
@@ -410,17 +410,17 @@ Fiume / lago | Soldati e Carrarmati lo attraversano con i ponti
 ### Velocità nei biomi (cm per turno)
 
 Bioma | Soldato | Nave | Elicottero | Carrarmato | Carro | Nave Carro | Aereo Carro
-Pianura | 1 | – | 4 | 1 | 4 | – | 12
-Deserto | 0,3 | – | 4 | 0,2 | 1 | – | 12
-Giungla | 0,3 | – | 4 | 0,2 | 1 | – | 12
-Palude | 0,3 | – | 4 | 0,2 | 0,8 | – | 12
-Tundra | 0,5 | – | 4 | 0,5 | 2 | – | 12
-Montagna | 0,5 | – | 4 | 0,5 | 2 | – | 12
-Alta montagna | 0,4 | – | 4 | 0,2 | 1,3 | – | 12
-Glaciale | 1 | – | 4 | 1 | 4 | – | 12
-Vulcanico | 1 | – | 4 | 1 | 4 | – | 12
-Lavico | 0,5 | – | 4 | 0,5 | 2 | – | 12
-Banchisa | 0,5 | 1.5 | 4 | 0,5 | 2 | 6 | 12
+Pianura | 1,5 | – | 4 | 1 | 4 | – | 12
+Deserto | 0,5 | – | 4 | 0,2 | 1 | – | 12
+Giungla | 0,5 | – | 4 | 0,2 | 1 | – | 12
+Palude | 0,5 | – | 4 | 0,2 | 0,8 | – | 12
+Tundra | 0,8 | – | 4 | 0,5 | 2 | – | 12
+Montagna | 0,8 | – | 4 | 0,5 | 2 | – | 12
+Alta montagna | 0,6 | – | 4 | 0,2 | 1,3 | – | 12
+Glaciale | 1,5 | – | 4 | 1 | 4 | – | 12
+Vulcanico | 1,5 | – | 4 | 1 | 4 | – | 12
+Lavico | 0,7 | – | 4 | 0,5 | 2 | – | 12
+Banchisa | 0,7 | 1.5 | 4 | 0,5 | 2 | 6 | 12
 Fiume/lago | ponte | 4 | 4 | ponte | – | – | 12
 
 ### Danno nei biomi
@@ -428,6 +428,8 @@ Fiume/lago | ponte | 4 | 4 | ponte | – | – | 12
 Bioma | Soldato | Elicottero | Carrarmato
 Deserto | 50 | 350 | 1000
 Giungla | 100 | 800 | 2200
+
+Importante: Il Soldato va a 1,5 cm in Pianura; nei biomi la sua velocità è arrotondata al millimetro: per eccesso in Deserto, Giungla e Palude (0,5 cm), Tundra e Montagna (0,8 cm); per difetto su Lavico e Banchisa (0,7 cm).
 
 Importante: Nella Tundra la gittata raddoppia per Soldato, Elicottero e Carrarmato. Le truppe marine e aeree non subiscono le riduzioni di velocità del terreno. Nave Carro e Aereo Carro modificano le proprie caratteristiche soltanto per effetto delle bacche.
 
@@ -449,7 +451,7 @@ Importante: Nella Tundra la gittata raddoppia per Soldato, Elicottero e Carrarma
 
 12.7 Area radioattiva. È generata dalla Superbomba: misura 1,5 cm di diametro e dura 5 giri, anche sul mare. Ogni truppa che vi si trova perde 100 di vita a ogni turno del suo giocatore. Dimezza la velocità dopo l'effetto del bioma, arrotondando per eccesso al millimetro.
 
-Esempio: Un Soldato nel Deserto procede a 0,3 cm; nell'area radioattiva la sua velocità diventa 0,3 : 2 = 0,15, arrotondata a 0,2 cm.
+Esempio: Un Soldato nel Deserto procede a 0,5 cm; nell'area radioattiva la sua velocità diventa 0,5 : 2 = 0,25, arrotondata a 0,3 cm.
 
 ## 13. Le bacche
 

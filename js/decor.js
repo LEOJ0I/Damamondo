@@ -599,4 +599,77 @@
     }
     c.restore();
   };
+
+  // ---- modalità Zombie: gli zombi e le tane ----
+  const ZC = '#6f9a35', EYE = '#ff3b30';
+  const Z = {
+    // Zombi: curvo, braccia tese in avanti, maglietta strappata
+    Z(c) {
+      c.lineWidth = .13;
+      c.beginPath(); c.arc(-.08, -.42, .17, 0, 7); c.fill();                       // testa piegata
+      c.beginPath(); c.moveTo(-.28, -.22); c.lineTo(.12, -.24); c.lineTo(.16, .22); c.lineTo(.06, .14); c.lineTo(-.02, .26); c.lineTo(-.1, .15); c.lineTo(-.2, .27); c.lineTo(-.3, .18); c.closePath(); c.fill();   // busto con l'orlo strappato
+      c.beginPath(); c.moveTo(.05, -.18); c.lineTo(.6, -.2); c.moveTo(.02, -.06); c.lineTo(.56, -.02); c.stroke();   // braccia tese
+      c.beginPath(); c.moveTo(-.18, .24); c.lineTo(-.3, .64); c.moveTo(.06, .24); c.lineTo(.16, .48); c.lineTo(.1, .64); c.stroke();   // gambe storte
+      c.fillStyle = EYE; c.beginPath(); c.arc(-.02, -.45, .045, 0, 7); c.arc(-.13, -.45, .045, 0, 7); c.fill();
+    },
+    // Corridore: piegato in avanti, gambe larghe, scia dietro
+    R(c) {
+      c.lineWidth = .12;
+      c.beginPath(); c.arc(.22, -.38, .15, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(.08, -.26); c.lineTo(-.24, .06); c.stroke(); c.lineWidth = .2; c.beginPath(); c.moveTo(.06, -.24); c.lineTo(-.2, .04); c.stroke(); c.lineWidth = .12;
+      c.beginPath(); c.moveTo(-.22, .06); c.lineTo(.12, .3); c.lineTo(.1, .62); c.moveTo(-.22, .06); c.lineTo(-.5, .3); c.lineTo(-.62, .2); c.stroke();
+      c.beginPath(); c.moveTo(.0, -.16); c.lineTo(.42, -.06); c.moveTo(-.06, -.1); c.lineTo(-.38, -.3); c.stroke();
+      c.globalAlpha = .6; c.lineWidth = .06; c.beginPath(); c.moveTo(-.5, -.42); c.lineTo(-.78, -.42); c.moveTo(-.56, -.24); c.lineTo(-.86, -.24); c.moveTo(-.66, -.06); c.lineTo(-.9, -.06); c.stroke(); c.globalAlpha = 1;
+      c.fillStyle = EYE; c.beginPath(); c.arc(.3, -.4, .045, 0, 7); c.fill();
+    },
+    // Gigante: spalle larghe, testa piccola, pugni enormi, cuciture
+    G(c, col) {
+      c.lineWidth = .1;
+      c.beginPath(); c.arc(0, -.5, .13, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(-.48, -.36); c.lineTo(.48, -.36); c.lineTo(.3, .22); c.lineTo(-.3, .22); c.closePath(); c.fill();
+      c.lineWidth = .18; c.beginPath(); c.moveTo(-.44, -.3); c.lineTo(-.58, .12); c.moveTo(.44, -.3); c.lineTo(.58, .12); c.stroke();
+      c.beginPath(); c.arc(-.6, .24, .17, 0, 7); c.arc(.6, .24, .17, 0, 7); c.fill();
+      c.lineWidth = .16; c.beginPath(); c.moveTo(-.18, .2); c.lineTo(-.22, .62); c.moveTo(.18, .2); c.lineTo(.22, .62); c.stroke();
+      c.strokeStyle = col; c.lineWidth = .05; c.beginPath(); c.moveTo(-.12, -.28); c.lineTo(.1, .08);
+      for (let i = 0; i < 4; i++) { const t = i / 3, x = -.12 + .22 * t, y = -.28 + .36 * t; c.moveTo(x - .06, y + .03); c.lineTo(x + .06, y - .03); } c.stroke();
+      c.fillStyle = EYE; c.beginPath(); c.arc(-.05, -.52, .035, 0, 7); c.arc(.05, -.52, .035, 0, 7); c.fill();
+    },
+    // Boss: gigante con le corna e la corona rotta, occhi che brillano
+    B(c, col) {
+      Z.G(c, col);
+      c.fillStyle = '#fff';
+      c.beginPath(); c.moveTo(-.1, -.6); c.lineTo(-.26, -.84); c.lineTo(-.04, -.66); c.fill(); c.beginPath(); c.moveTo(.1, -.6); c.lineTo(.26, -.84); c.lineTo(.04, -.66); c.fill();
+      c.fillStyle = '#ffcc2e'; c.beginPath(); c.moveTo(-.12, -.62); c.lineTo(-.12, -.74); c.lineTo(-.06, -.68); c.lineTo(0, -.78); c.lineTo(.06, -.68); c.lineTo(.12, -.74); c.lineTo(.12, -.62); c.closePath(); c.fill();
+      c.shadowColor = EYE; c.shadowBlur = 6; c.fillStyle = EYE; c.beginPath(); c.arc(-.05, -.52, .05, 0, 7); c.arc(.05, -.52, .05, 0, 7); c.fill(); c.shadowBlur = 0;
+    }
+  };
+  // disco della truppa zombi (come le truppe, ma verde marcio e con il bordo frastagliato per il Boss)
+  function zombieUnit(c, t, x, y, r) {
+    c.save();
+    c.fillStyle = t === 'B' ? '#4a2a5e' : ZC; c.strokeStyle = '#1d2b0c'; c.lineWidth = r * .12;
+    c.beginPath();
+    if (t === 'B') for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, rr = i % 2 ? r * 1.08 : r * .94; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    else c.arc(x, y, r, 0, 7);
+    c.closePath(); c.fill(); c.stroke();
+    c.translate(x, y); c.scale(r * .95, r * .95); c.fillStyle = c.strokeStyle = '#eef5e0'; c.lineCap = c.lineJoin = 'round';
+    Z[t](c, t === 'B' ? '#4a2a5e' : ZC);
+    c.restore();
+  }
+  // la tana: collinetta di terra con il buco nero, lapidi storte, ossa e nebbiolina verde
+  function nest(c, x, y, r) {
+    c.save(); c.translate(x, y); c.scale(r, r);
+    const g = c.createRadialGradient(0, .1, .1, 0, .1, 1.1); g.addColorStop(0, 'rgba(140,255,90,.55)'); g.addColorStop(1, 'rgba(140,255,90,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(0, .1, 1.1, 0, 7); c.fill();
+    c.fillStyle = '#5b4632'; c.strokeStyle = '#2a1e12'; c.lineWidth = .06;
+    c.beginPath(); c.ellipse(0, .25, .8, .45, 0, Math.PI, 0); c.lineTo(.8, .3); c.lineTo(-.8, .3); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#0d0d0d'; c.beginPath(); c.ellipse(0, .2, .32, .22, 0, 0, 7); c.fill();
+    c.fillStyle = '#8cff5a'; c.beginPath(); c.arc(-.09, .17, .045, 0, 7); c.arc(.09, .17, .045, 0, 7); c.fill();   // occhi nel buio
+    const stone = (sx, sy, a) => { c.save(); c.translate(sx, sy); c.rotate(a); c.fillStyle = '#9aa0a6'; c.strokeStyle = '#3d4247'; c.lineWidth = .04; c.beginPath(); c.moveTo(-.12, .12); c.lineTo(-.12, -.1); c.arc(0, -.1, .12, Math.PI, 0); c.lineTo(.12, .12); c.closePath(); c.fill(); c.stroke(); c.beginPath(); c.moveTo(0, -.12); c.lineTo(0, .04); c.moveTo(-.06, -.06); c.lineTo(.06, -.06); c.stroke(); c.restore(); };
+    stone(-.55, -.12, -.25); stone(.58, -.06, .2);
+    c.strokeStyle = '#f2ead8'; c.lineWidth = .06; c.beginPath(); c.moveTo(-.3, .42); c.lineTo(-.05, .36); c.moveTo(.2, .45); c.lineTo(.42, .38); c.stroke();
+    c.fillStyle = '#f2ead8'; [[-.3, .42], [-.05, .36], [.2, .45], [.42, .38]].forEach(([a, b]) => { c.beginPath(); c.arc(a, b, .04, 0, 7); c.fill(); });
+    c.restore();
+  }
+  DM.drawZombie = zombieUnit;   // (c, t, x, y, r)
+  DM.drawNest = nest;           // (c, x, y, r)
 })(globalThis.DM = globalThis.DM || {});

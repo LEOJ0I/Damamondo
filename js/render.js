@@ -239,10 +239,11 @@
   }
   // capitale dorata: solo per le persone (non per i bot), se il premio è stato sbloccato e acceso nelle Impostazioni
   DM.goldCap = (G, o) => { const L = DM.lookOf && DM.lookOf(G, o); return !!(L && L.gold); };
-  DM.siteSize = (s, Z) => { const sz = Math.max(1, 6 / Z); return s.k === 'cap' ? .75 * sz : s.k === 'min' ? .4 * sz : ICON[s.k] ? .38 * sz : (s.k === 'citta' ? .55 : .35) * sz; };
+  DM.siteSize = (s, Z) => { const sz = Math.max(1, 6 / Z); return s.k === 'tana' ? .9 * sz : s.k === 'cap' ? .75 * sz : s.k === 'min' ? .4 * sz : ICON[s.k] ? .38 * sz : (s.k === 'citta' ? .55 : .35) * sz; };
   DM.drawSite = function (cx, G, s, Z, detail) {
     const px = 1 / Z, sz = Math.max(1, 6 * px), col = DM.PLAYER_COLORS[s.o];
     cx.lineWidth = .12; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    if (s.k === 'tana') { DM.drawNest(cx, s.x, s.y, .9 * sz); return; }   // modalità Zombie: la tana
     if (s.k === 'cap') {
       if (detail && Z >= 14) DM.drawBuildingDetail(cx, s, sz, col);
       const cs = DM.capStyle ? DM.capStyle(G, s.o) : '';
@@ -293,6 +294,11 @@
   DM.drawUnit = function (cx, G, u, Z, detail, o) {
     o = o || {};
     const pc = DM.PLAYER_COLORS, ur = Math.max(.42, 7 / Z);
+    if (DM.TROOPS[u.t] && DM.TROOPS[u.t].zombie) {   // modalità Zombie: lo zombi nel suo pallino verde (il Boss viola e a punte)
+      cx.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
+      DM.drawZombie(cx, u.t, u.x, u.y, u.t === 'B' ? ur * 1.35 : u.t === 'G' ? ur * 1.12 : ur);
+      cx.globalAlpha = 1; return;
+    }
     cx.textAlign = 'center'; cx.textBaseline = 'middle';
     cx.globalAlpha = (o.moved ? .55 : 1) * (o.alpha === undefined ? 1 : o.alpha);
     if (u.g && DM.bannerOf && DM.bannerOf(G, u.o) && DM.armyOf(G, u).filter(v => v.t === 'S').length >= 10) {   // premio Fanteria: lo stendardo

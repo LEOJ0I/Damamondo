@@ -99,7 +99,7 @@
         if (!(v > 0)) continue;
         if (di && dj && !(sp[cj * GW + ni] > 0 && sp[nj * GW + ci] > 0)) continue;   // niente scorciatoie tra due caselle chiuse
         const nd = d + w * CELL / v;
-        if (nd < dist[n]) { dist[n] = nd; prev[n] = c; push(nd, n); }
+        if (nd < dist[n]) { dist[n] = nd; prev[n] = c; push(dist[n], n); }   // nell'heap il valore arrotondato come in dist (Float32): sennò la casella si salta
       }
     }
     const F = { dist, prev, sp,
@@ -173,6 +173,7 @@
 
   // ---------- il turno ----------
   DM.botTurn = function* (G) {
+    if (G.zb && G.p === G.zb.o && DM.zombieTurn) { yield* DM.zombieTurn(G); return; }   // modalità Zombie: il turno degli zombi
     const o = G.p, q = G.players[o];
     let L = LEVEL[(G.bots || [])[o]] || LEVEL.normale;
     // Classico: niente miniere né Banco, solo soldi (pochi): si tiene poco da parte, prima Città (rendono subito) e Soldati

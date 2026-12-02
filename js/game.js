@@ -55,6 +55,7 @@
     }
     dead.note = notes.join('');
     if (!dead.length) return dead;
+    if (G.zb && DM.zombieBounty) DM.zombieBounty(G, dead);   // modalità Zombie: soldi per gli zombi uccisi
     new Set(dead.map(u => u.g).filter(Boolean)).forEach(g => {
       const r = G.units.filter(u => u.g === g);
       if (r.length < 2) r.forEach(u => { u.g = 0; u.an = 0; });
@@ -85,6 +86,7 @@
     G.sites = G.sites.filter(z => z !== s && z.par !== s.id);
     G.roads = G.roads.filter(r => r.a !== s.id && r.b !== s.id && !inner.some(z => z.id === r.a || z.id === r.b));
     let msg = '';
+    if (s.k === 'tana' && DM.nestDestroyed) msg += DM.nestDestroyed(G, s);
     if (s.k === 'cap') msg += DM.capitalLost(G, s.o);
     else if (s.k === 'citta' && G.players[s.o] && G.players[s.o].noCap) msg += DM.checkEliminated(G, s.o);
     return msg;
@@ -179,6 +181,7 @@
     const err = DM.capitalSpotError(G, x, y, G.np);
     if (err) return err;
     DM.initPlayer(G, G.p, G.players[G.p].kit, x, y);
+    if (DM.isZombie && DM.isZombie() && DM.zombieStart) return DM.zombieStart(G);   // modalità Zombie: poi nascono le tane
     if (G.p < G.np - 1) { G.p++; G.phase = 'kit'; return ''; }
     G.p = 0; G.phase = 'play';
     return 'Schiera le tue truppe dalla riserva, vicino alla Capitale.';

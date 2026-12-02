@@ -99,8 +99,8 @@
     { id: 'sel', enter: () => { ui().spawn = ''; $('sp').value = ''; }, text: () => `Ora muoviamo un Soldato verso il nemico. <b>Tocca un tuo Soldato.</b>`,
       target: () => unitAt(soldiers().sort((a, b) => dist(a, { x: B[0], y: B[1] }) - dist(b, { x: B[0], y: B[1] }))[0]),
       done: () => (ui().sel && ui().sel.o === ME) || mine().some(u => u.m) },
-    { id: 'move', text: () => `Tocca dove andare (dentro il cerchio). In pianura un Soldato fa 1 cm per mossa. Nei primi giri puoi muovere <b>1 truppa per turno</b>.`,
-      target: () => { const u = ui().sel; if (!u) return null; const p = toward([u.x, u.y], B, .9); return at(p[0], p[1], .35); },
+    { id: 'move', text: () => `Tocca dove andare (dentro il cerchio). In pianura un Soldato fa 1,5 cm per mossa. Nei primi giri puoi muovere <b>1 truppa per turno</b>.`,
+      target: () => { const u = ui().sel; if (!u) return null; const p = toward([u.x, u.y], B, 1.3); return at(p[0], p[1], .35); },
       done: () => mine().some(u => u.m), back: () => !ui().sel && 'sel' },
     { id: 'end', text: () => `Fatto! Ora tocca <b>Fine turno</b>: poi gioca il nemico.`, tools: 'end', target: () => '#end', done: () => G.round >= 2 && G.p === ME },
     { id: 'shoot1', enter: () => {

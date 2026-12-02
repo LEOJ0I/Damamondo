@@ -72,6 +72,8 @@ test('trofei a conteggio: Signore del gelo, Sopravvissuto, Muraglia; Spaziale co
   ['imperatore', 'pacifista', 'fanteria'].forEach(id => DM.Trophies.unlock(id));
   assert.ok(!DM.Trophies.has('spaziale'));
   DM.Trophies.unlock('fortunato');
+  assert.ok(!DM.Trophies.has('spaziale'), 'manca ancora Ultimo umano (zombie)');
+  DM.Trophies.unlock('umano');
   assert.ok(DM.Trophies.has('spaziale'));
 });
 
@@ -217,7 +219,7 @@ test('sigle dei trofei segreti: premi "theme" (non più in arrivo)', () => {
     assert.equal(t.tier, 'segreto');
     assert.equal(DM.REWARDS[t.prize].kind, 'theme');
   }
-  assert.ok(!Object.values(DM.REWARDS).some(r => r.kind === 'soon'), 'nessun premio resta in arrivo');
+  assert.deepEqual(Object.keys(DM.REWARDS).filter(k => DM.REWARDS[k].kind === 'soon'), ['vintage'], 'in arrivo solo i Carrarmati vintage (Ultimo umano)');
 });
 
 test('Allievo: trofeo del tutorial, titolo nel codice del profilo; le partite del tutorial non danno trofei', () => {

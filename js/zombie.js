@@ -1,0 +1,284 @@
+// Damamondo – la modalità Zombie: sei solo sulla mappa con il kit "Sopravvissuto"; dalle tane escono ondate di zombi
+// sempre più forti. Si compra solo con i soldi (come nel Classico): la rendita delle città e gli zombi uccisi.
+// Un Soldato ucciso da uno zombi diventa Zombi, un Carrarmato diventa Gigante. Ogni 10 ondate arriva il Boss.
+// Funziona come il Classico: DM.setMode('zombie') cambia le tabelle di data.js; la modalità sta in G.map.opts.mode.
+// Il giocatore degli zombi è un "bot" (G.bots[1] = livello): il suo turno lo gioca DM.zombieTurn. Nessun DOM qui.
+(function (DM) {
+  'use strict';
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const r1 = x => Math.round(x * 10) / 10;
+
+  // ---- gli zombi: camminano solo sulla terra (nei fiumi e nei laghi a metà velocità) ----
+  // velocità nei biomi: gli zombi non si stancano, i terreni difficili li rallentano poco (al millimetro)
+  const land = p => ({ P: p, D: r1(p * .8), G: r1(p * .8), L: r1(p * .8), T: p, M: r1(p * .8), A: r1(p * .6), H: p, V: p, Z: r1(p * .6), I: r1(p * .6) });
+  // reach: fin dove arriva il colpo (cm); siege: moltiplica il danno sugli edifici; bounty: soldi a chi lo uccide
+  const ZOMBIES = {
+    Z: { name: 'Zombi', label: 'Z', kind: 'land', range: .6, dmg: 40, hp: 150, land: land(1), zombie: true, ford: .5, bounty: 1000 },
+    R: { name: 'Corridore', label: 'R', kind: 'land', range: .6, dmg: 30, hp: 80, land: land(3), zombie: true, ford: .5, bounty: 1500 },
+    G: { name: 'Gigante', label: 'G', kind: 'land', range: .8, dmg: 600, hp: 2500, land: land(.7), zombie: true, ford: .5, bounty: 8000, siege: 2 },
+    B: { name: 'Boss', label: 'B', kind: 'land', range: 1, dmg: 2000, hp: 15000, land: land(.9), zombie: true, ford: .5, bounty: 50000, siege: 2 }
+  };
+  DM.ZOMBIES = ZOMBIES;
+  DM.ZOMBIE_LEVELS = { facile: .7, normale: 1, difficile: 1.4 };
+  DM.ZOMBIE_NEST = { hp: 8000, bounty: 20000, regrow: 3 };   // vita della tana, soldi se la distruggi, giri prima che ne nasca un'altra
+  DM.ZOMBIE_INCOME = { cap: 5000, citta: 2000 };              // soldi a ogni giro
+
+  // ---- le tabelle della modalità (come il Classico: si cambiano sul posto) ----
+  const N = DM.MODE_TABLES.normale.T, Zm = clone(N);
+  Object.assign(Zm.TROOPS, clone(ZOMBIES));
+  const money = m => [{ m, r: {} }];
+  Zm.COST = { S: money(3000), T: money(25000), E: money(20000), citta: money(30000), muro: money(2000), mina: money(1500),
+    poz_congela: money(10000), bomba: money(15000), superbomba: money(60000) };
+  Zm.INCOME = { cap: 0, citta: 0 };   // la rendita qui è a ogni giro (DM.zombieTick), non ogni 10
+  Zm.SPAWNS = { cap: 'STE', citta: 'STE', acc: 'STE', porto: '', aer: 'E', col: '', min: '', tana: '' };
+  Zm.BUILDING_HP.tana = DM.ZOMBIE_NEST.hp;
+  Zm.POTIONS = { poz_congela: 'Congelamento' };
+  Zm.UPGRADES = {};
+  Zm.BOMB.bomba.area = .6;   // contro le orde: la Bomba colpisce tutto entro 0,6 cm (senza radioattività)
+  Zm.KITS = [{ name: 'Sopravvissuto', money: 20000, S: 6, T: 1, N: 0, E: 0, C: 0, acc: 0, citta: 0, porto: 0, min: 0, aer: 0 }];
+  // mosse e spari: 3 mosse (una in più ogni 10 ondate) e 5 spari (uno in più ogni 5 ondate)
+  const moveLimit = r => 3 + Math.floor((r - 1) / 10), shotLimit = r => 5 + Math.floor((r - 1) / 5);
+  DM.MODE_TABLES.zombie = { T: Zm, S: { CITY_MIN_MONEY: 0, moveLimit, shotLimit } };
+  DM.isZombie = () => DM.mode === 'zombie';
+  DM.NAMES.tana = 'Tana degli zombi';
+
+  // ---- aiutanti ----
+  const ZO = 1;   // il giocatore degli zombi
+  const zb = G => G.zb || (G.zb = { o: ZO, lvl: 'normale', nests: 3, regrow: [], pause: 0, best: 0, kills: 0, killed: {} });
+  DM.zombieOwner = G => (G.zb ? G.zb.o : -1);
+  DM.isZombieUnit = u => !!(u && DM.TROOPS[u.t] && DM.TROOPS[u.t].zombie);
+  const human = G => G.players.findIndex((q, i) => i !== zb(G).o);
+  const homeOf = G => { const o = human(G); return DM.capitalOf(G, o) || G.sites.find(s => s.o === o && s.k === 'citta') || null; };
+  const nests = G => G.sites.filter(s => s.o === zb(G).o && s.k === 'tana');
+  const wantNests = w => 3 + (w >= 10 ? 1 : 0) + (w >= 20 ? 1 : 0);
+
+  // un punto di terra lontano dal giocatore per una nuova tana (almeno minD cm dalla Capitale, 8 dalle altre tane),
+  // da cui gli zombi arrivano a piedi fino a te (stessa isola): le tane dall'altra parte del mare non servirebbero a niente
+  function nestSpot(G, minD) {
+    const home = homeOf(G), others = nests(G), mine = G.sites.filter(s => s.o === human(G));
+    const F = home && DM.botField ? DM.botField(G, 'Z', zb(G).o, home.x, home.y) : null;
+    let best = null, bs = -Infinity;
+    for (let k = 0; k < 500; k++) {
+      const x = 3 + DM.rand() * (DM.W - 6), y = 3 + DM.rand() * (DM.H - 6), b = DM.bAt(G, x, y);
+      if (!b || DM.WATER.includes(b) || 'ZI'.includes(b) || !DM.canStand(G, 'Z', x, y)) continue;
+      const dHome = home ? Math.hypot(home.x - x, home.y - y) : 99;
+      if (dHome < minD || mine.some(s => Math.hypot(s.x - x, s.y - y) < 6)) continue;
+      if (others.some(s => Math.hypot(s.x - x, s.y - y) < 8)) continue;
+      if (F && !(F.dist[F.cellOf(x, y)] < Infinity)) continue;
+      const sc = -Math.abs(dHome - 13) + DM.rand() * 4;   // meglio a circa 13 cm: le prime ondate arrivano presto
+      if (sc > bs) { bs = sc; best = [x, y]; }
+    }
+    return best;
+  }
+  function addNest(G) {
+    const p = nestSpot(G, 11) || nestSpot(G, 8) || nestSpot(G, 6);   // isola piccola: le tane un po' più vicine
+    if (!p) return null;
+    return DM.addSite(G, zb(G).o, 'tana', p[0], p[1]);
+  }
+
+  // ---- inizio: dopo la Capitale del giocatore nascono gli zombi e le prime tane ----
+  DM.zombieStart = function (G, lvl) {
+    const Z = zb(G); Z.o = ZO; Z.lvl = DM.ZOMBIE_LEVELS[lvl] ? lvl : (G.bots && G.bots[ZO]) || Z.lvl;
+    G.players[ZO] = { kit: 0, sold: '', out: false, noCap: false, dice: 0, res: {}, zombie: true };
+    const q = G.players[human(G)];
+    q.res.T = (q.res.T || 0) + (DM.KITS[0].T || 0);
+    G.sites = G.sites.filter(s => !(s.o === human(G) && s.par));   // niente Aeroporto gratis: qui gli Elicotteri si comprano
+    for (let i = 0; i < wantNests(1); i++) addNest(G);
+    G.p = human(G); G.phase = 'play';
+    return '🧟 Le tane degli zombi sono comparse! Schiera le truppe e preparati: alla fine del tuo turno arriva la prima ondata.';
+  };
+
+  // ---- le ondate: quanti zombi (con il livello) ----
+  DM.zombieWave = function (w, lvl) {
+    const f = DM.ZOMBIE_LEVELS[lvl] || 1, n = x => x > 0 ? Math.max(1, Math.round(x * f)) : 0;
+    return { Z: n(1 + Math.floor(w / 2)), R: w >= 4 ? n(1 + Math.floor((w - 4) / 2)) : 0, G: w >= 6 ? n(1 + Math.floor((w - 6) / 3)) : 0, B: w % 10 === 0 ? 1 : 0 };
+  };
+  // un punto libero vicino alla tana dove lo zombi t può stare
+  // (F: la mappa dei percorsi verso casa tua: lo zombi nasce dove può arrivare fino a te)
+  function spawnAt(G, s, t, k, F) {
+    for (let r = .4; r <= 1.6; r += .2) for (let a = 0; a < 12; a++) {
+      const ang = (k * 2.4 + a * Math.PI / 6), x = s.x + Math.cos(ang) * r, y = s.y + Math.sin(ang) * r;
+      if (DM.canStand(G, t, x, y) && (!F || F.dist[F.cellOf(x, y)] < Infinity)) return [x, y];
+    }
+    return [s.x, s.y];
+  }
+
+  // ---- soldi per gli zombi uccisi (li chiama cleanupDead) ----
+  DM.zombieBounty = function (G, dead) {
+    if (!G.zb || !dead.length) return;
+    const Z = zb(G), home = homeOf(G);
+    let n = 0;
+    dead.forEach(u => {
+      if (u.o !== Z.o || !DM.TROOPS[u.t] || !DM.TROOPS[u.t].zombie) return;
+      n += DM.TROOPS[u.t].bounty || 0; Z.kills++; Z.killed[u.t] = (Z.killed[u.t] || 0) + 1;
+      if (u.t === 'B') Z.pause = G.round + 1;   // battuto il Boss: le tane si fermano per un giro
+    });
+    if (n && home) { home.inv.mon += n; Z.earned = (Z.earned || 0) + n; }
+  };
+  // una tana distrutta: soldi, e fra 3 giri ne nasce un'altra (la chiama destroySite)
+  DM.nestDestroyed = function (G, s) {
+    const Z = zb(G), home = homeOf(G);
+    if (home) home.inv.mon += DM.ZOMBIE_NEST.bounty;
+    Z.regrow.push(G.round + DM.ZOMBIE_NEST.regrow);
+    return ' 🕳️ Tana distrutta! +' + DM.fmtN(DM.ZOMBIE_NEST.bounty) + ' soldi. Fra ' + DM.ZOMBIE_NEST.regrow + ' giri ne nasce un’altra.';
+  };
+  // a ogni giro: la rendita delle città (la chiama DM.tick)
+  DM.zombieTick = function (G) {
+    if (!G.zb) return '';
+    G.sites.filter(s => s.o !== zb(G).o && DM.ZOMBIE_INCOME[s.k]).forEach(s => { s.inv.mon += DM.ZOMBIE_INCOME[s.k]; });
+    return '';
+  };
+
+  // ---- il turno degli zombi ----
+  // bersagli: le truppe di terra e di mare del giocatore (non gli Elicotteri: volano) e i suoi edifici
+  function targets(G) {
+    const o = human(G);
+    return G.units.filter(u => u.o === o && !u.carried && u.hp > 0 && DM.TROOPS[u.t].kind !== 'air').map(u => ({ u, x: u.x, y: u.y }))
+      .concat(G.sites.filter(s => s.o === o && !s.par).map(s => ({ s, x: s.x, y: s.y })));
+  }
+  const reach = (z, t) => DM.TROOPS[z.t].range + (t.s ? .35 : 0);   // gli edifici sono un po' più grandi
+  // colpo di uno zombi: sulla truppa o sull'edificio; i Soldati uccisi diventano Zombi, i Carrarmati Giganti
+  function hit(G, z, t, turned) {
+    const d = DM.TROOPS[z.t];
+    if (t.u) {
+      if (!G.units.includes(t.u) || t.u.hp <= 0) return '';   // già caduto in questo turno: si rialza una volta sola
+      t.u.hp -= d.dmg;
+      if (t.u.hp <= 0 && (t.u.t === 'S' || t.u.t === 'T')) turned.push({ t: t.u.t === 'S' ? 'Z' : 'G', x: t.u.x, y: t.u.y });
+      return '';
+    }
+    if (!G.sites.includes(t.s)) return '';
+    t.s.hp -= d.dmg * (d.siege || 1);
+    return t.s.hp <= 0 ? DM.destroySite(G, t.s) : '';
+  }
+  DM.zombieTurn = function* (G) {
+    const Z = zb(G), o = Z.o, w = G.round;
+    const name = G.names[o];
+    // 1. le tane: quelle distrutte ricrescono, e con le ondate ne nascono di nuove
+    Z.regrow = Z.regrow.filter(r => { if (r > G.round) return true; addNest(G); return false; });
+    while (nests(G).length + Z.regrow.length < wantNests(w)) if (!addNest(G)) break;
+    // 2. l'ondata (non se è appena caduto il Boss)
+    if (Z.pause >= G.round) yield { kind: 'act', msg: '😮‍💨 Il Boss è caduto: le tane tacciono per un giro.' };
+    else {
+      const wave = DM.zombieWave(w, Z.lvl), ns = nests(G), h0 = homeOf(G), F0 = h0 && DM.botField ? DM.botField(G, 'Z', o, h0.x, h0.y) : null;
+      if (ns.length) {
+        let k = 0;
+        ['B', 'G', 'R', 'Z'].forEach(t => {
+          for (let i = 0; i < wave[t]; i++, k++) {
+            const s = ns[k % ns.length], p = spawnAt(G, s, t, k, F0), u = DM.addUnit(G, t, o, p[0], p[1]);
+            if (t === 'B') { u.hp = DM.TROOPS.B.hp * Math.max(1, w / 10); u.mx = u.hp; }
+          }
+        });
+        Z.best = Math.max(Z.best || 0, w);
+        const parts = [['Z', 'zombi'], ['R', 'corridori'], ['G', 'giganti'], ['B', 'BOSS']].filter(([t]) => wave[t]).map(([t, n]) => wave[t] + ' ' + (wave[t] === 1 && t !== 'B' ? { Z: 'zombi', R: 'corridore', G: 'gigante' }[t] : n));
+        yield { kind: 'act', msg: (wave.B ? '👑 ' : '🧟 ') + 'Ondata ' + w + ': ' + parts.join(', ') + '!', at: [ns[0].x, ns[0].y] };
+      }
+    }
+    // 3. ogni zombi va verso la cosa tua più vicina e la colpisce se ci arriva (le mura li fermano, le mine scoppiano)
+    const turned = [];
+    let moved = 0, hits = 0, msg = '';
+    // la strada verso casa tua: una mappa dei percorsi dalla tua Capitale (per tutti gli zombi, aggira mare e laghi)
+    const home = homeOf(G), F = home && DM.botField ? DM.botField(G, 'Z', o, home.x, home.y) : null, GW = Math.round(DM.W / .5);
+    // i punti del percorso (uno ogni casella di 0,5 cm) dallo zombi verso casa tua, per circa "ahead" cm
+    const pathPts = (z, ahead) => {
+      if (!F) return [];
+      let c = F.cellOf(z.x, z.y);
+      if (!(F.dist[c] < Infinity)) { const n = F.near(z.x, z.y, 1.5); if (n[0] < 0) return []; c = n[0]; }
+      const out = [];
+      let len = 0;
+      for (let k = c, i = 0; i < 200 && F.prev[k] >= 0 && len < ahead; i++) {
+        const nx = F.prev[k];
+        len += Math.hypot((k % GW) - (nx % GW), Math.floor(k / GW) - Math.floor(nx / GW)) * .5;
+        k = nx; out.push([(k % GW + .5) * .5, (Math.floor(k / GW) + .5) * .5]);
+      }
+      return out;
+    };
+    // un pezzo di strada: con la velocità che resta (bud), le mura fermano, le mine scoppiano. Restituisce quanto resta, o -1 se fermo
+    const step = (z, x, y, bud) => {
+      const plan = DM.planStraight(G, [z], x, y, bud);
+      let dx = plan.dx, dy = plan.dy;
+      const mine = DM.mineOnPath(G, [z], z.x, z.y, [[dx, dy]]);
+      if (mine) { dx = mine.dx; dy = mine.dy; }
+      if (Math.hypot(dx, dy) > .005) { z.x += dx; z.y += dy; z.px = z.x; z.py = z.y; moved++; }
+      if (mine) { msg += DM.explodeMine(G, mine.m, [z]); return -1; }
+      // fermato da un muro: lo colpisce
+      if (plan.wall) { const wl = plan.wall; wl.hp -= DM.TROOPS[z.t].dmg * (DM.TROOPS[z.t].siege || 1); if (wl.hp <= 0) msg += DM.breakWall(G, wl); hits++; return -1; }
+      return Math.hypot(z.x - x, z.y - y) < .02 ? plan.left : plan.left > .02 ? -2 : -1;   // -2: sbarrato dal terreno (ma resta velocità)
+    };
+    const zs = G.units.filter(u => u.o === o && DM.TROOPS[u.t] && DM.TROOPS[u.t].zombie);
+    for (const z of zs) {
+      if (!G.units.includes(z) || DM.frozen(G, z) || G.phase !== 'play') continue;
+      const T = targets(G);
+      if (!T.length) break;
+      const t = T.reduce((a, b) => Math.hypot(b.x - z.x, b.y - z.y) < Math.hypot(a.x - z.x, a.y - z.y) ? b : a);
+      let d = Math.hypot(t.x - z.x, t.y - z.y), bud = 1;
+      const spd = DM.TROOPS[z.t].land.P;
+      // verso casa tua segue la strada (aggira l'acqua) fino a poco prima del bersaglio; poi, o per bersagli altrove, dritto.
+      // Se la via dritta è sbarrata dall'acqua, riprende la strada verso casa tua.
+      const follow = (until) => {
+        for (const [x, y] of pathPts(z, spd * 2 + 1)) {
+          if (Math.hypot(t.x - z.x, t.y - z.y) <= until) break;
+          let r = step(z, x, y, bud);
+          // un angolo d'acqua: prova a "girarci attorno" (prima in orizzontale e poi in verticale, o il contrario)
+          if (r === -2) { const x0 = z.x, y0 = z.y; for (const [mx, my] of [[x, y0], [x0, y]]) { const r1 = step(z, mx, my, bud); if (r1 >= 0) { r = step(z, x, y, r1); if (r !== -2) break; } } }
+          if (r === -2) { skips++; if (skips > 4) break; continue; }   // ancora niente: prova il punto dopo
+          bud = r;
+          if (bud <= 1e-6 || !G.units.includes(z)) break;
+        }
+      };
+      let skips = 0;
+      const nearHome = home && Math.hypot(t.x - home.x, t.y - home.y) < 3;
+      if (F && nearHome && d > reach(z, t) + .6) follow(reach(z, t) + .6);
+      if (!G.units.includes(z)) continue;
+      d = Math.hypot(t.x - z.x, t.y - z.y);
+      // dritto solo se il bersaglio non è casa tua, oppure se la strada l'ha già portato lì vicino (sennò torna contro l'acqua)
+      if (bud > 1e-6 && d > reach(z, t) * .9 && (!F || !nearHome || d <= reach(z, t) + .7)) {
+        // si ferma poco prima del bersaglio (non ci sale sopra)
+        const stop = Math.max(0, d - reach(z, t) * .8), x0 = z.x, y0 = z.y;
+        const left = step(z, z.x + (t.x - z.x) / d * stop, z.y + (t.y - z.y) / d * stop, bud);
+        if (!G.units.includes(z)) continue;
+        if (left < 0 && F && Math.hypot(z.x - x0, z.y - y0) < .1) { bud = 1; follow(reach(z, t) + .6); }   // sbarrato: la strada
+        if (!G.units.includes(z)) continue;
+        d = Math.hypot(t.x - z.x, t.y - z.y);
+      }
+      if (d <= reach(z, t) + 1e-9) { msg += hit(G, z, t, turned); hits++; }
+    }
+    // i morti: i Soldati e i Carrarmati uccisi si rialzano come zombi
+    const dead = DM.cleanupDead(G);
+    turned.forEach(c => { const u = DM.addUnit(G, c.t, o, c.x, c.y); u.risen = true; });
+    const lost = dead.filter(u => u.o !== o).length;
+    yield { kind: 'act', msg: '🧟 Gli zombi avanzano' + (hits ? ' e attaccano' : '') + '.' + (lost ? ' Hai perso ' + lost + (lost === 1 ? ' truppa' : ' truppe') + '.' : '') +
+      (turned.length ? ' 😱 ' + turned.length + (turned.length === 1 ? ' si è rialzata come zombi!' : ' si sono rialzate come zombi!') : '') + msg };
+    void name; void moved;
+  };
+
+  // ---- il capitolo delle regole (menu Regole) ----
+  DM.zombieRulesHTML = function () {
+    const n = DM.fmtN, K = Zm.KITS[0], sp = v => String(v).replace('.', ',');
+    const table = (head, rows) => '<div class="tw"><table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
+      rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+    let an = 0;
+    const art = (text, title) => `<p class="art"><b>Z.${++an}</b> ${title ? `<b>${title}.</b> ` : ''}${text}</p>`;
+    return '<section class="rule" id="regZ"><h3>🧟 Modalità Zombie</h3>' +
+      art('Si gioca da soli contro gli zombi, su una mappa generata (senza mappe segrete). Valgono le regole di Damamondo, con le differenze di questo capitolo. Vince chi resiste più ondate: il gioco ricorda il record per ogni livello (Facile, Normale, Difficile).', 'Che cos’è') +
+      art(`Un solo kit, "Sopravvissuto": la Capitale, ${n(K.money)} soldi, ${K.S} Soldati e ${K.T} Carrarmato.`, 'Kit') +
+      art(`Le tane degli zombi (vita ${n(DM.ZOMBIE_NEST.hp)}) nascono lontano dalla Capitale, dove gli zombi possono arrivare a piedi: 3 all'inizio, 4 dall'ondata 10, 5 dall'ondata 20. Chi distrugge una tana riceve ${n(DM.ZOMBIE_NEST.bounty)} soldi; dopo ${DM.ZOMBIE_NEST.regrow} giri ne nasce un'altra.`, 'Tane') +
+      art('A ogni giro, dopo il turno del giocatore, dalle tane esce un\'ondata: Zombi (1 + metà del numero dell\'ondata), Corridori dall\'ondata 4, Giganti dall\'ondata 6 e, ogni 10 ondate, il Boss (15.000 di vita all\'ondata 10, 30.000 alla 20…). Con il livello Facile gli zombi sono il 70%, con Difficile il 140%. Quando il Boss cade, le tane si fermano per un giro.', 'Ondate') +
+      art('Ogni zombi va verso la truppa o l\'edificio del giocatore più vicino e lo colpisce quando ci arriva. Gli zombi camminano solo sulla terra; fiumi e laghi li attraversano a guado, a metà velocità. Le mura li fermano (e le colpiscono), le mine scoppiano. Non possono colpire gli Elicotteri.', 'Movimento') +
+      art('Un Soldato ucciso da uno zombi si rialza come Zombi; un Carrarmato distrutto da uno zombi si rialza come Gigante.', 'Contagio') +
+      table(['Zombi', 'Vita', 'Danno', 'Portata (cm)', 'Velocità (cm)', 'Soldi se lo uccidi'], 'ZRGB'.split('').map(k => { const t = ZOMBIES[k]; return [t.name, n(t.hp), n(t.dmg) + (t.siege ? ' (doppio sugli edifici)' : ''), sp(t.range), sp(t.land.P), n(t.bounty)]; })) +
+      art(`Si compra solo con i soldi, che si spostano all'istante tra le città del giocatore. La Capitale rende ${n(DM.ZOMBIE_INCOME.cap)} soldi e ogni Città ${n(DM.ZOMBIE_INCOME.citta)} a ogni giro; ogni zombi ucciso ne vale un po'. Non ci sono Banco, miniere e materiali.`, 'Soldi') +
+      table(['Cosa', 'Prezzo'], Object.keys(Zm.COST).map(k => [k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k), n(Zm.COST[k][0].m)])) +
+      art(`Mosse e spari: ${moveLimit(1)} mosse (una in più ogni 10 ondate) e ${shotLimit(1)} spari (uno in più ogni 5 ondate). La Bomba colpisce tutto entro ${sp(Zm.BOMB.bomba.area)} cm dal punto toccato, senza radioattività.`, 'Mosse e spari') +
+      art('Trofeo Ultimo umano: superare 30 ondate con il livello Normale o Difficile.', 'Trofeo') +
+      '</section>';
+  };
+
+  // record di ondate (per livello): lo tiene il telefono
+  const KEY = 'damamondo-zombi';
+  DM.ZombieRecord = {
+    get(lvl) { try { return (JSON.parse(localStorage.getItem(KEY) || '{}')[lvl]) || 0; } catch (e) { return 0; } },
+    put(lvl, n) { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); if (n > (o[lvl] || 0)) { o[lvl] = n; localStorage.setItem(KEY, JSON.stringify(o)); return true; } } catch (e) { /* niente */ } return false; }
+  };
+  // ondate superate: quelle arrivate prima del giro in corso (l'ondata del giro in cui perdi non conta)
+  DM.wavesSurvived = G => Math.max(0, (G.phase === 'over' ? G.round - 1 : G.round - 1));
+})(globalThis.DM = globalThis.DM || {});
