@@ -25,6 +25,10 @@
     castello: { kind: 'cap', name: 'Capitale castello' },
     cristallo: { kind: 'cap', name: 'Capitale cristallo' },
     torre: { kind: 'cap', name: 'Capitale torre' },
+    // premi esclusivi (regali firmati): il Creatore di Damamondo
+    creatore: { kind: 'title', name: 'Titolo “Creatore”', title: 'Creatore', gift: 'creatore' },
+    damamondo: { kind: 'color', name: 'Colore Damamondo', col: '#3aa655', anim: true, gift: 'creatore', sw: 'linear-gradient(90deg,#3aa655,#e0b54a,#2f9ad0,#8a6fd1,#d9534f)' },
+    cometa: { kind: 'cap', name: 'Capitale Stella cometa', gift: 'creatore' },
     stendardo: { kind: 'fanteria', name: 'Stendardo e Marcia dei Soldati' },
     matita: { kind: 'soon', name: 'Mappa “a matita”' },
     pergamena: { kind: 'soon', name: 'Mappa “pergamena”' },
@@ -83,7 +87,7 @@
     reset() { store.set('{}'); },
     onUnlock: f => { listeners.push(f); },
     // il premio si può usare? (trofeo vinto; "oro" = capitale dorata della mappa originale)
-    rewardOk(r) { if (r === 'oro') return !!(DM.Secrets && DM.Secrets.hasOrig()); if (r === 'aurora') return DM.isPioneer(DM.Profiles && DM.Profiles.me()); return DM.TROPHIES.some(t => t.prize === r && this.has(t.id)); },
+    rewardOk(r) { if (r === 'oro') return !!(DM.Secrets && DM.Secrets.hasOrig()); if (DM.REWARDS[r] && DM.REWARDS[r].gift) return !!(DM.Gifts && DM.Gifts.has(DM.REWARDS[r].gift)); if (r === 'aurora') return DM.isPioneer(DM.Profiles && DM.Profiles.me()); return DM.TROPHIES.some(t => t.prize === r && this.has(t.id)); },
     unlock(id) {
       const s = read();
       if (s.got[id] || !byId(id)) return false;
@@ -163,7 +167,7 @@
   // l'aspetto di un altro profilo (dal telefono o dal codice di un amico): solo i premi dei suoi trofei
   DM.lookFromProfile = function (p) {
     const tr = Array.isArray(p.trophies) ? p.trophies : Object.keys((p.trophies || {}).got || {}), L = p.look || {};
-    const won = k => k === 'aurora' ? DM.isPioneer(p) : DM.TROPHIES.some(t => t.prize === k && tr.includes(t.id));
+    const won = k => k === 'aurora' ? DM.isPioneer(p) : DM.REWARDS[k] && DM.REWARDS[k].gift ? !!DM.giftsOk && DM.giftsOk(p).includes(DM.REWARDS[k].gift) : DM.TROPHIES.some(t => t.prize === k && tr.includes(t.id));
     const ok = (k, kind) => k && DM.REWARDS[k] && DM.REWARDS[k].kind === kind && won(k) ? k : '';
     const orig = (p.secrets || []).includes('originale');
     const stR = Object.keys(DM.REWARDS).find(z => DM.REWARDS[z].kind === 'style' && DM.REWARDS[z].style === L.pstyle);
@@ -183,7 +187,7 @@
   DM.applyLook = function (G) {
     BASE.forEach((c, i) => { DM.PLAYER_COLORS[i] = c; });
     if (!G) return;
-    for (let o = 0; o < G.np; o++) { const L = DM.lookOf(G, o); if (L && L.pcolor && DM.REWARDS[L.pcolor]) DM.PLAYER_COLORS[o] = DM.REWARDS[L.pcolor].aurora ? DM.auroraColor() : DM.REWARDS[L.pcolor].col; }
+    for (let o = 0; o < G.np; o++) { const L = DM.lookOf(G, o), R = L && L.pcolor && DM.REWARDS[L.pcolor]; if (R) DM.PLAYER_COLORS[o] = R.aurora ? DM.auroraColor() : R.anim ? DM.damaColor() : R.col; }
   };
   DM.titleOf = (G, o) => { const L = DM.lookOf(G, o); return L && L.ptitle && DM.REWARDS[L.ptitle] ? DM.REWARDS[L.ptitle].title : ''; };
   // Fanteria: stendardo sugli eserciti con almeno 10 Soldati, orme dei Soldati che marciano
@@ -192,7 +196,13 @@
   DM.troopStyle = (G, o) => { const L = DM.lookOf(G, o); return (L && L.pstyle) || ''; };
   DM.capStyle = (G, o) => { const L = DM.lookOf(G, o); return L && L.pcap && DM.REWARDS[L.pcap] ? L.pcap : ''; };
   // c'è un colore aurora in partita? (allora si ridisegna piano piano)
-  DM.hasAurora = G => !!G && Array.from({ length: G.np }, (_, o) => DM.lookOf(G, o)).some(L => L && L.pcolor === 'aurora');
+  DM.hasAurora = G => !!G && Array.from({ length: G.np }, (_, o) => DM.lookOf(G, o)).some(L => L && (L.pcolor === 'aurora' || L.pcolor === 'damamondo'));
+  // colore Damamondo (premio del Creatore): passa piano tra i colori dei biomi (un giro ogni 20 secondi)
+  const DAMA = [[58, 166, 85], [224, 181, 74], [47, 154, 208], [138, 111, 209], [217, 83, 79]];
+  DM.damaColor = function (t) {
+    const x = ((t === undefined ? Date.now() : t) / 4000) % DAMA.length, i = Math.floor(x), f = x - i, a = DAMA[i], b = DAMA[(i + 1) % DAMA.length];
+    return '#' + a.map((v, k) => Math.round(v + (b[k] - v) * f).toString(16).padStart(2, '0')).join('');
+  };
   DM.pioneerOf = (G, o) => { const L = DM.lookOf(G, o); return !!L && (L.self ? DM.isPioneer(DM.Profiles && DM.Profiles.me()) : !!L.pioneer); };
   DM.medalOf = (G, o) => {
     const L = DM.lookOf(G, o);

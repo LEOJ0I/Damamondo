@@ -316,6 +316,7 @@ button.look canvas.capprev { background: transparent; }
 button.look .sw { display: block; width: 26px; height: 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .7); box-shadow: 0 0 0 1px rgba(0, 0, 0, .15); }
 .ptitle { font-weight: 500; font-size: .85em; opacity: .85; }
 /* Profilo */
+.pioneer-tag.creator { background: linear-gradient(90deg, #b8860b, #f2c230, #b8860b); color: #3a2a00; }
 small.promo { display: block; text-align: center; margin: -4px auto 10px; max-width: 320px; font-size: 13px; padding: 4px 10px; border-radius: 10px; background: color-mix(in srgb, var(--pn) 80%, transparent); }
 .pioneer-tag { display: inline-block; margin: 0 0 6px; padding: 2px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; color: #fff;
   background: linear-gradient(90deg, #1fae7a, #2b9ed6, #7b4fe0); }

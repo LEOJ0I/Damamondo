@@ -107,6 +107,12 @@
 
   // Capitali dei trofei: castello (Magnate), cristallo (Imperatore), torre (Pacifista). r = come il raggio della stella
   function capPrize(cx, k, x, y, r, col) {
+    if (k === 'cometa') {
+      const h = cx.createRadialGradient(x, y, 0, x, y, r * 1.6); h.addColorStop(0, 'rgba(255,240,170,.5)'); h.addColorStop(1, 'rgba(255,240,170,0)');
+      cx.fillStyle = h; cx.beginPath(); cx.arc(x, y, r * 1.6, 0, 7); cx.fill();
+      star(cx, x, y, r); cx.lineJoin = 'round'; cx.fillStyle = col; cx.fill(); cx.lineWidth = .14 * r; cx.strokeStyle = '#fff6cc'; cx.stroke();
+      return;
+    }
     cx.save(); cx.translate(x, y); cx.scale(r, r);
     cx.lineJoin = 'round'; cx.lineWidth = .12; cx.strokeStyle = '#fff';
     const battl = (x0, x1, top, n) => { const w = (x1 - x0) / (2 * n - 1); cx.lineTo(x0, top); for (let i = 0; i < n; i++) { const a = x0 + i * 2 * w; cx.lineTo(a, top - .22); cx.lineTo(a + w, top - .22); cx.lineTo(a + w, top); if (i < n - 1) cx.lineTo(a + 2 * w, top); } };
@@ -145,6 +151,19 @@
     cx.restore();
   }
   DM.drawCapPrize = capPrize;
+  // Stella cometa (premio del Creatore): la cometa gira piano attorno alla stella, con la scia luminosa
+  DM.cometSites = G => G.sites.filter(s => s.k === 'cap' && DM.capStyle && DM.capStyle(G, s.o) === 'cometa');
+  DM.drawComet = function (cx, s, t, Z) {
+    const r = .75 * Math.max(1, 6 / Z) * 1.35, a0 = t * 1.2;
+    for (let i = 14; i >= 0; i--) {   // la scia: puntini sempre più piccoli e trasparenti dietro la testa
+      const a = a0 - i * .09, x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r * .55, k = 1 - i / 15;
+      cx.globalAlpha = .85 * k; cx.fillStyle = i < 3 ? '#fffbe6' : '#ffe58a';
+      cx.beginPath(); cx.arc(x, y, r * .1 * k + r * .02, 0, 7); cx.fill();
+    }
+    const hx = s.x + Math.cos(a0) * r, hy = s.y + Math.sin(a0) * r * .55, g = cx.createRadialGradient(hx, hy, 0, hx, hy, r * .3);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.4, 'rgba(255,240,170,.8)'); g.addColorStop(1, 'rgba(255,230,120,0)');
+    cx.globalAlpha = 1; cx.fillStyle = g; cx.beginPath(); cx.arc(hx, hy, r * .3, 0, 7); cx.fill();
+  };
 
   // ---- un edificio (usato anche dalle animazioni) ----
   const ICON = { porto: 1, aer: 1, col: 1 }, FILL = { porto: '#1e6fd9', aer: '#ffffff', col: '#6ab04c' }, INK = { porto: '#fff', aer: '#111', col: '#fff' };
