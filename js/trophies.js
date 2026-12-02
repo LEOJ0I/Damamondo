@@ -26,6 +26,7 @@
     cristallo: { kind: 'cap', name: 'Capitale cristallo' },
     torre: { kind: 'cap', name: 'Capitale torre' },
     // premi esclusivi (regali firmati): il Creatore di Damamondo
+    allievo: { kind: 'title', name: 'Titolo “Allievo”', title: 'Allievo' },
     creatore: { kind: 'title', name: 'Titolo “Creatore”', title: 'Creatore', gift: 'creatore' },
     damamondo: { kind: 'color', name: 'Colore Damamondo', col: '#3aa655', anim: true, gift: 'creatore', sw: 'linear-gradient(90deg,#3aa655,#e0b54a,#2f9ad0,#8a6fd1,#d9534f)' },
     cometa: { kind: 'cap', name: 'Capitale Stella cometa', gift: 'creatore' },
@@ -46,6 +47,7 @@
   DM.TROPHIES = [
     { id: 'primi', tier: 'semplice', name: 'Primi passi', desc: 'Finisci una partita contro i bot.', prize: 'bronzo' },
     { id: 'minatore', tier: 'semplice', name: 'Minatore', desc: 'Costruisci la tua prima miniera in una partita contro i bot.', prize: 'minatore' },
+    { id: 'allievo', tier: 'semplice', name: 'Allievo', desc: 'Finisci il tutorial.', prize: 'allievo' },
     { id: 'curioso', tier: 'semplice', name: 'Curioso', desc: 'Trova la tua prima mappa segreta.', prize: 'esploratore' },
     { id: 'conquistatore', tier: 'difficile', name: 'Conquistatore', desc: 'Vinci contro 3 bot Difficili nella stessa partita.', prize: 'argento' },
     { id: 'magnate', tier: 'difficile', name: 'Magnate', desc: 'Arriva a 1.000.000 di soldi in una partita.', prize: 'castello' },
@@ -105,7 +107,7 @@
 
   // chi è "te": l'unica persona in una partita contro i bot (altrimenti -1: niente trofei)
   DM.trophyMe = G => {
-    if (!G || !G.bots) return -1;
+    if (!G || !G.bots || G.tut) return -1;   // il tutorial non dà trofei (solo "Allievo", alla fine)
     const ppl = G.players.map((q, i) => i).filter(i => !DM.isBot(G, i));
     if (ppl.length !== 1 || G.np < 2) return -1;
     // la persona deve essere il profilo attivo del telefono (non un amico ospite o un altro profilo)

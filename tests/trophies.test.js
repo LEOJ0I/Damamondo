@@ -219,3 +219,11 @@ test('sigle dei trofei segreti: premi "theme" (non più in arrivo)', () => {
   }
   assert.ok(!Object.values(DM.REWARDS).some(r => r.kind === 'soon'), 'nessun premio resta in arrivo');
 });
+
+test('Allievo: trofeo del tutorial, titolo nel codice del profilo; le partite del tutorial non danno trofei', () => {
+  assert.equal(DM.REWARDS[DM.TROPHIES.find(t => t.id === 'allievo').prize].kind, 'title');
+  const d = DM.readProfileCode(DM.profileCode({ id: 11, name: 'Nuovo', created: Date.UTC(2026, 11, 2), trophies: ['allievo'], look: { ptitle: 'allievo' } }));
+  assert.deepEqual([d.trophies, d.look.ptitle], [['allievo'], 'allievo']);
+  const G = vsBots(2, 'facile'); G.tut = true;
+  assert.equal(DM.trophyMe(G), -1);
+});

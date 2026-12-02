@@ -35,6 +35,7 @@
   }
   function render() {
     if (!G) return;
+    if (G.tut && DM.Tutorial) DM.Tutorial.check();   // tutorial: lezione fatta? (prima di disegnare)
     G.tapR = tapR();
     if (ui.sel && !G.units.includes(ui.sel)) ui.sel = null;
     if (ui.selB && !G.sites.includes(ui.selB)) ui.selB = null;
@@ -43,6 +44,7 @@
     hud(); info(); eco(); reserveMenu(); legend(); buttons();
     autosave(); savesPanel(); bubble(); cardPop();
     if (DM.FX.ambient) DM.FX.ambient();   // Classico: pioggia, nebbia e vento che si muovono
+    if (G.tut && DM.Tutorial) DM.Tutorial.paint();   // il Generale, la freccia e il cerchio
     if (botNow() && !botBusy) setTimeout(maybeBot, 0);   // tocca a un bot: gioca da solo
   }
   // Classico: la carta pescata, in una finestrella che si gira; un tocco la chiude (e mostra la prossima, se ce n'è)
@@ -374,6 +376,7 @@
     if (DM.FX.busy) { DM.FX.skip(); return; }   // un tocco salta l'animazione in corso
     if (botNow() && allBots() && ui.paused) { look(x, y); return; }   // partita di soli bot in pausa: si toccano le cose per vederle
     if (ui.rolling || botNow()) return;          // durante il turno di un bot la mappa si guarda soltanto
+    if (G.tut && DM.Tutorial && DM.Tutorial.tap(x, y)) { render(); return; }   // il tutorial non lascia fare questo tocco
     begin('act');
     if (G.phase === 'cap') {
       ui.msg = DM.placeCapital(G, x, y);
@@ -665,7 +668,7 @@
           await draw(); await sleep(pause() * 2);
         }
         if (live() && botNow()) {
-          const it = DM.botTurn(G);
+          const it = G.tut ? [][Symbol.iterator]() : DM.botTurn(G);   // nel tutorial il nemico sta fermo
           while (live()) {
             await whilePaused(live);
             if (!live()) break;
@@ -864,7 +867,7 @@
     ui.Z = coverZoom();
     draw(); focus();
   };
-  DM.leaveGame = function () { botSeq++; botBusy = false; DM.FX.quick = false; DM.FX.stopAll(); if (G) autosave(); };
+  DM.leaveGame = function () { if (DM.Tutorial) DM.Tutorial.stop(); botSeq++; botBusy = false; DM.FX.quick = false; DM.FX.stopAll(); if (G) autosave(); };
 
   DM.startUI = function () {
     // trofeo sbloccato: avviso in alto per qualche secondo (uno alla volta), con la fanfara

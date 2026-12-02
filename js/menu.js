@@ -57,6 +57,8 @@
       const me = DM.Profiles.me();
       const promo = !me && Date.now() < DM.PIONEER_END ? '<small class="promo">🚀 Crealo entro il 31 dicembre 2026: premio <b>Pioniere 2026</b>!</small>' : '';
       return title + `<button type="button" class="explorer profbtn" data-m="profilo">👤 ${me ? `<b>${me.name}</b>${DM.profileBadge(me)} ${DM.profileMedal(me)}` : 'Crea il tuo profilo'}</button>${promo}` +
+        // la prima volta: l'invito al tutorial (finché non lo fai o dici di no)
+        (!DM.Prefs.get('tutAsk') && !DM.Trophies.has('allievo') && !DM.Slots.list().length ? '<div class="card tutask"><b>🎓 È la prima volta?</b><p>Il Generale ti insegna a giocare in pochi minuti.</p><div class="r">' + b('tutorial', 'Sì, prova il tutorial!', 'go') + b('tutno', 'No, grazie') + '</div></div>' : '') +
         '<div class="stack">' + b('gioca', 'Gioca', 'go') + b('regole', 'Regole') + '</div>' +
         `<button type="button" class="explorer" data-m="segreti">🧭 Mappe segrete: <b>${n} di ${tot}</b> ${S.medal(n)}${S.hasOrig() ? ' 📜' : ''}</button>` +
         `<div class="explorer-row"><button type="button" class="explorer" data-m="trofei">🏆 Trofei: <b>${DM.Trophies.list().length} di ${visibleTrophies().length}</b></button>` +
@@ -170,7 +172,7 @@
         '<div class="card"><b>E dopo?</b>' + chain + '</div>' +
         '<div class="stack">' + b('home', '← Menu', 'back') + '</div>';
     },
-    gioca: () => title + '<div class="stack">' + b('locale', 'Locale', 'go') + b('multi', 'Multiplayer') + b('home', '← Indietro', 'back') + '</div>',
+    gioca: () => title + '<div class="stack">' + b('locale', 'Locale', 'go') + b('tutorial', '🎓 Tutorial: impara a giocare') + b('multi', 'Multiplayer') + b('home', '← Indietro', 'back') + '</div>',
     multi: () => title + '<div class="card soon"><b>Coming soon</b><p>Il multiplayer arriverà più avanti.</p></div><div class="stack">' + b('gioca', '← Indietro', 'back') + '</div>',
     locale: () => {
       const l = DM.Slots.list();
@@ -373,6 +375,7 @@
 
   const ACT = {
     home: () => DM.showMenu('home'), gioca: () => DM.showMenu('gioca'), multi: () => DM.showMenu('multi'),
+    tutorial: () => DM.Tutorial.start(), tutno: () => { DM.Prefs.set({ tutAsk: 'no' }); DM.showMenu('home'); },
     locale: () => DM.showMenu('locale'), regole: () => DM.showMenu('regole'), segreti: () => DM.showMenu('segreti'),
     trofei: () => DM.showMenu('trofei'), personalizza: () => DM.showMenu('personalizza'),
     // ---- profilo ----
