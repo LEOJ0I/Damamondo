@@ -53,7 +53,8 @@
     const w = src.width, h = src.height, c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d'); g.drawImage(src, 0, 0);
     const im = g.getImageData(0, 0, w, h), d = im.data;
-    const cw = Math.round(DM.W * DM.MR), water = (x, y) => { const cx = Math.min(cw - 1, Math.floor(x * cw / w)), cy = Math.floor(y * cw / w); const k = map.cells[cy * cw + cx]; return DM.WATER.includes(DM.BIOMES[k]); };
+    const cw = Math.round(DM.W * DM.MR), water = (x, y) => { const cx = Math.min(cw - 1, Math.floor(x * cw / w)), cy = Math.floor(y * cw / w); const k = map.cells[cy * cw + cx]; return DM.WATER.includes(DM.BIOMES[k]); },
+      isSea = (x, y) => { const cx = Math.min(cw - 1, Math.floor(x * cw / w)), cy = Math.floor(y * cw / w); return DM.BIOMES[map.cells[cy * cw + cx]] === 'S'; };
     const rnd = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4; if (d[i + 3] === 0) continue;
@@ -61,13 +62,14 @@
       if (theme === 'matita') {
         let v;
         if (detail) v = 70 + L * .55;                                  // tratti dei disegni: grafite
-        else if (water(x, y)) v = 232 - ((y % 4 === 0 && (x + y * 3) % 23 > 4) ? 38 : 0);   // acqua: righe leggere a matita
+        else if (isSea(x, y)) v = 196 - ((y % 4 === 0 && (x + y * 3) % 23 > 4) ? 62 : 0);   // mare: grigio con righe a matita
+        else if (water(x, y)) v = 228 - ((x + y) % 5 === 0 ? 70 : 0);   // fiumi e laghi: tratteggio diagonale
         else v = 246 - (255 - L) * .32;                                // terra: carta, appena sfumata
         v += n * 14;
         d[i] = v; d[i + 1] = v; d[i + 2] = v * .98 + 4;
       } else {
         const P0 = [240, 222, 176], P1 = [107, 74, 43];               // carta chiara → inchiostro marrone
-        let t = detail ? .55 + (255 - L) / 255 * .45 : water(x, y) ? .22 + ((y % 5 === 0 && (x * 7 + y) % 31 > 6) ? .18 : 0) : (255 - L) / 255 * .5;
+        let t = detail ? .55 + (255 - L) / 255 * .45 : isSea(x, y) ? .4 + ((y % 5 === 0 && (x * 7 + y) % 31 > 6) ? .22 : 0) : water(x, y) ? .14 + ((x + y) % 5 === 0 ? .32 : 0) : (255 - L) / 255 * .5;   // mare scuro a righe orizzontali; fiumi e laghi a righe diagonali
         t = Math.max(0, Math.min(1, t + n * .06));
         d[i] = P0[0] + (P1[0] - P0[0]) * t; d[i + 1] = P0[1] + (P1[1] - P0[1]) * t; d[i + 2] = P0[2] + (P1[2] - P0[2]) * t;
       }
