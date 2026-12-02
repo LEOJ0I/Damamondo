@@ -356,3 +356,34 @@ ul.profs li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; jus
 /* fine partita */
 .win { margin: 6px 0 10px; font-size: 20px; }
 .win small { display: block; font-size: 14px; opacity: .8; margin-top: 2px; }
+
+/* ---- Tutorial: il Generale, la freccia che saltella e il cerchio che pulsa ---- */
+.tutbox { position: fixed; left: 50%; transform: translateX(-50%); z-index: 85; width: min(420px, calc(100vw - 24px));
+  display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px 10px 10px; border-radius: 16px;
+  background: var(--pn); color: var(--fg); border: 3px solid #ffcc2e; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); transition: top .25s ease; }
+.tutbox[hidden] { display: none; }
+.tutbox canvas { width: 48px; height: 48px; flex: none; }
+.tutbox .tt { flex: 1; min-width: 0; }
+.tutbox p { margin: 0; font-size: 15px; line-height: 1.35; }
+.tutbox .tb { display: flex; gap: 8px; flex-wrap: wrap; }
+.tutbox .tb:not(:empty) { margin-top: 8px; }
+.tutbox .tb button { min-height: 40px; padding: 6px 14px; border-radius: 10px; font-weight: 700; }
+.tutbox .tskip { flex: none; min-height: 30px; padding: 2px 8px; font-size: 12px; border-radius: 8px; opacity: .75; }
+.tutarrow { position: fixed; z-index: 86; width: 46px; height: 58px; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .4));
+  animation: tutBob .7s ease-in-out infinite alternate; }
+.tutarrow.flip svg { transform: rotate(180deg); }
+.tutarrow.flip { animation-name: tutBobUp; }
+.tutarrow[hidden], .tutring[hidden] { display: none; }
+@keyframes tutBob { from { transform: translateY(-8px); } to { transform: translateY(2px); } }
+@keyframes tutBobUp { from { transform: translateY(8px); } to { transform: translateY(-2px); } }
+.tutring { position: fixed; z-index: 84; pointer-events: none; border-radius: 14px; border: 3px solid #ffcc2e;
+  box-shadow: 0 0 0 3px rgba(43, 29, 5, .55), 0 0 18px #ffcc2e; animation: tutPulse 1s ease-in-out infinite; }
+.tutring.round { border-radius: 50%; }
+@keyframes tutPulse { 0%, 100% { opacity: 1; scale: 1; } 50% { opacity: .55; scale: 1.08; } }
+@media (prefers-reduced-motion: reduce) { .tutarrow, .tutring { animation: none; } }
+.tut-lock { opacity: .35; pointer-events: none; }
+.tutask { border: 2px solid #ffcc2e; }
+.tutask p { margin: 4px 0 8px; }
+.tutarrow.side svg { transform: rotate(-90deg); }
+.tutarrow.side { animation-name: tutBobSide; }
+@keyframes tutBobSide { from { transform: translateX(-8px); } to { transform: translateX(2px); } }
