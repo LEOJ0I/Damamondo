@@ -70,7 +70,7 @@
           const ok = T.has(t.id), r = R[t.prize];
           if (tier === 'segreto' && !ok) return '<li class="tr no"><span class="ti">❔</span><div><b>Trofeo segreto</b><small>Chissà come si vince…</small></div></li>';
           const prog = t.need && !ok ? ` <span class="prog">${Math.min(T.count(t.st), t.need)} di ${t.need}</span>` : '';
-          const later = t.classic ? '<small class="soon">Non ancora disponibile: arriverà con i bot nel Classico.</small>' : '';
+          const later = '';
           return `<li class="tr${ok ? ' ok' : ' no'}"><span class="ti">${ok ? '🏆' : '🔒'}</span><div><b>${t.name}</b>${prog}<small>${t.desc}</small>` +
             `<small class="prize">🎁 ${r.name}${r.kind === 'soon' ? ' <i>(in arrivo)</i>' : ''}</small>${later}</div></li>`;
         }).join('');
@@ -243,12 +243,10 @@
   function whoCard() {
     const lv = DM.BOT_LEVELS;
     // il tuo profilo va sempre a una persona: se il suo giocatore diventa un bot, passa alla prima persona senza profilo
-    const person = i => !(who[i] && mode !== 'classico');
+    const person = i => !who[i];
     for (let i = 0; i < 6; i++) if (prof[i] === 'me' && (i >= np || !person(i))) prof[i] = '';
     if (!prof.some(x => x === 'me')) { const i = Array.from({ length: np }, (_, j) => j).find(j => person(j) && !prof[j]); if (i !== undefined) prof[i] = 'me'; }
     // Classico: per ora solo persone (i bot arriveranno più avanti)
-    if (mode === 'classico') return '<b>Chi gioca?</b><small class="sub">Nel Classico per ora giocano solo persone: i bot arriveranno più avanti.</small>' +
-      Array.from({ length: np }, (_, i) => `<div class="who-row"><span class="pname"><i style="background:${DM.PLAYER_COLORS[i]}"></i>Giocatore ${i + 1}</span>${personSel(i)}</div>${guestIn(i)}`).join('');
     return '<b>Chi gioca?</b><small class="sub">I bot giocano da soli, con le stesse regole.</small>' + Array.from({ length: np }, (_, i) => {
       const bot = who[i], name = bot ? DM.BOT_NAMES[i] : 'Giocatore ' + (i + 1);
       return `<div class="who-row"><span class="pname"><i style="background:${DM.PLAYER_COLORS[i]}"></i>${name}</span>` +
@@ -264,13 +262,13 @@
     const opts = [['me', me ? '👤 ' + me.name + ' (tu)' : '👤 Tu']].concat(o.map(p => [String(p.id), '👤 ' + p.name]), [['', 'Senza profilo'], ['guest', 'Amico ospite (codice)']]);
     return `<select data-prof="${i}" aria-label="Profilo del giocatore ${i + 1}">${opts.map(([v, t]) => `<option value="${v}"${prof[i] === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
   }
-  const guestIn = i => (who[i] && mode !== 'classico') || prof[i] !== 'guest' ? '' :
+  const guestIn = i => who[i] || prof[i] !== 'guest' ? '' :
     `<input type="text" class="codein guest" data-gcode="${i}" value="${gcode[i]}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Codice dell’amico (giocatore ${i + 1})">`;
   // i profili dei giocatori per la partita: G.looks e i nomi (errore se un codice ospite non va)
   function looksFor(n) {
     const looks = [], names = [];
     for (let i = 0; i < n; i++) {
-      if (who[i] && mode !== 'classico') { looks.push(null); names.push(null); continue; }
+      if (who[i]) { looks.push(null); names.push(null); continue; }
       const k = prof[i];
       if (k === 'me') { const me = DM.Profiles.me(); looks.push({ self: true }); names.push(me ? me.name : null); }
       else if (k === 'guest') {
@@ -340,7 +338,7 @@
     setTimeout(() => {
       const G = DM.newGame(opts, seed);
       DM.setPlayers(G, np);
-      if (opts.mode !== 'classico') for (let i = 0; i < np; i++) if (who[i]) DM.setBot(G, i, who[i]);
+      for (let i = 0; i < np; i++) if (who[i]) DM.setBot(G, i, who[i]);
       // profili: nomi, medaglie e premi di chi gioca; i trofei vanno solo al profilo attivo
       G.looks = L.looks; L.names.forEach((n, i) => { if (n) G.names[i] = n; });
       const me = DM.Profiles.me(); if (me) G.owner = me.id;

@@ -927,7 +927,9 @@ test('modalità Classico: si sblocca con la mappa originale, 5 biomi, kit unico,
   await go();
   await page.click('[data-m=mode][data-arg=classico]');
   assert.equal(await page.locator('#hum').count(), 0, 'nel Classico niente umidità, temperatura, varietà');
-  assert.match(await page.locator('#whoCard').innerText(), /solo persone/);
+  // ora anche nel Classico si può scegliere Persona o Bot (qui due persone)
+  assert.equal(await page.locator('#whoCard [data-m=who]').count(), 4);
+  await page.click('[data-m=who][data-arg="0:"]'); await page.click('[data-m=who][data-arg="1:"]');
   await page.fill('#seed', '12'); await noEvents(); await page.click('[data-m=inizia]');
   await page.waitForSelector('[data-act=kit]');
   assert.deepEqual(await ev(() => [DM.mode, DM.game.map.opts.mode, DM.KITS.length]), ['classico', 'classico', 1]);
