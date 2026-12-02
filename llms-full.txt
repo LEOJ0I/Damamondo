@@ -110,7 +110,7 @@ Mazzo | Carta
 
 4.1 Caratteristiche. Le truppe si acquistano negli edifici del giocatore e si schierano secondo l'art. 2.5. Le loro caratteristiche sono riportate nelle tabelle seguenti; la velocità indicata è quella in Pianura.
 Truppa | Gittata (cm) | Danno | Vita | Velocità (cm)
-Soldato | 1 | 70 | 100 | 1.5
+Soldato | 1.5 | 70 | 100 | 1.5
 Nave | 3 | 500 | 3500 | 3 in mare, 4 sui fiumi
 Elicottero | 4 | 500 | 2000 | 4
 Carrarmato | 2 | 1500 | 5000 | 1
@@ -468,7 +468,7 @@ Tundra | gittata x2
 
 13.4 Effetti cumulati. Se la truppa si trova nel bioma corrispondente alla bacca, il primo effetto si applica normalmente e il secondo aggiunge o sottrae la quantità fissa indicata nella tabella seguente. Gli effetti delle bacche di Deserto e di Giungla si annullano a vicenda.
 Truppa | Deserto (danno) | Giungla (danno) | Tundra (gittata) | Palude (velocità)
-Soldato | -20 | +30 | +1 | -0,1
+Soldato | -20 | +30 | +1,5 | -0,1
 Nave | -150 | +250 | +3 | -0,5
 Elicottero | -150 | +250 | +4 | -0,7
 Carrarmato | -500 | +600 | +2 | -0,1

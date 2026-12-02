@@ -5,10 +5,10 @@ const { DM, testGame } = require('./helpers');
 test('danno e gittata nei biomi (tabelle 12.3 corretta e 12.4)', () => {
   const G = testGame();
   const at = (t, x, y) => DM.stat(G, DM.addUnit(G, t, 0, x, y));
-  assert.deepEqual(at('S', 15, 25), [70, 1]);
-  assert.deepEqual(at('S', 4, 4), [50, 1]);
-  assert.deepEqual(at('S', 10, 4), [100, 1]);
-  assert.deepEqual(at('S', 16, 4), [70, 2]);
+  assert.deepEqual(at('S', 15, 25), [70, 1.5]);
+  assert.deepEqual(at('S', 4, 4), [50, 1.5]);
+  assert.deepEqual(at('S', 10, 4), [100, 1.5]);
+  assert.deepEqual(at('S', 16, 4), [70, 3]);
   assert.deepEqual(at('T', 4, 4), [1000, 2]);     // correzione
   assert.deepEqual(at('T', 10, 4), [2200, 4 / 2]);
   assert.deepEqual(at('T', 16, 4), [1500, 4]);
@@ -16,7 +16,7 @@ test('danno e gittata nei biomi (tabelle 12.3 corretta e 12.4)', () => {
   assert.deepEqual(at('E', 10, 4), [800, 4]);
   assert.deepEqual(at('E', 16, 4), [500, 8]);
   assert.deepEqual(at('A', 16, 4), [100, 6]);     // l'Aereo Carro non subisce i biomi
-  assert.deepEqual(at('S', 22, 37), [70, 1]);     // Glaciale: niente
+  assert.deepEqual(at('S', 22, 37), [70, 1.5]);     // Glaciale: niente
 });
 
 test('bacche: primo effetto normale, dal secondo valore fisso, deserto+giungla si annullano', () => {
@@ -29,8 +29,8 @@ test('bacche: primo effetto normale, dal secondo valore fisso, deserto+giungla s
   assert.equal(b('T', 15, 25, 'G')[0], 2250);
   assert.equal(b('X', 1, 20, 'D')[0], 70);     // tabella 12.3 Nave Carro
   assert.equal(b('A', 15, 25, 'G')[0], 150);
-  assert.equal(b('S', 15, 25, 'T')[1], 2);
-  assert.equal(b('S', 16, 4, 'T')[1], 3);      // 2 + 1
+  assert.equal(b('S', 15, 25, 'T')[1], 3);
+  assert.equal(b('S', 16, 4, 'T')[1], 4.5);    // 3 + 1,5
   assert.equal(b('A', 15, 25, 'T')[1], 12);
   const old = DM.addUnit(G, 'S', 0, 15, 25); old.bf = { k: 'D', until: G.round };
   assert.equal(DM.stat(G, old)[0], 70, 'scaduta');
@@ -38,8 +38,8 @@ test('bacche: primo effetto normale, dal secondo valore fisso, deserto+giungla s
 
 test('sparo singolo: gittata, danno, limite di spari, una volta per turno', () => {
   const G = testGame();
-  const a = DM.addUnit(G, 'S', 0, 20, 20), e = DM.addUnit(G, 'S', 1, 21.5, 20), f = DM.addUnit(G, 'S', 1, 20.8, 20);
-  assert.match(DM.shoot(G, a, 21.5, 20), /fuori portata/);
+  const a = DM.addUnit(G, 'S', 0, 20, 20), e = DM.addUnit(G, 'S', 1, 21.8, 20), f = DM.addUnit(G, 'S', 1, 20.8, 20);
+  assert.match(DM.shoot(G, a, 21.8, 20), /fuori portata/);   // gittata 1,5 cm
   assert.match(DM.shoot(G, a, 20.8, 20), /1 truppa ha sparato: 70/);
   assert.equal(f.hp, 30);
   assert.equal(G.shots, 1);

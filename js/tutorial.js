@@ -109,7 +109,7 @@
       e.hp = 60; e.tutShoot = true; snap.shooter = u; snap.enemy = e; DM.focusMap(u.x, u.y);
     }, text: () => `Attenzione! 😮 Un Soldato nemico ferito si avvicina. <b>Tocca il tuo Soldato</b> vicino a lui.`,
       target: () => unitAt(snap.shooter), done: () => !!ui().sel && ui().sel.o === ME && G.units.includes(snap.enemy) && dist(ui().sel, snap.enemy) <= 1.05 || !G.units.includes(snap.enemy) },
-    { id: 'shoot2', text: () => `Ora tocca <b>Spara</b>. Un Soldato colpisce fino a 1 cm di distanza.`, tools: 'shoot', target: () => '#shoot',
+    { id: 'shoot2', text: () => `Ora tocca <b>Spara</b>. Un Soldato colpisce fino a 1,5 cm di distanza.`, tools: 'shoot', target: () => '#shoot',
       done: () => ui().mode === 'shoot' || !G.units.includes(snap.enemy), back: () => !ui().sel && 'shoot1' },
     { id: 'shoot3', text: () => `<b>Tocca il nemico!</b> 🎯`, tools: 'shoot', target: () => unitAt(snap.enemy),
       done: () => !G.units.includes(snap.enemy) || snap.enemy.hp < 60, back: () => ui().mode !== 'shoot' && (ui().sel ? 'shoot2' : 'shoot1') },

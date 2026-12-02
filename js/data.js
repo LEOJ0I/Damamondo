@@ -37,7 +37,7 @@
     C: { P: 4, D: 1, G: 1, L: .8, T: 2, M: 2, A: 1.3, H: 4, V: 4, Z: 2, I: 2 }
   };
   DM.TROOPS = {
-    S: { name: 'Soldato', label: 'S', kind: 'land', range: 1, dmg: 70, hp: 100, land: SPD.S },
+    S: { name: 'Soldato', label: 'S', kind: 'land', range: 1.5, dmg: 70, hp: 100, land: SPD.S },   // gittata 1,5 cm (dicembre 2026; prima 1)
     N: { name: 'Nave', label: 'N', kind: 'sea', range: 3, dmg: 500, hp: 3500, sea: 3, river: 4, ice: 1.5 },
     E: { name: 'Elicottero', label: 'E', kind: 'air', range: 4, dmg: 500, hp: 2000, air: 4 },
     T: { name: 'Carrarmato', label: 'T', kind: 'land', range: 2, dmg: 1500, hp: 5000, land: SPD.T },
@@ -55,7 +55,7 @@
   DM.TUNDRA_RANGE = 'SET';
   // 13.1 effetto dal secondo in poi: [deserto danno, giungla danno, tundra gittata, palude velocità]
   DM.BERRY_STACK = {
-    S: [-20, 30, 1, -.1], T: [-500, 600, 2, -.1], C: [0, 0, 0, -.7], N: [-150, 250, 3, -.5],
+    S: [-20, 30, 1.5, -.1], T: [-500, 600, 2, -.1], C: [0, 0, 0, -.7], N: [-150, 250, 3, -.5],
     X: [-30, 50, 0, -1.5], E: [-150, 250, 4, -.7], A: [-30, 50, 6, -2.3]
   };
   DM.BURN = { S: 20, T: 500, C: 500 };   // 12.5 bruciatura per turno
