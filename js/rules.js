@@ -143,6 +143,7 @@
       art('La strada collega due edifici del giocatore, oppure un edificio e l\'estremità di un proprio ponte. Ogni tratto misura al massimo 5 cm e si paga soltanto la parte su terraferma.', 'Tracciato') +
       art('Quando incontra l\'acqua la strada si interrompe; collegata a un ponte, il percorso prosegue sul ponte.', 'Acqua e ponti') +
       art('Le truppe che viaggiano su strada raddoppiano la velocità, ad eccezione di Navi, truppe aeree e Carro. Un viaggio può attraversare più edifici collegati tra loro.', 'Velocità') +
+      art('Si parte da un proprio edificio collegato (sopra o entro 1 cm) oppure da un punto della strada, e si tocca l’edificio di arrivo: il percorso segue la strada. Se la velocità del turno non basta, la truppa si ferma lungo la strada e al turno successivo riprende da lì.', 'Viaggio') +
       art('Nei biomi in cui non si costruiscono città (Giungla, Palude, Alta montagna) la strada costa il doppio. Non si costruisce su Banchisa e Lavico.', 'Costo e limiti') +
       '<h4>Mura</h4>' +
       art('Le mura si comprano a pezzi da 1 cm e si posano dalla riserva toccando l’inizio e la fine (al massimo ' + DM.WALL.max + ' cm alla volta), nel proprio territorio, con una propria truppa entro 2 cm, e mai sull’acqua.', 'Costruzione') +

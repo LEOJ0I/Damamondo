@@ -177,12 +177,23 @@ test('strade: costo per pezzo, doppio nei biomi difficili, acqua solo con ponte,
   assert.match(DM.moveUnit(G, s, 15, 21.8), /strada/);   // 1,8 cm a velocità doppia
   assert.equal(s.y, 21.8);
   G.moved = 0; s.m = false;
-  // da a a c passando da b: 3,5 + 3 = 6,5 → no; da b a c: 3 cm → 2 cm max con la strada → no ... soldato veloce 2: non basta
-  assert.doesNotMatch(DM.moveUnit(G, s, 18, 25.3), /strada/);
-  // Carro (velocità 4, non raddoppia): cap → a → b = 6,5 cm > 4 → non viaggia sulla strada
+  // da a a c passando da b (3,5 + 3 = 6,5 cm): non basta un turno → avanza sulla strada di 2 cm (velocità doppia) e si ferma lì
+  assert.match(DM.moveUnit(G, s, 18, 25.3), /si ferma qui/);
+  assert.ok(Math.abs(s.x - 15) < 1e-6 && Math.abs(s.y - 23.8) < .06, 'a metà della strada tra a e b: ' + s.x + ',' + s.y);
+  // il turno dopo continua dalla strada (anche se non è sopra un edificio)
+  G.moved = 0; s.m = false; s.mc = 0;
+  assert.match(DM.moveUnit(G, s, 18, 25.3), /si ferma qui/);
+  assert.ok(Math.abs(s.y - 25.3) < 1e-6 && Math.abs(s.x - 15.5) < .06, 'passato da b, verso c: ' + s.x + ',' + s.y);
+  // Carro (velocità 4, non raddoppia): cap → a → b = 6,5 cm > 4 → fa 4 cm sulla strada
   G.moved = 0;
   const carro = DM.addUnit(G, 'C', 0, 15, 20);
-  assert.doesNotMatch(DM.moveUnit(G, carro, 15, 25.3), /strada/);
+  assert.match(DM.moveUnit(G, carro, 15, 25.3), /si ferma qui/);
+  assert.ok(Math.abs(carro.y - 24) < .06, 'carro a 4 cm: ' + carro.y);
+  // vicino (entro 1 cm) a un edificio collegato: 0,6 cm dritti fino alla Capitale, poi 0,8 cm di strada (a velocità doppia)
+  G.moved = 0;
+  const s3 = DM.addUnit(G, 'S', 0, 15, 19.4);
+  assert.match(DM.moveUnit(G, s3, 15, 21.8), /si ferma qui/);
+  assert.ok(Math.abs(s3.y - 20.8) < .06, 'partito da vicino alla Capitale: ' + s3.y);
   // Soldato su strada corta (1,8 cm) con velocità doppia: ci arriva
   const d = DM.addSite(G, 0, 'acc', 16.8, 20);
   assert.match(DM.buildRoad(G, cap, d), /costruita/);
