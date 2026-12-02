@@ -100,18 +100,18 @@
   function coastSpots(G, F) {
     const home = homeOf(G), out = [], mine = G.units.filter(u => u.o === human(G));
     if (!home) return out;
-    for (let r = 1.8; r <= 9; r += .35) for (let a = 0; a < 40; a++) {
+    for (let r = .6; r <= 9; r += .3) for (let a = 0; a < 40; a++) {   // (anche vicinissimo: sulle isolette minuscole)
       const x = home.x + Math.cos(a * Math.PI / 20) * r, y = home.y + Math.sin(a * Math.PI / 20) * r;
       if (!DM.canStand(G, 'Z', x, y) || !(F.dist[F.cellOf(x, y)] < Infinity)) continue;
       if (![0, 1, 2, 3, 4, 5].some(k => DM.WATER.includes(DM.bAt(G, x + Math.cos(k * 1.047) * .45, y + Math.sin(k * 1.047) * .45) || 'S'))) continue;
-      if (mine.some(u => Math.hypot(u.x - x, u.y - y) < .7)) continue;
+      if (mine.some(u => Math.hypot(u.x - x, u.y - y) < .4)) continue;
       out.push([x, y]);
     }
     return out;
   }
   // l'Ondata Ultra: 3 parti, una per giro (con il livello)
-  DM.ULTRA = [{ Z: 6, R: 2, G: 0, B: 0 }, { Z: 6, R: 3, G: 1, B: 0 }, { Z: 8, R: 3, G: 2, B: 1 }];
-  DM.ULTRA_BOSS = 10000;   // il Boss dell'Ondata Ultra (un po' più debole di quello dell'ondata 10)
+  DM.ULTRA = [{ Z: 10, R: 4, G: 1, B: 0 }, { Z: 10, R: 5, G: 2, B: 0 }, { Z: 12, R: 6, G: 3, B: 1 }];
+  DM.ULTRA_BOSS = 15000;   // il Boss dell'Ondata Ultra (come quello dell'ondata 10)
   function fromSea(G, wave, F) {
     const spots = coastSpots(G, F), o = zb(G).o;
     if (!spots.length) return 0;
@@ -184,10 +184,12 @@
   // bersagli: le truppe di terra e di mare del giocatore (non gli Elicotteri: volano) e i suoi edifici
   function targets(G) {
     const o = human(G);
-    return G.units.filter(u => u.o === o && !u.carried && u.hp > 0 && DM.TROOPS[u.t].kind !== 'air').map(u => ({ u, x: u.x, y: u.y }))
+    // (anche gli Elicotteri: Zombi e Corridori ci saltano sopra quando volano bassi per sparare)
+    return G.units.filter(u => u.o === o && !u.carried && u.hp > 0).map(u => ({ u, x: u.x, y: u.y }))
       .concat(G.sites.filter(s => s.o === o && !s.par).map(s => ({ s, x: s.x, y: s.y })));
   }
   const reach = (z, t) => DM.TROOPS[z.t].range + (t.s ? .35 : 0);   // gli edifici sono un po' più grandi
+  DM.ZOMBIE_ROCK = 2;   // Giganti e Boss lanciano sassi agli Elicotteri fino a 2 cm
   // colpo di uno zombi: sulla truppa o sull'edificio; i Soldati uccisi diventano Zombi, i Carrarmati Giganti
   function hit(G, z, t, turned) {
     const d = DM.TROOPS[z.t];
@@ -269,8 +271,15 @@
       return Math.hypot(z.x - x, z.y - y) < .02 ? plan.left : plan.left > .02 ? -2 : -1;   // -2: sbarrato dal terreno (ma resta velocità)
     };
     const zs = G.units.filter(u => u.o === o && DM.TROOPS[u.t] && DM.TROOPS[u.t].zombie);
+    let rocks = 0;
     for (const z of zs) {
       if (!G.units.includes(z) || DM.frozen(G, z) || G.phase !== 'play') continue;
+      // Giganti e Boss: un sasso all'Elicottero più vicino (fino a 2 cm), invece di camminare
+      if (z.t === 'G' || z.t === 'B') {
+        const h = G.units.filter(u => u.o === human(G) && !u.carried && u.hp > 0 && DM.TROOPS[u.t].kind === 'air' && Math.hypot(u.x - z.x, u.y - z.y) <= DM.ZOMBIE_ROCK)
+          .sort((a, b) => Math.hypot(a.x - z.x, a.y - z.y) - Math.hypot(b.x - z.x, b.y - z.y))[0];
+        if (h) { h.hp -= DM.TROOPS[z.t].dmg; rocks++; hits++; continue; }
+      }
       const T = targets(G);
       if (!T.length) break;
       const t = T.reduce((a, b) => Math.hypot(b.x - z.x, b.y - z.y) < Math.hypot(a.x - z.x, a.y - z.y) ? b : a);
@@ -314,7 +323,7 @@
     const dead = DM.cleanupDead(G);
     turned.forEach(c => { const u = DM.addUnit(G, c.t, o, c.x, c.y); u.risen = true; });
     const lost = dead.filter(u => u.o !== o).length;
-    yield { kind: 'act', msg: '🧟 Gli zombi avanzano' + (hits ? ' e attaccano' : '') + '.' + (lost ? ' Hai perso ' + lost + (lost === 1 ? ' truppa' : ' truppe') + '.' : '') +
+    yield { kind: 'act', msg: '🧟 Gli zombi avanzano' + (hits ? ' e attaccano' : '') + '.' + (rocks ? ' 🪨 ' + (rocks === 1 ? 'Un sasso colpisce' : rocks + ' sassi colpiscono') + ' i tuoi Elicotteri!' : '') + (lost ? ' Hai perso ' + lost + (lost === 1 ? ' truppa' : ' truppe') + '.' : '') +
       (turned.length ? ' 😱 ' + turned.length + (turned.length === 1 ? ' si è rialzata come zombi!' : ' si sono rialzate come zombi!') : '') + msg };
     void name; void moved;
   };
@@ -331,7 +340,8 @@
       art(`Un solo kit, "Sopravvissuto": la Capitale, ${n(K.money)} soldi, ${K.S} Soldati e ${K.T} Carrarmato.`, 'Kit') +
       art(`Le tane degli zombi (vita ${n(DM.ZOMBIE_NEST.hp)}) nascono lontano dalla Capitale, dove gli zombi possono arrivare a piedi: 3 all'inizio, 4 dall'ondata 10, 5 dall'ondata 20. Chi distrugge una tana riceve ${n(DM.ZOMBIE_NEST.bounty)} soldi; dopo ${DM.ZOMBIE_NEST.regrow} giri ne nasce un'altra.`, 'Tane') +
       art('A ogni giro, dopo il turno del giocatore, dalle tane esce un\'ondata: Zombi (1 + metà del numero dell\'ondata), Corridori dall\'ondata 4, Giganti dall\'ondata 6 e, ogni 10 ondate, il Boss (15.000 di vita all\'ondata 10, 30.000 alla 20…). Con il livello Facile gli zombi sono il 70%, con Difficile il 140%. Quando il Boss cade, le tane si fermano per un giro.', 'Ondate') +
-      art('Ogni zombi va verso la truppa o l\'edificio del giocatore più vicino e lo colpisce quando ci arriva. Gli zombi camminano solo sulla terra; fiumi e laghi li attraversano a guado, a metà velocità. Le mura li fermano (e le colpiscono), le mine scoppiano. Non possono colpire gli Elicotteri.', 'Movimento') +
+      art('Ogni zombi va verso la truppa o l\'edificio del giocatore più vicino e lo colpisce quando ci arriva. Gli zombi camminano solo sulla terra; fiumi e laghi li attraversano a guado, a metà velocità. Le mura li fermano (e le colpiscono), le mine scoppiano.', 'Movimento') +
+      art('Zombi e Corridori colpiscono gli Elicotteri quando li raggiungono (gli Elicotteri volano bassi per sparare). Giganti e Boss lanciano sassi agli Elicotteri fino a ' + DM.ZOMBIE_ROCK + ' cm, invece di camminare. Un Elicottero abbattuto non diventa zombi.', 'Elicotteri') +
       art('Un Soldato ucciso da uno zombi si rialza come Zombi; un Carrarmato distrutto da uno zombi si rialza come Gigante.', 'Contagio') +
       table(['Zombi', 'Vita', 'Danno', 'Portata (cm)', 'Velocità (cm)', 'Soldi se lo uccidi'], 'ZRGB'.split('').map(k => { const t = ZOMBIES[k]; return [t.name, n(t.hp), n(t.dmg) + (t.siege ? ' (doppio sugli edifici)' : ''), sp(t.range), sp(t.land.P), n(t.bounty)]; })) +
       art(`Si compra solo con i soldi, che si spostano all'istante tra le città del giocatore. La Capitale rende ${n(DM.ZOMBIE_INCOME.cap)} soldi a ogni giro; ogni zombi ucciso ne vale un po'. Non ci sono Banco, miniere e materiali.`, 'Soldi') +
