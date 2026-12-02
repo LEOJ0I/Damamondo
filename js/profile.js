@@ -8,10 +8,10 @@
   // ---------- il codice ----------
   // ATTENZIONE: gli elenchi qui sotto si possono solo ALLUNGARE in fondo (l'ordine decide i bit del codice)
   const SECRET_IDS = 'oggi pangea glaciale cretaceo saharaverde anello italia napoli mediterraneo atlantico nordatlantico himalaya alpi luna originale'.split(' ');
-  const TROPHY_IDS = 'primi minatore curioso conquistatore magnate gelo muraglia sopravvissuto nostalgico imperatore pacifista fanteria fortunato kit3 kit4 kit1 kit2 kit0 lampo leggenda spaziale allievo umano'.split(' ');
+  const TROPHY_IDS = 'primi minatore curioso conquistatore magnate gelo muraglia sopravvissuto nostalgico imperatore pacifista fanteria fortunato kit3 kit4 kit1 kit2 kit0 lampo leggenda spaziale allievo umano furbetto reisola'.split(' ');
   const STYLES = ['', 'vichingo', 'maghi', 'miniera', 'mercanti', 'tribu'];   // stili delle truppe (si allunga in fondo: maghi, miniera, mercanti, tribù…)
   const MAPS = ['', 'matita', 'pergamena'];   // mappe del Classico (si allunga in fondo)
-  const COLORS = ['', 'bronzo', 'argento', 'ghiaccio', 'lava', 'aurora', 'damamondo'], TITLES = ['', 'minatore', 'esploratore', 'costruttore', 'creatore', 'allievo'], CAPS = ['', 'oro', 'castello', 'cristallo', 'torre', 'cometa'];
+  const COLORS = ['', 'bronzo', 'argento', 'ghiaccio', 'lava', 'aurora', 'damamondo'], TITLES = ['', 'minatore', 'esploratore', 'costruttore', 'creatore', 'allievo', 'furbetto'], CAPS = ['', 'oro', 'castello', 'cristallo', 'torre', 'cometa', 'faro'];
   const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 32 segni, senza 0/O e 1/I (non si confondono scrivendo)
   const KEYX = [83, 17, 201, 66, 140, 9, 250, 37];   // rimescola i byte: il codice non si legge a occhio
   const DAY0 = Date.UTC(2026, 0, 1), DAY = 864e5;
@@ -79,11 +79,12 @@
   // p = { id (numero), name, created (ms), secrets: [...], trophies: [...], st: {gelo, vulc, kit0…kit4}, look: {pcolor, ptitle, pcap, gold} }
   DM.profileCode = function (p) {
     const gifts = (p.gifts || []).filter(g => GIFT_TYPES.includes(g.t) && g.s && g.s.length === 128);
-    const b = [gifts.length ? 3 : 2];   // versione 2: con lo stile delle truppe; 3: anche con i regali firmati (codice più lungo)
+    const tb = bits(TROPHY_IDS, p.trophies || []), more = Math.floor(tb / 16777216);   // i trofei oltre il 24° (byte in più)
+    const b = [more ? 4 : gifts.length ? 3 : 2];   // versione 2: con lo stile delle truppe; 3: anche con i regali firmati (codice più lungo); 4: anche più di 24 trofei
     num(b, p.id % 16777216, 3);
     num(b, Math.max(0, Math.min(65535, Math.floor(((p.created || Date.now()) - DAY0) / DAY))), 2);
     num(b, bits(SECRET_IDS, p.secrets || []), 2);
-    num(b, bits(TROPHY_IDS, p.trophies || []), 3);
+    num(b, tb % 16777216, 3);
     const st = p.st || {}, c = k => Math.max(0, Math.min(255, st[k] || 0));
     b.push(c('gelo'), c('vulc'), c('kit0'), c('kit1'), c('kit2'), c('kit3'), c('kit4'));
     const L = p.look || {}, cap = L.pcap ? CAPS.indexOf(L.pcap) : L.gold ? 1 : 0;
@@ -93,7 +94,8 @@
     b.push(Math.max(0, STYLES.indexOf(L.pstyle || '')) + Math.floor(ti / 4) * 16 + (L.pbanner === false ? 0 : 64) + (L.pmarch === false ? 0 : 128));
     const name = Array.from(new TextEncoder().encode(String(p.name || '').slice(0, 16)));
     b.push(name.length, ...name);
-    if (gifts.length) { b.push(gifts.length); gifts.forEach(g => { b.push(GIFT_TYPES.indexOf(g.t)); b.push(...unhex(g.s)); }); }
+    if (gifts.length || more) { b.push(gifts.length); gifts.forEach(g => { b.push(GIFT_TYPES.indexOf(g.t)); b.push(...unhex(g.s)); }); }
+    if (more) b.push(more);
     num(b, check(b), 2);
     return enc(b);
   };
@@ -104,15 +106,17 @@
     const b = D.b;
     // versione 1 (prima degli stili), 2 (con un byte per lo stile delle truppe), 3 (in più i regali firmati, dopo il nome)
     const v = b[0], o = v >= 2 ? 1 : 0;
-    if ((v !== 1 && v !== 2 && v !== 3) || b.length < 23 + o) return null;
+    if (![1, 2, 3, 4].includes(v) || b.length < 23 + o) return null;
     const nl = b[20 + o];
     if (b.length < 23 + o + nl) return null;
     let end = 21 + o + nl;
     const gifts = [];
-    if (v === 3) {
+    let more = 0;
+    if (v >= 3) {
       const ng = b[end]; end++;
       for (let i = 0; i < ng; i++) { if (b.length < end + 65 + 2) return null; gifts.push({ t: GIFT_TYPES[b[end]] || '?', s: hex(b.slice(end + 1, end + 65)) }); end += 65; }
     }
+    if (v === 4) { if (b.length < end + 3) return null; more = b[end]; end++; }   // i trofei oltre il 24°
     const body = b.slice(0, end);
     if (take(b, end, 2) !== check(body)) return null;
     let name;
@@ -121,7 +125,7 @@
     const look = { pcolor: COLORS[Math.floor(b[18] / 16)] || '', ptitle: TITLES[Math.floor(b[18] / 4) % 4 + (o ? Math.floor(b[20] / 16) % 4 * 4 : 0)] || '', pcap: CAPS[cap] === 'oro' ? '' : CAPS[cap] || '', gold: CAPS[cap] === 'oro', pstyle: o ? STYLES[b[20] % 16] || '' : '', pbanner: o ? b[20] >= 64 && b[20] % 128 >= 64 : true, pmarch: o ? b[20] >= 128 : true, pmap: MAPS[Math.floor(b[19] / 4) % 4] || '' };
     const st = {};
     ['gelo', 'vulc', 'kit0', 'kit1', 'kit2', 'kit3', 'kit4'].forEach((k, i) => { if (b[11 + i]) st[k] = b[11 + i]; });
-    return { id: take(b, 1, 3), name, created: DAY0 + take(b, 4, 2) * DAY, secrets: unbits(SECRET_IDS, take(b, 6, 2)), trophies: unbits(TROPHY_IDS, take(b, 8, 3)), st, look, gifts: gifts.filter(g => g.t !== '?') };
+    return { id: take(b, 1, 3), name, created: DAY0 + take(b, 4, 2) * DAY, secrets: unbits(SECRET_IDS, take(b, 6, 2)), trophies: unbits(TROPHY_IDS, take(b, 8, 3) + more * 16777216), st, look, gifts: gifts.filter(g => g.t !== '?') };
   };
   DM.profileBadge = p => DM.isPioneer && DM.isPioneer(p) ? ' <span class="pioneer" title="Pioniere 2026">🚀</span>' : '';
   DM.profileMedal = p => { const n = (p.secrets || []).filter(id => id !== 'originale').length; return DM.Secrets ? DM.Secrets.medal(n) : ''; };

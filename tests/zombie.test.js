@@ -171,3 +171,47 @@ test('salvataggio: la partita zombie si riprende uguale (modalità, tane, ondata
   assert.equal(H.units.filter(u => u.t === 'Z').length, 1);
   assert.equal(H.map.secret, undefined);
 });
+
+test('la trappola dell’isola: il Generale avvisa; poi l’Ondata Ultra dal mare (Furbetto) e, se resisti, Re dell’isola; niente record', () => {
+  const mem = {};
+  globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
+  DM.Trophies.reset();
+  // un'isoletta (raggio 3 cm attorno a 12,20) e un continente lontano (x 25–55)
+  const isle = (x, y) => Math.hypot(x - 12, y - 20) < 3 || (x > 25 && x < 55 && y > 4 && y < 38) ? 'P' : 'S';
+  const map = DM.mapFromFn(isle); map.opts.mode = 'zombie';
+  const G = DM.newGame(map.opts, 1, map);
+  DM.setPlayers(G, 2); DM.setBot(G, 1, 'normale');
+  G.zb = { o: 1, lvl: 'normale', nests: 3, regrow: [], pause: 0, best: 0, kills: 0, killed: {} };
+  DM.chooseKit(G, 0);
+  assert.match(DM.placeCapital(G, 12, 20), /Il Generale.*fin troppo sicuro.*Tocca di nuovo/);
+  assert.equal(G.phase, 'cap', 'la Capitale non è ancora messa');
+  DM.placeCapital(G, 12.2, 20);   // di nuovo lì: confermato
+  assert.equal(G.phase, 'play'); assert.equal(G.zb.isle, true);
+  assert.ok(G.sites.filter(s => s.k === 'tana').every(s => s.x > 25), 'le tane sul continente (da lì non arrivano)');
+  const cap = DM.capitalOf(G, 0); cap.hp = 1e9;   // resiste (per arrivare alla fine della prova)
+  const onIsle = () => G.units.filter(u => u.o === 1 && Math.hypot(u.x - 12, u.y - 20) < 3.2).length;
+  for (let i = 0; i < 3; i++) zombieTurn(G);
+  assert.equal(onIsle(), 0, 'per 3 giri sembra di essere al sicuro');
+  assert.ok(!DM.Trophies.has('furbetto'));
+  const msgs = zombieTurn(G);
+  assert.match(msgs.join(' '), /Pensavi di essere furbo\?.*ONDATA ULTRA 1\/3/);
+  assert.ok(onIsle() >= 8, 'sbucano sulla tua isola: ' + onIsle());
+  assert.ok(DM.Trophies.has('furbetto') && G.zb.cheat);
+  zombieTurn(G); zombieTurn(G);   // parti 2 e 3
+  zombieTurn(G);
+  assert.ok(!DM.Trophies.has('reisola'), 'non basta resistere: vanno distrutti tutti');
+  G.units.filter(u => u.ultra).forEach(u => { u.hp = 0; }); DM.cleanupDead(G);   // distrutta tutta l'Ondata Ultra
+  assert.match(zombieTurn(G).join(' '), /Re dell’isola/);
+  assert.ok(DM.Trophies.has('reisola'));
+  const later = [zombieTurn(G), zombieTurn(G), zombieTurn(G)].flat().join(' ');
+  assert.match(later, /sbucano dal mare/, 'poi (dopo 2 giri di respiro) gli zombi continuano a uscire dal mare');
+  G.round = 31; DM.trophyCheck(G);
+  assert.ok(!DM.Trophies.has('umano'), 'la partita sull’isola non vale per Ultimo umano');
+  DM.Trophies.reset();
+});
+
+test('premi dei segretissimi nel codice del profilo: Capitale Faro e titolo Furbetto', () => {
+  const d = DM.readProfileCode(DM.profileCode({ id: 12, name: 'Isolano', created: Date.UTC(2026, 11, 3), trophies: ['furbetto', 'reisola'], look: { pcap: 'faro', ptitle: 'furbetto' } }));
+  assert.deepEqual([d.look.pcap, d.look.ptitle, d.trophies.sort()], ['faro', 'furbetto', ['furbetto', 'reisola']]);
+  assert.ok(DM.TROPHIES.filter(t => t.hidden).every(t => DM.REWARDS[t.prize].hidden), 'i premi dei segretissimi sono nascosti');
+});

@@ -186,6 +186,25 @@
       cx.fillStyle = '#ffe58a'; cx.beginPath(); cx.moveTo(-.08, .15); cx.lineTo(-.08, -.03); cx.arc(0, -.03, .08, Math.PI, 0); cx.lineTo(.08, .15); cx.closePath(); cx.fill();
       cx.strokeStyle = '#fff'; cx.lineWidth = .07; cx.beginPath(); cx.moveTo(0, -.57); cx.lineTo(0, -1.12); cx.stroke();
       cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(0, -1.12); cx.lineTo(.4, -1); cx.lineTo(0, -.86); cx.closePath(); cx.fill();
+    } else if (k === 'faro') {   // il faro sullo scoglio (premio di "Re dell'isola"): a strisce del colore del giocatore, la luce che gira
+      const a = Date.now() / 1000 * 1.2, lx = 0, ly = -.64;
+      cx.save(); cx.globalAlpha = .38;   // i due fasci di luce
+      [a, a + Math.PI].forEach(b => { const g = cx.createRadialGradient(lx, ly, .05, lx, ly, 2.1); g.addColorStop(0, 'rgba(255,240,150,.95)'); g.addColorStop(1, 'rgba(255,240,150,0)');
+        cx.fillStyle = g; cx.beginPath(); cx.moveTo(lx, ly); cx.arc(lx, ly, 2.1, b - .22, b + .22); cx.closePath(); cx.fill(); });
+      cx.restore();
+      cx.fillStyle = '#6b6f75'; cx.strokeStyle = '#2f3236'; cx.lineWidth = .07;   // lo scoglio, con la schiuma
+      cx.beginPath(); cx.moveTo(-.9, .98); cx.quadraticCurveTo(-.85, .55, -.45, .6); cx.quadraticCurveTo(0, .45, .45, .6); cx.quadraticCurveTo(.88, .55, .9, .98); cx.closePath(); cx.fill(); cx.stroke();
+      cx.fillStyle = '#fff'; [-.62, -.15, .35, .72].forEach((sx, i) => { cx.beginPath(); cx.arc(sx, .98, .12 + (i % 2) * .04, Math.PI, 0); cx.fill(); });
+      const tw = y0 => .26 - (.6 - y0) * .08;   // la torre si stringe verso l'alto
+      const band = (y0, y1, c) => { cx.fillStyle = c; cx.beginPath(); cx.moveTo(-tw(y0), y0); cx.lineTo(tw(y0), y0); cx.lineTo(tw(y1), y1); cx.lineTo(-tw(y1), y1); cx.closePath(); cx.fill(); };
+      [[.6, .3], [.3, 0], [0, -.25], [-.25, -.45]].forEach(([y0, y1], i) => band(y0, y1, i % 2 ? '#fff' : col));
+      cx.strokeStyle = '#fff'; cx.lineWidth = .06; cx.beginPath(); cx.moveTo(-tw(.6), .6); cx.lineTo(-tw(-.45), -.45); cx.lineTo(tw(-.45), -.45); cx.lineTo(tw(.6), .6); cx.stroke();
+      cx.fillStyle = '#2b2b2b'; cx.fillRect(-.3, -.52, .6, .08);                     // il ballatoio
+      cx.fillStyle = '#ffe066'; cx.fillRect(-.17, -.78, .34, .26);                    // la lanterna accesa
+      cx.strokeStyle = '#2b2b2b'; cx.lineWidth = .04; cx.beginPath(); cx.moveTo(0, -.78); cx.lineTo(0, -.52); cx.stroke();
+      cx.fillStyle = col; cx.beginPath(); cx.moveTo(-.22, -.78); cx.quadraticCurveTo(0, -1.05, .22, -.78); cx.closePath(); cx.fill();   // la cupola
+      cx.strokeStyle = '#fff'; cx.lineWidth = .05; cx.stroke();
+      cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(-.07, .6); cx.lineTo(-.07, .45); cx.arc(0, .45, .07, Math.PI, 0); cx.lineTo(.07, .6); cx.closePath(); cx.fill();   // la porta
     } else {   // cristallo: gemma con le facce
       const P = [[0, -1], [.62, -.45], [.62, .4], [0, 1], [-.62, .4], [-.62, -.45]];
       const h = cx.createRadialGradient(0, 0, 0, 0, 0, 1.5); h.addColorStop(0, 'rgba(190,240,255,.6)'); h.addColorStop(1, 'rgba(190,240,255,0)');
@@ -237,6 +256,27 @@
     }
     cx.restore();
   }
+  // ---- colori metallici (premi bronzo e argento): sfumatura con il riflesso e un luccichio che si sposta piano ----
+  const METAL = { bronzo: ['#f3c48f', '#b0702f', '#5a3010'], argento: ['#ffffff', '#a9b4bf', '#4c5763'] };
+  DM.metalOf = (G, o) => { const L = G && DM.lookOf ? DM.lookOf(G, o) : null; return L && METAL[L.pcolor] ? L.pcolor : ''; };
+  DM.metalFill = function (cx, G, o, x, y, r) {
+    const m = DM.metalOf(G, o);
+    if (!m) return DM.PLAYER_COLORS[o];
+    const c = METAL[m], g = cx.createLinearGradient(x - r, y - r, x + r, y + r);
+    g.addColorStop(0, c[1]); g.addColorStop(.3, c[0]); g.addColorStop(.45, c[1]); g.addColorStop(.75, c[2]); g.addColorStop(1, c[1]);
+    return g;
+  };
+  // il luccichio: una stellina bianca che compare e scompare (ogni pezzo con il suo ritmo)
+  DM.metalGlint = function (cx, G, o, x, y, r, seed) {
+    if (!DM.metalOf(G, o)) return;
+    const t = Date.now() / 1000 + (seed || 0) * 1.7, a = Math.max(0, Math.sin(t * 1.3));
+    if (a < .15) return;
+    const gx = x - r * .35, gy = y - r * .4, k = r * (.25 + .2 * a);
+    cx.save(); cx.globalAlpha *= a; cx.fillStyle = '#fff';
+    cx.beginPath(); cx.moveTo(gx, gy - k); cx.lineTo(gx + k * .22, gy); cx.lineTo(gx, gy + k); cx.lineTo(gx - k * .22, gy); cx.closePath(); cx.fill();
+    cx.beginPath(); cx.moveTo(gx - k, gy); cx.lineTo(gx, gy + k * .22); cx.lineTo(gx + k, gy); cx.lineTo(gx, gy - k * .22); cx.closePath(); cx.fill();
+    cx.restore();
+  };
   // capitale dorata: solo per le persone (non per i bot), se il premio è stato sbloccato e acceso nelle Impostazioni
   DM.goldCap = (G, o) => { const L = DM.lookOf && DM.lookOf(G, o); return !!(L && L.gold); };
   DM.siteSize = (s, Z) => { const sz = Math.max(1, 6 / Z); return s.k === 'tana' ? .9 * sz : s.k === 'cap' ? .75 * sz : s.k === 'min' ? .4 * sz : ICON[s.k] ? .38 * sz : (s.k === 'citta' ? .55 : .35) * sz; };
@@ -250,7 +290,7 @@
       if (cs) capPrize(cx, cs, s.x, s.y, .75 * sz, col);   // premio dei trofei (scelto in Personalizza)
       else star(cx, s.x, s.y, .75 * sz);
       if (cs) { /* già disegnata */ } else if (DM.goldCap(G, s.o)) goldStar(cx, s.x, s.y, .75 * sz, col);   // la capitale dorata (premio della mappa originale)
-      else { cx.fillStyle = col; cx.fill(); cx.strokeStyle = '#fff'; cx.stroke(); }
+      else { cx.fillStyle = DM.metalFill(cx, G, s.o, s.x, s.y, .75 * sz); cx.fill(); cx.strokeStyle = '#fff'; cx.stroke(); DM.metalGlint(cx, G, s.o, s.x, s.y, .75 * sz, s.id); }
     } else if (s.k === 'min') {
       if (detail && Z >= 12 && DM.troopStyle && DM.troopStyle(G, s.o) === 'miniera') {   // stile da miniera: le tue miniere brillano
         const r = .4 * sz, g = cx.createRadialGradient(s.x, s.y, r * .8, s.x, s.y, r * 1.5);
@@ -275,8 +315,9 @@
       glyph(cx, s.k, s.x, s.y, z * .8);
     } else {
       const z = (s.k === 'citta' ? .55 : .35) * sz;
-      cx.fillStyle = col; cx.strokeStyle = '#fff';
+      cx.fillStyle = DM.metalFill(cx, G, s.o, s.x, s.y, z); cx.strokeStyle = '#fff';
       cx.fillRect(s.x - z, s.y - z, 2 * z, 2 * z); cx.strokeRect(s.x - z, s.y - z, 2 * z, 2 * z);
+      DM.metalGlint(cx, G, s.o, s.x, s.y, z, s.id);
       if (detail && Z >= 14) {
         if (s.k === 'citta' && DM.troopStyle && DM.troopStyle(G, s.o) === 'mercanti') DM.drawMarket(cx, s, sz);   // stile dei mercanti: il mercato
         else if (s.k === 'acc' && DM.troopStyle && DM.troopStyle(G, s.o) === 'tribu') DM.drawCamp(cx, s, sz, col);   // stile della tribù: tende e fuoco
@@ -311,10 +352,11 @@
       const sx = bx + w * .4, sy = top + r * .1 + h / 2, sr = h * .3;
       cx.fillStyle = '#fff'; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? sr * .45 : sr; cx.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } cx.closePath(); cx.fill();
     }
-    cx.fillStyle = pc[u.o];
+    cx.fillStyle = DM.metalFill(cx, G, u.o, u.x, u.y, u.g ? ur * 1.3 : ur);   // bronzo e argento: metallici
     cx.strokeStyle = o.picked ? '#ffd54a' : u.g ? '#111' : '#fff';
     cx.lineWidth = o.picked ? ur * .4 : u.g ? ur * .35 : ur * .22;
     cx.beginPath(); cx.arc(u.x, u.y, u.g ? ur * 1.3 : ur, 0, 7); cx.fill(); cx.stroke();
+    if (u.id % 3 === 0) DM.metalGlint(cx, G, u.o, u.x, u.y, u.g ? ur * 1.3 : ur, u.id);   // il luccichio solo su qualcuno
     cx.fillStyle = '#fff'; cx.font = 'bold ' + ur + 'px sans-serif';
     // ingrandendo, al posto della lettera c'è il disegno della truppa (l'esercito tiene il numero)
     const sty = DM.troopStyle ? DM.troopStyle(G, u.o) : '';

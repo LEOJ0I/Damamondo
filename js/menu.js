@@ -126,7 +126,7 @@
         `${extra || ''}<span>${label}</span>${ok ? '' : `<small>🔒 ${who(k) || 'Mappa originale'}</small>`}</button>`;
       const cur = { pcolor: T.rewardOk(P.get('pcolor')) ? P.get('pcolor') : '', ptitle: T.rewardOk(P.get('ptitle')) ? P.get('ptitle') : '',
         pcap: T.rewardOk(P.get('pcap')) ? P.get('pcap') : P.get('gold') && T.rewardOk('oro') ? 'oro' : '' };
-      const of = kind => Object.keys(R).filter(k => R[k].kind === kind && (!R[k].gift || T.rewardOk(k)));   // i premi esclusivi si vedono solo se li hai
+      const of = kind => Object.keys(R).filter(k => R[k].kind === kind && ((!R[k].gift && !R[k].hidden) || T.rewardOk(k)));   // i premi esclusivi e segretissimi si vedono solo se li hai
       const sw = c => `<i class="sw" style="background:${c}"></i>`;
       const colors = opt('pcolor', '', 'Normale', true, !cur.pcolor, sw('linear-gradient(90deg,#c0392b,#2563a8,#2e8b57)')) +
         of('color').filter(k => k !== 'aurora' || T.rewardOk(k) || Date.now() < DM.PIONEER_END).map(k => opt('pcolor', k, cap1(R[k].name.replace('Colore ', '')), T.rewardOk(k), cur.pcolor === k, sw(R[k].sw || R[k].col))).join('');
@@ -222,7 +222,7 @@
 
   // trofei che si vedono: quelli del Classico solo dopo averlo sbloccato
   const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
-  const visibleTrophies = () => DM.TROPHIES.filter(t => !t.classic || DM.Secrets.hasOrig());
+  const visibleTrophies = () => DM.TROPHIES.filter(t => (!t.classic || DM.Secrets.hasOrig()) && (!t.hidden || DM.Trophies.has(t.id)));   // i segretissimi solo dopo averli vinti
   // anteprime delle Capitali in Personalizza
   function capPreviews() {
     // stile delle truppe: un Soldato e una Nave nel pallino

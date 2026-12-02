@@ -50,7 +50,7 @@
   DM.conquestTick = function (G) {
     let msg = '';
     G.units.forEach(u => {
-      if (u.carried) return;
+      if (u.carried || DM.TROOPS[u.t].zombie) return;   // gli zombi non conquistano: distruggono
       const c = DM.terrAt(G, u.x, u.y);
       if (c >= 0 && c !== u.o) {
         u.oc = (u.oc || 0) + 1;
