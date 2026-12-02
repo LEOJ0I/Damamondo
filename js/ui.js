@@ -83,7 +83,7 @@
     else if (G.phase !== 'play') who = `<b>Preparazione</b><small>${G.phase === 'num' ? 'Quanti giocatori?' : G.names[G.p]}</small>`;
     else {
       const q = DM.cur(G);
-      who = `<b style="color:${pcol(G.p)}"><i style="background:${pcol(G.p)}"></i>${G.names[G.p]}${DM.isBot(G, G.p) ? ' <span class="botmark" title="Bot">🤖</span>' : ''}${DM.pioneerOf(G, G.p) ? ' <span class="pioneer" title="Pioniere 2026">🚀</span>' : ''}${DM.medalOf(G, G.p) ? ' ' + DM.medalOf(G, G.p) : ''}${DM.titleOf(G, G.p) ? ` <span class="ptitle">· ${DM.titleOf(G, G.p)}</span>` : ''}</b>` +
+      who = `<b style="color:${pcol(G.p)}"><i style="background:${(R => R && R.metal ? R.sw : pcol(G.p))(DM.lookOf(G, G.p) && DM.REWARDS[DM.lookOf(G, G.p).pcolor])}"></i>${G.names[G.p]}${DM.isBot(G, G.p) ? ' <span class="botmark" title="Bot">🤖</span>' : ''}${DM.pioneerOf(G, G.p) ? ' <span class="pioneer" title="Pioniere 2026">🚀</span>' : ''}${DM.medalOf(G, G.p) ? ' ' + DM.medalOf(G, G.p) : ''}${DM.titleOf(G, G.p) ? ` <span class="ptitle">· ${DM.titleOf(G, G.p)}</span>` : ''}</b>` +
         `<small>${G.zb ? '🧟 Ondata' : 'Giro'} ${G.round} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` +
         (q.noCap ? ' · <span class="warn">Senza Capitale!</span>' : '') + '</small>';
     }
@@ -116,10 +116,10 @@
     }
     if (G.phase === 'over' && G.zb) {   // modalità Zombie: quante ondate hai superato (e il record)
       const n = DM.wavesSurvived(G), lv = G.zb.lvl, L = { facile: 'Facile', normale: 'Normale', difficile: 'Difficile' }[lv] || lv;
-      if (!ui.wonShown) { ui.wonShown = true; ui.newRecord = DM.ZombieRecord.put(lv, n); if (DM.Sfx) DM.Sfx.play('capLost'); }
+      if (!ui.wonShown) { ui.wonShown = true; ui.newRecord = !G.zb.cheat && DM.ZombieRecord.put(lv, n); if (DM.Sfx) DM.Sfx.play('capLost'); }
       f.innerHTML = `<p class="msg">${ui.msg || ''}</p><div class="win"><b>🧟 Gli zombi hanno vinto.</b>` +
         `<small>Hai superato <b>${n}</b> ${n === 1 ? 'ondata' : 'ondate'} (livello ${L}) · zombi uccisi: ${G.zb.kills || 0}</small>` +
-        `<small>${ui.newRecord ? '🏅 Nuovo record!' : 'Record: ' + DM.ZombieRecord.get(lv) + ' ondate'}</small></div>` +
+        `<small>${G.zb.cheat ? '🏝️ Partita sull’isola: non vale per il record.' : ui.newRecord ? '🏅 Nuovo record!' : 'Record: ' + DM.ZombieRecord.get(lv) + ' ondate'}</small></div>` +
         row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
       return;
     }

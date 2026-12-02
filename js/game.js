@@ -180,6 +180,7 @@
   DM.placeCapital = function (G, x, y) {
     const err = DM.capitalSpotError(G, x, y, G.np);
     if (err) return err;
+    if (DM.isZombie && DM.isZombie() && DM.zombieCapWarn) { const w = DM.zombieCapWarn(G, x, y); if (w) return w; }   // zombi: l'isola "troppo sicura"
     DM.initPlayer(G, G.p, G.players[G.p].kit, x, y);
     if (DM.isZombie && DM.isZombie() && DM.zombieStart) return DM.zombieStart(G);   // modalità Zombie: poi nascono le tane
     if (G.p < G.np - 1) { G.p++; G.phase = 'kit'; return ''; }

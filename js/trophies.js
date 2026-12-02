@@ -14,8 +14,8 @@
 
   // premi: color (colore del giocatore), title (titolo), cap (aspetto della Capitale), theme (sigla, nelle Impostazioni), soon (arriva più avanti)
   DM.REWARDS = {
-    bronzo: { kind: 'color', name: 'Colore bronzo', col: '#a8692e' },
-    argento: { kind: 'color', name: 'Colore argento', col: '#8d99a6' },
+    bronzo: { kind: 'color', name: 'Colore bronzo', col: '#a8692e', metal: true, sw: 'linear-gradient(135deg,#b0702f 0%,#f3c48f 30%,#b0702f 45%,#5a3010 75%,#b0702f 100%)' },   // metallico
+    argento: { kind: 'color', name: 'Colore argento', col: '#8d99a6', metal: true, sw: 'linear-gradient(135deg,#a9b4bf 0%,#ffffff 30%,#a9b4bf 45%,#4c5763 75%,#a9b4bf 100%)' },
     ghiaccio: { kind: 'color', name: 'Colore ghiaccio', col: '#4fc3e8' },
     lava: { kind: 'color', name: 'Colore lava', col: '#ff4b14' },
     aurora: { kind: 'color', name: 'Colore aurora', col: '#2fd6a0', aurora: true, sw: 'linear-gradient(90deg,#2fd6a0,#3cc3e8,#8e5cf0)' },   // premio Pioniere 2026: sfuma tra verde, azzurro e viola
@@ -30,6 +30,8 @@
     creatore: { kind: 'title', name: 'Titolo “Creatore”', title: 'Creatore', gift: 'creatore' },
     damamondo: { kind: 'color', name: 'Colore Damamondo', col: '#3aa655', anim: true, gift: 'creatore', sw: 'linear-gradient(90deg,#3aa655,#e0b54a,#2f9ad0,#8a6fd1,#d9534f)' },
     cometa: { kind: 'cap', name: 'Capitale Stella cometa', gift: 'creatore' },
+    faro: { kind: 'cap', name: 'Capitale Faro', hidden: true },                                  // premi dei segretissimi: non si vedono finché non li vinci
+    furbetto: { kind: 'title', name: 'Titolo “Furbetto”', title: 'Furbetto', hidden: true },
     stendardo: { kind: 'fanteria', name: 'Stendardo e Marcia dei Soldati' },
     matita: { kind: 'map', name: 'Mappa “a matita” (nel Classico)' },
     pergamena: { kind: 'map', name: 'Mappa “pergamena” (nel Classico)' },
@@ -66,6 +68,9 @@
     { id: 'kit1', tier: 'kit', kit: 1, name: 'Re della miniera', desc: 'Vinci 10 partite con i Minatori.', prize: 'kitMin', need: 10, st: 'kit1' },
     { id: 'kit2', tier: 'kit', kit: 2, name: 'Gran mercante', desc: 'Vinci 10 partite con i Mercanti.', prize: 'kitMer', need: 10, st: 'kit2' },
     { id: 'kit0', tier: 'kit', kit: 0, name: 'Capotribù', desc: 'Vinci 10 partite con la Tribù.', prize: 'kitTri', need: 10, st: 'kit0' },
+    // segretissimi: non si vedono nemmeno come "???" finché non li sblocchi (la trappola dell'isola, modalità Zombie)
+    { id: 'furbetto', tier: 'segreto', hidden: true, name: 'Furbetto', desc: 'Hai provato a nasconderti dagli zombi su un’isola… e gli zombi hanno imparato a nuotare.', prize: 'furbetto' },
+    { id: 'reisola', tier: 'segreto', hidden: true, name: 'Re dell’isola', desc: 'Sei sopravvissuto all’Ondata Ultra sulla tua isola.', prize: 'faro' },
     { id: 'lampo', tier: 'segreto', name: 'Lampo', desc: 'Vinci in meno di 15 giri.', prize: 'lampo' },
     { id: 'leggenda', tier: 'segreto', name: 'Leggenda', desc: 'Vinci sulla mappa originale contro 5 bot Difficili.', prize: 'leggenda' },
     { id: 'spaziale', tier: 'segreto', name: 'Spaziale', desc: 'Ottieni tutti i trofei difficilissimi.', prize: 'spaziale' }
@@ -141,7 +146,7 @@
     if (me < 0 || G.phase === 'num' || G.phase === 'kit') return;
     const T = DM.Trophies, H = hard(G, me), s = tst(G), q = G.players[me];
     // modalità Zombie: conta solo "Ultimo umano" (30 ondate superate, non a livello Facile)
-    if (G.zb) { if (G.phase === 'play' && G.round > 30 && G.zb.lvl !== 'facile' && q && !q.out) T.unlock('umano'); return; }
+    if (G.zb) { if (G.phase === 'play' && G.round > 30 && G.zb.lvl !== 'facile' && !G.zb.cheat && q && !q.out) T.unlock('umano'); return; }
     if (G.sites.some(x => x.o === me && x.k === 'min')) T.unlock('minatore');
     if (H && G.phase === 'play' && DM.moneyOf(G, me) >= 1e6) T.unlock('magnate');
     // Fanteria: sulla mappa mai truppe da combattimento diverse dai Soldati (i Carri sono trasporti)
@@ -202,7 +207,7 @@
   DM.troopStyle = (G, o) => { const L = DM.lookOf(G, o); return (L && L.pstyle) || ''; };
   DM.capStyle = (G, o) => { const L = DM.lookOf(G, o); return L && L.pcap && DM.REWARDS[L.pcap] ? L.pcap : ''; };
   // c'è un colore aurora in partita? (allora si ridisegna piano piano)
-  DM.hasAurora = G => !!G && Array.from({ length: G.np }, (_, o) => DM.lookOf(G, o)).some(L => L && (L.pcolor === 'aurora' || L.pcolor === 'damamondo'));
+  DM.hasAurora = G => !!G && Array.from({ length: G.np }, (_, o) => DM.lookOf(G, o)).some(L => L && (L.pcolor === 'aurora' || L.pcolor === 'damamondo' || L.pcolor === 'bronzo' || L.pcolor === 'argento' || L.pcap === 'faro'));   // (bronzo e argento: il luccichio; il faro: la luce che gira)   // (bronzo e argento: il luccichio)
   // colore Damamondo (premio del Creatore): passa piano tra i colori dei biomi (un giro ogni 20 secondi)
   const DAMA = [[58, 166, 85], [224, 181, 74], [47, 154, 208], [138, 111, 209], [217, 83, 79]];
   DM.damaColor = function (t) {

@@ -54,7 +54,7 @@
 
   // un punto di terra lontano dal giocatore per una nuova tana (almeno minD cm dalla Capitale, 8 dalle altre tane),
   // da cui gli zombi arrivano a piedi fino a te (stessa isola): le tane dall'altra parte del mare non servirebbero a niente
-  function nestSpot(G, minD) {
+  function nestSpot(G, minD, any) {
     const home = homeOf(G), others = nests(G), mine = G.sites.filter(s => s.o === human(G));
     const F = home && DM.botField ? DM.botField(G, 'Z', zb(G).o, home.x, home.y) : null;
     let best = null, bs = -Infinity;
@@ -64,17 +64,66 @@
       const dHome = home ? Math.hypot(home.x - x, home.y - y) : 99;
       if (dHome < minD || mine.some(s => Math.hypot(s.x - x, s.y - y) < 6)) continue;
       if (others.some(s => Math.hypot(s.x - x, s.y - y) < 8)) continue;
-      if (F && !(F.dist[F.cellOf(x, y)] < Infinity)) continue;
+      if (F && !any && !(F.dist[F.cellOf(x, y)] < Infinity)) continue;   // any: anche dove non si arriva (l'isola del furbetto)
       const sc = -Math.abs(dHome - 13) + DM.rand() * 4;   // meglio a circa 13 cm: le prime ondate arrivano presto
       if (sc > bs) { bs = sc; best = [x, y]; }
     }
     return best;
   }
   function addNest(G) {
-    const p = nestSpot(G, 11) || nestSpot(G, 8) || nestSpot(G, 6);   // isola piccola: le tane un po' più vicine
+    const p = nestSpot(G, 11) || nestSpot(G, 8) || nestSpot(G, 6) || (zb(G).isle ? nestSpot(G, 8, true) : null);   // isola piccola: le tane un po' più vicine
     if (!p) return null;
     return DM.addSite(G, zb(G).o, 'tana', p[0], p[1]);
   }
+
+  // ---- la trappola dell'isola (segretissima) ----
+  // Capitale su un'isola dove gli zombi non arrivano a piedi: il Generale avvisa (un secondo tocco conferma). Per 3 giri
+  // sembra di essere al sicuro; poi l'Ondata Ultra sbuca dal mare sulla tua isola (trofeo "Furbetto") e, se la distruggi
+  // tutta, "Re dell'isola". Da lì gli zombi escono dal mare a ogni ondata, e la partita non vale per il record.
+  function isleAt(G, x, y) {
+    const F = DM.botField(G, 'Z', ZO, x, y);
+    for (let j = 0; j < Math.round(DM.H / .5); j++) for (let i = 0; i < Math.round(DM.W / .5); i++) {
+      const c = j * Math.round(DM.W / .5) + i;
+      if (F.dist[c] < Infinity && Math.hypot((i + .5) * .5 - x, (j + .5) * .5 - y) >= 6) return false;   // c'è posto per una tana raggiungibile
+    }
+    return true;
+  }
+  DM.zombieCapWarn = function (G, x, y) {
+    const Z = zb(G);
+    if (!isleAt(G, x, y)) { Z.warnAt = null; return ''; }
+    if (Z.warnAt && Math.hypot(Z.warnAt[0] - x, Z.warnAt[1] - y) < 1.5) { Z.isle = true; return ''; }
+    Z.warnAt = [x, y];
+    return '🤔 Il Generale: «Hmm… un’isoletta tutta per te. Sembra un posto fin troppo sicuro…» Sei sicuro? Tocca di nuovo lo stesso punto per mettere qui la Capitale, oppure scegli un altro posto.';
+  };
+  // punti della tua isola lungo la costa, dove gli zombi sbucano dal mare
+  function coastSpots(G, F) {
+    const home = homeOf(G), out = [], mine = G.units.filter(u => u.o === human(G));
+    if (!home) return out;
+    for (let r = 1.8; r <= 9; r += .35) for (let a = 0; a < 40; a++) {
+      const x = home.x + Math.cos(a * Math.PI / 20) * r, y = home.y + Math.sin(a * Math.PI / 20) * r;
+      if (!DM.canStand(G, 'Z', x, y) || !(F.dist[F.cellOf(x, y)] < Infinity)) continue;
+      if (![0, 1, 2, 3, 4, 5].some(k => DM.WATER.includes(DM.bAt(G, x + Math.cos(k * 1.047) * .45, y + Math.sin(k * 1.047) * .45) || 'S'))) continue;
+      if (mine.some(u => Math.hypot(u.x - x, u.y - y) < .7)) continue;
+      out.push([x, y]);
+    }
+    return out;
+  }
+  // l'Ondata Ultra: 3 parti, una per giro (con il livello)
+  DM.ULTRA = [{ Z: 6, R: 2, G: 0, B: 0 }, { Z: 6, R: 3, G: 1, B: 0 }, { Z: 8, R: 3, G: 2, B: 1 }];
+  DM.ULTRA_BOSS = 10000;   // il Boss dell'Ondata Ultra (un po' più debole di quello dell'ondata 10)
+  function fromSea(G, wave, F) {
+    const spots = coastSpots(G, F), o = zb(G).o;
+    if (!spots.length) return 0;
+    let k = 0;
+    ['B', 'G', 'R', 'Z'].forEach(t => { for (let i = 0; i < (wave[t] || 0); i++, k++) {
+      const p = spots[Math.floor(DM.rand() * spots.length)], u = DM.addUnit(G, t, o, p[0] + (DM.rand() - .5) * .3, p[1] + (DM.rand() - .5) * .3);
+      if (zb(G).ultra && !zb(G).ultraEnd) u.ultra = true;   // zombi dell'Ondata Ultra (per "Re dell'isola" vanno distrutti tutti)
+      if (!DM.canStand(G, t, u.x, u.y)) { u.x = u.px = p[0]; u.y = u.py = p[1]; }
+      if (t === 'B') { u.hp = DM.ULTRA_BOSS; u.mx = u.hp; }
+    } });
+    return k;
+  }
+  const mine0 = G => DM.trophyMe && DM.trophyMe(G) >= 0;
 
   // ---- inizio: dopo la Capitale del giocatore nascono gli zombi e le prime tane ----
   DM.zombieStart = function (G, lvl) {
@@ -84,6 +133,7 @@
     q.res.T = (q.res.T || 0) + (DM.KITS[0].T || 0);
     G.sites = G.sites.filter(s => !(s.o === human(G) && s.par));   // niente Aeroporto gratis: qui gli Elicotteri si comprano
     for (let i = 0; i < wantNests(1); i++) addNest(G);
+    if (Z.isle) Z.trapAt = G.round + 3;   // l'isola del furbetto: la sorpresa arriva all'ondata 4
     G.p = human(G); G.phase = 'play';
     return '🧟 Le tane degli zombi sono comparse! Schiera le truppe e preparati: alla fine del tuo turno arriva la prima ondata.';
   };
@@ -157,8 +207,21 @@
     Z.regrow = Z.regrow.filter(r => { if (r > G.round) return true; addNest(G); return false; });
     while (nests(G).length + Z.regrow.length < wantNests(w)) if (!addNest(G)) break;
     // 2. l'ondata (non se è appena caduto il Boss)
-    if (Z.pause >= G.round) yield { kind: 'act', msg: '😮‍💨 Il Boss è caduto: le tane tacciono per un giro.' };
-    else {
+    const f = DM.ZOMBIE_LEVELS[Z.lvl] || 1, scale = W => Object.fromEntries(Object.entries(W).map(([t, n]) => [t, t === 'B' ? n : Math.round(n * f)]));
+    const Fh = Z.isle && homeOf(G) ? DM.botField(G, 'Z', o, homeOf(G).x, homeOf(G).y) : null;
+    // l'isola: distrutti tutti gli zombi dell'Ondata Ultra (Boss compreso) con la Capitale ancora in piedi → Re dell'isola
+    if (Z.ultraEnd && !Z.king && !G.units.some(u => u.ultra) && !G.players[human(G)].out) { Z.king = true; if (mine0(G)) DM.Trophies.unlock('reisola'); yield { kind: 'act', msg: '👑🏝️ Hai distrutto tutta l’Ondata Ultra! Sei il Re dell’isola.' }; }
+    if (Z.isle && w >= Z.trapAt && (Z.ultra || 0) < DM.ULTRA.length) {   // la sorpresa: l'Ondata Ultra sbuca dal mare
+      Z.ultra = (Z.ultra || 0) + 1; Z.cheat = true;
+      if (Z.ultra === 1 && mine0(G)) DM.Trophies.unlock('furbetto');
+      const n = fromSea(G, scale(DM.ULTRA[Z.ultra - 1]), Fh);
+      if (Z.ultra === DM.ULTRA.length) Z.ultraEnd = w;
+      yield { kind: 'act', msg: (Z.ultra === 1 ? '😏 Pensavi di essere furbo? Gli zombi hanno imparato a nuotare… ' : '') + '⚠️ ONDATA ULTRA ' + Z.ultra + '/' + DM.ULTRA.length + ': ' + n + ' zombi sbucano dal mare sulla tua isola!', at: [homeOf(G).x, homeOf(G).y] };
+    } else if (Z.pause >= G.round) yield { kind: 'act', msg: '😮‍💨 Il Boss è caduto: le tane tacciono per un giro.' };
+    else if (Z.isle && Z.ultra && w >= Z.ultraEnd + 3) {   // dopo la sorpresa (e 2 giri di respiro): ogni ondata esce dal mare
+      const n = fromSea(G, DM.zombieWave(w, Z.lvl), Fh);
+      yield { kind: 'act', msg: '🌊🧟 Ondata ' + w + ': ' + n + ' zombi sbucano dal mare!', at: [homeOf(G).x, homeOf(G).y] };
+    } else {
       const wave = DM.zombieWave(w, Z.lvl), ns = nests(G), h0 = homeOf(G), F0 = h0 && DM.botField ? DM.botField(G, 'Z', o, h0.x, h0.y) : null;
       if (ns.length) {
         let k = 0;
@@ -241,6 +304,10 @@
         d = Math.hypot(t.x - z.x, t.y - z.y);
       }
       if (d <= reach(z, t) + 1e-9) { msg += hit(G, z, t, turned); hits++; }
+      else if ((G.walls || []).length) {   // davanti a un muro che lo separa dal bersaglio: lo prende a pugni
+        const wl = DM.wallBlocker(G, o, z.x, z.y, t.x, t.y);
+        if (wl && DM.segD(z.x, z.y, wl) <= reach(z, t)) { wl.hp -= DM.TROOPS[z.t].dmg * (DM.TROOPS[z.t].siege || 1); if (wl.hp <= 0) msg += DM.breakWall(G, wl); hits++; }
+      }
     }
     // i morti: i Soldati e i Carrarmati uccisi si rialzano come zombi
     const dead = DM.cleanupDead(G);
