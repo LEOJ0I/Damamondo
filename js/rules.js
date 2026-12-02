@@ -154,7 +154,7 @@
       art('La gittata si misura dall\'edificio in cui si trova l\'arma. Le Superbombe si lanciano soltanto da Capitale e Città.', 'Lancio') +
       art('Chi lancia sceglie il bersaglio, anche tra i propri edifici (per esempio per distruggere una propria Città prima che venga conquistata).', 'Bersaglio') +
       art('Danno ad area: colpisce tutte le truppe dell\'esercito bersaglio; se colpisce un edificio, colpisce anche tutto ciò che contiene, truppe comprese.', 'Effetto della Bomba') +
-      art('Colpisce tutto ciò che si trova entro 0,5 cm dal punto d\'impatto e lascia un\'area radioattiva per 3 giri (cap. 12, «Area radioattiva»).', 'Effetto della Superbomba'));
+      art('Colpisce tutto ciò che si trova entro 0,5 cm dal punto d\'impatto e lascia un\'area radioattiva di ' + String(DM.BOMB.superbomba.radR * 2).replace('.', ',') + ' cm di diametro per ' + DM.BOMB.superbomba.radTurns + ' giri (cap. 12, «Area radioattiva»).', 'Effetto della Superbomba'));
 
     add('Miniere', () =>
       art('La miniera si costruisce con una propria truppa entro 2 cm e ad almeno ' + DM.MINE_GAP + ' cm da ogni altra miniera. Costa 5.000 soldi e la costruzione riesce sempre.', 'Costruzione') +
@@ -198,7 +198,7 @@
       art('Non produce bacche e non modifica velocità, gittata e danno.', 'Glaciale') +
       art('Ghiaccio su mare, laghi e fiumi. Velocità :2 per le truppe di terra e di mare; la Nave procede a 1,5 cm e la Nave Carro a 6 cm. Le truppe aeree non vi atterrano e non vi si costruisce nulla, nemmeno strade.', 'Banchisa') +
       '<h4>Area radioattiva</h4>' +
-      art('È generata dalla Superbomba e dura 3 giri, anche sul mare. Dimezza la velocità dopo l\'effetto del bioma, arrotondando per eccesso al millimetro.', 'Area radioattiva') +
+      art('È generata dalla Superbomba: misura ' + String(DM.BOMB.superbomba.radR * 2).replace('.', ',') + ' cm di diametro e dura ' + DM.BOMB.superbomba.radTurns + ' giri, anche sul mare. Ogni truppa che vi si trova perde ' + DM.BOMB.superbomba.radDmg + ' di vita a ogni turno del suo giocatore. Dimezza la velocità dopo l\'effetto del bioma, arrotondando per eccesso al millimetro.', 'Area radioattiva') +
       box('ex', 'Un Soldato nel Deserto procede a 0,3 cm; nell\'area radioattiva la sua velocità diventa 0,3 : 2 = 0,15, arrotondata a 0,2 cm.'));
 
     add('Le bacche', () =>

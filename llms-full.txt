@@ -326,7 +326,7 @@ Superbomba | 20.000 | 30 cm da Capitale o Città | 500.000 soldi + 50 kg uranio
 
 8.20 Effetto della Bomba. Danno ad area: colpisce tutte le truppe dell'esercito bersaglio; se colpisce un edificio, colpisce anche tutto ciò che contiene, truppe comprese.
 
-8.21 Effetto della Superbomba. Colpisce tutto ciò che si trova entro 0,5 cm dal punto d'impatto e lascia un'area radioattiva per 3 giri (cap. 12, «Area radioattiva»).
+8.21 Effetto della Superbomba. Colpisce tutto ciò che si trova entro 0,5 cm dal punto d'impatto e lascia un'area radioattiva di 1,5 cm di diametro per 5 giri (cap. 12, «Area radioattiva»).
 
 ## 9. Miniere
 
@@ -447,7 +447,7 @@ Importante: Nella Tundra la gittata raddoppia per Soldato, Elicottero e Carrarma
 
 ### Area radioattiva
 
-12.7 Area radioattiva. È generata dalla Superbomba e dura 3 giri, anche sul mare. Dimezza la velocità dopo l'effetto del bioma, arrotondando per eccesso al millimetro.
+12.7 Area radioattiva. È generata dalla Superbomba: misura 1,5 cm di diametro e dura 5 giri, anche sul mare. Ogni truppa che vi si trova perde 100 di vita a ogni turno del suo giocatore. Dimezza la velocità dopo l'effetto del bioma, arrotondando per eccesso al millimetro.
 
 Esempio: Un Soldato nel Deserto procede a 0,3 cm; nell'area radioattiva la sua velocità diventa 0,3 : 2 = 0,15, arrotondata a 0,2 cm.
 
