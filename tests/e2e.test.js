@@ -844,6 +844,20 @@ test('mappa originale: si sblocca con tutte le mappe segrete (numero 6), poi sig
   // premi nelle Impostazioni: sigla epica e capitale dorata
   await page.click('#hud [data-settings]');
   assert.equal(await page.locator('#setPrize').isHidden(), false);
+  assert.deepEqual(await page.locator('#setTheme option').evaluateAll(o => o.map(x => x.value)), ['classica', 'epica'], 'le sigle dei trofei segreti solo dopo averli vinti');
+  // con i trofei segreti: Lampo, Leggenda e Spaziale (si sentono senza errori)
+  const trof = await ev(() => localStorage.getItem('damamondo-trofei'));
+  await ev(() => ['lampo', 'leggenda', 'spaziale'].forEach(id => DM.Trophies.unlock(id)));
+  await page.click('#setClose'); await page.click('#hud [data-settings]');
+  assert.deepEqual(await page.locator('#setTheme option').evaluateAll(o => o.map(x => x.value)), ['classica', 'epica', 'lampo', 'leggenda', 'spaziale']);
+  for (const t of ['lampo', 'leggenda', 'spaziale']) {
+    await page.selectOption('#setTheme', t);
+    assert.equal(await ev(() => DM.Music.theme), t);
+    const rms = await ev(async t => { const b = await DM.Music.render(6, [], null, t); const d = b.getChannelData(0); let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i]; return Math.sqrt(s / d.length); }, t);
+    assert.ok(rms > .005, t + ' suona');
+  }
+  await ev(t => { if (t === null) localStorage.removeItem('damamondo-trofei'); else localStorage.setItem('damamondo-trofei', t); }, trof);
+  assert.equal(await ev(() => DM.Music.theme), 'classica', 'senza il trofeo torna la sigla classica');
   await page.selectOption('#setTheme', 'epica');
   await page.check('#setGold');
   assert.deepEqual(await ev(() => [DM.Prefs.get('theme'), DM.Prefs.get('gold')]), ['epica', true]);

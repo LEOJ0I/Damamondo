@@ -12,7 +12,7 @@
   };
   const read = () => { try { const o = JSON.parse(store.get() || '{}'); return { got: o.got || {}, st: o.st || {} }; } catch (e) { return { got: {}, st: {} }; } };
 
-  // premi: color (colore del giocatore), title (titolo), cap (aspetto della Capitale), soon (arriva più avanti)
+  // premi: color (colore del giocatore), title (titolo), cap (aspetto della Capitale), theme (sigla, nelle Impostazioni), soon (arriva più avanti)
   DM.REWARDS = {
     bronzo: { kind: 'color', name: 'Colore bronzo', col: '#a8692e' },
     argento: { kind: 'color', name: 'Colore argento', col: '#8d99a6' },
@@ -37,9 +37,9 @@
     kitMin: { kind: 'style', name: 'Stile da miniera', style: 'miniera', troops: 'tutte le truppe, Città, miniere e Bombe' },
     kitMer: { kind: 'style', name: 'Stile dei mercanti', style: 'mercanti', troops: 'tutte le truppe, Città, colpi e Bombe' },
     kitTri: { kind: 'style', name: 'Stile della tribù', style: 'tribu', troops: 'tutte le truppe, Città, Accampamenti, colpi e Bombe' },
-    lampo: { kind: 'soon', name: 'Sigla “Lampo”' },
-    leggenda: { kind: 'soon', name: 'Sigla “Leggenda”' },
-    spaziale: { kind: 'soon', name: 'Sigla “Spaziale”' }
+    lampo: { kind: 'theme', name: 'Sigla “Lampo”' },
+    leggenda: { kind: 'theme', name: 'Sigla “Leggenda”' },
+    spaziale: { kind: 'theme', name: 'Sigla “Spaziale”' }
   };
   // tier: semplice, difficile, difficilissimo, kit, segreto. classic: si vede solo dopo aver sbloccato il Classico.
   // need: per i trofei a conteggio (st = chiave del conteggio)

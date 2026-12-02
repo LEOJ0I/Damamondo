@@ -210,3 +210,12 @@ test('mappe a matita e pergamena: premi di Nostalgico e Fortunato; passano con i
   }
   DM.Trophies.reset();
 });
+
+test('sigle dei trofei segreti: premi "theme" (non più in arrivo)', () => {
+  for (const id of ['lampo', 'leggenda', 'spaziale']) {
+    const t = DM.TROPHIES.find(x => x.id === id);
+    assert.equal(t.tier, 'segreto');
+    assert.equal(DM.REWARDS[t.prize].kind, 'theme');
+  }
+  assert.ok(!Object.values(DM.REWARDS).some(r => r.kind === 'soon'), 'nessun premio resta in arrivo');
+});

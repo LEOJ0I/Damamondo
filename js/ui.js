@@ -875,7 +875,7 @@
       const t = toasts.shift(), r = DM.REWARDS[t.prize];
       let el = $('toast');
       if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-      el.innerHTML = `<span class="big">🏆</span><div><b>Trofeo sbloccato: ${t.name}!</b><small>🎁 ${r.name}${r.kind === 'soon' ? ' (in arrivo)' : ' · sceglilo in 🎨 Personalizza'}</small></div>`;
+      el.innerHTML = `<span class="big">🏆</span><div><b>Trofeo sbloccato: ${t.name}!</b><small>🎁 ${r.name}${r.kind === 'soon' ? ' (in arrivo)' : r.kind === 'theme' ? ' · sceglila nelle Impostazioni ⚙️' : ' · sceglilo in 🎨 Personalizza'}</small></div>`;
       el.hidden = false; toastOn = true;
       if (DM.Sfx) DM.Sfx.play('secret');
       setTimeout(() => { el.hidden = true; toastOn = false; setTimeout(nextToast, 250); }, 4200);
