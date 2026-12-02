@@ -92,6 +92,7 @@
   // 7.2: l'Accampamento diventa Città pagando la differenza
   DM.upgradeCamp = function (G, site) {
     if (!site || site.o !== G.p || site.k !== 'acc') return 'Seleziona un tuo Accampamento.';
+    if (!DM.COST.citta) return 'In questa modalità gli Accampamenti non diventano Città.';
     if (DM.NO_CITY.includes(DM.bAt(G, site.x, site.y))) return 'Niente città in Giungla, Palude o Alta montagna.';
     const ops = DM.COST.citta.map(o => ({ m: o.m - DM.COST.acc[0].m, r: o.r }));
     if (!DM.pay(DM.payInvs ? DM.payInvs(G, site) : [site.inv], ops)) return 'Servono in questo Accampamento: ' + ops.map(DM.costText).join(' oppure ') + '.';

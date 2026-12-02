@@ -17,7 +17,7 @@ test('le pagine dicono chiaramente cos’è Damamondo e contengono le regole', (
   assert.match(out['llms.txt'], /non è il gioco della campana/);
   assert.match(out['llms.txt'], /\(https:\/\/leoj0i\.github\.io\/Damamondo\/regole\.html\)/);
   assert.match(out['llms-full.txt'], /## 5\. Eserciti e flotte/);
-  assert.match(out['llms-full.txt'], /Soldato \| 1 \| 70 \| 100 \| 1/);
+  assert.match(out['llms-full.txt'], /Soldato \| 1\.5 \| 70 \| 100 \| 1\.5/);
   assert.doesNotMatch(out['llms-full.txt'], /<[a-z]|undefined|NaN/);
   assert.match(out['regole.html'], /<title>Regole di Damamondo/);
   assert.equal((out['regole.html'].match(/<section class="rule"/g) || []).length, 16);

@@ -1076,6 +1076,7 @@ test('tutorial: il Generale guida una partita intera, dal kit alla vittoria (tro
   await page.locator('#info [data-act=kit]').first().click();
   await want('cap'); 
   const A = await ev(() => DM.Tutorial.A);
+  await settle(); await page.waitForTimeout(300); await settle();
   await tapCm(A[0] + 3, A[1]); assert.match(await ev(() => DM.ui.msg), /dentro il cerchio/);
   await tapCm(A[0], A[1]); await settle();
   await want('res'); 
