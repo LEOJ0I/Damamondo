@@ -189,6 +189,7 @@
         ['Tundra', 'gittata x2, velocità :2'], ['Montagna', 'velocità :2; niente bacche'], ['Alta montagna', 'niente città, niente bacche; confina soltanto con la Montagna'], ['Fiume / lago', 'Soldati e Carrarmati lo attraversano con i ponti']]) +
       '<h4>Velocità nei biomi (cm per turno)</h4>' + table(['Bioma', ...DM.TROOP_KEYS.split('').map(k => T[k].name)], BIO_LAND.split('').concat('F').map(b => [DM.BIOME_NAME[b], ...spRow(b)])) +
       '<h4>Danno nei biomi</h4>' + table(['Bioma', ...Object.keys(DM.BIOME_DMG).map(k => T[k].name)], ['D', 'G'].map(b => [DM.BIOME_NAME[b], ...Object.keys(DM.BIOME_DMG).map(k => n(DM.BIOME_DMG[k][b]))])) +
+      box('imp', 'Il Soldato va a 1,5 cm in Pianura; nei biomi la sua velocità è arrotondata al millimetro: per eccesso in Deserto, Giungla e Palude (0,5 cm), Tundra e Montagna (0,8 cm); per difetto su Lavico e Banchisa (0,7 cm).') +
       box('imp', 'Nella Tundra la gittata raddoppia per Soldato, Elicottero e Carrarmato. Le truppe marine e aeree non subiscono le riduzioni di velocità del terreno. Nave Carro e Aereo Carro modificano le proprie caratteristiche soltanto per effetto delle bacche.') +
       '<h4>Vulcanico e Lavico</h4>' +
       art('Ogni 10 giri si tira un dado per ciascun vulcano: con 1, la lava scende dal bioma Vulcanico del vulcano: il terreno entro ' + DM.LAVA_FLOW + ' cm dal Vulcanico diventa Lavico per 3 giri e le truppe e gli edifici presenti vengono distrutti. La pozione Ignifuga protegge un edificio.', 'Eruzioni') +
@@ -199,7 +200,7 @@
       art('Ghiaccio su mare, laghi e fiumi. Velocità :2 per le truppe di terra e di mare; la Nave procede a 1,5 cm e la Nave Carro a 6 cm. Le truppe aeree non vi atterrano e non vi si costruisce nulla, nemmeno strade.', 'Banchisa') +
       '<h4>Area radioattiva</h4>' +
       art('È generata dalla Superbomba: misura ' + String(DM.BOMB.superbomba.radR * 2).replace('.', ',') + ' cm di diametro e dura ' + DM.BOMB.superbomba.radTurns + ' giri, anche sul mare. Ogni truppa che vi si trova perde ' + DM.BOMB.superbomba.radDmg + ' di vita a ogni turno del suo giocatore. Dimezza la velocità dopo l\'effetto del bioma, arrotondando per eccesso al millimetro.', 'Area radioattiva') +
-      box('ex', 'Un Soldato nel Deserto procede a 0,3 cm; nell\'area radioattiva la sua velocità diventa 0,3 : 2 = 0,15, arrotondata a 0,2 cm.'));
+      box('ex', 'Un Soldato nel Deserto procede a 0,5 cm; nell\'area radioattiva la sua velocità diventa 0,5 : 2 = 0,25, arrotondata a 0,3 cm.'));
 
     add('Le bacche', () =>
       art('Le bacche crescono nelle Coltivazioni, una ogni 5 giri, e sono del bioma in cui si trova la Coltivazione. Pianura, Montagna, Alta montagna, Vulcanico, Glaciale e Banchisa non producono bacche.', 'Produzione') +

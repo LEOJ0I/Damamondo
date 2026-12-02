@@ -29,7 +29,10 @@
   // ---- Truppe (4.1) ----
   // Velocità a terra per bioma (12.2, Lavico e Banchisa :2, Glaciale e Vulcanico senza malus).
   const SPD = {
-    S: { P: 1, D: .3, G: .3, L: .3, T: .5, M: .5, A: .4, H: 1, V: 1, Z: .5, I: .5 },
+    // Soldato a 1,5 cm (dicembre 2026): i biomi in proporzione, arrotondati al millimetro: per eccesso Deserto, Giungla,
+    // Palude (0,45 → 0,5: sennò sarebbero lenti come prima rispetto alla Pianura), Tundra e Montagna (0,75 → 0,8);
+    // per difetto Lavico e Banchisa (0,75 → 0,7), che sono terreni pericolosi
+    S: { P: 1.5, D: .5, G: .5, L: .5, T: .8, M: .8, A: .6, H: 1.5, V: 1.5, Z: .7, I: .7 },
     T: { P: 1, D: .2, G: .2, L: .2, T: .5, M: .5, A: .2, H: 1, V: 1, Z: .5, I: .5 },
     C: { P: 4, D: 1, G: 1, L: .8, T: 2, M: 2, A: 1.3, H: 4, V: 4, Z: 2, I: 2 }
   };

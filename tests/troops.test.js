@@ -36,20 +36,20 @@ test('schierare: entro 2 cm dalla Capitale, navi solo nel Porto, Aereo Carro sol
 
 test('velocità per bioma (12.2), Montagna e Tundra :2, Lavico e Banchisa :2', () => {
   const G = testGame();
-  const cases = [['S', 'P', 1], ['S', 'D', .3], ['S', 'G', .3], ['S', 'L', .3], ['S', 'T', .5], ['S', 'M', .5], ['S', 'A', .4], ['S', 'Z', .5], ['S', 'I', .5], ['S', 'H', 1],
+  const cases = [['S', 'P', 1.5], ['S', 'D', .5], ['S', 'G', .5], ['S', 'L', .5], ['S', 'T', .8], ['S', 'M', .8], ['S', 'A', .6], ['S', 'Z', .7], ['S', 'I', .7], ['S', 'H', 1.5],
     ['T', 'D', .2], ['T', 'A', .2], ['T', 'T', .5], ['C', 'P', 4], ['C', 'L', .8], ['C', 'A', 1.3], ['C', 'Z', 2], ['E', 'A', 4], ['A', 'D', 12],
     ['N', 'S', 3], ['N', 'F', 4], ['N', 'I', 1.5], ['X', 'S', 8], ['X', 'F', 0], ['X', 'I', 6], ['N', 'P', 0], ['S', 'S', 0], ['S', 'F', 0]];
   cases.forEach(([t, b, v]) => assert.equal(DM.terrainSpeed(t, b), v, t + ' su ' + b));
-  // movimento reale: soldato nel deserto fa 0,3 cm
+  // movimento reale: soldato nel deserto fa 0,5 cm
   const u = DM.addUnit(G, 'S', 0, 4, 4);
-  near(moveDist(G, u, 4, 7)[0], .3, .051);
+  near(moveDist(G, u, 4, 7)[0], .5, .051);
 });
 
 test('movimento: limite per giro, si ferma prima dell’acqua, aria non atterra su Lavico/Banchisa', () => {
   const G = testGame();
   const a = DM.addUnit(G, 'S', 0, 15, 22), b = DM.addUnit(G, 'S', 0, 16, 22);
   const [d] = moveDist(G, a, 15, 25);
-  near(d, 1, .051);
+  near(d, 1.5, .051);
   assert.match(DM.moveUnit(G, a, 15, 26), /già mosso/);
   assert.match(DM.moveUnit(G, b, 16, 25), /Limite di movimento/);
   // soldato vicino al fiume si ferma sulla riva
@@ -74,35 +74,35 @@ test('Elicottero da Aeroporto: 6 cm alla partenza; altrove 4', () => {
   near(moveDist(G, e, 25, 20)[0], 4, .051);
 });
 
-test('area radioattiva: velocità :2 dopo il bioma, arrotondata per eccesso al mm (0,3 → 0,2)', () => {
+test('area radioattiva: velocità :2 dopo il bioma, arrotondata per eccesso al mm (0,5 → 0,3)', () => {
   const G = testGame();
   G.rad.push({ x: 4, y: 4, r: 3, until: G.round + 3 });
   const u = DM.addUnit(G, 'S', 0, 4, 4);
-  assert.equal(DM.speedAt(G, u, 4, 4), .2);
+  assert.equal(DM.speedAt(G, u, 4, 4), .3);
   const p = DM.addUnit(G, 'S', 0, 15, 26);
   G.rad.push({ x: 15, y: 26, r: 3, until: G.round + 3 });
-  assert.equal(DM.speedAt(G, p, 15, 26), .5);
+  assert.equal(DM.speedAt(G, p, 15, 26), .8);
   G.round += 3;
-  assert.equal(DM.speedAt(G, p, 15, 26), 1, 'dopo 3 giri finisce');
+  assert.equal(DM.speedAt(G, p, 15, 26), 1.5, 'dopo 3 giri finisce');
 });
 
 test('pozione Velocità e bacca Palude sulla velocità', () => {
   const G = testGame();
   const u = DM.addUnit(G, 'S', 0, 4, 4);   // deserto
   u.vp = G.round;
-  near(DM.speedAt(G, u, 4, 4), .6);        // malus → raddoppia
+  near(DM.speedAt(G, u, 4, 4), 1);         // malus → raddoppia
   const p = DM.addUnit(G, 'S', 0, 15, 26);
   p.vp = G.round;
-  near(DM.speedAt(G, p, 15, 26), 2);       // pianura → +1
+  near(DM.speedAt(G, p, 15, 26), 2.5);     // pianura → +1
   const h = DM.addUnit(G, 'S', 0, 22, 37); // glaciale: nessun malus → +1
   h.vp = G.round;
-  near(DM.speedAt(G, h, 22, 37), 2);
+  near(DM.speedAt(G, h, 22, 37), 2.5);
   const l = DM.addUnit(G, 'S', 0, 4, 37);  // palude
   l.bf = { k: 'L', until: G.round + 3 };
-  near(DM.speedAt(G, l, 4, 37), .2);        // 0,3 − 0,1
+  near(DM.speedAt(G, l, 4, 37), .4);        // 0,5 − 0,1
   const q = DM.addUnit(G, 'S', 0, 15, 26);
   q.bf = { k: 'L', until: G.round + 3 };
-  near(DM.speedAt(G, q, 15, 26), .2);       // 1 : 5
+  near(DM.speedAt(G, q, 15, 26), .3);       // 1,5 : 5
 });
 
 test('ponti a pezzi da 1 cm: si comprano, si posano tra due rive; liv.1 per Soldati, non Carrarmati né Navi sotto; liv.2 per tutti', () => {
@@ -116,7 +116,7 @@ test('ponti a pezzi da 1 cm: si comprano, si posano tra due rive; liv.1 per Sold
   near(br.x1, 29.5, .03); near(br.x2, 30.5, .03);   // il ponte copre solo l'acqua
   const s = DM.addUnit(G, 'S', 0, 29, 25), t = DM.addUnit(G, 'T', 0, 29, 25.05);
   DM.moveUnit(G, s, 31, 25);
-  near(s.x, 30, .051);                   // sul ponte va a 1 cm per turno
+  near(s.x, 30.5, .051);                 // sul ponte va a 1,5 cm per turno
   G.moved = 0; s.m = false;
   DM.moveUnit(G, s, 31, 25);
   assert.ok(s.x > 30.5, 'il soldato attraversa: ' + s.x);
@@ -172,28 +172,28 @@ test('strade: costo per pezzo, doppio nei biomi difficili, acqua solo con ponte,
   a.inv.mon = b.inv.mon = 1e5; a.inv.mat = { ferro: 1e4, oro: 1e3 }; b.inv.mat = { ferro: 1e4, oro: 1e3 };
   assert.match(DM.buildRoad(G, a, b), /costruita/);
   assert.match(DM.buildRoad(G, b, c), /costruita/);
-  // Soldato: 3 cm da cap ad a, 3,5 da a a b → 6,5 cm > 2 (velocità doppia) → non arriva fino a b in un turno
+  // Soldato: 1,8 cm da cap ad a, 3,5 da a a b → più di 3 cm (velocità doppia) → non arriva fino a b in un turno
   const s = DM.addUnit(G, 'S', 0, 15, 20);
   assert.match(DM.moveUnit(G, s, 15, 21.8), /strada/);   // 1,8 cm a velocità doppia
   assert.equal(s.y, 21.8);
   G.moved = 0; s.m = false;
-  // da a a c passando da b (3,5 + 3 = 6,5 cm): non basta un turno → avanza sulla strada di 2 cm (velocità doppia) e si ferma lì
+  // da a a c passando da b (3,5 + 3 = 6,5 cm): non basta un turno → avanza sulla strada di 3 cm (velocità doppia) e si ferma lì
   assert.match(DM.moveUnit(G, s, 18, 25.3), /si ferma qui/);
-  assert.ok(Math.abs(s.x - 15) < 1e-6 && Math.abs(s.y - 23.8) < .06, 'a metà della strada tra a e b: ' + s.x + ',' + s.y);
+  assert.ok(Math.abs(s.x - 15) < 1e-6 && Math.abs(s.y - 24.8) < .06, 'a metà della strada tra a e b: ' + s.x + ',' + s.y);
   // il turno dopo continua dalla strada (anche se non è sopra un edificio)
   G.moved = 0; s.m = false; s.mc = 0;
   assert.match(DM.moveUnit(G, s, 18, 25.3), /si ferma qui/);
-  assert.ok(Math.abs(s.y - 25.3) < 1e-6 && Math.abs(s.x - 15.5) < .06, 'passato da b, verso c: ' + s.x + ',' + s.y);
+  assert.ok(Math.abs(s.y - 25.3) < 1e-6 && Math.abs(s.x - 17.5) < .06, 'passato da b, verso c: ' + s.x + ',' + s.y);
   // Carro (velocità 4, non raddoppia): cap → a → b = 6,5 cm > 4 → fa 4 cm sulla strada
   G.moved = 0;
   const carro = DM.addUnit(G, 'C', 0, 15, 20);
   assert.match(DM.moveUnit(G, carro, 15, 25.3), /si ferma qui/);
   assert.ok(Math.abs(carro.y - 24) < .06, 'carro a 4 cm: ' + carro.y);
-  // vicino (entro 1 cm) a un edificio collegato: 0,6 cm dritti fino alla Capitale, poi 0,8 cm di strada (a velocità doppia)
+  // vicino (entro 1 cm) a un edificio collegato: 1 cm dritto fino alla Capitale, poi 1 cm di strada (a velocità doppia)
   G.moved = 0;
-  const s3 = DM.addUnit(G, 'S', 0, 15, 19.4);
+  const s3 = DM.addUnit(G, 'S', 0, 15, 19);
   assert.match(DM.moveUnit(G, s3, 15, 21.8), /si ferma qui/);
-  assert.ok(Math.abs(s3.y - 20.8) < .06, 'partito da vicino alla Capitale: ' + s3.y);
+  assert.ok(Math.abs(s3.y - 21) < .06, 'partito da vicino alla Capitale: ' + s3.y);
   // Soldato su strada corta (1,8 cm) con velocità doppia: ci arriva
   const d = DM.addSite(G, 0, 'acc', 16.8, 20);
   assert.match(DM.buildRoad(G, cap, d), /costruita/);

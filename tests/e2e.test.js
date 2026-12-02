@@ -157,14 +157,14 @@ test('partita completa sul telefono', async (t) => {
     await tapCm(A[0] + 1.5, A[1]);
     assert.match(await info(), /Tocca la destinazione.*Soldato su/s);
     const before = await ev(() => { const u = DM.ui.sel; return [u.id, u.x, u.y]; });
-    // direzione con 1,2 cm di Pianura davanti (lontano dagli altri pezzi)
+    // direzione con 1,8 cm di Pianura davanti (lontano dagli altri pezzi)
     const dir = await ev(([x, y]) => { for (let a = 0; a < 16; a++) { const dx = Math.cos(a * Math.PI / 8), dy = Math.sin(a * Math.PI / 8);
-      if ([.2, .4, .6, .8, 1, 1.2].every(t => DM.bAt(DM.game, x + dx * t, y + dy * t) === 'P') && !DM.game.sites.concat(DM.game.units).some(q => Math.hypot(q.x - x - dx * 2, q.y - y - dy * 2) < 1)) return [dx, dy]; } }, [before[1], before[2]]);
-    await tapCm(before[1] + dir[0] * 2, before[2] + dir[1] * 2);
+      if ([.2, .4, .6, .8, 1, 1.2, 1.4, 1.6, 1.8].every(t => DM.bAt(DM.game, x + dx * t, y + dy * t) === 'P') && !DM.game.sites.concat(DM.game.units).some(q => Math.hypot(q.x - x - dx * 3, q.y - y - dy * 3) < 1)) return [dx, dy]; } }, [before[1], before[2]]);
+    await tapCm(before[1] + dir[0] * 3, before[2] + dir[1] * 3);
     assert.match(await info(), /Mossa completata/);
     const moved = await ev(id => { const u = DM.unitById(DM.game, id); return [u.x, u.y, u.m]; }, before[0]);
     const d = Math.hypot(moved[0] - before[1], moved[1] - before[2]);
-    assert.ok(moved[2] && Math.abs(d - 1) < .06, 'si è mosso di 1 cm in pianura: ' + d);
+    assert.ok(moved[2] && Math.abs(d - 1.5) < .06, 'si è mosso di 1,5 cm in pianura: ' + d);
     await page.click('#undo');
     assert.match(await info(), /Mossa annullata/);
     assert.deepEqual(await ev(id => { const u = DM.unitById(DM.game, id); return [u.x, u.y]; }, before[0]), [before[1], before[2]]);
@@ -1086,7 +1086,7 @@ test('tutorial: il Generale guida una partita intera, dal kit alla vittoria (tro
   let u = await ev(() => { const B = DM.Tutorial.B; const s = DM.game.units.filter(u => u.o === 0 && u.t === 'S').sort((a, b) => Math.hypot(a.x - B[0], a.y - B[1]) - Math.hypot(b.x - B[0], b.y - B[1]))[0]; return [s.x, s.y]; });
   await tapCm(u[0], u[1]);
   await want('move'); 
-  await tapCm(u[0] + .9, u[1]); await settle();
+  await tapCm(u[0] + 1.3, u[1]); await settle();
   await want('end'); 
   await page.click('#end'); await settle(); await page.waitForTimeout(500); await settle();
   await want('shoot1'); 
