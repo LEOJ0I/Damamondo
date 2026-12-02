@@ -48,6 +48,58 @@
 
   DM.mapImage = map => baseImages(map).bio;   // per lo sfondo del menu
 
+  // ---- mappe "a matita" e "pergamena" (premi dei trofei del Classico; valgono solo nelle partite Classico) ----
+  function themeImage(src, theme, map, detail) {
+    const w = src.width, h = src.height, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(src, 0, 0);
+    const im = g.getImageData(0, 0, w, h), d = im.data;
+    const cw = Math.round(DM.W * DM.MR), water = (x, y) => { const cx = Math.min(cw - 1, Math.floor(x * cw / w)), cy = Math.floor(y * cw / w); const k = map.cells[cy * cw + cx]; return DM.WATER.includes(DM.BIOMES[k]); },
+      isSea = (x, y) => { const cx = Math.min(cw - 1, Math.floor(x * cw / w)), cy = Math.floor(y * cw / w); return DM.BIOMES[map.cells[cy * cw + cx]] === 'S'; };
+    const rnd = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4; if (d[i + 3] === 0) continue;
+      const L = .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2], n = rnd(x, y) - .5;
+      if (theme === 'matita') {
+        let v;
+        if (detail) v = 70 + L * .55;                                  // tratti dei disegni: grafite
+        else if (isSea(x, y)) v = 196 - ((y % 4 === 0 && (x + y * 3) % 23 > 4) ? 62 : 0);   // mare: grigio con righe a matita
+        else if (water(x, y)) v = 228 - ((x + y) % 5 === 0 ? 70 : 0);   // fiumi e laghi: tratteggio diagonale
+        else v = 246 - (255 - L) * .32;                                // terra: carta, appena sfumata
+        v += n * 14;
+        d[i] = v; d[i + 1] = v; d[i + 2] = v * .98 + 4;
+      } else {
+        const P0 = [240, 222, 176], P1 = [107, 74, 43];               // carta chiara → inchiostro marrone
+        let t = detail ? .55 + (255 - L) / 255 * .45 : isSea(x, y) ? .4 + ((y % 5 === 0 && (x * 7 + y) % 31 > 6) ? .22 : 0) : water(x, y) ? .14 + ((x + y) % 5 === 0 ? .32 : 0) : (255 - L) / 255 * .5;   // mare scuro a righe orizzontali; fiumi e laghi a righe diagonali
+        t = Math.max(0, Math.min(1, t + n * .06));
+        d[i] = P0[0] + (P1[0] - P0[0]) * t; d[i + 1] = P0[1] + (P1[1] - P0[1]) * t; d[i + 2] = P0[2] + (P1[2] - P0[2]) * t;
+      }
+    }
+    g.putImageData(im, 0, 0);
+    if (!detail) {   // contorno delle coste: una linea scura, come disegnata a mano
+      const o = g.getImageData(0, 0, w, h), od = o.data;
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+        const a = water(x, y);
+        if (a !== water(x + 1, y) || a !== water(x, y + 1)) { const i = (y * w + x) * 4, k = theme === 'matita' ? [60, 60, 64] : [92, 60, 30]; od[i] = k[0]; od[i + 1] = k[1]; od[i + 2] = k[2]; }
+      }
+      g.putImageData(o, 0, 0);
+      if (theme === 'pergamena') {   // bordi scuriti dal tempo
+        const v = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.max(w, h) * .65);
+        v.addColorStop(0, 'rgba(120,80,30,0)'); v.addColorStop(1, 'rgba(120,80,30,.45)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
+      }
+    }
+    return c;
+  }
+  const themed = { key: '', bio: null, det: null };
+  DM.mapTheme = () => {
+    const k = DM.Prefs && DM.Prefs.get('pmap');
+    return k && DM.isClassic && DM.isClassic() && DM.Trophies && DM.Trophies.rewardOk(k) ? k : '';
+  };
+  function themedImages(map, theme) {
+    const key = theme + ':' + map.seed + ':' + map.version + ':' + (cache.ver);
+    if (themed.key !== key || themed.map !== map) Object.assign(themed, { key, map, bio: themeImage(baseImages(map).bio, theme, map, false), det: themeImage(DM.detailLayer(map), theme, map, true) });
+    return themed;
+  }
+
   function territoryImage(G) {
     const w = W * TR, h = H * TR, c = document.createElement('canvas');
     c.width = w; c.height = h;
@@ -284,14 +336,14 @@
   // ui: {sel, pick, mode, cede}, view: {sheets, biomes, terr, units}
   DM.draw = function (cv, G, ui, view, Z) {
     const cx = DM.sizeCanvas(cv, Z), pc = DM.PLAYER_COLORS, px = 1 / Z;   // px = un pixel in cm
-    const imgs = baseImages(G.map);
+    const imgs = baseImages(G.map), theme = view.biomes ? DM.mapTheme() : '', th = theme ? themedImages(G.map, theme) : null;
     cx.imageSmoothingEnabled = true;
-    cx.drawImage(view.biomes ? imgs.bio : imgs.plain, 0, 0, W, H);
+    cx.drawImage(th ? th.bio : view.biomes ? imgs.bio : imgs.plain, 0, 0, W, H);
     // dettagli del terreno quando si ingrandisce (compaiono piano piano da 10 a 18 pixel per cm)
     const detail = view.detail !== false;   // opzione "Dettagli quando ingrandisci"
     if (detail && view.biomes && Z >= 10) {
       cx.globalAlpha = Math.min(1, (Z - 10) / 8);
-      cx.drawImage(DM.detailLayer(G.map), 0, 0, W, H);
+      cx.drawImage(th ? th.det : DM.detailLayer(G.map), 0, 0, W, H);
       cx.globalAlpha = 1;
     }
     if (view.terr) cx.drawImage(territoryImage(G), 0, 0, W, H);
@@ -322,7 +374,19 @@
     cx.textAlign = 'center'; cx.textBaseline = 'middle';
 
     // aree radioattive
-    G.rad.forEach(z => { if (z.until > G.round) { cx.fillStyle = 'rgba(120,220,40,.45)'; cx.beginPath(); cx.arc(z.x, z.y, z.r, 0, 7); cx.fill(); } });
+    // l'aspetto cambia con lo stile di chi ha lanciato la Superbomba (le regole sono le stesse)
+    const RAD = { '': ['rgba(120,220,40,.45)', '#9be82a', null], vichingo: ['rgba(55,65,90,.5)', '#9fd8ff', '#dff4ff'], maghi: ['rgba(150,80,220,.42)', '#e2b8ff', '#fff'],
+      miniera: ['rgba(105,135,60,.5)', '#c7e05a', '#3e3227'], mercanti: ['rgba(230,190,60,.42)', '#ffe066', '#fff6b0'], tribu: ['rgba(90,80,75,.5)', '#ff9a3c', '#ff7a1a'] };
+    G.rad.forEach(z => {
+      if (z.until <= G.round) return;
+      const st = z.o !== undefined && DM.troopStyle ? DM.troopStyle(G, z.o) : '', [fill, edge, dot] = RAD[st] || RAD[''];
+      cx.fillStyle = fill; cx.beginPath(); cx.arc(z.x, z.y, z.r, 0, 7); cx.fill();
+      if (dot) {   // puntini dentro: scintille, stelline, sassolini, monete, braci
+        cx.fillStyle = dot;
+        for (let i = 0; i < 14; i++) { const a = i * 2.4 + z.x, d = z.r * (.15 + ((i * 37) % 10) / 12), r = z.r * (.03 + (i % 3) * .015); cx.beginPath(); cx.arc(z.x + Math.cos(a) * d, z.y + Math.sin(a) * d, r, 0, 7); cx.fill(); }
+      }
+      cx.strokeStyle = edge; cx.lineWidth = Math.max(.05, 2 * px); cx.setLineDash([z.r * .15, z.r * .1]); cx.beginPath(); cx.arc(z.x, z.y, z.r, 0, 7); cx.stroke(); cx.setLineDash([]);
+    });
     // cessione in corso
     const cd = ui.cede;
     if (cd && cd.cells) { cx.fillStyle = 'rgba(214,36,159,.35)'; cd.cells.forEach(i => { const c = DM.cellCenter(i); cx.fillRect(c[0] - .125, c[1] - .125, .25, .25); }); }

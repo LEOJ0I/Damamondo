@@ -844,6 +844,20 @@ test('mappa originale: si sblocca con tutte le mappe segrete (numero 6), poi sig
   // premi nelle Impostazioni: sigla epica e capitale dorata
   await page.click('#hud [data-settings]');
   assert.equal(await page.locator('#setPrize').isHidden(), false);
+  assert.deepEqual(await page.locator('#setTheme option').evaluateAll(o => o.map(x => x.value)), ['classica', 'epica'], 'le sigle dei trofei segreti solo dopo averli vinti');
+  // con i trofei segreti: Lampo, Leggenda e Spaziale (si sentono senza errori)
+  const trof = await ev(() => localStorage.getItem('damamondo-trofei'));
+  await ev(() => ['lampo', 'leggenda', 'spaziale'].forEach(id => DM.Trophies.unlock(id)));
+  await page.click('#setClose'); await page.click('#hud [data-settings]');
+  assert.deepEqual(await page.locator('#setTheme option').evaluateAll(o => o.map(x => x.value)), ['classica', 'epica', 'lampo', 'leggenda', 'spaziale']);
+  for (const t of ['lampo', 'leggenda', 'spaziale']) {
+    await page.selectOption('#setTheme', t);
+    assert.equal(await ev(() => DM.Music.theme), t);
+    const rms = await ev(async t => { const b = await DM.Music.render(6, [], null, t); const d = b.getChannelData(0); let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i]; return Math.sqrt(s / d.length); }, t);
+    assert.ok(rms > .005, t + ' suona');
+  }
+  await ev(t => { if (t === null) localStorage.removeItem('damamondo-trofei'); else localStorage.setItem('damamondo-trofei', t); }, trof);
+  assert.equal(await ev(() => DM.Music.theme), 'classica', 'senza il trofeo torna la sigla classica');
   await page.selectOption('#setTheme', 'epica');
   await page.check('#setGold');
   assert.deepEqual(await ev(() => [DM.Prefs.get('theme'), DM.Prefs.get('gold')]), ['epica', true]);
@@ -927,7 +941,9 @@ test('modalità Classico: si sblocca con la mappa originale, 5 biomi, kit unico,
   await go();
   await page.click('[data-m=mode][data-arg=classico]');
   assert.equal(await page.locator('#hum').count(), 0, 'nel Classico niente umidità, temperatura, varietà');
-  assert.match(await page.locator('#whoCard').innerText(), /solo persone/);
+  // ora anche nel Classico si può scegliere Persona o Bot (qui due persone)
+  assert.equal(await page.locator('#whoCard [data-m=who]').count(), 4);
+  await page.click('[data-m=who][data-arg="0:"]'); await page.click('[data-m=who][data-arg="1:"]');
   await page.fill('#seed', '12'); await noEvents(); await page.click('[data-m=inizia]');
   await page.waitForSelector('[data-act=kit]');
   assert.deepEqual(await ev(() => [DM.mode, DM.game.map.opts.mode, DM.KITS.length]), ['classico', 'classico', 1]);
@@ -985,6 +1001,18 @@ test('modalità Classico: si sblocca con la mappa originale, 5 biomi, kit unico,
   await shot('classico-carta');
   await page.locator('#cardPop button').click();
   assert.equal(await page.locator('#cardPop').isHidden(), true);
+  // mappe "a matita" e "pergamena": premi dei trofei del Classico, solo nelle partite Classico
+  const trof = await ev(() => localStorage.getItem('damamondo-trofei'));
+  await ev(() => { DM.Prefs.set({ pmap: 'matita' }); DM.redraw(); });
+  assert.equal(await ev(() => DM.mapTheme()), '', 'senza il trofeo Nostalgico niente mappa a matita');
+  await ev(() => { DM.Trophies.unlock('nostalgico'); DM.Trophies.unlock('fortunato'); DM.ui.selB = null; DM.redraw(); });
+  assert.equal(await ev(() => DM.mapTheme()), 'matita');
+  await page.waitForTimeout(300); await shot('classico-matita');
+  await ev(() => { DM.Prefs.set({ pmap: 'pergamena' }); DM.redraw(); });
+  assert.equal(await ev(() => DM.mapTheme()), 'pergamena');
+  await page.waitForTimeout(300); await shot('classico-pergamena');
+  await ev(() => { const m = DM.mode; DM.mode = 'normale'; const r = DM.mapTheme(); DM.mode = m; return r; }).then(r => assert.equal(r, '', 'fuori dal Classico la mappa resta normale'));
+  await ev(t => { DM.Prefs.set({ pmap: '' }); if (t === null) localStorage.removeItem('damamondo-trofei'); else localStorage.setItem('damamondo-trofei', t); DM.redraw(); }, trof);
   // la partita salvata si riprende in Classico; una partita normale rimette tutto com'era
   await page.reload(); await page.waitForSelector('[data-m=gioca]');
   await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');

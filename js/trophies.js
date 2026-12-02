@@ -12,7 +12,7 @@
   };
   const read = () => { try { const o = JSON.parse(store.get() || '{}'); return { got: o.got || {}, st: o.st || {} }; } catch (e) { return { got: {}, st: {} }; } };
 
-  // premi: color (colore del giocatore), title (titolo), cap (aspetto della Capitale), soon (arriva più avanti)
+  // premi: color (colore del giocatore), title (titolo), cap (aspetto della Capitale), theme (sigla, nelle Impostazioni), soon (arriva più avanti)
   DM.REWARDS = {
     bronzo: { kind: 'color', name: 'Colore bronzo', col: '#a8692e' },
     argento: { kind: 'color', name: 'Colore argento', col: '#8d99a6' },
@@ -30,16 +30,16 @@
     damamondo: { kind: 'color', name: 'Colore Damamondo', col: '#3aa655', anim: true, gift: 'creatore', sw: 'linear-gradient(90deg,#3aa655,#e0b54a,#2f9ad0,#8a6fd1,#d9534f)' },
     cometa: { kind: 'cap', name: 'Capitale Stella cometa', gift: 'creatore' },
     stendardo: { kind: 'fanteria', name: 'Stendardo e Marcia dei Soldati' },
-    matita: { kind: 'soon', name: 'Mappa “a matita”' },
-    pergamena: { kind: 'soon', name: 'Mappa “pergamena”' },
+    matita: { kind: 'map', name: 'Mappa “a matita” (nel Classico)' },
+    pergamena: { kind: 'map', name: 'Mappa “pergamena” (nel Classico)' },
     kitNav: { kind: 'style', name: 'Stile vichingo', style: 'vichingo', troops: 'tutte le truppe, Città, colpi e Bombe' },
     kitMag: { kind: 'style', name: 'Stile dei maghi', style: 'maghi', troops: 'tutte le truppe, Città, colpi e Bombe' },
     kitMin: { kind: 'style', name: 'Stile da miniera', style: 'miniera', troops: 'tutte le truppe, Città, miniere e Bombe' },
     kitMer: { kind: 'style', name: 'Stile dei mercanti', style: 'mercanti', troops: 'tutte le truppe, Città, colpi e Bombe' },
     kitTri: { kind: 'style', name: 'Stile della tribù', style: 'tribu', troops: 'tutte le truppe, Città, Accampamenti, colpi e Bombe' },
-    lampo: { kind: 'soon', name: 'Sigla “Lampo”' },
-    leggenda: { kind: 'soon', name: 'Sigla “Leggenda”' },
-    spaziale: { kind: 'soon', name: 'Sigla “Spaziale”' }
+    lampo: { kind: 'theme', name: 'Sigla “Lampo”' },
+    leggenda: { kind: 'theme', name: 'Sigla “Leggenda”' },
+    spaziale: { kind: 'theme', name: 'Sigla “Spaziale”' }
   };
   // tier: semplice, difficile, difficilissimo, kit, segreto. classic: si vede solo dopo aver sbloccato il Classico.
   // need: per i trofei a conteggio (st = chiave del conteggio)

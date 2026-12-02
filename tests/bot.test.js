@@ -116,3 +116,18 @@ test('bot: il percorso aggira l’acqua; il Congelamento si usa contro un eserci
   assert.ok(log.some(a => /Congelate 4 truppe/.test(a.msg)), log.map(a => a.msg).join(' | '));
   assert.equal(cap.inv.mat.poz_congela, 0);
 });
+
+test('bot nel Classico: partita intera senza errori, comprano Città e truppe, solo cose che esistono nel Classico', () => {
+  DM.rand = seedRand(5);
+  const G = DM.newGame({ mode: 'classico' }, 5);
+  DM.setPlayers(G, 3); ['difficile', 'normale', 'facile'].forEach((l, o) => DM.setBot(G, o, l));
+  let guard = 0;
+  while (G.phase !== 'play' && guard++ < 20) DM.botSetup(G);
+  assert.equal(G.phase, 'play');
+  assert.deepEqual(G.players.map(q => q.kit), [0, 0, 0], 'un solo kit');
+  while (G.round <= 40 && G.phase === 'play') { DM.botPlayTurn(G); DM.endTurn(G); }
+  assert.ok(G.sites.some(s => s.k === 'citta'), 'Città costruite');
+  assert.ok(G.units.some(u => u.t === 'S'), 'Soldati');
+  assert.ok(!G.sites.some(s => s.k === 'min') && !G.units.some(u => 'CXA'.includes(u.t)), 'niente miniere né Carri nel Classico');
+  DM.newGame({}, 1);   // si torna al Damamondo normale
+});

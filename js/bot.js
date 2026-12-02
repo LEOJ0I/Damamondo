@@ -58,7 +58,7 @@
   // Lista della spesa: per ogni materiale, quanto ne serve per comprare una delle cose volute (la richiesta più alta)
   function needsOf(L) {
     const n = {};
-    L.wants.concat(['C']).forEach(k => DM.COST[k].forEach(o => Object.keys(o.r).forEach(m => { n[m] = Math.max(n[m] || 0, o.r[m]); })));
+    L.wants.concat(['C']).forEach(k => (DM.COST[k] || []).forEach(o => Object.keys(o.r).forEach(m => { n[m] = Math.max(n[m] || 0, o.r[m]); })));
     return n;
   }
   const SHOPS = ['cap', 'citta', 'acc'];   // dove si comprano le truppe (le bombe solo in Capitale e Città... e Accampamento per la Bomba)
@@ -137,6 +137,7 @@
   // ---------- preparazione ----------
   DM.botKit = function (G) {
     const lvl = G.bots[G.p];
+    if (DM.KITS.length === 1) return 0;   // Classico: un solo kit
     if (lvl === 'facile') return Math.floor(rnd() * DM.KITS.length);
     return pick(lvl === 'difficile' ? [0, 2, 3] : [0, 0, 2, 3, 4]);   // Tribù, Mercanti, Navigatori (e Maghi)
   };
@@ -174,6 +175,9 @@
   DM.botTurn = function* (G) {
     const o = G.p, q = G.players[o];
     let L = LEVEL[(G.bots || [])[o]] || LEVEL.normale;
+    // Classico: niente miniere né Banco, solo soldi (pochi): si tiene poco da parte, prima Città (rendono subito) e Soldati
+    const classic = !!(DM.isClassic && DM.isClassic());
+    if (classic) L = Object.assign({}, L, { keep: Math.min(L.keep, 3000), wants: L.wants.includes('T') ? ['S', 'T', 'E', 'bomba', 'superbomba'].filter(k => L.wants.includes(k) || k === 'S') : L.wants });
     const saveR = G.tapR; G.tapR = .6;
     const mine = s => s.o === o, foe = enemyOf(G, o);
     const cap = () => DM.capitalOf(G, o);
@@ -219,7 +223,8 @@
       const extra = [].concat(L.freeze && held('poz_congela') < L.freeze ? ['poz_congela'] : [],
         L.walls && threat && (q.res.muro || 0) < L.walls ? ['muro'] : [],
         L.upgWall && (G.walls || []).some(w => w.o === o && !w.up) && held('upg_muro') < 1 ? ['upg_muro'] : []);
-      const list = ['min', 'acc'].concat(nCarts < Math.min(12, 1 + Math.floor(nMines / L.carts)) ? ['C'] : [], extra, L.wants);
+      const nCities = G.sites.filter(z => mine(z) && z.k === 'citta').length;
+      const list = (classic && L.armies && nCities + (q.res.citta || 0) < 8 && !(q.res.citta > 0) ? ['citta'] : []).concat(['min', 'acc'], nCarts < Math.min(12, 1 + Math.floor(nMines / L.carts)) ? ['C'] : [], extra, L.wants);
       const shops = G.sites.filter(s => mine(s) && SHOPS.includes(s.k)).sort((a, b) => b.inv.mon - a.inv.mon);
       for (const k of list) for (const s of shops) {
         if (n >= L.buys) break;
@@ -510,7 +515,7 @@
     // Difficile: anche per attaccare (nemici vicini ai suoi eserciti). Si sceglie il punto con più nemici e meno truppe proprie.
     function* freezes() {
       const site = holder('poz_congela');
-      if (!site) return;
+      if (!site || G.round - (q.fzr || -99) < 3) return;   // al massimo un Congelamento ogni 3 giri
       const R = 2, foes = G.units.filter(e => foe(e) && !e.carried && !DM.frozen(G, e));
       let best = null, bs = 0;
       for (const e of foes) {
@@ -525,7 +530,7 @@
           if (hit.length >= 3 && sc > bs) { bs = sc; best = p; }
         }
       }
-      if (best && (r = attempt(G, () => { const x = DM.potionOnUnit(G, site, 'poz_congela', best.x, best.y, true); return x.err ? '' : x.msg; }))) yield say(r, 'act', [best.x, best.y]);
+      if (best && (r = attempt(G, () => { const x = DM.potionOnUnit(G, site, 'poz_congela', best.x, best.y, true); return x.err ? '' : x.msg; }))) { q.fzr = G.round; yield say(r, 'act', [best.x, best.y]); }
     }
     // Mura: un nemico di terra si avvicina a una Capitale o Città → un muro di traverso sulla sua strada, nel proprio territorio.
     // Difficile: migliora i muri e li fa scattare (congelano chi è vicino) quando ci sono nemici attorno.

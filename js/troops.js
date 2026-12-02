@@ -116,10 +116,27 @@
 
   // Viaggio sulle strade da un edificio a un altro (passando dagli edifici collegati). Solo truppe di terra.
   // La rete: edifici ed estremità dei ponti, unite dalle strade; ogni ponte unisce le sue due estremità.
+  // from: nodo di partenza (edificio o estremità di un ponte); senza from si parte da dove sta il gruppo:
+  // sopra o vicino (entro 1 cm) a un proprio edificio collegato, oppure sopra una propria strada.
+  // Se la mossa non basta per arrivare, il gruppo avanza lungo la strada e si ferma dove finisce la velocità (partial: true).
   DM.planRoad = function (G, us, from, to, budget = 1) {
-    if (!from || !to || from.id === to.id || us.some(u => T[u.t].kind !== 'land')) return null;
-    const o = us[0].o, dist = new Map([[from.id, 0]]), prev = new Map(), todo = new Set([from.id]);
+    if (!to || us.some(u => T[u.t].kind !== 'land')) return null;
+    if (from && from.id === to.id) return null;
+    const o = us[0].o, [mx, my] = centroid(us), S = '@start';
+    const dist = new Map(), prev = new Map(), todo = new Set();
+    // i collegamenti del nodo di partenza (truppa dove si trova)
+    const startLinks = [];
+    if (from) { dist.set(from.id, 0); todo.add(from.id); }
+    else {
+      dist.set(S, 0); todo.add(S);
+      G.sites.filter(z => z.o === o && Math.hypot(z.x - mx, z.y - my) <= 1).forEach(z => startLinks.push({ id: z.id, road: false }));
+      G.bridges.filter(z => z.o === o).forEach(z => { const id = DM.bridgeId(G, z); [['1', z.x1, z.y1], ['2', z.x2, z.y2]].forEach(([e, x, y]) => { if (Math.hypot(x - mx, y - my) <= .35) startLinks.push({ id: 'b' + id + ':' + e, road: false }); }); });
+      // sopra una strada: si può andare verso tutte e due le sue estremità
+      G.roads.filter(r => r.o === o && DM.segD(mx, my, r) < .35).forEach(r => { startLinks.push({ id: r.a, road: true }, { id: r.b, road: true }); });
+    }
+    const posOf = id => id === S ? { x: mx, y: my } : DM.nodePos(G, id);
     const links = cur => {
+      if (cur === S) return startLinks;
       const out = G.roads.filter(r => r.o === o && (r.a === cur || r.b === cur)).map(r => ({ id: r.a === cur ? r.b : r.a, road: true }));
       if (typeof cur === 'string' && cur[0] === 'b') { const [bid, end] = cur.slice(1).split(':'); out.push({ id: 'b' + bid + ':' + (end === '1' ? '2' : '1'), road: false }); }
       return out;
@@ -129,23 +146,43 @@
       todo.forEach(id => { if (cur === null || dist.get(id) < dist.get(cur)) cur = id; });
       todo.delete(cur);
       if (cur === to.id) break;
-      const a = DM.nodePos(G, cur);
+      const a = posOf(cur);
       if (!a) continue;
       links(cur).forEach(l => {
-        const b = DM.nodePos(G, l.id);
+        const b = posOf(l.id);
         if (!b) return;
         const c = dist.get(cur) + roadCost(G, us, a, b, l.road);
-        if (c < (dist.has(l.id) ? dist.get(l.id) : Infinity)) { dist.set(l.id, c); prev.set(l.id, cur); todo.add(l.id); }
+        if (c < (dist.has(l.id) ? dist.get(l.id) : Infinity)) { dist.set(l.id, c); prev.set(l.id, { from: cur, road: l.road }); todo.add(l.id); }
       });
     }
-    if (!dist.has(to.id) || dist.get(to.id) > budget + 1e-9) return null;
-    const path = [to.id];
-    while (path[0] !== from.id) path.unshift(prev.get(path[0]));
-    const [mx, my] = centroid(us);
-    return { dx: to.x - mx, dy: to.y - my, left: budget - dist.get(to.id), path: path.map(id => DM.nodePos(G, id)) };
+    if (!dist.has(to.id) || dist.get(to.id) === Infinity) return null;
+    // il percorso (nodi) dalla partenza all'arrivo
+    const ids = [to.id];
+    while (prev.has(ids[0])) ids.unshift(prev.get(ids[0]).from);
+    if (!from && ids.length === 2 && !prev.get(to.id).road) return null;   // solo il passo dritto fino all'edificio: non è un viaggio su strada
+    const pts = ids.map(posOf);
+    if (dist.get(to.id) <= budget + 1e-9) return { dx: to.x - mx, dy: to.y - my, left: budget - dist.get(to.id), path: pts };
+    // non basta: si avanza lungo il percorso finché c'è velocità
+    let left = budget;
+    const path = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], road = prev.get(ids[i]).road, c = roadCost(G, us, a, b, road);
+      if (c <= left) { left -= c; path.push(b); continue; }
+      // dentro questo tratto: a passettini di 0,05 cm
+      const L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(L / .05));
+      let x = a.x, y = a.y;
+      for (let k = 1; k <= n; k++) {
+        const nx = a.x + (b.x - a.x) * k / n, ny = a.y + (b.y - a.y) * k / n, cc = roadCost(G, us, { x, y }, { x: nx, y: ny }, road);
+        if (cc > left) break;
+        left -= cc; x = nx; y = ny;
+      }
+      path.push({ x, y });
+      break;
+    }
+    const end = path[path.length - 1];
+    if (Math.hypot(end.x - mx, end.y - my) < .05) return null;
+    return { dx: end.x - mx, dy: end.y - my, left: 0, path, partial: true };
   };
-
-  // Mosse per turno del gruppo: Carro 3, Nave Carro 2, le altre 1 (in un esercito vale la truppa che ne ha meno)
   DM.movesOf = A => Math.min(...A.map(v => DM.MOVES_PER_TURN[v.t] || 1));
   DM.movesLeft = (G, u) => { const A = DM.armyOf(G, u); return Math.max(0, DM.movesOf(A) - Math.max(...A.map(v => v.mc || 0))); };
   // 1 se può ancora muoversi (ogni mossa ha tutta la velocità), altrimenti 0
@@ -176,12 +213,7 @@
     let plan = null;
     // viaggio sulla rete stradale: si parte da un edificio o dall'estremità di un ponte, si arriva a un altro
     const goal = plane ? null : (target ? { id: target.id, x: target.x, y: target.y } : DM.nodeNear(G, tx, ty));
-    if (goal) {
-      const starts = G.sites.filter(s => own(s) && Math.hypot(s.x - mx, s.y - my) <= .3).map(s => ({ id: s.id, x: s.x, y: s.y }));
-      const here = DM.nodeNear(G, mx, my, null, .3);
-      if (here && !here.site) starts.push(here);
-      starts.forEach(st => { if (!plan) plan = DM.planRoad(G, A, st, goal, budget); });
-    }
+    if (goal && G.roads.some(r => r.o === G.p)) plan = DM.planRoad(G, A, null, goal, budget);
     if (!plan) plan = DM.planStraight(G, A, target ? target.x : tx, target ? target.y : ty);
     let { dx, dy } = plan;
     if (plane && Math.hypot(mx + dx - target.x, my + dy - target.y) > .05) return 'Aeroporto troppo lontano per un turno (' + DM.TROOPS.A.air + ' cm).';
@@ -214,7 +246,7 @@
     const boom = mine ? DM.explodeMine(G, mine.m, A) : '';
     const cards = entered.length ? DM.biomeCards(G, A.filter(v => G.units.includes(v)), entered) : '';
     const n = DM.movesLeft(G, u), more = DM.movesOf(A) > 1 ? (n ? ' Può muoversi ancora ' + (n > 1 ? n + ' volte' : '1 volta') + ' in questo turno.' : ' Mosse finite per questo turno.') : '';
-    return (plan.path ? 'Viaggio sulla strada completato (' + (plan.path.length - 1) + ' tratti).' : plan.left > .01 ? 'Mossa completata.' : 'Mossa completata: velocità esaurita.') + more + boom + cards;
+    return (plan.path ? (plan.partial ? 'In viaggio sulla strada: si ferma qui, il prossimo turno continua.' : 'Viaggio sulla strada completato (' + (plan.path.length - 1) + ' tratti).') : plan.left > .01 ? 'Mossa completata.' : 'Mossa completata: velocità esaurita.') + more + boom + cards;
   };
 
   DM.undoMove = function (G, u) {

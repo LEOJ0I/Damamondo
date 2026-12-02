@@ -135,13 +135,15 @@
       art('L\'Aeroporto consente il decollo e l\'atterraggio dell\'Aereo Carro e dà agli Elicotteri 2 cm aggiuntivi alla partenza. Può essere costruito anche all\'interno di una Città.', 'Funzione') +
       '<h4>Ponti</h4>' +
       art('I ponti si acquistano a <b>pezzi</b>; ogni pezzo corrisponde a 1 cm. Il ponte si posa indicando un punto di terra su ciascuna riva: copre l\'acqua compresa tra le rive e usa un pezzo per ogni centimetro, arrotondando per eccesso (un ponte di 0,7 cm usa 1 pezzo, uno di 1,3 cm ne usa 2). Occorrono una propria truppa entro 2 cm e almeno una riva nel proprio territorio.', 'Posa') +
-      art('Attraversa fiumi e laghi, e il mare solo se è più corto di 2 cm. I Carrarmati non vi transitano e le Navi non vi passano sotto.', 'Livello 1') +
+      art('Attraversa fiumi e laghi; non si posa sul mare. I Carrarmati non vi transitano e le Navi non vi passano sotto.', 'Livello 1') +
       art('Le Navi vi passano sotto e i Carrarmati vi transitano. Il livello 2 non si compra: si compra il <b>Miglioramento ponte</b>, che si tiene in un edificio come le pozioni, e lo si usa toccando un proprio ponte già costruito; ne serve uno per ogni centimetro del ponte. Se colpito da una Bomba, il ponte torna al livello 1.', 'Livello 2') +
+      art('Sul mare il ponte deve essere più corto di 2 cm ed è subito di <b>livello 2</b>: si posa come gli altri, usando insieme i pezzi di ponte e un Miglioramento ponte per ogni centimetro, presi dai propri edifici.', 'Ponti sul mare') +
       art('I ponti possono essere attaccati soltanto con Bombe, Superbombe e Navi.', 'Attacco ai ponti') +
       '<h4>Strade</h4>' +
       art('La strada collega due edifici del giocatore, oppure un edificio e l\'estremità di un proprio ponte. Ogni tratto misura al massimo 5 cm e si paga soltanto la parte su terraferma.', 'Tracciato') +
       art('Quando incontra l\'acqua la strada si interrompe; collegata a un ponte, il percorso prosegue sul ponte.', 'Acqua e ponti') +
       art('Le truppe che viaggiano su strada raddoppiano la velocità, ad eccezione di Navi, truppe aeree e Carro. Un viaggio può attraversare più edifici collegati tra loro.', 'Velocità') +
+      art('Si parte da un proprio edificio collegato (sopra o entro 1 cm) oppure da un punto della strada, e si tocca l’edificio di arrivo: il percorso segue la strada. Se la velocità del turno non basta, la truppa si ferma lungo la strada e al turno successivo riprende da lì.', 'Viaggio') +
       art('Nei biomi in cui non si costruiscono città (Giungla, Palude, Alta montagna) la strada costa il doppio. Non si costruisce su Banchisa e Lavico.', 'Costo e limiti') +
       '<h4>Mura</h4>' +
       art('Le mura si comprano a pezzi da 1 cm e si posano dalla riserva toccando l’inizio e la fine (al massimo ' + DM.WALL.max + ' cm alla volta), nel proprio territorio, con una propria truppa entro 2 cm, e mai sull’acqua.', 'Costruzione') +
@@ -152,7 +154,7 @@
       art('La gittata si misura dall\'edificio in cui si trova l\'arma. Le Superbombe si lanciano soltanto da Capitale e Città.', 'Lancio') +
       art('Chi lancia sceglie il bersaglio, anche tra i propri edifici (per esempio per distruggere una propria Città prima che venga conquistata).', 'Bersaglio') +
       art('Danno ad area: colpisce tutte le truppe dell\'esercito bersaglio; se colpisce un edificio, colpisce anche tutto ciò che contiene, truppe comprese.', 'Effetto della Bomba') +
-      art('Colpisce tutto ciò che si trova entro 0,5 cm dal punto d\'impatto e lascia un\'area radioattiva per 3 giri (cap. 12, «Area radioattiva»).', 'Effetto della Superbomba'));
+      art('Colpisce tutto ciò che si trova entro 0,5 cm dal punto d\'impatto e lascia un\'area radioattiva di ' + String(DM.BOMB.superbomba.radR * 2).replace('.', ',') + ' cm di diametro per ' + DM.BOMB.superbomba.radTurns + ' giri (cap. 12, «Area radioattiva»).', 'Effetto della Superbomba'));
 
     add('Miniere', () =>
       art('La miniera si costruisce con una propria truppa entro 2 cm e ad almeno ' + DM.MINE_GAP + ' cm da ogni altra miniera. Costa 5.000 soldi e la costruzione riesce sempre.', 'Costruzione') +
@@ -196,7 +198,7 @@
       art('Non produce bacche e non modifica velocità, gittata e danno.', 'Glaciale') +
       art('Ghiaccio su mare, laghi e fiumi. Velocità :2 per le truppe di terra e di mare; la Nave procede a 1,5 cm e la Nave Carro a 6 cm. Le truppe aeree non vi atterrano e non vi si costruisce nulla, nemmeno strade.', 'Banchisa') +
       '<h4>Area radioattiva</h4>' +
-      art('È generata dalla Superbomba e dura 3 giri, anche sul mare. Dimezza la velocità dopo l\'effetto del bioma, arrotondando per eccesso al millimetro.', 'Area radioattiva') +
+      art('È generata dalla Superbomba: misura ' + String(DM.BOMB.superbomba.radR * 2).replace('.', ',') + ' cm di diametro e dura ' + DM.BOMB.superbomba.radTurns + ' giri, anche sul mare. Ogni truppa che vi si trova perde ' + DM.BOMB.superbomba.radDmg + ' di vita a ogni turno del suo giocatore. Dimezza la velocità dopo l\'effetto del bioma, arrotondando per eccesso al millimetro.', 'Area radioattiva') +
       box('ex', 'Un Soldato nel Deserto procede a 0,3 cm; nell\'area radioattiva la sua velocità diventa 0,3 : 2 = 0,15, arrotondata a 0,2 cm.'));
 
     add('Le bacche', () =>

@@ -1,12 +1,13 @@
 // Damamondo – finestra delle Impostazioni (ingranaggio nel menu e in partita):
 // musica (sì/no, volume), effetti sonori (sì/no, volume), animazioni e scosse, vibrazione, dettagli quando ingrandisci;
-// dopo la mappa originale anche i premi: sigla epica e capitale dorata.
+// dopo la mappa originale anche i premi: sigla epica e capitale dorata; con i trofei segreti le sigle Lampo, Leggenda e Spaziale.
 (function (DM) {
   'use strict';
   const $ = id => document.getElementById(id);
   const P = DM.Prefs;
   let back = null;   // elemento da cui si è aperta la finestra (per ridargli il fuoco alla chiusura)
   const pct = v => Math.round(v * 100);
+  const THEME_NAMES = { classica: 'Classica', epica: 'Epica', lampo: '⚡ Lampo', leggenda: '📜 Leggenda', spaziale: '🚀 Spaziale' };
 
   function show() {
     const s = P.all();
@@ -18,10 +19,12 @@
     $('setDetail').checked = s.detail;
     $('setVibra').checked = s.vibra && DM.Sfx.canBuzz;
     $('setVibra').disabled = !DM.Sfx.canBuzz;
-    // i premi della mappa originale: si vedono solo dopo averla trovata
-    const prize = !!(DM.Secrets && DM.Secrets.hasOrig());
-    $('setPrize').hidden = !prize;
-    $('setTheme').value = prize && s.theme === 'epica' ? 'epica' : 'classica';
+    // i premi: sigle (mappa originale e trofei segreti) e capitale dorata; si vedono solo dopo averli vinti
+    const prize = !!(DM.Secrets && DM.Secrets.hasOrig()), themes = DM.Music.themes.filter(DM.Music.themeOk);
+    $('setPrize').hidden = !prize && themes.length < 2;
+    $('setGoldRow').hidden = !prize;
+    $('setTheme').innerHTML = themes.map(t => `<option value="${t}">${THEME_NAMES[t]}</option>`).join('');
+    $('setTheme').value = DM.Music.theme;
     $('setGold').checked = prize && s.gold && !(DM.capStyle && DM.Trophies.rewardOk(s.pcap));
     $('setVibraNote').textContent = DM.Sfx.canBuzz ? 'Per bombe, eruzioni e colpi' : 'Questo telefono o browser non la permette (iPhone e iPad)';
   }

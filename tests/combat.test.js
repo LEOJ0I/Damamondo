@@ -237,7 +237,7 @@ test('Bomba: limite di spari (anche con limite <3, una sola), danno a tutto l’
   assert.match(DM.bombError(G, acc, 'superbomba'), /Capitale o Città/);
 });
 
-test('Superbomba: 5 spari, tutto entro 0,5 cm, area radioattiva 3 giri anche sul mare, il turno non finisce', () => {
+test('Superbomba: 5 spari, tutto entro 0,5 cm, area radioattiva di 1,5 cm per 5 giri (100 danni a turno) anche sul mare, il turno non finisce', () => {
   const G = testGame();
   G.round = 16;
   const cap = DM.capitalOf(G, 0);
@@ -252,13 +252,20 @@ test('Superbomba: 5 spari, tutto entro 0,5 cm, area radioattiva 3 giri anche sul
   assert.equal(G.shots, 5);
   assert.equal(G.p, 0, 'il turno non finisce');
   assert.ok(DM.inRad(G, 30, 26));
+  assert.ok(DM.inRad(G, 30.7, 26) && !DM.inRad(G, 30.8, 26), 'area di 1,5 cm di diametro (più grande del colpo)');
+  assert.match(G.rad[0] && String(G.rad[0].dmg), /100/);
   assert.match(DM.bombError(G, cap, 'superbomba'), /Limite/);
   // Superbomba anche su un punto vuoto in mare
   G.shots = 0;
   assert.match(DM.launchBomb(G, cap, 'superbomba', 15, 41), /Area radioattiva/);
   const ship = DM.addUnit(G, 'N', 0, 15, 41);
   assert.equal(DM.speedAt(G, ship, 15, 41), 1.5);
-  G.round += 3;
+  // brucia 100 a turno chi ci resta dentro (e3 era fuori dal colpo, ma è nell'area)
+  const hp = e3.hp; G.p = 0; DM.endTurn(G);   // ora tocca al giocatore 1: le sue truppe nell'area bruciano
+  assert.ok(e3.hp <= hp - 100 || !G.units.includes(e3), 'la truppa nell’area perde 100');
+  G.round += 4;
+  assert.ok(DM.inRad(G, 30, 26), 'dura 5 giri');
+  G.round += 1;
   G.rad = G.rad.filter(z => z.until > G.round);
   assert.ok(!DM.inRad(G, 30, 26));
 });

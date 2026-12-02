@@ -142,11 +142,18 @@ test('ponti a pezzi da 1 cm: si comprano, si posano tra due rive; liv.1 per Sold
   assert.match(DM.buildBridge(G, 29, 10, 31, 10, 1), /territorio|truppa/);
 });
 
-test('ponti sul mare: solo se più corti di 2 cm; 0,7 cm usa 1 pezzo', () => {
+test('ponti sul mare: solo se più corti di 2 cm, e subito di livello 2 (con i Miglioramenti ponte); 0,7 cm usa 1 pezzo', () => {
   const G = testGame({ biome: (x, y) => (x < 1 || y < 1 || x > 59 || y > 41) ? 'S' : (x > 30 && x < 31.5) || (x > 40 && x < 43) || (x > 50 && x < 50.7) ? 'S' : 'P' });
   G.players[0].res.ponte1 = 5; G.players[0].res.ponte2 = 10;
   for (const x of [29.5, 39.5, 49.5]) { DM.addUnit(G, 'S', 0, x, 25); DM.claim(G, 0, x, 25); }
-  assert.match(DM.buildBridge(G, 29.8, 25, 32, 25, 1), /1,5 cm, 2 pezzi usati/);
+  // senza Miglioramenti ponte sul mare non si costruisce
+  assert.match(DM.buildBridge(G, 29.8, 25, 32, 25, 1), /subito di livello 2.*servono 2 Miglioramenti ponte.*ne hai 0/);
+  assert.equal(G.players[0].res.ponte1, 5);
+  const cap = DM.capitalOf(G, 0), acc = DM.addSite(G, 0, 'acc', 28, 20);
+  cap.inv.mat.upg_ponte = 1; acc.inv.mat.upg_ponte = 3;
+  assert.match(DM.buildBridge(G, 29.8, 25, 32, 25, 1), /Ponte liv. 2 costruito: 1,5 cm, 2 pezzi usati/);
+  assert.equal(G.bridges.at(-1).lv, 2, 'sul mare è subito di livello 2');
+  assert.deepEqual([G.players[0].res.ponte1, cap.inv.mat.upg_ponte + acc.inv.mat.upg_ponte], [3, 2], '2 pezzi e 2 miglioramenti usati');
   assert.match(DM.buildBridge(G, 39.8, 25, 43.5, 25, 1), /più corto di 2 cm/);
   assert.match(DM.buildBridge(G, 49.8, 25, 51, 25, 2), /0,7 cm, 1 pezzo usato/);
   assert.equal(G.players[0].res.ponte2, 9);
@@ -170,12 +177,23 @@ test('strade: costo per pezzo, doppio nei biomi difficili, acqua solo con ponte,
   assert.match(DM.moveUnit(G, s, 15, 21.8), /strada/);   // 1,8 cm a velocità doppia
   assert.equal(s.y, 21.8);
   G.moved = 0; s.m = false;
-  // da a a c passando da b: 3,5 + 3 = 6,5 → no; da b a c: 3 cm → 2 cm max con la strada → no ... soldato veloce 2: non basta
-  assert.doesNotMatch(DM.moveUnit(G, s, 18, 25.3), /strada/);
-  // Carro (velocità 4, non raddoppia): cap → a → b = 6,5 cm > 4 → non viaggia sulla strada
+  // da a a c passando da b (3,5 + 3 = 6,5 cm): non basta un turno → avanza sulla strada di 2 cm (velocità doppia) e si ferma lì
+  assert.match(DM.moveUnit(G, s, 18, 25.3), /si ferma qui/);
+  assert.ok(Math.abs(s.x - 15) < 1e-6 && Math.abs(s.y - 23.8) < .06, 'a metà della strada tra a e b: ' + s.x + ',' + s.y);
+  // il turno dopo continua dalla strada (anche se non è sopra un edificio)
+  G.moved = 0; s.m = false; s.mc = 0;
+  assert.match(DM.moveUnit(G, s, 18, 25.3), /si ferma qui/);
+  assert.ok(Math.abs(s.y - 25.3) < 1e-6 && Math.abs(s.x - 15.5) < .06, 'passato da b, verso c: ' + s.x + ',' + s.y);
+  // Carro (velocità 4, non raddoppia): cap → a → b = 6,5 cm > 4 → fa 4 cm sulla strada
   G.moved = 0;
   const carro = DM.addUnit(G, 'C', 0, 15, 20);
-  assert.doesNotMatch(DM.moveUnit(G, carro, 15, 25.3), /strada/);
+  assert.match(DM.moveUnit(G, carro, 15, 25.3), /si ferma qui/);
+  assert.ok(Math.abs(carro.y - 24) < .06, 'carro a 4 cm: ' + carro.y);
+  // vicino (entro 1 cm) a un edificio collegato: 0,6 cm dritti fino alla Capitale, poi 0,8 cm di strada (a velocità doppia)
+  G.moved = 0;
+  const s3 = DM.addUnit(G, 'S', 0, 15, 19.4);
+  assert.match(DM.moveUnit(G, s3, 15, 21.8), /si ferma qui/);
+  assert.ok(Math.abs(s3.y - 20.8) < .06, 'partito da vicino alla Capitale: ' + s3.y);
   // Soldato su strada corta (1,8 cm) con velocità doppia: ci arriva
   const d = DM.addSite(G, 0, 'acc', 16.8, 20);
   assert.match(DM.buildRoad(G, cap, d), /costruita/);

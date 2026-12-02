@@ -129,7 +129,7 @@
     if (sea && len >= 2) return { err: 'Sul mare il ponte deve essere più corto di 2 cm.' };
     // punti di terra subito prima e subito dopo l'acqua (per controllare territorio e truppe)
     const pt = i => [x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n];
-    return { a, b, len, pieces: Math.max(1, Math.ceil(len - 1e-9)), landA: pt(Math.max(0, first - 1)), landB: pt(Math.min(n, last + 1)) };
+    return { a, b, len, sea, pieces: Math.max(1, Math.ceil(len - 1e-9)), landA: pt(Math.max(0, first - 1)), landB: pt(Math.min(n, last + 1)) };
   };
   DM.buildBridge = function (G, x1, y1, x2, y2, lv) {
     const q = DM.cur(G), key = 'ponte' + lv;
@@ -140,7 +140,15 @@
     if (!DM.troopNear(G, G.p, la[0], la[1], 2) && !DM.troopNear(G, G.p, lb[0], lb[1], 2)) return 'Serve una tua truppa entro 2 cm da una riva.';
     const have = q.res[key] || 0;
     if (have < pl.pieces) return 'Il ponte è lungo ' + pl.len.toFixed(1).replace('.', ',') + ' cm: servono ' + pl.pieces + (pl.pieces > 1 ? ' pezzi' : ' pezzo') + ' di ponte liv. ' + lv + ', ne hai ' + have + ' (si comprano negli acquisti).';
+    // sul mare (come nel regolamento originale) il ponte è subito di livello 2: con i pezzi si usano anche i Miglioramenti ponte (uno per cm)
+    let upg = null;
+    if (pl.sea && lv === 1) {
+      const sites = G.sites.filter(s => s.o === G.p && (s.inv.mat.upg_ponte || 0) > 0), tot = sites.reduce((t, s) => t + s.inv.mat.upg_ponte, 0);
+      if (tot < pl.pieces) return 'Sul mare il ponte deve essere subito di livello 2: oltre ' + (pl.pieces > 1 ? 'ai ' + pl.pieces + ' pezzi' : 'al pezzo') + ' di ponte servono ' + pl.pieces + (pl.pieces > 1 ? ' Miglioramenti ponte' : ' Miglioramento ponte') + ' nei tuoi edifici (ne hai ' + tot + ').';
+      upg = sites;
+    }
     q.res[key] -= pl.pieces;
+    if (upg) { let left = pl.pieces; for (const s of upg) { const k = Math.min(left, s.inv.mat.upg_ponte); s.inv.mat.upg_ponte -= k; left -= k; if (!left) break; } lv = 2; }
     const br = { o: G.p, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, x1: a[0], y1: a[1], x2: b[0], y2: b[1], lv, hp: DM.BRIDGE_HP[lv] };
     DM.bridgeId(G, br);
     G.bridges.push(br);

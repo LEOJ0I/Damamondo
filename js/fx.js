@@ -331,7 +331,7 @@
         c.globalAlpha = 1;
         // alone delle radiazioni
         c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .06; c.setLineDash([K * .15, K * .1]);
-        c.beginPath(); c.arc(x, y, .5 + Math.sin(p * 30) * .02, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+        c.beginPath(); c.arc(x, y, (DM.BOMB.superbomba.radR || .5) + Math.sin(p * 30) * .02, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
       }
     });
   }
@@ -483,7 +483,7 @@
       // scintille che volano via
       ps.forEach((q, i) => { const d = K * 1.3 * q.v * easeOut(clamp(p * 1.4, 0, 1)); star4(c, x + Math.cos(q.a) * d, y + Math.sin(q.a) * d * .6 - p * K * .8, K * .16, i % 2 ? '#fff' : '#d9a6ff', 1 - p); });
       // Superbomba: l'area radioattiva resta (fa parte delle regole)
-      if (big && p > .3) { c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
+      if (big && p > .3) { c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, DM.BOMB.superbomba.radR || .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
     });
   }
   // ---- stile dei mercanti (premio Gran mercante): monete lanciate, forziere al posto delle bombe, monete della rendita ----
@@ -545,7 +545,7 @@
       }
       // pioggia di monete: salgono e ricadono
       cs.forEach(q => { const t = clamp(p * 1.3, 0, 1), d = K * 1.4 * q.v * t, px = x + Math.cos(q.a) * d, py = y + Math.sin(q.a) * d * 1.2 + t * t * K * 1.6; coin(c, px, py, K * .07 * q.r, 1 - p); });
-      if (big && p > .3) { c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * (1 - p); c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
+      if (big && p > .3) { c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * (1 - p); c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, DM.BOMB.superbomba.radR || .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
     });
   }
   // ---- stile della tribù (premio Capotribù): frecce, pietra infuocata al posto delle bombe ----
@@ -654,7 +654,7 @@
       for (let i = 0; i < 7; i++) { const a = i * .9; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * K * 1.2 * Math.min(1, p * 4), y + Math.sin(a) * K * .6 * Math.min(1, p * 4)); c.stroke(); }
       c.globalAlpha = 1;
       for (let i = 0; i < 6; i++) star4(c, x + Math.cos(i * 1.7) * K * (.4 + p), y + Math.sin(i * 1.7) * K * .4 - p * K * .4, K * .12, '#dff4ff', fade * (i % 2 ? 1 : .6));
-      c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+      c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, DM.BOMB.superbomba.radR || .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
     });
   }
   // Maghi, Superbomba: pioggia di stelle cadenti sul cerchio magico
@@ -692,7 +692,7 @@
       c.fillStyle = '#6b5a48'; c.beginPath(); c.arc(0, 0, K * 1.2 * Math.min(1, p * 4), 0, TAU); c.fill();
       c.fillStyle = '#3e3227'; c.beginPath(); c.arc(0, K * .1, K * .85 * Math.min(1, p * 4), 0, TAU); c.fill(); c.restore(); c.globalAlpha = 1;
       rk.forEach((q, i) => { const t = Math.min(1, p * 2.5), px = x + Math.cos(q.a) * K * q.d * t, py = y + Math.sin(q.a) * K * q.d * .45 * t - Math.sin(t * Math.PI) * K * .6; puff(c, px, py, K * q.r, i % 2 ? '#8a7a66' : '#5e5146', fade); });
-      c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+      c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, DM.BOMB.superbomba.radR || .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
     });
   }
   // Mercanti, Superbomba: lingotto d'oro gigante, poi fontana di monete
@@ -711,7 +711,7 @@
       scorch(c, x, y + K * .15, K * 1.2, 'rgba(60,40,10,.6)', fade);
       c.globalAlpha = fade; ingotShape(c, x, y + K * .1 - (1 - Math.min(1, p * 6)) * K * .3, K * .6); c.globalAlpha = 1;
       cs.forEach(q => { const t = clamp(p * 1.2, 0, 1), d = K * 1.6 * q.v * t; coin(c, x + Math.cos(q.a) * d, y - K * .2 + Math.sin(q.a) * d * 1.3 + t * t * K * 2.2, K * .08 * q.r, fade); });
-      c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+      c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, DM.BOMB.superbomba.radR || .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
     });
   }
   // Tribù, Superbomba: masso enorme che si spacca in una pioggia di fuoco
@@ -727,7 +727,7 @@
         if (t >= 1) { scorch(c, px, py, K * .5, 'rgba(30,20,10,.7)', fade); fireTongue(c, px, py, K * .35 * fade); }
         else { puff(c, px, py, K * .3, 'rgba(255,120,30,.5)', 1); rockShape(c, px, py, K * .2, p * 8 + i); }
       });
-      c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+      c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, DM.BOMB.superbomba.radR || .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
     });
   }
   // stile vichingo: asce lanciate che girano in volo
