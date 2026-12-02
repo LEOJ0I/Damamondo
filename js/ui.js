@@ -220,7 +220,7 @@
     if (!mine) return h + '<br><small>Edificio di ' + G.names[s.o] + '.</small>';
     const b = [];
     (DM.SPAWNS[s.k] || '').split('').filter(t => q.res[t] > 0).forEach(t => b.push(btn('deployhere', 'Schiera ' + T[t].name + ' (' + q.res[t] + ')', t)));
-    if (s.k === 'acc') b.push(btn('upgrade', 'Trasforma in Città'));
+    if (s.k === 'acc' && DM.COST.citta) b.push(btn('upgrade', 'Trasforma in Città'));   // (con gli zombi le Città non ci sono)
     if (s.k === 'citta' && q.noCap) b.push(btn('makecap', 'Fai diventare Capitale', '', 'go'));
     if ((s.k === 'cap' || s.k === 'citta') && q.res.aer > 0) b.push(btn('inside', 'Aeroporto dentro (' + q.res.aer + ')', 'aer'));
     if ((s.k === 'cap' || s.k === 'citta') && q.res.porto > 0) b.push(btn('inside', 'Porto dentro (' + q.res.porto + ')', 'porto'));

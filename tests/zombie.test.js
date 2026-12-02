@@ -215,3 +215,17 @@ test('premi dei segretissimi nel codice del profilo: Capitale Faro e titolo Furb
   assert.deepEqual([d.look.pcap, d.look.ptitle, d.trophies.sort()], ['faro', 'furbetto', ['furbetto', 'reisola']]);
   assert.ok(DM.TROPHIES.filter(t => t.hidden).every(t => DM.REWARDS[t.prize].hidden), 'i premi dei segretissimi sono nascosti');
 });
+
+test('Capitale unica: niente Città da comprare (solo Accampamenti, che non diventano Città); se la Capitale cade si perde', () => {
+  const G = zgame();
+  assert.equal(DM.COST.citta, undefined);
+  assert.deepEqual(DM.COST.acc, [{ m: 8000, r: {} }]);
+  const cap = DM.capitalOf(G, 0);
+  assert.match(DM.buy(G, cap, 'acc'), /riserva/);
+  DM.addUnit(G, 'S', 0, 16, 21);
+  assert.match(DM.buildSite(G, 'acc', 16.5, 21), /costruit/i);
+  const acc = G.sites.find(s => s.k === 'acc');
+  assert.match(DM.upgradeCamp(G, acc), /non diventano Città/);
+  DM.destroySite(G, cap);
+  assert.equal(G.phase, 'over'); assert.equal(G.winner, 1);
+});

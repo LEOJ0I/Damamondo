@@ -21,19 +21,20 @@
   DM.ZOMBIES = ZOMBIES;
   DM.ZOMBIE_LEVELS = { facile: .7, normale: 1, difficile: 1.4 };
   DM.ZOMBIE_NEST = { hp: 8000, bounty: 20000, regrow: 3 };   // vita della tana, soldi se la distruggi, giri prima che ne nasca un'altra
-  DM.ZOMBIE_INCOME = { cap: 5000, citta: 2000 };              // soldi a ogni giro
+  DM.ZOMBIE_INCOME = { cap: 5000 };                           // soldi a ogni giro (solo la Capitale: le Città qui non ci sono)
 
   // ---- le tabelle della modalità (come il Classico: si cambiano sul posto) ----
   const N = DM.MODE_TABLES.normale.T, Zm = clone(N);
   Object.assign(Zm.TROOPS, clone(ZOMBIES));
   const money = m => [{ m, r: {} }];
-  Zm.COST = { S: money(3000), T: money(25000), E: money(20000), citta: money(30000), muro: money(2000), mina: money(1500),
+  Zm.COST = { S: money(3000), T: money(25000), E: money(20000), acc: money(8000), muro: money(2000), mina: money(1500),
     poz_congela: money(10000), bomba: money(15000), superbomba: money(60000) };
   Zm.INCOME = { cap: 0, citta: 0 };   // la rendita qui è a ogni giro (DM.zombieTick), non ogni 10
   Zm.SPAWNS = { cap: 'STE', citta: 'STE', acc: 'STE', porto: '', aer: 'E', col: '', min: '', tana: '' };
   Zm.BUILDING_HP.tana = DM.ZOMBIE_NEST.hp;
   Zm.POTIONS = { poz_congela: 'Congelamento' };
   Zm.UPGRADES = {};
+  // niente Città: la Capitale è unica (se cade, hai perso). Gli Accampamenti servono per schierare le truppe più avanti
   Zm.BOMB.bomba.area = .6;   // contro le orde: la Bomba colpisce tutto entro 0,6 cm (senza radioattività)
   Zm.KITS = [{ name: 'Sopravvissuto', money: 20000, S: 6, T: 1, N: 0, E: 0, C: 0, acc: 0, citta: 0, porto: 0, min: 0, aer: 0 }];
   // mosse e spari: 3 mosse (una in più ogni 10 ondate) e 5 spari (uno in più ogni 5 ondate)
@@ -333,7 +334,8 @@
       art('Ogni zombi va verso la truppa o l\'edificio del giocatore più vicino e lo colpisce quando ci arriva. Gli zombi camminano solo sulla terra; fiumi e laghi li attraversano a guado, a metà velocità. Le mura li fermano (e le colpiscono), le mine scoppiano. Non possono colpire gli Elicotteri.', 'Movimento') +
       art('Un Soldato ucciso da uno zombi si rialza come Zombi; un Carrarmato distrutto da uno zombi si rialza come Gigante.', 'Contagio') +
       table(['Zombi', 'Vita', 'Danno', 'Portata (cm)', 'Velocità (cm)', 'Soldi se lo uccidi'], 'ZRGB'.split('').map(k => { const t = ZOMBIES[k]; return [t.name, n(t.hp), n(t.dmg) + (t.siege ? ' (doppio sugli edifici)' : ''), sp(t.range), sp(t.land.P), n(t.bounty)]; })) +
-      art(`Si compra solo con i soldi, che si spostano all'istante tra le città del giocatore. La Capitale rende ${n(DM.ZOMBIE_INCOME.cap)} soldi e ogni Città ${n(DM.ZOMBIE_INCOME.citta)} a ogni giro; ogni zombi ucciso ne vale un po'. Non ci sono Banco, miniere e materiali.`, 'Soldi') +
+      art(`Si compra solo con i soldi, che si spostano all'istante tra le città del giocatore. La Capitale rende ${n(DM.ZOMBIE_INCOME.cap)} soldi a ogni giro; ogni zombi ucciso ne vale un po'. Non ci sono Banco, miniere e materiali.`, 'Soldi') +
+      art('Non si possono comprare Città, solo Accampamenti (per schierare le truppe più lontano), che non diventano Città: la Capitale è unica. Quando la Capitale cade, la partita è finita.', 'Capitale unica') +
       table(['Cosa', 'Prezzo'], Object.keys(Zm.COST).map(k => [k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k), n(Zm.COST[k][0].m)])) +
       art(`Mosse e spari: ${moveLimit(1)} mosse (una in più ogni 10 ondate) e ${shotLimit(1)} spari (uno in più ogni 5 ondate). La Bomba colpisce tutto entro ${sp(Zm.BOMB.bomba.area)} cm dal punto toccato, senza radioattività.`, 'Mosse e spari') +
       art('Trofeo Ultimo umano: superare 30 ondate con il livello Normale o Difficile.', 'Trofeo') +
