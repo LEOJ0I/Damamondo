@@ -100,18 +100,18 @@
   function coastSpots(G, F) {
     const home = homeOf(G), out = [], mine = G.units.filter(u => u.o === human(G));
     if (!home) return out;
-    for (let r = 1.8; r <= 9; r += .35) for (let a = 0; a < 40; a++) {
+    for (let r = .6; r <= 9; r += .3) for (let a = 0; a < 40; a++) {   // (anche vicinissimo: sulle isolette minuscole)
       const x = home.x + Math.cos(a * Math.PI / 20) * r, y = home.y + Math.sin(a * Math.PI / 20) * r;
       if (!DM.canStand(G, 'Z', x, y) || !(F.dist[F.cellOf(x, y)] < Infinity)) continue;
       if (![0, 1, 2, 3, 4, 5].some(k => DM.WATER.includes(DM.bAt(G, x + Math.cos(k * 1.047) * .45, y + Math.sin(k * 1.047) * .45) || 'S'))) continue;
-      if (mine.some(u => Math.hypot(u.x - x, u.y - y) < .7)) continue;
+      if (mine.some(u => Math.hypot(u.x - x, u.y - y) < .4)) continue;
       out.push([x, y]);
     }
     return out;
   }
   // l'Ondata Ultra: 3 parti, una per giro (con il livello)
-  DM.ULTRA = [{ Z: 6, R: 2, G: 0, B: 0 }, { Z: 6, R: 3, G: 1, B: 0 }, { Z: 8, R: 3, G: 2, B: 1 }];
-  DM.ULTRA_BOSS = 10000;   // il Boss dell'Ondata Ultra (un po' più debole di quello dell'ondata 10)
+  DM.ULTRA = [{ Z: 10, R: 4, G: 1, B: 0 }, { Z: 10, R: 5, G: 2, B: 0 }, { Z: 12, R: 6, G: 3, B: 1 }];
+  DM.ULTRA_BOSS = 15000;   // il Boss dell'Ondata Ultra (come quello dell'ondata 10)
   function fromSea(G, wave, F) {
     const spots = coastSpots(G, F), o = zb(G).o;
     if (!spots.length) return 0;

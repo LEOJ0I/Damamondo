@@ -245,3 +245,20 @@ test('Elicotteri: gli Zombi li colpiscono da vicino, Giganti e Boss lanciano sas
   assert.ok(!G.units.includes(e2));
   assert.ok(!G.units.some(u => u.o === 1 && u.risen), 'l’Elicottero abbattuto non si rialza');
 });
+
+test('Ondata Ultra anche su un’isoletta minuscola: gli zombi sbucano dall’acqua bassa vicino alla costa', () => {
+  const tiny = (x, y) => Math.hypot(x - 12, y - 20) < 1.2 || (x > 25 && x < 55 && y > 4 && y < 38) ? 'P' : 'S';
+  const map = DM.mapFromFn(tiny); map.opts.mode = 'zombie';
+  const G = DM.newGame(map.opts, 1, map);
+  DM.setPlayers(G, 2); DM.setBot(G, 1, 'normale');
+  G.zb = { o: 1, lvl: 'normale', nests: 3, regrow: [], pause: 0, best: 0, kills: 0, killed: {} };
+  DM.chooseKit(G, 0);
+  DM.placeCapital(G, 12, 20); DM.placeCapital(G, 12, 20);
+  assert.equal(G.zb.isle, true);
+  assert.ok(DM.baseSpeed(G, 'Z', 12, 21.5, 1) > 0, 'acqua bassa vicino alla costa');
+  assert.equal(DM.baseSpeed(G, 'Z', 12, 24, 1), 0, 'il mare aperto no');
+  for (let i = 0; i < 3; i++) zombieTurn(G);
+  const m = zombieTurn(G).join(' ');
+  assert.match(m, /ONDATA ULTRA 1\/3: 1\d zombi/);
+  assert.ok(G.units.filter(u => u.o === 1 && Math.hypot(u.x - 12, u.y - 20) < 2).length >= 10);
+});

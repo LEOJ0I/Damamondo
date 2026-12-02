@@ -34,6 +34,8 @@
     if (d.ford) {
       const L = (px, py) => { const c = DM.bAt(G, px, py); return !!c && !DM.WATER.includes(c); };
       if ((L(x - .15, y) && L(x + .15, y)) || (L(x, y - .15) && L(x, y + .15))) return d.land.P * d.ford;
+      // l'acqua bassa vicino alla costa (entro 0,6 cm dalla terra): ci camminano, piano
+      for (let k = 0; k < 8; k++) for (const r of [.3, .6]) if (L(x + Math.cos(k * Math.PI / 4) * r, y + Math.sin(k * Math.PI / 4) * r)) return d.land.P * d.ford * .6;
     }
     // Classico: fiumi e laghi si attraversano a guado, a velocità dimezzata
     return DM.isClassic && DM.isClassic() && b === 'F' ? d.land.F || 0 : 0;
