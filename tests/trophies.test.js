@@ -195,3 +195,18 @@ test('Fanteria: Stendardo e Marcia solo con il trofeo; si possono spegnere; pass
   assert.deepEqual([L.banner, L.march], [true, false]);
   delete DM.Prefs; DM.Trophies.reset();
 });
+
+test('mappe a matita e pergamena: premi di Nostalgico e Fortunato; passano con il codice', () => {
+  assert.equal(DM.REWARDS.matita.kind, 'map');
+  assert.equal(DM.REWARDS.pergamena.kind, 'map');
+  DM.Trophies.reset();
+  assert.ok(!DM.Trophies.rewardOk('matita'));
+  DM.Trophies.unlock('nostalgico');
+  assert.ok(DM.Trophies.rewardOk('matita') && !DM.Trophies.rewardOk('pergamena'));
+  for (const m of ['', 'matita', 'pergamena']) {
+    const d = DM.readProfileCode(DM.profileCode({ id: 10, name: 'Carta', created: Date.UTC(2026, 11, 1), trophies: ['nostalgico', 'fortunato'], look: { pcap: 'cometa', pmap: m } }));
+    assert.equal(d.look.pmap, m);
+    assert.equal(d.look.pcap, 'cometa', 'la capitale resta la stessa');
+  }
+  DM.Trophies.reset();
+});

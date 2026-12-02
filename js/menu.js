@@ -135,6 +135,8 @@
       const fok = T.rewardOk('stendardo'), onB = fok && P.get('pbanner') !== false, onM = fok && P.get('pmarch') !== false;
       const fant = `<button type="button" class="look${onB ? ' on' : ''}${fok ? '' : ' locked'}" data-m="look" data-arg="pbanner:${onB ? '' : '1'}"${fok ? '' : ' disabled'} aria-pressed="${onB}"><span>🚩 Stendardo</span><small>${onB ? 'acceso' : 'spento'}</small></button>` +
         `<button type="button" class="look${onM ? ' on' : ''}${fok ? '' : ' locked'}" data-m="look" data-arg="pmarch:${onM ? '' : '1'}"${fok ? '' : ' disabled'} aria-pressed="${onM}"><span>👣 Marcia</span><small>${onM ? 'accesa' : 'spenta'}</small></button>`;
+      const curMap = T.rewardOk(P.get('pmap')) ? P.get('pmap') : '';
+      const maps = opt('pmap', '', 'Normale', true, !curMap) + of('map').map(k => opt('pmap', k, k === 'matita' ? '✏️ A matita' : '📜 Pergamena', T.rewardOk(k), curMap === k)).join('');
       const curSt = Object.keys(R).find(k => R[k].kind === 'style' && R[k].style === P.get('pstyle') && T.rewardOk(k)) || '';
       const styles = opt('pstyle', '', 'Normale', true, !curSt, '<canvas class="capprev" data-troops=""></canvas>') +
         of('style').map(k => opt('pstyle', k, cap1(R[k].name.replace('Stile ', '')), T.rewardOk(k), curSt === k, `<canvas class="capprev wide" data-troops="${R[k].style}"></canvas>`)).join('');
@@ -143,6 +145,7 @@
         `<div class="card"><b>Titolo</b><small class="sub">Si legge accanto al tuo nome in partita.</small><div class="looks">${titles}</div></div>` +
         `<div class="card"><b>Capitale</b><div class="looks">${caps}</div></div>` +
         `<div class="card"><b>Fanteria</b><small class="sub">${T.rewardOk('stendardo') ? 'Premi del trofeo Fanteria.' : '🔒 Si sbloccano con il trofeo Fanteria.'}</small><div class="looks">${fant}</div></div>` +
+        (DM.Secrets.hasOrig() ? `<div class="card"><b>Mappa (solo nel Classico)</b><small class="sub">Nelle partite Damamondo Classico la mappa si disegna così.</small><div class="looks">${maps}</div></div>` : '') +
         `<div class="card"><b>Stile delle truppe</b><small class="sub">Si vede ingrandendo la mappa.</small><div class="looks">${styles}</div></div>` +
         '<div class="stack">' + b('trofei', '🏆 Trofei') + b('home', '← Menu', 'back') + '</div>';
     },

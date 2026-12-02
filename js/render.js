@@ -48,6 +48,56 @@
 
   DM.mapImage = map => baseImages(map).bio;   // per lo sfondo del menu
 
+  // ---- mappe "a matita" e "pergamena" (premi dei trofei del Classico; valgono solo nelle partite Classico) ----
+  function themeImage(src, theme, map, detail) {
+    const w = src.width, h = src.height, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(src, 0, 0);
+    const im = g.getImageData(0, 0, w, h), d = im.data;
+    const cw = Math.round(DM.W * DM.MR), water = (x, y) => { const cx = Math.min(cw - 1, Math.floor(x * cw / w)), cy = Math.floor(y * cw / w); const k = map.cells[cy * cw + cx]; return DM.WATER.includes(DM.BIOMES[k]); };
+    const rnd = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4; if (d[i + 3] === 0) continue;
+      const L = .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2], n = rnd(x, y) - .5;
+      if (theme === 'matita') {
+        let v;
+        if (detail) v = 70 + L * .55;                                  // tratti dei disegni: grafite
+        else if (water(x, y)) v = 232 - ((y % 4 === 0 && (x + y * 3) % 23 > 4) ? 38 : 0);   // acqua: righe leggere a matita
+        else v = 246 - (255 - L) * .32;                                // terra: carta, appena sfumata
+        v += n * 14;
+        d[i] = v; d[i + 1] = v; d[i + 2] = v * .98 + 4;
+      } else {
+        const P0 = [240, 222, 176], P1 = [107, 74, 43];               // carta chiara → inchiostro marrone
+        let t = detail ? .55 + (255 - L) / 255 * .45 : water(x, y) ? .22 + ((y % 5 === 0 && (x * 7 + y) % 31 > 6) ? .18 : 0) : (255 - L) / 255 * .5;
+        t = Math.max(0, Math.min(1, t + n * .06));
+        d[i] = P0[0] + (P1[0] - P0[0]) * t; d[i + 1] = P0[1] + (P1[1] - P0[1]) * t; d[i + 2] = P0[2] + (P1[2] - P0[2]) * t;
+      }
+    }
+    g.putImageData(im, 0, 0);
+    if (!detail) {   // contorno delle coste: una linea scura, come disegnata a mano
+      const o = g.getImageData(0, 0, w, h), od = o.data;
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+        const a = water(x, y);
+        if (a !== water(x + 1, y) || a !== water(x, y + 1)) { const i = (y * w + x) * 4, k = theme === 'matita' ? [60, 60, 64] : [92, 60, 30]; od[i] = k[0]; od[i + 1] = k[1]; od[i + 2] = k[2]; }
+      }
+      g.putImageData(o, 0, 0);
+      if (theme === 'pergamena') {   // bordi scuriti dal tempo
+        const v = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.max(w, h) * .65);
+        v.addColorStop(0, 'rgba(120,80,30,0)'); v.addColorStop(1, 'rgba(120,80,30,.45)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
+      }
+    }
+    return c;
+  }
+  const themed = { key: '', bio: null, det: null };
+  DM.mapTheme = () => {
+    const k = DM.Prefs && DM.Prefs.get('pmap');
+    return k && DM.isClassic && DM.isClassic() && DM.Trophies && DM.Trophies.rewardOk(k) ? k : '';
+  };
+  function themedImages(map, theme) {
+    const key = theme + ':' + map.seed + ':' + map.version + ':' + (cache.ver);
+    if (themed.key !== key || themed.map !== map) Object.assign(themed, { key, map, bio: themeImage(baseImages(map).bio, theme, map, false), det: themeImage(DM.detailLayer(map), theme, map, true) });
+    return themed;
+  }
+
   function territoryImage(G) {
     const w = W * TR, h = H * TR, c = document.createElement('canvas');
     c.width = w; c.height = h;
@@ -284,14 +334,14 @@
   // ui: {sel, pick, mode, cede}, view: {sheets, biomes, terr, units}
   DM.draw = function (cv, G, ui, view, Z) {
     const cx = DM.sizeCanvas(cv, Z), pc = DM.PLAYER_COLORS, px = 1 / Z;   // px = un pixel in cm
-    const imgs = baseImages(G.map);
+    const imgs = baseImages(G.map), theme = view.biomes ? DM.mapTheme() : '', th = theme ? themedImages(G.map, theme) : null;
     cx.imageSmoothingEnabled = true;
-    cx.drawImage(view.biomes ? imgs.bio : imgs.plain, 0, 0, W, H);
+    cx.drawImage(th ? th.bio : view.biomes ? imgs.bio : imgs.plain, 0, 0, W, H);
     // dettagli del terreno quando si ingrandisce (compaiono piano piano da 10 a 18 pixel per cm)
     const detail = view.detail !== false;   // opzione "Dettagli quando ingrandisci"
     if (detail && view.biomes && Z >= 10) {
       cx.globalAlpha = Math.min(1, (Z - 10) / 8);
-      cx.drawImage(DM.detailLayer(G.map), 0, 0, W, H);
+      cx.drawImage(th ? th.det : DM.detailLayer(G.map), 0, 0, W, H);
       cx.globalAlpha = 1;
     }
     if (view.terr) cx.drawImage(territoryImage(G), 0, 0, W, H);

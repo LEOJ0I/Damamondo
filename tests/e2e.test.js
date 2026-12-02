@@ -987,6 +987,18 @@ test('modalità Classico: si sblocca con la mappa originale, 5 biomi, kit unico,
   await shot('classico-carta');
   await page.locator('#cardPop button').click();
   assert.equal(await page.locator('#cardPop').isHidden(), true);
+  // mappe "a matita" e "pergamena": premi dei trofei del Classico, solo nelle partite Classico
+  const trof = await ev(() => localStorage.getItem('damamondo-trofei'));
+  await ev(() => { DM.Prefs.set({ pmap: 'matita' }); DM.redraw(); });
+  assert.equal(await ev(() => DM.mapTheme()), '', 'senza il trofeo Nostalgico niente mappa a matita');
+  await ev(() => { DM.Trophies.unlock('nostalgico'); DM.Trophies.unlock('fortunato'); DM.ui.selB = null; DM.redraw(); });
+  assert.equal(await ev(() => DM.mapTheme()), 'matita');
+  await page.waitForTimeout(300); await shot('classico-matita');
+  await ev(() => { DM.Prefs.set({ pmap: 'pergamena' }); DM.redraw(); });
+  assert.equal(await ev(() => DM.mapTheme()), 'pergamena');
+  await page.waitForTimeout(300); await shot('classico-pergamena');
+  await ev(() => { const m = DM.mode; DM.mode = 'normale'; const r = DM.mapTheme(); DM.mode = m; return r; }).then(r => assert.equal(r, '', 'fuori dal Classico la mappa resta normale'));
+  await ev(t => { DM.Prefs.set({ pmap: '' }); if (t === null) localStorage.removeItem('damamondo-trofei'); else localStorage.setItem('damamondo-trofei', t); DM.redraw(); }, trof);
   // la partita salvata si riprende in Classico; una partita normale rimette tutto com'era
   await page.reload(); await page.waitForSelector('[data-m=gioca]');
   await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
