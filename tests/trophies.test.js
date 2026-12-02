@@ -178,3 +178,20 @@ test('stile della tribù: con il trofeo Capotribù; nel codice del profilo', () 
   assert.ok(['kit0', 'kit1', 'kit2', 'kit3', 'kit4'].every(id => DM.REWARDS[DM.TROPHIES.find(t => t.id === id).prize].kind === 'style'));
   delete DM.Prefs; DM.Trophies.reset();
 });
+
+test('Fanteria: Stendardo e Marcia solo con il trofeo; si possono spegnere; passano con il codice', () => {
+  DM.Trophies.reset();
+  const store = { pbanner: true, pmarch: true }; DM.Prefs = { get: k => store[k] };
+  const G = vsBots(2, 'difficile');
+  assert.ok(!DM.bannerOf(G, 0) && !DM.marchOf(G, 0), 'senza il trofeo niente');
+  DM.Trophies.unlock('fanteria');
+  assert.ok(DM.bannerOf(G, 0) && DM.marchOf(G, 0));
+  assert.ok(!DM.bannerOf(G, 1), 'mai ai bot');
+  store.pmarch = false;
+  assert.ok(DM.bannerOf(G, 0) && !DM.marchOf(G, 0), 'la Marcia spenta');
+  const d = DM.readProfileCode(DM.profileCode({ id: 9, name: 'Fante', created: Date.UTC(2026, 11, 1), trophies: ['fanteria'], look: { pbanner: true, pmarch: false } }));
+  assert.deepEqual([d.look.pbanner, d.look.pmarch], [true, false]);
+  const L = DM.lookFromProfile(d);
+  assert.deepEqual([L.banner, L.march], [true, false]);
+  delete DM.Prefs; DM.Trophies.reset();
+});

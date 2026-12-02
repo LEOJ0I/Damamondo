@@ -31,7 +31,7 @@
     b.push(c('gelo'), c('vulc'), c('kit0'), c('kit1'), c('kit2'), c('kit3'), c('kit4'));
     const L = p.look || {}, cap = L.pcap ? CAPS.indexOf(L.pcap) : L.gold ? 1 : 0;
     b.push(Math.max(0, COLORS.indexOf(L.pcolor || '')) * 16 + Math.max(0, TITLES.indexOf(L.ptitle || '')) * 4 + Math.floor(Math.max(0, cap) / 4), Math.max(0, cap) % 4);
-    b.push(Math.max(0, STYLES.indexOf(L.pstyle || '')));
+    b.push(Math.max(0, STYLES.indexOf(L.pstyle || '')) + (L.pbanner === false ? 0 : 64) + (L.pmarch === false ? 0 : 128));   // stile + Stendardo e Marcia
     const name = Array.from(new TextEncoder().encode(String(p.name || '').slice(0, 16)));
     b.push(name.length, ...name);
     num(b, check(b), 2);
@@ -60,7 +60,7 @@
     let name;
     try { name = new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(b.slice(21 + o, 21 + o + nl))); } catch (e) { return null; }
     const cap = (b[18] % 4) * 4 + b[19];
-    const look = { pcolor: COLORS[Math.floor(b[18] / 16)] || '', ptitle: TITLES[Math.floor(b[18] / 4) % 4] || '', pcap: CAPS[cap] === 'oro' ? '' : CAPS[cap] || '', gold: CAPS[cap] === 'oro', pstyle: o ? STYLES[b[20]] || '' : '' };
+    const look = { pcolor: COLORS[Math.floor(b[18] / 16)] || '', ptitle: TITLES[Math.floor(b[18] / 4) % 4] || '', pcap: CAPS[cap] === 'oro' ? '' : CAPS[cap] || '', gold: CAPS[cap] === 'oro', pstyle: o ? STYLES[b[20] % 64] || '' : '', pbanner: o ? b[20] >= 64 && b[20] % 128 >= 64 : true, pmarch: o ? b[20] >= 128 : true };
     const st = {};
     ['gelo', 'vulc', 'kit0', 'kit1', 'kit2', 'kit3', 'kit4'].forEach((k, i) => { if (b[11 + i]) st[k] = b[11 + i]; });
     return { id: take(b, 1, 3), name, created: DAY0 + take(b, 4, 2) * DAY, secrets: unbits(SECRET_IDS, take(b, 6, 2)), trophies: unbits(TROPHY_IDS, take(b, 8, 3)), st, look };
@@ -77,7 +77,7 @@
   const jget = (k, d) => { try { return JSON.parse(ls.get(k)) || d; } catch (e) { return d; } };
   // { active: id, list: [{ id, name, created, secrets, trophies: {got, st}, look }] } — il profilo attivo ha i dati veri nelle memorie solite
   const readAll = () => { const o = jget(KEY, {}); return { active: o.active || 0, list: Array.isArray(o.list) ? o.list : [] }; };
-  const LOOK = ['pcolor', 'ptitle', 'pcap', 'gold', 'pstyle'];
+  const LOOK = ['pcolor', 'ptitle', 'pcap', 'gold', 'pstyle', 'pbanner', 'pmarch'];
   // i progressi del profilo attivo, presi dalle memorie solite
   const live = () => {
     const P = DM.Prefs, t = jget(TKEY, {});
@@ -86,7 +86,7 @@
   const putLive = d => {
     ls.set(SKEY, JSON.stringify(d.secrets || []));
     ls.set(TKEY, JSON.stringify(d.trophies || { got: {}, st: {} }));
-    if (DM.Prefs) DM.Prefs.set(Object.assign({ pcolor: '', ptitle: '', pcap: '', gold: false, pstyle: '' }, d.look || {}));
+    if (DM.Prefs) DM.Prefs.set(Object.assign({ pcolor: '', ptitle: '', pcap: '', gold: false, pstyle: '', pbanner: true, pmarch: true }, d.look || {}));
   };
   const newId = () => 1 + Math.floor(Math.random() * 16777214);
 

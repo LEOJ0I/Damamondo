@@ -128,6 +128,9 @@
       const caps = opt('pcap', '', 'Stella', true, !cur.pcap, '<canvas class="capprev" data-cap=""></canvas>') +
         (T.rewardOk('oro') ? opt('pcap', 'oro', 'Dorata', true, cur.pcap === 'oro', '<canvas class="capprev" data-cap="oro"></canvas>') : '') +
         of('cap').map(k => opt('pcap', k, cap1(R[k].name.replace('Capitale ', '')), T.rewardOk(k), cur.pcap === k, `<canvas class="capprev" data-cap="${k}"></canvas>`)).join('');
+      const fok = T.rewardOk('stendardo'), onB = fok && P.get('pbanner') !== false, onM = fok && P.get('pmarch') !== false;
+      const fant = `<button type="button" class="look${onB ? ' on' : ''}${fok ? '' : ' locked'}" data-m="look" data-arg="pbanner:${onB ? '' : '1'}"${fok ? '' : ' disabled'} aria-pressed="${onB}"><span>🚩 Stendardo</span><small>${onB ? 'acceso' : 'spento'}</small></button>` +
+        `<button type="button" class="look${onM ? ' on' : ''}${fok ? '' : ' locked'}" data-m="look" data-arg="pmarch:${onM ? '' : '1'}"${fok ? '' : ' disabled'} aria-pressed="${onM}"><span>👣 Marcia</span><small>${onM ? 'accesa' : 'spenta'}</small></button>`;
       const curSt = Object.keys(R).find(k => R[k].kind === 'style' && R[k].style === P.get('pstyle') && T.rewardOk(k)) || '';
       const styles = opt('pstyle', '', 'Normale', true, !curSt, '<canvas class="capprev" data-troops=""></canvas>') +
         of('style').map(k => opt('pstyle', k, cap1(R[k].name.replace('Stile ', '')), T.rewardOk(k), curSt === k, `<canvas class="capprev wide" data-troops="${R[k].style}"></canvas>`)).join('');
@@ -135,6 +138,7 @@
         `<div class="card"><b>Colore</b><div class="looks">${colors}</div></div>` +
         `<div class="card"><b>Titolo</b><small class="sub">Si legge accanto al tuo nome in partita.</small><div class="looks">${titles}</div></div>` +
         `<div class="card"><b>Capitale</b><div class="looks">${caps}</div></div>` +
+        `<div class="card"><b>Fanteria</b><small class="sub">${T.rewardOk('stendardo') ? 'Premi del trofeo Fanteria.' : '🔒 Si sbloccano con il trofeo Fanteria.'}</small><div class="looks">${fant}</div></div>` +
         `<div class="card"><b>Stile delle truppe</b><small class="sub">Si vede ingrandendo la mappa.</small><div class="looks">${styles}</div></div>` +
         '<div class="stack">' + b('trofei', '🏆 Trofei') + b('home', '← Menu', 'back') + '</div>';
     },
@@ -387,6 +391,7 @@
     // Personalizza: "gruppo:premio" (la capitale dorata è l'impostazione "gold" di prima)
     look: a => {
       const [g, k] = a.split(':');
+      if (g === 'pbanner' || g === 'pmarch') { if (!DM.Trophies.rewardOk('stendardo')) return; DM.Prefs.set({ [g]: !!k }); if (DM.Sfx) DM.Sfx.play('capNew'); const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y); return; }
       if (k && k !== 'oro' && !DM.Trophies.rewardOk(k)) return;
       if (g === 'pcap') DM.Prefs.set({ pcap: k === 'oro' ? '' : k, gold: k === 'oro' });
       else if (g === 'pstyle') DM.Prefs.set({ pstyle: k ? DM.REWARDS[k].style : '' });

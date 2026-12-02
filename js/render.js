@@ -224,6 +224,16 @@
     const pc = DM.PLAYER_COLORS, ur = Math.max(.42, 7 / Z);
     cx.textAlign = 'center'; cx.textBaseline = 'middle';
     cx.globalAlpha = (o.moved ? .55 : 1) * (o.alpha === undefined ? 1 : o.alpha);
+    if (u.g && DM.bannerOf && DM.bannerOf(G, u.o) && DM.armyOf(G, u).filter(v => v.t === 'S').length >= 10) {   // premio Fanteria: lo stendardo
+      const r = ur * 1.3, bx = u.x + r * .55, top = u.y - r * 2.1, w = r * 1.1, h = r * .7;
+      cx.strokeStyle = '#5a3a1e'; cx.lineWidth = r * .1; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(bx, u.y - r * .6); cx.lineTo(bx, top); cx.stroke();
+      cx.fillStyle = '#ffd54a'; cx.beginPath(); cx.arc(bx, top, r * .1, 0, 7); cx.fill();
+      cx.fillStyle = pc[u.o]; cx.strokeStyle = '#fff'; cx.lineWidth = r * .07;
+      cx.beginPath(); cx.moveTo(bx, top + r * .1); cx.quadraticCurveTo(bx + w * .5, top, bx + w, top + r * .1); cx.lineTo(bx + w * .82, top + r * .1 + h / 2); cx.lineTo(bx + w, top + r * .1 + h);
+      cx.quadraticCurveTo(bx + w * .5, top + h, bx, top + r * .1 + h); cx.closePath(); cx.fill(); cx.stroke();
+      const sx = bx + w * .4, sy = top + r * .1 + h / 2, sr = h * .3;
+      cx.fillStyle = '#fff'; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? sr * .45 : sr; cx.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } cx.closePath(); cx.fill();
+    }
     cx.fillStyle = pc[u.o];
     cx.strokeStyle = o.picked ? '#ffd54a' : u.g ? '#111' : '#fff';
     cx.lineWidth = o.picked ? ur * .4 : u.g ? ur * .35 : ur * .22;

@@ -56,16 +56,25 @@
     // ambiente (Classico: pioggia, nebbia, vento): si disegna a ogni fotogramma finché c'è
     const amb = F && FX.ambientDraw && FX.on && !document.hidden && FX.ambientDraw();
     if (amb) { F.world(); cx.save(); try { amb(cx, t / 1000, F); } catch (e) { /* niente */ } cx.restore(); }
+    // tracce che restano un po' e svaniscono da sole (orme della Marcia): non bloccano il gioco
+    trails = trails.filter(a => {
+      const p = (t - a.t0) / a.life;
+      if (p >= 1) return false;
+      if (F) { F.world(); cx.save(); try { a.draw(cx, p, F); } catch (e) { /* niente */ } cx.restore(); }
+      return true;
+    });
     anims = anims.filter(a => {
       const p = a.dur > 0 ? (t - a.t0) / a.dur : 1;
       if (p >= 1 || a.run.dead) { a.done(); return false; }
       if (p >= 0 && F && a.draw) { F.world(); cx.save(); try { a.draw(cx, Math.max(0, p), F); } catch (e) { if (!FX.err) { FX.err = e; console.warn('animazione:', e); } } cx.restore(); }
       return true;
     });
-    if (anims.length || shakeA > 0 || amb) raf = requestAnimationFrame(loop);
+    if (anims.length || shakeA > 0 || amb || trails.length) raf = requestAnimationFrame(loop);
     else if (F) cx.setTransform(1, 0, 0, 1, 0, 0);
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
+  let trails = [];
+  FX.trail = (life, draw) => { if (!FX.on) return; trails.push({ t0: now(), life: life * 1000, draw }); kick(); };
 
   // Un'esecuzione: le animazioni di una sola azione
   function newRun(commit) {
@@ -170,6 +179,27 @@
   const detail = () => P.get('detail') !== false;
 
   // truppe in viaggio: items = [{u, pts}] (u: la truppa com'è dopo la mossa; pts: il percorso)
+  // premio Fanteria: le orme degli scarponi dietro ai Soldati (e agli eserciti con Soldati) che marciano; svaniscono dopo un po'
+  function marchPrints(R, G, items, dur) {
+    const its = items.filter(it => DM.marchOf && DM.marchOf(G, it.u.o) && DM.armyOf(G, it.u).some(v => v.t === 'S') && pathLen(it.pts) > .2);
+    if (!its.length) return;
+    FX.trail(dur + 1.6, (c, p, F) => {
+      const t = p * (dur + 1.6), q = ease(Math.min(1, t / dur)), fade = t > dur ? 1 - (t - dur) / 1.6 : 1;
+      its.forEach(it => {
+        const r = DM.unitRadius(it.u, F.Z), L = pathLen(it.pts), step = r * .8, n = Math.floor(L * q / step);
+        for (let i = 1; i <= n; i++) {
+          const a = (i * step) / L, [x, y] = along(it.pts, a), [x2, y2] = along(it.pts, Math.min(1, a + .01)), ang = Math.atan2(y2 - y, x2 - x), side = i % 2 ? 1 : -1;
+          if (L * q - i * step < r * .9) continue;   // non sotto il pallino
+          c.save(); c.translate(x + Math.cos(ang + Math.PI / 2) * side * r * .3, y + Math.sin(ang + Math.PI / 2) * side * r * .3); c.rotate(ang + Math.PI / 2);
+          c.globalAlpha = .85 * fade * (.45 + .55 * i / Math.max(1, n));
+          c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(0, -r * .07, r * .17, r * .26, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(0, r * .28, r * .15, r * .13, 0, 0, TAU); c.fill();
+          c.fillStyle = '#2b1d14'; c.beginPath(); c.ellipse(0, -r * .07, r * .13, r * .22, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(0, r * .28, r * .11, r * .09, 0, 0, TAU); c.fill();
+          c.restore();
+        }
+      });
+      c.globalAlpha = 1;
+    });
+  }
   function travel(R, G, items) {
     if (!items.length) return Promise.resolve();
     const len = Math.max(...items.map(i => pathLen(i.pts)));
@@ -944,7 +974,7 @@
       }
       if (kind === 'berry') { R.sfx('berrySplat'); jobs.push(splat(R, x.tx, x.ty, x.col)); }
       if (kind === 'shoot' && x.from && x.from.length) { jobs.push(impact(R, x.tx, x.ty)); R.buzz('hit'); }
-      if (items.length) jobs.push(travel(R, G, items));
+      if (items.length) { const len = Math.max(...items.map(i => pathLen(i.pts))); marchPrints(R, G, items, clamp(.35 + len * .07, .45, 1.2)); jobs.push(travel(R, G, items)); }
       ch.born.forEach(u => { jobs.push(spawn(R, G, u)); });
       if (ch.born.length && !items.length) R.sfx(ch.boarded ? 'board' : 'deploy');
       else if (ch.boarded) R.sfx('board');
