@@ -262,3 +262,31 @@ test('Ondata Ultra anche su un’isoletta minuscola: gli zombi sbucano dall’ac
   assert.match(m, /ONDATA ULTRA 1\/3: 1\d zombi/);
   assert.ok(G.units.filter(u => u.o === 1 && Math.hypot(u.x - 12, u.y - 20) < 2).length >= 10);
 });
+
+test('mine care e limitate, Giganti e Boss congelati 1 giro solo, Ondata Ultra da tutti i lati e con 3 Boss', () => {
+  const G = zgame();
+  assert.deepEqual(DM.COST.mina, [{ m: 5000, r: {} }]);
+  G.players[0].res.mina = 10;
+  DM.addUnit(G, 'S', 0, 20, 20);
+  for (let i = 0; i < 8; i++) assert.match(DM.placeMine(G, 'mina', 19.5 + (i % 4) * .4, 19.5 + Math.floor(i / 4) * .6), /Mina posata/);
+  assert.match(DM.placeMine(G, 'mina', 20.5, 20.8), /al massimo 8 mine/);
+  // congelamento
+  const z = DM.addUnit(G, 'Z', 1, 30, 30), g = DM.addUnit(G, 'G', 1, 30.5, 30), b = DM.addUnit(G, 'B', 1, 31, 30);
+  DM.freezeAt(G, 30.5, 30, 0);
+  assert.deepEqual([z.fz, g.fz, b.fz], [G.round + 2, G.round + 1, G.round + 1]);
+  // l'Ondata Ultra: 3 Boss in tutto
+  assert.equal(DM.ULTRA.reduce((t, w) => t + w.B, 0), 3);
+});
+
+test('l’Ondata Ultra sbuca da tutti i lati dell’isola', () => {
+  const isle = (x, y) => Math.hypot(x - 12, y - 20) < 3.5 || (x > 25 && x < 55 && y > 4 && y < 38) ? 'P' : 'S';
+  const map = DM.mapFromFn(isle); map.opts.mode = 'zombie';
+  const G = DM.newGame(map.opts, 1, map);
+  DM.setPlayers(G, 2); DM.setBot(G, 1, 'normale');
+  G.zb = { o: 1, lvl: 'normale', nests: 3, regrow: [], pause: 0, best: 0, kills: 0, killed: {} };
+  DM.chooseKit(G, 0); DM.placeCapital(G, 12, 20); DM.placeCapital(G, 12, 20);
+  for (let i = 0; i < 4; i++) zombieTurn(G);
+  const zs = G.units.filter(u => u.ultra), q = new Set(zs.map(u => (u.x > 12 ? 1 : 0) + (u.y > 20 ? 2 : 0)));
+  assert.ok(zs.length >= 10);
+  assert.equal(q.size, 4, 'zombi in tutti e quattro i quarti dell’isola');
+});
