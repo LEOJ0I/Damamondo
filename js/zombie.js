@@ -218,9 +218,10 @@
     const f = DM.ZOMBIE_LEVELS[Z.lvl] || 1, scale = W => Object.fromEntries(Object.entries(W).map(([t, n]) => [t, t === 'B' ? n : Math.round(n * f)]));
     const Fh = Z.isle && homeOf(G) ? DM.botField(G, 'Z', o, homeOf(G).x, homeOf(G).y) : null;
     // l'isola: distrutti tutti gli zombi dell'Ondata Ultra (Boss compreso) con la Capitale ancora in piedi → Re dell'isola
-    if (Z.ultraEnd && !Z.king && !G.units.some(u => u.ultra) && !G.players[human(G)].out) { Z.king = true; if (mine0(G)) DM.Trophies.unlock('reisola'); yield { kind: 'act', msg: '👑🏝️ Hai distrutto tutta l’Ondata Ultra! Sei il Re dell’isola.' }; }
+    if (Z.ultraEnd && !Z.king && !G.units.some(u => u.ultra) && !G.players[human(G)].out) { Z.king = true; Z.alert = { k: 're' }; if (mine0(G)) DM.Trophies.unlock('reisola'); yield { kind: 'act', msg: '👑🏝️ Hai distrutto tutta l’Ondata Ultra! Sei il Re dell’isola.' }; }
     if (Z.isle && w >= Z.trapAt && (Z.ultra || 0) < DM.ULTRA.length) {   // la sorpresa: l'Ondata Ultra sbuca dal mare
       Z.ultra = (Z.ultra || 0) + 1; Z.cheat = true;
+      Z.alert = { k: 'ultra', n: Z.ultra };   // il Generale lo annuncia all'inizio del tuo turno
       if (Z.ultra === 1 && mine0(G)) DM.Trophies.unlock('furbetto');
       const n = fromSea(G, scale(DM.ULTRA[Z.ultra - 1]), Fh);
       if (Z.ultra === DM.ULTRA.length) Z.ultraEnd = w;

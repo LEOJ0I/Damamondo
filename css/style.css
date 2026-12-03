@@ -387,3 +387,4 @@ ul.profs li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; jus
 .tutarrow.side svg { transform: rotate(-90deg); }
 .tutarrow.side { animation-name: tutBobSide; }
 @keyframes tutBobSide { from { transform: translateX(-8px); } to { transform: translateX(2px); } }
+.modal .ver { display: block; margin: 6px 0 2px; opacity: .7; font-variant-numeric: tabular-nums; }

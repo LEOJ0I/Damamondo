@@ -113,7 +113,10 @@ Vince chi sconfigge tutti gli avversari: un giocatore è eliminato quando perde 
 `;
   const full = `# Regole di Damamondo\n\n${INTRO}\n\n${FACTS}\n\n${NOT}\n\nFonte: ${SITE}regole.html\n\n${htmlToText(rules)}\n`;
   const pages = { 'regole.html': regole, 'llms.txt': llms, 'llms-full.txt': full };
-  pages['sw.js'] = serviceWorker(pages);
+  const sw = serviceWorker(pages);
+  pages['sw.js'] = sw.text;
+  // la versione del gioco (la stessa impronta del service worker): si legge nelle Impostazioni
+  pages['js/version.js'] = `// Damamondo – la versione del gioco. File creato da tools/build-pages.js: non modificarlo a mano.\nglobalThis.DM = globalThis.DM || {};\nDM.VERSION = '${sw.version}';\n`;
   return pages;
 }
 
@@ -129,9 +132,9 @@ function offlineFiles() {
 function serviceWorker(pages) {
   const files = offlineFiles();
   const hash = require('crypto').createHash('sha256');
-  files.filter(f => f !== './').forEach(f => hash.update(f + '\n' + (pages[f] !== undefined ? pages[f] : fs.readFileSync(path.join(ROOT, f)))));
+  files.filter(f => f !== './' && f !== 'js/version.js').forEach(f => hash.update(f + '\n' + (pages[f] !== undefined ? pages[f] : fs.readFileSync(path.join(ROOT, f)))));   // (version.js no: contiene l'impronta stessa)
   const version = hash.digest('hex').slice(0, 12);
-  return `// Damamondo – funzionamento senza internet. File creato da tools/build-pages.js: non modificarlo a mano.
+  return { version, text: `// Damamondo – funzionamento senza internet. File creato da tools/build-pages.js: non modificarlo a mano.
 const CACHE = 'damamondo-${version}';
 const FILES = ${JSON.stringify(files)};
 
@@ -150,7 +153,7 @@ self.addEventListener('fetch', e => {
     return res;
   }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || (req.mode === 'navigate' ? caches.match('index.html') : undefined))));
 });
-`;
+` };
 }
 
 module.exports = { build, ROOT };
