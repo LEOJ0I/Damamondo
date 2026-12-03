@@ -1372,6 +1372,9 @@ test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita o
   const state = P => P.evaluate(() => DM.serialize(DM.game).replace(/"saved":\d+,/, ''));
   assert.equal(await state(A), await state(B));
   assert.equal(await B.evaluate(() => document.getElementById('end').disabled), true);
+  // informazioni nascoste: chi guarda è il suo posto (le sue mine, i sottomarini nascosti a lui); la riserva degli altri non si vede
+  assert.deepEqual(await B.evaluate(() => [DM.viewer(DM.game), DM.game.p]), [1, 0]);
+  assert.equal(await B.locator('#spN').innerText(), '');
   // chat in partita: messaggio scritto a tutti (avviso piccolo sullo schermo), segreto, silenzio, chat scritta spenta
   await A.click('[data-chat=open]');
   await A.fill('#chatP .chatin', 'Ciao a tutti!'); await A.press('#chatP .chatin', 'Enter');

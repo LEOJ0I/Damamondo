@@ -20,6 +20,9 @@
   // partita online: posso muovere io il giocatore p? (offline sempre sì)
   const netMine = p => !DM.Online || DM.Online.mine(p);
   const online = () => !!(DM.Online && DM.Online.inGame);
+  // chi guarda la mappa: offline chi gioca adesso; online il mio posto (le mie mine, i sottomarini nascosti a me, i miei soldi)
+  DM.viewer = H => (DM.Online && DM.Online.inGame && H === DM.game && DM.Online.seat >= 0 ? DM.Online.seat : H.p);
+  const viewer = () => DM.viewer(G);
   function resetModes() {
     ui.mode = ''; ui.pick = []; ui.cede = null; ui.pz = null; ui.cedeBTo = false; ui.mineAt = null; ui.spawn = ''; ui.choice = null; ui.bridgeA = null;
     $('sp').value = '';
@@ -312,8 +315,8 @@
     const zm = DM.isZombie && DM.isZombie();
     $('bancoBox').hidden = cl || zm; $('ecoTab').textContent = cl || zm ? 'Negozio' : 'Banco';   // nel Classico e con gli zombi il Banco non c'è
     $('ecoT').innerHTML = (s ? `Edificio scelto: <b style="color:${pcol(s.o)}">${DM.nameOf(s.k)}</b><br>Contiene: ${DM.fmtInv(s.inv)}` : '<small>Prima tocca un tuo edificio sulla mappa: ' + (cl ? 'si compra lì, con i soldi di tutte le tue città.' : 'si vende e si compra con quello che c’è dentro.') + '</small>') +
-      (G.phase === 'play' ? (cl ? `<br><small>Soldi totali: ${DM.fmtN(DM.moneyOf(G, G.p))}${zm ? '' : ' (la Capitale ne tiene più della metà)'}</small>` :
-        `<br><small>Miniere: ${G.sites.filter(z => z.k === 'min' && z.o === G.p).length} · soldi totali: ${DM.fmtN(DM.moneyOf(G, G.p))}${DM.cur(G).sold ? ' · venduto in questo turno: ' + DM.cur(G).sold : ''}</small>`) : '');
+      (G.phase === 'play' ? (cl ? `<br><small>Soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}${zm ? '' : ' (la Capitale ne tiene più della metà)'}</small>` :
+        `<br><small>Miniere: ${G.sites.filter(z => z.k === 'min' && z.o === viewer()).length} · soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}${!waitNet() && DM.cur(G).sold ? ' · venduto in questo turno: ' + DM.cur(G).sold : ''}</small>`) : '');
     shop(s);
   }
 
@@ -395,7 +398,7 @@
   }
 
   function reserveMenu() {
-    const sp = $('sp'), r = G.phase === 'play' ? DM.cur(G).res : {};
+    const sp = $('sp'), r = G.phase === 'play' && !waitNet() ? DM.cur(G).res : {};   // online: la riserva degli altri non si vede
     const keys = Object.keys(r).filter(k => r[k] > 0);
     const want = keys.map(k => k + r[k]).join(',');
     if (sp.dataset.k !== want) {
@@ -697,7 +700,7 @@
   function allBots() { return !!G && !!G.bots && Array.from({ length: G.np }, (_, i) => i).every(i => G.bots[i]); }
   // in pausa: tocco su una truppa o un edificio di chiunque (ripetendo il tocco si passa al prossimo nello stesso punto)
   function look(x, y) {
-    const us = G.units.filter(u => !u.carried && Math.hypot(u.x - x, u.y - y) < G.tapR).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+    const us = G.units.filter(u => !u.carried && Math.hypot(u.x - x, u.y - y) < G.tapR && !(DM.hiddenFrom && DM.hiddenFrom(G, u, viewer()))).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
     const ss = DM.siteNear(G, x, y);
     const all = us.map(u => ['u', u]).concat(ss.map(z => ['s', z]));
     if (!all.length) { ui.sel = null; ui.selB = null; render(); return; }
@@ -947,6 +950,9 @@
     if (DM.FX.busy) DM.FX.skip();
     const turn = H.p !== G.p || H.round !== G.round, kind = turn ? 'turn' : 'act';
     const before = DM.FX.snap(G, kind), shown = (G.cardsShown || []).concat(cards || []);
+    // i sottomarini nascosti a me: niente animazione (non si deve vedere dove vanno)
+    const me = DM.Online.seat;
+    H.units.forEach(u => { if (DM.hiddenFrom && DM.hiddenFrom(H, u, me)) { const b = before.units.get(u.id); if (b) Object.assign(b, { x: u.x, y: u.y, hp: u.hp, carried: u.carried }); else before.units.set(u.id, { ref: u, x: u.x, y: u.y, hp: u.hp, carried: u.carried, g: u.g, o: u.o, s: u.s }); } });
     const sel = ui.sel && ui.sel.id, selB = ui.selB && ui.selB.id;
     G = DM.game = H;
     G.cardsShown = shown;

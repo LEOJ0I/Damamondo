@@ -28,6 +28,7 @@
     torre: { kind: 'cap', name: 'Capitale torre' },
     // premi esclusivi (regali firmati): il Creatore di Damamondo
     allievo: { kind: 'title', name: 'Titolo “Allievo”', title: 'Allievo' },
+    duellante: { kind: 'title', name: 'Titolo “Duellante”', title: 'Duellante' },
     creatore: { kind: 'title', name: 'Titolo “Creatore”', title: 'Creatore', gift: 'creatore' },
     // regali del Creatore: Galassia (stelle e nebulosa) e Corallo (dal rosa all'azzurro, rametti e bollicine ingrandendo)
     galassia: { kind: 'color', name: 'Colore galassia', col: '#4b2a9e', metal: true, gift: 'creatore', sw: 'radial-gradient(circle at 60% 40%,#ff8fd8 0%,#9b4dff 30%,#3a2aa0 65%,#120a3a 100%)' },
@@ -55,6 +56,7 @@
     { id: 'primi', tier: 'semplice', name: 'Primi passi', desc: 'Finisci una partita.', prize: 'bronzo' },
     { id: 'minatore', tier: 'semplice', name: 'Minatore', desc: 'Costruisci la tua prima miniera in una partita.', prize: 'minatore' },
     { id: 'allievo', tier: 'semplice', name: 'Allievo', desc: 'Finisci il tutorial.', prize: 'allievo' },
+    { id: 'duello', tier: 'semplice', name: 'Primo duello', desc: 'Vinci una partita online (Multiplayer) contro almeno un amico.', prize: 'duellante' },
     { id: 'curioso', tier: 'semplice', name: 'Curioso', desc: 'Trova la tua prima mappa segreta.', prize: 'esploratore' },
     { id: 'conquistatore', tier: 'difficile', name: 'Conquistatore', desc: 'Vinci contro 3 avversari Difficili nella stessa partita (bot Difficili o amici online).', prize: 'argento' },
     { id: 'magnate', tier: 'difficile', name: 'Magnate', desc: 'Arriva a 1.000.000 di soldi in una partita.', prize: 'castello' },
@@ -188,6 +190,8 @@
     if (!over || (L ? L.done : s.done)) return;
     if (L) { L.done = 1; ledgerPut(G, L); } else s.done = 1;
     T.unlock('primi');
+    // Primo duello: vinci online contro almeno un amico (anche se poi è uscito e al suo posto ha giocato un bot)
+    if (netGame(G) && G.phase === 'over' && G.winner === me && (humans(G).length > 1 || (G.net && (G.net.seats || []).some((z, i) => i !== me && z.h)))) T.unlock('duello');
     if (G.phase !== 'over' || G.winner !== me || !H) return;
     const bots = G.np - 1, cl = DM.isClassic && DM.isClassic();
     if (bots >= 3) T.unlock('conquistatore');

@@ -265,3 +265,24 @@ test('trofei con più persone: sullo stesso telefono valgono solo i semplici; on
     assert.ok(DM.Trophies.has('pacifista') && DM.Trophies.has('conquistatore'));
   } finally { DM.Online = old; DM.game = oldGame; delete globalThis.localStorage; DM.Trophies.reset(); }
 });
+
+test('Primo duello: vinci online contro almeno un amico (titolo Duellante, anche nel codice del profilo)', () => {
+  DM.Trophies.reset();
+  const G = testGame({ np: 3 }); DM.setBot(G, 2, 'facile'); G.nid = 'DUELLO' + Date.now();
+  const store = {}; globalThis.localStorage = { getItem: k => store[k] === undefined ? null : store[k], setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
+  const old = DM.Online, oldGame = DM.game;
+  DM.Online = { inGame: true, seat: 0 }; DM.game = G;
+  try {
+    [1, 2].forEach(i => DM.eliminate(G, i)); DM.trophyCheck(G);
+    assert.ok(DM.Trophies.has('duello') && DM.Trophies.rewardOk('duellante'));
+    assert.ok(!DM.Trophies.has('conquistatore'), 'il bot Facile non è un avversario Difficile');
+  } finally { DM.Online = old; DM.game = oldGame; delete globalThis.localStorage; }
+  // offline contro i bot: niente duello
+  DM.Trophies.reset();
+  const L = testGame({ np: 2 }); DM.setBot(L, 1, 'difficile');
+  DM.eliminate(L, 1); DM.trophyCheck(L);
+  assert.ok(!DM.Trophies.has('duello'));
+  const d = DM.readProfileCode(DM.profileCode({ id: 5, name: 'Duello', created: Date.UTC(2026, 11, 3), trophies: ['duello', 'allievo'], look: { ptitle: 'duellante' } }));
+  assert.deepEqual([d.trophies.sort(), d.look.ptitle], [['allievo', 'duello'], 'duellante']);
+  DM.Trophies.reset();
+});
