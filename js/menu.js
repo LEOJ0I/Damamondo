@@ -134,6 +134,8 @@
       const caps = opt('pcap', '', 'Stella', true, !cur.pcap, '<canvas class="capprev" data-cap=""></canvas>') +
         (T.rewardOk('oro') ? opt('pcap', 'oro', 'Dorata', true, cur.pcap === 'oro', '<canvas class="capprev" data-cap="oro"></canvas>') : '') +
         of('cap').map(k => opt('pcap', k, cap1(R[k].name.replace('Capitale ', '')), T.rewardOk(k), cur.pcap === k, `<canvas class="capprev" data-cap="${k}"></canvas>`)).join('');
+      const cok = T.rewardOk('cometa'), onC = cok && (!!P.get('pcomet') || P.get('pcap') === 'cometa');
+      const comet = cok ? `<div class="card"><b>Stella cometa ☄️</b><small class="sub">Regalo del Creatore: gira attorno alla tua Capitale, qualunque sia.</small><div class="looks"><button type="button" class="look${onC ? ' on' : ''}" data-m="look" data-arg="pcomet:${onC ? '' : '1'}" aria-pressed="${onC}"><span>☄️ Cometa</span><small>${onC ? 'accesa' : 'spenta'}</small></button></div></div>` : '';
       const fok = T.rewardOk('stendardo'), onB = fok && P.get('pbanner') !== false, onM = fok && P.get('pmarch') !== false;
       const fant = `<button type="button" class="look${onB ? ' on' : ''}${fok ? '' : ' locked'}" data-m="look" data-arg="pbanner:${onB ? '' : '1'}"${fok ? '' : ' disabled'} aria-pressed="${onB}"><span>🚩 Stendardo</span><small>${onB ? 'acceso' : 'spento'}</small></button>` +
         `<button type="button" class="look${onM ? ' on' : ''}${fok ? '' : ' locked'}" data-m="look" data-arg="pmarch:${onM ? '' : '1'}"${fok ? '' : ' disabled'} aria-pressed="${onM}"><span>👣 Marcia</span><small>${onM ? 'accesa' : 'spenta'}</small></button>`;
@@ -145,7 +147,7 @@
       return '<h2>🎨 Personalizza</h2><p class="note center"><small>Valgono per la prima persona di ogni partita (non per i bot).</small></p>' +
         `<div class="card"><b>Colore</b><div class="looks">${colors}</div></div>` +
         `<div class="card"><b>Titolo</b><small class="sub">Si legge accanto al tuo nome in partita.</small><div class="looks">${titles}</div></div>` +
-        `<div class="card"><b>Capitale</b><div class="looks">${caps}</div></div>` +
+        `<div class="card"><b>Capitale</b><div class="looks">${caps}</div></div>` + comet +
         `<div class="card"><b>Fanteria</b><small class="sub">${T.rewardOk('stendardo') ? 'Premi del trofeo Fanteria.' : '🔒 Si sbloccano con il trofeo Fanteria.'}</small><div class="looks">${fant}</div></div>` +
         (DM.Secrets.hasOrig() ? `<div class="card"><b>Mappa (solo nel Classico)</b><small class="sub">Nelle partite Damamondo Classico la mappa si disegna così.</small><div class="looks">${maps}</div></div>` : '') +
         `<div class="card"><b>Stile delle truppe</b><small class="sub">Si vede ingrandendo la mappa.</small><div class="looks">${styles}</div></div>` +
@@ -404,7 +406,7 @@
     peliminaSi: id => { asking = null; DM.Profiles.remove(+id); prof.forEach((x, j) => { if (x === String(id)) prof[j] = ''; }); msg = 'Profilo eliminato.'; DM.showMenu('profilo'); },
     pregalo: () => {
       DM.Profiles.redeem($('pgift').value).then(r => {
-        if (r.ok) { msg = '🎁 Regalo ricevuto: ' + (r.t === 'creatore' ? '👑 Creatore di Damamondo! Trovi il titolo “Creatore”, il colore Damamondo e la Capitale Stella cometa in 🎨 Personalizza.' : r.t); if (DM.Sfx) DM.Sfx.play('secretBig'); }
+        if (r.ok) { msg = '🎁 Regalo ricevuto: ' + (r.t === 'creatore' ? '👑 Creatore di Damamondo! Trovi il titolo “Creatore”, il colore Damamondo e la Stella cometa in 🎨 Personalizza.' : r.t); if (DM.Sfx) DM.Sfx.play('secretBig'); }
         else msg = r.err;
         DM.showMenu('profilo');
       });
@@ -417,6 +419,7 @@
     // Personalizza: "gruppo:premio" (la capitale dorata è l'impostazione "gold" di prima)
     look: a => {
       const [g, k] = a.split(':');
+      if (g === 'pcomet') { if (!DM.Trophies.rewardOk('cometa')) return; DM.Prefs.set(Object.assign({ pcomet: !!k }, DM.Prefs.get('pcap') === 'cometa' ? { pcap: '' } : {})); if (DM.Sfx) DM.Sfx.play('capNew'); const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y); return; }
       if (g === 'pbanner' || g === 'pmarch') { if (!DM.Trophies.rewardOk('stendardo')) return; DM.Prefs.set({ [g]: !!k }); if (DM.Sfx) DM.Sfx.play('capNew'); const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y); return; }
       if (k && k !== 'oro' && !DM.Trophies.rewardOk(k)) return;
       if (g === 'pcap') DM.Prefs.set({ pcap: k === 'oro' ? '' : k, gold: k === 'oro' });

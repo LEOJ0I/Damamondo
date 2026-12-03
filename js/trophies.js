@@ -29,7 +29,7 @@
     allievo: { kind: 'title', name: 'Titolo “Allievo”', title: 'Allievo' },
     creatore: { kind: 'title', name: 'Titolo “Creatore”', title: 'Creatore', gift: 'creatore' },
     damamondo: { kind: 'color', name: 'Colore Damamondo', col: '#3aa655', anim: true, gift: 'creatore', sw: 'linear-gradient(90deg,#3aa655,#e0b54a,#2f9ad0,#8a6fd1,#d9534f)' },
-    cometa: { kind: 'cap', name: 'Capitale Stella cometa', gift: 'creatore' },
+    cometa: { kind: 'fx', name: 'Stella cometa (gira attorno a qualsiasi Capitale)', gift: 'creatore' },   // un effetto: si accende e spegne da solo
     faro: { kind: 'cap', name: 'Capitale Faro', hidden: true },                                  // premi dei segretissimi: non si vedono finché non li vinci
     furbetto: { kind: 'title', name: 'Titolo “Furbetto”', title: 'Furbetto', hidden: true },
     stendardo: { kind: 'fanteria', name: 'Stendardo e Marcia dei Soldati' },
@@ -174,7 +174,9 @@
   // il tuo aspetto (profilo attivo): le scelte di Personalizza, solo con i premi vinti
   const styleOk = k => { const r = Object.keys(DM.REWARDS).find(z => DM.REWARDS[z].kind === 'style' && DM.REWARDS[z].style === k); return r && DM.Trophies.rewardOk(r) ? k : ''; };
   const fanteria = () => DM.Trophies.rewardOk('stendardo');
-  const selfLook = () => ({ self: true, banner: fanteria() && !!pref('pbanner'), march: fanteria() && !!pref('pmarch'), pcolor: okPrize(pref('pcolor'), 'color'), ptitle: okPrize(pref('ptitle'), 'title'), pcap: okPrize(pref('pcap'), 'cap'), pstyle: styleOk(pref('pstyle')),
+  // la cometa: accesa in Personalizza (o, nei profili di prima, scelta come Capitale "Stella cometa")
+  const cometOn = () => DM.Trophies.rewardOk('cometa') && (!!pref('pcomet') || pref('pcap') === 'cometa');
+  const selfLook = () => ({ self: true, comet: cometOn(), banner: fanteria() && !!pref('pbanner'), march: fanteria() && !!pref('pmarch'), pcolor: okPrize(pref('pcolor'), 'color'), ptitle: okPrize(pref('ptitle'), 'title'), pcap: okPrize(pref('pcap'), 'cap'), pstyle: styleOk(pref('pstyle')),
     gold: !!pref('gold') && DM.Trophies.rewardOk('oro') && !okPrize(pref('pcap'), 'cap') });
   // l'aspetto di un altro profilo (dal telefono o dal codice di un amico): solo i premi dei suoi trofei
   DM.lookFromProfile = function (p) {
@@ -184,7 +186,7 @@
     const orig = (p.secrets || []).includes('originale');
     const stR = Object.keys(DM.REWARDS).find(z => DM.REWARDS[z].kind === 'style' && DM.REWARDS[z].style === L.pstyle);
     const fant = tr.includes('fanteria');
-    return { banner: fant && L.pbanner !== false, march: fant && L.pmarch !== false, pid: p.id, name: p.name, medal: DM.profileMedal ? DM.profileMedal(p) : '', pioneer: DM.isPioneer(p), pstyle: stR && won(stR) ? L.pstyle : '', pcolor: ok(L.pcolor, 'color'), ptitle: ok(L.ptitle, 'title'), pcap: ok(L.pcap, 'cap'),
+    return { comet: won('cometa') && (!!L.pcomet || L.pcap === 'cometa'), banner: fant && L.pbanner !== false, march: fant && L.pmarch !== false, pid: p.id, name: p.name, medal: DM.profileMedal ? DM.profileMedal(p) : '', pioneer: DM.isPioneer(p), pstyle: stR && won(stR) ? L.pstyle : '', pcolor: ok(L.pcolor, 'color'), ptitle: ok(L.ptitle, 'title'), pcap: ok(L.pcap, 'cap'),
       gold: !!L.gold && orig && !ok(L.pcap, 'cap') };
   };
   // G.looks[i]: {self: true} = il profilo attivo; {name, medal, pcolor…} = un altro profilo o un amico ospite; null = persona senza profilo.
@@ -208,7 +210,7 @@
   DM.troopStyle = (G, o) => { const L = DM.lookOf(G, o); return (L && L.pstyle) || ''; };
   DM.capStyle = (G, o) => { const L = DM.lookOf(G, o); return L && L.pcap && DM.REWARDS[L.pcap] ? L.pcap : ''; };
   // c'è un colore aurora in partita? (allora si ridisegna piano piano)
-  DM.hasAurora = G => !!G && Array.from({ length: G.np }, (_, o) => DM.lookOf(G, o)).some(L => L && (L.pcolor === 'aurora' || L.pcolor === 'damamondo' || L.pcolor === 'bronzo' || L.pcolor === 'argento' || L.pcap === 'faro' || L.pcap === 'bunker' || L.pcolor === 'lava' || L.pcolor === 'ghiaccio'));   // (bronzo e argento: il luccichio; il faro: la luce che gira)   // (bronzo e argento: il luccichio)
+  DM.hasAurora = G => !!G && Array.from({ length: G.np }, (_, o) => DM.lookOf(G, o)).some(L => L && (L.pcolor === 'aurora' || L.pcolor === 'damamondo' || L.pcolor === 'bronzo' || L.pcolor === 'argento' || L.pcap === 'faro' || L.pcap === 'bunker' || L.comet || L.pcolor === 'lava' || L.pcolor === 'ghiaccio'));   // (bronzo e argento: il luccichio; il faro: la luce che gira)   // (bronzo e argento: il luccichio)
   // colore Damamondo (premio del Creatore): passa piano tra i colori dei biomi (un giro ogni 20 secondi)
   const DAMA = [[58, 166, 85], [224, 181, 74], [47, 154, 208], [138, 111, 209], [217, 83, 79]];
   DM.damaColor = function (t) {

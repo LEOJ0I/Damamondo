@@ -12,7 +12,7 @@ const clear = () => { Object.keys(mem).forEach(k => delete mem[k]); Object.keys(
 
 test('codice del profilo: si rilegge uguale; un errore di battitura si scopre', () => {
   const p = { id: 4242, name: 'Leo ⭐', created: Date.UTC(2026, 11, 1), secrets: ['oggi', 'alpi', 'luna', 'originale'], trophies: ['primi', 'magnate', 'kit3', 'spaziale'],
-    st: { gelo: 7, vulc: 2, kit3: 4 }, look: { pcolor: 'argento', ptitle: 'minatore', pcap: 'castello', gold: false, pstyle: 'vichingo', pbanner: true, pmarch: false, pmap: 'pergamena' }, gifts: [] };
+    st: { gelo: 7, vulc: 2, kit3: 4 }, look: { pcolor: 'argento', ptitle: 'minatore', pcap: 'castello', gold: false, pstyle: 'vichingo', pbanner: true, pmarch: false, pmap: 'pergamena', pcomet: false }, gifts: [] };
   const c = DM.profileCode(p);
   assert.match(c, /^([2-9A-HJ-NP-Z]{4}-)+[2-9A-HJ-NP-Z]{1,4}$/, 'solo lettere e cifre che non si confondono, a gruppi di 4');
   assert.deepEqual(DM.readProfileCode(c), p);
@@ -143,7 +143,13 @@ test('regali firmati: valgono solo per il profilo giusto; entrano nel codice del
   const d = DM.readProfileCode(code);
   await DM.Gifts.prepare([d]);
   const L = DM.lookFromProfile(d);
-  assert.deepEqual([L.ptitle, L.pcolor, L.pcap], ['creatore', 'damamondo', 'cometa']);
+  assert.deepEqual([L.ptitle, L.pcolor, L.pcap, L.comet], ['creatore', 'damamondo', '', true], 'profilo di prima (Capitale "Stella cometa"): la cometa resta, la Capitale torna Stella');
+  // la cometa ora è un effetto: va insieme a qualsiasi Capitale (passa con il codice)
+  const d3 = DM.readProfileCode(DM.profileCode(Object.assign({}, d, { look: Object.assign({}, d.look, { pcap: 'castello', pcomet: true }) })));
+  assert.equal(d3.look.pcomet, true);
+  await DM.Gifts.prepare([d3]);
+  const L3 = DM.lookFromProfile(d3);
+  assert.deepEqual([L3.comet, L3.pcap], [true, ''], 'castello non vinto: Stella, ma la cometa c’è');
   // un codice con la firma "copiata" su un altro numero di profilo non vale
   const fake = Object.assign({}, d, { id: d.id + 7 });
   const d2 = DM.readProfileCode(DM.profileCode(fake));

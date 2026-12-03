@@ -261,7 +261,7 @@
   }
   DM.drawCapPrize = capPrize;
   // Stella cometa (premio del Creatore): la cometa gira piano attorno alla stella, con la scia luminosa
-  DM.cometSites = G => G.sites.filter(s => s.k === 'cap' && DM.capStyle && DM.capStyle(G, s.o) === 'cometa');
+  DM.cometSites = G => G.sites.filter(s => s.k === 'cap' && DM.lookOf && (DM.lookOf(G, s.o) || {}).comet);   // attorno a qualsiasi Capitale
   DM.drawComet = function (cx, s, t, Z) {
     const r = .75 * Math.max(1, 6 / Z) * 1.35, a0 = t * 1.2;
     for (let i = 14; i >= 0; i--) {   // la scia: puntini sempre più piccoli e trasparenti dietro la testa
