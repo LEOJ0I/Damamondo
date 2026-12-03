@@ -1342,8 +1342,14 @@ test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita o
   await A.click('[data-m=mtipno]');
   await until(B, /❌ No a Giocatore 2: Isole: Tante/);
   assert.equal(await A.evaluate(() => DM.Online.room.opts.isl), 1);
-  await B.click('[data-m=msay][data-arg="1"]');
+  await B.click('[data-chat=q][data-arg="1"]');
   await until(A, /Giocatore 2:\s*Pronto! 👍/);
+  // chat scritta nella sala: il filtro toglie parolacce, link e numeri di telefono
+  await new Promise(r => setTimeout(r, 1000));   // non più di un messaggio al secondo
+  await B.fill('#menu .chatin', 'ciao CAZZO guarda www.sito.com 333 1234567');
+  await B.press('#menu .chatin', 'Enter');
+  await until(A, /Giocatore 2:\s*ciao ★★★ guarda ★★★ ★★★/);
+  assert.doesNotMatch(await A.locator('#menu').innerText(), /CAZZO|sito|1234567/);
   // si gioca: ognuno fa la sua preparazione sul suo telefono, il bot gioca sul telefono del capo
   await A.click('[data-m=mvia]');
   await A.waitForSelector('#game:not([hidden])'); await B.waitForSelector('#game:not([hidden])');
@@ -1366,6 +1372,29 @@ test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita o
   const state = P => P.evaluate(() => DM.serialize(DM.game).replace(/"saved":\d+,/, ''));
   assert.equal(await state(A), await state(B));
   assert.equal(await B.evaluate(() => document.getElementById('end').disabled), true);
+  // chat in partita: messaggio scritto a tutti (avviso piccolo sullo schermo), segreto, silenzio, chat scritta spenta
+  await A.click('[data-chat=open]');
+  await A.fill('#chatP .chatin', 'Ciao a tutti!'); await A.press('#chatP .chatin', 'Enter');
+  await until(B, /Giocatore 1:\s*Ciao a tutti!/);
+  assert.equal(await B.locator('#chatBadge').innerText(), '1');
+  await B.click('#annbox');   // un tocco sull'avviso apre la chat
+  await B.waitForSelector('#chatP:not([hidden])');
+  assert.equal(await B.locator('#chatBadge').isHidden(), true);
+  await B.selectOption('#chatP [data-chatto]', '0');
+  await B.fill('#chatP .chatin', 'segreto'); await B.press('#chatP .chatin', 'Enter');
+  await until(A, /Giocatore 2 🤫 solo per te:\s*segreto/);
+  await A.click('#chatP details.mute summary'); await A.click('#chatP [data-chat=mute][data-arg="1"]');
+  await new Promise(r => setTimeout(r, 1000));   // un messaggio al secondo
+  await B.click('#chatP [data-chat=q][data-arg="9"]');
+  await new Promise(r => setTimeout(r, 600));
+  assert.doesNotMatch(await A.locator('#chatP .mchat').innerText(), /😂/);
+  await A.click('#chatP [data-chat=mute][data-arg="1"]');
+  assert.match(await A.locator('#chatP .mchat').innerText(), /😂/);
+  await A.evaluate(() => { DM.Prefs.set({ chat: false }); DM.Chat.paint(); });
+  assert.doesNotMatch(await A.locator('#chatP .mchat').innerText(), /segreto/);
+  assert.equal(await A.locator('#chatP .chatin').count(), 0);
+  await A.evaluate(() => { DM.Prefs.set({ chat: true }); });
+  await A.click('#chatP [data-chat=close]'); await B.click('#chatP [data-chat=close]');
   await A.click('#end');
   await until(B, /Tocca a te/);
   await B.click('#end');
@@ -1401,7 +1430,7 @@ test('multiplayer: chi si scollega rientra al suo posto; il capo riapre la parti
   const state = P => P.evaluate(() => DM.serialize(DM.game).replace(/"saved":\d+,/, ''));
   // l'amico chiude l'app: il suo posto lo aspetta; al suo turno il capo può far giocare un bot
   await B.close();
-  await until(A, /si è scollegato: può rientrare/);
+  await until(A, /si è scollegato\. Può rientrare/);
   await A.click('#end');
   await until(A, /Tocca a Giocatore 2 · 📡 scollegato/);
   await A.click('[data-act=netbot]');

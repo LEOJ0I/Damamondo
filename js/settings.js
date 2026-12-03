@@ -17,6 +17,7 @@
     $('setSfxVol').value = pct(s.sfxVol); $('setSfxVol').disabled = !s.sfx; $('setSfxOut').textContent = pct(s.sfxVol) + '%';
     $('setAnim').checked = s.anim;
     $('setDetail').checked = s.detail;
+    $('setChat').checked = s.chat !== false;
     $('setVibra').checked = s.vibra && DM.Sfx.canBuzz;
     $('setVibra').disabled = !DM.Sfx.canBuzz;
     // i premi: sigle (mappa originale e trofei segreti) e capitale dorata; si vedono solo dopo averli vinti
@@ -48,6 +49,7 @@
     $('setAnim').onchange = e => { P.set({ anim: e.target.checked }); show(); };
     $('setVibra').onchange = e => { P.set({ vibra: e.target.checked }); show(); if (e.target.checked) DM.Sfx.buzz('hit'); };
     $('setDetail').onchange = e => { P.set({ detail: e.target.checked }); show(); redraw(); };
+    $('setChat').onchange = e => { P.set({ chat: e.target.checked }); show(); if (DM.Online) DM.Online.changed(); if (DM.Chat) DM.Chat.paint(); };
     $('setTheme').onchange = e => { DM.Music.setTheme(e.target.value); show(); };
     $('setGold').onchange = e => { P.set(e.target.checked ? { gold: true, pcap: '' } : { gold: false }); show(); redraw(); if (e.target.checked) DM.Sfx.play('capNew'); };
   };

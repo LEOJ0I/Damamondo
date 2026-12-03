@@ -123,6 +123,7 @@
     seat: -1,            // il mio posto
     inGame: false,       // la partita online è in corso
     tips: [], tipId: 0,  // capo: i suggerimenti arrivati
+    log: [], msgId: 0,   // la chat (i messaggi che ho visto)
     subs: [],
     on(f) { this.subs.push(f); },
     changed() { this.subs.forEach(f => { try { f(); } catch (e) { /* niente */ } }); },
@@ -148,7 +149,7 @@
         const code = newCode();
         try {
           await net().host(PREFIX + code, c => this.welcome(c));
-          this.room = { code, mode: 'normale', np: 2, opts: { isl: 1, hum: 2, temp: 2, comp: 2, evt: 1 }, chat: [], seats: [{ kind: 'host', name: me.code ? me.name : 'Giocatore 1', title: this.whoFrom(me).title, look: me.code ? me.look : null }, { kind: 'open' }] };
+          this.room = { code, mode: 'normale', np: 2, opts: { isl: 1, hum: 2, temp: 2, comp: 2, evt: 1 }, seats: [{ kind: 'host', name: me.code ? me.name : 'Giocatore 1', title: this.whoFrom(me).title, look: me.code ? me.look : null }, { kind: 'open' }] };
           this.tips = [];
           this.seat = 0; this.status = ''; this.changed();
           return code;
@@ -190,7 +191,7 @@
       const k = this.conns[c.peer];
       if (!k) return;
       if (m.t === 'tip') this.addTip(k.seat, m.k, m.v);
-      if (m.t === 'say') this.say(k.seat, m.i);
+      if (m.t === 'say') this.post(k.seat, m, m.to);
       if (m.t === 'st' && this.inGame && this.lastP === k.seat) this.gotState(m, c.peer);   // solo chi era di turno può mandare la partita
     },
     gone(c, quit) {
@@ -202,11 +203,11 @@
         if (this.inGame && quit) {   // è uscito: al suo posto gioca un bot (Normale), per sempre
           this.room.seats[k.seat] = { kind: 'bot', name: s.name, lvl: 'normale' };
           this.botIn(k.seat, s.name);
-          if (DM.ui) DM.ui.msg = '🚪 ' + esc(s.name) + ' è uscito dalla partita: al suo posto gioca un bot.';
+          this.tell('🚪', '<b>' + esc(s.name) + '</b> è uscito dalla partita: al suo posto gioca un bot.');
           if (DM.redraw) DM.redraw();
         } else if (this.inGame) {   // si è perso il collegamento: il posto lo aspetta (può rientrare)
           s.kind = 'away'; delete s.peer;
-          if (DM.ui) DM.ui.msg = '📡 ' + esc(s.name) + ' si è scollegato: può rientrare dal Multiplayer (stanza ' + esc(this.room.code) + ').';
+          this.tell('📡', '<b>' + esc(s.name) + '</b> si è scollegato. Può rientrare dal Multiplayer (stanza <b>' + esc(this.room.code) + '</b>): il suo posto lo aspetta.');
           if (DM.redraw) DM.redraw();
         } else this.room.seats[k.seat] = { kind: 'open' };
         this.tips = this.tips.filter(t => t.from !== k.seat);
@@ -215,7 +216,7 @@
     },
     // manda a tutti la stanza (senza i dati interni)
     share() {
-      const pub = { code: this.room.code, mode: this.room.mode, np: this.room.np, opts: this.room.opts, chat: this.room.chat.slice(-8), started: !!this.inGame, seats: this.room.seats.slice(0, this.room.np).map(s => ({ kind: s.kind, name: s.name || '', title: s.title || '', lvl: s.lvl || '', temp: !!s.temp })) };
+      const pub = { code: this.room.code, mode: this.room.mode, np: this.room.np, opts: this.room.opts, started: !!this.inGame, seats: this.room.seats.slice(0, this.room.np).map(s => ({ kind: s.kind, name: s.name || '', title: s.title || '', lvl: s.lvl || '', temp: !!s.temp })) };
       Object.values(this.conns).forEach(k => k.c.send({ t: 'room', room: pub, seat: k.seat }));
       this.changed();
     },
@@ -271,11 +272,15 @@
       if (k === 'mode' && v === 'classico' && !(DM.Secrets && DM.Secrets.hasOrig())) return;
       this.tips = this.tips.filter(t => !(t.from === from && t.k === k)).concat([{ id: ++this.tipId, from, k, v }]).slice(-6);
       if (DM.Sfx) DM.Sfx.play('select');
+      const t = this.tips[this.tips.length - 1], who = this.room.seats[from] ? this.room.seats[from].name : 'Un amico';
+      if (DM.announce) DM.announce({ key: 'tip' + from + k, icon: '💡', text: '<b>' + esc(who) + '</b> propone: ' + esc(this.tipLabel(k, v)),
+        btns: [['✅ Sì', () => this.tipAnswer(t.id, true), 'go'], ['✖ No', () => this.tipAnswer(t.id, false)]] });
       this.changed();
     },
     tipAnswer(id, yes) {
       const t = this.tips.find(z => z.id === +id);
       if (!t || this.role !== 'host') return;
+      if (DM.announce) DM.announce.clear('tip' + t.from + t.k);
       this.tips = this.tips.filter(z => z !== t);
       const who = this.room.seats[t.from] ? this.room.seats[t.from].name : 'Un amico';
       if (yes) {
@@ -284,28 +289,45 @@
         else if (/^opt:/.test(t.k)) this.setOpt(t.k.slice(4), t.v);
         else { const i = +t.k.slice(4); if (i < this.room.np && this.room.seats[i].kind !== 'peer') this.setSeat(i, t.v === 'open' ? 'open' : 'bot', t.v); }
       }
-      this.note(t.from, (yes ? '✅ Sì a ' : '❌ No a ') + who + ': ' + this.tipLabel(t.k, t.v));
+      this.note((yes ? '✅ Sì a ' : '❌ No a ') + who + ': ' + this.tipLabel(t.k, t.v));
       this.share();
     },
 
-    // ---- i messaggi veloci ----
-    say(from, i) {
-      i = +i;
-      if (!(i >= 0 && i < QUICK.length)) return;
-      if (this.role === 'guest') { if (this.hostConn) this.hostConn.send({ t: 'say', i }); return; }
-      if (this.role !== 'host') return;
+    // ---- la chat (js/chat.js): ognuno tiene i suoi messaggi; passano tutti dal capo ----
+    // p = { i: messaggio veloce } oppure { x: testo scritto }; to = posto (messaggio segreto) o -1 (tutti)
+    chat(p, to) {
+      if (this.role === 'guest') { if (this.hostConn) this.hostConn.send({ t: 'say', i: p.i, x: p.x, to }); return; }
+      if (this.role === 'host') this.post(this.seat, p, to);
+    },
+    post(from, p, to) {
+      if (this.role !== 'host' || !this.room) return;
       const s = this.room.seats[from];
-      if (!s) return;
-      const now = Date.now();   // non più di un messaggio al secondo a testa
+      if (!s || !p) return;
+      const now = Date.now();   // non più di un messaggio ogni secondo a testa
       this.lastSay = this.lastSay || {};
       if (now - (this.lastSay[from] || 0) < 900) return;
+      const q = Number.isInteger(p.i) && p.i >= 0 && p.i < QUICK.length;
+      const x = q ? QUICK[p.i] : DM.chatClean ? DM.chatClean(p.x) : '';
+      if (!x) return;
       this.lastSay[from] = now;
-      this.room.chat.push({ s: from, n: s.name, x: QUICK[i] });
-      this.room.chat = this.room.chat.slice(-8);
-      this.share();
-      if (this.inGame && DM.netChat) DM.netChat(from, s.name, QUICK[i]);
+      to = Number.isInteger(to) && to >= 0 && to < this.room.np && to !== from && this.room.seats[to] && this.room.seats[to].kind !== 'bot' ? to : -1;
+      this.deliver({ s: from, n: s.name, x, q: q ? 1 : 0, to }, to < 0 ? null : [from, to]);
     },
-    note(from, text) { this.room.chat.push({ s: -1, n: '', x: text }); this.room.chat = this.room.chat.slice(-8); },
+    note(text) { this.deliver({ s: -1, n: '', x: text, q: 1, to: -1 }, null); },
+    deliver(m, only) {
+      m.id = ++this.msgId;
+      Object.values(this.conns).forEach(k => { if (!only || only.includes(k.seat)) k.c.send({ t: 'chat', m }); });
+      if (!only || only.includes(this.seat)) this.gotChat(m);
+    },
+    gotChat(m) {
+      if (!m || typeof m !== 'object' || typeof m.x !== 'string') return;
+      const c = { s: Number.isInteger(m.s) ? m.s : -1, n: cleanName(m.n), q: m.q ? 1 : 0, to: Number.isInteger(m.to) ? m.to : -1 };
+      c.x = c.q ? m.x.slice(0, 120) : DM.chatClean ? DM.chatClean(m.x) : '';   // il filtro anche qui (non si sa mai)
+      if (!c.x) return;
+      this.log.push(c); this.log = this.log.slice(-60);
+      if (DM.Chat) DM.Chat.got(c);
+      this.changed();
+    },
 
     // ---- la partita ----
     // chi muove: il giocatore di turno sul suo telefono (i bot sul telefono del capo).
@@ -345,7 +367,8 @@
       let slot = null;
       try { slot = DM.Slots ? DM.Slots.create(DM.serialize(G)) : null; } catch (e) { slot = null; }
       DM.playGame(G, slot);
-      DM.ui.msg = '🌐 La partita online è iniziata! Ognuno gioca dal suo telefono quando è il suo turno.' + (slot ? '' : ' <small class="warn">(Hai già 3 partite in Locale: questa non si salva.)</small>');
+      DM.ui.msg = slot ? '' : '<small class="warn">Hai già 3 partite in Locale: questa partita online non si salva.</small>';
+      if (DM.announce) DM.announce({ icon: '🌐', text: '<b>La partita online è iniziata!</b> Ognuno gioca dal suo telefono quando è il suo turno.' });
       DM.redraw();
     },
     // al posto o gioca un bot (il nome resta quello della persona)
@@ -362,7 +385,7 @@
       s.kind = 'bot'; s.lvl = 'normale'; s.temp = true;
       this.botIn(o, s.name);
       this.share();
-      if (DM.ui) DM.ui.msg = '🤖 Un bot gioca al posto di ' + esc(s.name) + ' finché non rientra.';
+      this.tell('🤖', 'Un bot gioca al posto di <b>' + esc(s.name) + '</b> finché non rientra.');
       if (DM.redraw) DM.redraw();
     },
     // capo: chi si era scollegato rientra con il suo biglietto
@@ -370,15 +393,21 @@
       const s = this.room.seats[i], G = DM.game;
       if (G && G.p === i && DM.botRunning && DM.botRunning()) { c.send({ t: 'no', why: 'aspetta' }); return; }   // il bot sta finendo il suo turno
       s.kind = 'peer'; s.peer = c.peer; delete s.temp;
+      if (DM.announce) DM.announce.clear('away');
       this.conns[c.peer] = { c, seat: i, code: '' };
       if (G && DM.isBot(G, i)) { G.bots[i] = null; G.names[i] = s.name; }
       c.send({ t: 'yes', seat: i, tok: s.tok, code: this.room.code });
       this.share();
       if (G) {
         this.lastNet = ''; this.force = true;
-        if (DM.ui) DM.ui.msg = '🔁 ' + esc(s.name) + ' è rientrato nella partita!';
+        this.tell('🔁', '<b>' + esc(s.name) + '</b> è rientrato nella partita!');
         if (DM.redraw) DM.redraw();
       }
+    },
+    // un avviso sullo schermo per tutti (capo: qui e sui telefoni degli amici)
+    tell(icon, text) {
+      if (DM.announce) DM.announce({ icon, text });
+      if (this.role === 'host') Object.values(this.conns).forEach(k => k.c.send({ t: 'ann', icon, text }));
     },
     seatNote(p) { const s = this.inGame && this.room && this.room.seats[p]; return s && s.kind === 'away' ? ' · 📡 scollegato' : s && s.temp ? ' · 📡 (gioca un bot)' : ''; },
     // capo: riprende una partita online salvata nel telefono; riapre la stanza (con lo stesso codice, se si può)
@@ -408,7 +437,8 @@
       this.seat = 0; this.tips = [];
       this.inGame = true; this.started0 = true; this.lastNet = ''; this.lastP = G.p; this.force = false; this.status = '';
       DM.playGame(G, slot);
-      DM.ui.msg = '🌐 Stanza <b>' + esc(code) + '</b> riaperta! I tuoi amici toccano «Rientra nella partita» nel Multiplayer' + (code !== N.code ? ' (il codice è cambiato: diglielo, lo scrivono in «Entra con un codice»)' : '') + '.';
+      DM.ui.msg = '🌐 Stanza <b>' + esc(code) + '</b> riaperta.';
+      if (DM.announce) DM.announce({ icon: '🌐', ms: 9000, text: '<b>Stanza ' + esc(code) + ' riaperta!</b> I tuoi amici toccano «Rientra nella partita» nel Multiplayer' + (code !== N.code ? ' (il codice è cambiato: diglielo, lo scrivono in «Entra con un codice»)' : '') + '.' });
       DM.redraw();
       return true;
     },
@@ -447,7 +477,8 @@
       if (!this.started0) {   // ospite: la prima partita che arriva fa partire il gioco
         this.started0 = true; this.inGame = true;
         DM.playGame(H, null);
-        DM.ui.msg = '🌐 La partita online è iniziata! Ognuno gioca dal suo telefono quando è il suo turno.' + (msg ? '<br>' + msg : '');
+        DM.ui.msg = msg || '';
+        if (DM.announce) DM.announce({ icon: '🌐', text: '<b>Sei nella partita online!</b> Quando è il tuo turno te lo dico io.' });
         DM.redraw();
         return;
       }
@@ -472,6 +503,7 @@
         const was = this.inGame;
         this.role = ''; this.room = null; this.inGame = false; this.hostConn = null;
         this.status = was ? '📡 La partita online si è fermata: chi ha creato la stanza è uscito (o si è perso il collegamento). Quando la riapre, tocca «Rientra nella partita».' : 'La stanza è stata chiusa (o si è perso il collegamento).';
+        if (was && DM.announce) DM.announce({ icon: '📡', ms: 8000, text: '<b>La partita online si è fermata.</b> Quando chi ha creato la stanza la riapre, tocca «Rientra nella partita».' });
         if (was && DM.netEnded) DM.netEnded(); else this.changed();
       });
       const me = this.me();
@@ -489,6 +521,8 @@
         if (!this.inGame && /^💡/.test(this.status) && Date.now() - (this.statusAt || 0) > 4000) this.status = '';
       }
       if (m.t === 'st') { this.gotState(m, ''); return; }
+      if (m.t === 'chat') { this.gotChat(m.m); return; }
+      if (m.t === 'ann' && DM.announce) { DM.announce({ icon: esc(String(m.icon || '📣').slice(0, 4)), text: safeMsg(m.text) }); return; }
       this.changed();
     },
 
@@ -502,6 +536,7 @@
       }
       if (this.role === 'host') Object.values(this.conns).forEach(k => k.c.close());
       this.role = ''; this.room = null; this.conns = {}; this.hostConn = null; this.seat = -1;
+      this.log = []; if (DM.Chat) DM.Chat.reset();
       this.inGame = false; this.tips = []; this.lastNet = ''; this.lastP = -1; this.force = false; this.started0 = false;
       PeerNet.stop(); BcNet.stop();
     },

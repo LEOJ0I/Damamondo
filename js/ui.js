@@ -46,6 +46,16 @@
     if (DM.trophyCheck) DM.trophyCheck(G);   // trofei: controlla lo stato (prima del salvataggio, che tiene i conteggi della partita)
     hud(); info(); eco(); reserveMenu(); legend(); buttons();
     if (online()) DM.Online.afterRender(G, ui.msg);   // online: la mia mossa va agli altri
+    // online, capo: tocca a chi si è scollegato → richiesta sullo schermo (aspettare o far giocare un bot)
+    if (online() && DM.Online.role === 'host' && waitNet() && / scollegato$/.test(DM.Online.seatNote(G.p))) {
+      const k = G.round + ':' + G.p;
+      if (ui.annAway !== k) {
+        ui.annAway = k;
+        const p = G.p;
+        DM.announce({ key: 'away', icon: '📡', text: `Tocca a <b style="color:${pcol(p)}">${G.names[p]}</b>, ma si è scollegato. Aspetti che rientri o fai giocare un bot al suo posto (quando rientra, riprende lui)?`,
+          btns: [['⏳ Aspetto', () => {}], ['🤖 Fai giocare un bot', () => { if (G && G.p === p) DM.Online.botFor(p); }, 'go']] });
+      }
+    }
     autosave(); savesPanel(); bubble(); cardPop();
     if (DM.FX.ambient) DM.FX.ambient();   // Classico: pioggia, nebbia e vento che si muovono
     if (G.tut && DM.Tutorial) DM.Tutorial.paint();   // il Generale, la freccia e il cerchio
@@ -108,7 +118,9 @@
         `<small>${G.zb ? '🧟 Ondata' : 'Giro'} ${G.round} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` +
         (q.noCap ? ' · <span class="warn">Senza Capitale!</span>' : '') + '</small>';
     }
-    $('hud').innerHTML = menu + `<div class="who">${who}</div>` + side + gear;
+    // online: la chat (con i messaggi non letti)
+    const chat = online() && DM.Chat ? `<button type="button" class="hb chatbtn" data-chat="open" aria-label="Chat">💬<b id="chatBadge" class="badge"${DM.Chat.unread ? '' : ' hidden'}>${DM.Chat.unread > 9 ? '9+' : DM.Chat.unread}</b></button>` : '';
+    $('hud').innerHTML = menu + `<div class="who">${who}</div>` + chat + side + gear;
   }
 
   function buttons() {
@@ -914,6 +926,7 @@
     botSeq++; botBusy = false; DM.FX.quick = false;
     DM.FX.stopAll();
     G = DM.game = H;
+    if (DM.announce) DM.announce.clear();   // gli avvisi della partita di prima non servono più
     DM.applyLook(G);   // colore scelto in Personalizza
     Object.assign(ui, { sel: null, selB: null, msg: '', slot: slot || null, autoOk: undefined, paused: false, wonShown: H.phase === 'over' });
     resetModes();
@@ -941,7 +954,7 @@
     if (turn) { resetModes(); ui.sel = null; ui.selB = null; } else { ui.sel = sel ? DM.unitById(G, sel) || null : null; ui.selB = selB ? DM.siteById(G, selB) || null : null; }
     ui.msg = msg || '';
     if (turn && netMine(G.p) && !DM.isBot(G, G.p) && ['kit', 'cap', 'play'].includes(G.phase)) {   // tocca a me!
-      ui.msg = '🔔 <b>Tocca a te!</b>' + (ui.msg ? ' ' + ui.msg : '');
+      DM.announce({ key: 'turno', now: true, icon: '🔔', ms: 2600, text: '<b>Tocca a te!</b>' + (G.phase === 'kit' ? ' Scegli il kit.' : G.phase === 'cap' ? ' Metti la tua Capitale.' : '') });
       if (DM.Sfx) DM.Sfx.play('secret');
       if (G.phase === 'play') focus();
     }
