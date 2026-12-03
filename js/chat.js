@@ -12,7 +12,7 @@
     .replace(/[^a-z]/g, '').replace(/(.)\1+/g, '$1');
   // radici (anche dentro una parola) e parole intere
   const STEMS = ['caz', 'minchi', 'stronz', 'fancul', 'vafancul', 'merd', 'putan', 'zocol', 'bastard', 'coglion', 'frocio', 'ricion', 'negr', 'porcodio', 'diocan', 'dioporc',
-    'porcamadon', 'mortac', 'pompin', 'scopat', 'fuck', 'shit', 'bitch', 'ashole', 'cunt', 'niger', 'niga', 'whore', 'slut', 'porn', 'idiot', 'cretin', 'deficient', 'imbecil'];
+    'porcamadon', 'mortac', 'pompin', 'scopat', 'fuck', 'shit', 'bitch', 'ashole', 'cunt', 'niger', 'niga', 'whore', 'slut', 'porn'];   // gli insulti leggeri (idiota, cretino…) passano: si gioca tra amici
   const WORDS = ['culo', 'figa', 'fica', 'tete', 'troia', 'dick', 'fag', 'sex', 'pene', 'suca', 'sucami', 'kys', 'seso'];
   const bad = w => { const n = norm(w); return !!n && (STEMS.some(s => n.includes(s)) || WORDS.includes(n)); };
   const STARS = '★★★';

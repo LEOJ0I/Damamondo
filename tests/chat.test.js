@@ -23,3 +23,7 @@ test('chat: il filtro toglie parolacce (anche camuffate), link, email e numeri d
   assert.equal(c('   '), '');
   assert.equal(c('a'.repeat(300)).length, 120);
 });
+
+test('chat: gli insulti leggeri passano (si gioca tra amici)', () => {
+  assert.equal(DM.chatClean('sei un cretino, idiota!'), 'sei un cretino, idiota!');
+});
