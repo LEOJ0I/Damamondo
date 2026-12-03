@@ -11,7 +11,7 @@
   const TROPHY_IDS = 'primi minatore curioso conquistatore magnate gelo muraglia sopravvissuto nostalgico imperatore pacifista fanteria fortunato kit3 kit4 kit1 kit2 kit0 lampo leggenda spaziale allievo umano furbetto reisola'.split(' ');
   const STYLES = ['', 'vichingo', 'maghi', 'miniera', 'mercanti', 'tribu'];   // stili delle truppe (si allunga in fondo: maghi, miniera, mercanti, tribù…)
   const MAPS = ['', 'matita', 'pergamena'];   // mappe del Classico (si allunga in fondo)
-  const COLORS = ['', 'bronzo', 'argento', 'ghiaccio', 'lava', 'aurora', 'damamondo'], TITLES = ['', 'minatore', 'esploratore', 'costruttore', 'creatore', 'allievo', 'furbetto', 'ultimo'], CAPS = ['', 'oro', 'castello', 'cristallo', 'torre', 'cometa', 'faro', 'bunker'];
+  const COLORS = ['', 'bronzo', 'argento', 'ghiaccio', 'lava', 'aurora', 'galassia', 'corallo'], TITLES = ['', 'minatore', 'esploratore', 'costruttore', 'creatore', 'allievo', 'furbetto', 'ultimo'], CAPS = ['', 'oro', 'castello', 'cristallo', 'torre', 'cometa', 'faro', 'bunker'];
   const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 32 segni, senza 0/O e 1/I (non si confondono scrivendo)
   const KEYX = [83, 17, 201, 66, 140, 9, 250, 37];   // rimescola i byte: il codice non si legge a occhio
   const DAY0 = Date.UTC(2026, 0, 1), DAY = 864e5;

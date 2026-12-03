@@ -298,8 +298,35 @@
   const METAL = { bronzo: ['#f3c48f', '#b0702f', '#5a3010'], argento: ['#ffffff', '#a9b4bf', '#4c5763'] };
   DM.metalOf = (G, o) => { const L = G && DM.lookOf ? DM.lookOf(G, o) : null; return L && METAL[L.pcolor] ? L.pcolor : ''; };
   // ---- colori animati (premi lava e ghiaccio): riempimento che si muove, bagliore e dettagli sopra (crepe, riflessi, braci, fiocchi) ----
+  const CORAL = [[255, 111, 97], [255, 154, 139], [64, 214, 200], [30, 160, 190]];
+  const mix = (t, off) => { const x = ((t / 2.2 + off) % CORAL.length + CORAL.length) % CORAL.length, i = Math.floor(x), f = x - i, a = CORAL[i], b = CORAL[(i + 1) % CORAL.length];
+    return 'rgb(' + a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(',') + ')'; };
   const FANCY = {
-    lava: {
+    galassia: {
+      base: '#4b2a9e',
+      fill(c, x, y, r, t) { const a = t * .5, g = c.createRadialGradient(x + Math.cos(a) * r * .35, y + Math.sin(a) * r * .35, r * .05, x, y, r * 1.05);
+        g.addColorStop(0, '#ff8fd8'); g.addColorStop(.3, '#9b4dff'); g.addColorStop(.65, '#3a2aa0'); g.addColorStop(1, '#120a3a'); return g; },
+      glow(t) { return { col: 'rgba(170,110,255,' + (.55 + .25 * Math.sin(t * 1.5)) + ')', blur: 10 }; },
+      over(c, x, y, r, t, seed) { c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip();
+        for (let i = 0; i < 7; i++) { const a = seed * 1.7 + i * 2.39 + t * .25, d = r * (.25 + .6 * ((i * 37 + seed * 11) % 10) / 10), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d, tw = .5 + .5 * Math.sin(t * 3 + i * 1.9 + seed);
+          c.globalAlpha = .4 + .6 * tw; c.fillStyle = '#fff'; c.beginPath(); c.arc(px, py, r * (.035 + .045 * tw), 0, 7); c.fill(); }
+        c.restore(); }
+    },
+    corallo: {
+      base: '#ff6f61',
+      fill(c, x, y, r, t) { const g = c.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, mix(t, 0)); g.addColorStop(.5, mix(t, .7)); g.addColorStop(1, mix(t, 1.4)); return g; },
+      glow(t) { return { col: mix(t, .7).replace('rgb', 'rgba').replace(')', ',.55)'), blur: 9 }; },
+      over(c, x, y, r, t, seed) { if (r * Math.abs(c.getTransform().a) < 14) return;   // rametti e bollicine solo ingrandendo
+        c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip();
+        c.strokeStyle = 'rgba(255,120,100,.9)'; c.lineCap = 'round'; c.lineWidth = r * .1;
+        const sway = Math.sin(t * 1.5 + seed) * r * .08, br = (x0, ang, len, dep) => { const x1 = x0[0] + Math.cos(ang) * len + sway * (3 - dep) * .3, y1 = x0[1] + Math.sin(ang) * len;
+          c.beginPath(); c.moveTo(x0[0], x0[1]); c.lineTo(x1, y1); c.stroke(); if (dep > 0) { br([x1, y1], ang - .55, len * .65, dep - 1); br([x1, y1], ang + .5, len * .6, dep - 1); } };
+        br([x - r * .55, y + r], -1.45, r * .45, 2); br([x + r * .6, y + r], -1.7, r * .38, 2);
+        for (let i = 0; i < 2; i++) { const ph = (t * .45 + seed * .2 + i * .5) % 1; c.globalAlpha = 1 - ph; c.strokeStyle = '#eaffff'; c.lineWidth = r * .05;
+          c.beginPath(); c.arc(x + Math.sin(seed + i * 3 + t) * r * .3, y + r * .5 - ph * r * 1.5, r * .07, 0, 7); c.stroke(); }
+        c.restore(); }
+    },
+      lava: {
       base: '#ff4b14',
       fill(c, x, y, r, t) { const g = c.createRadialGradient(x, y, r * .05, x, y, r); const p = .5 + .5 * Math.sin(t * 1.7);
         g.addColorStop(0, `rgb(255,${200 + 40 * p},${80 + 60 * p})`); g.addColorStop(.4, '#ff7a10'); g.addColorStop(.75, '#d8320a'); g.addColorStop(1, '#5a1000'); return g; },

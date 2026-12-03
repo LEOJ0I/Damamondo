@@ -406,7 +406,7 @@
     peliminaSi: id => { asking = null; DM.Profiles.remove(+id); prof.forEach((x, j) => { if (x === String(id)) prof[j] = ''; }); msg = 'Profilo eliminato.'; DM.showMenu('profilo'); },
     pregalo: () => {
       DM.Profiles.redeem($('pgift').value).then(r => {
-        if (r.ok) { msg = '🎁 Regalo ricevuto: ' + (r.t === 'creatore' ? '👑 Creatore di Damamondo! Trovi il titolo “Creatore”, il colore Damamondo e la Stella cometa in 🎨 Personalizza.' : r.t); if (DM.Sfx) DM.Sfx.play('secretBig'); }
+        if (r.ok) { msg = '🎁 Regalo ricevuto: ' + (r.t === 'creatore' ? '👑 Creatore di Damamondo! Trovi il titolo “Creatore”, i colori Galassia e Corallo e la Stella cometa in 🎨 Personalizza.' : r.t); if (DM.Sfx) DM.Sfx.play('secretBig'); }
         else msg = r.err;
         DM.showMenu('profilo');
       });

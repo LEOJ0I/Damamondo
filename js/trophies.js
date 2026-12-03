@@ -28,7 +28,9 @@
     // premi esclusivi (regali firmati): il Creatore di Damamondo
     allievo: { kind: 'title', name: 'Titolo “Allievo”', title: 'Allievo' },
     creatore: { kind: 'title', name: 'Titolo “Creatore”', title: 'Creatore', gift: 'creatore' },
-    damamondo: { kind: 'color', name: 'Colore Damamondo', col: '#3aa655', anim: true, gift: 'creatore', sw: 'linear-gradient(90deg,#3aa655,#e0b54a,#2f9ad0,#8a6fd1,#d9534f)' },
+    // regali del Creatore: Galassia (stelle e nebulosa) e Corallo (dal rosa all'azzurro, rametti e bollicine ingrandendo)
+    galassia: { kind: 'color', name: 'Colore galassia', col: '#4b2a9e', metal: true, gift: 'creatore', sw: 'radial-gradient(circle at 60% 40%,#ff8fd8 0%,#9b4dff 30%,#3a2aa0 65%,#120a3a 100%)' },
+    corallo: { kind: 'color', name: 'Colore corallo', col: '#ff6f61', metal: true, gift: 'creatore', sw: 'linear-gradient(135deg,#ff6f61,#ff9a8b,#40d6c8,#1ea0be)' },
     cometa: { kind: 'fx', name: 'Stella cometa (gira attorno a qualsiasi Capitale)', gift: 'creatore' },   // un effetto: si accende e spegne da solo
     faro: { kind: 'cap', name: 'Capitale Faro', hidden: true },                                  // premi dei segretissimi: non si vedono finché non li vinci
     furbetto: { kind: 'title', name: 'Titolo “Furbetto”', title: 'Furbetto', hidden: true },
@@ -210,7 +212,7 @@
   DM.troopStyle = (G, o) => { const L = DM.lookOf(G, o); return (L && L.pstyle) || ''; };
   DM.capStyle = (G, o) => { const L = DM.lookOf(G, o); return L && L.pcap && DM.REWARDS[L.pcap] ? L.pcap : ''; };
   // c'è un colore aurora in partita? (allora si ridisegna piano piano)
-  DM.hasAurora = G => !!G && Array.from({ length: G.np }, (_, o) => DM.lookOf(G, o)).some(L => L && (L.pcolor === 'aurora' || L.pcolor === 'damamondo' || L.pcolor === 'bronzo' || L.pcolor === 'argento' || L.pcap === 'faro' || L.pcap === 'bunker' || L.comet || L.pcolor === 'lava' || L.pcolor === 'ghiaccio'));   // (bronzo e argento: il luccichio; il faro: la luce che gira)   // (bronzo e argento: il luccichio)
+  DM.hasAurora = G => !!G && Array.from({ length: G.np }, (_, o) => DM.lookOf(G, o)).some(L => L && (L.pcolor === 'aurora' || L.pcolor === 'galassia' || L.pcolor === 'corallo' || L.pcolor === 'bronzo' || L.pcolor === 'argento' || L.pcap === 'faro' || L.pcap === 'bunker' || L.comet || L.pcolor === 'lava' || L.pcolor === 'ghiaccio'));   // (bronzo e argento: il luccichio; il faro: la luce che gira)   // (bronzo e argento: il luccichio)
   // colore Damamondo (premio del Creatore): passa piano tra i colori dei biomi (un giro ogni 20 secondi)
   const DAMA = [[58, 166, 85], [224, 181, 74], [47, 154, 208], [138, 111, 209], [217, 83, 79]];
   DM.damaColor = function (t) {
