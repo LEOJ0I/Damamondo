@@ -194,6 +194,8 @@
     for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 14, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(76 + Math.cos(a) * r, 20 + Math.sin(a) * r); }
     c.closePath(); c.fill(); c.lineWidth = 2; c.strokeStyle = '#2b1d05'; c.stroke();
     box.addEventListener('click', e => {
+      const sb = e.target.closest('[data-say]');
+      if (sb && speech) { const f = speech.btns[+sb.dataset.say]; if (f) f[1](); return; }
       const b = e.target.closest('[data-tut]'); if (!b) return;
       const a = b.dataset.tut;
       if (a === 'next') { go(step + 1); DM.redraw(); }
@@ -317,7 +319,45 @@
     document.querySelectorAll('.tut-lock').forEach(b => b.classList.remove('tut-lock'));
   }
 
+  // ---- il Generale fuori dal tutorial: un fumetto con i pulsanti e un cerchio sulla mappa (es. l'isola "troppo sicura") ----
+  let speech = null, sraf = 0;
+  function say(o) {
+    const E = build(), key = o.text + '|' + o.btns.map(b => b[0]).join('|');
+    speech = o;
+    if (E.box.dataset.say !== key) {
+      E.box.dataset.say = key; E.text.innerHTML = o.text; E.text.dataset.k = '';
+      E.btns.innerHTML = o.btns.map(([l], i) => `<button type="button" class="${i ? '' : 'go'}" data-say="${i}">${l}</button>`).join(''); E.btns.dataset.k = '';
+      if (DM.Sfx) DM.Sfx.play('select');
+    }
+    E.box.querySelector('.tskip').hidden = true;
+    E.box.hidden = false;
+    if (!sraf) sraf = requestAnimationFrame(sayPlace);
+  }
+  function sayPlace() {
+    sraf = 0;
+    if (!speech || !els || $('game').hidden) return;
+    const { arrow, ring, box } = els, r = speech.at ? rectOf(at(speech.at[0], speech.at[1], speech.at[2] || 1)) : null;
+    const hud = $('hud').getBoundingClientRect(), dock = document.querySelector('.dock').getBoundingClientRect();
+    const up = r && r.top < hud.bottom + box.offsetHeight + 70;
+    box.style.top = up ? Math.max(hud.bottom + 8, dock.top - box.offsetHeight - 10) + 'px' : (hud.bottom + 8) + 'px';
+    if (!r) { arrow.hidden = true; ring.hidden = true; }
+    else {
+      const cx = (r.left + r.right) / 2, flip = r.top < hud.bottom + 70;
+      arrow.hidden = false; ring.hidden = false; arrow.classList.toggle('flip', flip); arrow.classList.remove('side');
+      arrow.style.left = (cx - 23) + 'px'; arrow.style.top = (flip ? r.bottom + 6 : r.top - 64) + 'px';
+      Object.assign(ring.style, { left: r.left + 'px', top: r.top + 'px', width: (r.right - r.left) + 'px', height: (r.bottom - r.top) + 'px' });
+      ring.classList.add('round');
+    }
+    sraf = requestAnimationFrame(sayPlace);
+  }
+  function hush() {
+    if (!speech) return;
+    speech = null; if (sraf) cancelAnimationFrame(sraf); sraf = 0;
+    if (els) { els.box.dataset.say = ''; if (!G) { els.box.hidden = true; els.arrow.hidden = true; els.ring.hidden = true; } }
+  }
+
   DM.Tutorial = {
+    say, hush,
     start() {
       G = DM.newGame({}, 1, DM.mapFromFn(island));
       DM.setPlayers(G, 2);
@@ -331,7 +371,7 @@
       DM.redraw(); DM.focusMap(A[0], A[1]);
     },
     check, tap, paint,
-    stop() { G = null; hide(); },
+    stop() { G = null; hide(); hush(); },
     get step() { return S[step].id; },
     // per le prove
     _go: id => { go(idx(id)); DM.redraw(); },
