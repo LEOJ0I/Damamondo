@@ -1220,3 +1220,33 @@ test('zombie: Capitale su un’isoletta → il Generale compare con il fumetto, 
   await page.click('#toMenu');
   assert.deepEqual(errors, []);
 });
+
+test('impostazioni: la versione del gioco (impronta del codice e data di pubblicazione)', async () => {
+  if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
+  await ev(() => DM.openSettings());
+  assert.match(await page.locator('#setVersion').innerText(), /^Versione [0-9a-f]{6} · pubblicata il \d+ \w+ alle \d\d:\d\d$/);
+  assert.equal(await ev(() => DM.VERSION.length), 12);
+  await page.click('#setClose');
+  assert.deepEqual(errors, []);
+});
+
+test('zombie: l’Ondata Ultra la annuncia il Generale con il fumetto', async () => {
+  await ev(() => {
+    const isle = (x, y) => Math.hypot(x - 12, y - 20) < 3 || (x > 25 && x < 55 && y > 4 && y < 38) ? 'P' : 'S';
+    const map = DM.mapFromFn(isle); map.opts.mode = 'zombie';
+    const G = DM.newGame(map.opts, 1, map); DM.setPlayers(G, 2); DM.setBot(G, 1, 'normale');
+    G.names[1] = 'Zombi'; G.zb = { o: 1, lvl: 'normale', nests: 3, regrow: [], pause: 0, best: 0, kills: 0, killed: {} };
+    DM.chooseKit(G, 0); DM.placeCapital(G, 12, 20); DM.placeCapital(G, 12, 20);
+    DM.capitalOf(G, 0).hp = 1e7; G.round = 3; G.zb.trapAt = 3;
+    DM.playGame(G, null);
+  });
+  await page.click('#end');
+  await page.waitForFunction(() => DM.game.p === 0 && !DM.botRunning() && !DM.FX.busy, null, { timeout: 30000 });
+  await page.waitForSelector('#tutBox:not([hidden])');
+  assert.match(await page.locator('#tutBox p').innerText(), /ONDATA ULTRA![\s\S]*nuotare/);
+  await page.click('[data-say="0"]');
+  assert.equal(await page.locator('#tutBox').isHidden(), true);
+  assert.equal(await ev(() => DM.game.zb.alert), null);
+  await page.click('#toMenu');
+  assert.deepEqual(errors, []);
+});

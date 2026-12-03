@@ -198,7 +198,7 @@
           mode === 'zombie' ? '<small class="sub">Sei solo con il kit Sopravvissuto: dalle tane escono ondate di zombi sempre più forti. Si compra solo con i soldi, e ogni zombi ucciso ne vale un po’. Un Soldato ucciso diventa Zombi, un Carrarmato diventa Gigante! Ogni 10 ondate arriva il Boss. La Capitale è unica (niente Città, solo Accampamenti): se cade, hai perso.</small>' : '') + '</div>' +
       (mode === 'zombie' ? '<div class="card"><b>Livello</b><span class="seg wide" role="group" aria-label="Livello degli zombi">' +
         [['facile', 'Facile'], ['normale', 'Normale'], ['difficile', 'Difficile']].map(([k, t]) => `<button type="button" data-m="zlvl" data-arg="${k}" aria-pressed="${zlvl === k}"${zlvl === k ? ' class="on"' : ''}>${t}</button>`).join('') +
-        `</span><small class="sub">Record: ${['facile', 'normale', 'difficile'].map(k => ({ facile: 'Facile', normale: 'Normale', difficile: 'Difficile' })[k] + ' ' + DM.ZombieRecord.get(k)).join(' · ')} ondate. Il trofeo Ultimo umano (30 ondate) vale da Normale in su.</small></div>` :
+        `</span><small class="sub">Record: ${['facile', 'normale', 'difficile'].map(k => ({ facile: 'Facile', normale: 'Normale', difficile: 'Difficile' })[k] + ' ' + DM.ZombieRecord.get(k)).join(' · ')} ondate. Il trofeo Ultimo umano (100 ondate) vale da Normale in su.</small></div>` :
       '<div class="card"><b>Quanti giocatori?</b><div class="r">' + [2, 3, 4, 5, 6].map(n => `<button type="button" class="np${n === np ? ' on' : ''}" data-m="np" data-arg="${n}" aria-pressed="${n === np}">${n}</button>`).join('') + '</div></div>' +
       '<div class="card" id="whoCard">' + whoCard() + '</div>') +
       (mode === 'classico' ? `<div class="card"><b>La mappa</b><div class="opts">

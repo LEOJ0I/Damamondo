@@ -26,6 +26,9 @@
     $('setTheme').innerHTML = themes.map(t => `<option value="${t}">${THEME_NAMES[t]}</option>`).join('');
     $('setTheme').value = DM.Music.theme;
     $('setGold').checked = prize && s.gold && !(DM.capStyle && DM.Trophies.rewardOk(s.pcap));
+    // la versione: l'impronta del codice che sta girando e quando è stato pubblicato il sito
+    const pub = new Date(document.lastModified);
+    $('setVersion').textContent = 'Versione ' + (DM.VERSION ? DM.VERSION.slice(0, 6) : '?') + (isNaN(pub) ? '' : ' · pubblicata il ' + pub.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' alle ' + pub.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }));
     $('setVibraNote').textContent = DM.Sfx.canBuzz ? 'Per bombe, eruzioni e colpi' : 'Questo telefono o browser non la permette (iPhone e iPad)';
   }
   function open(from) { back = from || null; show(); $('settings').hidden = false; $('setClose').focus(); }

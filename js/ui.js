@@ -51,6 +51,16 @@
       DM.Tutorial.say({ at: [wx, wy, 1.2], text: '🤔 Hmm… un’isoletta tutta per te. Sembra un posto <b>fin troppo sicuro</b>… Sei proprio sicuro di voler mettere qui la tua Capitale?',
         btns: [['Sì, qui', () => { begin('act'); ui.msg = DM.placeCapital(G, wx, wy); if (G.phase === 'play') focus(); draw(); }],
           ['Scelgo un altro posto', () => { G.zb.warnAt = null; ui.msg = 'Tocca la mappa dove mettere la Capitale.'; render(); }]] });
+    } else if (DM.Tutorial && G.zb && G.zb.alert && G.phase === 'play' && !botNow() && !DM.FX.busy) {
+      // l'Ondata Ultra (e il Re dell'isola): il Generale lo annuncia con il suo fumetto
+      const A = G.zb.alert, home = DM.capitalOf(G, G.p), ok = () => { G.zb.alert = null; render(); };
+      const T = {
+        1: ['⚠️ <b>ONDATA ULTRA!</b> 😱 Pensavi di essere furbo, eh? Gli zombi hanno imparato a <b>nuotare</b>: stanno sbucando dal mare <b>da tutti i lati</b> della tua isola!', 'Combatto! ⚔️'],
+        2: ['⚠️ <b>ONDATA ULTRA, seconda parte!</b> Ne arrivano altri… e c’è anche un <b>Boss</b> 👑!', 'Resisto! 🛡️'],
+        3: ['⚠️ <b>ONDATA ULTRA, ultima parte!</b> La più grande: <b>due Boss</b> 👑👑 e un’orda enorme. Se la distruggi tutta diventi il <b>Re dell’isola</b>!', 'Tutti contro tutti! 🔥'],
+        re: ['👑🏝️ Incredibile! Hai distrutto <b>tutta l’Ondata Ultra</b>. Da oggi sei il <b>Re dell’isola</b>: il faro è tuo!', 'Evviva! 🎉']
+      }[A.k === 're' ? 're' : A.n] || ['⚠️ ONDATA ULTRA!', 'OK'];
+      DM.Tutorial.say({ at: home ? [home.x, home.y, 2.5] : null, text: T[0], btns: [[T[1], ok]] });
     } else if (DM.Tutorial) DM.Tutorial.hush();
     if (botNow() && !botBusy) setTimeout(maybeBot, 0);   // tocca a un bot: gioca da solo
   }
