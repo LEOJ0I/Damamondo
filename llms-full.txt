@@ -308,13 +308,17 @@ Strada | 5.000 | 10.000 soldi + 2 t ferro + 100 kg oro per tratto (massimo 5 cm)
 
 8.14 Costo e limiti. Nei biomi in cui non si costruiscono città (Giungla, Palude, Alta montagna) la strada costa il doppio. Non si costruisce su Banchisa e Lavico.
 
+8.15 Spostamenti lungo le strade. Soldi e materiali passano istantaneamente da un proprio edificio a un altro collegato dalle proprie strade (anche attraverso altri edifici e i ponti), senza bisogno del Carro.
+
+8.16 Edifici attaccati. Un edificio colpito da spari o Bombe (anche quando si colpiscono le truppe al suo interno) per 2 giri non manda e non riceve nulla lungo le strade: in quel caso serve il Carro.
+
 ### Mura
 
-8.15 Costruzione. Le mura si comprano a pezzi da 1 cm e si posano dalla riserva toccando l’inizio e la fine (al massimo 5 cm alla volta), nel proprio territorio, con una propria truppa entro 2 cm, e mai sull’acqua.
+8.17 Costruzione. Le mura si comprano a pezzi da 1 cm e si posano dalla riserva toccando l’inizio e la fine (al massimo 5 cm alla volta), nel proprio territorio, con una propria truppa entro 2 cm, e mai sull’acqua.
 
-8.16 Effetto. Bloccano le truppe di terra avversarie; le proprie truppe, le truppe aeree e quelle di mare passano. Si spara oltre le mura. Ogni pezzo si colpisce come un edificio e, quando crolla, apre un varco.
+8.18 Effetto. Bloccano le truppe di terra avversarie; le proprie truppe, le truppe aeree e quelle di mare passano. Si spara oltre le mura. Ogni pezzo si colpisce come un edificio e, quando crolla, apre un varco.
 
-8.17 Mura migliorate. Il Miglioramento muro si compra (a 5 per volta, solo con la criolite), si tiene in un edificio come le pozioni e si usa toccando un proprio pezzo di muro: 500 di vita in più e un congelamento dentro. Il pezzo migliorato libera il congelamento quando crolla, oppure quando il proprietario lo fa scattare con un pulsante: il pezzo crolla e tutte le truppe entro 2 cm restano congelate per 2 giri.
+8.19 Mura migliorate. Il Miglioramento muro si compra (a 5 per volta, solo con la criolite), si tiene in un edificio come le pozioni e si usa toccando un proprio pezzo di muro: 500 di vita in più e un congelamento dentro. Il pezzo migliorato libera il congelamento quando crolla, oppure quando il proprietario lo fa scattare con un pulsante: il pezzo crolla e tutte le truppe entro 2 cm restano congelate per 2 giri.
 
 ### Bombe e Superbombe
 
@@ -322,13 +326,13 @@ Arma | Danno | Gittata | Costo
 Bomba | 5000 | 15 cm da Capitale o Città, 10 cm da un Accampamento | 200.000 soldi + 30 kg uranio
 Superbomba | 20.000 | 30 cm da Capitale o Città | 500.000 soldi + 50 kg uranio
 
-8.18 Lancio. La gittata si misura dall'edificio in cui si trova l'arma. Le Superbombe si lanciano soltanto da Capitale e Città.
+8.20 Lancio. La gittata si misura dall'edificio in cui si trova l'arma. Le Superbombe si lanciano soltanto da Capitale e Città.
 
-8.19 Bersaglio. Chi lancia sceglie il bersaglio, anche tra i propri edifici (per esempio per distruggere una propria Città prima che venga conquistata).
+8.21 Bersaglio. Chi lancia sceglie il bersaglio, anche tra i propri edifici (per esempio per distruggere una propria Città prima che venga conquistata).
 
-8.20 Effetto della Bomba. Danno ad area: colpisce tutte le truppe dell'esercito bersaglio; se colpisce un edificio, colpisce anche tutto ciò che contiene, truppe comprese.
+8.22 Effetto della Bomba. Danno ad area: colpisce tutte le truppe dell'esercito bersaglio; se colpisce un edificio, colpisce anche tutto ciò che contiene, truppe comprese.
 
-8.21 Effetto della Superbomba. Colpisce tutto ciò che si trova entro 0,75 cm dal punto d'impatto, cioè tutta l'area radioattiva che lascia: 1,5 cm di diametro per 5 giri (cap. 12, «Area radioattiva»).
+8.23 Effetto della Superbomba. Colpisce tutto ciò che si trova entro 0,75 cm dal punto d'impatto, cioè tutta l'area radioattiva che lascia: 1,5 cm di diametro per 5 giri (cap. 12, «Area radioattiva»).
 
 ## 9. Miniere
 

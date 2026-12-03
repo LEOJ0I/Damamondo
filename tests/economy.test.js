@@ -160,3 +160,27 @@ test('produzione: miniere ogni 5 giri (se nel territorio), rendita ogni 10 dalla
   roundTo(21);
   assert.equal(mine.inv.mat.carbone, 20);
 });
+
+test('strade: soldi e materiali passano istantaneamente tra edifici collegati; attaccato = 2 giri fermo', () => {
+  const { DM, testGame } = require('./helpers');
+  const G = testGame();
+  const cap = DM.capitalOf(G, 0), acc = DM.addSite(G, 0, 'acc', 20, 20), far = DM.addSite(G, 0, 'acc', 15, 25);
+  G.roads.push({ o: 0, a: cap.id, b: acc.id, x1: cap.x, y1: cap.y, x2: acc.x, y2: acc.y });
+  assert.ok(DM.roadLinked(G, cap).includes(acc) && !DM.roadLinked(G, cap).includes(far));
+  assert.match(DM.roadSend(G, cap, far, 'mon', 1000), /non sono collegati/);
+  const m0 = cap.inv.mon;
+  assert.match(DM.roadSend(G, cap, acc, 'mon', 5000), /Spostati istantaneamente 5.?000 soldi/);
+  assert.deepEqual([cap.inv.mon, acc.inv.mon], [m0 - 5000, 5000]);
+  acc.inv.mat.ferro = 3;
+  DM.roadSend(G, acc, cap, 'ferro');
+  assert.equal(cap.inv.mat.ferro >= 3, true);
+  assert.equal(acc.inv.mat.ferro, 0);
+  // attaccato: fermo per 2 giri
+  G.p = 1;
+  const u = DM.addUnit(G, 'T', 1, 21, 20);
+  assert.match(DM.shoot(G, u, 20, 20), /danni/);
+  G.p = 0;
+  assert.match(DM.roadSend(G, cap, acc, 'mon', 1000), /attaccato: fino al giro 3/);
+  G.round += 2;
+  assert.match(DM.roadSend(G, cap, acc, 'mon', 1000), /Spostati/);
+});

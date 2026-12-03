@@ -1321,6 +1321,31 @@ test('alleanze in locale: chiedi dalla Capitale, l’altro accetta sullo schermo
   assert.deepEqual(errors, []);
 });
 
+test('strade: soldi e materiali si spostano istantaneamente nel pannello; edificio attaccato fermo 2 giri', async () => {
+  if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
+  await ev(() => {
+    const G = DM.newGame({}, 7); DM.setPlayers(G, 2);
+    let p = null; for (let y = 6; y < 36 && !p; y++) for (let x = 6; x < 50 && !p; x++) if (!DM.capitalSpotError(G, x, y, 2) && [1, 2, 3].every(d => DM.bAt(G, x + d, y) === 'P')) p = [x, y];
+    DM.chooseKit(G, 0); DM.placeCapital(G, p[0], p[1]); DM.chooseKit(G, 0);
+    for (let y = 4; y < 38 && G.phase !== 'play'; y++) for (let x = 4; x < 56 && G.phase !== 'play'; x++) if (!DM.capitalSpotError(G, x, y, 2)) DM.placeCapital(G, x, y);
+    const cap = DM.capitalOf(G, 0), acc = DM.addSite(G, 0, 'acc', p[0] + 3, p[1]);
+    G.roads.push({ o: 0, a: cap.id, b: acc.id, x1: cap.x, y1: cap.y, x2: acc.x, y2: acc.y });
+    DM.playGame(G, null); DM.ui.Z = 30; DM.ui.selB = cap; DM.redraw(); DM.focusMap(p[0] + 1, p[1]);
+  });
+  assert.match(await info(), /Sposta lungo le strade/);
+  await page.selectOption('#rtTo', { label: 'Accampamento' });
+  await page.selectOption('#rtWhat', 'mon');
+  await page.fill('#rtQ', '20000');
+  await shot('strade-sposta');
+  await act('Sposta');
+  assert.match(await info(), /Spostati istantaneamente 20.?000 soldi in Accampamento/);
+  assert.equal(await ev(() => DM.game.sites.find(s => s.k === 'acc').inv.mon), 20000);
+  await ev(() => { const G = DM.game, cap = DM.capitalOf(G, 0); cap.atk = G.round; DM.ui.selB = cap; DM.redraw(); });
+  assert.match(await info(), /è stato attaccato: fino al giro 3/);
+  await page.click('#toMenu');
+  assert.deepEqual(errors, []);
+});
+
 test('multiplayer, sala d’attesa: crea la stanza, un amico entra con il codice, bot, esce (collegamento di prova tra due schede)', async () => {
   const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });

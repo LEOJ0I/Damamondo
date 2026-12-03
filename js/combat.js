@@ -31,7 +31,7 @@
         } else { key = 'u' + u.id; units = [u]; label = T[u.t].name + ' di ' + owner(G, u.o) + ' (vita ' + u.hp + ')'; }
         if (seen.has(key)) return;
         seen.add(key);
-        out.push({ type: 'units', units, lead: u, x: u.x, y: u.y, label });
+        out.push({ type: 'units', units, lead: u, x: u.x, y: u.y, label, site: s || null });
       });
     const st = [];
     G.sites.forEach(s => { const d = Math.hypot(s.x - x, s.y - y); if (structOk(s.o) && d < G.tapR) st.push({ type: 'site', s, x: s.x, y: s.y, d, label: DM.nameOf(s.k) + (s.par ? ' (dentro la città)' : '') + ' di ' + owner(G, s.o) + ' (vita ' + s.hp + ')' }); });
@@ -60,6 +60,7 @@
     const s = z.s;
     if (!G.sites.includes(s)) return '';
     s.hp -= dmg;
+    s.atk = G.round;   // attaccato: per 2 giri niente spostamenti istantanei lungo le strade
     if (s.hp <= 0) return ' ' + DM.nameOf(s.k) + ' distrutto!' + DM.destroySite(G, s);
     return ' ' + DM.nameOf(s.k) + ': vita rimasta ' + s.hp + '.';
   }
@@ -111,6 +112,7 @@
       }
       A.forEach(v => { v.s = true; if (v.t === 'U') v.rv = true; });   // il sottomarino che spara si vede fino al suo turno dopo
       G.shots++;
+      if (tg.site && G.sites.includes(tg.site)) tg.site.atk = G.round;   // sparare alle truppe dentro un edificio è attaccarlo
       const dead = DM.cleanupDead(G);
       const spread = TG.length > 1 ? ' Colpi: ' + Object.entries(got).map(e => e[1] + ' su ' + e[0]).join(', ') + '.' : '';
       return hit + (hit > 1 ? ' truppe hanno sparato: ' : ' truppa ha sparato: ') + DM.fmtN(dmg) + ' danni.' + spread +
@@ -177,6 +179,9 @@
         .map(z => ({ type: 'site', s: z, x: z.x, y: z.y })));
     } else { us = []; zs = [tg]; }
     us.forEach(v => { v.hp -= B.dmg; });
+    if (tg && tg.type === 'site') tg.s.atk = G.round;
+    if (tg && tg.site && G.sites.includes(tg.site)) tg.site.atk = G.round;
+    if (area) G.sites.forEach(z => { if (Math.hypot(z.x - tx, z.y - ty) <= area) z.atk = G.round; });
     const dead = DM.cleanupDead(G);
     let r = DM.nameOf(k) + ': ' + DM.fmtN(B.dmg) + ' danni a ' + us.length + (us.length === 1 ? ' truppa' : ' truppe') +
       (dead.length ? ' (' + dead.length + (dead.length === 1 ? ' distrutta)' : ' distrutte)') : '') + ' e ' + zs.length + (zs.length === 1 ? ' edificio/ponte.' : ' edifici/ponti.');

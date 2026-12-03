@@ -146,6 +146,8 @@
       art('Le truppe che viaggiano su strada raddoppiano la velocità, ad eccezione di Navi, truppe aeree e Carro. Un viaggio può attraversare più edifici collegati tra loro.', 'Velocità') +
       art('Si parte da un proprio edificio collegato (sopra o entro 1 cm) oppure da un punto della strada, e si tocca l’edificio di arrivo: il percorso segue la strada. Se la velocità del turno non basta, la truppa si ferma lungo la strada e al turno successivo riprende da lì.', 'Viaggio') +
       art('Nei biomi in cui non si costruiscono città (Giungla, Palude, Alta montagna) la strada costa il doppio. Non si costruisce su Banchisa e Lavico.', 'Costo e limiti') +
+      art('Soldi e materiali passano istantaneamente da un proprio edificio a un altro collegato dalle proprie strade (anche attraverso altri edifici e i ponti), senza bisogno del Carro.', 'Spostamenti lungo le strade') +
+      art('Un edificio colpito da spari o Bombe (anche quando si colpiscono le truppe al suo interno) per 2 giri non manda e non riceve nulla lungo le strade: in quel caso serve il Carro.', 'Edifici attaccati') +
       '<h4>Mura</h4>' +
       art('Le mura si comprano a pezzi da 1 cm e si posano dalla riserva toccando l’inizio e la fine (al massimo ' + DM.WALL.max + ' cm alla volta), nel proprio territorio, con una propria truppa entro 2 cm, e mai sull’acqua.', 'Costruzione') +
       art('Bloccano le truppe di terra avversarie; le proprie truppe, le truppe aeree e quelle di mare passano. Si spara oltre le mura. Ogni pezzo si colpisce come un edificio e, quando crolla, apre un varco.', 'Effetto') +
