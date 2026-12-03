@@ -158,7 +158,45 @@
   }
 
   // Capitali dei trofei: castello (Magnate), cristallo (Imperatore), torre (Pacifista). r = come il raggio della stella
+  // Capitale Bunker (premio di Ultimo umano)
+  function bunker(cx, x, y, r, col, t) {
+    cx.save(); cx.translate(x, y); cx.scale(r, r); cx.lineJoin = 'round'; cx.lineCap = 'round';
+    // ombra
+    cx.fillStyle = 'rgba(0,0,0,.25)'; cx.beginPath(); cx.ellipse(0, .78, .98, .2, 0, 0, 7); cx.fill();
+    // filo spinato dietro
+    cx.strokeStyle = '#5a5a5a'; cx.lineWidth = .04;
+    cx.beginPath(); cx.moveTo(-1, .05); for (let i = 0; i <= 10; i++) cx.lineTo(-1 + i * .2, .05 + (i % 2 ? -.07 : .07)); cx.stroke();
+    for (let i = 0; i < 6; i++) { const px = -.9 + i * .36; cx.beginPath(); cx.moveTo(px - .05, -.02); cx.lineTo(px + .05, .12); cx.moveTo(px + .05, -.02); cx.lineTo(px - .05, .12); cx.stroke(); }
+    // la cupola di cemento
+    const g = cx.createLinearGradient(-.8, -.6, .6, .7); g.addColorStop(0, '#c9ccc9'); g.addColorStop(.6, '#8e938f'); g.addColorStop(1, '#5d625f');
+    cx.fillStyle = g; cx.strokeStyle = '#3b3f3c'; cx.lineWidth = .07;
+    cx.beginPath(); cx.moveTo(-.82, .62); cx.quadraticCurveTo(-.82, -.62, 0, -.66); cx.quadraticCurveTo(.82, -.62, .82, .62); cx.closePath(); cx.fill(); cx.stroke();
+    // fascia del colore del giocatore
+    cx.fillStyle = col; cx.beginPath(); cx.moveTo(-.79, .18); cx.quadraticCurveTo(0, .08, .79, .18); cx.lineTo(.8, .34); cx.quadraticCurveTo(0, .24, -.8, .34); cx.closePath(); cx.fill();
+    // la feritoia
+    cx.fillStyle = '#1b1d1c'; cx.beginPath(); cx.roundRect ? cx.roundRect(-.42, -.22, .84, .16, .06) : cx.rect(-.42, -.22, .84, .16); cx.fill();
+    // crepe e macchie del cemento
+    cx.strokeStyle = 'rgba(40,40,40,.45)'; cx.lineWidth = .03; cx.beginPath(); cx.moveTo(.35, -.45); cx.lineTo(.45, -.3); cx.lineTo(.4, -.2); cx.moveTo(-.55, .0); cx.lineTo(-.45, .1); cx.stroke();
+    // la porta blindata
+    cx.fillStyle = '#4b514d'; cx.strokeStyle = '#2b2e2c'; cx.lineWidth = .04; cx.fillRect(-.16, .38, .32, .26); cx.strokeRect(-.16, .38, .32, .26);
+    cx.fillStyle = '#c9a43a'; cx.beginPath(); cx.arc(.09, .52, .03, 0, 7); cx.fill();
+    // i sacchi di sabbia davanti
+    for (let row = 0; row < 2; row++) for (let i = 0; i < 6 - row; i++) {
+      const sx = -.95 + i * .38 + row * .19, sy = .68 - row * .16;
+      if (Math.abs(sx) < .25 && row === 0) continue;   // davanti alla porta niente sacchi
+      cx.fillStyle = '#c9a871'; cx.strokeStyle = '#7d6236'; cx.lineWidth = .03;
+      cx.beginPath(); cx.ellipse(sx, sy, .17, .09, 0, 0, 7); cx.fill(); cx.stroke();
+      cx.beginPath(); cx.moveTo(sx - .05, sy - .08); cx.lineTo(sx - .05, sy + .08); cx.stroke();
+    }
+    // antenna con la lucina rossa che lampeggia
+    cx.strokeStyle = '#3b3f3c'; cx.lineWidth = .04; cx.beginPath(); cx.moveTo(.35, -.55); cx.lineTo(.42, -1); cx.stroke();
+    const on = t === undefined || Math.sin(t * 4) > -.2;
+    if (on) { cx.shadowColor = '#ff2a2a'; cx.shadowBlur = 8; }
+    cx.fillStyle = on ? '#ff3b3b' : '#6a1a1a'; cx.beginPath(); cx.arc(.42, -1.02, .07, 0, 7); cx.fill();
+    cx.restore();
+  }
   function capPrize(cx, k, x, y, r, col) {
+    if (k === 'bunker') { bunker(cx, x, y, r * 1.15, col, Date.now() / 1000); return; }
     if (k === 'cometa') {
       const h = cx.createRadialGradient(x, y, 0, x, y, r * 1.6); h.addColorStop(0, 'rgba(255,240,170,.5)'); h.addColorStop(1, 'rgba(255,240,170,0)');
       cx.fillStyle = h; cx.beginPath(); cx.arc(x, y, r * 1.6, 0, 7); cx.fill();
@@ -223,7 +261,7 @@
   }
   DM.drawCapPrize = capPrize;
   // Stella cometa (premio del Creatore): la cometa gira piano attorno alla stella, con la scia luminosa
-  DM.cometSites = G => G.sites.filter(s => s.k === 'cap' && DM.capStyle && DM.capStyle(G, s.o) === 'cometa');
+  DM.cometSites = G => G.sites.filter(s => s.k === 'cap' && DM.lookOf && (DM.lookOf(G, s.o) || {}).comet);   // attorno a qualsiasi Capitale
   DM.drawComet = function (cx, s, t, Z) {
     const r = .75 * Math.max(1, 6 / Z) * 1.35, a0 = t * 1.2;
     for (let i = 14; i >= 0; i--) {   // la scia: puntini sempre più piccoli e trasparenti dietro la testa
@@ -259,7 +297,80 @@
   // ---- colori metallici (premi bronzo e argento): sfumatura con il riflesso e un luccichio che si sposta piano ----
   const METAL = { bronzo: ['#f3c48f', '#b0702f', '#5a3010'], argento: ['#ffffff', '#a9b4bf', '#4c5763'] };
   DM.metalOf = (G, o) => { const L = G && DM.lookOf ? DM.lookOf(G, o) : null; return L && METAL[L.pcolor] ? L.pcolor : ''; };
+  // ---- colori animati (premi lava e ghiaccio): riempimento che si muove, bagliore e dettagli sopra (crepe, riflessi, braci, fiocchi) ----
+  const CORAL = [[255, 111, 97], [255, 154, 139], [64, 214, 200], [30, 160, 190]];
+  const mix = (t, off) => { const x = ((t / 2.2 + off) % CORAL.length + CORAL.length) % CORAL.length, i = Math.floor(x), f = x - i, a = CORAL[i], b = CORAL[(i + 1) % CORAL.length];
+    return 'rgb(' + a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(',') + ')'; };
+  const FANCY = {
+    galassia: {
+      base: '#4b2a9e',
+      fill(c, x, y, r, t) { const a = t * .5, g = c.createRadialGradient(x + Math.cos(a) * r * .35, y + Math.sin(a) * r * .35, r * .05, x, y, r * 1.05);
+        g.addColorStop(0, '#ff8fd8'); g.addColorStop(.3, '#9b4dff'); g.addColorStop(.65, '#3a2aa0'); g.addColorStop(1, '#120a3a'); return g; },
+      glow(t) { return { col: 'rgba(170,110,255,' + (.55 + .25 * Math.sin(t * 1.5)) + ')', blur: 10 }; },
+      over(c, x, y, r, t, seed) { c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip();
+        for (let i = 0; i < 7; i++) { const a = seed * 1.7 + i * 2.39 + t * .25, d = r * (.25 + .6 * ((i * 37 + seed * 11) % 10) / 10), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d, tw = .5 + .5 * Math.sin(t * 3 + i * 1.9 + seed);
+          c.globalAlpha = .4 + .6 * tw; c.fillStyle = '#fff'; c.beginPath(); c.arc(px, py, r * (.035 + .045 * tw), 0, 7); c.fill(); }
+        c.restore(); }
+    },
+    corallo: {
+      base: '#ff6f61',
+      fill(c, x, y, r, t) { const g = c.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, mix(t, 0)); g.addColorStop(.5, mix(t, .7)); g.addColorStop(1, mix(t, 1.4)); return g; },
+      glow(t) { return { col: mix(t, .7).replace('rgb', 'rgba').replace(')', ',.55)'), blur: 9 }; },
+      over(c, x, y, r, t, seed) { if (r * Math.abs(c.getTransform().a) < 14) return;   // rametti e bollicine solo ingrandendo
+        c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip();
+        c.strokeStyle = 'rgba(255,120,100,.9)'; c.lineCap = 'round'; c.lineWidth = r * .1;
+        const sway = Math.sin(t * 1.5 + seed) * r * .08, br = (x0, ang, len, dep) => { const x1 = x0[0] + Math.cos(ang) * len + sway * (3 - dep) * .3, y1 = x0[1] + Math.sin(ang) * len;
+          c.beginPath(); c.moveTo(x0[0], x0[1]); c.lineTo(x1, y1); c.stroke(); if (dep > 0) { br([x1, y1], ang - .55, len * .65, dep - 1); br([x1, y1], ang + .5, len * .6, dep - 1); } };
+        br([x - r * .55, y + r], -1.45, r * .45, 2); br([x + r * .6, y + r], -1.7, r * .38, 2);
+        for (let i = 0; i < 2; i++) { const ph = (t * .45 + seed * .2 + i * .5) % 1; c.globalAlpha = 1 - ph; c.strokeStyle = '#eaffff'; c.lineWidth = r * .05;
+          c.beginPath(); c.arc(x + Math.sin(seed + i * 3 + t) * r * .3, y + r * .5 - ph * r * 1.5, r * .07, 0, 7); c.stroke(); }
+        c.restore(); }
+    },
+      lava: {
+      base: '#ff4b14',
+      fill(c, x, y, r, t) { const g = c.createRadialGradient(x, y, r * .05, x, y, r); const p = .5 + .5 * Math.sin(t * 1.7);
+        g.addColorStop(0, `rgb(255,${200 + 40 * p},${80 + 60 * p})`); g.addColorStop(.4, '#ff7a10'); g.addColorStop(.75, '#d8320a'); g.addColorStop(1, '#5a1000'); return g; },
+      glow(t) { return { col: 'rgba(255,90,20,' + (.5 + .3 * Math.sin(t * 1.7)) + ')', blur: 8 + 6 * (.5 + .5 * Math.sin(t * 1.7)) }; },
+      over(c, x, y, r, t, seed) {   // crosta scura con le crepe incandescenti che scorrono, e qualche brace
+        c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip();
+        for (let i = 0; i < 5; i++) { const a = seed * 1.3 + i * 1.257, d = r * (.35 + .25 * ((i * 7 + seed) % 3) / 2), cx2 = x + Math.cos(a) * d, cy2 = y + Math.sin(a) * d + Math.sin(t * .8 + i) * r * .05;
+          c.fillStyle = 'rgba(50,8,0,.55)'; c.beginPath(); c.ellipse(cx2, cy2, r * .32, r * .2, a, 0, 7); c.fill(); }
+        c.strokeStyle = `rgba(255,${200 + 55 * Math.sin(t * 3)},90,.9)`; c.lineWidth = r * .07; c.beginPath();
+        for (let i = 0; i < 3; i++) { const a = seed + i * 2.1 + t * .3; c.moveTo(x + Math.cos(a) * r * .1, y + Math.sin(a) * r * .1); c.quadraticCurveTo(x + Math.cos(a + .6) * r * .5, y + Math.sin(a + .6) * r * .5, x + Math.cos(a + .2) * r, y + Math.sin(a + .2) * r); }
+        c.stroke(); c.restore();
+        const ph = (t * .5 + seed * .29) % 1; c.save(); c.globalAlpha = 1 - ph; c.fillStyle = '#ffd04a'; c.shadowColor = '#ff6a00'; c.shadowBlur = 6;
+        c.beginPath(); c.arc(x + Math.sin(seed + t * 2) * r * .5, y - r * .5 - ph * r * 1.5, r * .08, 0, 7); c.fill(); c.restore();
+      }
+    },
+    ghiaccio: {
+      base: '#4fc3e8',
+      fill(c, x, y, r, t) { const g = c.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, '#bff0ff'); g.addColorStop(.3, '#5cc8ee'); g.addColorStop(.65, '#2386c4'); g.addColorStop(1, '#0f4f80'); return g; },
+      glow(t) { return { col: 'rgba(160,235,255,.6)', blur: 7 }; },
+      over(c, x, y, r, t, seed) {   // sfaccettature, un riflesso che passa e un fiocco di neve che luccica
+        c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip();
+        c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = r * .05; c.beginPath();
+        [[-.7, -.2, .1, .3], [.1, .3, .6, -.4], [.1, .3, .2, .9], [-.3, -.7, -.7, -.2]].forEach(([a, b, d, e]) => { c.moveTo(x + a * r, y + b * r); c.lineTo(x + d * r, y + e * r); }); c.stroke();
+        const s = ((t * .45 + seed * .21) % 1.6) - .3, g = c.createLinearGradient(x + (s - .3) * 2 * r - r, y - r, x + (s + .3) * 2 * r - r, y + r);
+        g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r);
+        c.restore();
+        const a = Math.max(0, Math.sin(t * 2 + seed * 1.7)); if (a > .2) { c.save(); c.globalAlpha = a; c.strokeStyle = '#fff'; c.lineWidth = r * .06; const fx = x + r * .55, fy = y - r * .55, k = r * .28 * a;
+          c.beginPath(); for (let i = 0; i < 3; i++) { const q = i * Math.PI / 3; c.moveTo(fx - Math.cos(q) * k, fy - Math.sin(q) * k); c.lineTo(fx + Math.cos(q) * k, fy + Math.sin(q) * k); } c.stroke(); c.restore(); }
+      }
+    }
+  };
+  const fancyOf = (G, o) => { const L = G && DM.lookOf ? DM.lookOf(G, o) : null; return L && FANCY[L.pcolor] ? FANCY[L.pcolor] : null; };
+  // riempie la forma (path) con il colore del giocatore o (metallico, animato o normale); clip: i dettagli restano dentro la forma
+  DM.paintFill = function (cx, G, o, x, y, r, path, seed, clip) {
+    const f = fancyOf(G, o), t = Date.now() / 1000;
+    cx.save();
+    if (f) { const g = f.glow(t); cx.shadowColor = g.col; cx.shadowBlur = g.blur; }
+    cx.fillStyle = DM.metalFill(cx, G, o, x, y, r); path(); cx.fill();
+    cx.restore();
+    if (f) { cx.save(); if (clip) { path(); cx.clip(); } f.over(cx, x, y, r, t, seed || 0); cx.restore(); }
+  };
   DM.metalFill = function (cx, G, o, x, y, r) {
+    const f = fancyOf(G, o);
+    if (f) return f.fill(cx, x, y, r, Date.now() / 1000);
     const m = DM.metalOf(G, o);
     if (!m) return DM.PLAYER_COLORS[o];
     const c = METAL[m], g = cx.createLinearGradient(x - r, y - r, x + r, y + r);
@@ -290,7 +401,7 @@
       if (cs) capPrize(cx, cs, s.x, s.y, .75 * sz, col);   // premio dei trofei (scelto in Personalizza)
       else star(cx, s.x, s.y, .75 * sz);
       if (cs) { /* già disegnata */ } else if (DM.goldCap(G, s.o)) goldStar(cx, s.x, s.y, .75 * sz, col);   // la capitale dorata (premio della mappa originale)
-      else { cx.fillStyle = DM.metalFill(cx, G, s.o, s.x, s.y, .75 * sz); cx.fill(); cx.strokeStyle = '#fff'; cx.stroke(); DM.metalGlint(cx, G, s.o, s.x, s.y, .75 * sz, s.id); }
+      else { DM.paintFill(cx, G, s.o, s.x, s.y, .75 * sz, () => star(cx, s.x, s.y, .75 * sz), s.id, true); star(cx, s.x, s.y, .75 * sz); cx.strokeStyle = '#fff'; cx.stroke(); DM.metalGlint(cx, G, s.o, s.x, s.y, .75 * sz, s.id); }
     } else if (s.k === 'min') {
       if (detail && Z >= 12 && DM.troopStyle && DM.troopStyle(G, s.o) === 'miniera') {   // stile da miniera: le tue miniere brillano
         const r = .4 * sz, g = cx.createRadialGradient(s.x, s.y, r * .8, s.x, s.y, r * 1.5);
@@ -315,8 +426,8 @@
       glyph(cx, s.k, s.x, s.y, z * .8);
     } else {
       const z = (s.k === 'citta' ? .55 : .35) * sz;
-      cx.fillStyle = DM.metalFill(cx, G, s.o, s.x, s.y, z); cx.strokeStyle = '#fff';
-      cx.fillRect(s.x - z, s.y - z, 2 * z, 2 * z); cx.strokeRect(s.x - z, s.y - z, 2 * z, 2 * z);
+      DM.paintFill(cx, G, s.o, s.x, s.y, z, () => { cx.beginPath(); cx.rect(s.x - z, s.y - z, 2 * z, 2 * z); }, s.id, true); cx.strokeStyle = '#fff';
+      cx.strokeRect(s.x - z, s.y - z, 2 * z, 2 * z);
       DM.metalGlint(cx, G, s.o, s.x, s.y, z, s.id);
       if (detail && Z >= 14) {
         if (s.k === 'citta' && DM.troopStyle && DM.troopStyle(G, s.o) === 'mercanti') DM.drawMarket(cx, s, sz);   // stile dei mercanti: il mercato
@@ -352,10 +463,11 @@
       const sx = bx + w * .4, sy = top + r * .1 + h / 2, sr = h * .3;
       cx.fillStyle = '#fff'; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? sr * .45 : sr; cx.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } cx.closePath(); cx.fill();
     }
-    cx.fillStyle = DM.metalFill(cx, G, u.o, u.x, u.y, u.g ? ur * 1.3 : ur);   // bronzo e argento: metallici
+    const R0 = u.g ? ur * 1.3 : ur;   // bronzo e argento metallici, lava e ghiaccio animati
+    DM.paintFill(cx, G, u.o, u.x, u.y, R0, () => { cx.beginPath(); cx.arc(u.x, u.y, R0, 0, 7); }, u.id, false);
     cx.strokeStyle = o.picked ? '#ffd54a' : u.g ? '#111' : '#fff';
     cx.lineWidth = o.picked ? ur * .4 : u.g ? ur * .35 : ur * .22;
-    cx.beginPath(); cx.arc(u.x, u.y, u.g ? ur * 1.3 : ur, 0, 7); cx.fill(); cx.stroke();
+    cx.beginPath(); cx.arc(u.x, u.y, R0, 0, 7); cx.stroke();
     if (u.id % 3 === 0) DM.metalGlint(cx, G, u.o, u.x, u.y, u.g ? ur * 1.3 : ur, u.id);   // il luccichio solo su qualcuno
     cx.fillStyle = '#fff'; cx.font = 'bold ' + ur + 'px sans-serif';
     // ingrandendo, al posto della lettera c'è il disegno della truppa (l'esercito tiene il numero)

@@ -907,7 +907,7 @@
       const t = toasts.shift(), r = DM.REWARDS[t.prize];
       let el = $('toast');
       if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-      el.innerHTML = `<span class="big">🏆</span><div><b>Trofeo sbloccato: ${t.name}!</b><small>🎁 ${r.name}${r.kind === 'soon' ? ' (in arrivo)' : r.kind === 'theme' ? ' · sceglila nelle Impostazioni ⚙️' : ' · sceglilo in 🎨 Personalizza'}</small></div>`;
+      el.innerHTML = `<span class="big">🏆</span><div><b>Trofeo sbloccato: ${t.name}!</b><small>🎁 ${r.name}${t.prize2 ? ' + ' + DM.REWARDS[t.prize2].name : ''}${r.kind === 'soon' ? ' (in arrivo)' : r.kind === 'theme' ? ' · sceglila nelle Impostazioni ⚙️' : ' · sceglilo in 🎨 Personalizza'}</small></div>`;
       el.hidden = false; toastOn = true;
       if (DM.Sfx) DM.Sfx.play('secret');
       setTimeout(() => { el.hidden = true; toastOn = false; setTimeout(nextToast, 250); }, 4200);
@@ -918,7 +918,7 @@
       if (!G || $('game').hidden || document.hidden || DM.FX.busy || !DM.hasAurora(G)) return;
       DM.applyLook(G);
       DM.draw($('c'), G, ui, view(), ui.Z); hud();
-    }, 1000);
+    }, 250);   // 4 volte al secondo: il battito della lava, il riflesso del ghiaccio, la luce del faro e del bunker
     $('sp').onchange = e => {
       if (G.phase !== 'play') return;
       const k = e.target.value;

@@ -16,8 +16,8 @@
   DM.REWARDS = {
     bronzo: { kind: 'color', name: 'Colore bronzo', col: '#a8692e', metal: true, sw: 'linear-gradient(135deg,#b0702f 0%,#f3c48f 30%,#b0702f 45%,#5a3010 75%,#b0702f 100%)' },   // metallico
     argento: { kind: 'color', name: 'Colore argento', col: '#8d99a6', metal: true, sw: 'linear-gradient(135deg,#a9b4bf 0%,#ffffff 30%,#a9b4bf 45%,#4c5763 75%,#a9b4bf 100%)' },
-    ghiaccio: { kind: 'color', name: 'Colore ghiaccio', col: '#4fc3e8' },
-    lava: { kind: 'color', name: 'Colore lava', col: '#ff4b14' },
+    ghiaccio: { kind: 'color', name: 'Colore ghiaccio', col: '#4fc3e8', metal: true, sw: 'linear-gradient(135deg,#bff0ff 0%,#5cc8ee 30%,#ffffff 42%,#2386c4 65%,#0f4f80 100%)' },   // animato (riflessi e fiocchi)
+    lava: { kind: 'color', name: 'Colore lava', col: '#ff4b14', metal: true, sw: 'radial-gradient(circle at 50% 50%,#ffe08a 0%,#ff7a10 35%,#d8320a 70%,#5a1000 100%)' },   // animato (crepe di fuoco e braci)
     aurora: { kind: 'color', name: 'Colore aurora', col: '#2fd6a0', aurora: true, sw: 'linear-gradient(90deg,#2fd6a0,#3cc3e8,#8e5cf0)' },   // premio Pioniere 2026: sfuma tra verde, azzurro e viola
     minatore: { kind: 'title', name: 'Titolo “Minatore”', title: 'Minatore' },
     esploratore: { kind: 'title', name: 'Titolo “Esploratore”', title: 'Esploratore' },
@@ -28,8 +28,10 @@
     // premi esclusivi (regali firmati): il Creatore di Damamondo
     allievo: { kind: 'title', name: 'Titolo “Allievo”', title: 'Allievo' },
     creatore: { kind: 'title', name: 'Titolo “Creatore”', title: 'Creatore', gift: 'creatore' },
-    damamondo: { kind: 'color', name: 'Colore Damamondo', col: '#3aa655', anim: true, gift: 'creatore', sw: 'linear-gradient(90deg,#3aa655,#e0b54a,#2f9ad0,#8a6fd1,#d9534f)' },
-    cometa: { kind: 'cap', name: 'Capitale Stella cometa', gift: 'creatore' },
+    // regali del Creatore: Galassia (stelle e nebulosa) e Corallo (dal rosa all'azzurro, rametti e bollicine ingrandendo)
+    galassia: { kind: 'color', name: 'Colore galassia', col: '#4b2a9e', metal: true, gift: 'creatore', sw: 'radial-gradient(circle at 60% 40%,#ff8fd8 0%,#9b4dff 30%,#3a2aa0 65%,#120a3a 100%)' },
+    corallo: { kind: 'color', name: 'Colore corallo', col: '#ff6f61', metal: true, gift: 'creatore', sw: 'linear-gradient(135deg,#ff6f61,#ff9a8b,#40d6c8,#1ea0be)' },
+    cometa: { kind: 'fx', name: 'Stella cometa (gira attorno a qualsiasi Capitale)', gift: 'creatore' },   // un effetto: si accende e spegne da solo
     faro: { kind: 'cap', name: 'Capitale Faro', hidden: true },                                  // premi dei segretissimi: non si vedono finché non li vinci
     furbetto: { kind: 'title', name: 'Titolo “Furbetto”', title: 'Furbetto', hidden: true },
     stendardo: { kind: 'fanteria', name: 'Stendardo e Marcia dei Soldati' },
@@ -40,7 +42,8 @@
     kitMin: { kind: 'style', name: 'Stile da miniera', style: 'miniera', troops: 'tutte le truppe, Città, miniere e Bombe' },
     kitMer: { kind: 'style', name: 'Stile dei mercanti', style: 'mercanti', troops: 'tutte le truppe, Città, colpi e Bombe' },
     kitTri: { kind: 'style', name: 'Stile della tribù', style: 'tribu', troops: 'tutte le truppe, Città, Accampamenti, colpi e Bombe' },
-    vintage: { kind: 'soon', name: 'Carrarmati vintage' },
+    bunker: { kind: 'cap', name: 'Capitale Bunker' },
+    ultimo: { kind: 'title', name: 'Titolo “Ultimo umano”', title: 'Ultimo umano' },
     lampo: { kind: 'theme', name: 'Sigla “Lampo”' },
     leggenda: { kind: 'theme', name: 'Sigla “Leggenda”' },
     spaziale: { kind: 'theme', name: 'Sigla “Spaziale”' }
@@ -61,7 +64,7 @@
     { id: 'imperatore', tier: 'difficilissimo', name: 'Imperatore', desc: 'Vinci contro 5 bot Difficili.', prize: 'cristallo' },
     { id: 'pacifista', tier: 'difficilissimo', name: 'Pacifista', desc: 'Vinci senza lanciare Bombe né Superbombe.', prize: 'torre' },
     { id: 'fanteria', tier: 'difficilissimo', name: 'Fanteria', desc: 'Vinci usando solo Soldati (niente Navi, Elicotteri e Carrarmati sulla mappa; i Carri sì).', prize: 'stendardo' },
-    { id: 'umano', tier: 'difficilissimo', name: 'Ultimo umano', desc: 'Nella modalità Zombie supera 100 ondate (livello Normale o Difficile).', prize: 'vintage' },
+    { id: 'umano', tier: 'difficilissimo', name: 'Ultimo umano', desc: 'Nella modalità Zombie supera 100 ondate (livello Normale o Difficile).', prize: 'bunker', prize2: 'ultimo' },   // due premi
     { id: 'fortunato', tier: 'difficilissimo', classic: true, name: 'Fortunato', desc: 'Nel Classico sopravvivi a una valanga con almeno 6 truppe.', prize: 'pergamena' },
     { id: 'kit3', tier: 'kit', kit: 3, name: 'Ammiraglio', desc: 'Vinci 10 partite con i Navigatori.', prize: 'kitNav', need: 10, st: 'kit3' },
     { id: 'kit4', tier: 'kit', kit: 4, name: 'Arcimago', desc: 'Vinci 10 partite con i Maghi.', prize: 'kitMag', need: 10, st: 'kit4' },
@@ -96,7 +99,7 @@
     reset() { store.set('{}'); },
     onUnlock: f => { listeners.push(f); },
     // il premio si può usare? (trofeo vinto; "oro" = capitale dorata della mappa originale)
-    rewardOk(r) { if (r === 'oro') return !!(DM.Secrets && DM.Secrets.hasOrig()); if (DM.REWARDS[r] && DM.REWARDS[r].gift) return !!(DM.Gifts && DM.Gifts.has(DM.REWARDS[r].gift)); if (r === 'aurora') return DM.isPioneer(DM.Profiles && DM.Profiles.me()); return DM.TROPHIES.some(t => t.prize === r && this.has(t.id)); },
+    rewardOk(r) { if (r === 'oro') return !!(DM.Secrets && DM.Secrets.hasOrig()); if (DM.REWARDS[r] && DM.REWARDS[r].gift) return !!(DM.Gifts && DM.Gifts.has(DM.REWARDS[r].gift)); if (r === 'aurora') return DM.isPioneer(DM.Profiles && DM.Profiles.me()); return DM.TROPHIES.some(t => (t.prize === r || t.prize2 === r) && this.has(t.id)); },
     unlock(id) {
       const s = read();
       if (s.got[id] || !byId(id)) return false;
@@ -173,17 +176,19 @@
   // il tuo aspetto (profilo attivo): le scelte di Personalizza, solo con i premi vinti
   const styleOk = k => { const r = Object.keys(DM.REWARDS).find(z => DM.REWARDS[z].kind === 'style' && DM.REWARDS[z].style === k); return r && DM.Trophies.rewardOk(r) ? k : ''; };
   const fanteria = () => DM.Trophies.rewardOk('stendardo');
-  const selfLook = () => ({ self: true, banner: fanteria() && !!pref('pbanner'), march: fanteria() && !!pref('pmarch'), pcolor: okPrize(pref('pcolor'), 'color'), ptitle: okPrize(pref('ptitle'), 'title'), pcap: okPrize(pref('pcap'), 'cap'), pstyle: styleOk(pref('pstyle')),
+  // la cometa: accesa in Personalizza (o, nei profili di prima, scelta come Capitale "Stella cometa")
+  const cometOn = () => DM.Trophies.rewardOk('cometa') && (!!pref('pcomet') || pref('pcap') === 'cometa');
+  const selfLook = () => ({ self: true, comet: cometOn(), banner: fanteria() && !!pref('pbanner'), march: fanteria() && !!pref('pmarch'), pcolor: okPrize(pref('pcolor'), 'color'), ptitle: okPrize(pref('ptitle'), 'title'), pcap: okPrize(pref('pcap'), 'cap'), pstyle: styleOk(pref('pstyle')),
     gold: !!pref('gold') && DM.Trophies.rewardOk('oro') && !okPrize(pref('pcap'), 'cap') });
   // l'aspetto di un altro profilo (dal telefono o dal codice di un amico): solo i premi dei suoi trofei
   DM.lookFromProfile = function (p) {
     const tr = Array.isArray(p.trophies) ? p.trophies : Object.keys((p.trophies || {}).got || {}), L = p.look || {};
-    const won = k => k === 'aurora' ? DM.isPioneer(p) : DM.REWARDS[k] && DM.REWARDS[k].gift ? !!DM.giftsOk && DM.giftsOk(p).includes(DM.REWARDS[k].gift) : DM.TROPHIES.some(t => t.prize === k && tr.includes(t.id));
+    const won = k => k === 'aurora' ? DM.isPioneer(p) : DM.REWARDS[k] && DM.REWARDS[k].gift ? !!DM.giftsOk && DM.giftsOk(p).includes(DM.REWARDS[k].gift) : DM.TROPHIES.some(t => (t.prize === k || t.prize2 === k) && tr.includes(t.id));
     const ok = (k, kind) => k && DM.REWARDS[k] && DM.REWARDS[k].kind === kind && won(k) ? k : '';
     const orig = (p.secrets || []).includes('originale');
     const stR = Object.keys(DM.REWARDS).find(z => DM.REWARDS[z].kind === 'style' && DM.REWARDS[z].style === L.pstyle);
     const fant = tr.includes('fanteria');
-    return { banner: fant && L.pbanner !== false, march: fant && L.pmarch !== false, pid: p.id, name: p.name, medal: DM.profileMedal ? DM.profileMedal(p) : '', pioneer: DM.isPioneer(p), pstyle: stR && won(stR) ? L.pstyle : '', pcolor: ok(L.pcolor, 'color'), ptitle: ok(L.ptitle, 'title'), pcap: ok(L.pcap, 'cap'),
+    return { comet: won('cometa') && (!!L.pcomet || L.pcap === 'cometa'), banner: fant && L.pbanner !== false, march: fant && L.pmarch !== false, pid: p.id, name: p.name, medal: DM.profileMedal ? DM.profileMedal(p) : '', pioneer: DM.isPioneer(p), pstyle: stR && won(stR) ? L.pstyle : '', pcolor: ok(L.pcolor, 'color'), ptitle: ok(L.ptitle, 'title'), pcap: ok(L.pcap, 'cap'),
       gold: !!L.gold && orig && !ok(L.pcap, 'cap') };
   };
   // G.looks[i]: {self: true} = il profilo attivo; {name, medal, pcolor…} = un altro profilo o un amico ospite; null = persona senza profilo.
@@ -207,7 +212,7 @@
   DM.troopStyle = (G, o) => { const L = DM.lookOf(G, o); return (L && L.pstyle) || ''; };
   DM.capStyle = (G, o) => { const L = DM.lookOf(G, o); return L && L.pcap && DM.REWARDS[L.pcap] ? L.pcap : ''; };
   // c'è un colore aurora in partita? (allora si ridisegna piano piano)
-  DM.hasAurora = G => !!G && Array.from({ length: G.np }, (_, o) => DM.lookOf(G, o)).some(L => L && (L.pcolor === 'aurora' || L.pcolor === 'damamondo' || L.pcolor === 'bronzo' || L.pcolor === 'argento' || L.pcap === 'faro'));   // (bronzo e argento: il luccichio; il faro: la luce che gira)   // (bronzo e argento: il luccichio)
+  DM.hasAurora = G => !!G && Array.from({ length: G.np }, (_, o) => DM.lookOf(G, o)).some(L => L && (L.pcolor === 'aurora' || L.pcolor === 'galassia' || L.pcolor === 'corallo' || L.pcolor === 'bronzo' || L.pcolor === 'argento' || L.pcap === 'faro' || L.pcap === 'bunker' || L.comet || L.pcolor === 'lava' || L.pcolor === 'ghiaccio'));   // (bronzo e argento: il luccichio; il faro: la luce che gira)   // (bronzo e argento: il luccichio)
   // colore Damamondo (premio del Creatore): passa piano tra i colori dei biomi (un giro ogni 20 secondi)
   const DAMA = [[58, 166, 85], [224, 181, 74], [47, 154, 208], [138, 111, 209], [217, 83, 79]];
   DM.damaColor = function (t) {
