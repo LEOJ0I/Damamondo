@@ -154,7 +154,7 @@
       art('La gittata si misura dall\'edificio in cui si trova l\'arma. Le Superbombe si lanciano soltanto da Capitale e Città.', 'Lancio') +
       art('Chi lancia sceglie il bersaglio, anche tra i propri edifici (per esempio per distruggere una propria Città prima che venga conquistata).', 'Bersaglio') +
       art('Danno ad area: colpisce tutte le truppe dell\'esercito bersaglio; se colpisce un edificio, colpisce anche tutto ciò che contiene, truppe comprese.', 'Effetto della Bomba') +
-      art('Colpisce tutto ciò che si trova entro 0,5 cm dal punto d\'impatto e lascia un\'area radioattiva di ' + String(DM.BOMB.superbomba.radR * 2).replace('.', ',') + ' cm di diametro per ' + DM.BOMB.superbomba.radTurns + ' giri (cap. 12, «Area radioattiva»).', 'Effetto della Superbomba'));
+      art('Colpisce tutto ciò che si trova entro ' + String(DM.BOMB.superbomba.radius).replace('.', ',') + ' cm dal punto d\'impatto, cioè tutta l\'area radioattiva che lascia: ' + String(DM.BOMB.superbomba.radR * 2).replace('.', ',') + ' cm di diametro per ' + DM.BOMB.superbomba.radTurns + ' giri (cap. 12, «Area radioattiva»).', 'Effetto della Superbomba'));
 
     add('Miniere', () =>
       art('La miniera si costruisce con una propria truppa entro 2 cm e ad almeno ' + DM.MINE_GAP + ' cm da ogni altra miniera. Costa 5.000 soldi e la costruzione riesce sempre.', 'Costruzione') +

@@ -437,7 +437,7 @@ test('pulsanti dei pannelli: pozioni, bacche, Superbomba, dado dei Maghi, edific
     assert.match(await info(), /Bacca tundra lanciata su 1 truppa per 3 giri/);
     await selectAt(A[0], A[1], /^Capitale/m);
     await act('Lancia Superbomba');
-    assert.match(await info(), /portata 30 cm, colpisce tutto entro 0,5 cm/);
+    assert.match(await info(), /portata 30 cm, colpisce tutto entro 0,75 cm/);
     await tapCm(E[0], E[1]);
     assert.match(await info(), /Superbomba: 20\.000 danni a 1 truppa \(1 distrutta\).*Area radioattiva/s);
     assert.match(await hud(), /Giocatore 1.*Spari 5\/5/s, 'il turno non finisce');

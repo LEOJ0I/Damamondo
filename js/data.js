@@ -159,7 +159,7 @@
 
   DM.BOMB = {
     bomba: { dmg: 5000, range: 15, rangeAcc: 10, shots: 3, from: ['cap', 'citta', 'acc'] },
-    superbomba: { dmg: 20000, range: 30, rangeAcc: 0, shots: 5, from: ['cap', 'citta'], radius: .5, radR: .75, radTurns: 5, radDmg: 100 }   // area radioattiva: 1,5 cm di diametro, 5 giri, 100 danni a turno
+    superbomba: { dmg: 20000, range: 30, rangeAcc: 0, shots: 5, from: ['cap', 'citta'], radius: .75, radR: .75, radTurns: 5, radDmg: 100 }   // colpisce tutto nell'area radioattiva: 1,5 cm di diametro, 5 giri, 100 danni a turno
   };
   DM.BERRY_RANGE = { cap: 15, citta: 15, acc: 10 };
 
