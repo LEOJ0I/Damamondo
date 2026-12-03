@@ -186,28 +186,44 @@
           '<p class="note"><small>Serve internet. I telefoni si collegano direttamente tra loro: niente account. Gioca solo con gli amici a cui hai dato il codice, e fallo sapere a un genitore. 🙂</small></p>' +
           '<div class="stack">' + b('gioca', '← Indietro', 'back') + '</div>';
       }
-      const R = O.room, host = O.role === 'host';
+      const R = O.room, host = O.role === 'host', sug = !host;   // chi è entrato: i pulsanti mandano un suggerimento al capo
+      const capo = e(R.seats[0] ? R.seats[0].name : 'chi ha creato la stanza');
+      if (R.started && !host) return '<h2>🌐 Stanza ' + e(R.code) + '</h2><p class="msg center">La partita sta iniziando…</p>';
+      const tip = (k, v) => sug ? ` data-m="mtip" data-arg="${k}=${v}"` : '';
       const seat = (s, i) => {
         const me = i === O.seat, name = e(s.name) + (s.title ? ` <small>· ${e(s.title)}</small>` : '');
         let who, ctl = '';
+        const lvSel = `<select data-mlvl="${i}" aria-label="Livello del bot">${Object.keys(DM.BOT_LEVELS).map(k => `<option value="${k}"${k === s.lvl ? ' selected' : ''}>${DM.BOT_LEVELS[k]}</option>`).join('')}</select>`;
         if (s.kind === 'host') who = `👑 ${name}${me ? ' <i>(tu)</i>' : ''}`;
         else if (s.kind === 'peer') who = `👤 ${name}${me ? ' <i>(tu)</i>' : ''}`;
         else if (s.kind === 'bot') {
           who = `🤖 ${name} <small>(${e((DM.BOT_LEVELS || {})[s.lvl] || s.lvl)})</small>`;
-          if (host) ctl = `<select data-mlvl="${i}" aria-label="Livello del bot">${Object.keys(DM.BOT_LEVELS).map(k => `<option value="${k}"${k === s.lvl ? ' selected' : ''}>${DM.BOT_LEVELS[k]}</option>`).join('')}</select><button type="button" data-m="mseat" data-arg="${i}:open">✖ Togli</button>`;
-        } else { who = '⏳ <i>In attesa di un amico…</i>'; if (host) ctl = `<button type="button" data-m="mseat" data-arg="${i}:bot">🤖 Metti un bot</button>`; }
+          ctl = host ? lvSel + `<button type="button" data-m="mseat" data-arg="${i}:open">✖ Togli</button>` : lvSel + `<button type="button"${tip('bot:' + i, 'open')}>💡 Togli</button>`;
+        } else { who = '⏳ <i>In attesa di un amico…</i>'; ctl = host ? `<button type="button" data-m="mseat" data-arg="${i}:bot">🤖 Metti un bot</button>` : `<button type="button"${tip('bot:' + i, 'normale')}>💡 Un bot?</button>`; }
         return `<div class="mrow"><i class="dot" style="background:${DM.PLAYER_COLORS[i]}"></i><span class="mwho">${who}</span>${ctl ? `<span class="mctl">${ctl}</span>` : ''}</div>`;
       };
-      const modes = [['normale', 'Damamondo']].concat(DM.Secrets.hasOrig() ? [['classico', 'Classico']] : []);
-      return '<h2>🌐 Stanza</h2>' + st +
+      const modes = [['normale', 'Damamondo']].concat(DM.Secrets.hasOrig() || R.mode === 'classico' ? [['classico', 'Classico']] : []);
+      const segBtn = (on, k, v, t, hostAct) => `<button type="button"${host ? ` data-m="${hostAct}" data-arg="${v}"` : tip(k, v)} aria-pressed="${on}"${on ? ' class="on"' : ''}>${t}</button>`;
+      const ON = DM.NET_OPTS, o = R.opts || {};
+      const optSel = k => `<label>${ON[k][0]} <select data-mopt="${k}">${ON[k][1].map((t, v) => `<option value="${v}"${+o[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+      const optKeys = R.mode === 'classico' ? ['isl'] : ['isl', 'hum', 'temp', 'comp', 'evt'];
+      // suggerimenti arrivati (solo il capo li vede)
+      const tips = host && O.tips.length ? '<div class="card tips"><b>💡 Suggerimenti</b>' + O.tips.map(t => `<div class="mrow"><i class="dot" style="background:${DM.PLAYER_COLORS[t.from]}"></i><span class="mwho"><b>${e(R.seats[t.from] ? R.seats[t.from].name : '?')}</b> propone: ${e(O.tipLabel(t.k, t.v))}</span>` +
+        `<span class="mctl"><button type="button" class="go" data-m="mtipsi" data-arg="${t.id}">✅ Sì</button><button type="button" data-m="mtipno" data-arg="${t.id}">✖ No</button></span></div>`).join('') + '</div>' : '';
+      // i messaggi veloci
+      const chat = '<div class="card"><b>💬 Messaggi</b>' + ((R.chat || []).length ? '<ul class="mchat">' + R.chat.map(c => c.s < 0 ? `<li class="sys">${e(c.x)}</li>` : `<li><i class="dot" style="background:${DM.PLAYER_COLORS[c.s]}"></i><b>${e(c.n)}:</b> ${e(c.x)}</li>`).join('') + '</ul>' : '<small class="sub">Ancora nessun messaggio.</small>') +
+        '<div class="qchat">' + DM.QUICK_CHAT.map((q, i) => `<button type="button" data-m="msay" data-arg="${i}">${e(q)}</button>`).join('') + '</div></div>';
+      const hint = sug ? `<small class="sub">💡 Tocca un’opzione per suggerirla a ${capo}.</small>` : '';
+      return '<h2>🌐 Stanza</h2>' + st + tips +
         `<div class="card center"><small>Il codice della stanza</small><div class="roomcode">${e(R.code)}</div>` +
         (host ? '<div class="r">' + `<button type="button" data-m="mcopia">📋 Copia</button>` + (navigator.share ? `<button type="button" data-m="mcondividi">📤 Condividi</button>` : '') + '</div><small class="sub">Dallo ai tuoi amici: lo scrivono in “Entra con un codice”.</small>' : '') + '</div>' +
-        (host ? '<div class="card"><b>Modalità</b><span class="seg wide" role="group" aria-label="Modalità">' + modes.map(([k, t]) => `<button type="button" data-m="mmode" data-arg="${k}" aria-pressed="${R.mode === k}"${R.mode === k ? ' class="on"' : ''}>${t}</button>`).join('') + '</span></div>' +
-          '<div class="card"><b>Quanti giocatori?</b><div class="r">' + [2, 3, 4, 5, 6].map(n => `<button type="button" class="np${n === R.np ? ' on' : ''}" data-m="mnp" data-arg="${n}" aria-pressed="${n === R.np}">${n}</button>`).join('') + '</div></div>'
-          : `<div class="card"><b>Modalità:</b> ${R.mode === 'classico' ? 'Damamondo Classico' : 'Damamondo'} · <b>${R.np}</b> giocatori</div>`) +
+        '<div class="card"><b>Modalità</b>' + hint + '<span class="seg wide" role="group" aria-label="Modalità">' + modes.map(([k, t]) => segBtn(R.mode === k, 'mode', k, t, 'mmode')).join('') + '</span></div>' +
+        '<div class="card"><b>Quanti giocatori?</b><div class="r">' + [2, 3, 4, 5, 6].map(n => `<button type="button" class="np${n === R.np ? ' on' : ''}"${host ? ` data-m="mnp" data-arg="${n}"` : tip('np', n)} aria-pressed="${n === R.np}">${n}</button>`).join('') + '</div></div>' +
         '<div class="card"><b>Chi gioca</b>' + R.seats.slice(0, R.np).map(seat).join('') + '</div>' +
-        (host ? '<div class="stack"><button type="button" class="big go" disabled>▶ Inizia la partita</button><small class="note center">La partita online arriva con il prossimo aggiornamento: per ora prova la sala d’attesa con gli amici!</small>' + b('mesci', 'Chiudi la stanza', 'back') + '</div>'
-          : `<p class="note center">⏳ In attesa che ${e(R.seats[0] ? R.seats[0].name : 'chi ha creato la stanza')} inizi la partita…</p><div class="stack">` + b('mesci', '🚪 Esci dalla stanza', 'back') + '</div>');
+        '<div class="card"><b>La mappa</b><div class="opts">' + optKeys.map(optSel).join('') + '</div><small>Il numero della mappa è a caso.</small></div>' +
+        chat +
+        (host ? '<div class="stack">' + b('mvia', '▶ Inizia la partita', 'go') + '<small class="note center">I posti ancora liberi diventano bot Normali.</small>' + b('mesci', 'Chiudi la stanza', 'back') + '</div>'
+          : `<p class="note center">⏳ In attesa che ${capo} inizi la partita…</p><div class="stack">` + b('mesci', '🚪 Esci dalla stanza', 'back') + '</div>');
     },
     locale: () => {
       const l = DM.Slots.list();
@@ -422,6 +438,11 @@
     mnp: n => DM.Online.setNp(+n),
     mseat: a => { const [i, k] = a.split(':'); DM.Online.setSeat(+i, k, 'normale'); },
     mmode: m => DM.Online.setMode(m),
+    mtip: a => { const [k, v] = a.split('='); DM.Online.suggest(k, k === 'np' ? +v : /^opt:/.test(k) ? +v : v); },
+    mtipsi: id => DM.Online.tipAnswer(id, true),
+    mtipno: id => DM.Online.tipAnswer(id, false),
+    msay: i => DM.Online.say(DM.Online.seat, +i),
+    mvia: () => DM.Online.start(),
     mcopia: () => { const c = DM.Online.room && DM.Online.room.code; if (c && navigator.clipboard) navigator.clipboard.writeText(c).then(() => { DM.Online.status = '📋 Codice copiato: ' + c; DM.Online.changed(); }, () => {}); },
     mcondividi: () => { const c = DM.Online.room && DM.Online.room.code; if (c && navigator.share) navigator.share({ title: 'Damamondo', text: 'Gioca con me a Damamondo! Apri il gioco, vai in Gioca → Multiplayer → Entra con un codice e scrivi: ' + c, url: 'https://leoj0i.github.io/Damamondo/' }).catch(() => {}); },
     tutorial: () => DM.Tutorial.start(), tutno: () => { DM.Prefs.set({ tutAsk: 'no' }); DM.showMenu('home'); },
@@ -519,7 +540,8 @@
         if (v && v !== 'guest') prof.forEach((x, j) => { if (j !== i && x === v) prof[j] = ''; });   // lo stesso profilo non gioca due volte
         prof[i] = v; redrawWho(); return;
       }
-      if (e.target.dataset.mlvl !== undefined) { DM.Online.setSeat(+e.target.dataset.mlvl, 'bot', e.target.value); return; }
+      if (e.target.dataset.mlvl !== undefined) { if (DM.Online.role === 'host') DM.Online.setSeat(+e.target.dataset.mlvl, 'bot', e.target.value); else DM.Online.suggest('bot:' + e.target.dataset.mlvl, e.target.value); return; }
+      if (e.target.dataset.mopt !== undefined) { const k = e.target.dataset.mopt; if (DM.Online.role === 'host') DM.Online.setOpt(k, +e.target.value); else DM.Online.suggest('opt:' + k, +e.target.value); return; }
       if (e.target.dataset.lvl !== undefined) { who[+e.target.dataset.lvl] = lastLvl[+e.target.dataset.lvl] = e.target.value; redrawWho(); return; }
       if (e.target.id !== 'menufile' || !e.target.files[0]) return;
       const r = new FileReader();

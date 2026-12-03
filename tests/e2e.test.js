@@ -1314,3 +1314,67 @@ test('multiplayer, sala d’attesa: crea la stanza, un amico entra con il codice
   assert.deepEqual(errs, []);
   await ctx2.close();
 });
+
+test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita online a turni (collegamento di prova)', async () => {
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const A = await ctx2.newPage(), B = await ctx2.newPage(), errs = [];
+  [A, B].forEach(p => p.on('pageerror', e => errs.push(e.message)));
+  for (const p of [A, B]) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
+  const until = (p, re, t) => p.waitForFunction(r => new RegExp(r).test(document.body.innerText), re.source, { timeout: t || 15000 });
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode');
+  const code = await A.locator('.roomcode').innerText();
+  await B.fill('#mcode', code); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  // l'amico suggerisce: 3 giocatori (sì), un bot nel posto 3 (sì), tante isole (no); e un messaggio veloce
+  await B.click('[data-m=mtip][data-arg="np=3"]');
+  await until(B, /Suggerimento mandato a Giocatore 1: 3 giocatori/);
+  await until(A, /Giocatore 2\s*propone: 3 giocatori/);
+  assert.equal(await A.evaluate(() => DM.Online.room.np), 2);   // finché il capo non dice sì, non cambia niente
+  await A.click('[data-m=mtipsi]');
+  await until(B, /✅ Sì a Giocatore 2: 3 giocatori/);
+  await B.click('[data-m=mtip][data-arg="bot:2=normale"]');
+  await until(A, /propone: un bot Normale nel posto 3/);
+  await A.click('[data-m=mtipsi]');
+  await until(B, /🤖 Barone Verde/);
+  await B.selectOption('select[data-mopt=isl]', '2');
+  await until(A, /propone: Isole: Tante/);
+  await A.click('[data-m=mtipno]');
+  await until(B, /❌ No a Giocatore 2: Isole: Tante/);
+  assert.equal(await A.evaluate(() => DM.Online.room.opts.isl), 1);
+  await B.click('[data-m=msay][data-arg="1"]');
+  await until(A, /Giocatore 2:\s*Pronto! 👍/);
+  // si gioca: ognuno fa la sua preparazione sul suo telefono, il bot gioca sul telefono del capo
+  await A.click('[data-m=mvia]');
+  await A.waitForSelector('#game:not([hidden])'); await B.waitForSelector('#game:not([hidden])');
+  const setup = async P => {
+    await P.waitForSelector('[data-act=kit]', { timeout: 20000 });
+    await P.click('[data-act=kit][data-arg="0"]');
+    await P.evaluate(() => {
+      const G = DM.game; let xy;
+      for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; }
+      const c = document.getElementById('c'), r = c.getBoundingClientRect();
+      c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + xy[0] / DM.W * r.width, clientY: r.top + xy[1] / DM.H * r.height }));
+    });
+  };
+  assert.match(await B.locator('#info').innerText(), /Tocca a Giocatore 1/);
+  assert.equal(await B.locator('[data-act=kit]').count(), 0);   // non è il suo turno: niente kit da scegliere
+  await setup(A);
+  await until(B, /Tocca a te/);
+  await setup(B);
+  for (const P of [A, B]) await P.waitForFunction(() => DM.game.phase === 'play', null, { timeout: 30000 });
+  const state = P => P.evaluate(() => DM.serialize(DM.game).replace(/"saved":\d+,/, ''));
+  assert.equal(await state(A), await state(B));
+  assert.equal(await B.evaluate(() => document.getElementById('end').disabled), true);
+  await A.click('#end');
+  await until(B, /Tocca a te/);
+  await B.click('#end');
+  await A.waitForFunction(() => DM.game.p === 0 && DM.game.round === 2 && !DM.botRunning(), null, { timeout: 60000 });
+  await B.waitForFunction(() => DM.game.p === 0 && DM.game.round === 2, null, { timeout: 20000 });
+  assert.equal(await state(A), await state(B));
+  // l'amico esce: al suo posto gioca un bot
+  await B.click('#toMenu'); await B.click('[data-act=netquit]');
+  await until(A, /scollegato: al suo posto gioca un bot/);
+  assert.equal(await A.evaluate(() => DM.game.bots[1]), 'normale');
+  assert.deepEqual(errs, []);
+  await ctx2.close();
+});

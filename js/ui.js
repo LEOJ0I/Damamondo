@@ -17,6 +17,9 @@
   const btn = (act, label, arg, cls) => `<button type="button" data-act="${act}"${arg !== undefined ? ` data-arg="${arg}"` : ''}${cls ? ` class="${cls}"` : ''}>${label}</button>`;
   const row = html => html ? `<div class="r">${html}</div>` : '';
 
+  // partita online: posso muovere io il giocatore p? (offline sempre sì)
+  const netMine = p => !DM.Online || DM.Online.mine(p);
+  const online = () => !!(DM.Online && DM.Online.inGame);
   function resetModes() {
     ui.mode = ''; ui.pick = []; ui.cede = null; ui.pz = null; ui.cedeBTo = false; ui.mineAt = null; ui.spawn = ''; ui.choice = null; ui.bridgeA = null;
     $('sp').value = '';
@@ -42,6 +45,7 @@
     DM.draw($('c'), G, ui, view(), ui.Z);
     if (DM.trophyCheck) DM.trophyCheck(G);   // trofei: controlla lo stato (prima del salvataggio, che tiene i conteggi della partita)
     hud(); info(); eco(); reserveMenu(); legend(); buttons();
+    if (online()) DM.Online.afterRender(G, ui.msg);   // online: la mia mossa va agli altri
     autosave(); savesPanel(); bubble(); cardPop();
     if (DM.FX.ambient) DM.FX.ambient();   // Classico: pioggia, nebbia e vento che si muovono
     if (G.tut && DM.Tutorial) DM.Tutorial.paint();   // il Generale, la freccia e il cerchio
@@ -108,7 +112,7 @@
   }
 
   function buttons() {
-    const play = G.phase === 'play' && !botNow();
+    const play = G.phase === 'play' && !botNow() && !waitNet();
     document.querySelectorAll('.playonly').forEach(b => { b.disabled = !play; });
     const label = (id, t, on) => { $(id).querySelector('span').textContent = t; $(id).classList.toggle('on', !!on); };
     label('army', ui.mode === 'army' ? 'Conferma' : 'Esercito', ui.mode === 'army');
@@ -129,6 +133,12 @@
         : `<p class="msg"><span style="color:${pcol(G.p)}">${G.names[G.p]}</span> 🤖 sta giocando…</p>` + (ui.msg ? `<p class="botsays">${ui.msg}</p>` : '')) +
         row((all ? btn('botpause', paused ? '▶ Riprendi' : '⏸ Pausa', '', paused ? 'go' : '') : '') +
           (paused ? '' : btn('botfast', ui.botFast ? 'Velocità normale' : 'Più veloce', '', ui.botFast ? 'on' : '')));
+      return;
+    }
+    if (waitNet()) {   // online: tocca a un altro telefono; intanto si guarda (toccando le cose si vedono)
+      const look = ui.sel && G.units.includes(ui.sel) ? unitInfo(ui.sel, true) : ui.selB && G.sites.includes(ui.selB) ? siteInfo(ui.selB, true) : '';
+      f.innerHTML = `<p class="msg">⏳ Tocca a <span style="color:${pcol(G.p)}">${G.names[G.p]}</span>${DM.isBot(G, G.p) ? ' 🤖' : ''}${G.phase === 'play' ? '' : ' (preparazione)'}…</p>` +
+        (ui.msg ? `<p class="botsays">${ui.msg}</p>` : '') + (look || '<small>Intanto puoi guardare la mappa: tocca una truppa o un edificio per vedere com’è.</small>');
       return;
     }
     if (G.phase === 'over' && G.zb) {   // modalità Zombie: quante ondate hai superato (e il record)
@@ -402,6 +412,7 @@
   function tap(x, y) {
     if (DM.FX.busy) { DM.FX.skip(); return; }   // un tocco salta l'animazione in corso
     if (botNow() && allBots() && ui.paused) { look(x, y); return; }   // partita di soli bot in pausa: si toccano le cose per vederle
+    if (waitNet()) { look(x, y); return; }        // online, turno di un altro: si toccano le cose per vederle
     if (ui.rolling || botNow()) return;          // durante il turno di un bot la mappa si guarda soltanto
     if (G.tut && DM.Tutorial && DM.Tutorial.tap(x, y)) { render(); return; }   // il tutorial non lascia fare questo tocco
     begin('act');
@@ -608,7 +619,15 @@
       ui.msg = 'File della partita scaricato.';
     },
     deselect: () => { ui.sel = null; ui.msg = ''; },
-    tomenu: () => { DM.leaveGame(); DM.showMenu('home'); return true; },
+    tomenu: () => {
+      if (online() && G.phase !== 'over') {   // online: uscire ferma la partita (per tutti, se sei il capo)
+        ui.msg = (DM.Online.role === 'host' ? 'Uscire dalla partita online? <b>La partita finisce per tutti</b> (hai creato tu la stanza).' : 'Uscire dalla partita online? Al tuo posto giocherà un bot.') +
+          row(btn('netquit', 'Sì, esci', '', 'danger') + btn('done', 'No, resto'));
+        return;
+      }
+      DM.leaveGame(); DM.showMenu(online() ? 'multi' : 'home'); return true;
+    },
+    netquit: () => { DM.leaveGame(); DM.showMenu('multi'); return true; },
     fileyes: () => { const t = ui.pendingFile; ui.pendingFile = null; loadText(t, 'Partita aperta dal file.'); return true; },
     fileno: () => { ui.pendingFile = null; ui.msg = 'File non aperto.'; },
     opensite: id => { ui.selB = DM.siteById(G, id); ui.sel = null; ui.msg = ''; ui.cedeBTo = false; },
@@ -634,6 +653,7 @@
     if (!b || b.disabled) return;
     const a = b.dataset.act, f = ACT[a];
     if (!f) return;
+    if (waitNet() && !['tomenu', 'netquit', 'cardok', 'deselect', 'done', 'cancel', 'download'].includes(a)) return;   // online: non è il mio turno
     if (G && FXK[a]) {
       begin(FXK[a]);
       if (a === 'potion') pend.x = { potion: true, at: ui.selB ? [ui.selB.x, ui.selB.y] : null };
@@ -646,7 +666,7 @@
 
   // ---------- Barra dei comandi ----------
   function endTurn(byBot) {
-    if (G.phase !== 'play' || ui.rolling || (botNow() && !byBot)) return Promise.resolve();
+    if (G.phase !== 'play' || ui.rolling || (botNow() && !byBot) || waitNet()) return Promise.resolve();
     resetModes();
     ui.sel = null; ui.selB = null;
     begin('turn');
@@ -672,7 +692,9 @@
     DM.Sfx.play('select');
     render();
   }
-  function botNow() { return !!G && DM.isBot(G, G.p) && ['kit', 'cap', 'play'].includes(G.phase) && DM.alive(G).length > 1; }
+  function botNow() { return !!G && DM.isBot(G, G.p) && netMine(G.p) && ['kit', 'cap', 'play'].includes(G.phase) && DM.alive(G).length > 1; }
+  // online: tocca a un altro telefono (persona o bot del capo)
+  function waitNet() { return !!G && online() && !netMine(G.p) && ['kit', 'cap', 'play'].includes(G.phase); }
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   async function whilePaused(live) { while (ui.paused && allBots() && live()) await sleep(120); }
   const pause = () => ui.botFast ? 40 : 420;
@@ -872,6 +894,7 @@
     ui.autoOk = DM.Slots.put(ui.slot, text);
   }
   function savesPanel() {
+    if (online()) { $('saveT').innerHTML = '<small>Partita online: per ora non si salva nel telefono.</small>' + row(btn('download', 'Scarica file')); return; }
     $('saveT').innerHTML = (ui.slot && ui.autoOk !== false ? '<small>La partita si salva da sola in questo telefono a ogni mossa. Dal Menu la ritrovi in "Gioca → Locale".</small>' : '<small class="warn">Qui il salvataggio automatico non funziona: usa "Scarica file".</small>') +
       row(btn('download', 'Scarica file') + '<label class="file">Apri file<input type="file" id="openfile" accept=".json,application/json"></label>');
   }
@@ -898,7 +921,35 @@
     ui.Z = coverZoom();
     draw(); focus();
   };
-  DM.leaveGame = function () { if (DM.Tutorial) DM.Tutorial.stop(); botSeq++; botBusy = false; DM.FX.quick = false; DM.FX.stopAll(); if (G) autosave(); };
+  DM.leaveGame = function () {
+    if (DM.Tutorial) DM.Tutorial.stop(); botSeq++; botBusy = false; DM.FX.quick = false; DM.FX.stopAll(); if (G) autosave();
+    if (online()) { DM.Online.leave(); DM.Online.status = ''; }
+  };
+  // online: arriva la partita dopo la mossa di un altro telefono. Le animazioni nascono dal confronto con la partita di prima.
+  DM.netLoad = function (H, msg, cards) {
+    if (!G) return;
+    if (DM.FX.busy) DM.FX.skip();
+    const turn = H.p !== G.p || H.round !== G.round, kind = turn ? 'turn' : 'act';
+    const before = DM.FX.snap(G, kind), shown = (G.cardsShown || []).concat(cards || []);
+    const sel = ui.sel && ui.sel.id, selB = ui.selB && ui.selB.id;
+    G = DM.game = H;
+    G.cardsShown = shown;
+    DM.applyLook(G);
+    if (turn) { resetModes(); ui.sel = null; ui.selB = null; } else { ui.sel = sel ? DM.unitById(G, sel) || null : null; ui.selB = selB ? DM.siteById(G, selB) || null : null; }
+    ui.msg = msg || '';
+    if (turn && netMine(G.p) && !DM.isBot(G, G.p) && ['kit', 'cap', 'play'].includes(G.phase)) {   // tocca a me!
+      ui.msg = '🔔 <b>Tocca a te!</b>' + (ui.msg ? ' ' + ui.msg : '');
+      if (DM.Sfx) DM.Sfx.play('secret');
+      if (G.phase === 'play') focus();
+    }
+    pend = { kind, x: {}, before };
+    return draw();
+  };
+  // online: la partita si è fermata (chi ha creato la stanza è uscito)
+  DM.netEnded = function () {
+    if (!G || $('game').hidden) { DM.showMenu('multi'); return; }
+    DM.leaveGame(); DM.showMenu('multi');
+  };
 
   DM.startUI = function () {
     // trofeo sbloccato: avviso in alto per qualche secondo (uno alla volta), con la fanfara
@@ -922,7 +973,7 @@
       DM.draw($('c'), G, ui, view(), ui.Z); hud();
     }, 250);   // 4 volte al secondo: il battito della lava, il riflesso del ghiaccio, la luce del faro e del bunker
     $('sp').onchange = e => {
-      if (G.phase !== 'play') return;
+      if (G.phase !== 'play' || waitNet()) return;
       const k = e.target.value;
       resetModes();
       ui.spawn = k;
@@ -969,7 +1020,7 @@
     });
     ['oS', 'oG', 'oB', 'oR', 'oU'].forEach(i => { $(i).onchange = () => { if (i === 'oB' && !$('oB').checked) $('oR').checked = true; draw(); }; });
     DM.MATERIALS.forEach(m => $('bm').add(new Option(m + ' · ' + DM.fmtN(DM.BANK[m][0]) + ' ' + DM.unitOf(m) + ' = ' + DM.fmtN(DM.BANK[m][1]) + ' soldi', m)));
-    $('bs').onclick = () => { if (G.phase !== 'play') return; begin('act'); ui.msg = DM.sell(G, ui.selB, $('bm').value, +$('bq').value); draw(); };
+    $('bs').onclick = () => { if (G.phase !== 'play' || waitNet()) return; begin('act'); ui.msg = DM.sell(G, ui.selB, $('bm').value, +$('bq').value); draw(); };
     $('vp').addEventListener('scroll', () => { if (G && !$('bubble').hidden) placeBubble(); }, { passive: true });
     let rt = 0;
     addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!$('game').hidden) { ui.Z = Math.max(ui.Z, minZoom()); render(); } }, 150); });
