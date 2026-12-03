@@ -51,3 +51,16 @@ test('testi sbagliati non rompono niente', () => {
   assert.throws(() => DM.deserialize('ciao'));
   assert.equal(DM.saveSummary('ciao'), null);
 });
+
+test('online: salvare e riaprire dà esattamente la stessa partita (così tutti i telefoni vedono lo stesso)', () => {
+  const strip = t => t.replace(/"saved":\d+,/, '');
+  for (const opts of [{ events: 1 }, { mode: 'classico' }]) {
+    const G = DM.newGame(opts, 321); DM.setPlayers(G, 3); for (let i = 0; i < 3; i++) DM.setBot(G, i, 'normale');
+    for (let step = 0; step < 40 && G.phase !== 'over'; step++) {
+      if (G.phase !== 'play') DM.botSetup(G); else { for (const a of DM.botTurn(G)) { void a; } DM.endTurn(G); }
+      const a = strip(DM.serialize(G));
+      assert.equal(strip(DM.serialize(DM.deserialize(a))), a);
+    }
+  }
+  DM.setMode();
+});

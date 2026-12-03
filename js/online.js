@@ -1,0 +1,418 @@
+// Damamondo – multiplayer online con il codice stanza: la sala d'attesa (con i suggerimenti e i messaggi veloci) e la partita.
+// Chi crea la stanza fa da "capo" (host): tiene l'elenco dei posti e lo manda a tutti. Gli altri entrano con il codice.
+// Il collegamento è diretto tra i telefoni (WebRTC, con la libreria PeerJS: lib/peerjs.min.js, caricata solo quando serve);
+// il server pubblico di PeerJS serve solo a "presentare" i telefoni. Niente account, niente dati salvati altrove.
+// Per le prove (e per due schede dello stesso telefono) c'è anche un collegamento finto con BroadcastChannel:
+// si accende con localStorage 'damamondo-net' = 'bc'.
+(function (DM) {
+  'use strict';
+  const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // senza lettere che si confondono (O/0, I/1)
+  const PREFIX = 'damamondo-stanza-';
+  const newCode = () => Array.from({ length: 4 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
+  DM.cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  DM.esc = esc;
+  // messaggi veloci: solo frasi ed emoji già pronte (niente testo libero)
+  const QUICK = DM.QUICK_CHAT = ['Ciao! 👋', 'Pronto! 👍', 'Dai, inizia! ▶️', 'Aspetta un attimo ⏳', 'Buona fortuna! 🍀', 'Ok!', 'Bella mossa! 👏', 'Ops! 😅', '😀', '😂', '😎', '🤖', '🔥', '🏆'];
+  const OPTS = { isl: [0, 2], hum: [0, 4], temp: [0, 4], comp: [0, 4], evt: [0, 1] };   // opzioni della mappa (min, max)
+  const OPT_NAMES = { isl: ['Isole', ['Poche', 'Medie', 'Tante']], hum: ['Umidità', ['Bassa', 'Medio bassa', 'Media', 'Medio alta', 'Alta']], temp: ['Temperatura', ['Calda', 'Medio calda', 'Media', 'Medio fredda', 'Fredda']],
+    comp: ['Varietà dei biomi', ['Semplicissima', 'Semplice', 'Media', 'Estrema', 'Estremissima']], evt: ['Eventi', ['No', 'Sì']] };
+  DM.NET_OPTS = OPT_NAMES;
+  // i messaggi delle mosse arrivano da un altro telefono: si tengono solo pochi tag semplici
+  const safeMsg = m => esc(String(m || '').slice(0, 2000)).replace(/&lt;(\/?)(b|i|br|small)( class=&quot;(fact|warn)&quot;)?&gt;/g, (z, sl, t, c, k) => '<' + sl + t + (c ? ' class="' + k + '"' : '') + '>');
+  // l'aspetto (premi di Personalizza) che arriva da un altro telefono: solo premi che esistono
+  function safeLook(L) {
+    if (!L || typeof L !== 'object') return null;
+    const R = DM.REWARDS || {}, ok = (k, kind) => typeof k === 'string' && R[k] && R[k].kind === kind ? k : '';
+    const st = typeof L.pstyle === 'string' && Object.keys(R).some(z => R[z].kind === 'style' && R[z].style === L.pstyle) ? L.pstyle : '';
+    return { comet: !!L.comet, banner: !!L.banner, march: !!L.march, pcolor: ok(L.pcolor, 'color'), ptitle: ok(L.ptitle, 'title'), pcap: ok(L.pcap, 'cap'), pstyle: st, gold: !!L.gold,
+      pioneer: !!L.pioneer, medal: ['', '🥉', '🥈', '🥇'].includes(L.medal) ? L.medal : '', name: cleanName(L.name) };
+  }
+  const cleanName = n => String(n || '').replace(/[<>&"]/g, '').trim().slice(0, 16) || 'Amico';
+
+  // ---------- i due modi di collegarsi: PeerJS (vero) e BroadcastChannel (prove) ----------
+  // Interfaccia comune: host(id, onConn) → Promise; join(id) → Promise<conn>; conn = { peer, send(o), onData(f), onClose(f), close() }
+  function wrapPeerConn(c) {
+    const data = [], close = [];
+    c.on('data', d => data.forEach(f => f(d)));
+    c.on('close', () => close.forEach(f => f()));
+    c.on('error', () => close.forEach(f => f()));
+    return { peer: c.peer, send: o => { try { c.send(o); } catch (e) { /* niente */ } }, onData: f => data.push(f), onClose: f => close.push(f), close: () => { try { c.close(); } catch (e) { /* niente */ } } };
+  }
+  let libP = null;
+  function loadLib() {
+    if (window.Peer) return Promise.resolve();
+    if (libP) return libP;
+    libP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'lib/peerjs.min.js'; s.onload = ok; s.onerror = () => { libP = null; ko(new Error('nolib')); }; document.head.appendChild(s); });
+    return libP;
+  }
+  const peerOpts = () => Object.assign({ debug: 0 }, DM.NET_SERVER || {});
+  const PeerNet = {
+    peer: null,
+    async host(id, onConn) {
+      await loadLib();
+      return new Promise((ok, ko) => {
+        const P = new window.Peer(id, peerOpts());
+        P.on('open', () => { this.peer = P; ok(); });
+        P.on('error', e => ko(new Error(e.type || 'rete')));
+        P.on('connection', c => c.on('open', () => onConn(wrapPeerConn(c))));
+      });
+    },
+    async join(id) {
+      await loadLib();
+      return new Promise((ok, ko) => {
+        const P = new window.Peer(peerOpts());
+        const t = setTimeout(() => ko(new Error('timeout')), 15000);
+        P.on('error', e => { clearTimeout(t); ko(new Error(e.type || 'rete')); });
+        P.on('open', () => {
+          this.peer = P;
+          const c = P.connect(id, { reliable: true });
+          c.on('open', () => { clearTimeout(t); ok(wrapPeerConn(c)); });
+        });
+      });
+    },
+    stop() { if (this.peer) { try { this.peer.destroy(); } catch (e) { /* niente */ } this.peer = null; } }
+  };
+  const BcNet = {
+    ch: null, me: '', conns: {},
+    open() {
+      this.stop();
+      this.ch = new BroadcastChannel('damamondo-net');
+      this.ch.onmessage = e => this.recv(e.data);
+    },
+    recv(m) {
+      if (!m || m.to !== this.me) return;
+      const c = this.conns[m.from];
+      if (m.k === 'hello' && this.onConn) { const n = this.mk(m.from); this.conns[m.from] = n; this.post(m.from, 'ok'); this.onConn(n); return; }
+      if (m.k === 'ok' && this.pending) { const p = this.pending; this.pending = null; p.ok(this.conns[m.from] = this.mk(m.from)); return; }
+      if (m.k === 'no' && this.pending) { const p = this.pending; this.pending = null; p.ko(new Error('peer-unavailable')); return; }
+      if (!c) return;
+      if (m.k === 'data') c._data.forEach(f => f(m.d));
+      if (m.k === 'close') { delete this.conns[m.from]; c._close.forEach(f => f()); }
+    },
+    post(to, k, d) { if (this.ch) this.ch.postMessage({ to, from: this.me, k, d }); },
+    mk(peer) {
+      const c = { peer, _data: [], _close: [] };
+      Object.assign(c, { send: o => this.post(peer, 'data', JSON.parse(JSON.stringify(o))), onData: f => c._data.push(f), onClose: f => c._close.push(f), close: () => { this.post(peer, 'close'); delete this.conns[peer]; } });
+      return c;
+    },
+    async host(id, onConn) {
+      this.open(); this.me = id; this.onConn = onConn;
+    },
+    join(id) {
+      this.open(); this.me = 'ospite-' + Math.random().toString(36).slice(2, 9); this.onConn = null;
+      return new Promise((ok, ko) => { this.pending = { ok, ko }; this.post(id, 'hello'); setTimeout(() => { if (this.pending) { this.pending = null; ko(new Error('peer-unavailable')); } }, 1500); });
+    },
+    stop() { Object.keys(this.conns).forEach(p => this.post(p, 'close')); this.conns = {}; if (this.ch) { this.ch.close(); this.ch = null; } this.me = ''; this.onConn = null; }
+  };
+  const net = () => { let k = ''; try { k = localStorage.getItem('damamondo-net') || ''; } catch (e) { /* niente */ } return k === 'bc' ? BcNet : PeerNet; };
+
+  // ---------- la stanza ----------
+  // room = { code, mode, np, seats: [{ kind: 'host'|'peer'|'bot'|'open', name, title, color, lvl }] }
+  const R = DM.Online = {
+    role: '',            // '' | 'host' | 'guest'
+    room: null,
+    status: '',          // messaggio per il menu (errori, "collegamento…")
+    conns: {},           // host: peer → conn (con il posto)
+    hostConn: null,      // ospite: il collegamento con il capo
+    seat: -1,            // il mio posto
+    inGame: false,       // la partita online è in corso
+    tips: [], tipId: 0,  // capo: i suggerimenti arrivati
+    subs: [],
+    on(f) { this.subs.push(f); },
+    changed() { this.subs.forEach(f => { try { f(); } catch (e) { /* niente */ } }); },
+    me() {
+      const p = DM.Profiles && DM.Profiles.me();
+      const look = p && DM.selfLook ? Object.assign({}, DM.selfLook(), { name: p.name, pioneer: DM.isPioneer ? DM.isPioneer(p) : false, medal: DM.Secrets ? DM.Secrets.medal(DM.Secrets.list().filter(id => id !== 'originale').length) : '' }) : null;
+      if (look) delete look.self;
+      return { name: p ? p.name : 'Giocatore', code: p && DM.Profiles.code ? DM.Profiles.code() : '', look };
+    },
+    // il nome e il titolo di chi entra, dal codice del suo profilo (se c'è)
+    whoFrom(hi) {
+      const d = hi.code && DM.readProfileCode ? DM.readProfileCode(hi.code) : null;
+      const L = d && DM.lookFromProfile ? DM.lookFromProfile(d) : null;
+      return { name: cleanName(d ? d.name : hi.name), title: L && L.ptitle && DM.REWARDS[L.ptitle] ? DM.REWARDS[L.ptitle].title : '', code: d ? hi.code : '' };
+    },
+
+    // ---- capo: crea la stanza ----
+    async create() {
+      this.leave();
+      this.role = 'host'; this.status = 'Creo la stanza…'; this.changed();
+      const me = this.me();
+      for (let tries = 0; tries < 5; tries++) {
+        const code = newCode();
+        try {
+          await net().host(PREFIX + code, c => this.welcome(c));
+          this.room = { code, mode: 'normale', np: 2, opts: { isl: 1, hum: 2, temp: 2, comp: 2, evt: 1 }, chat: [], seats: [{ kind: 'host', name: me.code ? me.name : 'Giocatore 1', title: this.whoFrom(me).title, look: me.code ? me.look : null }, { kind: 'open' }] };
+          this.tips = [];
+          this.seat = 0; this.status = ''; this.changed();
+          return code;
+        } catch (e) {
+          if (e.message === 'unavailable-id') continue;   // codice già usato: un altro
+          this.role = ''; this.status = e.message === 'nolib' ? 'Non riesco a caricare il multiplayer: serve internet.' : 'Non riesco a creare la stanza: controlla la connessione a internet.'; this.changed();
+          return null;
+        }
+      }
+      this.role = ''; this.status = 'Non riesco a creare la stanza, riprova.'; this.changed();
+      return null;
+    },
+    // qualcuno si collega: aspetta il suo "ciao"
+    welcome(c) {
+      c.onData(m => this.fromGuest(c, m));
+      c.onClose(() => this.gone(c));
+    },
+    fromGuest(c, m) {
+      if (!m || typeof m !== 'object' || this.role !== 'host' || !this.room) return;
+      if (m.t === 'hi') {
+        if (DM.VERSION && m.ver && m.ver !== DM.VERSION) { c.send({ t: 'no', why: 'ver' }); return; }
+        if (this.conns[c.peer]) return;
+        if (this.inGame) { c.send({ t: 'no', why: 'iniziata' }); return; }
+        const i = this.room.seats.findIndex((s, k) => k < this.room.np && s.kind === 'open');
+        if (i < 0) { c.send({ t: 'no', why: 'piena' }); return; }
+        const w = this.whoFrom(m);
+        this.room.seats[i] = { kind: 'peer', name: w.code ? w.name : 'Giocatore ' + (i + 1), title: w.title, peer: c.peer, look: w.code ? safeLook(m.look) : null };   // senza profilo: "Giocatore 2"…
+        this.conns[c.peer] = { c, seat: i, code: w.code };
+        c.send({ t: 'yes', seat: i });
+        this.share();
+      }
+      if (m.t === 'bye') this.gone(c);
+      const k = this.conns[c.peer];
+      if (!k) return;
+      if (m.t === 'tip') this.addTip(k.seat, m.k, m.v);
+      if (m.t === 'say') this.say(k.seat, m.i);
+      if (m.t === 'st' && this.inGame && this.lastP === k.seat) this.gotState(m, c.peer);   // solo chi era di turno può mandare la partita
+    },
+    gone(c) {
+      const k = this.conns[c.peer];
+      if (!k || !this.room) return;
+      delete this.conns[c.peer];
+      const s = this.room.seats[k.seat];
+      if (s && s.peer === c.peer) {
+        if (this.inGame) {   // durante la partita al suo posto gioca un bot (Normale)
+          this.room.seats[k.seat] = { kind: 'bot', name: s.name, lvl: 'normale' };
+          const G = DM.game;
+          if (G && G.players[k.seat] && !G.players[k.seat].out) {
+            DM.setBot(G, k.seat, 'normale');
+            if (DM.ui) DM.ui.msg = '📡 ' + esc(s.name) + ' si è scollegato: al suo posto gioca un bot.';
+            this.force = true;
+            if (DM.redraw) DM.redraw();
+          }
+        } else this.room.seats[k.seat] = { kind: 'open' };
+        this.tips = this.tips.filter(t => t.from !== k.seat);
+      }
+      this.share();
+    },
+    // manda a tutti la stanza (senza i dati interni)
+    share() {
+      const pub = { code: this.room.code, mode: this.room.mode, np: this.room.np, opts: this.room.opts, chat: this.room.chat.slice(-8), started: !!this.inGame, seats: this.room.seats.slice(0, this.room.np).map(s => ({ kind: s.kind, name: s.name || '', title: s.title || '', lvl: s.lvl || '' })) };
+      Object.values(this.conns).forEach(k => k.c.send({ t: 'room', room: pub, seat: k.seat }));
+      this.changed();
+    },
+    // il capo cambia la stanza
+    setNp(n) {
+      if (this.role !== 'host') return;
+      n = Math.max(2, Math.min(6, +n));
+      // chi è già dentro non perde il posto: si scende solo fin dove ci sono persone
+      const last = Math.max(1, ...this.room.seats.map((s, i) => s.kind === 'peer' ? i : 0));
+      this.room.np = Math.max(n, last + 1);
+      while (this.room.seats.length < this.room.np) this.room.seats.push({ kind: 'open' });
+      this.share();
+    },
+    setSeat(i, kind, lvl) {
+      if (this.role !== 'host' || i <= 0 || i >= this.room.np) return;
+      const s = this.room.seats[i];
+      if (s.kind === 'peer') return;   // le persone collegate non si cambiano
+      this.room.seats[i] = kind === 'bot' ? { kind: 'bot', name: DM.BOT_NAMES ? DM.BOT_NAMES[i] : 'Bot', lvl: DM.BOT_LEVELS && DM.BOT_LEVELS[lvl] ? lvl : 'normale' } : { kind: 'open' };
+      this.share();
+    },
+    setMode(m) { if (this.role === 'host') { this.room.mode = m === 'classico' && DM.Secrets && DM.Secrets.hasOrig() ? 'classico' : 'normale'; this.share(); } },
+    setOpt(k, v) {
+      if (this.role !== 'host' || !OPTS[k]) return;
+      this.room.opts[k] = Math.max(OPTS[k][0], Math.min(OPTS[k][1], Math.round(+v) || 0));
+      this.share();
+    },
+
+    // ---- i suggerimenti: chi è entrato propone, il capo dice sì o no ----
+    // k: 'mode' | 'np' | 'opt:isl'… | 'bot:2' (v = livello o 'open')
+    tipOk(k, v) {
+      if (k === 'mode') return v === 'normale' || v === 'classico';
+      if (k === 'np') return +v >= 2 && +v <= 6;
+      if (/^opt:/.test(k)) { const o = OPTS[k.slice(4)]; return !!o && +v >= o[0] && +v <= o[1]; }
+      if (/^bot:[1-5]$/.test(k)) return v === 'open' || !!(DM.BOT_LEVELS && DM.BOT_LEVELS[v]);
+      return false;
+    },
+    tipLabel(k, v) {
+      if (k === 'mode') return 'modalità ' + (v === 'classico' ? 'Classico' : 'Damamondo');
+      if (k === 'np') return v + ' giocatori';
+      if (/^opt:/.test(k)) { const [n, L] = OPT_NAMES[k.slice(4)]; return n + ': ' + L[+v]; }
+      const i = +k.slice(4);
+      return v === 'open' ? 'togliere il bot del posto ' + (i + 1) : 'un bot ' + (DM.BOT_LEVELS[v] || v) + ' nel posto ' + (i + 1);
+    },
+    suggest(k, v) {   // ospite
+      if (this.role !== 'guest' || !this.hostConn || !this.tipOk(k, v)) return;
+      this.hostConn.send({ t: 'tip', k, v });
+      this.statusAt = Date.now();
+      this.status = '💡 Suggerimento mandato a ' + (this.room && this.room.seats[0] ? this.room.seats[0].name : 'chi ha creato la stanza') + ': ' + this.tipLabel(k, v) + '.';
+      this.changed();
+    },
+    addTip(from, k, v) {   // capo
+      if (!this.tipOk(k, v) || this.inGame) return;
+      if (k === 'mode' && v === 'classico' && !(DM.Secrets && DM.Secrets.hasOrig())) return;
+      this.tips = this.tips.filter(t => !(t.from === from && t.k === k)).concat([{ id: ++this.tipId, from, k, v }]).slice(-6);
+      if (DM.Sfx) DM.Sfx.play('select');
+      this.changed();
+    },
+    tipAnswer(id, yes) {
+      const t = this.tips.find(z => z.id === +id);
+      if (!t || this.role !== 'host') return;
+      this.tips = this.tips.filter(z => z !== t);
+      const who = this.room.seats[t.from] ? this.room.seats[t.from].name : 'Un amico';
+      if (yes) {
+        if (t.k === 'mode') this.setMode(t.v);
+        else if (t.k === 'np') this.setNp(+t.v);
+        else if (/^opt:/.test(t.k)) this.setOpt(t.k.slice(4), t.v);
+        else { const i = +t.k.slice(4); if (i < this.room.np && this.room.seats[i].kind !== 'peer') this.setSeat(i, t.v === 'open' ? 'open' : 'bot', t.v); }
+      }
+      this.note(t.from, (yes ? '✅ Sì a ' : '❌ No a ') + who + ': ' + this.tipLabel(t.k, t.v));
+      this.share();
+    },
+
+    // ---- i messaggi veloci ----
+    say(from, i) {
+      i = +i;
+      if (!(i >= 0 && i < QUICK.length)) return;
+      if (this.role === 'guest') { if (this.hostConn) this.hostConn.send({ t: 'say', i }); return; }
+      if (this.role !== 'host') return;
+      const s = this.room.seats[from];
+      if (!s) return;
+      const now = Date.now();   // non più di un messaggio al secondo a testa
+      this.lastSay = this.lastSay || {};
+      if (now - (this.lastSay[from] || 0) < 900) return;
+      this.lastSay[from] = now;
+      this.room.chat.push({ s: from, n: s.name, x: QUICK[i] });
+      this.room.chat = this.room.chat.slice(-8);
+      this.share();
+      if (this.inGame && DM.netChat) DM.netChat(from, s.name, QUICK[i]);
+    },
+    note(from, text) { this.room.chat.push({ s: -1, n: '', x: text }); this.room.chat = this.room.chat.slice(-8); },
+
+    // ---- la partita ----
+    // chi muove: il giocatore di turno sul suo telefono (i bot sul telefono del capo).
+    // Dopo ogni mossa la partita intera (come un salvataggio) va agli altri, passando dal capo.
+    mine(p) {
+      if (!this.inGame) return true;
+      if (p === this.seat) return true;
+      return this.role === 'host' && !!this.room && !!this.room.seats[p] && this.room.seats[p].kind === 'bot';
+    },
+    start() {
+      if (this.role !== 'host' || !this.room || this.inGame) return;
+      const R = this.room;
+      if (!R.seats.slice(1, R.np).some(s => s.kind === 'peer')) { this.status = 'Aspetta che entri almeno un amico (per giocare da solo usa “Locale”).'; this.changed(); return; }
+      for (let i = 1; i < R.np; i++) if (R.seats[i].kind === 'open') R.seats[i] = { kind: 'bot', name: DM.BOT_NAMES[i], lvl: 'normale' };   // i posti liberi: bot Normali
+      const o = R.opts, cl = R.mode === 'classico';
+      const opts = cl ? { isl: o.isl, mode: 'classico' } : { isl: o.isl, hum: o.hum, temp: o.temp, comp: o.comp };
+      if (!cl && o.evt) opts.events = 1;
+      let G = null;
+      for (let t = 0; t < 40; t++) {   // numero a caso, ma mai una mappa segreta (quelle si trovano da soli!)
+        G = DM.newGame(opts, 1 + Math.floor(Math.random() * 9999));
+        if (!G.map.secret && !G.map.symbol) break;
+      }
+      DM.setPlayers(G, R.np);
+      G.looks = [];
+      R.seats.slice(0, R.np).forEach((s, i) => {
+        if (s.kind === 'bot') { DM.setBot(G, i, s.lvl); G.looks.push(null); return; }
+        G.names[i] = s.name; G.looks.push(s.look || null);
+      });
+      this.inGame = true; this.started0 = true; this.tips = []; this.lastNet = ''; this.lastP = 0; this.force = false;
+      this.status = '';
+      this.share();
+      DM.playGame(G, null);
+      DM.ui.msg = '🌐 La partita online è iniziata! Ognuno gioca dal suo telefono quando è il suo turno.';
+      DM.redraw();
+    },
+    // dopo ogni disegno: se la partita è cambiata per una mia mossa, la mando
+    afterRender(G, msg) {
+      if (!this.inGame || !G || !this.room) return;
+      let s;
+      try { s = DM.serialize(G).replace(/"saved":\d+,/, ''); } catch (e) { return; }
+      if (s === this.lastNet) return;
+      if (!this.force && !this.mine(G.p) && !this.mine(this.lastP)) return;   // non è una mia mossa
+      this.force = false;
+      this.lastNet = s; this.lastP = G.p;
+      const cards = (G.cardsShown || []).filter(c => !c.net);
+      cards.forEach(c => { c.net = 1; });
+      const m = { t: 'st', s, msg: String(msg || ''), cards: cards.map(c => ({ deck: c.deck, title: c.title, text: c.text, result: c.result || '' })) };
+      this.sendGame(m, '');
+    },
+    sendGame(m, except) {
+      if (this.role === 'host') Object.values(this.conns).forEach(k => { if (k.c.peer !== except) k.c.send(m); });
+      else if (this.hostConn) this.hostConn.send(m);
+    },
+    gotState(m, from) {
+      if (typeof m.s !== 'string' || m.s.length > 3e6) return;
+      let H;
+      try { H = DM.deserialize(m.s); } catch (e) { return; }
+      if (H.np !== (this.room ? this.room.np : H.np)) return;
+      this.lastNet = m.s; this.lastP = H.p;
+      if (this.role === 'host') this.sendGame(m, from);   // il capo lo passa agli altri
+      const msg = safeMsg(m.msg);
+      const cards = Array.isArray(m.cards) ? m.cards.slice(0, 6).map(c => ({ deck: esc(c.deck), title: safeMsg(c.title), text: safeMsg(c.text), result: safeMsg(c.result), net: 1 })) : [];
+      if (!this.started0) {   // ospite: la prima partita che arriva fa partire il gioco
+        this.started0 = true; this.inGame = true;
+        DM.playGame(H, null);
+        DM.ui.msg = '🌐 La partita online è iniziata! Ognuno gioca dal suo telefono quando è il suo turno.' + (msg ? '<br>' + msg : '');
+        DM.redraw();
+        return;
+      }
+      if (DM.netLoad) DM.netLoad(H, msg, cards);
+    },
+
+    // ---- ospite: entra con il codice ----
+    async join(code) {
+      this.leave();
+      code = DM.cleanCode(code);
+      if (code.length !== 4) { this.status = 'Il codice ha 4 lettere o numeri.'; this.changed(); return false; }
+      this.role = 'guest'; this.status = 'Mi collego alla stanza ' + code + '…'; this.changed();
+      let c;
+      try { c = await net().join(PREFIX + code); } catch (e) {
+        this.role = ''; this.status = e.message === 'nolib' ? 'Non riesco a caricare il multiplayer: serve internet.' : /peer-unavailable|timeout/.test(e.message) ? 'Stanza ' + code + ' non trovata: controlla il codice (e che chi l’ha creata abbia il gioco aperto).' : 'Non riesco a collegarmi: controlla la connessione a internet.';
+        this.changed(); return false;
+      }
+      this.hostConn = c;
+      c.onData(m => this.fromHost(m));
+      c.onClose(() => {
+        if (this.role !== 'guest') return;
+        const was = this.inGame;
+        this.role = ''; this.room = null; this.inGame = false; this.hostConn = null;
+        this.status = was ? '📡 La partita online si è fermata: chi ha creato la stanza è uscito (o si è perso il collegamento).' : 'La stanza è stata chiusa (o si è perso il collegamento).';
+        if (was && DM.netEnded) DM.netEnded(); else this.changed();
+      });
+      const me = this.me();
+      c.send({ t: 'hi', name: me.name, code: me.code, look: me.look, ver: DM.VERSION || '' });
+      return true;
+    },
+    fromHost(m) {
+      if (!m || typeof m !== 'object' || this.role !== 'guest') return;
+      if (m.t === 'no') { this.status = m.why === 'iniziata' ? 'La partita in quella stanza è già iniziata.' : m.why === 'ver' ? 'Tu e chi ha creato la stanza avete versioni diverse del gioco: chiudete e riaprite il gioco tutti e due (Impostazioni → Versione).' : 'La stanza è piena.'; this.role = ''; this.room = null; this.hostConn.close(); this.hostConn = null; this.changed(); return; }
+      if (m.t === 'yes') { this.seat = m.seat; this.status = ''; }
+      if (m.t === 'room' && m.room) {
+        if (this.room && m.room.started && !this.room.started) this.status = '';
+        this.room = m.room; this.seat = m.seat; this.inGame = !!m.room.started;
+        if (!this.inGame && /^💡/.test(this.status) && Date.now() - (this.statusAt || 0) > 4000) this.status = '';
+      }
+      if (m.t === 'st') { this.gotState(m, ''); return; }
+      this.changed();
+    },
+
+    // ---- uscire (capo: la stanza si chiude) ----
+    leave() {
+      if (this.role === 'guest' && this.hostConn) { this.hostConn.send({ t: 'bye' }); this.hostConn.close(); }
+      if (this.role === 'host') Object.values(this.conns).forEach(k => k.c.close());
+      this.role = ''; this.room = null; this.conns = {}; this.hostConn = null; this.seat = -1;
+      this.inGame = false; this.tips = []; this.lastNet = ''; this.lastP = -1; this.force = false; this.started0 = false;
+      PeerNet.stop(); BcNet.stop();
+    },
+    esc
+  };
+  addEventListener('pagehide', () => { if (R.role) R.leave(); });
+})(globalThis.DM = globalThis.DM || {});

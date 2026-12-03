@@ -133,3 +133,15 @@ test('Aereo Carro: parte e atterra solo negli Aeroporti, al massimo 12 cm', () =
   a.x = 27; DM.syncCarried(G);
   assert.match(DM.unboard(G, a, s), /solo in un Aeroporto/);
 });
+
+test('consegne: il Carro scarica anche negli edifici degli altri (regali e scambi), ma carica solo dai propri', () => {
+  const { DM, testGame } = require('./helpers');
+  const G = testGame();
+  const other = DM.addSite(G, 1, 'acc', 20, 20); other.inv.mon = 50000; other.inv.mat.ferro = 300;
+  const c = DM.addUnit(G, 'C', 0, 20.5, 20);
+  assert.match(DM.loadCargo(G, c, other, 'mon'), /Si carica solo dai tuoi edifici/);
+  assert.equal(other.inv.mon, 50000, 'niente furti');
+  c.cg = { mon: 20000, mat: { ferro: 100 } };
+  assert.match(DM.unloadCargo(G, c, other), /Consegnato a .*Accampamento/);
+  assert.deepEqual([other.inv.mon, other.inv.mat.ferro, c.cg.mon, c.cg.mat.ferro], [70000, 400, 0, 0]);
+});

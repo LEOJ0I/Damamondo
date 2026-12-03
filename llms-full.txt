@@ -233,7 +233,9 @@ Superbomba | 100 punti ciascuna
 
 6.6 Limiti. La Nave Carro e l'Aereo Carro non possono essere trasportati.
 
-6.7 Spostare soldi e materiali. I soldi e i materiali non si trasferiscono da soli tra gli edifici: per spostarli occorre un mezzo, di norma il Carro. I soldi si caricano a multipli di 1.000, i materiali a peso intero.
+6.7 Consegne agli altri giocatori. Il carico si può scaricare anche negli edifici degli altri giocatori, per fare regali o scambi; si carica invece soltanto dai propri edifici.
+
+6.8 Spostare soldi e materiali. I soldi e i materiali non si trasferiscono da soli tra gli edifici: per spostarli occorre un mezzo, di norma il Carro. I soldi si caricano a multipli di 1.000, i materiali a peso intero.
 
 ## 7. Soldi, Città e Capitale
 

@@ -180,6 +180,7 @@
   const cometOn = () => DM.Trophies.rewardOk('cometa') && (!!pref('pcomet') || pref('pcap') === 'cometa');
   const selfLook = () => ({ self: true, comet: cometOn(), banner: fanteria() && !!pref('pbanner'), march: fanteria() && !!pref('pmarch'), pcolor: okPrize(pref('pcolor'), 'color'), ptitle: okPrize(pref('ptitle'), 'title'), pcap: okPrize(pref('pcap'), 'cap'), pstyle: styleOk(pref('pstyle')),
     gold: !!pref('gold') && DM.Trophies.rewardOk('oro') && !okPrize(pref('pcap'), 'cap') });
+  DM.selfLook = selfLook;
   // l'aspetto di un altro profilo (dal telefono o dal codice di un amico): solo i premi dei suoi trofei
   DM.lookFromProfile = function (p) {
     const tr = Array.isArray(p.trophies) ? p.trophies : Object.keys((p.trophies || {}).got || {}), L = p.look || {};

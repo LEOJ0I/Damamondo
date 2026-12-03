@@ -85,13 +85,13 @@ test.after(async () => { await browser.close(); srv.close(); });
 
 test('partita completa sul telefono', async (t) => {
   let A, B;
-  await t.test('menu: titolo, Gioca, Multiplayer "coming soon", Regole', async () => {
+  await t.test('menu: titolo, Gioca, Multiplayer, Regole', async () => {
     assert.match(await page.locator('#menu').innerText(), /DAMAMONDO/);
     assert.deepEqual(await page.locator('.social a').evaluateAll(as => as.map(a => a.href)), ['https://www.youtube.com/@Damamondo', 'https://www.tiktok.com/@damamondo']);
     assert.match(await page.locator('.social').innerText(), /@Damamondo[\s\S]*@damamondo/);
     await page.click('[data-m=gioca]');
     await page.click('[data-m=multi]');
-    assert.match(await page.locator('#menu').innerText(), /Coming soon/i);
+    assert.match(await page.locator('#menu').innerText(), /Crea una stanza[\s\S]*Entra con un codice/);
     await page.click('[data-m=gioca]');
     await page.click('[data-m=home]');
     await page.click('[data-m=regole]');
@@ -1249,4 +1249,132 @@ test('zombie: l’Ondata Ultra la annuncia il Generale con il fumetto', async ()
   assert.equal(await ev(() => DM.game.zb.alert), null);
   await page.click('#toMenu');
   assert.deepEqual(errors, []);
+});
+
+test('consegna: toccando l’edificio di un altro con un tuo Carro carico vicino si può scaricare (regalo)', async () => {
+  if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
+  const at = await ev(() => {
+    const G = DM.newGame({}, 7); DM.setPlayers(G, 2);
+    let p = null; for (let y = 6; y < 36 && !p; y++) for (let x = 6; x < 50 && !p; x++) if (!DM.capitalSpotError(G, x, y, 2) && DM.bAt(G, x, y) === 'P' && DM.bAt(G, x + 2, y) === 'P') p = [x, y];
+    DM.chooseKit(G, 0); DM.placeCapital(G, p[0], p[1]); DM.chooseKit(G, 0);
+    for (let y = 4; y < 38 && G.phase !== 'play'; y++) for (let x = 4; x < 56 && G.phase !== 'play'; x++) if (!DM.capitalSpotError(G, x, y, 2)) DM.placeCapital(G, x, y);
+    const acc = DM.addSite(G, 1, 'acc', p[0] + 2, p[1]);
+    const c = DM.addUnit(G, 'C', 0, p[0] + 2.6, p[1]); c.cg = { mon: 30000, mat: {} };
+    DM.playGame(G, null); DM.ui.Z = 30; DM.redraw(); DM.focusMap(p[0] + 2, p[1]);
+    return [acc.x, acc.y];
+  });
+  await tapCm(at[0], at[1] - .1);
+  assert.match(await info(), /Consegna a Giocatore 2/);
+  assert.equal(await page.locator('#info [data-act=load]').count(), 0, 'dagli altri non si carica');
+  await page.locator('#info [data-act=unload]', { hasText: 'Scarica tutto' }).click();
+  assert.match(await info(), /Consegnato a Giocatore 2/);
+  assert.equal(await ev(() => DM.game.sites.find(s => s.k === 'acc').inv.mon), 30000);
+  await page.click('#toMenu');
+  assert.deepEqual(errors, []);
+});
+
+
+test('multiplayer, sala d’attesa: crea la stanza, un amico entra con il codice, bot, esce (collegamento di prova tra due schede)', async () => {
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const A = await ctx2.newPage(), B = await ctx2.newPage(), errs = [];
+  [A, B].forEach(p => p.on('pageerror', e => errs.push(e.message)));
+  for (const p of [A, B]) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
+  // chi crea la stanza
+  await A.click('[data-m=mcrea]');
+  await A.waitForSelector('.roomcode');
+  const code = await A.locator('.roomcode').innerText();
+  assert.match(code, /^[A-HJ-NP-Z2-9]{4}$/);
+  assert.match(await A.locator('#menu').innerText(), /👑 Giocatore 1\s*\(tu\)[\s\S]*In attesa di un amico/);
+  // l'amico entra (scrive il codice in minuscolo: va bene lo stesso)
+  await B.fill('#mcode', code.toLowerCase());
+  await B.click('[data-m=mentra]');
+  await B.waitForSelector('.roomcode');
+  await A.waitForFunction(() => /👤 Giocatore 2/.test(document.getElementById('menu').innerText));
+  assert.match(await B.locator('#menu').innerText(), /👤 Giocatore 2\s*\(tu\)[\s\S]*In attesa che Giocatore 1 inizi/);
+  // 3 giocatori, il terzo è un bot difficile: lo vede anche l'amico
+  await A.click('[data-m=mnp][data-arg="3"]');
+  await A.click('[data-m=mseat][data-arg="2:bot"]');
+  await A.selectOption('[data-mlvl="2"]', 'difficile');
+  await B.waitForFunction(() => /🤖 Barone Verde\s*\(Difficile\)/.test(document.getElementById('menu').innerText));
+  // un codice sbagliato
+  const C = await ctx2.newPage(); await C.goto(URL); await C.waitForSelector('[data-m=gioca]'); await C.click('[data-m=gioca]'); await C.click('[data-m=multi]');
+  await C.fill('#mcode', 'ZZZZ'); await C.click('[data-m=mentra]');
+  await C.waitForFunction(() => /non trovata/.test(document.getElementById('menu').innerText));
+  // la stanza è piena (2 persone + 1 bot su 3 posti)
+  await C.fill('#mcode', code); await C.click('[data-m=mentra]');
+  await C.waitForFunction(() => /piena/.test(document.getElementById('menu').innerText));
+  // l'amico esce: il posto torna libero
+  await B.click('[data-m=mesci]');
+  await A.waitForFunction(() => /In attesa di un amico/.test(document.getElementById('menu').innerText));
+  // chi ha creato la stanza la chiude: l'altro (rientrato) lo viene a sapere
+  await B.fill('#mcode', code); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  await A.click('[data-m=mesci]');
+  await B.waitForFunction(() => /stanza è stata chiusa/.test(document.getElementById('menu').innerText));
+  assert.deepEqual(errs, []);
+  await ctx2.close();
+});
+
+test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita online a turni (collegamento di prova)', async () => {
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const A = await ctx2.newPage(), B = await ctx2.newPage(), errs = [];
+  [A, B].forEach(p => p.on('pageerror', e => errs.push(e.message)));
+  for (const p of [A, B]) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
+  const until = (p, re, t) => p.waitForFunction(r => new RegExp(r).test(document.body.innerText), re.source, { timeout: t || 15000 });
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode');
+  const code = await A.locator('.roomcode').innerText();
+  await B.fill('#mcode', code); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  // l'amico suggerisce: 3 giocatori (sì), un bot nel posto 3 (sì), tante isole (no); e un messaggio veloce
+  await B.click('[data-m=mtip][data-arg="np=3"]');
+  await until(B, /Suggerimento mandato a Giocatore 1: 3 giocatori/);
+  await until(A, /Giocatore 2\s*propone: 3 giocatori/);
+  assert.equal(await A.evaluate(() => DM.Online.room.np), 2);   // finché il capo non dice sì, non cambia niente
+  await A.click('[data-m=mtipsi]');
+  await until(B, /✅ Sì a Giocatore 2: 3 giocatori/);
+  await B.click('[data-m=mtip][data-arg="bot:2=normale"]');
+  await until(A, /propone: un bot Normale nel posto 3/);
+  await A.click('[data-m=mtipsi]');
+  await until(B, /🤖 Barone Verde/);
+  await B.selectOption('select[data-mopt=isl]', '2');
+  await until(A, /propone: Isole: Tante/);
+  await A.click('[data-m=mtipno]');
+  await until(B, /❌ No a Giocatore 2: Isole: Tante/);
+  assert.equal(await A.evaluate(() => DM.Online.room.opts.isl), 1);
+  await B.click('[data-m=msay][data-arg="1"]');
+  await until(A, /Giocatore 2:\s*Pronto! 👍/);
+  // si gioca: ognuno fa la sua preparazione sul suo telefono, il bot gioca sul telefono del capo
+  await A.click('[data-m=mvia]');
+  await A.waitForSelector('#game:not([hidden])'); await B.waitForSelector('#game:not([hidden])');
+  const setup = async P => {
+    await P.waitForSelector('[data-act=kit]', { timeout: 20000 });
+    await P.click('[data-act=kit][data-arg="0"]');
+    await P.evaluate(() => {
+      const G = DM.game; let xy;
+      for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; }
+      const c = document.getElementById('c'), r = c.getBoundingClientRect();
+      c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + xy[0] / DM.W * r.width, clientY: r.top + xy[1] / DM.H * r.height }));
+    });
+  };
+  assert.match(await B.locator('#info').innerText(), /Tocca a Giocatore 1/);
+  assert.equal(await B.locator('[data-act=kit]').count(), 0);   // non è il suo turno: niente kit da scegliere
+  await setup(A);
+  await until(B, /Tocca a te/);
+  await setup(B);
+  for (const P of [A, B]) await P.waitForFunction(() => DM.game.phase === 'play', null, { timeout: 30000 });
+  const state = P => P.evaluate(() => DM.serialize(DM.game).replace(/"saved":\d+,/, ''));
+  assert.equal(await state(A), await state(B));
+  assert.equal(await B.evaluate(() => document.getElementById('end').disabled), true);
+  await A.click('#end');
+  await until(B, /Tocca a te/);
+  await B.click('#end');
+  await A.waitForFunction(() => DM.game.p === 0 && DM.game.round === 2 && !DM.botRunning(), null, { timeout: 60000 });
+  await B.waitForFunction(() => DM.game.p === 0 && DM.game.round === 2, null, { timeout: 20000 });
+  assert.equal(await state(A), await state(B));
+  // l'amico esce: al suo posto gioca un bot
+  await B.click('#toMenu'); await B.click('[data-act=netquit]');
+  await until(A, /scollegato: al suo posto gioca un bot/);
+  assert.equal(await A.evaluate(() => DM.game.bots[1]), 'normale');
+  assert.deepEqual(errs, []);
+  await ctx2.close();
 });
