@@ -234,7 +234,7 @@
     if (s.par && DM.siteById(G, s.par)) h += row(btn('opensite', '← Torna a ' + DM.nameOf(DM.siteById(G, s.par).k), s.par));
     if (s.k === 'citta' && I.mon < DM.CITY_MIN_MONEY) h += '<br><small>Con meno di 5.000 soldi dentro conta come Accampamento (niente rendita).</small>';
     if (s.k === 'col') { const k = DM.BERRY_OF_BIOME[DM.bAt(G, s.x, s.y)]; h += '<br><small>Bacche ' + k + ': prossima al giro ' + (G.round + 5 - ((G.round - s.r0) % 5 + 5) % 5) + '.</small>'; }
-    if (!mine) return h + '<br><small>Edificio di ' + G.names[s.o] + '.</small>';
+    if (!mine) return h + '<br><small>Edificio di ' + G.names[s.o] + '.</small>' + (look || botNow() ? '' : cargoUI(s));   // un tuo Carro vicino può consegnargli qualcosa
     const b = [];
     (DM.SPAWNS[s.k] || '').split('').filter(t => q.res[t] > 0).forEach(t => b.push(btn('deployhere', 'Schiera ' + T[t].name + ' (' + q.res[t] + ')', t)));
     if (s.k === 'acc' && DM.COST.citta) b.push(btn('upgrade', 'Trasforma in Città'));   // (con gli zombi le Città non ci sono)
@@ -260,11 +260,11 @@
   }
 
   function cargoUI(s) {
-    const cars = DM.cargoNear(G, s);
+    const own = s.o === G.p, cars = DM.cargoNear(G, s).filter(c => own || (c.cg && DM.cargoPts(c.cg) > 0));   // negli edifici degli altri: solo chi ha qualcosa da consegnare
     if (!cars.length) return '';
-    const I = s.inv, here = ['mon'].concat(DM.ITEMS).filter(m => m === 'mon' ? I.mon > 0 : I.mat[m] > 0);
+    const I = s.inv, here = own ? ['mon'].concat(DM.ITEMS).filter(m => m === 'mon' ? I.mon > 0 : I.mat[m] > 0) : [];
     const lab = m => m === 'mon' ? 'soldi' : DM.nameOf(m).toLowerCase();
-    return `<div class="cargo"><label>Quantità (vuoto = il massimo): <input type="number" id="cq" min="0" inputmode="numeric" value="${ui.cargoQty || ''}"></label>` +
+    return `<div class="cargo">${own ? '' : `<b>🎁 Consegna a ${G.names[s.o]}</b><small> (regali e scambi: si scarica, non si carica)</small><br>`}<label>Quantità (vuoto = il massimo): <input type="number" id="cq" min="0" inputmode="numeric" value="${ui.cargoQty || ''}"></label>` +
       cars.map(c => {
         const g = c.cg || { mon: 0, mat: {} }, on = ['mon'].concat(DM.ITEMS).filter(m => m === 'mon' ? g.mon > 0 : g.mat[m] > 0);
         return `<div><b>${T[c.t].name}</b> ${DM.cargoPts(g)}/${DM.CARGO_CAP[c.t]} punti · ${DM.fmtInv(g)}` +
@@ -487,8 +487,10 @@
     if (hit) { DM.Sfx.play('select'); ui.sel = hit; ui.selB = null; ui.msg = !hit.m ? 'Tocca la destinazione.' : DM.movesLeft(G, hit) ? 'Tocca la destinazione: può muoversi ancora in questo turno.' : 'Questa truppa ha già mosso.'; draw(); return; }
     if (!ui.sel) {
       const enemyU = DM.unitNear(G, x, y, u => !DM.hiddenFrom(G, u, G.p)), enemyS = DM.siteNear(G, x, y)[0];
-      ui.selB = null;
-      ui.msg = enemyU ? unitInfo(enemyU) : enemyS ? siteInfo(enemyS) : 'Tocca una tua truppa o un tuo edificio.';
+      // l'edificio di un altro con un tuo Carro carico vicino: si sceglie, così si può consegnare (regali e scambi)
+      const give = !enemyU && enemyS && DM.cargoNear(G, enemyS).some(c => c.cg && DM.cargoPts(c.cg) > 0);
+      ui.selB = give ? enemyS : null;
+      ui.msg = give ? '' : enemyU ? unitInfo(enemyU) : enemyS ? siteInfo(enemyS) : 'Tocca una tua truppa o un tuo edificio.';
       draw(); return;
     }
     pend.kind = 'act';

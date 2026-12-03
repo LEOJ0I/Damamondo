@@ -111,6 +111,7 @@
   DM.cargoNear = (G, site) => G.units.filter(u => u.o === G.p && DM.CARGO_CAP[u.t] && Math.hypot(u.x - site.x, u.y - site.y) <= 1);
   DM.loadCargo = function (G, c, site, m, qty) {
     if (!c || !DM.CARGO_CAP[c.t] || c.o !== G.p) return 'Serve un tuo Carro, Nave Carro o Aereo Carro.';
+    if (!site || site.o !== c.o) return 'Si carica solo dai tuoi edifici (negli edifici degli altri si può solo scaricare).';
     if (Math.hypot(c.x - site.x, c.y - site.y) > 1) return 'Il veicolo deve essere entro 1 cm dall’edificio.';
     if (c.t === 'A' && site.k !== 'aer' && !G.sites.some(s => s.o === G.p && s.k === 'aer' && Math.hypot(s.x - c.x, s.y - c.y) <= .3)) return 'L’Aereo Carro carica e scarica solo in un Aeroporto.';
     const I = site.inv, g = cargo(c), per = m === 'mon' ? DM.MONEY_PER_POINT : DM.PER_POINT[m], lot = lotOf(m);
@@ -136,7 +137,8 @@
       if (k === 'mon') { g.mon -= n; I.mon += n; } else { g.mat[k] -= n; I.mat[k] = (I.mat[k] || 0) + n; }
       moved++;
     });
-    return moved ? 'Scaricato in ' + DM.nameOf(site.k) + '.' : 'Niente da scaricare.';
+    // nell'edificio di un altro giocatore: un regalo (o la sua parte di uno scambio)
+    return moved ? (site.o !== c.o ? '🎁 Consegnato a ' + G.names[site.o] + ' (' + DM.nameOf(site.k) + ').' : 'Scaricato in ' + DM.nameOf(site.k) + '.') : 'Niente da scaricare.';
   };
 
   // ---- Miniere (9) ----

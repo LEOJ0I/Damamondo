@@ -109,6 +109,7 @@
       art('Sulle navi si sale e si scende soltanto <b>all\'interno di un Porto del giocatore</b>; dal Porto si raggiunge la terraferma attraverso il molo.', 'Navi') +
       art('Quando un mezzo viene distrutto, scendono le truppe che trasportava e, in aggiunta, un Soldato (il conducente). In mare aperto queste truppe vanno perdute.', 'Mezzo distrutto') +
       art('La Nave Carro e l\'Aereo Carro non possono essere trasportati.', 'Limiti') +
+      art('Il carico si può <b>scaricare anche negli edifici degli altri giocatori</b>, per fare regali o scambi; si carica invece soltanto dai propri edifici.', 'Consegne agli altri giocatori') +
       art('I soldi e i materiali non si trasferiscono da soli tra gli edifici: per spostarli occorre un mezzo, di norma il Carro. I soldi si caricano a multipli di 1.000, i materiali a peso intero.', 'Spostare soldi e materiali'));
 
     add('Soldi, Città e Capitale', () =>
