@@ -354,7 +354,7 @@
       table(['Cosa', 'Prezzo'], Object.keys(Zm.COST).map(k => [k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k), n(Zm.COST[k][0].m)])) +
       art(`Mosse e spari: ${moveLimit(1)} mosse (una in più ogni 10 ondate) e ${shotLimit(1)} spari (uno in più ogni 5 ondate). La Bomba colpisce tutto entro ${sp(Zm.BOMB.bomba.area)} cm dal punto toccato, senza radioattività.`, 'Mosse e spari') +
       art(`Si possono avere al massimo ${DM.ZOMBIE_MINES} mine posate insieme. Il congelamento ferma Zombi e Corridori per 2 giri, ma Giganti e Boss (troppo grossi) solo per 1.`, 'Mine e congelamento') +
-      art('Trofeo Ultimo umano: superare 30 ondate con il livello Normale o Difficile.', 'Trofeo') +
+      art('Trofeo Ultimo umano: superare 100 ondate con il livello Normale o Difficile.', 'Trofeo') +
       '</section>';
   };
 

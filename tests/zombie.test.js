@@ -144,9 +144,11 @@ test('fine: senza Capitale vincono gli zombi; ondate superate, record per livell
   assert.equal(DM.ZombieRecord.get('normale'), 11);
   DM.Trophies.reset();
   const H = zgame(); H.round = 31; DM.trophyCheck(H);
+  assert.ok(!DM.Trophies.has('umano'), '30 ondate non bastano più');
+  H.round = 101; DM.trophyCheck(H);
   assert.ok(DM.Trophies.has('umano'));
   DM.Trophies.reset();
-  const E = zgame('facile'); E.round = 31; DM.trophyCheck(E);
+  const E = zgame('facile'); E.round = 101; DM.trophyCheck(E);
   assert.ok(!DM.Trophies.has('umano'), 'a Facile no');
   assert.ok(!DM.Trophies.has('primi'), 'gli altri trofei no');
   DM.Trophies.reset();
@@ -205,7 +207,7 @@ test('la trappola dell’isola: il Generale avvisa; poi l’Ondata Ultra dal mar
   assert.ok(DM.Trophies.has('reisola'));
   const later = [zombieTurn(G), zombieTurn(G), zombieTurn(G)].flat().join(' ');
   assert.match(later, /sbucano dal mare/, 'poi (dopo 2 giri di respiro) gli zombi continuano a uscire dal mare');
-  G.round = 31; DM.trophyCheck(G);
+  G.round = 101; DM.trophyCheck(G);
   assert.ok(!DM.Trophies.has('umano'), 'la partita sull’isola non vale per Ultimo umano');
   DM.Trophies.reset();
 });
