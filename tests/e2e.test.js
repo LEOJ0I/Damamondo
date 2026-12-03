@@ -1195,3 +1195,28 @@ test('modalità Zombie: dal menu, tane, ondate, negozio con soli soldi, fine con
   await page.click('#toMenu');
   assert.deepEqual(errors, []);
 });
+
+test('zombie: Capitale su un’isoletta → il Generale compare con il fumetto, "Scelgo un altro posto" o "Sì, qui"', async () => {
+  if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
+  await ev(() => {
+    const isle = (x, y) => Math.hypot(x - 12, y - 20) < 2.5 || (x > 25 && x < 55 && y > 4 && y < 38) ? 'P' : 'S';
+    const map = DM.mapFromFn(isle); map.opts.mode = 'zombie';
+    const G = DM.newGame(map.opts, 1, map); DM.setPlayers(G, 2); DM.setBot(G, 1, 'normale');
+    G.names[1] = 'Zombi'; G.zb = { o: 1, lvl: 'normale', nests: 3, regrow: [], pause: 0, best: 0, kills: 0, killed: {} };
+    DM.chooseKit(G, 0); DM.playGame(G, null);
+  });
+  await ev(() => DM.focusMap(12, 20));
+  await tapCm(12, 20);
+  assert.equal(await page.locator('#tutBox').isVisible(), true);
+  assert.match(await page.locator('#tutBox p').innerText(), /fin troppo sicuro/);
+  assert.equal(await page.locator('#tutArrow').isVisible(), true, 'la freccia indica il punto');
+  await page.click('[data-say="1"]');   // Scelgo un altro posto
+  assert.equal(await page.locator('#tutBox').isHidden(), true);
+  assert.equal(await ev(() => DM.game.phase), 'cap');
+  await tapCm(12, 20);
+  await page.click('[data-say="0"]');   // Sì, qui
+  assert.deepEqual(await ev(() => [DM.game.phase, DM.game.zb.isle]), ['play', true]);
+  assert.equal(await page.locator('#tutBox').isHidden(), true);
+  await page.click('#toMenu');
+  assert.deepEqual(errors, []);
+});

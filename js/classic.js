@@ -283,7 +283,7 @@
   DM.freezeAt = function (G, x, y, by) {
     const hit = G.units.filter(u => Math.hypot(u.x - x, u.y - y) <= C.FREEZE_R + 1e-9);
     if (DM.trophyEvent) DM.trophyEvent(G, 'freeze', { by: by === undefined ? G.p : by, hit });
-    hit.forEach(u => { u.fz = Math.max(u.fz || 0, G.round + C.FREEZE_TURNS); });
+    hit.forEach(u => { u.fz = Math.max(u.fz || 0, G.round + ((DM.TROOPS[u.t] && DM.TROOPS[u.t].thaw) || C.FREEZE_TURNS)); });   // (Giganti e Boss degli zombi: 1 giro)
     // l'area congelata resta disegnata sulla mappa finché dura (si salva con la partita)
     (G.freezes = (G.freezes || []).filter(z => z.until > G.round)).push({ x, y, r: C.FREEZE_R, until: G.round + C.FREEZE_TURNS });
     return hit.length ? '❄️ Congelate ' + hit.length + (hit.length === 1 ? ' truppa' : ' truppe') + ' fino al giro ' + (G.round + C.FREEZE_TURNS - 1) + '.' : '❄️ Nessuna truppa nel cerchio.';
@@ -309,6 +309,7 @@
     if (!DM.bAt(G, x, y)) return 'Fuori dalla mappa.';
     if (!G.units.some(u => u.o === G.p && !u.carried && Math.hypot(u.x - x, u.y - y) <= 1)) return 'Serve una tua truppa entro 1 cm.';
     if ((G.mines || []).some(m => Math.hypot(m.x - x, m.y - y) < .3)) return 'C’è già una mina lì.';
+    if (DM.ZOMBIE_MINES && DM.isZombie && DM.isZombie() && (G.mines || []).filter(m => m.o === G.p).length >= DM.ZOMBIE_MINES) return 'Con gli zombi puoi avere al massimo ' + DM.ZOMBIE_MINES + ' mine posate insieme.';
     q.res[k]--;
     G.mines = G.mines || [];
     G.mines.push({ id: (G.mines.reduce((t, m) => Math.max(t, m.id), 0) || 0) + 1, o: G.p, x, y, air: false });

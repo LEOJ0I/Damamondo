@@ -15,8 +15,8 @@
   const ZOMBIES = {
     Z: { name: 'Zombi', label: 'Z', kind: 'land', range: .6, dmg: 40, hp: 150, land: land(1), zombie: true, ford: .5, bounty: 1000 },
     R: { name: 'Corridore', label: 'R', kind: 'land', range: .6, dmg: 30, hp: 80, land: land(3), zombie: true, ford: .5, bounty: 1500 },
-    G: { name: 'Gigante', label: 'G', kind: 'land', range: .8, dmg: 600, hp: 2500, land: land(.7), zombie: true, ford: .5, bounty: 8000, siege: 2 },
-    B: { name: 'Boss', label: 'B', kind: 'land', range: 1, dmg: 2000, hp: 15000, land: land(.9), zombie: true, ford: .5, bounty: 50000, siege: 2 }
+    G: { name: 'Gigante', label: 'G', kind: 'land', range: .8, dmg: 600, hp: 2500, land: land(.7), zombie: true, ford: .5, bounty: 8000, siege: 2, thaw: 1 },
+    B: { name: 'Boss', label: 'B', kind: 'land', range: 1, dmg: 2000, hp: 15000, land: land(.9), zombie: true, ford: .5, bounty: 50000, siege: 2, thaw: 1 }   // thaw: congelati 1 giro solo (troppo grossi)
   };
   DM.ZOMBIES = ZOMBIES;
   DM.ZOMBIE_LEVELS = { facile: .7, normale: 1, difficile: 1.4 };
@@ -27,8 +27,9 @@
   const N = DM.MODE_TABLES.normale.T, Zm = clone(N);
   Object.assign(Zm.TROOPS, clone(ZOMBIES));
   const money = m => [{ m, r: {} }];
-  Zm.COST = { S: money(3000), T: money(25000), E: money(20000), acc: money(8000), muro: money(2000), mina: money(1500),
+  Zm.COST = { S: money(3000), T: money(25000), E: money(20000), acc: money(8000), muro: money(2000), mina: money(5000),
     poz_congela: money(10000), bomba: money(15000), superbomba: money(60000) };
+  DM.ZOMBIE_MINES = 8;   // mine posate al massimo, tutte insieme (e costano 5.000)
   Zm.INCOME = { cap: 0, citta: 0 };   // la rendita qui è a ogni giro (DM.zombieTick), non ogni 10
   Zm.SPAWNS = { cap: 'STE', citta: 'STE', acc: 'STE', porto: '', aer: 'E', col: '', min: '', tana: '' };
   Zm.BUILDING_HP.tana = DM.ZOMBIE_NEST.hp;
@@ -110,14 +111,18 @@
     return out;
   }
   // l'Ondata Ultra: 3 parti, una per giro (con il livello)
-  DM.ULTRA = [{ Z: 10, R: 4, G: 1, B: 0 }, { Z: 10, R: 5, G: 2, B: 0 }, { Z: 12, R: 6, G: 3, B: 1 }];
+  DM.ULTRA = [{ Z: 10, R: 4, G: 1, B: 0 }, { Z: 10, R: 5, G: 2, B: 1 }, { Z: 12, R: 6, G: 3, B: 2 }];   // 3 Boss in tutto
   DM.ULTRA_BOSS = 15000;   // il Boss dell'Ondata Ultra (come quello dell'ondata 10)
   function fromSea(G, wave, F) {
     const spots = coastSpots(G, F), o = zb(G).o;
     if (!spots.length) return 0;
+    // sbucano da tutti i lati: ogni zombi dal punto della costa più vicino alla sua direzione (giro completo attorno alla Capitale)
+    const home = homeOf(G), tot = ['B', 'G', 'R', 'Z'].reduce((t, k) => t + (wave[k] || 0), 0), a0 = DM.rand() * Math.PI * 2;
+    const ang = p => Math.atan2(p[1] - home.y, p[0] - home.x), gap = (a, b) => Math.abs(((a - b) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI);
     let k = 0;
     ['B', 'G', 'R', 'Z'].forEach(t => { for (let i = 0; i < (wave[t] || 0); i++, k++) {
-      const p = spots[Math.floor(DM.rand() * spots.length)], u = DM.addUnit(G, t, o, p[0] + (DM.rand() - .5) * .3, p[1] + (DM.rand() - .5) * .3);
+      const want = a0 + (k * 2.399963) % (2 * Math.PI);   // l'angolo d'oro: punti sparsi in modo uniforme
+      const p = spots.reduce((b, q) => gap(ang(q), want) < gap(ang(b), want) ? q : b), u = DM.addUnit(G, t, o, p[0] + (DM.rand() - .5) * .3, p[1] + (DM.rand() - .5) * .3);
       if (zb(G).ultra && !zb(G).ultraEnd) u.ultra = true;   // zombi dell'Ondata Ultra (per "Re dell'isola" vanno distrutti tutti)
       if (!DM.canStand(G, t, u.x, u.y)) { u.x = u.px = p[0]; u.y = u.py = p[1]; }
       if (t === 'B') { u.hp = DM.ULTRA_BOSS; u.mx = u.hp; }
@@ -348,6 +353,7 @@
       art('Non si possono comprare Città, solo Accampamenti (per schierare le truppe più lontano), che non diventano Città: la Capitale è unica. Quando la Capitale cade, la partita è finita.', 'Capitale unica') +
       table(['Cosa', 'Prezzo'], Object.keys(Zm.COST).map(k => [k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k), n(Zm.COST[k][0].m)])) +
       art(`Mosse e spari: ${moveLimit(1)} mosse (una in più ogni 10 ondate) e ${shotLimit(1)} spari (uno in più ogni 5 ondate). La Bomba colpisce tutto entro ${sp(Zm.BOMB.bomba.area)} cm dal punto toccato, senza radioattività.`, 'Mosse e spari') +
+      art(`Si possono avere al massimo ${DM.ZOMBIE_MINES} mine posate insieme. Il congelamento ferma Zombi e Corridori per 2 giri, ma Giganti e Boss (troppo grossi) solo per 1.`, 'Mine e congelamento') +
       art('Trofeo Ultimo umano: superare 30 ondate con il livello Normale o Difficile.', 'Trofeo') +
       '</section>';
   };

@@ -45,6 +45,13 @@
     autosave(); savesPanel(); bubble(); cardPop();
     if (DM.FX.ambient) DM.FX.ambient();   // Classico: pioggia, nebbia e vento che si muovono
     if (G.tut && DM.Tutorial) DM.Tutorial.paint();   // il Generale, la freccia e il cerchio
+    // modalità Zombie: la Capitale su un'isola "troppo sicura" → il Generale chiede se sei sicuro
+    else if (DM.Tutorial && G.zb && G.phase === 'cap' && G.zb.warnAt) {
+      const [wx, wy] = G.zb.warnAt;
+      DM.Tutorial.say({ at: [wx, wy, 1.2], text: '🤔 Hmm… un’isoletta tutta per te. Sembra un posto <b>fin troppo sicuro</b>… Sei proprio sicuro di voler mettere qui la tua Capitale?',
+        btns: [['Sì, qui', () => { begin('act'); ui.msg = DM.placeCapital(G, wx, wy); if (G.phase === 'play') focus(); draw(); }],
+          ['Scelgo un altro posto', () => { G.zb.warnAt = null; ui.msg = 'Tocca la mappa dove mettere la Capitale.'; render(); }]] });
+    } else if (DM.Tutorial) DM.Tutorial.hush();
     if (botNow() && !botBusy) setTimeout(maybeBot, 0);   // tocca a un bot: gioca da solo
   }
   // Classico: la carta pescata, in una finestrella che si gira; un tocco la chiude (e mostra la prossima, se ce n'è)
@@ -390,6 +397,7 @@
     begin('act');
     if (G.phase === 'cap') {
       ui.msg = DM.placeCapital(G, x, y);
+      if (G.zb && G.zb.warnAt && G.phase === 'cap') ui.msg = 'Il Generale ha qualcosa da dirti… 👆';
       if (G.phase === 'play') focus();
       draw(); return;
     }
