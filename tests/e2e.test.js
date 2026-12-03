@@ -825,7 +825,7 @@ test('mappa originale: si sblocca con tutte le mappe segrete (numero 6), poi sig
   if (await page.locator('.explorer[data-m=segreti]').count() === 0) await page.locator('[data-m=home]').first().click();
   assert.match(await page.locator('.explorer[data-m=segreti]').innerText(), /14 di 14 🥇/);
   await page.click('.explorer[data-m=segreti]');
-  assert.match(await page.locator('#menu').innerText(), /Sbloccata: la mappa originale/);
+  assert.match(await page.locator('#menu').innerText(), /Sbloccata: la mappa originale\. Il suo numero\? 🎲 È la faccia del dado opposta a quella che fa eruttare i vulcani/);
   await shot('orig-esploratore-1');
   // le Impostazioni non mostrano ancora i premi
   await page.click('#menu [data-settings]');

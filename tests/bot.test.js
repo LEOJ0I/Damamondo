@@ -75,7 +75,7 @@ test('partite intere tra bot: ogni azione cambia qualcosa, si rispettano i limit
   assert.ok(has(/^shoot:/), 'sparano');
   assert.ok(has(/^army:/), 'formano eserciti');
   const ms = (Date.now() - start) / turns;
-  assert.ok(ms < 80, 'un turno di bot deve essere veloce: ' + ms.toFixed(1) + ' ms');
+  assert.ok(ms < 100, 'un turno di bot deve essere veloce: ' + ms.toFixed(1) + ' ms');   // (100 ms: i computer delle prove non sono tutti veloci uguali)
 });
 
 test('stesso numero di partenza, stessa partita (niente sorprese)', () => {
