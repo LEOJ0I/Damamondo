@@ -78,13 +78,19 @@
   };
 
   // Le truppe sparano solo agli avversari (truppe, edifici, ponti), mai alle proprie cose.
-  DM.shootTargets = (G, x, y) => DM.targetsAt(G, x, y, o => o !== G.p, o => o !== G.p);
+  // (e mai agli alleati: per attaccarli si esce prima dall'alleanza)
+  const foe = G => o => o !== G.p && !(DM.allied && DM.allied(G, G.p, o));
+  DM.shootTargets = (G, x, y) => DM.targetsAt(G, x, y, foe(G), foe(G));
+  // c'è un alleato lì (per dire perché non si può sparare)
+  DM.allyAt = (G, x, y) => !!DM.allied && DM.targetsAt(G, x, y, o => DM.allied(G, G.p, o), o => DM.allied(G, G.p, o)).length > 0;
 
   // Sparo a un bersaglio scelto. Un esercito conta 1 sparo ma fa sparare fino a 2 × limite truppe (5).
   DM.shootAt = function (G, u, tg) {
     const err = DM.shootError(G, u);
     if (err) return err;
     if (!tg) return 'Tocca un bersaglio avversario (truppa, edificio o ponte).';
+    const tgo = tg.type === 'units' ? tg.lead.o : tg.type === 'site' ? tg.s.o : tg.type === 'bridge' ? tg.b.o : tg.w.o;
+    if (DM.allied && DM.allied(G, G.p, tgo)) return 'È un tuo alleato: per attaccarlo esci prima dall’alleanza.';
     const A = DM.armyOf(G, u), lim = DM.shotLimit(G.round), maxShooters = A.length > 1 ? 2 * lim : 1;
     const inRange = (q, d) => d <= q.st[1] + 1e-9;
     if (tg.type === 'units') {
@@ -182,6 +188,21 @@
       r += ' Area radioattiva per ' + n + ' giri' + (B.radDmg ? ' (' + B.radDmg + ' danni a turno a chi ci resta dentro)' : '') + '.';
     }
     return r + DM.vehicleNote(dead);
+  };
+  // gli alleati che la Bomba colpirebbe (per chiedere conferma prima di lanciarla)
+  DM.bombAllies = function (G, site, k, tg, x, y) {
+    if (!DM.allied || !site) return [];
+    const B = DM.BOMB[k], area = k === 'superbomba' ? B.radius : B.area || 0, tx = tg ? tg.x : x, ty = tg ? tg.y : y;
+    const os = new Set();
+    if (area) {
+      G.units.forEach(v => { if (!v.carried && Math.hypot(v.x - tx, v.y - ty) <= area) os.add(v.o); });
+      DM.targetsAt({ ...G, tapR: area + 1e-9 }, tx, ty, () => false, () => true).forEach(z => os.add(z.s ? z.s.o : z.b ? z.b.o : z.w.o));
+    } else if (tg) {
+      if (tg.type === 'units') tg.units.forEach(v => os.add(v.o));
+      else if (tg.type === 'site') { os.add(tg.s.o); G.units.forEach(v => { if (!v.carried && Math.hypot(v.x - tg.s.x, v.y - tg.s.y) <= .3) os.add(v.o); }); }
+      else os.add(tg.b ? tg.b.o : tg.w.o);
+    }
+    return [...os].filter(o => DM.allied(G, site.o, o));
   };
   DM.launchBomb = (G, site, k, x, y, pick) => DM.launchBombAt(G, site, k, DM.anyTargets(G, x, y)[pick || 0], x, y);
 

@@ -99,7 +99,7 @@ test('partita completa sul telefono', async (t) => {
     assert.match(r, /1\. Introduzione/); assert.doesNotMatch(r, /Scelte del prototipo/); assert.match(r, /0,7 cm usa 1 pezzo/);
     assert.match(r, /Carrarmato\s+2\s+1500/);
     assert.doesNotMatch(r, /undefined|NaN/);
-    assert.equal(await page.locator('.rules section').count(), 17);   // 16 capitoli + la modalità Zombie
+    assert.equal(await page.locator('.rules section').count(), 18);   // 17 capitoli + la modalità Zombie
     await page.locator('[data-m=home]').first().click();
     await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
     assert.match(await page.locator('#menu').innerText(), /Nessuna partita salvata/);
@@ -1274,6 +1274,52 @@ test('consegna: toccando l’edificio di un altro con un tuo Carro carico vicino
   assert.deepEqual(errors, []);
 });
 
+test('alleanze in locale: chiedi dalla Capitale, l’altro accetta sullo schermo, niente spari, Bomba con conferma, uscita', async () => {
+  if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
+  const P = await ev(() => {
+    const G = DM.newGame({}, 7); DM.setPlayers(G, 2);
+    let p = null; for (let y = 6; y < 36 && !p; y++) for (let x = 6; x < 50 && !p; x++) if (!DM.capitalSpotError(G, x, y, 2) && [1, 2, 3].every(d => DM.bAt(G, x + d, y) === 'P')) p = [x, y];
+    DM.chooseKit(G, 0); DM.placeCapital(G, p[0], p[1]); DM.chooseKit(G, 0);
+    for (let y = 4; y < 38 && G.phase !== 'play'; y++) for (let x = 4; x < 56 && G.phase !== 'play'; x++) if (!DM.capitalSpotError(G, x, y, 2)) DM.placeCapital(G, x, y);
+    const cap = DM.capitalOf(G, 0); cap.inv.mat.bomba = 1;
+    DM.addUnit(G, 'S', 0, p[0] + 1, p[1]);
+    DM.addUnit(G, 'S', 1, p[0] + 2.5, p[1]);
+    DM.playGame(G, null); DM.ui.Z = 30; DM.ui.selB = cap; DM.redraw(); DM.focusMap(p[0] + 1, p[1]);
+    return p;
+  });
+  await act('Chiedi alleanza a Giocatore 2');
+  assert.match(await info(), /Richiesta mandata a Giocatore 2/);
+  // in locale la richiesta compare subito sullo schermo (per Giocatore 2)
+  await page.waitForSelector('#annbox:not([hidden]) [data-ann]');
+  assert.match(await page.locator('#annbox').innerText(), /Per Giocatore 2.*Giocatore 1 chiede di fare un’alleanza/s);
+  await shot('alleanza-richiesta');
+  await page.locator('#annbox button', { hasText: 'Accetta' }).click();
+  assert.match(await info(), /ora sono alleati/);
+  assert.ok(await ev(() => DM.allied(DM.game, 0, 1)));
+  // sparare all'alleato: no
+  await tapCm(P[0] + 1, P[1]);
+  await page.click('#shoot');
+  await tapCm(P[0] + 2.5, P[1]);
+  assert.match(await info(), /È un tuo alleato/);
+  // la Bomba chiede conferma
+  await ev(() => { DM.ui.sel = null; DM.ui.selB = DM.capitalOf(DM.game, 0); DM.redraw(); });
+  await act('Lancia Bomba');
+  await tapCm(P[0] + 2.5, P[1]);
+  assert.match(await info(), /colpirebbe anche Giocatore 2, tuo alleato/);
+  await shot('alleanza-bomba');
+  await act('Annulla');
+  assert.equal(await ev(() => DM.capitalOf(DM.game, 0).inv.mat.bomba), 1, 'annullata: la Bomba è ancora lì');
+  // uscire dall'alleanza: chiede conferma, poi lo sanno tutti
+  await ev(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.redraw(); });
+  assert.match(await info(), /Alleati: Giocatore 2/);
+  await act('Esci dall’alleanza');
+  await shot('alleanza-capitale');
+  await act('Sì, esco');
+  assert.match(await info(), /Giocatore 1 è uscito dall’alleanza con Giocatore 2/);
+  assert.ok(!(await ev(() => DM.allied(DM.game, 0, 1))));
+  await page.click('#toMenu');
+  assert.deepEqual(errors, []);
+});
 
 test('multiplayer, sala d’attesa: crea la stanza, un amico entra con il codice, bot, esce (collegamento di prova tra due schede)', async () => {
   const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
@@ -1398,8 +1444,30 @@ test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita o
   assert.equal(await A.locator('#chatP .chatin').count(), 0);
   await A.evaluate(() => { DM.Prefs.set({ chat: true }); });
   await A.click('#chatP [data-chat=close]'); await B.click('#chatP [data-chat=close]');
+  // alleanza online: il capo chiede, l'amico (non di turno) accetta sul suo telefono; la risposta arriva a chi è di turno
+  await A.evaluate(() => { DM.announce.clear(); DM.ui.selB = DM.capitalOf(DM.game, 0); DM.redraw(); });
+  await A.locator('#info button', { hasText: 'Chiedi alleanza a Giocatore 2' }).click();
+  await B.waitForSelector('#annbox:not([hidden]) [data-ann]');
+  assert.match(await B.locator('#annbox').innerText(), /Giocatore 1 chiede di fare un’alleanza/);
+  await B.locator('#annbox button', { hasText: 'Accetta' }).click();
+  for (const P of [A, B]) await P.waitForFunction(() => DM.allied(DM.game, 0, 1), null, { timeout: 10000 });
+  await until(B, /Giocatore 1 e Giocatore 2 ora sono alleati/);
+  // tradimento: lo sanno tutti
+  await A.evaluate(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.redraw(); });
+  await A.locator('#info button', { hasText: 'Esci dall’alleanza' }).click();
+  await A.locator('#info button', { hasText: 'Sì, esco' }).click();
+  await until(B, /Giocatore 1 è uscito dall’alleanza con Giocatore 2/);
+  assert.equal(await state(A), await state(B));
   await A.click('#end');
   await until(B, /Tocca a te/);
+  // ora chiede l'amico (di turno) e risponde il capo: la risposta va al telefono dell'amico
+  await B.evaluate(() => { DM.announce.clear(); DM.ui.selB = DM.capitalOf(DM.game, 1); DM.redraw(); });
+  await B.locator('#info button', { hasText: 'Chiedi alleanza a Giocatore 1' }).click();
+  await A.waitForSelector('#annbox:not([hidden]) [data-ann]');
+  await A.locator('#annbox button', { hasText: 'Accetta' }).click();
+  for (const P of [A, B]) await P.waitForFunction(() => DM.allied(DM.game, 0, 1), null, { timeout: 10000 });
+  await shot('alleanza-online');
+  assert.equal(await state(A), await state(B));
   await B.click('#end');
   await A.waitForFunction(() => DM.game.p === 0 && DM.game.round === 2 && !DM.botRunning(), null, { timeout: 60000 });
   await B.waitForFunction(() => DM.game.p === 0 && DM.game.round === 2, null, { timeout: 20000 });

@@ -193,6 +193,7 @@
       if (m.t === 'tip') this.addTip(k.seat, m.k, m.v);
       if (m.t === 'say') this.post(k.seat, m, m.to);
       if (m.t === 'st' && this.inGame && this.lastP === k.seat) this.gotState(m, c.peer);   // solo chi era di turno può mandare la partita
+      if (m.t === 'ans' && this.inGame) this.gotAnswer(+m.id, k.seat, !!m.yes);
     },
     gone(c, quit) {
       const k = this.conns[c.peer];
@@ -460,6 +461,33 @@
       const m = { t: 'st', s, msg: String(msg || ''), cards: cards.map(c => ({ deck: c.deck, title: c.title, text: c.text, result: c.result || '' })) };
       this.sendGame(m, '');
     },
+    // ---- risposte alle richieste (alleanza, permesso, vittoria insieme) ----
+    // la risposta si scrive nella partita dal telefono di chi è di turno: il capo la passa a lui (o la scrive lui)
+    answers: {},
+    answer(id, yes) {
+      this.answers[id] = { yes, at: Date.now() };
+      this.sendAnswer(id, yes);
+    },
+    sendAnswer(id, yes) {
+      if (this.role === 'host') this.gotAnswer(id, this.seat, yes);
+      else if (this.hostConn) this.hostConn.send({ t: 'ans', id, yes });
+    },
+    gotAnswer(id, by, yes) {
+      if (!Number.isInteger(id) || !(by >= 0)) return;
+      const G = DM.game;
+      if (!G) return;
+      if (this.mine(G.p)) { if (DM.netAnswer) DM.netAnswer(id, by, yes); return; }
+      const k = Object.values(this.conns).find(z => z.seat === G.p);
+      if (k) k.c.send({ t: 'ans', id, yes, by });
+    },
+    // la mia risposta si è persa (era cambiato il turno)? quando arriva la partita e la richiesta aspetta ancora me, la rimando
+    resendAnswers(G) {
+      Object.keys(this.answers).forEach(id => {
+        const a = this.answers[id], r = (G.reqs || []).find(z => z.id === +id);
+        if (!r || !r.to.includes(this.seat) || r.ok.includes(this.seat)) { delete this.answers[id]; return; }
+        if (Date.now() - a.at > 1500) { a.at = Date.now(); this.sendAnswer(+id, a.yes); }
+      });
+    },
     sendGame(m, except) {
       if (this.role === 'host') Object.values(this.conns).forEach(k => { if (k.c.peer !== except) k.c.send(m); });
       else if (this.hostConn) this.hostConn.send(m);
@@ -483,6 +511,7 @@
         return;
       }
       if (DM.netLoad) DM.netLoad(H, msg, cards);
+      this.resendAnswers(H);
     },
 
     // ---- ospite: entra con il codice ----
@@ -522,6 +551,7 @@
       }
       if (m.t === 'st') { this.gotState(m, ''); return; }
       if (m.t === 'chat') { this.gotChat(m.m); return; }
+      if (m.t === 'ans') { if (DM.netAnswer && Number.isInteger(m.by)) DM.netAnswer(+m.id, m.by, !!m.yes); return; }
       if (m.t === 'ann' && DM.announce) { DM.announce({ icon: esc(String(m.icon || '📣').slice(0, 4)), text: safeMsg(m.text) }); return; }
       this.changed();
     },
@@ -529,6 +559,7 @@
     // ---- uscire (capo: la stanza si chiude) ----
     // quit = esci davvero (durante la partita al tuo posto andrà un bot); senza quit (app chiusa) il posto ti aspetta
     leave(quit) {
+      this.answers = {};
       if (this.role === 'guest' && this.hostConn) {
         if (!this.inGame || quit) this.hostConn.send({ t: 'bye' });
         if (!this.inGame || quit) ls.set(RKEY, null);   // il biglietto per rientrare serve solo se la partita continua

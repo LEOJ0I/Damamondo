@@ -116,7 +116,7 @@ test('Aereo Carro: parte e atterra solo negli Aeroporti, al massimo 12 cm', () =
   const G = testGame();
   const cap = DM.capitalOf(G, 0);
   const a = DM.addUnit(G, 'A', 0, cap.x, cap.y);
-  assert.match(DM.moveUnit(G, a, 20, 20), /atterra solo in un tuo Aeroporto/);
+  assert.match(DM.moveUnit(G, a, 20, 20), /atterra solo in un Aeroporto tuo/);
   DM.addSite(G, 0, 'aer', 25, 20);
   assert.match(DM.moveUnit(G, a, 25, 20), /Mossa completata/);
   assert.equal(a.x, 25);
@@ -125,7 +125,7 @@ test('Aereo Carro: parte e atterra solo negli Aeroporti, al massimo 12 cm', () =
   assert.match(DM.moveUnit(G, a, 45, 25), /troppo lontano/);
   G.moved = 0; a.m = false;
   a.x = 26;
-  assert.match(DM.moveUnit(G, a, 25, 20), /parte solo da un tuo Aeroporto/);
+  assert.match(DM.moveUnit(G, a, 25, 20), /parte solo da un Aeroporto tuo/);
   // carica e scarica truppe solo in Aeroporto
   a.x = 25;
   const s = DM.addUnit(G, 'S', 0, 25.3, 20);

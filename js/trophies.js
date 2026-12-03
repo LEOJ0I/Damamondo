@@ -190,9 +190,11 @@
     if (!over || (L ? L.done : s.done)) return;
     if (L) { L.done = 1; ledgerPut(G, L); } else s.done = 1;
     T.unlock('primi');
+    // vittoria insieme (alleanza): valgono solo i trofei semplici (Primi passi e Primo duello)
+    const shared = !!(G.winners && G.winners.length > 1), won = G.phase === 'over' && (shared ? G.winners.includes(me) : G.winner === me);
     // Primo duello: vinci online contro almeno un amico (anche se poi è uscito e al suo posto ha giocato un bot)
-    if (netGame(G) && G.phase === 'over' && G.winner === me && (humans(G).length > 1 || (G.net && (G.net.seats || []).some((z, i) => i !== me && z.h)))) T.unlock('duello');
-    if (G.phase !== 'over' || G.winner !== me || !H) return;
+    if (netGame(G) && won && (humans(G).length > 1 || (G.net && (G.net.seats || []).some((z, i) => i !== me && z.h)))) T.unlock('duello');
+    if (!won || shared || !H) return;
     const bots = G.np - 1, cl = DM.isClassic && DM.isClassic();
     if (bots >= 3) T.unlock('conquistatore');
     if (bots >= 5) T.unlock('imperatore');
