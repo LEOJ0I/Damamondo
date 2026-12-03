@@ -1,6 +1,7 @@
 // Damamondo – trofei e premi (solo estetici). Nessun DOM qui: si provano anche in Node.
-// Regola: i trofei si vincono solo con UNA persona contro i bot. I "semplici" valgono contro bot di ogni livello,
-// gli altri solo se TUTTI gli avversari sono bot Difficili. Le partite tra persone sullo stesso telefono non contano.
+// Regola: i trofei li vince il profilo attivo del telefono. I "semplici" valgono contro avversari di ogni livello,
+// gli altri solo se TUTTI gli avversari sono Difficili: bot Difficili o persone online (ognuno dal suo telefono).
+// Le persone sullo stesso telefono contano come avversari facili (potresti giocare tu per loro).
 // I progressi restano in questo telefono (più avanti: profilo con codice).
 (function (DM) {
   'use strict';
@@ -51,17 +52,17 @@
   // tier: semplice, difficile, difficilissimo, kit, segreto. classic: si vede solo dopo aver sbloccato il Classico.
   // need: per i trofei a conteggio (st = chiave del conteggio)
   DM.TROPHIES = [
-    { id: 'primi', tier: 'semplice', name: 'Primi passi', desc: 'Finisci una partita contro i bot.', prize: 'bronzo' },
-    { id: 'minatore', tier: 'semplice', name: 'Minatore', desc: 'Costruisci la tua prima miniera in una partita contro i bot.', prize: 'minatore' },
+    { id: 'primi', tier: 'semplice', name: 'Primi passi', desc: 'Finisci una partita.', prize: 'bronzo' },
+    { id: 'minatore', tier: 'semplice', name: 'Minatore', desc: 'Costruisci la tua prima miniera in una partita.', prize: 'minatore' },
     { id: 'allievo', tier: 'semplice', name: 'Allievo', desc: 'Finisci il tutorial.', prize: 'allievo' },
     { id: 'curioso', tier: 'semplice', name: 'Curioso', desc: 'Trova la tua prima mappa segreta.', prize: 'esploratore' },
-    { id: 'conquistatore', tier: 'difficile', name: 'Conquistatore', desc: 'Vinci contro 3 bot Difficili nella stessa partita.', prize: 'argento' },
+    { id: 'conquistatore', tier: 'difficile', name: 'Conquistatore', desc: 'Vinci contro 3 avversari Difficili nella stessa partita (bot Difficili o amici online).', prize: 'argento' },
     { id: 'magnate', tier: 'difficile', name: 'Magnate', desc: 'Arriva a 1.000.000 di soldi in una partita.', prize: 'castello' },
     { id: 'gelo', tier: 'difficile', name: 'Signore del gelo', desc: 'Congela 20 truppe nemiche (in tutto, anche in più partite).', prize: 'ghiaccio', need: 20, st: 'gelo' },
     { id: 'muraglia', tier: 'difficile', name: 'Muraglia', desc: 'In una partita ferma con le tue mura 5 eserciti nemici diversi.', prize: 'costruttore' },
     { id: 'sopravvissuto', tier: 'difficile', name: 'Sopravvissuto', desc: 'Un vulcano erutta a meno di 2 cm dalla lava alla tua Capitale e lei resta in piedi: 3 volte. L’Ignifuga non vale.', prize: 'lava', need: 3, st: 'vulc' },
     { id: 'nostalgico', tier: 'difficile', classic: true, name: 'Nostalgico', desc: 'Vinci a Damamondo Classico.', prize: 'matita' },
-    { id: 'imperatore', tier: 'difficilissimo', name: 'Imperatore', desc: 'Vinci contro 5 bot Difficili.', prize: 'cristallo' },
+    { id: 'imperatore', tier: 'difficilissimo', name: 'Imperatore', desc: 'Vinci contro 5 avversari Difficili (bot Difficili o amici online).', prize: 'cristallo' },
     { id: 'pacifista', tier: 'difficilissimo', name: 'Pacifista', desc: 'Vinci senza lanciare Bombe né Superbombe.', prize: 'torre' },
     { id: 'fanteria', tier: 'difficilissimo', name: 'Fanteria', desc: 'Vinci usando solo Soldati (niente Navi, Elicotteri e Carrarmati sulla mappa; i Carri sì).', prize: 'stendardo' },
     { id: 'umano', tier: 'difficilissimo', name: 'Ultimo umano', desc: 'Nella modalità Zombie supera 100 ondate (livello Normale o Difficile).', prize: 'bunker', prize2: 'ultimo' },   // due premi
@@ -115,48 +116,77 @@
     }
   };
 
-  // chi è "te": l'unica persona in una partita contro i bot (altrimenti -1: niente trofei)
+  // partita online in corso (questa partita): ognuno vince i trofei sul suo telefono, per il suo posto
+  const netGame = G => !!(DM.Online && DM.Online.inGame && G === DM.game);
+  const humans = G => G.players.map((q, i) => i).filter(i => !DM.isBot(G, i));
+  // chi è "te": la persona del profilo attivo (online: il tuo posto). -1 = niente trofei
   DM.trophyMe = G => {
-    if (!G || !G.bots || G.tut) return -1;   // il tutorial non dà trofei (solo "Allievo", alla fine)
-    const ppl = G.players.map((q, i) => i).filter(i => !DM.isBot(G, i));
-    if (ppl.length !== 1 || G.np < 2) return -1;
+    if (!G || G.tut || G.np < 2) return -1;   // il tutorial non dà trofei (solo "Allievo", alla fine)
+    if (netGame(G)) { const s = DM.Online.seat; return s >= 0 && s < G.np && !DM.isBot(G, s) ? s : -1; }
+    const ppl = humans(G);
+    if (!ppl.length) return -1;
     // la persona deve essere il profilo attivo del telefono (non un amico ospite o un altro profilo)
-    if (G.looks && !(G.looks[ppl[0]] && G.looks[ppl[0]].self)) return -1;
-    const me = DM.Profiles && DM.Profiles.me();
-    if (G.owner && (!me || me.id !== G.owner)) return -1;
-    return ppl[0];
+    const me = G.looks ? ppl.find(i => G.looks[i] && G.looks[i].self) : ppl.length === 1 ? ppl[0] : undefined;
+    if (me === undefined) return -1;
+    const prof = DM.Profiles && DM.Profiles.me();
+    if (G.owner && (!prof || prof.id !== G.owner)) return -1;
+    return me;
   };
-  // tutti gli avversari sono bot Difficili?
-  const hard = (G, me) => me >= 0 && G.players.every((q, i) => i === me || (G.bots && G.bots[i] === 'difficile'));
-  const tst = G => (G.tstat = G.tstat || {});
+  // tutti gli avversari sono Difficili? (bot Difficili; online anche le persone)
+  const hard = (G, me) => me >= 0 && G.players.every((q, i) => i === me || (G.bots && G.bots[i] === 'difficile') || (netGame(G) && !DM.isBot(G, i)));
+  // i conteggi della partita: con più persone, uno per persona (G.tstat.p[o])
+  const tst = (G, o) => {
+    G.tstat = G.tstat || {};
+    if (humans(G).length <= 1) return G.tstat;
+    const p = G.tstat.p = G.tstat.p || {};
+    return (p[o] = p[o] || {});
+  };
+  // online: cosa ho già contato di questa partita (sta nel telefono, non nella partita che passa tra i telefoni)
+  const LKEY = 'damamondo-trofei-online';
+  const ledger = G => { try { const all = JSON.parse(localStorage.getItem(LKEY) || '{}'); return all[G.nid + ':' + DM.Online.seat] || {}; } catch (e) { return {}; } };
+  const ledgerPut = (G, L) => { try { const all = JSON.parse(localStorage.getItem(LKEY) || '{}'), k = Object.keys(all); if (k.length > 30) delete all[k[0]]; all[G.nid + ':' + DM.Online.seat] = L; localStorage.setItem(LKEY, JSON.stringify(all)); } catch (e) { /* niente */ } };
 
   // eventi dalle regole: freeze {by, x, y, hit}, wallStop {o, army}, bomb {o}, erupt {safe: [o…]}, valanga {o, left}
+  // Online le regole girano sul telefono di chi muove: per gli altri giocatori l'evento si scrive nella partita
+  // (G.tstat.p[o]) e il loro telefono lo conta quando la riceve (trophyCheck).
   DM.trophyEvent = function (G, kind, d) {
-    const me = DM.trophyMe(G);
-    if (me < 0 || G.zb) return;   // modalità Zombie: congelare zombi, fermarli con le mura… non vale per questi trofei
-    const T = DM.Trophies, H = hard(G, me), s = tst(G);
-    if (kind === 'bomb' && d.o === me) s.bomb = 1;
-    if (!H) return;
-    if (kind === 'freeze' && d.by === me) { const n = d.hit.filter(u => u.o !== me).length; if (n) T.add('gelo', n); }
-    if (kind === 'wallStop' && d.o === me) { s.walls = s.walls || []; if (!s.walls.includes(d.army)) s.walls.push(d.army); if (s.walls.length >= 5) T.unlock('muraglia'); }
-    if (kind === 'erupt' && d.safe.includes(me)) T.add('vulc', 1);
-    if (kind === 'valanga' && d.o === me && d.left >= 6 && DM.isClassic && DM.isClassic()) T.unlock('fortunato');
+    if (!G || G.tut || G.zb) return;   // modalità Zombie: congelare zombi, fermarli con le mura… non vale per questi trofei
+    const me = DM.trophyMe(G), T = DM.Trophies;
+    const who = netGame(G) ? humans(G) : me >= 0 ? [me] : [];
+    who.forEach(o => {
+      const here = o === me, s = tst(G, o);
+      if (kind === 'bomb' && d.o === o) s.bomb = 1;
+      if (!hard(G, o)) return;
+      if (kind === 'freeze' && d.by === o) { const n = d.hit.filter(u => u.o !== o).length; if (n) { if (here) T.add('gelo', n); else s.gelo = (s.gelo || 0) + n; } }
+      if (kind === 'wallStop' && d.o === o) { s.walls = s.walls || []; if (!s.walls.includes(d.army)) s.walls.push(d.army); if (here && s.walls.length >= 5) T.unlock('muraglia'); }
+      if (kind === 'erupt' && d.safe.includes(o)) { if (here) T.add('vulc', 1); else s.vulc = (s.vulc || 0) + 1; }
+      if (kind === 'valanga' && d.o === o && d.left >= 6 && DM.isClassic && DM.isClassic()) { if (here) T.unlock('fortunato'); else s.fort = 1; }
+    });
   };
 
   // controllo dello stato della partita (dopo ogni azione)
   DM.trophyCheck = function (G) {
     const me = DM.trophyMe(G);
     if (me < 0 || G.phase === 'num' || G.phase === 'kit') return;
-    const T = DM.Trophies, H = hard(G, me), s = tst(G), q = G.players[me];
+    const T = DM.Trophies, H = hard(G, me), s = tst(G, me), q = G.players[me];
     // modalità Zombie: conta solo "Ultimo umano" (100 ondate superate, non a livello Facile)
     if (G.zb) { if (G.phase === 'play' && G.round > 100 && G.zb.lvl !== 'facile' && !G.zb.cheat && q && !q.out) T.unlock('umano'); return; }
     if (G.sites.some(x => x.o === me && x.k === 'min')) T.unlock('minatore');
     if (H && G.phase === 'play' && DM.moneyOf(G, me) >= 1e6) T.unlock('magnate');
     // Fanteria: sulla mappa mai truppe da combattimento diverse dai Soldati (i Carri sono trasporti)
     if (G.units.some(u => u.o === me && 'NETU'.includes(u.t))) s.mix = 1;
+    let L = null;
+    if (netGame(G) && G.nid) {   // online: gli eventi scritti dagli altri telefoni per me
+      L = ledger(G);
+      const was = JSON.stringify(L);
+      ['gelo', 'vulc'].forEach(k => { const n = (s[k] || 0) - (L[k] || 0); if (n > 0) { T.add(k, n); L[k] = s[k]; } });
+      if (s.walls && s.walls.length >= 5) T.unlock('muraglia');
+      if (s.fort) T.unlock('fortunato');
+      if (JSON.stringify(L) !== was) ledgerPut(G, L);
+    }
     const over = G.phase === 'over' || (q && q.out);
-    if (!over || s.done) return;
-    s.done = 1;
+    if (!over || (L ? L.done : s.done)) return;
+    if (L) { L.done = 1; ledgerPut(G, L); } else s.done = 1;
     T.unlock('primi');
     if (G.phase !== 'over' || G.winner !== me || !H) return;
     const bots = G.np - 1, cl = DM.isClassic && DM.isClassic();

@@ -137,7 +137,9 @@
     }
     if (waitNet()) {   // online: tocca a un altro telefono; intanto si guarda (toccando le cose si vedono)
       const look = ui.sel && G.units.includes(ui.sel) ? unitInfo(ui.sel, true) : ui.selB && G.sites.includes(ui.selB) ? siteInfo(ui.selB, true) : '';
-      f.innerHTML = `<p class="msg">⏳ Tocca a <span style="color:${pcol(G.p)}">${G.names[G.p]}</span>${DM.isBot(G, G.p) ? ' 🤖' : ''}${G.phase === 'play' ? '' : ' (preparazione)'}…</p>` +
+      const away = DM.Online.seatNote(G.p), capo = DM.Online.role === 'host' && / scollegato$/.test(away);
+      f.innerHTML = `<p class="msg">⏳ Tocca a <span style="color:${pcol(G.p)}">${G.names[G.p]}</span>${DM.isBot(G, G.p) ? ' 🤖' : ''}${G.phase === 'play' ? '' : ' (preparazione)'}${away}…</p>` +
+        (capo ? '<small>Si è perso il collegamento: puoi aspettare che rientri, oppure far giocare un bot al suo posto (quando rientra, riprende lui).</small>' + row(btn('netbot', '🤖 Fai giocare un bot')) : '') +
         (ui.msg ? `<p class="botsays">${ui.msg}</p>` : '') + (look || '<small>Intanto puoi guardare la mappa: tocca una truppa o un edificio per vedere com’è.</small>');
       return;
     }
@@ -621,13 +623,14 @@
     deselect: () => { ui.sel = null; ui.msg = ''; },
     tomenu: () => {
       if (online() && G.phase !== 'over') {   // online: uscire ferma la partita (per tutti, se sei il capo)
-        ui.msg = (DM.Online.role === 'host' ? 'Uscire dalla partita online? <b>La partita finisce per tutti</b> (hai creato tu la stanza).' : 'Uscire dalla partita online? Al tuo posto giocherà un bot.') +
+        ui.msg = (DM.Online.role === 'host' ? 'Uscire dalla partita online? <b>La partita si ferma per tutti</b> (hai creato tu la stanza). La ritrovi in «Locale»: da lì la riapri e gli amici rientrano.' : 'Uscire dalla partita online? Al tuo posto giocherà un bot.') +
           row(btn('netquit', 'Sì, esci', '', 'danger') + btn('done', 'No, resto'));
         return;
       }
       DM.leaveGame(); DM.showMenu(online() ? 'multi' : 'home'); return true;
     },
     netquit: () => { DM.leaveGame(); DM.showMenu('multi'); return true; },
+    netbot: () => { DM.Online.botFor(G.p); return true; },
     fileyes: () => { const t = ui.pendingFile; ui.pendingFile = null; loadText(t, 'Partita aperta dal file.'); return true; },
     fileno: () => { ui.pendingFile = null; ui.msg = 'File non aperto.'; },
     opensite: id => { ui.selB = DM.siteById(G, id); ui.sel = null; ui.msg = ''; ui.cedeBTo = false; },
@@ -653,7 +656,7 @@
     if (!b || b.disabled) return;
     const a = b.dataset.act, f = ACT[a];
     if (!f) return;
-    if (waitNet() && !['tomenu', 'netquit', 'cardok', 'deselect', 'done', 'cancel', 'download'].includes(a)) return;   // online: non è il mio turno
+    if (waitNet() && !['tomenu', 'netquit', 'netbot', 'cardok', 'deselect', 'done', 'cancel', 'download'].includes(a)) return;   // online: non è il mio turno
     if (G && FXK[a]) {
       begin(FXK[a]);
       if (a === 'potion') pend.x = { potion: true, at: ui.selB ? [ui.selB.x, ui.selB.y] : null };
@@ -923,7 +926,7 @@
   };
   DM.leaveGame = function () {
     if (DM.Tutorial) DM.Tutorial.stop(); botSeq++; botBusy = false; DM.FX.quick = false; DM.FX.stopAll(); if (G) autosave();
-    if (online()) { DM.Online.leave(); DM.Online.status = ''; }
+    if (online()) { DM.Online.leave(true); DM.Online.status = ''; }
   };
   // online: arriva la partita dopo la mossa di un altro telefono. Le animazioni nascono dal confronto con la partita di prima.
   DM.netLoad = function (H, msg, cards) {
