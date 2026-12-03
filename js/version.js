@@ -1,3 +1,3 @@
 // Damamondo – la versione del gioco. File creato da tools/build-pages.js: non modificarlo a mano.
 globalThis.DM = globalThis.DM || {};
-DM.VERSION = 'a15f4e7488c5';
+DM.VERSION = '5999e58612f9';

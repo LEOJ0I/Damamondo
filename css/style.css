@@ -388,3 +388,11 @@ ul.profs li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; jus
 .tutarrow.side { animation-name: tutBobSide; }
 @keyframes tutBobSide { from { transform: translateX(-8px); } to { transform: translateX(2px); } }
 .modal .ver { display: block; margin: 6px 0 2px; opacity: .7; font-variant-numeric: tabular-nums; }
+.roomcode { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 44px; font-weight: 800; letter-spacing: 8px; margin: 4px 0 8px; color: var(--ac); }
+.mrow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-height: 48px; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--bd) 50%, transparent); }
+.mrow:last-child { border-bottom: 0; }
+.mrow .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.mrow .mwho { flex: 1 1 140px; min-width: 0; font-weight: 600; }
+.mrow .mwho i { font-weight: 500; }
+.mrow .mctl { display: flex; gap: 6px; flex-wrap: wrap; }
+.mrow .mctl button, .mrow .mctl select { min-height: 40px; }

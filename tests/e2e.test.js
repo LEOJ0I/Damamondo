@@ -85,13 +85,13 @@ test.after(async () => { await browser.close(); srv.close(); });
 
 test('partita completa sul telefono', async (t) => {
   let A, B;
-  await t.test('menu: titolo, Gioca, Multiplayer "coming soon", Regole', async () => {
+  await t.test('menu: titolo, Gioca, Multiplayer, Regole', async () => {
     assert.match(await page.locator('#menu').innerText(), /DAMAMONDO/);
     assert.deepEqual(await page.locator('.social a').evaluateAll(as => as.map(a => a.href)), ['https://www.youtube.com/@Damamondo', 'https://www.tiktok.com/@damamondo']);
     assert.match(await page.locator('.social').innerText(), /@Damamondo[\s\S]*@damamondo/);
     await page.click('[data-m=gioca]');
     await page.click('[data-m=multi]');
-    assert.match(await page.locator('#menu').innerText(), /Coming soon/i);
+    assert.match(await page.locator('#menu').innerText(), /Crea una stanza[\s\S]*Entra con un codice/);
     await page.click('[data-m=gioca]');
     await page.click('[data-m=home]');
     await page.click('[data-m=regole]');
@@ -1271,4 +1271,46 @@ test('consegna: toccando l’edificio di un altro con un tuo Carro carico vicino
   assert.equal(await ev(() => DM.game.sites.find(s => s.k === 'acc').inv.mon), 30000);
   await page.click('#toMenu');
   assert.deepEqual(errors, []);
+});
+
+
+test('multiplayer, sala d’attesa: crea la stanza, un amico entra con il codice, bot, esce (collegamento di prova tra due schede)', async () => {
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const A = await ctx2.newPage(), B = await ctx2.newPage(), errs = [];
+  [A, B].forEach(p => p.on('pageerror', e => errs.push(e.message)));
+  for (const p of [A, B]) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
+  // chi crea la stanza
+  await A.click('[data-m=mcrea]');
+  await A.waitForSelector('.roomcode');
+  const code = await A.locator('.roomcode').innerText();
+  assert.match(code, /^[A-HJ-NP-Z2-9]{4}$/);
+  assert.match(await A.locator('#menu').innerText(), /👑 Giocatore 1\s*\(tu\)[\s\S]*In attesa di un amico/);
+  // l'amico entra (scrive il codice in minuscolo: va bene lo stesso)
+  await B.fill('#mcode', code.toLowerCase());
+  await B.click('[data-m=mentra]');
+  await B.waitForSelector('.roomcode');
+  await A.waitForFunction(() => /👤 Giocatore 2/.test(document.getElementById('menu').innerText));
+  assert.match(await B.locator('#menu').innerText(), /👤 Giocatore 2\s*\(tu\)[\s\S]*In attesa che Giocatore 1 inizi/);
+  // 3 giocatori, il terzo è un bot difficile: lo vede anche l'amico
+  await A.click('[data-m=mnp][data-arg="3"]');
+  await A.click('[data-m=mseat][data-arg="2:bot"]');
+  await A.selectOption('[data-mlvl="2"]', 'difficile');
+  await B.waitForFunction(() => /🤖 Barone Verde\s*\(Difficile\)/.test(document.getElementById('menu').innerText));
+  // un codice sbagliato
+  const C = await ctx2.newPage(); await C.goto(URL); await C.waitForSelector('[data-m=gioca]'); await C.click('[data-m=gioca]'); await C.click('[data-m=multi]');
+  await C.fill('#mcode', 'ZZZZ'); await C.click('[data-m=mentra]');
+  await C.waitForFunction(() => /non trovata/.test(document.getElementById('menu').innerText));
+  // la stanza è piena (2 persone + 1 bot su 3 posti)
+  await C.fill('#mcode', code); await C.click('[data-m=mentra]');
+  await C.waitForFunction(() => /piena/.test(document.getElementById('menu').innerText));
+  // l'amico esce: il posto torna libero
+  await B.click('[data-m=mesci]');
+  await A.waitForFunction(() => /In attesa di un amico/.test(document.getElementById('menu').innerText));
+  // chi ha creato la stanza la chiude: l'altro (rientrato) lo viene a sapere
+  await B.fill('#mcode', code); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  await A.click('[data-m=mesci]');
+  await B.waitForFunction(() => /stanza è stata chiusa/.test(document.getElementById('menu').innerText));
+  assert.deepEqual(errs, []);
+  await ctx2.close();
 });
