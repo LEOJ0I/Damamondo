@@ -326,7 +326,7 @@ Superbomba | 20.000 | 30 cm da Capitale o Città | 500.000 soldi + 50 kg uranio
 
 8.20 Effetto della Bomba. Danno ad area: colpisce tutte le truppe dell'esercito bersaglio; se colpisce un edificio, colpisce anche tutto ciò che contiene, truppe comprese.
 
-8.21 Effetto della Superbomba. Colpisce tutto ciò che si trova entro 0,5 cm dal punto d'impatto e lascia un'area radioattiva di 1,5 cm di diametro per 5 giri (cap. 12, «Area radioattiva»).
+8.21 Effetto della Superbomba. Colpisce tutto ciò che si trova entro 0,75 cm dal punto d'impatto, cioè tutta l'area radioattiva che lascia: 1,5 cm di diametro per 5 giri (cap. 12, «Area radioattiva»).
 
 ## 9. Miniere
 

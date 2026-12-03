@@ -558,7 +558,7 @@
       const err = DM.bombError(G, ui.selB, k);
       if (err) { ui.msg = err; return; }
       resetModes(); ui.mode = 'bomb'; ui.bombKind = k;
-      ui.msg = 'Tocca il bersaglio (portata ' + DM.bombRange(ui.selB, k) + ' cm' + (k === 'superbomba' ? ', colpisce tutto entro 0,5 cm' : DM.BOMB[k].area ? ', colpisce tutto entro ' + String(DM.BOMB[k].area).replace('.', ',') + ' cm' : '') + ').';
+      ui.msg = 'Tocca il bersaglio (portata ' + DM.bombRange(ui.selB, k) + ' cm' + (k === 'superbomba' ? ', colpisce tutto entro ' + String(DM.BOMB.superbomba.radius).replace('.', ',') + ' cm' : DM.BOMB[k].area ? ', colpisce tutto entro ' + String(DM.BOMB[k].area).replace('.', ',') + ' cm' : '') + ').';
     },
     berrymode: k => {
       if (G.berried) { ui.msg = 'Puoi lanciare una sola bacca per turno.'; return; }

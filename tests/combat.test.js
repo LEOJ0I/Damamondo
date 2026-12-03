@@ -237,22 +237,22 @@ test('Bomba: limite di spari (anche con limite <3, una sola), danno a tutto l’
   assert.match(DM.bombError(G, acc, 'superbomba'), /Capitale o Città/);
 });
 
-test('Superbomba: 5 spari, tutto entro 0,5 cm, area radioattiva di 1,5 cm per 5 giri (100 danni a turno) anche sul mare, il turno non finisce', () => {
+test('Superbomba: 5 spari, tutto entro 0,75 cm (tutta l’area radioattiva), area radioattiva di 1,5 cm per 5 giri (100 danni a turno) anche sul mare, il turno non finisce', () => {
   const G = testGame();
   G.round = 16;
   const cap = DM.capitalOf(G, 0);
   cap.inv.mat.superbomba = 2;
-  const e1 = DM.addUnit(G, 'T', 1, 30, 26), e2 = DM.addUnit(G, 'S', 1, 30.4, 26), e3 = DM.addUnit(G, 'S', 1, 30.7, 26);
+  const e1 = DM.addUnit(G, 'T', 1, 30, 26), e2 = DM.addUnit(G, 'S', 1, 30.4, 26), e3 = DM.addUnit(G, 'S', 1, 30.7, 26), e4 = DM.addUnit(G, 'S', 1, 30.8, 26);
   const mine = DM.addUnit(G, 'C', 0, 29.8, 26);
   const acc = DM.addSite(G, 1, 'acc', 30.2, 26.2);
-  assert.match(DM.launchBomb(G, cap, 'superbomba', 30, 26), /20\.000 danni a 3 truppe \(3 distrutte\)/);
-  assert.ok(!G.units.includes(e1) && !G.units.includes(e2) && G.units.includes(e3));
+  assert.match(DM.launchBomb(G, cap, 'superbomba', 30, 26), /20\.000 danni a 4 truppe \(4 distrutte\)/);
+  assert.ok(!G.units.includes(e1) && !G.units.includes(e2) && !G.units.includes(e3) && G.units.includes(e4), 'colpito tutto ciò che sta nell’area radioattiva, non oltre');
   assert.ok(!G.units.includes(mine));
   assert.ok(!G.sites.includes(acc));
   assert.equal(G.shots, 5);
   assert.equal(G.p, 0, 'il turno non finisce');
   assert.ok(DM.inRad(G, 30, 26));
-  assert.ok(DM.inRad(G, 30.7, 26) && !DM.inRad(G, 30.8, 26), 'area di 1,5 cm di diametro (più grande del colpo)');
+  assert.ok(DM.inRad(G, 30.7, 26) && !DM.inRad(G, 30.8, 26), 'area di 1,5 cm di diametro (come il colpo)');
   assert.match(G.rad[0] && String(G.rad[0].dmg), /100/);
   assert.match(DM.bombError(G, cap, 'superbomba'), /Limite/);
   // Superbomba anche su un punto vuoto in mare

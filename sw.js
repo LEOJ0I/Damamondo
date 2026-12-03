@@ -1,5 +1,5 @@
 // Damamondo – funzionamento senza internet. File creato da tools/build-pages.js: non modificarlo a mano.
-const CACHE = 'damamondo-1ddd08675433';
+const CACHE = 'damamondo-a1662f177e14';
 const FILES = ["./","index.html","regole.html","manifest.webmanifest","css/style.css","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png","icons/favicon-32.png","js/bot.js","js/buildings.js","js/cardfx.js","js/classic.js","js/combat.js","js/data.js","js/decor.js","js/economy.js","js/fx.js","js/game.js","js/main.js","js/map.js","js/menu.js","js/music.js","js/prefs.js","js/profile.js","js/render.js","js/rules.js","js/save.js","js/secret-data.js","js/secret.js","js/settings.js","js/sfx.js","js/territory.js","js/transport.js","js/troops.js","js/trophies.js","js/turn.js","js/tutorial.js","js/ui.js","js/zombie.js"];
 
 self.addEventListener('install', e => {
