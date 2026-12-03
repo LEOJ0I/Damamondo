@@ -141,6 +141,37 @@
     return moved ? (site.o !== c.o ? '🎁 Consegnato a ' + G.names[site.o] + ' (' + DM.nameOf(site.k) + ').' : 'Scaricato in ' + DM.nameOf(site.k) + '.') : 'Niente da scaricare.';
   };
 
+  // ---- Strade: soldi e materiali si spostano istantaneamente tra i tuoi edifici collegati da strade (anche passando dai ponti) ----
+  // Un edificio attaccato (colpito da spari o Bombe) per 2 giri non manda e non riceve niente così.
+  DM.ROAD_BLOCK = 2;
+  DM.roadBlocked = (G, s) => s.atk !== undefined && G.round < s.atk + DM.ROAD_BLOCK;
+  const mainOf = (G, s) => s.par ? DM.siteById(G, s.par) || s : s;
+  // gli altri tuoi edifici collegati a s dalle tue strade (gli edifici interni valgono come la loro città)
+  DM.roadLinked = function (G, s) {
+    if (!s || !G.roads.length) return [];
+    const o = s.o, start = mainOf(G, s).id, seen = new Set([start]), todo = [start];
+    while (todo.length) {
+      const cur = todo.pop();
+      const next = G.roads.filter(r => r.o === o && (r.a === cur || r.b === cur)).map(r => r.a === cur ? r.b : r.a);
+      if (typeof cur === 'string' && cur[0] === 'b') { const [bid, end] = cur.slice(1).split(':'); next.push('b' + bid + ':' + (end === '1' ? '2' : '1')); }
+      next.forEach(id => { if (!seen.has(id) && DM.nodePos(G, id)) { seen.add(id); todo.push(id); } });
+    }
+    return G.sites.filter(z => z.o === o && z !== s && seen.has(mainOf(G, z).id));
+  };
+  // sposta qty (vuoto = tutto) di m ('mon' o un materiale) da a a b
+  DM.roadSend = function (G, a, b, m, qty) {
+    if (!a || !b || a.o !== G.p || b.o !== G.p) return 'Scegli due tuoi edifici.';
+    if (a === b) return 'Scegli un altro edificio.';
+    if (!DM.roadLinked(G, a).includes(b)) return 'I due edifici non sono collegati dalle tue strade.';
+    const blk = [a, b].find(s => DM.roadBlocked(G, s));
+    if (blk) return DM.nameOf(blk.k) + ' è stato attaccato: fino al giro ' + (blk.atk + DM.ROAD_BLOCK) + ' niente spostamenti istantanei (usa un Carro).';
+    const have = m === 'mon' ? a.inv.mon : (a.inv.mat[m] || 0);
+    const n = Math.min(have, qty > 0 ? qty : Infinity);
+    if (!(n > 0)) return 'Qui non ce n’è.';
+    if (m === 'mon') { a.inv.mon -= n; b.inv.mon += n; } else { a.inv.mat[m] -= n; b.inv.mat[m] = (b.inv.mat[m] || 0) + n; }
+    return 'Spostati istantaneamente ' + DM.fmtN(n) + ' ' + (m === 'mon' ? 'soldi' : DM.unitOf(m) + ' di ' + DM.nameOf(m).toLowerCase()) + ' in ' + DM.nameOf(b.k) + ' (lungo le strade).';
+  };
+
   // ---- Miniere (9) ----
   DM.mineError = function (G, x, y) {
     const b = DM.bAt(G, x, y);

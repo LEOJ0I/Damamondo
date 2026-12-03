@@ -3,7 +3,8 @@
   'use strict';
   const VERSION = 1;
   const KEYS = ['seed', 'phase', 'np', 'names', 'players', 'p', 'round', 'moved', 'shots', 'berried',
-    'units', 'sites', 'roads', 'bridges', 'rad', 'winner', 'events', 'mines', 'walls', 'freezes', 'uid', 'gid', 'sid', 'bid', 'bots', 'tstat', 'looks', 'owner', 'zb'];
+    'units', 'sites', 'roads', 'bridges', 'rad', 'winner', 'events', 'mines', 'walls', 'freezes', 'uid', 'gid', 'sid', 'bid', 'bots', 'tstat', 'looks', 'owner', 'zb', 'nid', 'net',
+    'al', 'reqs', 'perm', 'news', 'winners', 'reqId', 'newsId'];
 
   // La mappa si rifà da opzioni + numero; si salvano solo le eruzioni in corso.
   DM.serialize = function (G) {
@@ -34,7 +35,7 @@
   DM.saveSummary = function (text) {
     try {
       const o = JSON.parse(text);
-      return { when: o.saved, round: o.round, np: o.np, phase: o.phase, names: o.names, turn: o.names && o.names[o.p], classic: !!(o.map && o.map.opts && o.map.opts.mode === 'classico'), zombie: !!(o.map && o.map.opts && o.map.opts.mode === 'zombie') };
+      return { when: o.saved, round: o.round, np: o.np, phase: o.phase, names: o.names, turn: o.names && o.names[o.p], classic: !!(o.map && o.map.opts && o.map.opts.mode === 'classico'), zombie: !!(o.map && o.map.opts && o.map.opts.mode === 'zombie'), online: !!(o.net && o.nid), room: o.net && o.net.code };
     } catch (e) { return null; }
   };
 })(globalThis.DM = globalThis.DM || {});

@@ -99,7 +99,7 @@ test('partita completa sul telefono', async (t) => {
     assert.match(r, /1\. Introduzione/); assert.doesNotMatch(r, /Scelte del prototipo/); assert.match(r, /0,7 cm usa 1 pezzo/);
     assert.match(r, /Carrarmato\s+2\s+1500/);
     assert.doesNotMatch(r, /undefined|NaN/);
-    assert.equal(await page.locator('.rules section').count(), 17);   // 16 capitoli + la modalità Zombie
+    assert.equal(await page.locator('.rules section').count(), 18);   // 17 capitoli + la modalità Zombie
     await page.locator('[data-m=home]').first().click();
     await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
     assert.match(await page.locator('#menu').innerText(), /Nessuna partita salvata/);
@@ -759,6 +759,7 @@ test('mappe segrete: numero 0 = la Terra di oggi, messaggio e Esploratore', asyn
   if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
   if (await page.locator('[data-m=gioca]').count() === 0) await page.locator('[data-m=home]').first().click();
   assert.match(await page.locator('.explorer[data-m=segreti]').innerText(), /Mappe segrete: 0 di 14/);
+  await ev(() => DM.Trophies.reset());   // le partite di prima tra due persone (con il tuo profilo) hanno già dato trofei semplici
   await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
   while ((await page.locator('[data-m=elimina]').count()) >= 3) { await page.locator('[data-m=elimina]').last().click(); await page.click('[data-m=eliminaSi]'); }
   await page.click('[data-m=nuova]');
@@ -1273,6 +1274,77 @@ test('consegna: toccando l’edificio di un altro con un tuo Carro carico vicino
   assert.deepEqual(errors, []);
 });
 
+test('alleanze in locale: chiedi dalla Capitale, l’altro accetta sullo schermo, niente spari, Bomba con conferma, uscita', async () => {
+  if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
+  const P = await ev(() => {
+    const G = DM.newGame({}, 7); DM.setPlayers(G, 2);
+    let p = null; for (let y = 6; y < 36 && !p; y++) for (let x = 6; x < 50 && !p; x++) if (!DM.capitalSpotError(G, x, y, 2) && [1, 2, 3].every(d => DM.bAt(G, x + d, y) === 'P')) p = [x, y];
+    DM.chooseKit(G, 0); DM.placeCapital(G, p[0], p[1]); DM.chooseKit(G, 0);
+    for (let y = 4; y < 38 && G.phase !== 'play'; y++) for (let x = 4; x < 56 && G.phase !== 'play'; x++) if (!DM.capitalSpotError(G, x, y, 2)) DM.placeCapital(G, x, y);
+    const cap = DM.capitalOf(G, 0); cap.inv.mat.bomba = 1;
+    DM.addUnit(G, 'S', 0, p[0] + 1, p[1]);
+    DM.addUnit(G, 'S', 1, p[0] + 2.5, p[1]);
+    DM.playGame(G, null); DM.ui.Z = 30; DM.ui.selB = cap; DM.redraw(); DM.focusMap(p[0] + 1, p[1]);
+    return p;
+  });
+  await act('Chiedi alleanza a Giocatore 2');
+  assert.match(await info(), /Richiesta mandata a Giocatore 2/);
+  // in locale la richiesta compare subito sullo schermo (per Giocatore 2)
+  await page.waitForSelector('#annbox:not([hidden]) [data-ann]');
+  assert.match(await page.locator('#annbox').innerText(), /Per Giocatore 2.*Giocatore 1 chiede di fare un’alleanza/s);
+  await shot('alleanza-richiesta');
+  await page.locator('#annbox button', { hasText: 'Accetta' }).click();
+  assert.match(await info(), /ora sono alleati/);
+  assert.ok(await ev(() => DM.allied(DM.game, 0, 1)));
+  // sparare all'alleato: no
+  await tapCm(P[0] + 1, P[1]);
+  await page.click('#shoot');
+  await tapCm(P[0] + 2.5, P[1]);
+  assert.match(await info(), /È un tuo alleato/);
+  // la Bomba chiede conferma
+  await ev(() => { DM.ui.sel = null; DM.ui.selB = DM.capitalOf(DM.game, 0); DM.redraw(); });
+  await act('Lancia Bomba');
+  await tapCm(P[0] + 2.5, P[1]);
+  assert.match(await info(), /colpirebbe anche Giocatore 2, tuo alleato/);
+  await shot('alleanza-bomba');
+  await act('Annulla');
+  assert.equal(await ev(() => DM.capitalOf(DM.game, 0).inv.mat.bomba), 1, 'annullata: la Bomba è ancora lì');
+  // uscire dall'alleanza: chiede conferma, poi lo sanno tutti
+  await ev(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.redraw(); });
+  assert.match(await info(), /Alleati: Giocatore 2/);
+  await act('Esci dall’alleanza');
+  await shot('alleanza-capitale');
+  await act('Sì, esco');
+  assert.match(await info(), /Giocatore 1 è uscito dall’alleanza con Giocatore 2/);
+  assert.ok(!(await ev(() => DM.allied(DM.game, 0, 1))));
+  await page.click('#toMenu');
+  assert.deepEqual(errors, []);
+});
+
+test('strade: soldi e materiali si spostano istantaneamente nel pannello; edificio attaccato fermo 2 giri', async () => {
+  if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
+  await ev(() => {
+    const G = DM.newGame({}, 7); DM.setPlayers(G, 2);
+    let p = null; for (let y = 6; y < 36 && !p; y++) for (let x = 6; x < 50 && !p; x++) if (!DM.capitalSpotError(G, x, y, 2) && [1, 2, 3].every(d => DM.bAt(G, x + d, y) === 'P')) p = [x, y];
+    DM.chooseKit(G, 0); DM.placeCapital(G, p[0], p[1]); DM.chooseKit(G, 0);
+    for (let y = 4; y < 38 && G.phase !== 'play'; y++) for (let x = 4; x < 56 && G.phase !== 'play'; x++) if (!DM.capitalSpotError(G, x, y, 2)) DM.placeCapital(G, x, y);
+    const cap = DM.capitalOf(G, 0), acc = DM.addSite(G, 0, 'acc', p[0] + 3, p[1]);
+    G.roads.push({ o: 0, a: cap.id, b: acc.id, x1: cap.x, y1: cap.y, x2: acc.x, y2: acc.y });
+    DM.playGame(G, null); DM.ui.Z = 30; DM.ui.selB = cap; DM.redraw(); DM.focusMap(p[0] + 1, p[1]);
+  });
+  assert.match(await info(), /Sposta lungo le strade/);
+  await page.selectOption('#rtTo', { label: 'Accampamento' });
+  await page.selectOption('#rtWhat', 'mon');
+  await page.fill('#rtQ', '20000');
+  await shot('strade-sposta');
+  await act('Sposta');
+  assert.match(await info(), /Spostati istantaneamente 20.?000 soldi in Accampamento/);
+  assert.equal(await ev(() => DM.game.sites.find(s => s.k === 'acc').inv.mon), 20000);
+  await ev(() => { const G = DM.game, cap = DM.capitalOf(G, 0); cap.atk = G.round; DM.ui.selB = cap; DM.redraw(); });
+  assert.match(await info(), /è stato attaccato: fino al giro 3/);
+  await page.click('#toMenu');
+  assert.deepEqual(errors, []);
+});
 
 test('multiplayer, sala d’attesa: crea la stanza, un amico entra con il codice, bot, esce (collegamento di prova tra due schede)', async () => {
   const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
@@ -1341,8 +1413,14 @@ test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita o
   await A.click('[data-m=mtipno]');
   await until(B, /❌ No a Giocatore 2: Isole: Tante/);
   assert.equal(await A.evaluate(() => DM.Online.room.opts.isl), 1);
-  await B.click('[data-m=msay][data-arg="1"]');
+  await B.click('[data-chat=q][data-arg="1"]');
   await until(A, /Giocatore 2:\s*Pronto! 👍/);
+  // chat scritta nella sala: il filtro toglie parolacce, link e numeri di telefono
+  await new Promise(r => setTimeout(r, 1000));   // non più di un messaggio al secondo
+  await B.fill('#menu .chatin', 'ciao CAZZO guarda www.sito.com 333 1234567');
+  await B.press('#menu .chatin', 'Enter');
+  await until(A, /Giocatore 2:\s*ciao ★★★ guarda ★★★ ★★★/);
+  assert.doesNotMatch(await A.locator('#menu').innerText(), /CAZZO|sito|1234567/);
   // si gioca: ognuno fa la sua preparazione sul suo telefono, il bot gioca sul telefono del capo
   await A.click('[data-m=mvia]');
   await A.waitForSelector('#game:not([hidden])'); await B.waitForSelector('#game:not([hidden])');
@@ -1365,16 +1443,116 @@ test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita o
   const state = P => P.evaluate(() => DM.serialize(DM.game).replace(/"saved":\d+,/, ''));
   assert.equal(await state(A), await state(B));
   assert.equal(await B.evaluate(() => document.getElementById('end').disabled), true);
+  // informazioni nascoste: chi guarda è il suo posto (le sue mine, i sottomarini nascosti a lui); la riserva degli altri non si vede
+  assert.deepEqual(await B.evaluate(() => [DM.viewer(DM.game), DM.game.p]), [1, 0]);
+  assert.equal(await B.locator('#spN').innerText(), '');
+  // chat in partita: messaggio scritto a tutti (avviso piccolo sullo schermo), segreto, silenzio, chat scritta spenta
+  await A.click('[data-chat=open]');
+  await A.fill('#chatP .chatin', 'Ciao a tutti!'); await A.press('#chatP .chatin', 'Enter');
+  await until(B, /Giocatore 1:\s*Ciao a tutti!/);
+  assert.equal(await B.locator('#chatBadge').innerText(), '1');
+  await B.click('#annbox');   // un tocco sull'avviso apre la chat
+  await B.waitForSelector('#chatP:not([hidden])');
+  assert.equal(await B.locator('#chatBadge').isHidden(), true);
+  await B.selectOption('#chatP [data-chatto]', '0');
+  await B.fill('#chatP .chatin', 'segreto'); await B.press('#chatP .chatin', 'Enter');
+  await until(A, /Giocatore 2 🤫 solo per te:\s*segreto/);
+  await A.click('#chatP details.mute summary'); await A.click('#chatP [data-chat=mute][data-arg="1"]');
+  await new Promise(r => setTimeout(r, 1000));   // un messaggio al secondo
+  await B.click('#chatP [data-chat=q][data-arg="9"]');
+  await new Promise(r => setTimeout(r, 600));
+  assert.doesNotMatch(await A.locator('#chatP .mchat').innerText(), /😂/);
+  await A.click('#chatP [data-chat=mute][data-arg="1"]');
+  assert.match(await A.locator('#chatP .mchat').innerText(), /😂/);
+  await A.evaluate(() => { DM.Prefs.set({ chat: false }); DM.Chat.paint(); });
+  assert.doesNotMatch(await A.locator('#chatP .mchat').innerText(), /segreto/);
+  assert.equal(await A.locator('#chatP .chatin').count(), 0);
+  await A.evaluate(() => { DM.Prefs.set({ chat: true }); });
+  await A.click('#chatP [data-chat=close]'); await B.click('#chatP [data-chat=close]');
+  // alleanza online: il capo chiede, l'amico (non di turno) accetta sul suo telefono; la risposta arriva a chi è di turno
+  await A.evaluate(() => { DM.announce.clear(); DM.ui.selB = DM.capitalOf(DM.game, 0); DM.redraw(); });
+  await A.locator('#info button', { hasText: 'Chiedi alleanza a Giocatore 2' }).click();
+  await B.waitForSelector('#annbox:not([hidden]) [data-ann]');
+  assert.match(await B.locator('#annbox').innerText(), /Giocatore 1 chiede di fare un’alleanza/);
+  await B.locator('#annbox button', { hasText: 'Accetta' }).click();
+  for (const P of [A, B]) await P.waitForFunction(() => DM.allied(DM.game, 0, 1), null, { timeout: 10000 });
+  await until(B, /Giocatore 1 e Giocatore 2 ora sono alleati/);
+  // tradimento: lo sanno tutti
+  await A.evaluate(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.redraw(); });
+  await A.locator('#info button', { hasText: 'Esci dall’alleanza' }).click();
+  await A.locator('#info button', { hasText: 'Sì, esco' }).click();
+  await until(B, /Giocatore 1 è uscito dall’alleanza con Giocatore 2/);
+  assert.equal(await state(A), await state(B));
   await A.click('#end');
   await until(B, /Tocca a te/);
+  // ora chiede l'amico (di turno) e risponde il capo: la risposta va al telefono dell'amico
+  await B.evaluate(() => { DM.announce.clear(); DM.ui.selB = DM.capitalOf(DM.game, 1); DM.redraw(); });
+  await B.locator('#info button', { hasText: 'Chiedi alleanza a Giocatore 1' }).click();
+  await A.waitForSelector('#annbox:not([hidden]) [data-ann]');
+  await A.locator('#annbox button', { hasText: 'Accetta' }).click();
+  for (const P of [A, B]) await P.waitForFunction(() => DM.allied(DM.game, 0, 1), null, { timeout: 10000 });
+  await shot('alleanza-online');
+  assert.equal(await state(A), await state(B));
   await B.click('#end');
   await A.waitForFunction(() => DM.game.p === 0 && DM.game.round === 2 && !DM.botRunning(), null, { timeout: 60000 });
   await B.waitForFunction(() => DM.game.p === 0 && DM.game.round === 2, null, { timeout: 20000 });
   assert.equal(await state(A), await state(B));
   // l'amico esce: al suo posto gioca un bot
   await B.click('#toMenu'); await B.click('[data-act=netquit]');
-  await until(A, /scollegato: al suo posto gioca un bot/);
+  await until(A, /è uscito dalla partita: al suo posto gioca un bot/);
   assert.equal(await A.evaluate(() => DM.game.bots[1]), 'normale');
+  assert.deepEqual(errs, []);
+  await ctx2.close();
+});
+
+test('multiplayer: chi si scollega rientra al suo posto; il capo riapre la partita salvata (collegamento di prova)', async () => {
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const errs = [];
+  const open = async () => { const p = await ctx2.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); return p; };
+  const A = await open(); let B = await open();
+  const until = (p, re, t) => p.waitForFunction(r => new RegExp(r).test(document.body.innerText), re.source, { timeout: t || 15000 });
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode');
+  const code = await A.locator('.roomcode').innerText();
+  await B.fill('#mcode', code); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  await A.click('[data-m=mvia]');
+  await B.waitForSelector('#game:not([hidden])');
+  const setup = async P => {
+    await P.waitForSelector('[data-act=kit]', { timeout: 20000 }); await P.click('[data-act=kit][data-arg="0"]');
+    await P.evaluate(() => { const G = DM.game; let xy; for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; } const c = document.getElementById('c'), r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + xy[0] / DM.W * r.width, clientY: r.top + xy[1] / DM.H * r.height })); });
+  };
+  await setup(A); await until(B, /Tocca a te/); await setup(B);
+  await A.waitForFunction(() => DM.game.phase === 'play');
+  const state = P => P.evaluate(() => DM.serialize(DM.game).replace(/"saved":\d+,/, ''));
+  // l'amico chiude l'app: il suo posto lo aspetta; al suo turno il capo può far giocare un bot
+  await B.close();
+  await until(A, /si è scollegato\. Può rientrare/);
+  await A.click('#end');
+  await until(A, /Tocca a Giocatore 2 · 📡 scollegato/);
+  await A.click('[data-act=netbot]');
+  await A.waitForFunction(() => DM.game.p === 0 && DM.game.round === 2 && !DM.botRunning(), null, { timeout: 60000 });
+  // riapre il gioco: «Rientra nella partita» lo rimette al suo posto (niente più bot)
+  B = await open();
+  await until(B, new RegExp('Rientra nella partita[\\s\\S]*|Eri nella stanza ' + code));
+  await B.click('[data-m=mrientra]');
+  await B.waitForSelector('#game:not([hidden])');
+  await until(A, /è rientrato/);
+  await B.waitForFunction(() => DM.game.round === 2);
+  assert.equal(await state(A), await state(B));
+  assert.equal(await A.evaluate(() => DM.isBot(DM.game, 1)), false);
+  // il capo esce: la partita si ferma; la ritrova in Locale e la riapre, l'amico rientra
+  await A.click('#toMenu'); await A.click('[data-act=netquit]');
+  await until(B, /si è fermata/);
+  await A.evaluate(() => DM.showMenu('locale'));
+  await until(A, /🌐 Online/);
+  await A.click('[data-m=continua]');
+  await A.waitForSelector('#game:not([hidden])');
+  await until(A, new RegExp('Stanza ' + code + ' riaperta'));
+  await B.click('[data-m=mrientra]');
+  await B.waitForSelector('#game:not([hidden])');
+  await B.waitForFunction(() => DM.game.round === 2);
+  assert.equal(await state(A), await state(B));
+  await A.click('#end'); await until(B, /Tocca a te/);
   assert.deepEqual(errs, []);
   await ctx2.close();
 });

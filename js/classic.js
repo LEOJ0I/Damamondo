@@ -291,8 +291,10 @@
   DM.frozenError = (G, A) => A.some(v => DM.frozen(G, v)) ? 'Congelata ❄️: non può fare niente fino al giro ' + (Math.max(...A.map(v => v.fz || 0)) - 1) + '.' : '';
 
   // ---- sottomarino: nascosto agli avversari; si vede quando spara (fino al suo turno dopo) e dalle Navi nemiche entro 2 cm ----
-  DM.hiddenFrom = (G, u, p) => DM.isClassic() && u.t === 'U' && u.o !== p && !u.rv &&
-    !G.units.some(n => n.o === p && n.t === 'N' && !n.carried && Math.hypot(n.x - u.x, n.y - u.y) <= C.SONAR);
+  // (gli alleati si vedono sempre, e le Navi alleate fanno da sonar)
+  const ally = (G, a, b) => a === b || (!!DM.allied && DM.allied(G, a, b));
+  DM.hiddenFrom = (G, u, p) => DM.isClassic() && u.t === 'U' && !ally(G, u.o, p) && !u.rv &&
+    !G.units.some(n => ally(G, n.o, p) && n.t === 'N' && !n.carried && Math.hypot(n.x - u.x, n.y - u.y) <= C.SONAR);
   // un punto d'acqua entro 1 cm dall'edificio (dove nasce il sottomarino)
   DM.waterSpot = function (G, s) {
     for (let r = .2; r <= 1.001; r += .2) for (let a = 0; a < 24; a++) {
@@ -318,7 +320,7 @@
   const airOnly = A => A.every(u => DM.TROOPS[u.t].kind === 'air');
   // la prima mina nemica lungo il percorso: restituisce dove si ferma l'esercito
   DM.mineOnPath = function (G, A, x0, y0, pts) {
-    const ms = (G.mines || []).filter(m => m.o !== A[0].o && (m.air || !airOnly(A)));
+    const ms = (G.mines || []).filter(m => !ally(G, m.o, A[0].o) && (m.air || !airOnly(A)));
     if (!ms.length) return null;
     let px = 0, py = 0;
     const done = [];

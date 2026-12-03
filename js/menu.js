@@ -78,8 +78,8 @@
         }).join('');
         return `<div class="card"><b>${DM.TROPHY_TIERS[tier]}</b><ul class="trophies">${rows}</ul></div>`;
       }).join('');
-      return '<h2>🏆 Trofei</h2><div class="card"><p class="note"><small>Si vincono giocando da soli contro i bot. I trofei <b>semplici</b> valgono contro bot di ogni livello; ' +
-        'tutti gli altri solo se <b>tutti gli avversari sono bot Difficili</b>. I premi sono solo estetici: si scelgono in 🎨 Personalizza.</small></p></div>' + sec +
+      return '<h2>🏆 Trofei</h2><div class="card"><p class="note"><small>Si vincono contro i bot o contro gli amici online (Multiplayer). I trofei <b>semplici</b> valgono contro avversari di ogni livello; ' +
+        'tutti gli altri solo se <b>tutti gli avversari sono Difficili</b>: bot Difficili o amici online. Le persone sullo stesso telefono contano come avversari facili. I premi sono solo estetici: si scelgono in 🎨 Personalizza.</small></p></div>' + sec +
         '<div class="stack">' + b('personalizza', '🎨 Personalizza') + b('home', '← Menu', 'back') + '</div>';
     },
     profilo: () => {
@@ -180,6 +180,7 @@
       const O = DM.Online, e = O.esc, st = O.status ? `<p class="msg">${e(O.status)}</p>` : '';
       if (!O.role || !O.room) {
         return '<h2>🌐 Multiplayer</h2>' + st +
+          ((t => t ? `<div class="card tips"><b>🔁 Partita online in corso</b><small class="sub">Eri nella stanza <b>${e(t.code)}</b>: se la partita è ancora aperta, rientri al tuo posto.</small><div class="stack">${b('mrientra', '🔁 Rientra nella partita', 'go', t.code)}</div></div>` : '')(DM.netTicket())) +
           '<div class="card"><b>Crea una stanza</b><small class="sub">Ricevi un codice da dare ai tuoi amici: ognuno gioca dal suo telefono.</small><div class="stack">' + b('mcrea', '➕ Crea una stanza', 'go') + '</div></div>' +
           '<div class="card"><b>Entra con un codice</b><small class="sub">Scrivi il codice che ti ha dato chi ha creato la stanza.</small>' +
           '<input type="text" id="mcode" class="codein" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Es. K7QP"><div class="stack">' + b('mentra', '🚪 Entra') + '</div></div>' +
@@ -210,9 +211,8 @@
       // suggerimenti arrivati (solo il capo li vede)
       const tips = host && O.tips.length ? '<div class="card tips"><b>💡 Suggerimenti</b>' + O.tips.map(t => `<div class="mrow"><i class="dot" style="background:${DM.PLAYER_COLORS[t.from]}"></i><span class="mwho"><b>${e(R.seats[t.from] ? R.seats[t.from].name : '?')}</b> propone: ${e(O.tipLabel(t.k, t.v))}</span>` +
         `<span class="mctl"><button type="button" class="go" data-m="mtipsi" data-arg="${t.id}">✅ Sì</button><button type="button" data-m="mtipno" data-arg="${t.id}">✖ No</button></span></div>`).join('') + '</div>' : '';
-      // i messaggi veloci
-      const chat = '<div class="card"><b>💬 Messaggi</b>' + ((R.chat || []).length ? '<ul class="mchat">' + R.chat.map(c => c.s < 0 ? `<li class="sys">${e(c.x)}</li>` : `<li><i class="dot" style="background:${DM.PLAYER_COLORS[c.s]}"></i><b>${e(c.n)}:</b> ${e(c.x)}</li>`).join('') + '</ul>' : '<small class="sub">Ancora nessun messaggio.</small>') +
-        '<div class="qchat">' + DM.QUICK_CHAT.map((q, i) => `<button type="button" data-m="msay" data-arg="${i}">${e(q)}</button>`).join('') + '</div></div>';
+      // la chat (js/chat.js): messaggi veloci, scritti e segreti
+      const chat = '<div class="card"><b>💬 Chat</b>' + DM.Chat.html() + '</div>';
       const hint = sug ? `<small class="sub">💡 Tocca un’opzione per suggerirla a ${capo}.</small>` : '';
       return '<h2>🌐 Stanza</h2>' + st + tips +
         `<div class="card center"><small>Il codice della stanza</small><div class="roomcode">${e(R.code)}</div>` +
@@ -230,7 +230,7 @@
       const cards = l.map((s, i) => {
         const a = DM.saveSummary(s.text) || {};
         const state = a.phase === 'over' ? `🏆 finita al giro ${a.round}` : a.phase === 'play' ? `giro ${a.round} · tocca a ${a.turn}` : 'in preparazione';
-        const info = `<div><b>Partita ${i + 1}</b>${a.classic ? ' · 🏛️ Classico' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
+        const info = `<div><b>Partita ${i + 1}</b>${a.online ? ' · 🌐 Online' : ''}${a.classic ? ' · 🏛️ Classico' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
         if (asking === s.id) return `<div class="card slot ask">${info}<p class="warn">Eliminare questa partita? Non si può tornare indietro.</p>` +
           `<div class="r">${b('eliminaSi', 'Sì, elimina', 'small danger', s.id)}${b('eliminaNo', 'No', 'small')}</div></div>`;
         return `<div class="card slot">${info}<div class="r">${b('continua', 'Continua', 'go', s.id)}${b('elimina', 'Elimina', 'small', s.id)}</div></div>`;
@@ -355,6 +355,7 @@
     if (DM.Music) DM.Music.setScene('menu');
     $('menu').className = 'menu' + (cur === 'regole' ? ' long' : '');
     if (DM.applyLook) DM.applyLook(null);   // nel menu i colori normali
+    if (DM.Chat) DM.Chat.close();
     if (DM.trophySecrets) DM.trophySecrets();
     $('menuBody').innerHTML = SCREENS[cur]();
     if (cur === 'personalizza') capPreviews();
@@ -441,8 +442,8 @@
     mtip: a => { const [k, v] = a.split('='); DM.Online.suggest(k, k === 'np' ? +v : /^opt:/.test(k) ? +v : v); },
     mtipsi: id => DM.Online.tipAnswer(id, true),
     mtipno: id => DM.Online.tipAnswer(id, false),
-    msay: i => DM.Online.say(DM.Online.seat, +i),
     mvia: () => DM.Online.start(),
+    mrientra: c => DM.Online.join(c),
     mcopia: () => { const c = DM.Online.room && DM.Online.room.code; if (c && navigator.clipboard) navigator.clipboard.writeText(c).then(() => { DM.Online.status = '📋 Codice copiato: ' + c; DM.Online.changed(); }, () => {}); },
     mcondividi: () => { const c = DM.Online.room && DM.Online.room.code; if (c && navigator.share) navigator.share({ title: 'Damamondo', text: 'Gioca con me a Damamondo! Apri il gioco, vai in Gioca → Multiplayer → Entra con un codice e scrivi: ' + c, url: 'https://leoj0i.github.io/Damamondo/' }).catch(() => {}); },
     tutorial: () => DM.Tutorial.start(), tutno: () => { DM.Prefs.set({ tutAsk: 'no' }); DM.showMenu('home'); },
@@ -498,7 +499,11 @@
     inizia: start,
     continua: id => {
       const s = DM.Slots.list().find(z => z.id === id);
-      try { DM.playGame(DM.deserialize(s.text), id); } catch (e) { msg = 'Questa partita non si apre: ' + e.message; DM.showMenu('locale'); }
+      try {
+        const H = DM.deserialize(s.text);
+        if (H.net && H.nid && H.phase !== 'over') { DM.showMenu('multi'); DM.Online.resume(H, id); return; }   // partita online: si riapre la stanza
+        DM.playGame(H, id);
+      } catch (e) { msg = 'Questa partita non si apre: ' + e.message; DM.showMenu('locale'); }
     },
     // niente finestrine del browser (dentro alcune pagine sono bloccate): si chiede conferma nella pagina
     elimina: id => { asking = id; DM.showMenu('locale'); },
@@ -525,7 +530,15 @@
   }
 
   DM.startMenu = function () {
-    if (DM.Online) DM.Online.on(() => { if (cur === 'multi' && !$('menu').hidden) { const y = window.scrollY, v = $('mcode') ? $('mcode').value : ''; DM.showMenu('multi'); window.scrollTo(0, y); if ($('mcode') && v) $('mcode').value = v; } });
+    // la stanza è cambiata: si ridisegna, tenendo quello che stavi scrivendo (codice e messaggio)
+    if (DM.Online) DM.Online.on(() => {
+      if (cur !== 'multi' || $('menu').hidden) return;
+      const y = window.scrollY, v = $('mcode') ? $('mcode').value : '', ci = () => document.querySelector('#menu .chatin'), w = ci() ? ci().value : '', f = !!ci() && document.activeElement === ci();
+      DM.showMenu('multi'); window.scrollTo(0, y);
+      if ($('mcode') && v) $('mcode').value = v;
+      if (ci()) { ci().value = w; if (f) ci().focus(); }
+      const ul = document.querySelector('#menu .mchat'); if (ul) ul.scrollTop = ul.scrollHeight;
+    });
     // i regali firmati si controllano un attimo dopo l'avvio: quando sono pronti si ridisegna
     DM.Gifts.on(() => { if (!$('menu').hidden) DM.showMenu(cur); else if (DM.game) { DM.applyLook(DM.game); DM.redraw(); } });
     // numero mappa: solo cifre, al massimo 15 (oltre, il numero non resterebbe preciso)

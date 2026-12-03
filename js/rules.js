@@ -146,6 +146,8 @@
       art('Le truppe che viaggiano su strada raddoppiano la velocità, ad eccezione di Navi, truppe aeree e Carro. Un viaggio può attraversare più edifici collegati tra loro.', 'Velocità') +
       art('Si parte da un proprio edificio collegato (sopra o entro 1 cm) oppure da un punto della strada, e si tocca l’edificio di arrivo: il percorso segue la strada. Se la velocità del turno non basta, la truppa si ferma lungo la strada e al turno successivo riprende da lì.', 'Viaggio') +
       art('Nei biomi in cui non si costruiscono città (Giungla, Palude, Alta montagna) la strada costa il doppio. Non si costruisce su Banchisa e Lavico.', 'Costo e limiti') +
+      art('Soldi e materiali passano istantaneamente da un proprio edificio a un altro collegato dalle proprie strade (anche attraverso altri edifici e i ponti), senza bisogno del Carro.', 'Spostamenti lungo le strade') +
+      art('Un edificio colpito da spari o Bombe (anche quando si colpiscono le truppe al suo interno) per 2 giri non manda e non riceve nulla lungo le strade: in quel caso serve il Carro.', 'Edifici attaccati') +
       '<h4>Mura</h4>' +
       art('Le mura si comprano a pezzi da 1 cm e si posano dalla riserva toccando l’inizio e la fine (al massimo ' + DM.WALL.max + ' cm alla volta), nel proprio territorio, con una propria truppa entro 2 cm, e mai sull’acqua.', 'Costruzione') +
       art('Bloccano le truppe di terra avversarie; le proprie truppe, le truppe aeree e quelle di mare passano. Si spara oltre le mura. Ogni pezzo si colpisce come un edificio e, quando crolla, apre un varco.', 'Effetto') +
@@ -173,9 +175,17 @@
 
     add('Territori e conquista', () =>
       art('Le truppe che si avvicinano a un territorio mai conquistato ne acquisiscono tutta la parte entro 2 cm, che resta al giocatore anche quando le truppe si allontanano.', 'Terre libere') +
-      art('Per conquistare un territorio avversario, le truppe devono restare per 3 giri entro 2 cm, a condizione che nello stesso raggio non vi siano truppe nemiche.', 'Territori nemici') +
+      art('Per conquistare il territorio di un avversario, le truppe devono restare per 3 giri nel suo territorio, a condizione che entro 2 cm non vi siano truppe di quel giocatore (le truppe di altri giocatori non contano). Si conquista soltanto il territorio, con i relativi edifici, del giocatore su cui le truppe si trovano.', 'Territori nemici') +
       art('Città, Capitali, miniere, coltivazioni e gli altri edifici compresi nell\'area conquistata passano al conquistatore con tutto il loro contenuto, bombe comprese, ad eccezione delle truppe avversarie.', 'Edifici conquistati') +
       art('Un giocatore può cedere una parte del proprio territorio a un altro giocatore, a nessuno, oppure a un nuovo giocatore che entra in partita in quel luogo con un proprio kit. Può cedere anche un singolo edificio.', 'Cessione'));
+
+    add('Alleanze', () =>
+      art('Due o più giocatori possono allearsi: uno lo chiede e tutti gli altri interessati devono accettare. Un\'alleanza può comprendere più di due giocatori. I bot non fanno alleanze.', 'Formare un\'alleanza') +
+      art('Gli alleati non conquistano i territori l\'uno dell\'altro e non possono spararsi. Una Bomba che colpirebbe un alleato richiede una conferma. Le mine di un alleato sono visibili e non esplodono al passaggio delle sue truppe; i sottomarini alleati sono sempre visibili.', 'Tra alleati') +
+      art('Gli alleati usano gli edifici l\'uno dell\'altro come i propri: vi entrano, schierano le truppe, fanno partire e atterrare l\'Aereo Carro. I Carri caricano soltanto nei propri edifici; negli edifici degli altri possono solo consegnare.', 'Edifici') +
+      art('Chi non è alleato può chiedere il permesso di usare un edificio di un altro giocatore (per esempio un Aeroporto). Il permesso vale finché il proprietario non lo toglie; allora le truppe che si trovano all\'interno escono.', 'Permessi') +
+      art('Si può uscire da un\'alleanza in qualsiasi momento, anche per tradire: l\'uscita è immediata, tutti i giocatori ne sono informati e le truppe che si trovano negli edifici dell\'ex alleato escono.', 'Uscire da un\'alleanza') +
+      art('Quando restano in gioco soltanto giocatori alleati, se tutti sono d\'accordo la partita termina e vince l\'alleanza.', 'Vittoria insieme'));
 
     const spRow = k => DM.TROOP_KEYS.split('').map(t => {
       const d = T[t];

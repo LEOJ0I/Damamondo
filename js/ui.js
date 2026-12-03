@@ -20,6 +20,14 @@
   // partita online: posso muovere io il giocatore p? (offline sempre sì)
   const netMine = p => !DM.Online || DM.Online.mine(p);
   const online = () => !!(DM.Online && DM.Online.inGame);
+  // chi guarda la mappa: offline chi gioca adesso; online il mio posto (le mie mine, i sottomarini nascosti a me, i miei soldi)
+  DM.viewer = H => (DM.Online && DM.Online.inGame && H === DM.game && DM.Online.seat >= 0 ? DM.Online.seat : H.p);
+  const viewer = () => DM.viewer(G);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  // le persone che giocano su questo telefono: online solo il mio posto; in locale tutti quelli che non sono bot
+  const localHumans = () => online() ? [DM.Online.seat] : G.players.map((q, i) => i).filter(i => !DM.isBot(G, i));
+  const allyMark = o => DM.allied && DM.allied(G, viewer(), o) ? ' <span class="allymark" title="Alleato">🤝</span>' : '';
+  const winners = () => G.winners && G.winners.length > 1 ? G.winners : null;
   function resetModes() {
     ui.mode = ''; ui.pick = []; ui.cede = null; ui.pz = null; ui.cedeBTo = false; ui.mineAt = null; ui.spawn = ''; ui.choice = null; ui.bridgeA = null;
     $('sp').value = '';
@@ -46,6 +54,17 @@
     if (DM.trophyCheck) DM.trophyCheck(G);   // trofei: controlla lo stato (prima del salvataggio, che tiene i conteggi della partita)
     hud(); info(); eco(); reserveMenu(); legend(); buttons();
     if (online()) DM.Online.afterRender(G, ui.msg);   // online: la mia mossa va agli altri
+    // online, capo: tocca a chi si è scollegato → richiesta sullo schermo (aspettare o far giocare un bot)
+    if (online() && DM.Online.role === 'host' && waitNet() && / scollegato$/.test(DM.Online.seatNote(G.p))) {
+      const k = G.round + ':' + G.p;
+      if (ui.annAway !== k) {
+        ui.annAway = k;
+        const p = G.p;
+        DM.announce({ key: 'away', icon: '📡', text: `Tocca a <b style="color:${pcol(p)}">${G.names[p]}</b>, ma si è scollegato. Aspetti che rientri o fai giocare un bot al suo posto (quando rientra, riprende lui)?`,
+          btns: [['⏳ Aspetto', () => {}], ['🤖 Fai giocare un bot', () => { if (G && G.p === p) DM.Online.botFor(p); }, 'go']] });
+      }
+    }
+    alliancePrompts();
     autosave(); savesPanel(); bubble(); cardPop();
     if (DM.FX.ambient) DM.FX.ambient();   // Classico: pioggia, nebbia e vento che si muovono
     if (G.tut && DM.Tutorial) DM.Tutorial.paint();   // il Generale, la freccia e il cerchio
@@ -100,15 +119,17 @@
     const side = `<button type="button" class="hb side" data-side="ecoP" aria-label="Risorse, Banco e opzioni">${ICON('<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>')}</button>`;
     const gear = `<button type="button" class="hb gearbtn" data-settings aria-label="Impostazioni">${GEAR}</button>`;
     let who;
-    if (G.phase === 'over') who = `<b style="color:${pcol(G.winner)}">🏆 Vince ${G.names[G.winner]}!</b><small>Partita finita al giro ${G.round}</small>`;
+    if (G.phase === 'over') who = winners() ? `<b>🏆 Vince l’alleanza!</b><small>${winners().map(o => `<span style="color:${pcol(o)}">${G.names[o]}</span>`).join(' · ')} · giro ${G.round}</small>` : `<b style="color:${pcol(G.winner)}">🏆 Vince ${G.names[G.winner]}!</b><small>Partita finita al giro ${G.round}</small>`;
     else if (G.phase !== 'play') who = `<b>Preparazione</b><small>${G.phase === 'num' ? 'Quanti giocatori?' : G.names[G.p]}</small>`;
     else {
       const q = DM.cur(G);
-      who = `<b style="color:${pcol(G.p)}"><i style="background:${(R => R && R.metal ? R.sw : pcol(G.p))(DM.lookOf(G, G.p) && DM.REWARDS[DM.lookOf(G, G.p).pcolor])}"></i>${G.names[G.p]}${DM.isBot(G, G.p) ? ' <span class="botmark" title="Bot">🤖</span>' : ''}${DM.pioneerOf(G, G.p) ? ' <span class="pioneer" title="Pioniere 2026">🚀</span>' : ''}${DM.medalOf(G, G.p) ? ' ' + DM.medalOf(G, G.p) : ''}${DM.titleOf(G, G.p) ? ` <span class="ptitle">· ${DM.titleOf(G, G.p)}</span>` : ''}</b>` +
+      who = `<b style="color:${pcol(G.p)}"><i style="background:${(R => R && R.metal ? R.sw : pcol(G.p))(DM.lookOf(G, G.p) && DM.REWARDS[DM.lookOf(G, G.p).pcolor])}"></i>${G.names[G.p]}${DM.isBot(G, G.p) ? ' <span class="botmark" title="Bot">🤖</span>' : ''}${allyMark(G.p)}${DM.pioneerOf(G, G.p) ? ' <span class="pioneer" title="Pioniere 2026">🚀</span>' : ''}${DM.medalOf(G, G.p) ? ' ' + DM.medalOf(G, G.p) : ''}${DM.titleOf(G, G.p) ? ` <span class="ptitle">· ${DM.titleOf(G, G.p)}</span>` : ''}</b>` +
         `<small>${G.zb ? '🧟 Ondata' : 'Giro'} ${G.round} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` +
         (q.noCap ? ' · <span class="warn">Senza Capitale!</span>' : '') + '</small>';
     }
-    $('hud').innerHTML = menu + `<div class="who">${who}</div>` + side + gear;
+    // online: la chat (con i messaggi non letti)
+    const chat = online() && DM.Chat ? `<button type="button" class="hb chatbtn" data-chat="open" aria-label="Chat">💬<b id="chatBadge" class="badge"${DM.Chat.unread ? '' : ' hidden'}>${DM.Chat.unread > 9 ? '9+' : DM.Chat.unread}</b></button>` : '';
+    $('hud').innerHTML = menu + `<div class="who">${who}</div>` + chat + side + gear;
   }
 
   function buttons() {
@@ -137,7 +158,9 @@
     }
     if (waitNet()) {   // online: tocca a un altro telefono; intanto si guarda (toccando le cose si vedono)
       const look = ui.sel && G.units.includes(ui.sel) ? unitInfo(ui.sel, true) : ui.selB && G.sites.includes(ui.selB) ? siteInfo(ui.selB, true) : '';
-      f.innerHTML = `<p class="msg">⏳ Tocca a <span style="color:${pcol(G.p)}">${G.names[G.p]}</span>${DM.isBot(G, G.p) ? ' 🤖' : ''}${G.phase === 'play' ? '' : ' (preparazione)'}…</p>` +
+      const away = DM.Online.seatNote(G.p), capo = DM.Online.role === 'host' && / scollegato$/.test(away);
+      f.innerHTML = `<p class="msg">⏳ Tocca a <span style="color:${pcol(G.p)}">${G.names[G.p]}</span>${DM.isBot(G, G.p) ? ' 🤖' : ''}${G.phase === 'play' ? '' : ' (preparazione)'}${away}…</p>` +
+        (capo ? '<small>Si è perso il collegamento: puoi aspettare che rientri, oppure far giocare un bot al suo posto (quando rientra, riprende lui).</small>' + row(btn('netbot', '🤖 Fai giocare un bot')) : '') +
         (ui.msg ? `<p class="botsays">${ui.msg}</p>` : '') + (look || '<small>Intanto puoi guardare la mappa: tocca una truppa o un edificio per vedere com’è.</small>');
       return;
     }
@@ -151,7 +174,10 @@
       return;
     }
     if (G.phase === 'over') {   // fine partita
-      f.innerHTML = `<p class="msg">${ui.msg || ''}</p><div class="win"><b style="color:${pcol(G.winner)}">🏆 ${G.names[G.winner]} ha vinto!</b>` +
+      const W = winners();
+      f.innerHTML = W ? `<p class="msg">${ui.msg || ''}</p><div class="win"><b>🤝 🏆 Ha vinto l’alleanza!</b><small>${W.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ')} · ${G.round} giri</small></div>` +
+        row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>' :
+        `<p class="msg">${ui.msg || ''}</p><div class="win"><b style="color:${pcol(G.winner)}">🏆 ${G.names[G.winner]} ha vinto!</b>` +
         `<small>${G.round} giri · ${(n => n + (n === 1 ? ' edificio' : ' edifici'))(DM.sitesOf(G, G.winner).length)} · ${DM.fmtN(DM.moneyOf(G, G.winner))} soldi</small></div>` +
         row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
       if (!ui.wonShown) { ui.wonShown = true; if (DM.Sfx) DM.Sfx.play('secretBig'); }
@@ -174,7 +200,8 @@
       return;
     }
     if (ui.choice) {   // più bersagli nello stesso punto: sceglie il giocatore
-      f.innerHTML = '<p class="msg">' + ui.choice.title + '</p>' + ui.choice.list.map((t, i) => row(btn('choose', t.label, i))).join('') + row(btn('cancel', 'Annulla'));
+      f.innerHTML = '<p class="msg">' + ui.choice.title + '</p>' + (ui.choice.sure ? row(btn('choose', ui.choice.sure, 0, 'warn') + btn('cancel', 'Annulla')) :
+        ui.choice.list.map((t, i) => row(btn('choose', t.label, i))).join('') + row(btn('cancel', 'Annulla')));
       return;
     }
     if (ui.mode === 'cedeto') s = cedeUI();
@@ -213,10 +240,10 @@
       (u.bf && u.bf.until > G.round ? ' · bacca ' + DM.BIOME_NAME[u.bf.k] + ' fino al giro ' + (u.bf.until - 1) : '') +
       (u.bn > 0 ? ' · brucia ancora ' + u.bn + ' turni' : '') + (u.oc ? ' · in territorio nemico da ' + u.oc + ' giri' : '');
     if (u.cg) s += '<br>Carico: ' + DM.fmtInv(u.cg) + ` (${DM.cargoPts(u.cg)}/${DM.CARGO_CAP[u.t]} punti)`;
-    if (look) return s + '<br><small>Truppa di ' + G.names[u.o] + '.</small>';
+    if (look) return s + '<br><small>Truppa di ' + G.names[u.o] + allyMark(u.o) + '.</small>';
     if (u.o === G.p && u.g && !ui.mode) s += '<div class="r"><small>Fai uscire una truppa:</small>' + A.map(v => btn('leave', T[v.t].name + ' ' + v.hp, v.id)).join('') + '</div>';
     if (u.o === G.p && !u.g) s += transportUI(u);
-    if (u.o !== G.p) s += '<br><small>Truppa avversaria.</small>';
+    if (u.o !== G.p) s += DM.allied && DM.allied(G, G.p, u.o) ? '<br><small>🤝 Truppa di un tuo alleato (' + G.names[u.o] + ').</small>' : '<br><small>Truppa avversaria.</small>';
     else if (u === ui.sel && !ui.mode) s += row(btn('deselect', 'Deseleziona'));
     return s;
   }
@@ -244,7 +271,7 @@
     if (s.par && DM.siteById(G, s.par)) h += row(btn('opensite', '← Torna a ' + DM.nameOf(DM.siteById(G, s.par).k), s.par));
     if (s.k === 'citta' && I.mon < DM.CITY_MIN_MONEY) h += '<br><small>Con meno di 5.000 soldi dentro conta come Accampamento (niente rendita).</small>';
     if (s.k === 'col') { const k = DM.BERRY_OF_BIOME[DM.bAt(G, s.x, s.y)]; h += '<br><small>Bacche ' + k + ': prossima al giro ' + (G.round + 5 - ((G.round - s.r0) % 5 + 5) % 5) + '.</small>'; }
-    if (!mine) return h + '<br><small>Edificio di ' + G.names[s.o] + '.</small>' + (look || botNow() ? '' : cargoUI(s));   // un tuo Carro vicino può consegnargli qualcosa
+    if (!mine) return h + '<br><small>Edificio di ' + G.names[s.o] + allyMark(s.o) + '.</small>' + (look || botNow() ? '' : useUI(s) + cargoUI(s));   // un tuo Carro vicino può consegnargli qualcosa
     const b = [];
     (DM.SPAWNS[s.k] || '').split('').filter(t => q.res[t] > 0).forEach(t => b.push(btn('deployhere', 'Schiera ' + T[t].name + ' (' + q.res[t] + ')', t)));
     if (s.k === 'acc' && DM.COST.citta) b.push(btn('upgrade', 'Trasforma in Città'));   // (con gli zombi le Città non ci sono)
@@ -265,7 +292,7 @@
       `<input type="number" id="mq" value="${ui.moneyQty || 1000}" min="1000" step="1000" inputmode="numeric" aria-label="Soldi da spostare">` +
       btn('moneyin', 'Porta qui dalla Capitale') + btn('moneyout', 'Manda alla Capitale'));
     if (ui.cedeBTo) h += row('<small>Cedi a:</small>' + G.names.map((n, o) => o !== G.p && !G.players[o].out ? btn('cedebto', n, o) : '').join('') + btn('cancel', 'Annulla'));
-    h += cargoUI(s);
+    h += roadUI(s) + cargoUI(s) + permUI(s) + (s.k === 'cap' ? allianceUI() : '');
     return h + '<small>Per far entrare una truppa: selezionala e tocca l’edificio.</small>';
   }
 
@@ -281,6 +308,96 @@
           row(here.map(m => btn('load', 'Carica ' + lab(m), c.id + ':' + m)).join('') + on.map(m => btn('unload', 'Scarica ' + lab(m), c.id + ':' + m)).join('') + (on.length ? btn('unload', 'Scarica tutto', c.id + ':') : '')) + '</div>';
       }).join('') + '</div>';
   }
+
+  // strade: soldi e materiali vanno istantaneamente negli altri tuoi edifici collegati
+  function roadUI(s) {
+    const to = DM.roadLinked(G, s);
+    if (!to.length) return '';
+    const I = s.inv, what = ['mon'].concat(DM.ITEMS).filter(m => m === 'mon' ? I.mon > 0 : I.mat[m] > 0);
+    let h = '<div class="road"><b>🛣️ Sposta lungo le strade</b><small> (arriva istantaneamente)</small>';
+    const blk = [s].concat(to).filter(z => DM.roadBlocked(G, z));
+    if (DM.roadBlocked(G, s)) return h + `<br><small class="warn">Questo edificio è stato attaccato: fino al giro ${s.atk + DM.ROAD_BLOCK} non manda e non riceve niente lungo le strade (usa un Carro).</small></div>`;
+    if (!what.length) return h + '<br><small>Qui non c’è niente da spostare.</small></div>';
+    const nm = z => DM.nameOf(z.k) + (z.par ? ' (dentro la città)' : '') + (DM.roadBlocked(G, z) ? ' ⚠️ attaccato' : '');
+    const lab = m => m === 'mon' ? 'Soldi (' + DM.fmtN(I.mon) + ')' : DM.nameOf(m) + ' (' + DM.fmtN(I.mat[m]) + ')';
+    return h + '<div class="r"><label>A: <select id="rtTo">' + to.map(z => `<option value="${z.id}"${ui.rtTo == z.id ? ' selected' : ''}>${nm(z)}</option>`).join('') + '</select></label>' +
+      '<label>Cosa: <select id="rtWhat">' + what.map(m => `<option value="${m}"${ui.rtWhat === m ? ' selected' : ''}>${lab(m)}</option>`).join('') + '</select></label></div>' +
+      '<div class="r"><label>Quantità (vuoto = tutto): <input type="number" id="rtQ" min="0" inputmode="numeric"></label>' + btn('roadsend', 'Sposta', '', 'go') + '</div>' +
+      (blk.length ? '<small>⚠️ Gli edifici attaccati negli ultimi 2 giri non ricevono niente lungo le strade.</small>' : '') + '</div>';
+  }
+
+  // ---- alleanze ----
+  // nell'edificio di un altro: se puoi usarlo (alleato o permesso), oppure chiedi di usarlo / chiedi l'alleanza
+  function useUI(s) {
+    if (G.phase !== 'play' || waitNet() || G.zb || s.o < 0 || !G.players[s.o] || G.players[s.o].out) return '';
+    if (DM.allied(G, G.p, s.o)) return '<br><small>🤝 Alleato: puoi usare questo edificio come i tuoi (entrare, partire e atterrare, schierare).</small>';
+    const b = [];
+    if (DM.permitted(G, G.p, s)) b.push('<small>🔑 Hai il permesso di usarlo.</small>');
+    else b.push(btn('askuse', '🙏 Chiedi di usarlo', s.id));
+    if (s.k === 'cap' && !DM.isBot(G, s.o)) b.push(btn('askally', '🤝 Chiedi alleanza', s.o));
+    return row(b.join(''));
+  }
+  // nel tuo edificio: a chi l'hai prestato (e togli il permesso)
+  function permUI(s) {
+    const P = (G.perm || []).filter(p => p.s === s.id && G.players[p.o] && !G.players[p.o].out);
+    return P.length ? row('<small>🔑 Lo può usare:</small>' + P.map(p => btn('revoke', 'Togli permesso a ' + G.names[p.o], s.id + ':' + p.o)).join('')) : '';
+  }
+  // nella tua Capitale: alleati, richieste, uscire, vincere insieme
+  function allianceUI() {
+    if (G.zb || G.phase !== 'play') return '';
+    const me = G.p, al = DM.allies(G, me);
+    const others = G.players.map((q, i) => i).filter(i => i !== me && !G.players[i].out && !DM.isBot(G, i) && !DM.allied(G, me, i));
+    if (!al.length && !others.length && !DM.reqsFor(G, me).length) return '';
+    let h = '<div class="ally"><b>🤝 Alleanze</b>';
+    if (al.length) h += '<br><small>Alleati: ' + al.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ') + '. Non vi conquistate e non vi sparate; gli edifici si usano insieme.</small>';
+    else h += '<br><small>Con un alleato non vi conquistate, non vi sparate e usate gli edifici l’uno dell’altro. Mettetevi d’accordo anche in chat!</small>';
+    DM.reqsFor(G, me).forEach(r => { h += '<p class="req">' + DM.reqText(G, r) + '</p>' + row(btn('reqans', 'Rifiuta', r.id + ':' + me + ':0') + btn('reqans', 'Accetta', r.id + ':' + me + ':1', 'go')); });
+    const wait = (G.reqs || []).filter(r => r.from === me);
+    if (wait.length) h += '<br><small>⏳ Aspetti la risposta: ' + wait.map(r => (r.k === 'ally' ? 'alleanza con ' + G.names[r.b] : r.k === 'use' ? 'permesso da ' + G.names[r.to[0]] : 'vittoria insieme')).join(', ') + '.</small>';
+    const b = others.map(o => btn('askally', 'Chiedi alleanza a ' + G.names[o], o));
+    if (al.length && DM.onlyAllies(G)) b.unshift(btn('askwin', '🏆 Proponi di vincere insieme', '', 'go'));
+    if (al.length) b.push(btn('allyleave', '💔 Esci dall’alleanza', '', 'warn'));
+    // uscire chiede conferma (al posto dei pulsanti, così si vede subito)
+    h += ui.allyLeave ? '<p class="req">Esci dall’alleanza? Lo sapranno tutti, e le tue truppe dentro gli edifici degli alleati (e le loro nei tuoi) escono subito.</p>' + row(btn('allyleaveyes', 'Sì, esco', '', 'warn') + btn('allyleaveno', 'No')) : row(b.join(''));
+    return h + '</div>';
+  }
+  // le richieste per chi gioca su questo telefono (Accetta / Rifiuta sullo schermo) e gli avvisi per tutti
+  const asked = new Set();
+  let newsSeen = 0;
+  const seenNews = () => { newsSeen = Math.max(newsSeen, G.newsId || 0); };   // le notizie di una mia azione: le ho già nel messaggio
+  function alliancePrompts() {
+    if (!DM.reqsFor || G.phase === 'num' || G.phase === 'kit' || G.phase === 'cap') return;
+    const me = localHumans();
+    (G.news || []).filter(n => n.id > newsSeen).forEach(n => {
+      newsSeen = n.id;
+      if (!n.to || n.to.some(o => me.includes(o))) DM.announce({ icon: n.i, text: esc(n.x), ms: 6000 });
+    });
+    if (G.phase !== 'play') return;
+    me.forEach(o => DM.reqsFor(G, o).forEach(r => {
+      const k = (G.nid || '') + ':' + r.id + ':' + o;
+      if (asked.has(k)) return;
+      asked.add(k);
+      const who = me.length > 1 ? `<small>Per <b style="color:${pcol(o)}">${G.names[o]}</b>:</small> ` : '';
+      DM.announce({ key: 'req' + r.id + ':' + o, icon: r.k === 'ally' ? '🤝' : r.k === 'use' ? '🙏' : '🏆', text: who + DM.reqText(G, r),
+        btns: [['Rifiuta', () => answer(r.id, o, false)], ['Accetta', () => answer(r.id, o, true), 'go']] });
+    }));
+  }
+  // la risposta si scrive nella partita dal telefono di chi è di turno (online: ci pensa DM.Online)
+  function answer(id, o, yes) {
+    if (!G) return;
+    DM.announce.clear('req' + id + ':' + o);
+    if (online() && !netMine(G.p)) { DM.Online.answer(id, yes); return; }
+    const r = DM.answerReq(G, id, o, yes);
+    if (r) { ui.msg = r; seenNews(); }
+    render();
+  }
+  // online: la risposta di un altro telefono, arrivata a me che sono di turno
+  DM.netAnswer = function (id, by, yes) {
+    if (!G || !netMine(G.p)) return false;
+    const r = DM.answerReq(G, id, by, yes);
+    if (r) render();
+    return true;
+  };
 
   function cedeUI() {
     const cd = ui.cede;
@@ -298,8 +415,8 @@
     const zm = DM.isZombie && DM.isZombie();
     $('bancoBox').hidden = cl || zm; $('ecoTab').textContent = cl || zm ? 'Negozio' : 'Banco';   // nel Classico e con gli zombi il Banco non c'è
     $('ecoT').innerHTML = (s ? `Edificio scelto: <b style="color:${pcol(s.o)}">${DM.nameOf(s.k)}</b><br>Contiene: ${DM.fmtInv(s.inv)}` : '<small>Prima tocca un tuo edificio sulla mappa: ' + (cl ? 'si compra lì, con i soldi di tutte le tue città.' : 'si vende e si compra con quello che c’è dentro.') + '</small>') +
-      (G.phase === 'play' ? (cl ? `<br><small>Soldi totali: ${DM.fmtN(DM.moneyOf(G, G.p))}${zm ? '' : ' (la Capitale ne tiene più della metà)'}</small>` :
-        `<br><small>Miniere: ${G.sites.filter(z => z.k === 'min' && z.o === G.p).length} · soldi totali: ${DM.fmtN(DM.moneyOf(G, G.p))}${DM.cur(G).sold ? ' · venduto in questo turno: ' + DM.cur(G).sold : ''}</small>`) : '');
+      (G.phase === 'play' ? (cl ? `<br><small>Soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}${zm ? '' : ' (la Capitale ne tiene più della metà)'}</small>` :
+        `<br><small>Miniere: ${G.sites.filter(z => z.k === 'min' && z.o === viewer()).length} · soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}${!waitNet() && DM.cur(G).sold ? ' · venduto in questo turno: ' + DM.cur(G).sold : ''}</small>`) : '');
     shop(s);
   }
 
@@ -381,7 +498,7 @@
   }
 
   function reserveMenu() {
-    const sp = $('sp'), r = G.phase === 'play' ? DM.cur(G).res : {};
+    const sp = $('sp'), r = G.phase === 'play' && !waitNet() ? DM.cur(G).res : {};   // online: la riserva degli altri non si vede
     const keys = Object.keys(r).filter(k => r[k] > 0);
     const want = keys.map(k => k + r[k]).join(',');
     if (sp.dataset.k !== want) {
@@ -440,7 +557,9 @@
       const site = ui.selB, k = ui.bombKind;
       const area = k === 'superbomba' || DM.BOMB[k].area;   // ad area: cade nel punto toccato, niente elenco
       choose(DM.BOMB[k].area ? [] : DM.anyTargets(G, x, y), 'Cosa vuoi colpire con la ' + DM.nameOf(k) + '?', t => DM.launchBombAt(G, site, k, t, x, y), area,
-        t => ['bomb', { k, sx: site.x, sy: site.y, tx: t ? t.x : x, ty: t ? t.y : y }]);
+        t => ['bomb', { k, sx: site.x, sy: site.y, tx: t ? t.x : x, ty: t ? t.y : y }],
+        // colpirebbe un alleato: prima si chiede conferma
+        t => { const a = DM.bombAllies ? DM.bombAllies(G, site, k, t, x, y) : []; return a.length ? '⚠️ La ' + DM.nameOf(k) + ' colpirebbe anche ' + a.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ') + ', ' + (a.length > 1 ? 'tuoi alleati' : 'tuo alleato') + '. Vuoi lanciarla lo stesso?' : ''; });
       return;
     }
     if (m === 'berry') {
@@ -468,7 +587,7 @@
     }
     if (m === 'shoot') {
       const u = ui.sel, ready = DM.armyOf(G, u).filter(v => !v.s && T[v.t].dmg > 0).map(v => ({ id: v.id, t: v.t, x: v.x, y: v.y }));
-      choose(DM.shootTargets(G, x, y), 'A cosa spari?', t => DM.shootAt(G, u, t), false, t => {
+      choose(DM.shootTargets(G, x, y), 'A cosa spari?', t => !t && DM.allyAt(G, x, y) ? 'È un tuo alleato: per attaccarlo esci prima dall’alleanza.' : DM.shootAt(G, u, t), false, t => {
         const fired = new Set(DM.armyOf(G, u).filter(v => v.s).map(v => v.id));
         // chi ha sparato davvero (non tutto l'esercito spara): i più forti in portata
         const from = t ? ready.filter(v => fired.has(v.id) && Math.hypot(v.x - t.x, v.y - t.y) <= DM.stat(G, DM.unitById(G, v.id) || u)[1] + 1e-9) : [];
@@ -512,10 +631,13 @@
   // Un solo bersaglio: si colpisce subito. Più bersagli: il giocatore sceglie dall'elenco.
   // emptyOk: si può anche colpire il punto vuoto (Superbomba)
   // fx(t): tipo di animazione e dettagli per il bersaglio t (dopo l'azione)
-  function choose(list, title, run, emptyOk, fx) {
-    if (list.length > 1) { pend = null; ui.choice = { list, title, run, fx }; draw(); return; }
+  // ask(t): se restituisce un testo, prima di colpire t si chiede conferma (Bomba su un alleato)
+  function choose(list, title, run, emptyOk, fx, ask) {
+    if (list.length > 1) { pend = null; ui.choice = { list, title, run, fx, ask }; draw(); return; }
     const t = list[0] || null;
     if (!list.length && !emptyOk) { ui.msg = run(null); ui.mode = ''; draw(); return; }
+    const q = ask && (list.length || emptyOk) ? ask(t) : '';
+    if (q) { pend = null; ui.choice = { list: [t], title: q, run, fx, sure: 'Sì, lanciala' }; draw(); return; }
     ui.msg = run(t); ui.mode = '';
     if (fx && pend) { const [k, x] = fx(t); pend.kind = k; pend.x = x; }
     draw();
@@ -576,7 +698,25 @@
     makecap: () => { ui.msg = DM.chooseCapital(G, ui.selB); },
     inside: k => { ui.msg = DM.buildInside(G, ui.selB, k); },
     roadmode: () => { resetModes(); ui.mode = 'road'; ui.msg = 'Tocca l’altro tuo edificio da collegare, oppure l’estremità di un tuo ponte (la strada va in linea retta e si ferma all’acqua).'; },
-    choose: i => { const c = ui.choice; ui.choice = null; ui.msg = c.run(c.list[+i]); ui.mode = ''; },
+    choose: i => {
+      const c = ui.choice, t = c.list[+i], q = !c.sure && c.ask ? c.ask(t) : '';
+      if (q) { ui.choice = { list: [t], title: q, run: c.run, fx: c.fx, sure: 'Sì, lanciala' }; render(); return true; }   // prima la conferma
+      ui.choice = null; ui.msg = c.run(t); ui.mode = '';
+    },
+    roadsend: () => {
+      const v = id => { const e = document.getElementById(id); return e ? e.value : ''; };
+      ui.rtTo = v('rtTo'); ui.rtWhat = v('rtWhat');
+      ui.msg = DM.roadSend(G, ui.selB, DM.siteById(G, ui.rtTo), ui.rtWhat, Math.max(0, Math.floor(+v('rtQ')) || 0));
+    },
+    // alleanze e permessi
+    askally: o => { ui.msg = DM.askAlly(G, G.p, +o); },
+    askuse: id => { ui.msg = DM.askUse(G, G.p, DM.siteById(G, id)); },
+    askwin: () => { ui.msg = DM.askWin(G, G.p); },
+    allyleave: () => { ui.allyLeave = true; },
+    allyleaveyes: () => { ui.allyLeave = false; ui.msg = DM.leaveAlliance(G, G.p); seenNews(); },
+    allyleaveno: () => { ui.allyLeave = false; },
+    revoke: a => { const [id, o] = a.split(':'); const s = DM.siteById(G, id); if (s && s.o === G.p) { ui.msg = DM.revokePerm(G, s, +o); seenNews(); } },
+    reqans: a => { const [id, o, y] = a.split(':').map(Number); answer(id, o, !!y); return true; },
     bombmode: k => {
       const err = DM.bombError(G, ui.selB, k);
       if (err) { ui.msg = err; return; }
@@ -621,13 +761,14 @@
     deselect: () => { ui.sel = null; ui.msg = ''; },
     tomenu: () => {
       if (online() && G.phase !== 'over') {   // online: uscire ferma la partita (per tutti, se sei il capo)
-        ui.msg = (DM.Online.role === 'host' ? 'Uscire dalla partita online? <b>La partita finisce per tutti</b> (hai creato tu la stanza).' : 'Uscire dalla partita online? Al tuo posto giocherà un bot.') +
+        ui.msg = (DM.Online.role === 'host' ? 'Uscire dalla partita online? <b>La partita si ferma per tutti</b> (hai creato tu la stanza). La ritrovi in «Locale»: da lì la riapri e gli amici rientrano.' : 'Uscire dalla partita online? Al tuo posto giocherà un bot.') +
           row(btn('netquit', 'Sì, esci', '', 'danger') + btn('done', 'No, resto'));
         return;
       }
       DM.leaveGame(); DM.showMenu(online() ? 'multi' : 'home'); return true;
     },
     netquit: () => { DM.leaveGame(); DM.showMenu('multi'); return true; },
+    netbot: () => { DM.Online.botFor(G.p); return true; },
     fileyes: () => { const t = ui.pendingFile; ui.pendingFile = null; loadText(t, 'Partita aperta dal file.'); return true; },
     fileno: () => { ui.pendingFile = null; ui.msg = 'File non aperto.'; },
     opensite: id => { ui.selB = DM.siteById(G, id); ui.sel = null; ui.msg = ''; ui.cedeBTo = false; },
@@ -646,14 +787,14 @@
   };
 
   // azioni dei pulsanti che mostrano un'animazione (le altre: solo pannelli)
-  const FXK = { buyk: 'act', moneyin: 'act', moneyout: 'act', upg: 'tap', walltrig: 'act', deployhere: 'act', upgrade: 'act', makecap: 'act', inside: 'act', choose: 'act', potion: 'act', cedebto: 'act', load: 'act', unload: 'act',
+  const FXK = { roadsend: 'act', allyleaveyes: 'act', revoke: 'act', buyk: 'act', moneyin: 'act', moneyout: 'act', upg: 'tap', walltrig: 'act', deployhere: 'act', upgrade: 'act', makecap: 'act', inside: 'act', choose: 'act', potion: 'act', cedebto: 'act', load: 'act', unload: 'act',
     cedeto: 'act', cedenew: 'act', board: 'act', unboard: 'act', leave: 'act' };
   function onAction(e) {
     const b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;
     const a = b.dataset.act, f = ACT[a];
     if (!f) return;
-    if (waitNet() && !['tomenu', 'netquit', 'cardok', 'deselect', 'done', 'cancel', 'download'].includes(a)) return;   // online: non è il mio turno
+    if (waitNet() && !['tomenu', 'netquit', 'netbot', 'cardok', 'deselect', 'done', 'cancel', 'download'].includes(a)) return;   // online: non è il mio turno
     if (G && FXK[a]) {
       begin(FXK[a]);
       if (a === 'potion') pend.x = { potion: true, at: ui.selB ? [ui.selB.x, ui.selB.y] : null };
@@ -682,7 +823,7 @@
   function allBots() { return !!G && !!G.bots && Array.from({ length: G.np }, (_, i) => i).every(i => G.bots[i]); }
   // in pausa: tocco su una truppa o un edificio di chiunque (ripetendo il tocco si passa al prossimo nello stesso punto)
   function look(x, y) {
-    const us = G.units.filter(u => !u.carried && Math.hypot(u.x - x, u.y - y) < G.tapR).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+    const us = G.units.filter(u => !u.carried && Math.hypot(u.x - x, u.y - y) < G.tapR && !(DM.hiddenFrom && DM.hiddenFrom(G, u, viewer()))).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
     const ss = DM.siteNear(G, x, y);
     const all = us.map(u => ['u', u]).concat(ss.map(z => ['s', z]));
     if (!all.length) { ui.sel = null; ui.selB = null; render(); return; }
@@ -911,10 +1052,12 @@
     botSeq++; botBusy = false; DM.FX.quick = false;
     DM.FX.stopAll();
     G = DM.game = H;
+    if (DM.announce) DM.announce.clear();   // gli avvisi della partita di prima non servono più
     DM.applyLook(G);   // colore scelto in Personalizza
     Object.assign(ui, { sel: null, selB: null, msg: '', slot: slot || null, autoOk: undefined, paused: false, wonShown: H.phase === 'over' });
     resetModes();
     lastAuto = '';
+    asked.clear(); newsSeen = H.newsId || 0; ui.allyLeave = false;
     $('menu').hidden = true; $('game').hidden = false; closeSide();
     document.body.classList.add('ingame');
     if (DM.Music) DM.Music.setScene('game');
@@ -923,7 +1066,7 @@
   };
   DM.leaveGame = function () {
     if (DM.Tutorial) DM.Tutorial.stop(); botSeq++; botBusy = false; DM.FX.quick = false; DM.FX.stopAll(); if (G) autosave();
-    if (online()) { DM.Online.leave(); DM.Online.status = ''; }
+    if (online()) { DM.Online.leave(true); DM.Online.status = ''; }
   };
   // online: arriva la partita dopo la mossa di un altro telefono. Le animazioni nascono dal confronto con la partita di prima.
   DM.netLoad = function (H, msg, cards) {
@@ -931,6 +1074,9 @@
     if (DM.FX.busy) DM.FX.skip();
     const turn = H.p !== G.p || H.round !== G.round, kind = turn ? 'turn' : 'act';
     const before = DM.FX.snap(G, kind), shown = (G.cardsShown || []).concat(cards || []);
+    // i sottomarini nascosti a me: niente animazione (non si deve vedere dove vanno)
+    const me = DM.Online.seat;
+    H.units.forEach(u => { if (DM.hiddenFrom && DM.hiddenFrom(H, u, me)) { const b = before.units.get(u.id); if (b) Object.assign(b, { x: u.x, y: u.y, hp: u.hp, carried: u.carried }); else before.units.set(u.id, { ref: u, x: u.x, y: u.y, hp: u.hp, carried: u.carried, g: u.g, o: u.o, s: u.s }); } });
     const sel = ui.sel && ui.sel.id, selB = ui.selB && ui.selB.id;
     G = DM.game = H;
     G.cardsShown = shown;
@@ -938,7 +1084,7 @@
     if (turn) { resetModes(); ui.sel = null; ui.selB = null; } else { ui.sel = sel ? DM.unitById(G, sel) || null : null; ui.selB = selB ? DM.siteById(G, selB) || null : null; }
     ui.msg = msg || '';
     if (turn && netMine(G.p) && !DM.isBot(G, G.p) && ['kit', 'cap', 'play'].includes(G.phase)) {   // tocca a me!
-      ui.msg = '🔔 <b>Tocca a te!</b>' + (ui.msg ? ' ' + ui.msg : '');
+      DM.announce({ key: 'turno', now: true, icon: '🔔', ms: 2600, text: '<b>Tocca a te!</b>' + (G.phase === 'kit' ? ' Scegli il kit.' : G.phase === 'cap' ? ' Metti la tua Capitale.' : '') });
       if (DM.Sfx) DM.Sfx.play('secret');
       if (G.phase === 'play') focus();
     }

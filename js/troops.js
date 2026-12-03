@@ -209,14 +209,14 @@
     // ogni mossa conta nel limite, anche la 2ª e la 3ª del Carro (tranne quella del "sentiero nascosto")
     if (!bonus && G.moved >= DM.moveLimit(G.round)) return 'Limite di movimento raggiunto: puoi muovere al massimo ' + DM.moveLimit(G.round) + ' truppe o eserciti.';
     const [mx, my] = centroid(A);
-    const own = s => s.o === G.p;
+    const own = s => DM.canUseSite ? DM.canUseSite(G, G.p, s) : s.o === G.p;   // i tuoi edifici, quelli degli alleati e quelli col permesso
     let target = DM.siteNear(G, tx, ty, own)[0];
     // 4.3: l'Aereo Carro parte e atterra solo negli Aeroporti
     const plane = A.some(v => v.t === 'A');
     if (plane) {
-      if (!G.sites.some(s => own(s) && s.k === 'aer' && Math.hypot(s.x - mx, s.y - my) <= .3)) return 'L’Aereo Carro parte solo da un tuo Aeroporto.';
+      if (!G.sites.some(s => own(s) && s.k === 'aer' && Math.hypot(s.x - mx, s.y - my) <= .3)) return 'L’Aereo Carro parte solo da un Aeroporto tuo (o di un alleato, o col permesso).';
       target = DM.siteNear(G, tx, ty, s => own(s) && s.k === 'aer')[0];
-      if (!target) return 'L’Aereo Carro atterra solo in un tuo Aeroporto: tocca l’Aeroporto di arrivo.';
+      if (!target) return 'L’Aereo Carro atterra solo in un Aeroporto tuo (o di un alleato, o col permesso): tocca l’Aeroporto di arrivo.';
     }
     let plan = null;
     // viaggio sulla rete stradale: si parte da un edificio o dall'estremità di un ponte, si arriva a un altro
@@ -329,7 +329,8 @@
     const kinds = T[t].kind === 'sea' ? ['porto'] : t === 'A' ? ['aer'] : t === 'E' ? ['cap', 'citta', 'acc', 'aer'] : ['cap', 'citta', 'acc'];
     const inside = T[t].kind === 'sea' || t === 'A';
     // distanza: dentro Porto/Aeroporto per navi e Aereo Carro; 2 cm dalla Capitale; 1 cm da Città, Accampamenti (e Aeroporti per l'Elicottero)
-    let s = G.sites.filter(z => z.o === G.p && kinds.includes(z.k) && Math.hypot(z.x - x, z.y - y) <= (inside ? G.tapR : DM.SPAWN_R[z.k] || 1))
+    const use = z => DM.canUseSite ? DM.canUseSite(G, G.p, z) : z.o === G.p;   // anche negli edifici degli alleati (e col permesso)
+    let s = G.sites.filter(z => use(z) && kinds.includes(z.k) && Math.hypot(z.x - x, z.y - y) <= (inside ? G.tapR : DM.SPAWN_R[z.k] || 1))
       .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
     // 8.1: sui fiumi il Porto non serve se c'è una tua Città entro 1 cm
     const river = !s && T[t].kind === 'sea' && DM.bAt(G, x, y) === 'F' && G.sites.some(z => z.o === G.p && (z.k === 'cap' || z.k === 'citta') && Math.hypot(z.x - x, z.y - y) <= 1);

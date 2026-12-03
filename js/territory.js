@@ -20,17 +20,19 @@
     return out;
   };
 
-  // 11.2–11.3: conquista attorno alla truppa u (2 cm). Restituisce un messaggio.
-  DM.conquer = function (G, u) {
+  // 11.2–11.3: conquista attorno alla truppa u (2 cm) il territorio (e gli edifici) del giocatore "of".
+  // Senza "of": di tutti gli avversari (partite e prove di prima). Il territorio degli alleati non si prende mai.
+  DM.conquer = function (G, u, of) {
+    const mine = c => c >= 0 && c !== u.o && (of === undefined ? !(DM.allied && DM.allied(G, u.o, c)) : c === of);
     const w = W * TR, r = 2 * TR, a = Math.floor(u.x * TR), b = Math.floor(u.y * TR);
     let n = 0, msg = '';
     for (let j = Math.max(0, b - r); j <= Math.min(H * TR - 1, b + r); j++) {
       for (let i = Math.max(0, a - r); i <= Math.min(w - 1, a + r); i++) {
         const c = G.terr[j * w + i];
-        if (c >= 0 && c !== u.o && (i + .5 - u.x * TR) ** 2 + (j + .5 - u.y * TR) ** 2 <= r * r) { G.terr[j * w + i] = u.o; n++; }
+        if (mine(c) && (i + .5 - u.x * TR) ** 2 + (j + .5 - u.y * TR) ** 2 <= r * r) { G.terr[j * w + i] = u.o; n++; }
       }
     }
-    const taken = G.sites.filter(s => s.o !== u.o && Math.hypot(s.x - u.x, s.y - u.y) <= 2);
+    const taken = G.sites.filter(s => mine(s.o) && Math.hypot(s.x - u.x, s.y - u.y) <= 2);
     const losers = new Set(), capLost = new Set();
     taken.forEach(s => {
       if (s.k === 'cap') { s.k = 'citta'; capLost.add(s.o); }
@@ -52,10 +54,14 @@
     G.units.forEach(u => {
       if (u.carried || DM.TROOPS[u.t].zombie) return;   // gli zombi non conquistano: distruggono
       const c = DM.terrAt(G, u.x, u.y);
-      if (c >= 0 && c !== u.o) {
+      // si conquista il territorio del giocatore su cui sta la truppa; lo impediscono solo le SUE truppe entro 2 cm.
+      // Il territorio di un alleato non si conquista.
+      if (c >= 0 && c !== u.o && !(DM.allied && DM.allied(G, u.o, c))) {
+        if (u.ocO !== undefined && u.ocO !== c) u.oc = 0;   // è passata nel territorio di un altro giocatore: si ricomincia a contare
+        u.ocO = c;
         u.oc = (u.oc || 0) + 1;
-        if (u.oc >= 3 && !G.units.some(v => v.o !== u.o && !v.carried && Math.hypot(v.x - u.x, v.y - u.y) <= 2)) msg += DM.conquer(G, u);
-      } else u.oc = 0;
+        if (u.oc >= 3 && !G.units.some(v => v.o === c && !v.carried && Math.hypot(v.x - u.x, v.y - u.y) <= 2)) msg += DM.conquer(G, u, c);
+      } else { u.oc = 0; delete u.ocO; }
     });
     return msg;
   };

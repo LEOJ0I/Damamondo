@@ -598,7 +598,8 @@
       cx.strokeStyle = pc[w.o]; cx.lineWidth = .07; cx.stroke();
       if (ui.selW === w) { cx.strokeStyle = '#ffd54a'; cx.lineWidth = Math.max(.08, 2 * px); cx.beginPath(); cx.arc(w.x, w.y, .7, 0, 7); cx.stroke(); }
     });
-    (G.mines || []).filter(m => m.o === G.p).forEach(m => {
+    const me = DM.viewer ? DM.viewer(G) : G.p;   // chi guarda (online: il mio posto, anche quando tocca a un altro)
+    (G.mines || []).filter(m => m.o === me || (DM.allied && DM.allied(G, me, m.o))).forEach(m => {
       cx.setLineDash([.12, .1]); cx.strokeStyle = 'rgba(200,30,30,.6)'; cx.lineWidth = Math.max(.04, px); cx.beginPath(); cx.arc(m.x, m.y, DM.MINE_R || .75, 0, 7); cx.stroke(); cx.setLineDash([]);
       cx.fillStyle = '#1b1b1b'; cx.beginPath(); cx.arc(m.x, m.y, .2, 0, 7); cx.fill();
       cx.fillStyle = m.air ? '#8fdcff' : '#e0372b'; cx.beginPath(); cx.arc(m.x, m.y, .08, 0, 7); cx.fill();
@@ -633,7 +634,7 @@
       const drawn = new Set();
       G.units.forEach(u => {
         if (u.carried || hid.u.has(u.id)) return;   // a bordo: non si vede, conta il numero sul veicolo
-        if (DM.hiddenFrom && DM.hiddenFrom(G, u, G.p)) return;   // Classico: sottomarino nascosto a chi gioca adesso
+        if (DM.hiddenFrom && DM.hiddenFrom(G, u, me)) return;   // Classico: sottomarino nascosto a chi gioca adesso (online: a chi guarda)
         if (u.g) { if (drawn.has(u.g)) return; drawn.add(u.g); }
         const picked = (sel && (u === sel || (sel.g && u.g === sel.g))) || ui.pick.includes(u);
         // mentre si muove una truppa le altre diventano quasi trasparenti (e non si possono toccare)
