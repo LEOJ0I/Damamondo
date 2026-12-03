@@ -130,7 +130,7 @@
   // eventi dalle regole: freeze {by, x, y, hit}, wallStop {o, army}, bomb {o}, erupt {safe: [o…]}, valanga {o, left}
   DM.trophyEvent = function (G, kind, d) {
     const me = DM.trophyMe(G);
-    if (me < 0) return;
+    if (me < 0 || G.zb) return;   // modalità Zombie: congelare zombi, fermarli con le mura… non vale per questi trofei
     const T = DM.Trophies, H = hard(G, me), s = tst(G);
     if (kind === 'bomb' && d.o === me) s.bomb = 1;
     if (!H) return;

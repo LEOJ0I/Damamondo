@@ -290,3 +290,16 @@ test('l’Ondata Ultra sbuca da tutti i lati dell’isola', () => {
   assert.ok(zs.length >= 10);
   assert.equal(q.size, 4, 'zombi in tutti e quattro i quarti dell’isola');
 });
+
+test('con gli zombi congelamenti, mura ed eruzioni non contano per i trofei (Signore del gelo, Muraglia, Sopravvissuto)', () => {
+  const mem = {};
+  globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
+  DM.Trophies.reset();
+  const G = zgame('difficile');
+  for (let i = 0; i < 25; i++) DM.addUnit(G, 'Z', 1, 30 + (i % 5) * .2, 30 + Math.floor(i / 5) * .2);
+  DM.freezeAt(G, 30.4, 30.4, 0);
+  assert.equal(G.units.filter(u => u.fz).length, 25);
+  assert.ok(!DM.Trophies.has('gelo'), 'Signore del gelo no');
+  assert.equal((JSON.parse(mem['damamondo-trofei'] || '{}').st || {}).gelo || 0, 0, 'e il conteggio resta a zero');
+  DM.Trophies.reset();
+});
