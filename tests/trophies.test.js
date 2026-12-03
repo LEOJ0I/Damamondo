@@ -219,7 +219,11 @@ test('sigle dei trofei segreti: premi "theme" (non più in arrivo)', () => {
     assert.equal(t.tier, 'segreto');
     assert.equal(DM.REWARDS[t.prize].kind, 'theme');
   }
-  assert.deepEqual(Object.keys(DM.REWARDS).filter(k => DM.REWARDS[k].kind === 'soon'), ['vintage'], 'in arrivo solo i Carrarmati vintage (Ultimo umano)');
+  assert.deepEqual(Object.keys(DM.REWARDS).filter(k => DM.REWARDS[k].kind === 'soon'), [], 'nessun premio in arrivo');
+  const u = DM.TROPHIES.find(t => t.id === 'umano');
+  assert.deepEqual([u.prize, u.prize2, DM.REWARDS.bunker.kind, DM.REWARDS.ultimo.title], ['bunker', 'ultimo', 'cap', 'Ultimo umano']);
+  DM.Trophies.reset(); assert.ok(!DM.Trophies.rewardOk('bunker') && !DM.Trophies.rewardOk('ultimo'));
+  DM.Trophies.unlock('umano'); assert.ok(DM.Trophies.rewardOk('bunker') && DM.Trophies.rewardOk('ultimo'), 'tutti e due i premi'); DM.Trophies.reset();
 });
 
 test('Allievo: trofeo del tutorial, titolo nel codice del profilo; le partite del tutorial non danno trofei', () => {

@@ -74,7 +74,7 @@
           const prog = t.need && !ok ? ` <span class="prog">${Math.min(T.count(t.st), t.need)} di ${t.need}</span>` : '';
           const later = '';
           return `<li class="tr${ok ? ' ok' : ' no'}"><span class="ti">${ok ? '🏆' : '🔒'}</span><div><b>${t.name}</b>${prog}<small>${t.desc}</small>` +
-            `<small class="prize">🎁 ${r.name}${r.kind === 'soon' ? ' <i>(in arrivo)</i>' : ''}</small>${later}</div></li>`;
+            `<small class="prize">🎁 ${r.name}${t.prize2 ? ' + ' + R[t.prize2].name : ''}${r.kind === 'soon' ? ' <i>(in arrivo)</i>' : ''}</small>${later}</div></li>`;
         }).join('');
         return `<div class="card"><b>${DM.TROPHY_TIERS[tier]}</b><ul class="trophies">${rows}</ul></div>`;
       }).join('');
@@ -121,7 +121,7 @@
     },
     personalizza: () => {
       const T = DM.Trophies, R = DM.REWARDS, P = DM.Prefs;
-      const who = k => { if (k === 'aurora') return 'Pioniere 2026 (profilo creato nel 2026)'; const t = DM.TROPHIES.find(z => z.prize === k); return t ? t.name : ''; };
+      const who = k => { if (k === 'aurora') return 'Pioniere 2026 (profilo creato nel 2026)'; const t = DM.TROPHIES.find(z => z.prize === k || z.prize2 === k); return t ? t.name : ''; };
       const opt = (group, k, label, ok, on, extra) => `<button type="button" class="look${on ? ' on' : ''}${ok ? '' : ' locked'}" data-m="look" data-arg="${group}:${k}"${ok ? '' : ' disabled'} aria-pressed="${on}">` +
         `${extra || ''}<span>${label}</span>${ok ? '' : `<small>🔒 ${who(k) || 'Mappa originale'}</small>`}</button>`;
       const cur = { pcolor: T.rewardOk(P.get('pcolor')) ? P.get('pcolor') : '', ptitle: T.rewardOk(P.get('ptitle')) ? P.get('ptitle') : '',
