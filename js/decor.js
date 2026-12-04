@@ -589,6 +589,16 @@
         c.fillRect(-.55, -.3, 1.1, .45);
         c.beginPath(); c.arc(-.3, .3, .15, 0, 7); c.arc(.3, .3, .15, 0, 7); c.fill();
         break;
+      case 'U':   // sottomarino: scafo lungo, torretta con il periscopio, oblò del colore del giocatore, elica e le onde
+        c.beginPath(); c.ellipse(-.02, .14, .62, .2, 0, 0, 7); c.fill();
+        P([[-.24, -.04], [.14, -.04], [.08, -.24], [-.2, -.24]]);
+        c.beginPath(); c.moveTo(.0, -.24); c.lineTo(.0, -.46); c.lineTo(.16, -.46); c.stroke();
+        c.beginPath(); c.moveTo(-.64, .14); c.lineTo(-.78, -.02); c.lineTo(-.78, .3); c.closePath(); c.fill();
+        c.fillStyle = col || '#888'; [-.3, -.04, .22].forEach(px => { c.beginPath(); c.arc(px, .13, .065, 0, 7); c.fill(); });
+        c.lineWidth = .06; c.globalAlpha = .75; c.beginPath();
+        for (let i = 0; i <= 8; i++) { const px = -.6 + i * .15, py = .48 + (i % 2 ? .05 : -.02); i ? c.lineTo(px, py) : c.moveTo(px, py); }
+        c.stroke(); c.globalAlpha = 1;
+        break;
       case 'X':   // nave carro con le casse
         P([[-.7, .1], [.7, .1], [.5, .4], [-.5, .4]]);
         c.fillRect(-.45, -.18, .25, .25); c.fillRect(-.15, -.18, .25, .25); c.fillRect(.15, -.38, .25, .45);
