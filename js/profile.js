@@ -139,7 +139,7 @@
   const jget = (k, d) => { try { return JSON.parse(ls.get(k)) || d; } catch (e) { return d; } };
   // { active: id, list: [{ id, name, created, secrets, trophies: {got, st}, look }] } — il profilo attivo ha i dati veri nelle memorie solite
   const readAll = () => { const o = jget(KEY, {}); return { active: o.active || 0, list: Array.isArray(o.list) ? o.list : [] }; };
-  const LOOK = ['pcolor', 'ptitle', 'pcap', 'gold', 'pstyle', 'pbanner', 'pmarch', 'pmap', 'pcomet'];
+  const LOOK = ['pcolor', 'ptitle', 'pcap', 'gold', 'pstyle', 'pnames', 'pbanner', 'pmarch', 'pmap', 'pcomet'];
   // i progressi del profilo attivo, presi dalle memorie solite
   const live = () => {
     const P = DM.Prefs, t = jget(TKEY, {});
@@ -148,7 +148,7 @@
   const putLive = d => {
     ls.set(SKEY, JSON.stringify(d.secrets || []));
     ls.set(TKEY, JSON.stringify(d.trophies || { got: {}, st: {} }));
-    if (DM.Prefs) DM.Prefs.set(Object.assign({ pcolor: '', ptitle: '', pcap: '', gold: false, pstyle: '', pbanner: true, pmarch: true, pmap: '', pcomet: false }, d.look || {}));
+    if (DM.Prefs) DM.Prefs.set(Object.assign({ pcolor: '', ptitle: '', pcap: '', gold: false, pstyle: '', pnames: false, pbanner: true, pmarch: true, pmap: '', pcomet: false }, d.look || {}));
   };
   const newId = () => 1 + Math.floor(Math.random() * 16777214);
 

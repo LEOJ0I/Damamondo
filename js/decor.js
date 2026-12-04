@@ -211,6 +211,13 @@
         c.lineWidth = .03; c.beginPath(); c.moveTo(-.2, .1); c.lineTo(.08, .05); c.stroke();
         [[.22, .0], [.55, .12]].forEach(([x, y]) => { c.beginPath(); c.ellipse(x, y, .14, .07, 0, 0, 7); c.fill(); c.beginPath(); c.arc(x + .15, y - .06, .06, 0, 7); c.fill(); c.beginPath(); c.moveTo(x + .15, y - .11); c.lineTo(x + .17, y - .18); c.lineTo(x + .2, y - .1); c.fill(); c.lineWidth = .035; [-.08, .08].forEach(d => { c.beginPath(); c.moveTo(x + d, y + .05); c.lineTo(x + d, y + .17); c.stroke(); }); c.beginPath(); c.moveTo(x - .13, y - .02); c.quadraticCurveTo(x - .2, y - .1, x - .16, y - .14); c.stroke(); });
       },
+      U(c, col) {   // coccodrillo nel fiume: si vedono solo la schiena con le creste, gli occhi e il muso
+        c.beginPath(); c.moveTo(-.78, .12); c.quadraticCurveTo(-.2, -.12, .3, -.02); c.lineTo(.78, .04); c.lineTo(.74, .14); c.lineTo(.3, .16); c.quadraticCurveTo(-.2, .22, -.78, .12); c.closePath(); c.fill();
+        for (let i = 0; i < 5; i++) { const x = -.6 + i * .17; c.beginPath(); c.moveTo(x - .06, .04 - i * .01); c.lineTo(x, -.1 - i * .01); c.lineTo(x + .06, .02 - i * .01); c.closePath(); c.fill(); }
+        c.beginPath(); c.arc(.36, -.1, .09, 0, 7); c.fill();
+        c.fillStyle = col; c.beginPath(); c.arc(.38, -.11, .045, 0, 7); c.fill(); c.fillRect(.5, .06, .2, .03); c.fillStyle = '#fff';
+        c.lineWidth = .06; c.globalAlpha = .75; c.beginPath(); for (let i = 0; i <= 8; i++) { const px = -.66 + i * .165, py = .36 + (i % 2 ? .05 : -.02); i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); c.globalAlpha = 1;   // le onde
+      },
       X(c, col) {   // zattera di tronchi con la vela e i vasi
         c.fillRect(-.62, -.05, 1.24, .4);
         c.strokeStyle = col; c.lineWidth = .03; for (let i = 1; i < 5; i++) { c.beginPath(); c.moveTo(-.62, -.05 + i * .08); c.lineTo(.62, -.05 + i * .08); c.stroke(); } c.strokeStyle = '#fff';
@@ -281,6 +288,17 @@
         c.beginPath(); c.arc(0, .56, .14, 0, 7); c.fill(); c.fillRect(-.06, .38, .12, .08);
         c.fillStyle = col; c.fillRect(-.07, .44, .14, .04); c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(0, .58, .05, 0, 7); c.fill();
       },
+      U(c, col) {   // balena dei mercanti: la sella a strisce con i sacchi delle merci, soffia monete
+        c.beginPath(); c.moveTo(-.62, .14); c.quadraticCurveTo(-.55, -.24, -.05, -.22); c.quadraticCurveTo(.45, -.2, .55, .1); c.quadraticCurveTo(.5, .34, -.05, .34); c.quadraticCurveTo(-.45, .34, -.62, .14); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(.5, .1); c.lineTo(.82, -.12); c.lineTo(.74, .1); c.lineTo(.84, .3); c.closePath(); c.fill();
+        c.fillStyle = col; c.beginPath(); c.arc(-.4, .06, .05, 0, 7); c.fill();
+        c.fillRect(-.14, -.25, .46, .12); c.fillStyle = '#fff'; c.fillRect(-.14, -.21, .46, .035);   // la sella a strisce
+        [[-.02, -.4, .14], [.22, -.38, .12]].forEach(([x, y, r]) => { c.beginPath(); c.moveTo(x - r * .4, y - r * 1.05); c.lineTo(x + r * .4, y - r * 1.05); c.lineTo(x + r * .2, y - r * .6); c.quadraticCurveTo(x + r * 1.1, y - r * .3, x + r, y + r * .5); c.lineTo(x - r, y + r * .5); c.quadraticCurveTo(x - r * 1.1, y - r * .3, x - r * .2, y - r * .6); c.closePath(); c.fill(); });   // i sacchi
+        c.fillStyle = col; c.fillRect(-.07, -.53, .1, .035); c.fillRect(.17, -.49, .09, .035); c.fillStyle = '#fff';
+        c.lineWidth = .06; c.beginPath(); c.moveTo(-.4, -.2); c.lineTo(-.4, -.38); c.stroke();
+        [[-.4, -.54, .12], [-.62, -.4, .09]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.fillStyle = col; c.font = 'bold ' + (r * 1.5) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('$', x, y + r * .08); c.fillStyle = '#fff'; });   // le monete
+        c.lineWidth = .06; c.globalAlpha = .75; c.beginPath(); for (let i = 0; i <= 8; i++) { const px = -.66 + i * .165, py = .48 + (i % 2 ? .05 : -.02); i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); c.globalAlpha = 1;   // le onde
+      },
       X(c, col) {   // galeone a tre alberi con il forziere sul ponte
         c.beginPath(); c.moveTo(-.72, -.04); c.lineTo(.62, -.04); c.lineTo(.72, -.2); c.lineTo(.6, .36); c.lineTo(-.6, .36); c.closePath(); c.fill();
         c.fillStyle = col; for (let i = 0; i < 5; i++) c.fillRect(-.5 + i * .24, .1, .1, .08); c.fillStyle = '#fff';
@@ -343,6 +361,18 @@
         c.fillStyle = '#ffd54a'; c.beginPath(); c.arc(.24, .28, .06, 0, 7); c.fill();
         c.fillStyle = 'rgba(255,240,150,.5)'; c.beginPath(); c.moveTo(.28, .28); c.lineTo(.7, .5); c.lineTo(.7, .1); c.closePath(); c.fill(); c.fillStyle = '#fff';
         c.lineWidth = .05; c.beginPath(); c.moveTo(.62, -.32); c.lineTo(.62, -.08); c.stroke();
+      },
+      U(c, col) {   // pesce lanterna con l'elmetto da minatore: la lucina che penzola è la lampada dell'elmetto
+        c.beginPath(); c.moveTo(-.5, .06); c.quadraticCurveTo(-.4, -.28, .1, -.24); c.quadraticCurveTo(.5, -.2, .5, .1); c.quadraticCurveTo(.4, .36, .0, .34); c.quadraticCurveTo(-.4, .34, -.5, .06); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(-.48, .06); c.lineTo(-.78, -.16); c.lineTo(-.72, .06); c.lineTo(-.78, .28); c.closePath(); c.fill();
+        c.fillStyle = col; c.beginPath(); c.moveTo(.5, .1); c.lineTo(.2, .08); c.lineTo(.46, .22); c.closePath(); c.fill();
+        [.24, .32, .4].forEach(x => { c.beginPath(); c.moveTo(x, .1); c.lineTo(x + .03, .16); c.lineTo(x + .06, .1); c.fill(); });
+        c.beginPath(); c.arc(.22, -.06, .06, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.beginPath(); c.arc(.12, -.26, .2, Math.PI, 0); c.fill(); c.fillRect(-.12, -.28, .48, .05);
+        c.lineWidth = .05; c.beginPath(); c.moveTo(.18, -.42); c.quadraticCurveTo(.4, -.72, .6, -.5); c.stroke();
+        c.beginPath(); c.arc(.6, -.44, .08, 0, 7); c.fill();
+        c.globalAlpha = .45; c.beginPath(); c.arc(.6, -.44, .17, 0, 7); c.fill(); c.globalAlpha = 1;
+        c.lineWidth = .06; c.globalAlpha = .75; c.beginPath(); for (let i = 0; i <= 8; i++) { const px = -.66 + i * .165, py = .54 + (i % 2 ? .05 : -.02); i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); c.globalAlpha = 1;   // le onde
       },
       X(c, col) {   // battello a vapore con la ciminiera e la ruota a pale
         c.beginPath(); c.moveTo(-.7, 0); c.lineTo(.7, 0); c.lineTo(.55, .34); c.lineTo(-.55, .34); c.closePath(); c.fill();
@@ -413,6 +443,17 @@
         c.lineWidth = .04; c.beginPath(); c.moveTo(.56, -.36); c.lineTo(.68, -.58); c.stroke();
         c.strokeStyle = col; c.lineWidth = .06; c.beginPath(); c.moveTo(.44, -.32); c.quadraticCurveTo(.32, -.25, .34, -.08); c.stroke(); c.strokeStyle = '#fff';
         c.lineWidth = .05; [.05, .14, .28, .36].forEach(x => { c.beginPath(); c.moveTo(x, .08); c.lineTo(x, .32); c.stroke(); });
+      },
+      U(c, col) {   // tartaruga marina che nuota con il cappello da mago, e si lascia dietro una scia di stelle
+        c.beginPath(); c.ellipse(-.08, .04, .42, .24, 0, Math.PI, 0); c.lineTo(.34, .1); c.lineTo(-.5, .1); c.closePath(); c.fill();
+        c.beginPath(); c.ellipse(.46, -.02, .14, .1, 0, 0, 7); c.fill();
+        c.beginPath(); c.ellipse(.16, .2, .2, .06, .5, 0, 7); c.ellipse(-.36, .18, .16, .05, -.4, 0, 7); c.fill();
+        c.fillStyle = col; c.beginPath(); c.arc(.5, -.04, .03, 0, 7); c.fill();
+        c.strokeStyle = col; c.lineWidth = .035; c.beginPath(); c.moveTo(-.3, .06); c.lineTo(-.2, -.12); c.lineTo(.02, -.12); c.lineTo(.12, .06); c.moveTo(-.2, -.12); c.lineTo(-.28, -.18); c.moveTo(.02, -.12); c.lineTo(.08, -.18); c.stroke(); c.strokeStyle = '#fff'; c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(.34, -.1); c.lineTo(.62, -.1); c.quadraticCurveTo(.5, -.3, .5, -.5); c.quadraticCurveTo(.62, -.6, .7, -.54); c.quadraticCurveTo(.5, -.62, .4, -.32); c.closePath(); c.fill();
+        c.fillStyle = col; star5(c, .48, -.22, .05); c.fillStyle = '#fff';
+        star5(c, -.62, -.12, .07); star5(c, -.74, .12, .05); star5(c, -.5, -.36, .05); star5(c, .0, -.5, .08);
+        c.lineWidth = .06; c.globalAlpha = .75; c.beginPath(); for (let i = 0; i <= 8; i++) { const px = -.66 + i * .165, py = .52 + (i % 2 ? .05 : -.02); i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); c.globalAlpha = 1;   // le onde
       },
       X(c, col) {   // nave fantasma: mezza trasparente, vele strappate, lanterne azzurre
         c.globalAlpha = .75;
@@ -486,6 +527,16 @@
         c.beginPath(); c.arc(.66, -.1, .1, 0, 7); c.fill();
         c.lineWidth = .05; c.beginPath(); c.moveTo(.62, -.18); c.quadraticCurveTo(.6, -.3, .52, -.3); c.moveTo(.72, -.18); c.quadraticCurveTo(.76, -.3, .84, -.28); c.stroke();
         [.25, .35, .5, .6].forEach(x => { c.beginPath(); c.moveTo(x, .08); c.lineTo(x, .3); c.stroke(); });
+      },
+      U(c, col) {   // serpente marino: testa di drago con la cresta, gobbe che escono dall'acqua
+        c.lineWidth = .17;
+        c.beginPath(); c.moveTo(-.78, .26); c.quadraticCurveTo(-.62, -.08, -.46, .26); c.moveTo(-.34, .26); c.quadraticCurveTo(-.16, -.12, .02, .26); c.stroke();
+        c.beginPath(); c.moveTo(.16, .26); c.quadraticCurveTo(.2, -.3, .44, -.36); c.stroke();
+        c.beginPath(); c.moveTo(.34, -.46); c.lineTo(.78, -.34); c.lineTo(.72, -.22); c.lineTo(.4, -.22); c.closePath(); c.fill();
+        c.lineWidth = .05; c.beginPath(); c.moveTo(.36, -.46); c.lineTo(.26, -.66); c.lineTo(.44, -.5); c.lineTo(.42, -.7); c.lineTo(.54, -.44); c.stroke();
+        [[-.62, .0], [-.16, -.04]].forEach(([x, y]) => { c.beginPath(); c.moveTo(x - .08, y + .04); c.lineTo(x, y - .14); c.lineTo(x + .08, y + .04); c.closePath(); c.fill(); });   // le pinne sulle gobbe
+        c.fillStyle = col; c.beginPath(); c.arc(.52, -.37, .045, 0, 7); c.fill(); c.fillStyle = '#fff';
+        c.lineWidth = .06; c.globalAlpha = .75; c.beginPath(); for (let i = 0; i <= 8; i++) { const px = -.66 + i * .165, py = .4 + (i % 2 ? .05 : -.02); i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); c.globalAlpha = 1;   // le onde
       },
       X(c, col) {   // knarr: nave da carico larga, vela a strisce, casse e barili
         c.beginPath(); c.moveTo(-.7, -.02); c.lineTo(.7, -.02); c.quadraticCurveTo(.5, .45, 0, .45); c.quadraticCurveTo(-.5, .45, -.7, -.02); c.closePath(); c.fill();
@@ -588,6 +639,16 @@
       case 'C':   // carro con le ruote
         c.fillRect(-.55, -.3, 1.1, .45);
         c.beginPath(); c.arc(-.3, .3, .15, 0, 7); c.arc(.3, .3, .15, 0, 7); c.fill();
+        break;
+      case 'U':   // sottomarino: scafo lungo, torretta con il periscopio, oblò del colore del giocatore, elica e le onde
+        c.beginPath(); c.ellipse(-.02, .14, .62, .2, 0, 0, 7); c.fill();
+        P([[-.24, -.04], [.14, -.04], [.08, -.24], [-.2, -.24]]);
+        c.beginPath(); c.moveTo(.0, -.24); c.lineTo(.0, -.46); c.lineTo(.16, -.46); c.stroke();
+        c.beginPath(); c.moveTo(-.64, .14); c.lineTo(-.78, -.02); c.lineTo(-.78, .3); c.closePath(); c.fill();
+        c.fillStyle = col || '#888'; [-.3, -.04, .22].forEach(px => { c.beginPath(); c.arc(px, .13, .065, 0, 7); c.fill(); });
+        c.lineWidth = .06; c.globalAlpha = .75; c.beginPath();
+        for (let i = 0; i <= 8; i++) { const px = -.6 + i * .15, py = .48 + (i % 2 ? .05 : -.02); i ? c.lineTo(px, py) : c.moveTo(px, py); }
+        c.stroke(); c.globalAlpha = 1;
         break;
       case 'X':   // nave carro con le casse
         P([[-.7, .1], [.7, .1], [.5, .4], [-.5, .4]]);

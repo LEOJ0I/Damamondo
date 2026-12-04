@@ -48,17 +48,17 @@
   DM.boardError = function (G, v, u) {
     if (DM.frozenError && v && u && DM.frozenError(G, [v, u])) return DM.frozenError(G, [v, u]);
     if (!v || !u || v.o !== G.p || u.o !== G.p) return 'Servono un tuo veicolo e una tua truppa.';
-    if (!DM.TROOP_CAP[v.t]) return T[v.t].name + ' non trasporta truppe.';
+    if (!DM.TROOP_CAP[v.t]) return DM.trName(v.t, v.o) + ' non trasporta truppe.';
     if (u === v || u.carried) return 'Questa truppa è già a bordo.';
     if (v.carried) return 'Il veicolo è a sua volta a bordo di un altro.';
-    if (!DM.TROOP_VALUE[u.t]) return T[u.t].name + ' non si può trasportare.';
+    if (!DM.TROOP_VALUE[u.t]) return DM.trName(u.t, u.o) + ' non si può trasportare.';
     if (u.g) return 'La truppa è in un esercito: falla uscire prima.';
     if (Math.hypot(u.x - v.x, u.y - v.y) > 1) return 'La truppa deve essere entro 1 cm dal veicolo.';
     if (v.t === 'A' && !atAirport(G, v)) return 'L’Aereo Carro carica solo in un Aeroporto.';
     // per salire su una nave serve che la nave sia in un tuo Porto (vale per le truppe di terra e d'aria)
     if (T[v.t].kind === 'sea' && T[u.t].kind !== 'sea' && !DM.portAt(G, v.o, v.x, v.y)) return 'Si sale sulle navi solo in un tuo Porto: porta la nave nel Porto.';
     const free = DM.TROOP_CAP[v.t] - DM.aboardPts(G, v);
-    if (DM.TROOP_VALUE[u.t] > free) return 'Non c’è posto: ' + T[u.t].name + ' vale ' + DM.TROOP_VALUE[u.t] + ' punti, liberi ' + free + ' su ' + DM.TROOP_CAP[v.t] + '.';
+    if (DM.TROOP_VALUE[u.t] > free) return 'Non c’è posto: ' + DM.trName(u.t, u.o) + ' vale ' + DM.TROOP_VALUE[u.t] + ' punti, liberi ' + free + ' su ' + DM.TROOP_CAP[v.t] + '.';
     return '';
   };
   DM.board = function (G, v, u) {
@@ -66,7 +66,7 @@
     if (err) return err;
     u.carried = v.id;
     DM.syncCarried(G);
-    return T[u.t].name + ' è salito su ' + T[v.t].name + ' (' + DM.aboardPts(G, v) + '/' + DM.TROOP_CAP[v.t] + ' punti).';
+    return DM.trName(u.t, u.o) + ' è ' + DM.agr(u.t, u.o, 'salit') + ' su ' + DM.trName(v.t, v.o) + ' (' + DM.aboardPts(G, v) + '/' + DM.TROOP_CAP[v.t] + ' punti).';
   };
 
   // Punto dove una truppa può scendere: sul veicolo o il più vicino entro 1 cm
@@ -92,12 +92,12 @@
       if (!port) return 'Dalle navi si scende solo dentro un tuo Porto: porta la nave nel Porto.';
       spot = [port.x, port.y];
     } else spot = dropSpot(G, u.t, v.x, v.y, v.o);
-    if (!spot) return 'Qui ' + T[u.t].name + ' non può scendere (serve un terreno adatto entro 1 cm).';
+    if (!spot) return 'Qui ' + DM.trName(u.t, u.o) + ' non può scendere (serve un terreno adatto entro 1 cm).';
     u.carried = 0;
     u.x = u.px = spot[0]; u.y = u.py = spot[1];
     DM.claim(G, u.o, u.x, u.y);
     DM.syncCarried(G);
-    return T[u.t].name + ' è sceso da ' + T[v.t].name + '.';
+    return DM.trName(u.t, u.o) + ' è ' + DM.agr(u.t, u.o, 'sces') + ' da ' + DM.trName(v.t, v.o) + '.';
   };
 
   // Veicolo distrutto: scendono quelli a bordo (se il terreno lo permette) e in più 1 Soldato, l'autista
@@ -111,7 +111,7 @@
       if (spot) { u.x = u.px = spot[0]; u.y = u.py = spot[1]; saved++; } else { u.hp = 0; u.lost = true; lost++; }
     });
     const ds = dropSpot(G, 'S', v.x, v.y, v.o);
-    let msg = ' ' + T[v.t].name + ' distrutto: ';
+    let msg = ' ' + DM.trName(v.t, v.o) + ' ' + DM.agr(v.t, v.o, 'distrutt') + ': ';
     if (ds) { DM.addUnit(G, 'S', v.o, ds[0], ds[1]).m = true; msg += 'l’autista si salva'; } else msg += 'l’autista finisce in acqua';
     if (saved) msg += ', scendono ' + saved + ' truppe';
     if (lost) msg += ', ' + lost + ' truppe a bordo perse';

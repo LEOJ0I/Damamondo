@@ -39,13 +39,15 @@
   DM.TROOPS = {
     S: { name: 'Soldato', label: 'S', kind: 'land', range: 1.5, dmg: 70, hp: 100, land: SPD.S },   // gittata 1,5 cm (dicembre 2026; prima 1)
     N: { name: 'Nave', label: 'N', kind: 'sea', range: 3, dmg: 500, hp: 3500, sea: 3, river: 4, ice: 1.5 },
+    // il Sottomarino: nascosto agli avversari (js/classic.js), va anche nei fiumi e nei laghi, niente flotte
+    U: { name: 'Sottomarino', label: 'U', kind: 'sea', range: 3, dmg: 500, hp: 1500, sea: 3, river: 3, ice: 1.5 },
     E: { name: 'Elicottero', label: 'E', kind: 'air', range: 4, dmg: 500, hp: 2000, air: 4 },
     T: { name: 'Carrarmato', label: 'T', kind: 'land', range: 2, dmg: 1500, hp: 5000, land: SPD.T },
     C: { name: 'Carro', label: 'C', kind: 'land', range: 0, dmg: 0, hp: 10000, land: SPD.C },
     X: { name: 'Nave Carro', label: 'NC', kind: 'sea', range: 3, dmg: 100, hp: 20000, sea: 8, river: 0, ice: 6 },
     A: { name: 'Aereo Carro', label: 'AC', kind: 'air', range: 6, dmg: 100, hp: 20000, air: 12 }
   };
-  DM.TROOP_KEYS = 'SNETCXA';
+  DM.TROOP_KEYS = 'SNETUCXA';
   DM.MINE_GAP = 1;        // distanza minima tra due miniere (cm)
   DM.MOVES_PER_TURN = { C: 3, X: 2, A: 1 };   // mosse per turno (ognuna con tutta la velocità): Carro 3, Nave Carro 2, Aereo Carro 1; le altre truppe 1
 
@@ -55,7 +57,7 @@
   DM.TUNDRA_RANGE = 'SET';
   // 13.1 effetto dal secondo in poi: [deserto danno, giungla danno, tundra gittata, palude velocità]
   DM.BERRY_STACK = {
-    S: [-20, 30, 1.5, -.1], T: [-500, 600, 2, -.1], C: [0, 0, 0, -.7], N: [-150, 250, 3, -.5],
+    S: [-20, 30, 1.5, -.1], T: [-500, 600, 2, -.1], C: [0, 0, 0, -.7], N: [-150, 250, 3, -.5], U: [-150, 250, 3, -.5],
     X: [-30, 50, 0, -1.5], E: [-150, 250, 4, -.7], A: [-30, 50, 6, -2.3]
   };
   DM.BURN = { S: 20, T: 500, C: 500 };   // 12.5 bruciatura per turno
@@ -101,7 +103,7 @@
     poz_concime: 'Concime', poz_miglioracitta: 'Miglioracittà', poz_curatruppe: 'Curatruppe',
     poz_ignifuga: 'Ignifuga', poz_congela: 'Congelamento' };
   // Miglioramenti: si comprano in un edificio come le pozioni e si usano toccando la cosa da migliorare (già costruita)
-  DM.UPGRADES = { upg_ponte: 'Miglioramento ponte', upg_muro: 'Miglioramento muro' };
+  DM.UPGRADES = { upg_ponte: 'Miglioramento ponte', upg_muro: 'Miglioramento muro', upg_mina: 'Miglioramento mina' };
   // Tutto quello che può stare in un inventario, con i punti (6.3): quantità per 1 punto.
   DM.ITEMS = DM.MATERIALS.concat(['bomba', 'superbomba'],
     Object.keys(DM.BERRIES).map(b => 'bacca_' + b), Object.keys(DM.POTIONS), ['upg_ponte', 'upg_muro', 'upg_mina']);
@@ -115,7 +117,7 @@
   // ---- Edifici (8) ----
   DM.BUILDING_HP = { cap: 2e4, citta: 1e4, acc: 5e3, porto: 5e3, aer: 5e3, col: 5e3, min: 5e3 };
   DM.SPAWN_R = { cap: 2, citta: 1, acc: 1, aer: 1 };   // fin dove si schierano le truppe di terra (cm)
-  DM.SPAWNS = { cap: 'STCE', citta: 'STCE', acc: 'STCE', porto: 'NX', aer: 'AE', col: '', min: '' };
+  DM.SPAWNS = { cap: 'STCEU', citta: 'STCEU', acc: 'STCEU', porto: 'NXU', aer: 'AE', col: '', min: '' };   // il Sottomarino nasce in acqua entro 1 cm
   DM.INCOME = { cap: 40000, citta: 20000 };
   DM.CITY_MIN_MONEY = 5000;   // 7.2
 
@@ -125,6 +127,7 @@
     N: [{ m: 15e3, r: { petrolio: 500, rame: 3, piombo: 2 } }, { m: 15e3, r: { carbone: 5, rame: 3, piombo: 2 } }],
     E: [{ m: 75e3, r: { petrolio: 1000, ferro: 2000, piombo: 4 } }],
     T: [{ m: 125e3, r: { titanio: 1000, petrolio: 1500, piombo: 10 } }],
+    U: [{ m: 1e4, r: { petrolio: 500, piombo: 1, rame: 5 } }, { m: 1e4, r: { petrolio: 500, piombo: 1, ferro: 500 } }],
     C: [{ m: 1e5, r: { titanio: 500 } }, { m: 1e5, r: { ferro: 2000, petrolio: 500 } }],
     X: [{ m: 2e5, r: { titanio: 1000 } }, { m: 2e5, r: { ferro: 5000, petrolio: 1000 } }],
     A: [{ m: 5e5, r: { titanio: 2500 } }, { m: 5e5, r: { ferro: 1e4, petrolio: 2500 } }],
@@ -140,6 +143,8 @@
     upg_ponte: [{ m: 5e3, r: { ferro: 100 } }],     // porta al liv. 2 un pezzo (1 cm) di un ponte già costruito
     muro: [{ m: 1e4, r: { ferro: 500 } }],          // un pezzo di muro (1 cm)
     upg_muro: [{ m: 5e4, r: { criolite: 200 } }],   // 5 miglioramenti di muro (solo con la criolite)
+    mina: [{ m: 15e3, r: { ferro: 1000, piombo: 3 } }],   // nascosta agli avversari (va nella riserva)
+    upg_mina: [{ m: 5e3, r: { ferro: 500, piombo: 2 } }],   // la mina già posata colpisce anche gli Elicotteri
     poz_congela: [{ m: 2e4, r: { criolite: 100 } }],
     poz_stipendio: [{ m: 5e4, r: { oro: 20 } }],
     poz_velocita: [{ m: 1e4, r: { argento: 100 } }],
@@ -168,7 +173,13 @@
     col: 'Coltivazione', min: 'Miniera', ponte1: 'Pezzo di ponte liv. 1', ponte2: 'Pezzo di ponte liv. 2', bomba: 'Bomba', superbomba: 'Superbomba', mina: 'Mina', muro: 'Pezzo di muro',
     upg_ponte: 'Miglioramento ponte', upg_muro: 'Miglioramento muro', upg_mina: 'Miglioramento mina'
   }, DM.POTIONS);
-  DM.nameOf = k => DM.TROOPS[k] ? DM.TROOPS[k].name : (DM.NAMES[k] || (k.startsWith('bacca_') ? 'Bacca ' + k.slice(6) : k));
+  // il nome di una truppa (o = di chi è; senza o, di chi gioca adesso): con i "nomi a tema" di un kit cambia (js/trophies.js)
+  DM.trName = (t, o) => DM.TROOPS[t] ? DM.TROOPS[t].name : t;
+  // femminile? (per scrivere "creata", "schierata"…)
+  DM.FEM = { N: true, X: true };
+  DM.trFem = (t, o) => !!DM.FEM[t];
+  DM.agr = (t, o, w) => w + (DM.trFem(t, o) ? 'a' : 'o');   // DM.agr('N', o, 'creat') → "creata"
+  DM.nameOf = k => DM.TROOPS[k] ? DM.trName(k) : (DM.NAMES[k] || (k.startsWith('bacca_') ? 'Bacca ' + k.slice(6) : k));
 
   // ---- Kit di partenza (2) ----
   DM.KITS = [

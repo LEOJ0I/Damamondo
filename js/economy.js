@@ -48,7 +48,7 @@
     if (!site || site.o !== G.p) return 'Seleziona prima l’edificio in cui compri (servono i soldi e i materiali lì).';
     // 8.1: una Nave nasce in un Porto, oppure sul fiume entro 1 cm da una Città
     let at = [site.x, site.y];
-    if (k === 'U') {   // Classico: il sottomarino nasce in acqua entro 1 cm, senza bisogno del Porto
+    if (k === 'U') {   // il sottomarino nasce in acqua entro 1 cm, senza bisogno del Porto
       at = DM.waterSpot(G, site);
       if (!at) return 'Il Sottomarino nasce in acqua entro 1 cm dall’edificio: qui l’acqua è troppo lontana.';
       if (!DM.SPAWNS[site.k].includes(k)) return 'Qui non si può creare un Sottomarino.';
@@ -79,14 +79,14 @@
         DM.addUnit(G, 'C', G.p, at[0], at[1]).carried = v.id;   // parte già a bordo
         extra = ' In regalo un Carro, già a bordo.';
       }
-      return DM.nameOf(k) + ' creato in ' + DM.nameOf(site.k) + '.' + extra;
+      return DM.nameOf(k) + ' ' + DM.agr(k, G.p, 'creat') + ' in ' + DM.nameOf(site.k) + '.' + extra;
     }
     if (k === 'bomba' || k === 'superbomba' || DM.POTIONS[k]) {
       site.inv.mat[k] = (site.inv.mat[k] || 0) + 1;
       return DM.nameOf(k) + ' creata in ' + DM.nameOf(site.k) + '.';
     }
     q.res[k] = (q.res[k] || 0) + 1;
-    return DM.nameOf(k) + ' comprato: lo trovi nella riserva.';
+    return DM.nameOf(k) + (k === 'mina' ? ' comprata: la trovi' : ' comprato: lo trovi') + ' nella riserva.';
   };
 
   // 7.2: l'Accampamento diventa Città pagando la differenza

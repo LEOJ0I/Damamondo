@@ -150,7 +150,14 @@
         `<div class="card"><b>Capitale</b><div class="looks">${caps}</div></div>` + comet +
         `<div class="card"><b>Fanteria</b><small class="sub">${T.rewardOk('stendardo') ? 'Premi del trofeo Fanteria.' : '🔒 Si sbloccano con il trofeo Fanteria.'}</small><div class="looks">${fant}</div></div>` +
         (DM.Secrets.hasOrig() ? `<div class="card"><b>Mappa (solo nel Classico)</b><small class="sub">Nelle partite Damamondo Classico la mappa si disegna così.</small><div class="looks">${maps}</div></div>` : '') +
-        `<div class="card"><b>Stile delle truppe</b><small class="sub">Si vede ingrandendo la mappa.</small><div class="looks">${styles}</div></div>` +
+        `<div class="card"><b>Stile delle truppe</b><small class="sub">Si vede ingrandendo la mappa.</small><div class="looks">${styles}</div>` +
+        (of('style').some(k => T.rewardOk(k)) ? (() => {   // nomi a tema: c'è appena sblocchi uno stile
+          const N = curSt && DM.STYLE_NAMES[R[curSt].style], on = !!curSt && !!P.get('pnames');
+          const ex = N ? ['U', 'T', 'N'].map(t => N[t][0]).join(', ') : '';
+          return `<div class="looks"><button type="button" class="look${on ? ' on' : ''}${curSt ? '' : ' locked'}" data-m="look" data-arg="pnames:${on ? '' : '1'}"${curSt ? '' : ' disabled'} aria-pressed="${on}">` +
+            `<span>📛 Nomi a tema</span><small>${!curSt ? 'scegli prima uno stile' : on ? 'accesi' : 'spenti'}</small></button></div>` +
+            `<small class="sub">${curSt ? 'Le truppe si chiamano come il loro disegno' + (ex ? ': ' + ex + '…' : '.') : 'Con uno stile scelto, le truppe si chiamano come il loro disegno.'}</small>`;
+        })() : '') + '</div>' +
         '<div class="stack">' + b('trofei', '🏆 Trofei') + b('home', '← Menu', 'back') + '</div>';
     },
     segreti: () => {
@@ -485,6 +492,7 @@
     look: a => {
       const [g, k] = a.split(':');
       if (g === 'pcomet') { if (!DM.Trophies.rewardOk('cometa')) return; DM.Prefs.set(Object.assign({ pcomet: !!k }, DM.Prefs.get('pcap') === 'cometa' ? { pcap: '' } : {})); if (DM.Sfx) DM.Sfx.play('capNew'); const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y); return; }
+      if (g === 'pnames') { DM.Prefs.set({ pnames: !!k }); if (DM.Sfx) DM.Sfx.play('capNew'); const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y); return; }
       if (g === 'pbanner' || g === 'pmarch') { if (!DM.Trophies.rewardOk('stendardo')) return; DM.Prefs.set({ [g]: !!k }); if (DM.Sfx) DM.Sfx.play('capNew'); const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y); return; }
       if (k && k !== 'oro' && !DM.Trophies.rewardOk(k)) return;
       if (g === 'pcap') DM.Prefs.set({ pcap: k === 'oro' ? '' : k, gold: k === 'oro' });

@@ -28,7 +28,7 @@
         } else if (u.g) {
           key = 'g' + u.g; units = DM.armyOf(G, u);
           label = 'Esercito ' + u.an + ' di ' + owner(G, u.o) + ': ' + DM.composition(units);
-        } else { key = 'u' + u.id; units = [u]; label = T[u.t].name + ' di ' + owner(G, u.o) + ' (vita ' + u.hp + ')'; }
+        } else { key = 'u' + u.id; units = [u]; label = DM.trName(u.t, u.o) + ' di ' + owner(G, u.o) + ' (vita ' + u.hp + ')'; }
         if (seen.has(key)) return;
         seen.add(key);
         out.push({ type: 'units', units, lead: u, x: u.x, y: u.y, label, site: s || null });
@@ -270,7 +270,7 @@
       const u = c[0];
       if (!u) return { err: 'Tocca una tua truppa ferita.' };
       u.hp = Math.min(T[u.t].hp, u.hp + T[u.t].hp / 2); I.mat[k]--;
-      return { msg: T[u.t].name + ' curato: vita ' + u.hp + '.', done: true };
+      return { msg: DM.trName(u.t, u.o) + ' ' + DM.agr(u.t, u.o, 'curat') + ': vita ' + u.hp + '.', done: true };
     }
     const u = c.filter(v => !(k === 'poz_stipendio' && v.dd === G.round) && !(k === 'poz_velocita' && v.vp === G.round))
       .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];

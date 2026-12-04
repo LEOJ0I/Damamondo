@@ -286,3 +286,26 @@ test('Primo duello: vinci online contro almeno un amico (titolo Duellante, anche
   assert.deepEqual([d.trophies.sort(), d.look.ptitle], [['allievo', 'duello'], 'duellante']);
   DM.Trophies.reset();
 });
+
+test('nomi a tema: con lo stile e l’interruttore acceso le truppe si chiamano come il disegno (e "creata" al femminile)', () => {
+  const { testGame } = require('./helpers');
+  const G = testGame();
+  G.looks = [{ pstyle: 'maghi', names: true }, { pstyle: 'vichingo', names: false }];
+  DM.game = G;
+  try {
+    assert.equal(DM.trName('U', 0), 'Tartaruga magica');
+    assert.equal(DM.trName('U', 1), 'Sottomarino');   // interruttore spento: nomi normali
+    assert.equal(DM.trName('S'), 'Mago');             // senza o: chi gioca adesso
+    const cap = DM.capitalOf(G, 0);
+    cap.inv.mon = 1e6; cap.inv.mat = { rame: 10, piombo: 10 };
+    assert.match(DM.buy(G, cap, 'S'), /^Mago creato in Capitale/);
+    const u = G.units.find(v => v.o === 0 && v.t === 'S');
+    assert.equal(DM.composition([u, u]), '2× Mago');
+    G.looks[0] = { pstyle: 'tribu', names: true };
+    assert.equal(DM.nameOf('N'), 'Canoa');
+    assert.equal(DM.agr('N', 0, 'creat'), 'creata');
+    // ogni stile ha un nome per ogni truppa
+    Object.keys(DM.STYLE_NAMES).forEach(st => assert.deepEqual(Object.keys(DM.STYLE_NAMES[st]).sort(), DM.TROOP_KEYS.split('').sort(), st));
+  } finally { DM.game = undefined; }
+  assert.equal(DM.trName('U', 0), 'Sottomarino');   // senza partita: i nomi di sempre
+});

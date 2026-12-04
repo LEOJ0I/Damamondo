@@ -27,7 +27,7 @@ test('schierare: entro 2 cm dalla Capitale, navi solo nel Porto, Aereo Carro sol
   G.players[0].res.acc = 1;
   DM.addUnit(G, 'S', 0, 3, 20); DM.claim(G, 0, 3, 20);
   assert.match(DM.buildSite(G, 'porto', 1.7, 20), /Porto costruito/);
-  assert.match(DM.deploy(G, 'N', 1.8, 20.1), /Nave schierato/);
+  assert.match(DM.deploy(G, 'N', 1.8, 20.1), /Nave schierata/);
   assert.equal(G.units.at(-1).x, 1.7);
   G.players[0].res.A = 1;
   assert.match(DM.deploy(G, 'A', 15.1, 20), /Aereo Carro schierato/);

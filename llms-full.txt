@@ -114,6 +114,7 @@ Soldato | 1.5 | 70 | 100 | 1.5
 Nave | 3 | 500 | 3500 | 3 in mare, 4 sui fiumi
 Elicottero | 4 | 500 | 2000 | 4
 Carrarmato | 2 | 1500 | 5000 | 1
+Sottomarino | 3 | 500 | 1500 | 3 in mare, 3 sui fiumi
 Carro | – | 0 | 10.000 | 4
 Nave Carro | 3 | 100 | 20.000 | 8 in mare
 Aereo Carro | 6 | 100 | 20.000 | 12
@@ -126,6 +127,8 @@ Nave | 15.000 soldi + 500 l petrolio + 3 t rame + 2 t piombo
 oppure 15.000 soldi + 5 t carbone + 3 t rame + 2 t piombo
 Elicottero | 75.000 soldi + 1000 l petrolio + 2 t ferro + 4 t piombo
 Carrarmato | 125.000 soldi + 1 t titanio + 1500 l petrolio + 10 t piombo
+Sottomarino | 10.000 soldi + 500 l petrolio + 1 t piombo + 5 t rame
+oppure 10.000 soldi + 500 l petrolio + 1 t piombo + 500 kg ferro
 Carro | 100.000 soldi + 500 kg titanio
 oppure 100.000 soldi + 2 t ferro + 500 l petrolio
 Nave Carro | 200.000 soldi + 1 t titanio
@@ -141,19 +144,21 @@ oppure 500.000 soldi + 10 t ferro + 2500 l petrolio
 
 4.4 Nave. Si muove in mare e sui fiumi. Parte da un Porto oppure da un fiume, se entro 1 cm si trova una Città del giocatore.
 
-4.5 Nave Carro. Non naviga sui fiumi. Sulla Banchisa mantiene una velocità di 6 cm, poiché funge da rompighiaccio.
+4.5 Sottomarino. Nasce in acqua entro 1 cm da una propria Capitale, Città, Accampamento o Porto, senza bisogno del Porto, e naviga in mare, sui fiumi e sui laghi. È nascosto agli avversari: si vede soltanto quando spara (fino al suo turno successivo) e dalle Navi avversarie entro 2 cm. Può essere colpito da qualsiasi truppa che lo vede. Trasporta 20 punti truppa e non entra negli eserciti né nelle flotte. Sul tavolo la sua posizione si scrive su un foglietto.
 
-4.6 Elicottero. Velocità di 4 cm; quando parte da un Aeroporto dispone di 2 cm aggiuntivi, validi solo per quel movimento.
+4.6 Nave Carro. Non naviga sui fiumi. Sulla Banchisa mantiene una velocità di 6 cm, poiché funge da rompighiaccio.
 
-4.7 Aereo Carro. Decolla e atterra soltanto negli Aeroporti, dove carica e scarica truppe e materiali.
+4.7 Elicottero. Velocità di 4 cm; quando parte da un Aeroporto dispone di 2 cm aggiuntivi, validi solo per quel movimento.
 
-4.8 Carro. Trasporta materiali, soldi, bombe, pozioni e bacche. Non ha capacità di attacco e la strada non ne raddoppia la velocità.
+4.8 Aereo Carro. Decolla e atterra soltanto negli Aeroporti, dove carica e scarica truppe e materiali.
 
-4.9 Più mosse per i mezzi da carico. Il Carro può essere mosso fino a 3 volte per turno e la Nave Carro fino a 2 volte, ogni volta con tutta la propria velocità; l'Aereo Carro una sola volta, come le altre truppe. Ogni mossa conta nel limite dei movimenti (art. 3.2): tre mosse del Carro valgono come tre truppe mosse.
+4.9 Carro. Trasporta materiali, soldi, bombe, pozioni e bacche. Non ha capacità di attacco e la strada non ne raddoppia la velocità.
+
+4.10 Più mosse per i mezzi da carico. Il Carro può essere mosso fino a 3 volte per turno e la Nave Carro fino a 2 volte, ogni volta con tutta la propria velocità; l'Aereo Carro una sola volta, come le altre truppe. Ogni mossa conta nel limite dei movimenti (art. 3.2): tre mosse del Carro valgono come tre truppe mosse.
 
 Esempio: Un Carro in Pianura ha velocità 4 cm: può percorrere 4 cm fino a una miniera per caricare i minerali, altri 4 cm verso la Capitale e altri 4 cm ancora: contano come 3 movimenti (dal 16° giro, quando se ne possono fare 5, gliene restano 2 per le altre truppe).
 
-4.10 Carro in omaggio. L'acquisto di una Nave Carro o di un Aereo Carro comprende un Carro in omaggio, già a bordo.
+4.11 Carro in omaggio. L'acquisto di una Nave Carro o di un Aereo Carro comprende un Carro in omaggio, già a bordo.
 
 ## 5. Eserciti e flotte
 
@@ -169,7 +174,7 @@ Esempio: 10 Soldati sparano a un esercito di 2 Carrarmati, 1 Elicottero e 10 Sol
 
 Esempio: Al 16° giro il limite è 5 spari: un esercito può far sparare fino a 10 delle sue truppe, consumando un solo sparo.
 
-5.5 Composizione. Le Navi si uniscono soltanto a Navi, Elicotteri e Navi Carro. La Nave Carro si unisce a Navi, Elicotteri e Aerei Carro, mai a Soldati, Carrarmati e Carri. Un esercito di terra può comprendere Soldati, Carrarmati, Carri, Elicotteri e Aerei Carro.
+5.5 Composizione. Le Navi si uniscono soltanto a Navi, Elicotteri e Navi Carro. La Nave Carro si unisce a Navi, Elicotteri e Aerei Carro, mai a Soldati, Carrarmati e Carri. Un esercito di terra può comprendere Soldati, Carrarmati, Carri, Elicotteri e Aerei Carro. Il Sottomarino si muove sempre da solo.
 
 5.6 Dimensione massima. Un esercito o una flotta non può superare i 100 punti indicati nella tabella seguente. Questi punti valgono soltanto per tale limite.
 Truppa | Punti in una flotta | Punti in un esercito di terra
@@ -177,6 +182,7 @@ Soldato | – | 1
 Nave | 20 | –
 Elicottero | 15 | 15
 Carrarmato | – | 20
+Sottomarino | – | –
 Carro | – | 10
 Nave Carro | 35 | –
 Aereo Carro | 60 | 60
@@ -189,6 +195,7 @@ Soldato | 0 | –
 Nave | 200 | –
 Elicottero | 4 | –
 Carrarmato | 3 | –
+Sottomarino | 20 | –
 Carro | 4 | 20
 Nave Carro | 500 | 50
 Aereo Carro | 500 | 100
@@ -269,6 +276,8 @@ Miniera | 5000 | 5000 soldi
 Ponte liv. 1 | 5000 | 5000 soldi + 100 kg ferro per pezzo (1 cm)
 Ponte liv. 2 | 10.000 | Miglioramento ponte: 5000 soldi + 100 kg ferro per ogni cm del ponte
 Muro | 3000 | 10.000 soldi + 500 kg ferro per pezzo (1 cm)
+Mina | – | 15.000 soldi + 1 t ferro + 3 t piombo
+Mina migliorata | – | Miglioramento mina: 5000 soldi + 500 kg ferro + 2 t piombo
 Muro migliorato | +500 | 5 miglioramenti di muro: 50.000 soldi + 200 kg criolite
 Strada | 5.000 | 10.000 soldi + 2 t ferro + 100 kg oro per tratto (massimo 5 cm)
 
@@ -320,19 +329,27 @@ Strada | 5.000 | 10.000 soldi + 2 t ferro + 100 kg oro per tratto (massimo 5 cm)
 
 8.19 Mura migliorate. Il Miglioramento muro si compra (a 5 per volta, solo con la criolite), si tiene in un edificio come le pozioni e si usa toccando un proprio pezzo di muro: 500 di vita in più e un congelamento dentro. Il pezzo migliorato libera il congelamento quando crolla, oppure quando il proprietario lo fa scattare con un pulsante: il pezzo crolla e tutte le truppe entro 2 cm restano congelate per 2 giri.
 
+### Mine
+
+8.20 Posa. La mina si compra in un proprio edificio e va nella riserva. Si posa entro 1 cm da una propria truppa, sulla terra o in acqua, ed è nascosta agli avversari (sul tavolo la sua posizione si scrive su un foglietto).
+
+8.21 Esplosione. Quando un esercito avversario passa o si ferma entro 0,75 cm dalla mina (un cerchio di 1,5 cm), si ferma lì e ogni sua truppa subisce 1.000 danni, come le altre truppe avversarie nel cerchio; poi la mina sparisce. Le truppe del proprietario e quelle dei suoi alleati non la fanno esplodere.
+
+8.22 Truppe aeree. Le truppe aeree passano sopra le mine. Il Miglioramento mina si tiene in un edificio come le pozioni e si usa toccando una propria mina già posata: da quel momento la mina colpisce anche le truppe aeree.
+
 ### Bombe e Superbombe
 
 Arma | Danno | Gittata | Costo
 Bomba | 5000 | 15 cm da Capitale o Città, 10 cm da un Accampamento | 200.000 soldi + 30 kg uranio
 Superbomba | 20.000 | 30 cm da Capitale o Città | 500.000 soldi + 50 kg uranio
 
-8.20 Lancio. La gittata si misura dall'edificio in cui si trova l'arma. Le Superbombe si lanciano soltanto da Capitale e Città.
+8.23 Lancio. La gittata si misura dall'edificio in cui si trova l'arma. Le Superbombe si lanciano soltanto da Capitale e Città.
 
-8.21 Bersaglio. Chi lancia sceglie il bersaglio, anche tra i propri edifici (per esempio per distruggere una propria Città prima che venga conquistata).
+8.24 Bersaglio. Chi lancia sceglie il bersaglio, anche tra i propri edifici (per esempio per distruggere una propria Città prima che venga conquistata).
 
-8.22 Effetto della Bomba. Danno ad area: colpisce tutte le truppe dell'esercito bersaglio; se colpisce un edificio, colpisce anche tutto ciò che contiene, truppe comprese.
+8.25 Effetto della Bomba. Danno ad area: colpisce tutte le truppe dell'esercito bersaglio; se colpisce un edificio, colpisce anche tutto ciò che contiene, truppe comprese.
 
-8.23 Effetto della Superbomba. Colpisce tutto ciò che si trova entro 0,75 cm dal punto d'impatto, cioè tutta l'area radioattiva che lascia: 1,5 cm di diametro per 5 giri (cap. 12, «Area radioattiva»).
+8.26 Effetto della Superbomba. Colpisce tutto ciò che si trova entro 0,75 cm dal punto d'impatto, cioè tutta l'area radioattiva che lascia: 1,5 cm di diametro per 5 giri (cap. 12, «Area radioattiva»).
 
 ## 9. Miniere
 
@@ -429,19 +446,19 @@ Fiume / lago | Soldati e Carrarmati lo attraversano con i ponti
 
 ### Velocità nei biomi (cm per turno)
 
-Bioma | Soldato | Nave | Elicottero | Carrarmato | Carro | Nave Carro | Aereo Carro
-Pianura | 1,5 | – | 4 | 1 | 4 | – | 12
-Deserto | 0,5 | – | 4 | 0,2 | 1 | – | 12
-Giungla | 0,5 | – | 4 | 0,2 | 1 | – | 12
-Palude | 0,5 | – | 4 | 0,2 | 0,8 | – | 12
-Tundra | 0,8 | – | 4 | 0,5 | 2 | – | 12
-Montagna | 0,8 | – | 4 | 0,5 | 2 | – | 12
-Alta montagna | 0,6 | – | 4 | 0,2 | 1,3 | – | 12
-Glaciale | 1,5 | – | 4 | 1 | 4 | – | 12
-Vulcanico | 1,5 | – | 4 | 1 | 4 | – | 12
-Lavico | 0,7 | – | 4 | 0,5 | 2 | – | 12
-Banchisa | 0,7 | 1.5 | 4 | 0,5 | 2 | 6 | 12
-Fiume/lago | ponte | 4 | 4 | ponte | – | – | 12
+Bioma | Soldato | Nave | Elicottero | Carrarmato | Sottomarino | Carro | Nave Carro | Aereo Carro
+Pianura | 1,5 | – | 4 | 1 | – | 4 | – | 12
+Deserto | 0,5 | – | 4 | 0,2 | – | 1 | – | 12
+Giungla | 0,5 | – | 4 | 0,2 | – | 1 | – | 12
+Palude | 0,5 | – | 4 | 0,2 | – | 0,8 | – | 12
+Tundra | 0,8 | – | 4 | 0,5 | – | 2 | – | 12
+Montagna | 0,8 | – | 4 | 0,5 | – | 2 | – | 12
+Alta montagna | 0,6 | – | 4 | 0,2 | – | 1,3 | – | 12
+Glaciale | 1,5 | – | 4 | 1 | – | 4 | – | 12
+Vulcanico | 1,5 | – | 4 | 1 | – | 4 | – | 12
+Lavico | 0,7 | – | 4 | 0,5 | – | 2 | – | 12
+Banchisa | 0,7 | 1.5 | 4 | 0,5 | 1.5 | 2 | 6 | 12
+Fiume/lago | ponte | 4 | 4 | ponte | 3 | – | – | 12
 
 ### Danno nei biomi
 
@@ -492,6 +509,7 @@ Soldato | -20 | +30 | +1,5 | -0,1
 Nave | -150 | +250 | +3 | -0,5
 Elicottero | -150 | +250 | +4 | -0,7
 Carrarmato | -500 | +600 | +2 | -0,1
+Sottomarino | -150 | +250 | +3 | -0,5
 Carro | – | – | – | -0,7
 Nave Carro | -30 | +50 | – | -1,5
 Aereo Carro | -30 | +50 | +6 | -2,3
@@ -525,7 +543,7 @@ I consigli seguenti non sono regole, ma suggerimenti.
 ## 17. Glossario
 
 Termine | Significato
-Truppa | Singola unità: Soldato, Nave, Elicottero, Carrarmato, Carro, Nave Carro o Aereo Carro.
+Truppa | Singola unità: Soldato, Nave, Elicottero, Carrarmato, Sottomarino, Carro, Nave Carro o Aereo Carro.
 Esercito | Gruppo di truppe che si muovono e attaccano insieme.
 Flotta | Esercito che comprende almeno una Nave o una Nave Carro.
 Kit | La dotazione iniziale scelta da ciascun giocatore.

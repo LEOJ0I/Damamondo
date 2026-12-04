@@ -72,7 +72,7 @@ test('veicolo distrutto: scende chi era a bordo e in più l’autista; in mare s
   n.hp = 1;
   G.round = 21; G.shots = 0;
   const sh2 = DM.addUnit(G, 'T', 0, 2.2, 10);
-  assert.match(DM.shoot(G, sh2, .5, 10), /Nave distrutto: l’autista finisce in acqua, 1 truppe a bordo perse/);
+  assert.match(DM.shoot(G, sh2, .5, 10), /Nave distrutta: l’autista finisce in acqua, 1 truppe a bordo perse/);
   assert.ok(!G.units.includes(t));
 });
 
@@ -98,11 +98,11 @@ test('le Navi partono da un Porto, oppure dal fiume entro 1 cm da una propria Ci
   G.players[0].res.N = 3;
   assert.match(DM.deploy(G, 'N', 1, 20), /nascono dentro un tuo Porto/);
   DM.addSite(G, 0, 'citta', 28.8, 15);
-  assert.match(DM.deploy(G, 'N', 29.7, 15), /Nave schierato/);
+  assert.match(DM.deploy(G, 'N', 29.7, 15), /Nave schierata/);
   assert.match(DM.deploy(G, 'N', 30, 22), /Porto/, 'fiume senza città vicina');
   const city = DM.siteNear(G, 28.8, 15)[0];
   city.inv.mon = 1e5; city.inv.mat = { petrolio: 500, rame: 3, piombo: 2 };
-  assert.match(DM.buy(G, city, 'N'), /Nave creato/);
+  assert.match(DM.buy(G, city, 'N'), /Nave creata/);
   assert.equal(DM.bAt(G, G.units.at(-1).x, G.units.at(-1).y), 'F');
   const cap = DM.capitalOf(G, 0);
   cap.inv.mat = { petrolio: 500, rame: 3, piombo: 2 };

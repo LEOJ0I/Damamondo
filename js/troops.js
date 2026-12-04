@@ -231,8 +231,8 @@
     if (A.some(v => T[v.t].kind === 'air' && 'ZI'.includes(DM.bAt(G, v.x + dx, v.y + dy) || ' '))) return 'Le truppe aeree non possono atterrare su Lavico o Banchisa.';
     // punti del percorso per prendere le terre di nessuno lungo la strada
     let pts = plan.path ? plan.path.map(s => [s.x - mx, s.y - my]) : [[dx, dy]];
-    // Classico: una mina nemica lungo il percorso ferma l'esercito lì
-    const mine = DM.isClassic && DM.isClassic() ? DM.mineOnPath(G, A, mx, my, pts) : null;
+    // una mina nemica lungo il percorso ferma l'esercito lì
+    const mine = DM.mineOnPath && (G.mines || []).length ? DM.mineOnPath(G, A, mx, my, pts) : null;
     if (mine) { dx = mine.dx; dy = mine.dy; pts = mine.pts; if (plan.path) plan.path = null; }
     // per le animazioni: il percorso sulla strada (non si salva)
     G.lastPath = plan.path ? { ids: A.map(v => v.id), pts: plan.path.map(s => [s.x, s.y]), off: Object.fromEntries(A.map(v => [v.id, [v.x - mx, v.y - my]])) } : null;
@@ -289,7 +289,7 @@
     if (u.carried) return 'È a bordo di un veicolo.';
     if (pick.includes(u)) return 'Già scelta.';
     if (pick.length && Math.hypot(u.x - pick[0].x, u.y - pick[0].y) > 1) return 'Troppo lontana: serve entro 1 cm dalla prima.';
-    if (pick.some(q => !DM.compatible(u.t, q.t))) return T[u.t].name + ' non può stare con queste truppe.';
+    if (pick.some(q => !DM.compatible(u.t, q.t))) return DM.trName(u.t, u.o) + ' non può stare con queste truppe.';
     if (DM.armyPts(pick.concat(u)) > DM.ARMY_MAX) return 'Tetto di 100 punti superato.';
     return '';
   };
@@ -314,18 +314,18 @@
     if (rest.length < 2) { rest.forEach(v => { v.g = 0; v.an = 0; }); return 'Esercito ' + an + ' sciolto.'; }
     const spot = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [u.x + Math.cos(i * .785) * .8, u.y + Math.sin(i * .785) * .8]).find(q => DM.canStand(G, u.t, q[0], q[1], u.o));
     if (spot) { u.x = u.px = spot[0]; u.y = u.py = spot[1]; DM.syncCarried(G); }
-    return T[u.t].name + ' ha lasciato l’esercito ' + an + '.';
+    return DM.trName(u.t, u.o) + ' ha lasciato l’esercito ' + an + '.';
   };
   DM.composition = us => {
     const c = {};
-    us.forEach(u => { c[T[u.t].name] = (c[T[u.t].name] || 0) + 1; });
+    us.forEach(u => { const n = DM.trName(u.t, u.o); c[n] = (c[n] || 0) + 1; });
     return Object.entries(c).map(e => e[1] + '× ' + e[0]).join(', ');
   };
 
   // Schierare una truppa dalla riserva (vicino a Capitale/Città/Accampamento; navi nel Porto; Aereo Carro nell'Aeroporto)
   DM.deploy = function (G, t, x, y) {
     const q = DM.cur(G);
-    if (!(q.res[t] > 0)) return 'Non hai ' + T[t].name + ' in riserva.';
+    if (!(q.res[t] > 0)) return 'Non hai ' + DM.trName(t) + ' in riserva.';
     const kinds = T[t].kind === 'sea' ? ['porto'] : t === 'A' ? ['aer'] : t === 'E' ? ['cap', 'citta', 'acc', 'aer'] : ['cap', 'citta', 'acc'];
     const inside = T[t].kind === 'sea' || t === 'A';
     // distanza: dentro Porto/Aeroporto per navi e Aereo Carro; 2 cm dalla Capitale; 1 cm da Città, Accampamenti (e Aeroporti per l'Elicottero)
@@ -336,11 +336,11 @@
     const river = !s && T[t].kind === 'sea' && DM.bAt(G, x, y) === 'F' && G.sites.some(z => z.o === G.p && (z.k === 'cap' || z.k === 'citta') && Math.hypot(z.x - x, z.y - y) <= 1);
     if (!s && !river) return T[t].kind === 'sea' ? 'Le navi nascono dentro un tuo Porto (sui fiumi basta una tua Città entro 1 cm).' : t === 'A' ? 'L’Aereo Carro nasce dentro un tuo Aeroporto: tocca l’Aeroporto.' : 'Troppo lontano: massimo 2 cm dalla Capitale, 1 cm da Città e Accampamenti.';
     if (s && inside) { x = s.x; y = s.y; }
-    if (!DM.canStand(G, t, x, y)) return 'Terreno non valido per ' + T[t].name + '.';
+    if (!DM.canStand(G, t, x, y)) return 'Terreno non valido per ' + DM.trName(t) + '.';
     if (T[t].kind === 'air' && 'ZI'.includes(DM.bAt(G, x, y))) return 'Le truppe aeree non possono atterrare su Lavico o Banchisa.';
     DM.addUnit(G, t, G.p, x, y);
     DM.claim(G, G.p, x, y);
     q.res[t]--;
-    return T[t].name + ' schierato.';
+    return DM.trName(t) + ' ' + DM.agr(t, G.p, 'schierat') + '.';
   };
 })(globalThis.DM = globalThis.DM || {});
