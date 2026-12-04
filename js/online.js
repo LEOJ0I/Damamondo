@@ -26,7 +26,7 @@
     if (!L || typeof L !== 'object') return null;
     const R = DM.REWARDS || {}, ok = (k, kind) => typeof k === 'string' && R[k] && R[k].kind === kind ? k : '';
     const st = typeof L.pstyle === 'string' && Object.keys(R).some(z => R[z].kind === 'style' && R[z].style === L.pstyle) ? L.pstyle : '';
-    return { comet: !!L.comet, banner: !!L.banner, march: !!L.march, pcolor: ok(L.pcolor, 'color'), ptitle: ok(L.ptitle, 'title'), pcap: ok(L.pcap, 'cap'), pstyle: st, gold: !!L.gold,
+    return { comet: !!L.comet, banner: !!L.banner, march: !!L.march, pcolor: ok(L.pcolor, 'color'), ptitle: ok(L.ptitle, 'title'), pcap: ok(L.pcap, 'cap'), pstyle: st, names: !!st && !!L.names, gold: !!L.gold,
       pioneer: !!L.pioneer, medal: ['', '🥉', '🥈', '🥇'].includes(L.medal) ? L.medal : '', name: cleanName(L.name) };
   }
   const newTok = () => Array.from({ length: 16 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');

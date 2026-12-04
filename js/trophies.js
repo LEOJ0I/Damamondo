@@ -214,7 +214,7 @@
   const fanteria = () => DM.Trophies.rewardOk('stendardo');
   // la cometa: accesa in Personalizza (o, nei profili di prima, scelta come Capitale "Stella cometa")
   const cometOn = () => DM.Trophies.rewardOk('cometa') && (!!pref('pcomet') || pref('pcap') === 'cometa');
-  const selfLook = () => ({ self: true, comet: cometOn(), banner: fanteria() && !!pref('pbanner'), march: fanteria() && !!pref('pmarch'), pcolor: okPrize(pref('pcolor'), 'color'), ptitle: okPrize(pref('ptitle'), 'title'), pcap: okPrize(pref('pcap'), 'cap'), pstyle: styleOk(pref('pstyle')),
+  const selfLook = () => ({ self: true, comet: cometOn(), banner: fanteria() && !!pref('pbanner'), march: fanteria() && !!pref('pmarch'), pcolor: okPrize(pref('pcolor'), 'color'), ptitle: okPrize(pref('ptitle'), 'title'), pcap: okPrize(pref('pcap'), 'cap'), pstyle: styleOk(pref('pstyle')), names: !!styleOk(pref('pstyle')) && !!pref('pnames'),
     gold: !!pref('gold') && DM.Trophies.rewardOk('oro') && !okPrize(pref('pcap'), 'cap') });
   DM.selfLook = selfLook;
   // l'aspetto di un altro profilo (dal telefono o dal codice di un amico): solo i premi dei suoi trofei
@@ -225,7 +225,7 @@
     const orig = (p.secrets || []).includes('originale');
     const stR = Object.keys(DM.REWARDS).find(z => DM.REWARDS[z].kind === 'style' && DM.REWARDS[z].style === L.pstyle);
     const fant = tr.includes('fanteria');
-    return { comet: won('cometa') && (!!L.pcomet || L.pcap === 'cometa'), banner: fant && L.pbanner !== false, march: fant && L.pmarch !== false, pid: p.id, name: p.name, medal: DM.profileMedal ? DM.profileMedal(p) : '', pioneer: DM.isPioneer(p), pstyle: stR && won(stR) ? L.pstyle : '', pcolor: ok(L.pcolor, 'color'), ptitle: ok(L.ptitle, 'title'), pcap: ok(L.pcap, 'cap'),
+    return { comet: won('cometa') && (!!L.pcomet || L.pcap === 'cometa'), banner: fant && L.pbanner !== false, march: fant && L.pmarch !== false, pid: p.id, name: p.name, medal: DM.profileMedal ? DM.profileMedal(p) : '', pioneer: DM.isPioneer(p), pstyle: stR && won(stR) ? L.pstyle : '', names: !!(stR && won(stR) && L.pnames), pcolor: ok(L.pcolor, 'color'), ptitle: ok(L.ptitle, 'title'), pcap: ok(L.pcap, 'cap'),
       gold: !!L.gold && orig && !ok(L.pcap, 'cap') };
   };
   // G.looks[i]: {self: true} = il profilo attivo; {name, medal, pcolor…} = un altro profilo o un amico ospite; null = persona senza profilo.
@@ -247,6 +247,24 @@
   DM.bannerOf = (G, o) => { const L = DM.lookOf(G, o); return !!(L && L.banner); };
   DM.marchOf = (G, o) => { const L = DM.lookOf(G, o); return !!(L && L.march); };
   DM.troopStyle = (G, o) => { const L = DM.lookOf(G, o); return (L && L.pstyle) || ''; };
+  // nomi a tema (Personalizza, con uno stile scelto): ogni truppa si chiama come il suo disegno. [nome, femminile]
+  DM.STYLE_NAMES = {
+    tribu: { S: ['Guerriero'], N: ['Canoa', 1], E: ['Uccello del tuono'], T: ['Mammut'], U: ['Coccodrillo'], C: ['Slitta', 1], X: ['Zattera', 1], A: ['Aquilone'] },
+    mercanti: { S: ['Guardia', 1], N: ['Nave mercantile', 1], E: ['Falco'], T: ['Elefante'], U: ['Balena', 1], C: ['Carovana', 1], X: ['Galeone'], A: ['Galeone volante'] },
+    miniera: { S: ['Minatore'], N: ['Chiatta', 1], E: ['Dirigibile'], T: ['Trivella', 1], U: ['Pesce lanterna'], C: ['Carrello da miniera'], X: ['Battello a vapore'], A: ['Gru volante', 1] },
+    maghi: { S: ['Mago'], N: ['Barca della luna', 1], E: ['Scopa volante', 1], T: ['Golem'], U: ['Tartaruga magica', 1], C: ['Unicorno'], X: ['Nave fantasma', 1], A: ['Tappeto volante'] },
+    vichingo: { S: ['Vichingo'], N: ['Drakkar'], E: ['Drago'], T: ['Catapulta', 1], U: ['Serpente marino'], C: ['Carro del bue'], X: ['Knarr'], A: ['Mongolfiera', 1] }
+  };
+  const themed = (t, o) => {
+    const G = DM.game;
+    if (!G || !G.players) return null;
+    if (o === undefined || o === null) o = G.p;
+    const L = DM.lookOf(G, o), N = L && L.names && DM.STYLE_NAMES[L.pstyle];
+    return (N && N[t]) || null;
+  };
+  const baseName = DM.trName, baseFem = DM.trFem;
+  DM.trName = (t, o) => { const n = themed(t, o); return n ? n[0] : baseName(t, o); };
+  DM.trFem = (t, o) => { const n = themed(t, o); return n ? !!n[1] : baseFem(t, o); };
   DM.capStyle = (G, o) => { const L = DM.lookOf(G, o); return L && L.pcap && DM.REWARDS[L.pcap] ? L.pcap : ''; };
   // c'è un colore aurora in partita? (allora si ridisegna piano piano)
   DM.hasAurora = G => !!G && Array.from({ length: G.np }, (_, o) => DM.lookOf(G, o)).some(L => L && (L.pcolor === 'aurora' || L.pcolor === 'galassia' || L.pcolor === 'corallo' || L.pcolor === 'bronzo' || L.pcolor === 'argento' || L.pcap === 'faro' || L.pcap === 'bunker' || L.comet || L.pcolor === 'lava' || L.pcolor === 'ghiaccio'));   // (bronzo e argento: il luccichio; il faro: la luce che gira)   // (bronzo e argento: il luccichio)

@@ -173,7 +173,13 @@
     col: 'Coltivazione', min: 'Miniera', ponte1: 'Pezzo di ponte liv. 1', ponte2: 'Pezzo di ponte liv. 2', bomba: 'Bomba', superbomba: 'Superbomba', mina: 'Mina', muro: 'Pezzo di muro',
     upg_ponte: 'Miglioramento ponte', upg_muro: 'Miglioramento muro', upg_mina: 'Miglioramento mina'
   }, DM.POTIONS);
-  DM.nameOf = k => DM.TROOPS[k] ? DM.TROOPS[k].name : (DM.NAMES[k] || (k.startsWith('bacca_') ? 'Bacca ' + k.slice(6) : k));
+  // il nome di una truppa (o = di chi è; senza o, di chi gioca adesso): con i "nomi a tema" di un kit cambia (js/trophies.js)
+  DM.trName = (t, o) => DM.TROOPS[t] ? DM.TROOPS[t].name : t;
+  // femminile? (per scrivere "creata", "schierata"…)
+  DM.FEM = { N: true, X: true };
+  DM.trFem = (t, o) => !!DM.FEM[t];
+  DM.agr = (t, o, w) => w + (DM.trFem(t, o) ? 'a' : 'o');   // DM.agr('N', o, 'creat') → "creata"
+  DM.nameOf = k => DM.TROOPS[k] ? DM.trName(k) : (DM.NAMES[k] || (k.startsWith('bacca_') ? 'Bacca ' + k.slice(6) : k));
 
   // ---- Kit di partenza (2) ----
   DM.KITS = [

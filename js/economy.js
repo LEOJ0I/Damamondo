@@ -79,7 +79,7 @@
         DM.addUnit(G, 'C', G.p, at[0], at[1]).carried = v.id;   // parte già a bordo
         extra = ' In regalo un Carro, già a bordo.';
       }
-      return DM.nameOf(k) + ' creato in ' + DM.nameOf(site.k) + '.' + extra;
+      return DM.nameOf(k) + ' ' + DM.agr(k, G.p, 'creat') + ' in ' + DM.nameOf(site.k) + '.' + extra;
     }
     if (k === 'bomba' || k === 'superbomba' || DM.POTIONS[k]) {
       site.inv.mat[k] = (site.inv.mat[k] || 0) + 1;

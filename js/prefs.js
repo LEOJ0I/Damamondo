@@ -2,7 +2,7 @@
 (function (DM) {
   'use strict';
   const KEY = 'damamondo-impostazioni';
-  const DEF = { music: true, volume: .6, sfx: true, sfxVol: .7, anim: true, vibra: true, detail: true, theme: 'classica', gold: false, pcolor: '', ptitle: '', pcap: '', pstyle: '', pbanner: true, pmarch: true, pmap: '', tutAsk: '', pcomet: false, chat: true };
+  const DEF = { music: true, volume: .6, sfx: true, sfxVol: .7, anim: true, vibra: true, detail: true, theme: 'classica', gold: false, pcolor: '', ptitle: '', pcap: '', pstyle: '', pnames: false, pbanner: true, pmarch: true, pmap: '', tutAsk: '', pcomet: false, chat: true };
   const read = () => {
     try { const s = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); if (s.pcolor === 'damamondo') s.pcolor = 'galassia'; return s; } catch (e) { return Object.assign({}, DEF); }   // il colore Damamondo è diventato Galassia
   };
