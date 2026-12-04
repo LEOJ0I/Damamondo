@@ -290,10 +290,10 @@
   };
   DM.frozenError = (G, A) => A.some(v => DM.frozen(G, v)) ? 'Congelata ❄️: non può fare niente fino al giro ' + (Math.max(...A.map(v => v.fz || 0)) - 1) + '.' : '';
 
-  // ---- sottomarino: nascosto agli avversari; si vede quando spara (fino al suo turno dopo) e dalle Navi nemiche entro 2 cm ----
+  // ---- sottomarino (Classico e modalità normale): nascosto agli avversari; si vede quando spara (fino al suo turno dopo) e dalle Navi nemiche entro 2 cm ----
   // (gli alleati si vedono sempre, e le Navi alleate fanno da sonar)
   const ally = (G, a, b) => a === b || (!!DM.allied && DM.allied(G, a, b));
-  DM.hiddenFrom = (G, u, p) => DM.isClassic() && u.t === 'U' && !ally(G, u.o, p) && !u.rv &&
+  DM.hiddenFrom = (G, u, p) => u.t === 'U' && !ally(G, u.o, p) && !u.rv &&
     !G.units.some(n => ally(G, n.o, p) && n.t === 'N' && !n.carried && Math.hypot(n.x - u.x, n.y - u.y) <= C.SONAR);
   // un punto d'acqua entro 1 cm dall'edificio (dove nasce il sottomarino)
   DM.waterSpot = function (G, s) {
@@ -304,7 +304,7 @@
     return null;
   };
 
-  // ---- mine: nascoste; un esercito nemico che ci passa si ferma lì e ogni sua truppa prende 1.000 danni ----
+  // ---- mine (Classico, normale e Zombie): nascoste; un esercito nemico che ci passa si ferma lì e ogni sua truppa prende 1.000 danni ----
   DM.placeMine = function (G, k, x, y) {
     const q = DM.cur(G);
     if (!(q.res[k] > 0)) return 'Non hai mine nella riserva.';
@@ -338,7 +338,7 @@
   DM.explodeMine = function (G, m, A) {
     G.mines = G.mines.filter(z => z !== m);
     const hit = new Set(A.filter(u => m.air || DM.TROOPS[u.t].kind !== 'air'));
-    G.units.forEach(u => { if (u.o !== m.o && !u.carried && Math.hypot(u.x - m.x, u.y - m.y) <= C.MINE_R && (m.air || DM.TROOPS[u.t].kind !== 'air')) hit.add(u); });
+    G.units.forEach(u => { if (!ally(G, u.o, m.o) && !u.carried && Math.hypot(u.x - m.x, u.y - m.y) <= C.MINE_R && (m.air || DM.TROOPS[u.t].kind !== 'air')) hit.add(u); });
     hit.forEach(u => { u.hp -= C.MINE_DMG; });
     (G.boomFx = G.boomFx || []).push({ x: m.x, y: m.y });
     const dead = DM.cleanupDead(G);

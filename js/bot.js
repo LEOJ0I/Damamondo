@@ -13,9 +13,10 @@
   const LEVEL = {
     // wants: le truppe e le armi che il bot vuole comprare (in ordine): i loro materiali non si vendono
     // wave: quante truppe servono in un esercito per partire all'attacco; carts: un Carro ogni quante miniere
-    facile: { moves: .5, aggro: 5, armies: false, bombs: false, superbomb: false, wants: ['S'], buys: 2, keep: 60000, shootP: .6, defend: false, campaign: 99, wave: 99, carts: 6, freeze: 0, walls: 0, upgWall: false, potions: false },
-    normale: { moves: 1, aggro: 9, armies: true, bombs: true, superbomb: false, wants: ['S', 'T', 'E', 'bomba'], buys: 8, keep: 30000, shootP: 1, defend: true, campaign: 14, wave: 15, carts: 3, freeze: 1, walls: 4, upgWall: false, potions: true },
-    difficile: { moves: 1, aggro: 14, armies: true, bombs: true, superbomb: true, wants: ['T', 'S', 'E', 'bomba', 'superbomba'], buys: 12, keep: 15000, shootP: 1, defend: true, campaign: 8, wave: 20, carts: 2, freeze: 2, walls: 8, upgWall: true, potions: true }
+    // mines: quante mine (posate o nella riserva) al massimo; subs: quanti Sottomarini; upgMine: migliora le mine contro gli Elicotteri
+    facile: { moves: .5, aggro: 5, armies: false, bombs: false, superbomb: false, wants: ['S'], buys: 2, keep: 60000, shootP: .6, defend: false, campaign: 99, wave: 99, carts: 6, freeze: 0, walls: 0, upgWall: false, potions: false, mines: 0, subs: 0, upgMine: false },
+    normale: { moves: 1, aggro: 9, armies: true, bombs: true, superbomb: false, wants: ['S', 'T', 'E', 'bomba'], buys: 8, keep: 30000, shootP: 1, defend: true, campaign: 14, wave: 15, carts: 3, freeze: 1, walls: 4, upgWall: false, potions: true, mines: 3, subs: 1, upgMine: false },
+    difficile: { moves: 1, aggro: 14, armies: true, bombs: true, superbomb: true, wants: ['T', 'S', 'E', 'bomba', 'superbomba'], buys: 12, keep: 15000, shootP: 1, defend: true, campaign: 8, wave: 20, carts: 2, freeze: 2, walls: 8, upgWall: true, potions: true, mines: 6, subs: 2, upgMine: true }
   };
 
   DM.isBot = (G, o) => !!(G.bots && G.bots[o]);
@@ -181,6 +182,7 @@
     if (classic) L = Object.assign({}, L, { keep: Math.min(L.keep, 3000), wants: L.wants.includes('T') ? ['S', 'T', 'E', 'bomba', 'superbomba'].filter(k => L.wants.includes(k) || k === 'S') : L.wants });
     const saveR = G.tapR; G.tapR = .6;
     const mine = s => s.o === o, foe = enemyOf(G, o);
+    const visible = e => !(e.t && DM.hiddenFrom && DM.hiddenFrom(G, e, o));   // i Sottomarini nascosti: il bot non li vede (come una persona)
     const cap = () => DM.capitalOf(G, o);
     const say = (r, kind, at, x) => ({ kind: kind || 'act', msg: r.msg, at, x: x || {} });
     let r;
@@ -225,6 +227,13 @@
         L.walls && threat && (q.res.muro || 0) < L.walls ? ['muro'] : [],
         L.upgWall && (G.walls || []).some(w => w.o === o && !w.up) && held('upg_muro') < 1 ? ['upg_muro'] : []);
       const nCities = G.sites.filter(z => mine(z) && z.k === 'citta').length;
+      // mine (dal 6° giro, se c'è un nemico raggiungibile), Sottomarini (se ci sono nemici sull'acqua o oltre il mare), miglioramento mina (contro gli Elicotteri)
+      const nMinesSet = (G.mines || []).filter(m => m.o === o).length, nSubs = G.units.filter(u => u.o === o && u.t === 'U').length;
+      const foeAir = G.units.some(u => foe(u) && !u.carried && T[u.t].kind === 'air');
+      const foeWet = overseas || G.units.some(u => foe(u) && T[u.t].kind === 'sea' && visible(u));
+      if (L.mines && DM.COST.mina && G.round >= 6 && front && nMinesSet + (q.res.mina || 0) < L.mines) extra.push('mina');
+      if (L.subs && DM.COST.U && foeWet && nSubs < L.subs) extra.push('U');
+      if (L.upgMine && DM.COST.upg_mina && foeAir && (G.mines || []).some(m => m.o === o && !m.air) && held('upg_mina') < 1) extra.push('upg_mina');
       const list = (classic && L.armies && nCities + (q.res.citta || 0) < 8 && !(q.res.citta > 0) ? ['citta'] : []).concat(['min', 'acc'], nCarts < Math.min(12, 1 + Math.floor(nMines / L.carts)) ? ['C'] : [], extra, L.wants);
       const shops = G.sites.filter(s => mine(s) && SHOPS.includes(s.k)).sort((a, b) => b.inv.mon - a.inv.mon);
       for (const k of list) for (const s of shops) {
@@ -232,10 +241,11 @@
         if ((k === 'bomba' || k === 'superbomba') && !(k === 'bomba' ? L.bombs : L.superbomb)) continue;
         if ((k === 'bomba' || k === 'superbomba') && (s.inv.mat[k] || 0) >= 1) continue;
         if ((k === 'acc' || k === 'min') && (q.res[k] || 0) >= 2) continue;
+        if (k === 'U' && G.units.filter(u => u.o === o && u.t === 'U').length >= L.subs) break;
         const ok = DM.COST[k] && DM.COST[k].some(c => s.inv.mon - c.m >= (k === 'min' || k === 'acc' ? 0 : L.keep) && DM.canPay([s.inv], c));
         if (!ok) continue;
         // le truppe: più volte nello stesso turno, finché ci sono soldi e materiali
-        for (let k2 = 0; k2 < (T[k] ? (k === 'S' && L.armies ? 10 : 3) : k === 'muro' ? L.walls : 1) && n < L.buys + (k === 'S' && L.armies ? 8 : 0); k2++) {
+        for (let k2 = 0; k2 < (T[k] ? (k === 'S' && L.armies ? 10 : k === 'U' ? L.subs - G.units.filter(u => u.o === o && u.t === 'U').length : 3) : k === 'muro' ? L.walls : 1) && n < L.buys + (k === 'S' && L.armies ? 8 : 0); k2++) {
           if (!DM.COST[k].some(c => s.inv.mon - c.m >= (T[k] ? L.keep : 0) && DM.canPay([s.inv], c))) break;
           if ((r = attempt(G, () => DM.buy(G, s, k)))) { n++; yield say(r, 'act', [s.x, s.y]); } else break;
         }
@@ -394,6 +404,7 @@
     if (L.freeze) yield* freezes();
     if (L.walls) yield* walls();
     if (L.potions) yield* potions();
+    if (L.mines) yield* mines();
 
     // 7) spari e bombe (prima di muoversi, con chi è già in portata)
     yield* shootAll();
@@ -406,7 +417,7 @@
       own().forEach(u => { const key = u.g ? 'g' + u.g : 'u' + u.id; if (!seen.has(key) && !u.m) { seen.add(key); out.push(u); } });
       return out;
     };
-    const enemies = () => G.units.filter(u => foe(u) && !u.carried).concat(G.sites.filter(s => foe(s) && !s.par));
+    const enemies = () => G.units.filter(u => foe(u) && !u.carried && visible(u)).concat(G.sites.filter(s => foe(s) && !s.par));
     const skip = new Set();   // chi non è riuscito a muoversi: non si riprova in questo turno
     let marches = 0, cartMoves = 0;   // mosse degli eserciti all'attacco e dei Carri: metà per uno, se ci sono tutti e due
     for (let step = 0, tries = 0; step < limit && G.moved < DM.moveLimit(G.round) && tries < 12; tries++) {
@@ -445,7 +456,7 @@
               else if (!mid && dist(s, u) > .8) { goal = [s.x, s.y]; score = 22; }
             } else if (s && dist(s, u) > .8) { goal = [s.x, s.y]; score = 22; }
           }
-        } else if (L.armies && marches < Math.max(2, Math.ceil(limit / 2)) && (A.length >= Math.min(L.wave, 4) || G.round >= L.campaign) && st[0] > 0 && (u.g || u.t === 'T' || u.t === 'N') && (goal = march(u, A))) {
+        } else if (L.armies && marches < Math.max(2, Math.ceil(limit / 2)) && (A.length >= Math.min(L.wave, 4) || G.round >= L.campaign) && st[0] > 0 && (u.g || u.t === 'T' || u.t === 'N' || u.t === 'U') && (goal = march(u, A))) {
           score = 28 + (u.g ? 2 : 0) + Math.min(3, A.length / 25); isMarch = true;   // all'attacco lungo la strada vera (prima i più grandi)
         } else {
           // missione di costruzione: il soldato più vicino va dove si può aprire una miniera
@@ -517,7 +528,7 @@
     function* freezes() {
       const site = holder('poz_congela');
       if (!site || G.round - (q.fzr || -99) < 3) return;   // al massimo un Congelamento ogni 3 giri
-      const R = 2, foes = G.units.filter(e => foe(e) && !e.carried && !DM.frozen(G, e));
+      const R = 2, foes = G.units.filter(e => foe(e) && !e.carried && visible(e) && !DM.frozen(G, e));
       let best = null, bs = 0;
       for (const e of foes) {
         const base = myBases().filter(b => dist(b, e) < 6).sort((a, b) => dist(a, e) - dist(b, e))[0];
@@ -576,6 +587,28 @@
         if (big && big[1] >= 700 && (r = attempt(G, () => { const x = DM.potionOnUnit(G, s, 'poz_stipendio', big[0].x, big[0].y, true); return x.err ? '' : x.msg; }))) yield say(r, 'act', [big[0].x, big[0].y]);
       }
     }
+    // Mine: sulla strada che il nemico farebbe per arrivare a una propria base (Capitale, Città o Accampamento):
+    // poco davanti a una propria truppa vicina alla base, dal lato del nemico più vicino; mai due mine troppo vicine.
+    // Difficile: migliora le mine più vicine agli Elicotteri nemici.
+    function* mines() {
+      if (L.upgMine) {
+        const up = holder('upg_mina'), air = G.units.filter(e => foe(e) && !e.carried && visible(e) && T[e.t].kind === 'air');
+        const m = air.length && (G.mines || []).filter(z => z.o === o && !z.air).sort((a, b) => Math.min(...air.map(e => dist(e, a))) - Math.min(...air.map(e => dist(e, b))))[0];
+        if (up && m && (r = attempt(G, () => { const x = DM.applyUpgrade(G, up, 'upg_mina', m.x, m.y); return /migliorata:/.test(x) ? x : ''; }))) yield say(r, 'act', [m.x, m.y]);
+      }
+      if (!((q.res.mina || 0) > 0) || !DM.placeMine) return;
+      const bases = G.sites.filter(s => mine(s) && ['cap', 'citta', 'acc'].includes(s.k));
+      const targets = G.units.filter(e => foe(e) && !e.carried && visible(e) && T[e.t].kind === 'land').concat(G.sites.filter(z => foe(z) && !z.par));
+      let placed = 0;
+      for (const u of own().filter(u => T[u.t].kind === 'land' && bases.some(b => dist(b, u) <= 5))) {
+        if (placed >= 2 || !((q.res.mina || 0) > 0)) return;
+        const e = targets.sort((a, b) => dist(a, u) - dist(b, u))[0];
+        if (!e || dist(e, u) < 1.5 || dist(e, u) > 20) continue;
+        const d = dist(e, u), x = u.x + (e.x - u.x) / d * .9, y = u.y + (e.y - u.y) / d * .9;
+        if (!DM.bAt(G, x, y) || (G.mines || []).some(m => m.o === o && Math.hypot(m.x - x, m.y - y) < 1.6)) continue;
+        if ((r = attempt(G, () => { const t = DM.placeMine(G, 'mina', x, y); return /posata/.test(t) ? t : ''; }))) { placed++; yield say(r, 'act', [x, y]); }
+      }
+    }
     // all'attacco lungo il percorso: per terra verso l'edificio nemico più comodo (le Capitali valgono di più),
     // per mare (Navi) verso un edificio nemico vicino alla costa. null = niente da fare
     function march(u, A) {
@@ -619,7 +652,7 @@
         if (seen.has(key)) continue; seen.add(key);
         if (DM.shootError(G, u) || rnd() > L.shootP) continue;
         const A = DM.armyOf(G, u), R = Math.max(...A.map(v => DM.stat(G, v)[1])), dmg = A.reduce((t, v) => t + DM.stat(G, v)[0], 0);
-        const E = G.units.filter(e => foe(e) && !e.carried && dist(e, u) <= R).sort((a, b) => ((a.hp <= dmg ? 0 : 1) - (b.hp <= dmg ? 0 : 1)) || a.hp - b.hp)
+        const E = G.units.filter(e => foe(e) && !e.carried && visible(e) && dist(e, u) <= R).sort((a, b) => ((a.hp <= dmg ? 0 : 1) - (b.hp <= dmg ? 0 : 1)) || a.hp - b.hp)
           .concat(G.sites.filter(s => foe(s) && !s.par && dist(s, u) <= R).sort((a, b) => a.hp - b.hp));
         for (const e of E) {
           const tg = DM.shootTargets(G, e.x, e.y).find(t => (t.type === 'units' && t.units.includes(e)) || t.s === e);
@@ -634,7 +667,7 @@
         if (!(s.inv.mat[k] > 0) || (k === 'superbomba' && !L.superbomb) || DM.bombError(G, s, k)) continue;
         const R = DM.bombRange(s, k);
         // il bersaglio che vale di più: un esercito forte o un edificio importante
-        const cands = G.units.filter(e => foe(e) && !e.carried && dist(e, s) <= R).map(e => ({ e, v: DM.armyOf(G, e).reduce((t, v) => t + v.hp, 0) }))
+        const cands = G.units.filter(e => foe(e) && !e.carried && visible(e) && dist(e, s) <= R).map(e => ({ e, v: DM.armyOf(G, e).reduce((t, v) => t + v.hp, 0) }))
           .concat(G.sites.filter(z => foe(z) && !z.par && dist(z, s) <= R).map(z => ({ e: z, v: z.k === 'cap' ? 30000 : z.k === 'citta' ? 15000 : 4000 })))
           .sort((a, b) => b.v - a.v);
         const c = cands[0];

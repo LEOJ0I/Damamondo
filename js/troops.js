@@ -231,8 +231,8 @@
     if (A.some(v => T[v.t].kind === 'air' && 'ZI'.includes(DM.bAt(G, v.x + dx, v.y + dy) || ' '))) return 'Le truppe aeree non possono atterrare su Lavico o Banchisa.';
     // punti del percorso per prendere le terre di nessuno lungo la strada
     let pts = plan.path ? plan.path.map(s => [s.x - mx, s.y - my]) : [[dx, dy]];
-    // Classico: una mina nemica lungo il percorso ferma l'esercito lì
-    const mine = DM.isClassic && DM.isClassic() ? DM.mineOnPath(G, A, mx, my, pts) : null;
+    // una mina nemica lungo il percorso ferma l'esercito lì
+    const mine = DM.mineOnPath && (G.mines || []).length ? DM.mineOnPath(G, A, mx, my, pts) : null;
     if (mine) { dx = mine.dx; dy = mine.dy; pts = mine.pts; if (plan.path) plan.path = null; }
     // per le animazioni: il percorso sulla strada (non si salva)
     G.lastPath = plan.path ? { ids: A.map(v => v.id), pts: plan.path.map(s => [s.x, s.y]), off: Object.fromEntries(A.map(v => [v.id, [v.x - mx, v.y - my]])) } : null;

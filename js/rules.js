@@ -78,6 +78,7 @@
       art('Chi spara sceglie il bersaglio: una truppa, un esercito, le truppe all\'interno di un edificio (che contano come un esercito) oppure l\'edificio stesso. Si spara soltanto a truppe ed edifici degli altri giocatori.', 'Bersaglio') +
       art('Elicottero e Aereo Carro possono essere colpiti da qualsiasi truppa.', 'Truppe aeree') +
       art('Si muove in mare e sui fiumi. Parte da un Porto oppure da un fiume, se entro 1 cm si trova una Città del giocatore.', 'Nave') +
+      art('Nasce in acqua entro 1 cm da una propria Capitale, Città, Accampamento o Porto, senza bisogno del Porto, e naviga in mare, sui fiumi e sui laghi. È <b>nascosto agli avversari</b>: si vede soltanto quando spara (fino al suo turno successivo) e dalle Navi avversarie entro 2 cm. Può essere colpito da qualsiasi truppa che lo vede. Trasporta ' + DM.TROOP_CAP.U + ' punti truppa e non entra negli eserciti né nelle flotte. Sul tavolo la sua posizione si scrive su un foglietto.', 'Sottomarino') +
       art('Non naviga sui fiumi. Sulla Banchisa mantiene una velocità di 6 cm, poiché funge da rompighiaccio.', 'Nave Carro') +
       art('Velocità di 4 cm; quando parte da un Aeroporto dispone di 2 cm aggiuntivi, validi solo per quel movimento.', 'Elicottero') +
       art('Decolla e atterra soltanto negli Aeroporti, dove carica e scarica truppe e materiali.', 'Aereo Carro') +
@@ -93,7 +94,7 @@
       box('ex', '10 Soldati sparano a un esercito di 2 Carrarmati, 1 Elicottero e 10 Soldati. Ciascuno dei 10 colpi da 70 cade su una truppa a caso: per esempio 1 su un Carrarmato e 9 sui Soldati, e un Soldato può essere colpito due volte.') +
       art('Ogni truppa spara con le proprie caratteristiche. Lo sparo di un esercito conta come uno solo ai fini del limite, ma possono sparare al massimo un numero di truppe pari al doppio del limite.', 'Sparo') +
       box('ex', 'Al 16° giro il limite è 5 spari: un esercito può far sparare fino a 10 delle sue truppe, consumando un solo sparo.') +
-      art('Le Navi si uniscono soltanto a Navi, Elicotteri e Navi Carro. La Nave Carro si unisce a Navi, Elicotteri e Aerei Carro, mai a Soldati, Carrarmati e Carri. Un esercito di terra può comprendere Soldati, Carrarmati, Carri, Elicotteri e Aerei Carro.', 'Composizione') +
+      art('Le Navi si uniscono soltanto a Navi, Elicotteri e Navi Carro. La Nave Carro si unisce a Navi, Elicotteri e Aerei Carro, mai a Soldati, Carrarmati e Carri. Un esercito di terra può comprendere Soldati, Carrarmati, Carri, Elicotteri e Aerei Carro. Il Sottomarino si muove sempre da solo.', 'Composizione') +
       art('Un esercito o una flotta non può superare i 100 punti indicati nella tabella seguente. Questi punti valgono soltanto per tale limite.', 'Dimensione massima') +
       table(['Truppa', 'Punti in una flotta', 'Punti in un esercito di terra'], DM.TROOP_KEYS.split('').map(k => [T[k].name, DM.FLEET_PTS[k] || '–', DM.LAND_PTS[k] || '–'])));
 
@@ -126,7 +127,7 @@
         ['Accampamento', n(DM.BUILDING_HP.acc), cost('acc')], ['Porto', n(DM.BUILDING_HP.porto), cost('porto')], ['Aeroporto', n(DM.BUILDING_HP.aer), cost('aer')],
         ['Coltivazione', n(DM.BUILDING_HP.col), cost('col')], ['Miniera', n(DM.BUILDING_HP.min), cost('min')],
         ['Ponte liv. 1', n(DM.BRIDGE_HP[1]), cost('ponte1') + ' per pezzo (1 cm)'], ['Ponte liv. 2', n(DM.BRIDGE_HP[2]), 'Miglioramento ponte: ' + cost('upg_ponte') + ' per ogni cm del ponte'],
-        ['Muro', n(DM.WALL.hp), cost('muro') + ' per pezzo (1 cm)'], ['Muro migliorato', '+' + n(DM.WALL.up), DM.UPG_PACK.upg_muro + ' miglioramenti di muro: ' + cost('upg_muro')],
+        ['Muro', n(DM.WALL.hp), cost('muro') + ' per pezzo (1 cm)'], ['Mina', '–', cost('mina')], ['Mina migliorata', '–', 'Miglioramento mina: ' + cost('upg_mina')], ['Muro migliorato', '+' + n(DM.WALL.up), DM.UPG_PACK.upg_muro + ' miglioramenti di muro: ' + cost('upg_muro')],
         ['Strada', '5.000', n(DM.ROAD_COST.m) + ' soldi + 2 t ferro + 100 kg oro per tratto (massimo 5 cm)']]) +
       art('Gli edifici si costruiscono nel proprio territorio, con una propria truppa entro 2 cm, e mai su mare, fiumi, laghi, Banchisa o Lavico. Città, Capitale e Accampamenti non si costruiscono in Giungla, Palude e Alta montagna. La Coltivazione si costruisce soltanto in Deserto, Giungla, Palude e Tundra, gli unici biomi che producono bacche.', 'Costruzione') +
       '<h4>Porti</h4>' +
@@ -152,6 +153,10 @@
       art('Le mura si comprano a pezzi da 1 cm e si posano dalla riserva toccando l’inizio e la fine (al massimo ' + DM.WALL.max + ' cm alla volta), nel proprio territorio, con una propria truppa entro 2 cm, e mai sull’acqua.', 'Costruzione') +
       art('Bloccano le truppe di terra avversarie; le proprie truppe, le truppe aeree e quelle di mare passano. Si spara oltre le mura. Ogni pezzo si colpisce come un edificio e, quando crolla, apre un varco.', 'Effetto') +
       art('Il <b>Miglioramento muro</b> si compra (a ' + DM.UPG_PACK.upg_muro + ' per volta, solo con la criolite), si tiene in un edificio come le pozioni e si usa toccando un proprio pezzo di muro: ' + n(DM.WALL.up) + ' di vita in più e un congelamento dentro. Il pezzo migliorato libera il congelamento quando crolla, oppure quando il proprietario lo fa scattare con un pulsante: il pezzo crolla e tutte le truppe entro 2 cm restano congelate per 2 giri.', 'Mura migliorate') +
+      '<h4>Mine</h4>' +
+      art('La mina si compra in un proprio edificio e va nella riserva. Si posa entro 1 cm da una propria truppa, sulla terra o in acqua, ed è <b>nascosta agli avversari</b> (sul tavolo la sua posizione si scrive su un foglietto).', 'Posa') +
+      art('Quando un esercito avversario passa o si ferma entro ' + String(DM.MINE_R).replace('.', ',') + ' cm dalla mina (un cerchio di ' + String(DM.MINE_R * 2).replace('.', ',') + ' cm), si ferma lì e ogni sua truppa subisce 1.000 danni, come le altre truppe avversarie nel cerchio; poi la mina sparisce. Le truppe del proprietario e quelle dei suoi alleati non la fanno esplodere.', 'Esplosione') +
+      art('Le truppe aeree passano sopra le mine. Il <b>Miglioramento mina</b> si tiene in un edificio come le pozioni e si usa toccando una propria mina già posata: da quel momento la mina colpisce anche le truppe aeree.', 'Truppe aeree') +
       '<h4>Bombe e Superbombe</h4>' +
       table(['Arma', 'Danno', 'Gittata', 'Costo'], [['Bomba', n(DM.BOMB.bomba.dmg), '15 cm da Capitale o Città, 10 cm da un Accampamento', cost('bomba')], ['Superbomba', n(DM.BOMB.superbomba.dmg), '30 cm da Capitale o Città', cost('superbomba')]]) +
       art('La gittata si misura dall\'edificio in cui si trova l\'arma. Le Superbombe si lanciano soltanto da Capitale e Città.', 'Lancio') +
@@ -234,7 +239,7 @@
       art('Per assegnare a caso i colpi sul tavolo, si mettono in un bicchiere le perline dell\'esercito colpito, una per truppa, e per ogni colpo se ne estrae una senza guardare: è la truppa colpita. La perlina si rimette nel bicchiere, perché una truppa può essere colpita più volte, e si toglie soltanto quando la truppa muore. Con poche truppe basta un dado: si numerano le truppe e si tira, ripetendo il lancio se il numero non corrisponde ad alcuna truppa.', 'Colpi a caso sul tavolo'));
 
     add('Glossario', () => table(['Termine', 'Significato'], [
-      ['Truppa', 'Singola unità: Soldato, Nave, Elicottero, Carrarmato, Carro, Nave Carro o Aereo Carro.'], ['Esercito', 'Gruppo di truppe che si muovono e attaccano insieme.'],
+      ['Truppa', 'Singola unità: Soldato, Nave, Elicottero, Carrarmato, Sottomarino, Carro, Nave Carro o Aereo Carro.'], ['Esercito', 'Gruppo di truppe che si muovono e attaccano insieme.'],
       ['Flotta', 'Esercito che comprende almeno una Nave o una Nave Carro.'], ['Kit', 'La dotazione iniziale scelta da ciascun giocatore.'], ['Riserva', 'Le truppe e gli edifici posseduti ma non ancora collocati sulla mappa.'],
       ['Schieramento', 'La collocazione di una truppa sulla mappa, presso la Capitale, una Città, un Accampamento, un Porto o un Aeroporto.'], ['Banco', 'L\'acquirente dei materiali.'],
       ['Gittata', 'La distanza, in centimetri, entro cui una truppa o un\'arma può colpire.'], ['Bonus / malus', 'Aumento o riduzione di velocità, danno o gittata.'], ['Territorio', 'L\'area controllata da un giocatore.'],
