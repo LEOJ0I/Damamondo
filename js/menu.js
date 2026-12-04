@@ -220,7 +220,9 @@
         '<div class="card"><b>Modalità</b>' + hint + '<span class="seg wide" role="group" aria-label="Modalità">' + modes.map(([k, t]) => segBtn(R.mode === k, 'mode', k, t, 'mmode')).join('') + '</span></div>' +
         '<div class="card"><b>Quanti giocatori?</b><div class="r">' + [2, 3, 4, 5, 6].map(n => `<button type="button" class="np${n === R.np ? ' on' : ''}"${host ? ` data-m="mnp" data-arg="${n}"` : tip('np', n)} aria-pressed="${n === R.np}">${n}</button>`).join('') + '</div></div>' +
         '<div class="card"><b>Chi gioca</b>' + R.seats.slice(0, R.np).map(seat).join('') + '</div>' +
-        '<div class="card"><b>La mappa</b><div class="opts">' + optKeys.map(optSel).join('') + '</div><small>Il numero della mappa è a caso.</small></div>' +
+        '<div class="card"><b>La mappa</b><div class="opts">' + optKeys.map(optSel).join('') + '</div>' +
+          `<label>Numero mappa <input type="text" id="mseed" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="off" placeholder="a caso" value="${e(R.seed || '')}" aria-label="Numero mappa"></label>` +
+          '<small>Vuoto = a caso. Stesse opzioni + stesso numero = stessa mappa.</small></div>' +
         chat +
         (host ? '<div class="stack">' + b('mvia', '▶ Inizia la partita', 'go') + '<small class="note center">I posti ancora liberi diventano bot Normali.</small>' + b('mesci', 'Chiudi la stanza', 'back') + '</div>'
           : `<p class="note center">⏳ In attesa che ${capo} inizi la partita…</p><div class="stack">` + b('mesci', '🚪 Esci dalla stanza', 'back') + '</div>');
@@ -533,16 +535,17 @@
     // la stanza è cambiata: si ridisegna, tenendo quello che stavi scrivendo (codice e messaggio)
     if (DM.Online) DM.Online.on(() => {
       if (cur !== 'multi' || $('menu').hidden) return;
-      const y = window.scrollY, v = $('mcode') ? $('mcode').value : '', ci = () => document.querySelector('#menu .chatin'), w = ci() ? ci().value : '', f = !!ci() && document.activeElement === ci();
+      const y = window.scrollY, v = $('mcode') ? $('mcode').value : '', sf = !!$('mseed') && document.activeElement === $('mseed'), sv = sf ? $('mseed').value : '', ci = () => document.querySelector('#menu .chatin'), w = ci() ? ci().value : '', f = !!ci() && document.activeElement === ci();
       DM.showMenu('multi'); window.scrollTo(0, y);
       if ($('mcode') && v) $('mcode').value = v;
+      if ($('mseed') && sf) { $('mseed').value = sv; $('mseed').focus(); }   // stavi scrivendo il numero della mappa
       if (ci()) { ci().value = w; if (f) ci().focus(); }
       const ul = document.querySelector('#menu .mchat'); if (ul) ul.scrollTop = ul.scrollHeight;
     });
     // i regali firmati si controllano un attimo dopo l'avvio: quando sono pronti si ridisegna
     DM.Gifts.on(() => { if (!$('menu').hidden) DM.showMenu(cur); else if (DM.game) { DM.applyLook(DM.game); DM.redraw(); } });
     // numero mappa: solo cifre, al massimo 15 (oltre, il numero non resterebbe preciso)
-    document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.gcode !== undefined) gcode[+e.target.dataset.gcode] = e.target.value; if (e.target.id === 'seed') { const v = e.target.value.replace(/\D/g, '').slice(0, 15); if (v !== e.target.value) e.target.value = v; } });
+    document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.gcode !== undefined) gcode[+e.target.dataset.gcode] = e.target.value; if (e.target.id === 'seed' || e.target.id === 'mseed') { const v = e.target.value.replace(/\D/g, '').slice(0, 15); if (v !== e.target.value) e.target.value = v; } });
     $('menuBody').addEventListener('click', e => {
       const x = e.target.closest('[data-m]');
       if (x && ACT[x.dataset.m]) ACT[x.dataset.m](x.dataset.arg);
@@ -554,6 +557,7 @@
         prof[i] = v; redrawWho(); return;
       }
       if (e.target.dataset.mlvl !== undefined) { if (DM.Online.role === 'host') DM.Online.setSeat(+e.target.dataset.mlvl, 'bot', e.target.value); else DM.Online.suggest('bot:' + e.target.dataset.mlvl, e.target.value); return; }
+      if (e.target.id === 'mseed') { e.target.blur(); const v = e.target.value.replace(/\D/g, '').slice(0, 15); if (DM.Online.role === 'host') DM.Online.setSeed(v); else DM.Online.suggest('seed', v.replace(/^0+(?=\d)/, '')); return; }
       if (e.target.dataset.mopt !== undefined) { const k = e.target.dataset.mopt; if (DM.Online.role === 'host') DM.Online.setOpt(k, +e.target.value); else DM.Online.suggest('opt:' + k, +e.target.value); return; }
       if (e.target.dataset.lvl !== undefined) { who[+e.target.dataset.lvl] = lastLvl[+e.target.dataset.lvl] = e.target.value; redrawWho(); return; }
       if (e.target.id !== 'menufile' || !e.target.files[0]) return;

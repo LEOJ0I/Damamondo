@@ -14,6 +14,7 @@
   DM.esc = esc;
   // messaggi veloci: solo frasi ed emoji già pronte (niente testo libero)
   const QUICK = DM.QUICK_CHAT = ['Ciao! 👋', 'Pronto! 👍', 'Dai, inizia! ▶️', 'Aspetta un attimo ⏳', 'Buona fortuna! 🍀', 'Ok!', 'Bella mossa! 👏', 'Ops! 😅', '😀', '😂', '😎', '🤖', '🔥', '🏆'];
+  const cleanSeed = v => String(v == null ? '' : v).replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 15);
   const OPTS = { isl: [0, 2], hum: [0, 4], temp: [0, 4], comp: [0, 4], evt: [0, 1] };   // opzioni della mappa (min, max)
   const OPT_NAMES = { isl: ['Isole', ['Poche', 'Medie', 'Tante']], hum: ['Umidità', ['Bassa', 'Medio bassa', 'Media', 'Medio alta', 'Alta']], temp: ['Temperatura', ['Calda', 'Medio calda', 'Media', 'Medio fredda', 'Fredda']],
     comp: ['Varietà dei biomi', ['Semplicissima', 'Semplice', 'Media', 'Estrema', 'Estremissima']], evt: ['Eventi', ['No', 'Sì']] };
@@ -217,7 +218,7 @@
     },
     // manda a tutti la stanza (senza i dati interni)
     share() {
-      const pub = { code: this.room.code, mode: this.room.mode, np: this.room.np, opts: this.room.opts, started: !!this.inGame, seats: this.room.seats.slice(0, this.room.np).map(s => ({ kind: s.kind, name: s.name || '', title: s.title || '', lvl: s.lvl || '', temp: !!s.temp })) };
+      const pub = { code: this.room.code, mode: this.room.mode, np: this.room.np, opts: this.room.opts, seed: this.room.seed || '', started: !!this.inGame, seats: this.room.seats.slice(0, this.room.np).map(s => ({ kind: s.kind, name: s.name || '', title: s.title || '', lvl: s.lvl || '', temp: !!s.temp })) };
       Object.values(this.conns).forEach(k => k.c.send({ t: 'room', room: pub, seat: k.seat }));
       this.changed();
     },
@@ -239,6 +240,12 @@
       this.share();
     },
     setMode(m) { if (this.role === 'host') { this.room.mode = m === 'classico' && DM.Secrets && DM.Secrets.hasOrig() ? 'classico' : 'normale'; this.share(); } },
+    // numero della mappa: '' = a caso (solo cifre, al massimo 15)
+    setSeed(v) {
+      if (this.role !== 'host') return;
+      this.room.seed = cleanSeed(v);
+      this.share();
+    },
     setOpt(k, v) {
       if (this.role !== 'host' || !OPTS[k]) return;
       this.room.opts[k] = Math.max(OPTS[k][0], Math.min(OPTS[k][1], Math.round(+v) || 0));
@@ -250,6 +257,7 @@
     tipOk(k, v) {
       if (k === 'mode') return v === 'normale' || v === 'classico';
       if (k === 'np') return +v >= 2 && +v <= 6;
+      if (k === 'seed') return typeof v === 'string' && cleanSeed(v) === v;
       if (/^opt:/.test(k)) { const o = OPTS[k.slice(4)]; return !!o && +v >= o[0] && +v <= o[1]; }
       if (/^bot:[1-5]$/.test(k)) return v === 'open' || !!(DM.BOT_LEVELS && DM.BOT_LEVELS[v]);
       return false;
@@ -257,6 +265,7 @@
     tipLabel(k, v) {
       if (k === 'mode') return 'modalità ' + (v === 'classico' ? 'Classico' : 'Damamondo');
       if (k === 'np') return v + ' giocatori';
+      if (k === 'seed') return v === '' ? 'mappa a caso' : 'mappa numero ' + v;
       if (/^opt:/.test(k)) { const [n, L] = OPT_NAMES[k.slice(4)]; return n + ': ' + L[+v]; }
       const i = +k.slice(4);
       return v === 'open' ? 'togliere il bot del posto ' + (i + 1) : 'un bot ' + (DM.BOT_LEVELS[v] || v) + ' nel posto ' + (i + 1);
@@ -287,6 +296,7 @@
       if (yes) {
         if (t.k === 'mode') this.setMode(t.v);
         else if (t.k === 'np') this.setNp(+t.v);
+        else if (t.k === 'seed') this.setSeed(t.v);
         else if (/^opt:/.test(t.k)) this.setOpt(t.k.slice(4), t.v);
         else { const i = +t.k.slice(4); if (i < this.room.np && this.room.seats[i].kind !== 'peer') this.setSeat(i, t.v === 'open' ? 'open' : 'bot', t.v); }
       }
@@ -346,10 +356,16 @@
       const o = R.opts, cl = R.mode === 'classico';
       const opts = cl ? { isl: o.isl, mode: 'classico' } : { isl: o.isl, hum: o.hum, temp: o.temp, comp: o.comp };
       if (!cl && o.evt) opts.events = 1;
-      let G = null;
-      for (let t = 0; t < 40; t++) {   // numero a caso, ma mai una mappa segreta (quelle si trovano da soli!)
+      let G = null, special = false;
+      // il numero scelto nella stanza; le mappe segrete (e quella del simbolo) però si trovano da soli, in Locale:
+      // con quei numeri si gioca su una mappa a caso
+      if (R.seed !== undefined && R.seed !== '') {
+        G = DM.newGame(opts, +R.seed);
+        if (G.map.secret || G.map.symbol || +R.seed === DM.SYMBOL_SEED) { G = null; special = true; }
+      }
+      for (let t = 0; t < 40 && !G; t++) {   // numero a caso, ma mai una mappa segreta (quelle si trovano da soli!)
         G = DM.newGame(opts, 1 + Math.floor(Math.random() * 9999));
-        if (!G.map.secret && !G.map.symbol) break;
+        if (G.map.secret || G.map.symbol) G = t < 39 ? null : G;
       }
       DM.setPlayers(G, R.np);
       G.looks = [];
@@ -369,6 +385,7 @@
       try { slot = DM.Slots ? DM.Slots.create(DM.serialize(G)) : null; } catch (e) { slot = null; }
       DM.playGame(G, slot);
       DM.ui.msg = slot ? '' : '<small class="warn">Hai già 3 partite in Locale: questa partita online non si salva.</small>';
+      if (special) DM.ui.msg = '🔒 Il numero ' + esc(R.seed) + ' nel Multiplayer non vale (è un numero speciale: si scopre da soli in Locale): ho scelto una mappa a caso. ' + DM.ui.msg;
       if (DM.announce) DM.announce({ icon: '🌐', text: '<b>La partita online è iniziata!</b> Ognuno gioca dal suo telefono quando è il suo turno.' });
       DM.redraw();
     },

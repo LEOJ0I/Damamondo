@@ -1413,6 +1413,11 @@ test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita o
   await A.click('[data-m=mtipno]');
   await until(B, /❌ No a Giocatore 2: Isole: Tante/);
   assert.equal(await A.evaluate(() => DM.Online.room.opts.isl), 1);
+  // il numero della mappa: l'amico lo suggerisce, il capo dice sì
+  await B.fill('#mseed', '01234'); await B.dispatchEvent('#mseed', 'change');
+  await until(A, /propone: mappa numero 1234/);
+  await A.click('[data-m=mtipsi]');
+  await B.waitForFunction(() => document.getElementById('mseed').value === '1234');
   await B.click('[data-chat=q][data-arg="1"]');
   await until(A, /Giocatore 2:\s*Pronto! 👍/);
   // chat scritta nella sala: il filtro toglie parolacce, link e numeri di telefono
@@ -1442,6 +1447,7 @@ test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita o
   for (const P of [A, B]) await P.waitForFunction(() => DM.game.phase === 'play', null, { timeout: 30000 });
   const state = P => P.evaluate(() => DM.serialize(DM.game).replace(/"saved":\d+,/, ''));
   assert.equal(await state(A), await state(B));
+  assert.equal(await B.evaluate(() => DM.game.seed), 1234, 'la mappa numero 1234');
   assert.equal(await B.evaluate(() => document.getElementById('end').disabled), true);
   // informazioni nascoste: chi guarda è il suo posto (le sue mine, i sottomarini nascosti a lui); la riserva degli altri non si vede
   assert.deepEqual(await B.evaluate(() => [DM.viewer(DM.game), DM.game.p]), [1, 0]);
