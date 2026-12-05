@@ -1615,6 +1615,40 @@ test('macchina del tempo: Nuova partita → Macchina del tempo → Europa 1941 c
   assert.deepEqual(errors, []);
 });
 
+test('macchina del tempo in più persone sullo stesso telefono: ognuno sceglie il suo stato, l’obiettivo segreto si vede solo nel proprio turno', async () => {
+  if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
+  await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
+  while ((await page.locator('[data-m=elimina]').count()) >= 3) { await page.locator('[data-m=elimina]').last().click(); await page.click('[data-m=eliminaSi]'); }
+  await page.click('[data-m=nuova]'); await page.click('[data-m=mode][data-arg=scenario]');
+  await page.click('[data-m=scen][data-arg=corea1950]');
+  assert.match(await page.locator('#menuBody').innerText(), /Quale stato vuoi guidare\?/);
+  await page.click('[data-m=smulti][data-arg="1"]');
+  assert.match(await page.locator('#menuBody').innerText(), /Quali stati guidate\?/);
+  await page.click('[data-m=sside][data-arg="2"]');   // Corea del Nord (già scelta) + Corea del Sud
+  assert.equal(await page.locator('.scenside.on').count(), 2);
+  await page.click('[data-m=sside][data-arg="0"]'); await page.click('[data-m=sside][data-arg="0"]');   // tolta e rimessa
+  await page.click('[data-m=sside][data-arg="2"]'); await page.click('[data-m=sside][data-arg="2"]');
+  assert.equal(await page.locator('.scenside.on').count(), 2);
+  await page.click('[data-m=iniziaScen]');
+  await page.waitForFunction(() => DM.game && DM.game.scen === 'corea1950' && !document.getElementById('game').hidden);
+  assert.deepEqual(await ev(() => [0, 1, 2, 3].map(o => DM.isBot(DM.game, o))), [false, true, false, true]);
+  // tocca alla Corea del Nord: si vede solo il suo obiettivo
+  await page.waitForSelector('#cardPop:not([hidden]) .goal');
+  assert.match(await page.locator('#cardPop').innerText(), /Obiettivo segreto per\s+Corea del Nord/i);
+  await page.click('[data-act=goalok]');
+  assert.equal(await page.locator('#saveT .goalbox').count(), 1);
+  assert.match(await page.locator('#saveT .goalbox').innerText(), /di Corea del Nord/);
+  // fine turno: gioca la Cina (bot), poi tocca alla Corea del Sud, che vede il suo
+  await page.evaluate(() => { DM.ui.botFast = true; });
+  await page.click('#end');
+  await page.waitForFunction(() => DM.game.p === 2 && !DM.botRunning(), null, { timeout: 120000 });
+  await page.waitForSelector('#cardPop:not([hidden]) .goal');
+  assert.match(await page.locator('#cardPop').innerText(), /Obiettivo segreto per\s+Corea del Sud/i);
+  await page.click('[data-act=goalok]');
+  assert.match(await page.locator('#saveT .goalbox').innerText(), /di Corea del Sud/);
+  assert.deepEqual(errors, []);
+});
+
 test('multiplayer, scenari: ognuno sceglie il suo stato, gli altri sono bot del capo; l’obiettivo segreto solo sul proprio telefono', async () => {
   const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });

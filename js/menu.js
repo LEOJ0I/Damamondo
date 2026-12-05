@@ -46,7 +46,7 @@
   const b = (m, label, cls, arg) => `<button type="button" class="big${cls ? ' ' + cls : ''}" data-m="${m}"${arg !== undefined ? ` data-arg="${arg}"` : ''}>${label}</button>`;
   const title = '<h1 class="title">DAMAMONDO</h1>';
   let msg = '', np = 2, asking = null, mode = 'normale', zlvl = 'normale';
-  let scen = 'europa1941', sside = 0, slvl = 'normale', sgoal = true;   // scenari: quale, lo stato che giochi, il livello dei bot   // mode: 'normale', 'zombie' o 'classico' (dopo la mappa originale); zlvl: livello degli zombi
+  let scen = 'europa1941', sides = [0], smulti = false, slvl = 'normale', sgoal = true;   // scenari: quale, gli stati guidati da persone (più di uno: più persone sullo stesso telefono), il livello dei bot   // mode: 'normale', 'zombie' o 'classico' (dopo la mappa originale); zlvl: livello degli zombi
   let who = ['', '', '', '', '', ''];   // per ogni giocatore: '' = persona, oppure il livello del bot
   // per ogni persona: 'me' = il tuo profilo, un numero = un altro profilo del telefono, 'guest' = amico ospite (col suo codice), '' = senza profilo
   const prof = ['me', '', '', '', '', ''], gcode = ['', '', '', '', '', ''];
@@ -338,8 +338,11 @@
     return '<div class="card"><b>⏳ Dove e quando vuoi andare?</b><span class="seg wide dates" role="group" aria-label="Dove e quando">' +
         DM.SCENARIOS.map(z => `<button type="button" data-m="scen" data-arg="${z.id}" aria-pressed="${z.id === S.id}"${z.id === S.id ? ' class="on"' : ''}>${z.emoji} ${e(z.name)}</button>`).join('') +
         `</span><small class="sub">${e(S.intro)}</small></div>` +
-      '<div class="card"><b>Quale stato vuoi guidare?</b><div class="scenlist">' + S.sides.map((z, o) =>
-        `<button type="button" class="scenside${o === sside ? ' on' : ''}" data-m="sside" data-arg="${o}" aria-pressed="${o === sside}"><i class="dot" style="background:${z.col}"></i><b>${e(z.name)}</b>` +
+      '<div class="card"><b>Chi gioca?</b><span class="seg" role="group" aria-label="Chi gioca">' +
+        [[0, '👤 Solo io'], [1, '👥 Più persone']].map(([k, t]) => `<button type="button" data-m="smulti" data-arg="${k}" aria-pressed="${smulti === !!k}"${smulti === !!k ? ' class="on"' : ''}>${t}</button>`).join('') +
+        '</span><small class="sub">' + (smulti ? 'Giocate in più persone sullo stesso telefono, passandovelo a turno: ognuno tocca lo stato che vuole guidare. Gli stati che nessuno sceglie sono bot. L’obiettivo segreto di ognuno si vede solo durante il suo turno.' : 'Guidi uno stato, tutti gli altri sono bot.') + '</small></div>' +
+      '<div class="card"><b>' + (smulti ? 'Quali stati guidate?' : 'Quale stato vuoi guidare?') + '</b><div class="scenlist">' + S.sides.map((z, o) =>
+        `<button type="button" class="scenside${sides.includes(o) ? ' on' : ''}" data-m="sside" data-arg="${o}" aria-pressed="${sides.includes(o)}"><i class="dot" style="background:${z.col}"></i><b>${e(z.name)}</b>` +
         `<small>${e(z.desc)}${team(o).length ? ' Alleati: ' + e(team(o).join(', ')) + '.' : ''}</small></button>`).join('') + '</div></div>' +
       '<div class="card"><b>Livello dei bot</b><span class="seg wide" role="group" aria-label="Livello dei bot">' +
         Object.keys(DM.BOT_LEVELS).map(k => `<button type="button" data-m="slvl" data-arg="${k}" aria-pressed="${slvl === k}"${slvl === k ? ' class="on"' : ''}>${DM.BOT_LEVELS[k]}</button>`).join('') + '</span></div>' +
@@ -354,12 +357,12 @@
   function startScenario() {
     $('menuBody').innerHTML = title + '<p class="msg center">Preparo la mappa…</p>';
     setTimeout(() => {
-      const S = DM.scenarioById(scen), G = DM.newScenario(scen, sside, slvl, { goals: sgoal });
-      G.looks = G.players.map((q, i) => i === sside ? { self: true } : null);
+      const S = DM.scenarioById(scen), G = DM.newScenario(scen, sides.slice(), slvl, { goals: sgoal });
+      G.looks = G.players.map((q, i) => i === sides[0] ? { self: true } : null);
       const me = DM.Profiles.me(); if (me) G.owner = me.id;
       const slot = DM.Slots.create(DM.serialize(G));
       DM.playGame(G, slot);
-      DM.ui.msg = `${S.emoji} <b>${S.name}</b>: guidi ${G.names[sside]}.` + (G.p !== sside ? ' Comincia ' + G.names[G.p] + '.' : '') + `<br><small class="fact">💡 Lo sapevi? ${S.fact}</small>` +
+      DM.ui.msg = `${S.emoji} <b>${S.name}</b>: ${sides.length > 1 ? 'guidate ' + sides.map(o => G.names[o]).join(', ') : 'guidi ' + G.names[sides[0]]}.` + (!sides.includes(G.p) ? ' Comincia ' + G.names[G.p] + '.' : '') + `<br><small class="fact">💡 Lo sapevi? ${S.fact}</small>` +
         (slot ? '' : '<br>Attenzione: qui non riesco a salvare la partita nel telefono. Usa "Scarica file" in Salvataggi.');
       DM.redraw();
     }, 30);
@@ -565,8 +568,15 @@
     },
     nuova: () => { np = 2; DM.showMenu('nuova'); },
     mode: m => { mode = m === 'classico' && DM.Secrets.hasOrig() ? 'classico' : m === 'zombie' || m === 'scenario' ? m : 'normale'; DM.showMenu('nuova'); },
-    scen: k => { if (DM.scenarioById(k)) { scen = k; sside = 0; } DM.showMenu('nuova'); },
-    sside: k => { const S = DM.scenarioById(scen); sside = Math.max(0, Math.min(S.sides.length - 1, +k || 0)); DM.showMenu('nuova'); },
+    scen: k => { if (DM.scenarioById(k)) { scen = k; sides = [0]; } DM.showMenu('nuova'); },
+    sside: k => {
+      const S = DM.scenarioById(scen), o = Math.max(0, Math.min(S.sides.length - 1, +k || 0));
+      if (!smulti) sides = [o];
+      else if (!sides.includes(o)) sides = sides.concat(o).sort((a, b) => a - b);
+      else if (sides.length > 1) sides = sides.filter(x => x !== o);   // almeno uno stato resta a una persona
+      DM.showMenu('nuova');
+    },
+    smulti: k => { smulti = k === '1' || k === 1; if (!smulti) sides = sides.slice(0, 1); DM.showMenu('nuova'); },
     slvl: k => { slvl = DM.BOT_LEVELS[k] ? k : 'normale'; DM.showMenu('nuova'); },
     sgoal: k => { sgoal = k === '1' || k === 1 || k === true; DM.showMenu('nuova'); },
     iniziaScen: startScenario,
