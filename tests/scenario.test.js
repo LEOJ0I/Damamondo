@@ -176,3 +176,13 @@ test('Macchina del tempo: 8 mosse e 8 spari fin dal primo giro (nelle altre moda
   assert.deepEqual([DM.moveLimit(1), DM.shotLimit(1)], [8, 8]);
   DM.setMode('normale');
 });
+
+test('Europa 1941: il bordo in alto è giusto (mare sopra la Norvegia, terra russa a est, nessuna striscia finta)', () => {
+  const G = DM.newScenario('europa1941', 2, 'normale');
+  const b = (lo, la) => DM.bAt(G, ...at(lo, la));
+  assert.equal(b(-10, 65.85), 'S');            // mare di Norvegia
+  assert.equal(b(5, 65.85), 'S');
+  assert.notEqual(b(50, 65.85), 'S');          // la Russia a nord
+  assert.equal(b(23.5, 65.6), 'S');            // il golfo di Botnia
+  assert.notEqual(DM.terrAt(G, ...at(-10, 65.85)), 0);   // niente terra tedesca nel mare
+});
