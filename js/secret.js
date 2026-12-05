@@ -408,6 +408,12 @@
         rules: today([{ b: 'L', e: [27, 52, 3, .7] }, { b: 'L', e: [13, 41.4, .3, .15] }, { b: 'L', e: [31, 31, 1, .5] }])   // paludi del Pripjat, Pontine, delta del Nilo
       };
     },
+    // scenario del Pacifico (7 dicembre 1941): dall'India alle Hawaii (oltre 180° le longitudini continuano: le Hawaii sono a 202°)
+    pacifico: map => {
+      const D = DM.SCEN_DATA.pacifico1941, v = D.view, P = proj(v);
+      map.volc = vToMap(P, [[138.73, 35.36, 0], [130.66, 31.58, 1], [120.35, 15.13, 0], [123.69, 13.26, 1], [110.45, -7.54, 1], [204.4, 19.48, 1]]);   // Fuji, Sakurajima, Pinatubo, Mayon, Merapi, Mauna Loa
+      return { view: v, mask: decode(D.rle), jit: .4, riverW: .1, rivers: RIVERS, rules: today() };
+    },
     atlantico: map => { const v = VIEW('atlantico'), P = proj(v); map.volc = vToMap(P, [[-16.64, 28.27, 0], [-28.4, 38.47, 0], [-61.17, 14.8, 1]]); return { view: v, mask: MASK('atlantico'), jit: .5, rivers: RIVERS, rules: today() }; },
     nordatlantico: map => {
       const v = VIEW('nordatlantico'), P = proj(v), { nz } = map.n, mask = MASK('nordatlantico'), dist = coastDist(mask.map(x => 1 - x));
@@ -495,7 +501,7 @@
 
   // Prepara la mappa segreta (una volta sola): griglia dei biomi e vulcani
   DM.secretSetup = function (map) {
-    const o = (MAKERS[map.secret] || (DM.SCEN_DATA && DM.SCEN_DATA[map.secret] ? MAKERS[DM.SCEN_DATA[map.secret].mask || 'europa1941'] : null))(map);   // gli scenari: la terra dell'Europa, o quella di una mappa segreta (mask)
+    const o = (MAKERS[map.secret] || (DM.SCEN_DATA && DM.SCEN_DATA[map.secret] ? MAKERS[DM.SCEN_DATA[map.secret].mask || DM.SCEN_DATA[map.secret].maker || 'europa1941'] : null))(map);   // gli scenari: la terra dell'Europa, o quella di una mappa segreta (mask)
     map.sec = { cells: o.cells || build(map, o), vr: o.vr || .6, crater: o.crater || .22 };
   };
   // Bioma nel punto (x, y) al giro "round": la griglia preparata, più i vulcani (e le eruzioni in corso)

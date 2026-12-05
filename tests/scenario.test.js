@@ -331,3 +331,38 @@ test('Italia 1860: i Mille a Marsala; sulla mappa segreta dell’Italia; Austria
   for (let k = 0; k < 6; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
   assert.equal(H.round, 2);
 });
+
+test('Pacifico 1941: una mappa nuova dall’India alle Hawaii; il Giappone attacca Pearl Harbor; l’URSS è neutrale; i bot giocano', () => {
+  const G = DM.newScenario('pacifico1941', 2, 'normale', { goals: true });
+  assert.equal(G.np, 8);
+  assert.deepEqual(G.names, ['Giappone', 'Thailandia', 'Stati Uniti', 'Regno Unito', 'Paesi Bassi', 'Cina', 'Australia', 'Unione Sovietica']);
+  assert.equal(G.p, 0);   // comincia il Giappone
+  assert.deepEqual(G.al, [1, 1, 2, 2, 2, 2, 2, 0]);
+  assert.deepEqual(G.neutral, [7]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(o => DM.capitalOf(G, o).name), ['Tokyo', 'Bangkok', 'Pearl Harbor', 'Singapore', 'Batavia', 'Chongqing', 'Darwin', 'Vladivostok']);
+  const v = DM.SCEN_DATA.pacifico1941.view, P = (lo, la) => [(lo - v[0]) / (v[1] - v[0]) * DM.W, (la - v[2]) / (v[3] - v[2]) * DM.H];
+  assert.equal(DM.bAt(G, ...P(170, 30)), 'S');      // l'oceano
+  assert.notEqual(DM.bAt(G, ...P(202.0, 21.45)), 'S');   // Oahu, nelle Hawaii (oltre 180°)
+  assert.notEqual(DM.bAt(G, ...P(182.63, 28.21)), 'S');  // Midway, ingrandita
+  const t = (lo, la) => [[0, 0], [.3, 0], [-.3, 0], [0, .3], [0, -.3]].map(([a, b]) => DM.terrAt(G, ...P(lo + a, la + b))).find(x => x !== undefined && x >= 0);
+  assert.equal(t(139.7, 36), 0);    // Giappone
+  assert.equal(t(127, 37.5), 0);    // la Corea è giapponese
+  assert.equal(t(121.4, 31.4), 0);  // Shanghai è occupata
+  assert.equal(t(106.5, 29.6), 5);  // Chongqing è cinese
+  assert.equal(t(105.8, 21.2), 0);  // Hanoi: l'Indocina è occupata
+  assert.equal(t(100.5, 14), 1);    // Bangkok
+  assert.equal(t(121, 15), 2);      // le Filippine sono americane
+  assert.equal(t(101.7, 3.2), 3);   // la Malesia è britannica
+  assert.equal(t(110, -7.3), 4);    // Giava è olandese
+  assert.equal(t(133.5, -20), 6);   // l'Australia
+  assert.equal(t(106.9, 47.9), 7);  // la Mongolia con i Sovietici
+  // la flotta giapponese è davanti a Pearl Harbor, quella americana all'ancora
+  const near = (o, lo, la, r) => G.units.filter(u => u.o === o && Math.hypot(u.x - P(lo, la)[0], u.y - P(lo, la)[1]) < r);
+  assert.ok(near(0, 201.3, 25, .6).filter(u => u.t === 'N').length >= 8);
+  assert.ok(near(2, 202, 20.2, .6).filter(u => u.t === 'N').length >= 8);
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(H.scen, 'pacifico1941');
+  assert.notEqual(DM.bAt(H, ...P(202.0, 21.45)), 'S');
+  for (let k = 0; k < 8; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
+  assert.equal(H.round, 2);
+});

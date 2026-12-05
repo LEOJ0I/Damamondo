@@ -372,7 +372,86 @@
       }
     ]
   };
-  DM.SCENARIOS = [EUROPA_1812, ITALIA_1860, EUROPA_1914, EUROPA_1941, EUROPA_1944];   // in ordine di data
+  // 7 dicembre 1941: la flotta giapponese attacca Pearl Harbor e nelle stesse ore sbarca in Malesia, Thailandia e nelle Filippine.
+  // Una mappa nuova, dall'India alle Hawaii: le longitudini oltre 180° continuano (le Hawaii sono a 202°, cioè 158° Ovest).
+  // Le isolette (Midway, Wake, Guam, Saipan, Truk…) sono un po' più grandi del vero, perché ci stiano una città e un porto.
+  const PACIFICO_1941 = {
+    id: 'pacifico1941', name: 'Pacifico, 7 dicembre 1941', short: 'Pacifico 1941', emoji: '🌊', seed: 1207,
+    intro: 'All’alba del 7 dicembre 1941 gli aerei partiti dalle portaerei giapponesi attaccano la flotta americana a Pearl Harbor, nelle Hawaii. Nelle stesse ore il Giappone sbarca in Malesia e attacca le Filippine e Hong Kong: vuole il petrolio e la gomma del Sud-est asiatico.',
+    fact: 'Le portaerei americane quel giorno non erano a Pearl Harbor ma in mare, e si salvarono. Sei mesi dopo, nella battaglia delle Midway, furono proprio loro ad affondare quattro portaerei giapponesi.',
+    teams: [1, 1, 2, 2, 2, 2, 2, 0],
+    neutral: [7],
+    goals: [
+      [{ c: ['Pearl Harbor'] }, { c: ['Singapore', 'Manila'] }, { c: ['Batavia', 'Palembang'] }, { c: ['Port Moresby', 'Darwin'] }, { c: ['Chongqing'] }, { kill: 100 }],
+      [{ c: ['Rangoon'] }, { c: ['Kuala Lumpur', 'Penang'] }, { hold: 10 }, { kill: 20 }],
+      [{ c: ['Tokyo'] }, { c: ['Saipan', 'Truk'] }, { c: ['Taipei'] }, { kill: 80 }, { elim: 1 }],
+      [{ c: ['Bangkok'] }, { c: ['Saigon'] }, { c: ['Canton'] }, { hold: 20 }, { kill: 50 }],
+      [{ c: ['Palau'] }, { c: ['Saigon'] }, { hold: 12 }, { kill: 30 }],
+      [{ c: ['Shanghai', 'Nanchino'] }, { c: ['Wuhan'] }, { c: ['Pechino'] }, { c: ['Canton'] }, { kill: 80 }],
+      [{ c: ['Truk'] }, { c: ['Palau'] }, { hold: 12 }, { kill: 30 }],
+      [{ c: ['Harbin', 'Mukden'] }, { c: ['Seul'] }, { hold: 10 }, { kill: 40 }]
+    ],
+    sides: [
+      {
+        name: 'Giappone', col: '#d9443a', money: 450000, mat: { ferro: 4000, carbone: 40, rame: 20, piombo: 20, petrolio: 2000 }, res: { S: 12, T: 2, N: 3, E: 2 },
+        desc: 'Ha la flotta di portaerei più forte del mondo e un grande impero, dalla Manciuria all’Indocina. Ma il petrolio le manca: deve prenderlo a sud, e in fretta.',
+        cities: [['Tokyo', 139.69, 35.69, 'cap'], ['Osaka', 135.5, 34.69], ['Kure', 132.57, 34.25, 'porto'], ['Nagasaki', 129.87, 32.75], ['Sapporo', 141.35, 43.06], ['Seul', 126.98, 37.57],
+          ['Mukden', 123.43, 41.8], ['Harbin', 126.63, 45.75], ['Pechino', 116.4, 39.9], ['Shanghai', 121.47, 31.23, 'porto'], ['Nanchino', 118.8, 32.06], ['Wuhan', 114.3, 30.58], ['Canton', 113.26, 23.13],
+          ['Taipei', 121.56, 25.03], ['Hanoi', 105.85, 21.03], ['Saigon', 106.7, 10.78, 'porto'], ['Saipan', 145.75, 15.19, 'porto'], ['Truk', 151.85, 7.42, 'porto'], ['Palau', 134.55, 7.5], ['Kwajalein', 167.73, 9.19, 'porto'],
+          ['Fushun', 123.9, 41.85, 'min:carbone']],
+        units: [['N', 8, 201.3, 25.0], ['E', 3, 135.6, 34.8], ['S', 10, 104.5, 12.5], ['T', 3, 104.5, 12.5], ['S', 8, 121.0, 24.3], ['N', 4, 121.0, 21.2], ['S', 10, 114.6, 31.3],
+          ['S', 8, 113.6, 23.6], ['S', 8, 116.5, 38.0], ['S', 10, 125.0, 44.0], ['T', 3, 125.0, 44.0], ['N', 3, 131.0, 33.0], ['U', 3, 198.5, 22.0]]
+      },
+      {
+        name: 'Thailandia', col: '#8e44ad', money: 100000, mat: { ferro: 800, rame: 10, piombo: 20 }, res: { S: 4 },
+        desc: 'L’unico paese del Sud-est asiatico ancora libero. Lascia passare i Giapponesi verso la Malesia e la Birmania, e diventa loro alleata.',
+        cities: [['Bangkok', 100.5, 13.75, 'cap'], ['Chiang Mai', 98.99, 18.79], ['Korat', 102.1, 14.97], ['Songkhla', 100.6, 7.2, 'porto']],
+        units: [['S', 5, 100.6, 14.2], ['S', 3, 99.8, 8.5]]
+      },
+      {
+        name: 'Stati Uniti', col: '#24447f', money: 600000, mat: { ferro: 6000, carbone: 40, rame: 40, piombo: 40, petrolio: 6000 }, res: { S: 10, T: 2, N: 3, E: 2 },
+        desc: 'La loro flotta del Pacifico è all’ancora a Pearl Harbor, e nelle Filippine c’è il generale MacArthur. Sono i più ricchi di tutti, ma sono lontani.',
+        cities: [['Pearl Harbor', 202.03, 21.42, 'cap'], ['Honolulu', 202.14, 21.25, 'porto'], ['Midway', 182.63, 28.21, 'porto'], ['Wake', 166.62, 19.29, 'porto'], ['Guam', 144.79, 13.44, 'porto'],
+          ['Manila', 120.98, 14.6, 'porto'], ['Clark', 120.55, 15.4], ['Cebu', 123.9, 10.3], ['Davao', 125.6, 7.07]],
+        units: [['N', 8, 202.0, 20.2], ['S', 4, 202.0, 21.5], ['S', 10, 121.0, 15.6], ['T', 1, 121.0, 15.6], ['E', 2, 120.6, 15.3], ['S', 4, 125.0, 7.6], ['N', 3, 120.4, 13.4], ['S', 1, 182.63, 28.21], ['S', 1, 166.62, 19.29], ['S', 1, 144.79, 13.44]]
+      },
+      {
+        name: 'Regno Unito', col: '#7a2340', money: 350000, mat: { ferro: 3000, carbone: 30, rame: 20, piombo: 30, petrolio: 1500 }, res: { S: 8, N: 2 },
+        desc: 'Singapore è la sua grande fortezza, con i cannoni rivolti verso il mare. Ha anche la Malesia, la Birmania, Hong Kong e il Borneo del nord.',
+        cities: [['Singapore', 103.82, 1.35, 'cap'], ['Kuala Lumpur', 101.69, 3.14], ['Penang', 100.33, 5.41, 'porto'], ['Kota Bharu', 102.25, 6.13], ['Rangoon', 96.16, 16.84, 'porto'], ['Mandalay', 96.08, 21.97],
+          ['Imphal', 93.94, 24.8], ['Hong Kong', 114.17, 22.3, 'porto'], ['Kuching', 110.35, 1.55], ['Suva', 178.44, -18.14, 'porto'], ['Tarawa', 172.98, 1.42],
+          ['Yenangyaung', 94.87, 20.46, 'min:petrolio'], ['Miri', 113.99, 4.4, 'min:petrolio']],
+        units: [['S', 8, 102.0, 5.6], ['S', 6, 103.6, 1.6], ['N', 3, 104.6, 2.2], ['S', 4, 96.5, 18.0], ['S', 3, 114.15, 22.42], ['S', 6, 94.1, 24.5]]
+      },
+      {
+        name: 'Paesi Bassi', col: '#f08c1a', money: 200000, mat: { ferro: 1500, rame: 20, piombo: 30, petrolio: 6000 }, res: { S: 5, N: 1, U: 1 },
+        desc: 'Le Indie orientali olandesi: Giava, Sumatra, il Borneo e le isole delle spezie, piene di petrolio. L’Olanda è occupata dai Tedeschi: qui si combatte da soli.',
+        cities: [['Batavia', 106.85, -6.2, 'cap'], ['Bandung', 107.6, -6.9], ['Surabaya', 112.75, -7.25, 'porto'], ['Palembang', 104.75, -2.98], ['Medan', 98.67, 3.6], ['Makassar', 119.42, -5.14, 'porto'],
+          ['Ambon', 128.18, -3.7, 'porto'], ['Hollandia', 140.7, -2.53], ['Kupang', 123.6, -10.17], ['Balikpapan', 116.83, -1.27, 'min:petrolio'], ['Tarakan', 117.6, 3.3, 'min:petrolio'], ['Sumatra', 103.8, -2.3, 'min:petrolio']],
+        units: [['S', 5, 107.5, -7.0], ['S', 3, 116.4, -1.0], ['S', 2, 101.0, 0.2], ['N', 3, 110.0, -5.5], ['U', 2, 108.0, -2.5]]
+      },
+      {
+        name: 'Cina', col: '#3a9d5d', money: 200000, mat: { ferro: 2000, carbone: 20, rame: 10, piombo: 20 }, res: { S: 20 },
+        desc: 'Combatte contro il Giappone da quattro anni e ha perso le coste e le città più grandi. Il governo si è ritirato a Chongqing, tra le montagne: tanti soldati, pochi soldi.',
+        cities: [['Chongqing', 106.55, 29.56, 'cap'], ['Chengdu', 104.07, 30.67], ['Kunming', 102.83, 24.88], ['Xi’an', 108.94, 34.34], ['Changsha', 112.94, 28.23], ['Guilin', 110.29, 25.27], ['Yan’an', 109.49, 36.6], ['Gejiu', 103.15, 23.36, 'min:piombo']],
+        units: [['S', 12, 110.6, 30.6], ['S', 10, 112.6, 27.6], ['S', 8, 108.6, 34.2], ['S', 6, 110.2, 25.1], ['S', 4, 102.6, 25.2]]
+      },
+      {
+        name: 'Australia', col: '#d4b106', money: 180000, mat: { ferro: 3000, carbone: 20, rame: 30, piombo: 30 }, res: { S: 5, N: 1 },
+        desc: 'I suoi soldati migliori combattono in Africa, lontanissimo. Deve difendere Darwin, la Nuova Guinea e Rabaul con quello che le resta.',
+        cities: [['Darwin', 130.84, -12.46, 'cap'], ['Port Moresby', 147.18, -9.44, 'porto'], ['Rabaul', 152.18, -4.2, 'porto'], ['Lae', 147.0, -6.73], ['Cairns', 145.77, -16.92, 'porto'], ['Townsville', 146.8, -19.26],
+          ['Broome', 122.24, -17.96], ['Alice Springs', 133.88, -23.7], ['Mount Isa', 139.49, -20.73, 'min:rame'], ['Pilbara', 118.6, -21.3, 'min:ferro']],
+        units: [['S', 4, 131.0, -12.9], ['S', 3, 147.3, -9.2], ['S', 2, 152.0, -4.4], ['N', 2, 133.5, -10.3]]
+      },
+      {
+        name: 'Unione Sovietica', col: '#7a4b2a', money: 250000, mat: { ferro: 3000, carbone: 30, rame: 20, piombo: 20, petrolio: 1000 }, res: { S: 10, T: 2 },
+        desc: 'Ha firmato un patto di neutralità con il Giappone: i suoi soldati servono a ovest, contro la Germania. Chi la attacca se la trova contro.',
+        cities: [['Vladivostok', 131.89, 43.12, 'cap'], ['Chabarovsk', 135.07, 48.48], ['Komsomol’sk', 137.0, 50.55], ['Blagoveščensk', 127.53, 50.27], ['Ulan Bator', 106.9, 47.9], ['Ulan-Ude', 107.58, 51.83]],
+        units: [['S', 10, 131.2, 44.5], ['S', 8, 114.0, 47.5], ['T', 3, 114.0, 47.5]]
+      }
+    ]
+  };
+  DM.SCENARIOS = [EUROPA_1812, ITALIA_1860, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944];   // in ordine di data
   // Macchina del tempo: le regole di Damamondo, ma la guerra è già cominciata: 8 mosse e 8 spari fin dal primo giro
   if (DM.MODE_TABLES) DM.MODE_TABLES.tempo = { T: DM.MODE_TABLES.normale.T, S: { moveLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.moveLimit(r)), shotLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.shotLimit(r)) } };
   DM.scenarioById = id => DM.SCENARIOS.find(s => s.id === id) || null;
