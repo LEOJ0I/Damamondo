@@ -52,7 +52,15 @@
     libP = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'lib/peerjs.min.js'; s.onload = ok; s.onerror = () => { libP = null; ko(new Error('nolib')); }; document.head.appendChild(s); });
     return libP;
   }
-  const peerOpts = () => Object.assign({ debug: 0 }, DM.NET_SERVER || {});
+  // Come si trovano due dispositivi su reti diverse (telefono e computer, Wi-Fi e dati…): più server STUN
+  // (dicono a ogni dispositivo il suo indirizzo visto da internet) e il TURN di PeerJS anche via TCP
+  // (fa da ponte quando il collegamento diretto è bloccato, per esempio da reti che chiudono l'UDP).
+  DM.NET_ICE = [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478', 'turn:eu-0.turn.peerjs.com:3478?transport=tcp', 'turn:us-0.turn.peerjs.com:3478?transport=tcp'], username: 'peerjs', credential: 'peerjsp' }
+  ];
+  const peerOpts = () => Object.assign({ debug: 0, config: { iceServers: DM.NET_ICE, sdpSemantics: 'unified-plan' } }, DM.NET_SERVER || {});
   const PeerNet = {
     peer: null,
     async host(id, onConn) {
@@ -68,12 +76,24 @@
       await loadLib();
       return new Promise((ok, ko) => {
         const P = new window.Peer(peerOpts());
-        const t = setTimeout(() => ko(new Error('timeout')), 15000);
+        // "timeout": la stanza c'è (il server non ha detto "non esiste"), ma i due dispositivi non riescono a parlarsi
+        let found = false;
+        const t = setTimeout(() => ko(new Error(found ? 'nopath' : 'timeout')), 25000);
         P.on('error', e => { clearTimeout(t); ko(new Error(e.type || 'rete')); });
         P.on('open', () => {
           this.peer = P;
           const c = P.connect(id, { reliable: true });
           c.on('open', () => { clearTimeout(t); ok(wrapPeerConn(c)); });
+          c.on('error', () => { clearTimeout(t); ko(new Error('nopath')); });
+          // il collegamento diretto è fallito (anche col ponte TURN): inutile aspettare
+          const watch = setInterval(() => {
+            const pc = c.peerConnection;
+            if (!pc) return;
+            if (pc.remoteDescription) found = true;   // la stanza ha risposto
+            if (pc.iceConnectionState === 'failed') { clearInterval(watch); clearTimeout(t); ko(new Error('nopath')); }
+            if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed' || pc.iceConnectionState === 'closed') clearInterval(watch);
+          }, 500);
+          setTimeout(() => clearInterval(watch), 26000);
         });
       });
     },
@@ -539,7 +559,10 @@
       this.role = 'guest'; this.status = 'Mi collego alla stanza ' + code + '…'; this.changed();
       let c;
       try { c = await net().join(PREFIX + code); } catch (e) {
-        this.role = ''; this.status = e.message === 'nolib' ? 'Non riesco a caricare il multiplayer: serve internet.' : /peer-unavailable|timeout/.test(e.message) ? 'Stanza ' + code + ' non trovata: controlla il codice (e che chi l’ha creata abbia il gioco aperto).' : 'Non riesco a collegarmi: controlla la connessione a internet.';
+        this.role = ''; this.status = e.message === 'nolib' ? 'Non riesco a caricare il multiplayer: serve internet.' :
+          e.message === 'peer-unavailable' ? 'Stanza ' + code + ' non trovata: controlla il codice (e che chi l’ha creata abbia il gioco aperto, con lo schermo acceso).' :
+          /nopath|timeout/.test(e.message) ? '📡 Non riesco a collegarmi alla stanza ' + code + ': i due dispositivi non riescono a parlarsi. Succede con alcune reti (scuola, ufficio, VPN, blocchi del browser). Prova a collegare il computer all’hotspot del telefono, oppure tutti e due alla stessa rete Wi-Fi, e riprova.' :
+          'Non riesco a collegarmi: controlla la connessione a internet.';
         this.changed(); return false;
       }
       this.hostConn = c;
