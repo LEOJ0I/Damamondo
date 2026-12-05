@@ -101,7 +101,7 @@
     return 'L’Accampamento ora è una Città.';
   };
 
-  // ---- Carichi (Carro, Nave Carro, Aereo Carro): soldi a multipli di 1000, materiali a peso 1 ----
+  // ---- Carichi (Carro, Nave Carro, Aereo Carro; un po' anche Nave, Sottomarino, Elicottero, Carrarmato): soldi a multipli di 1000, materiali a peso 1 ----
   // Punti occupati da una cosa: sempre interi, arrotondati per eccesso (decisione dell'utente: 20.000 soldi = 1 punto)
   const perOf = m => m === 'mon' ? DM.MONEY_PER_POINT : DM.PER_POINT[m];
   DM.itemPts = (m, q) => q > 0 ? Math.ceil(q / perOf(m) - 1e-9) : 0;
@@ -110,7 +110,7 @@
   const lotOf = m => m === 'mon' ? 1000 : 1;
   DM.cargoNear = (G, site) => G.units.filter(u => u.o === G.p && DM.CARGO_CAP[u.t] && Math.hypot(u.x - site.x, u.y - site.y) <= 1);
   DM.loadCargo = function (G, c, site, m, qty) {
-    if (!c || !DM.CARGO_CAP[c.t] || c.o !== G.p) return 'Serve un tuo Carro, Nave Carro o Aereo Carro.';
+    if (!c || !DM.CARGO_CAP[c.t] || c.o !== G.p) return 'Serve un tuo mezzo che porta merci (Carro, Nave Carro, Aereo Carro, Nave, Sottomarino, Elicottero o Carrarmato).';
     if (!site || site.o !== c.o) return 'Si carica solo dai tuoi edifici (negli edifici degli altri si può solo scaricare).';
     if (Math.hypot(c.x - site.x, c.y - site.y) > 1) return 'Il veicolo deve essere entro 1 cm dall’edificio.';
     if (c.t === 'A' && site.k !== 'aer' && !G.sites.some(s => s.o === G.p && s.k === 'aer' && Math.hypot(s.x - c.x, s.y - c.y) <= .3)) return 'L’Aereo Carro carica e scarica solo in un Aeroporto.';

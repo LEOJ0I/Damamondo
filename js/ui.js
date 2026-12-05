@@ -338,7 +338,10 @@
   }
 
   function cargoUI(s) {
-    const own = s.o === G.p, cars = DM.cargoNear(G, s).filter(c => own || (c.cg && DM.cargoPts(c.cg) > 0));   // negli edifici degli altri: solo chi ha qualcosa da consegnare
+    const own = s.o === G.p, full = c => c.cg && DM.cargoPts(c.cg) > 0, seen = {};
+    // negli edifici degli altri: solo chi ha qualcosa da consegnare. Delle truppe che portano poco (Nave, Sottomarino, Elicottero,
+    // Carrarmato) si vedono quelle cariche e una sola vuota per tipo, così un esercito di 10 Carrarmati non riempie il riquadro
+    const cars = DM.cargoNear(G, s).filter(c => own || full(c)).filter(c => 'CXA'.includes(c.t) || full(c) || (!seen[c.t] && (seen[c.t] = 1)));
     if (!cars.length) return '';
     const I = s.inv, here = own ? ['mon'].concat(DM.ITEMS).filter(m => m === 'mon' ? I.mon > 0 : I.mat[m] > 0) : [];
     const lab = m => m === 'mon' ? 'soldi' : DM.nameOf(m).toLowerCase();

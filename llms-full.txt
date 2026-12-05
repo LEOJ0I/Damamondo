@@ -192,10 +192,10 @@ Aereo Carro | 60 | 60
 6.1 Capacità. Alcune truppe possono trasportare altre truppe e merci. La capacità di ciascun mezzo si misura in punti, secondo le tabelle seguenti.
 Mezzo | Punti truppa | Punti merci
 Soldato | 0 | –
-Nave | 200 | –
-Elicottero | 4 | –
-Carrarmato | 3 | –
-Sottomarino | 20 | –
+Nave | 200 | 10
+Elicottero | 4 | 1
+Carrarmato | 3 | 1
+Sottomarino | 20 | 5
 Carro | 4 | 20
 Nave Carro | 500 | 50
 Aereo Carro | 500 | 100

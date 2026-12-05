@@ -66,7 +66,7 @@
   DM.FLEET_PTS = { N: 20, E: 15, X: 35, A: 60 };
   DM.LAND_PTS = { S: 1, E: 15, T: 20, C: 10, A: 60 };
   DM.ARMY_MAX = 100;
-  DM.CARGO_CAP = { C: 20, X: 50, A: 100 };  // 6.1 punti cose
+  DM.CARGO_CAP = { C: 20, X: 50, A: 100, N: 10, U: 5, E: 1, T: 1 };  // 6.1 punti cose (dicembre 2026: anche Nave 10, Sottomarino 5, Elicottero e Carrarmato 1)
   DM.TROOP_CAP = { N: 200, E: 4, T: 3, C: 4, X: 500, A: 500 };   // 6.1 punti truppa trasportabili
   DM.TROOP_VALUE = { S: 1, N: 1000, E: 15, T: 20, C: 10 };        // 6.2 (Nave Carro e Aereo Carro non si trasportano)
 

@@ -184,3 +184,21 @@ test('strade: soldi e materiali passano istantaneamente tra edifici collegati; a
   G.round += 2;
   assert.match(DM.roadSend(G, cap, acc, 'mon', 1000), /Spostati/);
 });
+
+test('carichi: anche Nave (10 punti), Sottomarino (5), Elicottero e Carrarmato (1) portano merci; il Soldato no', () => {
+  const G = testGame();
+  const cap = DM.capitalOf(G, 0);
+  cap.inv.mon = 1000000; cap.inv.mat.ferro = 50000;
+  const t = DM.addUnit(G, 'T', 0, 15.5, 20), e = DM.addUnit(G, 'E', 0, 15.5, 20), s = DM.addUnit(G, 'S', 0, 15.5, 20);
+  assert.match(DM.loadCargo(G, t, cap, 'mon', 0), /Caricati 30\.000 soldi/);   // 1 punto
+  assert.match(DM.loadCargo(G, t, cap, 'ferro', 0), /Non c’è spazio/);
+  assert.match(DM.loadCargo(G, e, cap, 'ferro', 0), /Caricati 1000 kg/);
+  assert.match(DM.loadCargo(G, s, cap, 'mon', 0), /Serve un tuo mezzo che porta merci/);
+  assert.deepEqual([DM.CARGO_CAP.N, DM.CARGO_CAP.U, DM.CARGO_CAP.E, DM.CARGO_CAP.T, DM.CARGO_CAP.S], [10, 5, 1, 1, undefined]);
+  const n = DM.addUnit(G, 'N', 0, 15.5, 20), u = DM.addUnit(G, 'U', 0, 15.5, 20);
+  assert.match(DM.loadCargo(G, n, cap, 'ferro', 0), /Caricati 10\.000 kg/);
+  assert.match(DM.loadCargo(G, u, cap, 'ferro', 0), /Caricati 5000 kg/);
+  // nel riquadro dell'edificio: tutti i mezzi vicini che possono caricare
+  assert.ok(['T', 'E', 'N', 'U'].every(k => DM.cargoNear(G, cap).some(c => c.t === k)));
+  assert.ok(!DM.cargoNear(G, cap).some(c => c.t === 'S'));
+});
