@@ -237,7 +237,81 @@
       }
     ]
   };
-  DM.SCENARIOS = [EUROPA_1914, EUROPA_1941, EUROPA_1944];   // in ordine di data
+  // 24 giugno 1812: la Grande Armata di Napoleone attraversa il fiume Niemen ed entra in Russia. In Spagna Inglesi,
+  // Spagnoli e Portoghesi combattono contro i Francesi. L'Impero ottomano e i Balcani sono terre di nessuno.
+  // Solo fanteria e navi all'inizio (niente carri armati, elicotteri o sottomarini). Tocca prima alla Francia.
+  const EUROPA_1812 = {
+    id: 'europa1812', name: 'Europa, 24 giugno 1812', short: 'Europa 1812', emoji: '🦅', seed: 1812,
+    intro: 'All’alba del 24 giugno 1812 la Grande Armata di Napoleone, più di mezzo milione di soldati da tutta Europa, attraversa il fiume Niemen ed entra in Russia. Lo Zar ritira i suoi eserciti verso Mosca. Intanto in Spagna gli Inglesi di Wellington avanzano dal Portogallo.',
+    fact: 'Napoleone arrivò a Mosca a settembre, ma la trovò vuota e in fiamme. Durante la ritirata, nel freddo dell’inverno russo, la Grande Armata perse quasi tutti i suoi soldati.',
+    teams: [1, 1, 1, 1, 2, 2, 2, 2],
+    goals: [
+      [{ c: ['Mosca'] }, { c: ['San Pietroburgo'] }, { c: ['Lisbona', 'Cadice'] }, { c: ['Londra'] }, { kill: 100 }, { elim: 6 }],
+      [{ c: ['Vilna', 'Minsk'] }, { c: ['Kiev'] }, { hold: 12 }, { kill: 30 }],
+      [{ c: ['Kiev'] }, { c: ['Odessa'] }, { hold: 20 }, { kill: 30 }],
+      [{ c: ['Riga'] }, { c: ['Vilna'] }, { hold: 12 }, { kill: 25 }],
+      [{ c: ['Varsavia'] }, { c: ['Parigi'] }, { c: ['Berlino', 'Königsberg'] }, { c: ['Vienna'] }, { kill: 100 }, { elim: 1 }],
+      [{ c: ['Madrid'] }, { c: ['Parigi'] }, { c: ['Anversa', 'Amsterdam'] }, { c: ['Napoli'] }, { kill: 50 }],
+      [{ c: ['Madrid'] }, { c: ['Barcellona', 'Valencia'] }, { c: ['Siviglia'] }, { hold: 15 }, { kill: 30 }],
+      [{ c: ['Amburgo', 'Lubecca'] }, { c: ['Danzica'] }, { hold: 12 }, { kill: 25 }]
+    ],
+    sides: [
+      {
+        name: 'Impero francese', col: '#3a6fd8', money: 500000, mat: { ferro: 5000, carbone: 30, rame: 30, piombo: 30 }, res: { S: 20, N: 2 },
+        desc: 'Napoleone comanda mezza Europa, dall’Olanda a Roma e Napoli. Ha appena passato il Niemen con la Grande Armata: vuole Mosca. Ma in Spagna la guerra non finisce mai.',
+        cities: [['Parigi', 2.35, 48.86, 'cap'], ['Lione', 4.84, 45.76], ['Marsiglia', 5.37, 43.3], ['Bordeaux', -.58, 44.84], ['Brest', -4.49, 48.39, 'porto'], ['Tolone', 5.93, 43.12, 'porto'],
+          ['Anversa', 4.4, 51.22, 'porto'], ['Amsterdam', 4.9, 52.37], ['Amburgo', 10, 53.55], ['Lubecca', 10.69, 53.87], ['Colonia', 6.96, 50.94], ['Dresda', 13.74, 51.05], ['Monaco di Baviera', 11.58, 48.14],
+          ['Milano', 9.19, 45.46], ['Venezia', 12.33, 45.44, 'porto'], ['Roma', 12.5, 41.9], ['Napoli', 14.27, 40.85, 'porto'], ['Lubiana', 14.5, 46.05],
+          ['Madrid', -3.7, 40.42], ['Barcellona', 2.17, 41.39], ['Valencia', -.38, 39.47], ['Siviglia', -5.98, 37.39], ['Lorena', 6.1, 49.2, 'min:ferro']],
+        units: [['S', 20, 22.5, 54.3], ['S', 10, 22.4, 53.2], ['S', 10, -3.7, 40.6], ['S', 6, -5.6, 40.9], ['S', 4, 2.2, 41.6], ['N', 4, 6.0, 42.8], ['N', 3, -5.2, 48.2]]
+      },
+      {
+        name: 'Ducato di Varsavia', col: '#c0457a', money: 120000, mat: { ferro: 1000, rame: 10, piombo: 10 }, res: { S: 6 },
+        desc: 'La Polonia rinata grazie a Napoleone. I suoi soldati marciano con la Grande Armata, sperando di riprendersi le terre polacche dalla Russia.',
+        cities: [['Varsavia', 21, 52.23, 'cap'], ['Posen', 16.93, 52.41], ['Cracovia', 19.94, 50.06], ['Lublino', 22.57, 51.25], ['Thorn', 18.6, 53.01]],
+        units: [['S', 8, 22.5, 52.3], ['S', 3, 20.8, 52.4]]
+      },
+      {
+        name: 'Austria', col: '#e0b030', money: 250000, mat: { ferro: 2500, carbone: 20, rame: 20, piombo: 20 }, res: { S: 8 },
+        desc: 'Sconfitta tre volte da Napoleone, ora è sua alleata per forza: l’imperatore d’Austria è il suocero di Napoleone. Manda un esercito in Galizia, ma senza troppa voglia.',
+        cities: [['Vienna', 16.37, 48.21, 'cap'], ['Praga', 14.42, 50.08], ['Budapest', 19.04, 47.5], ['Leopoli', 24.03, 49.84], ['Zagabria', 15.98, 45.81], ['Cluj', 23.6, 46.77], ['Brno', 16.61, 49.2]],
+        units: [['S', 6, 23.8, 50.2], ['S', 6, 16.6, 48.0]]
+      },
+      {
+        name: 'Prussia', col: '#4a4f5c', money: 150000, mat: { ferro: 1500, carbone: 10, rame: 10, piombo: 10 }, res: { S: 6 },
+        desc: 'Ha perso metà delle sue terre contro Napoleone e deve dargli soldati. Il suo esercito marcia verso Riga, ma in segreto spera nella rivincita.',
+        cities: [['Berlino', 13.4, 52.5, 'cap'], ['Königsberg', 20.5, 54.7], ['Danzica', 18.65, 54.35, 'porto'], ['Stettino', 14.55, 53.43, 'porto'], ['Breslavia', 17.04, 51.11], ['Memel', 21.13, 55.7]],
+        units: [['S', 8, 21.6, 54.9], ['S', 3, 13.6, 52.4], ['N', 2, 19.2, 55.0]]
+      },
+      {
+        name: 'Impero russo', col: '#d98c1f', money: 400000, mat: { ferro: 5000, carbone: 30, rame: 30, piombo: 30 }, res: { S: 20, N: 1 },
+        desc: 'Lo Zar Alessandro ha tre eserciti sul confine, più piccoli della Grande Armata. Il suo piano: ritirarsi, bruciare tutto e aspettare l’inverno.',
+        cities: [['San Pietroburgo', 30.3, 59.94, 'cap'], ['Mosca', 37.62, 55.75], ['Vilna', 25.28, 54.69], ['Minsk', 27.56, 53.9], ['Smolensk', 32.05, 54.78], ['Riga', 24.1, 56.95], ['Helsinki', 24.94, 60.17, 'porto'],
+          ['Kiev', 30.52, 50.45], ['Odessa', 30.73, 46.48], ['Sebastopoli', 33.52, 44.6, 'porto'], ['Borodino', 35.82, 55.52], ['Tula', 37.62, 54.2, 'min:ferro']],
+        units: [['S', 14, 25.3, 54.8], ['S', 8, 25.8, 53.2], ['S', 6, 24.8, 51.3], ['S', 8, 36.5, 55.6], ['N', 3, 28.5, 59.9], ['N', 3, 33.3, 44]]
+      },
+      {
+        name: 'Regno Unito', col: '#c0392b', money: 450000, mat: { ferro: 4000, carbone: 50, rame: 30, piombo: 30 }, res: { S: 6, N: 4 },
+        desc: 'Padrona dei mari dopo Trafalgar. Il suo esercito, guidato da Wellington, combatte in Spagna insieme a Spagnoli e Portoghesi.',
+        cities: [['Londra', -.13, 51.5, 'cap'], ['Portsmouth', -1.09, 50.8, 'porto'], ['Plymouth', -4.14, 50.37, 'porto'], ['Manchester', -2.24, 53.48], ['Glasgow', -4.25, 55.86], ['Dublino', -6.26, 53.35],
+          ['Gibilterra', -5.35, 36.14, 'porto'], ['Malta', 14.45, 35.9, 'porto'], ['Palermo', 13.36, 38.12], ['Galles', -3.4, 51.75, 'min:carbone']],
+        units: [['S', 10, -6.9, 40.7], ['N', 6, -3.2, 49.8], ['N', 4, 4.5, 41.0], ['N', 3, 11.6, 57.0], ['S', 4, 14.0, 37.5]]
+      },
+      {
+        name: 'Spagna e Portogallo', col: '#d4b106', money: 120000, mat: { ferro: 1000, rame: 20, piombo: 10 }, res: { S: 6 },
+        desc: 'Mezza Spagna è occupata dai Francesi, ma il governo resiste a Cadice e i guerriglieri non danno tregua. Il Portogallo è libero, con gli Inglesi.',
+        cities: [['Cadice', -6.29, 36.53, 'cap'], ['Lisbona', -9.14, 38.72, 'porto'], ['Oporto', -8.61, 41.15], ['La Coruña', -8.41, 43.36, 'porto'], ['Ciudad Rodrigo', -6.53, 40.6], ['Badajoz', -6.97, 38.88], ['Palma', 2.65, 39.57]],
+        units: [['S', 6, -8.0, 42.6], ['S', 4, -6.0, 36.7], ['S', 4, -8.4, 40.2]]
+      },
+      {
+        name: 'Svezia', col: '#16a2b8', money: 120000, mat: { ferro: 2000, rame: 20, piombo: 10 }, res: { S: 5, N: 1 },
+        desc: 'Il suo nuovo principe è un ex generale di Napoleone, ma ha scelto lo Zar: aiuterà la Russia in cambio della Norvegia.',
+        cities: [['Stoccolma', 18.07, 59.33, 'cap'], ['Göteborg', 11.97, 57.71, 'porto'], ['Malmö', 13.0, 55.6], ['Uppsala', 17.64, 59.86], ['Luleå', 22.15, 65.58], ['Falun', 15.63, 60.6, 'min:rame']],
+        units: [['S', 6, 13.6, 56.0], ['S', 4, 17.6, 59.5], ['N', 3, 19.6, 58.6]]
+      }
+    ]
+  };
+  DM.SCENARIOS = [EUROPA_1812, EUROPA_1914, EUROPA_1941, EUROPA_1944];   // in ordine di data
   // Macchina del tempo: le regole di Damamondo, ma la guerra è già cominciata: 8 mosse e 8 spari fin dal primo giro
   if (DM.MODE_TABLES) DM.MODE_TABLES.tempo = { T: DM.MODE_TABLES.normale.T, S: { moveLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.moveLimit(r)), shotLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.shotLimit(r)) } };
   DM.scenarioById = id => DM.SCENARIOS.find(s => s.id === id) || null;

@@ -259,3 +259,34 @@ test('Europa 1914: la Grande Guerra; comincia la Germania; l’Italia è neutral
   for (let k = 0; k < 8; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
   assert.equal(H.round, 2);
 });
+
+test('Europa 1812: Napoleone passa il Niemen; comincia la Francia; confini del 1812; solo fanteria e navi; i bot giocano', () => {
+  const G = DM.newScenario('europa1812', 4, 'normale', { goals: true });
+  assert.equal(G.np, 8);
+  assert.deepEqual(G.names, ['Impero francese', 'Ducato di Varsavia', 'Austria', 'Prussia', 'Impero russo', 'Regno Unito', 'Spagna e Portogallo', 'Svezia']);
+  assert.equal(G.p, 0);
+  assert.deepEqual(G.al, [1, 1, 1, 1, 2, 2, 2, 2]);
+  assert.equal(G.neutral, undefined);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(o => DM.capitalOf(G, o).name), ['Parigi', 'Varsavia', 'Vienna', 'Berlino', 'San Pietroburgo', 'Londra', 'Cadice', 'Stoccolma']);
+  const t = (lo, la) => [[0, 0], [.15, 0], [-.15, 0], [0, .15], [0, -.15]].map(([a, b]) => DM.terrAt(G, ...at(lo + a, la + b))).find(x => x !== undefined && x >= 0);
+  assert.equal(t(4.4, 50.85), 0);   // Bruxelles è francese
+  assert.equal(t(12.5, 41.9), 0);   // Roma è dell'Impero
+  assert.equal(t(-3.7, 40.4), 0);   // Madrid è occupata dai Francesi
+  assert.equal(t(-9.1, 38.8), 6);   // Lisbona è libera
+  assert.equal(t(13.4, 37.7), 5);   // la Sicilia è difesa dagli Inglesi
+  assert.equal(t(21, 52.2), 1);     // Varsavia
+  assert.equal(t(20.5, 54.7), 3);   // Königsberg è prussiana
+  assert.equal(t(24, 49.8), 2);     // Leopoli è austriaca
+  assert.equal(t(25.3, 54.7), 4);   // Vilna è russa
+  assert.equal(t(24.9, 60.2), 4);   // la Finlandia è russa
+  assert.equal(DM.terrAt(G, ...at(29, 41)), -1);   // l'Impero ottomano è terra di nessuno
+  assert.equal(DM.terrAt(G, ...at(9.1, 40)), -1);  // e anche la Sardegna
+  // la Grande Armata è sul Niemen, davanti all'esercito russo
+  const big = G.units.filter(u => u.o === 0 && Math.hypot(u.x - at(22.5, 54.3)[0], u.y - at(22.5, 54.3)[1]) < .8);
+  assert.ok(big.length >= 20);
+  assert.ok(G.units.every(u => ['S', 'N'].includes(u.t)));
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(H.scen, 'europa1812');
+  for (let k = 0; k < 8; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
+  assert.equal(H.round, 2);
+});
