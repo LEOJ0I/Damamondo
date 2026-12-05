@@ -250,6 +250,8 @@ body.ingame { overflow: hidden; padding: 0; overscroll-behavior: none; }
 .seg button.on { background: var(--ac); color: #111; }
 .seg.wide { display: flex; margin-top: 8px; }
 .seg.wide button { flex: 1; }
+.seg.dates { flex-wrap: wrap; gap: 3px; }   /* le date della Macchina del tempo: tre per riga */
+.seg.dates button { flex: 1 1 28%; }
 .who-row select { min-height: 40px; padding: 6px 8px; }
 #info .botsays { margin: 0 0 4px; opacity: .85; }
 .botmark { font-size: .85em; }

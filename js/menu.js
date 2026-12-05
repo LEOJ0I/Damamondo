@@ -323,7 +323,7 @@
       return `<div class="mrow${me ? ' me' : ''}"><i class="dot" style="background:${sd.col}"></i><span class="mwho"><b>${e(sd.name)}</b> · ${who}</span>${ctl ? `<span class="mctl">${ctl}</span>` : ''}</div>`;
     }).join('');
     const seg = (k, v, t, on) => `<button type="button"${host ? ` data-m="msopt" data-arg="${k}=${v}"` : ' disabled'} aria-pressed="${on}"${on ? ' class="on"' : ''}>${t}</button>`;
-    return '<div class="card"><b>⏳ Dove e quando?</b><span class="seg wide" role="group" aria-label="Dove e quando">' +
+    return '<div class="card"><b>⏳ Dove e quando?</b><span class="seg wide dates" role="group" aria-label="Dove e quando">' +
         DM.SCENARIOS.map(z => seg('scen', z.id, z.emoji + ' ' + e(z.name), z.id === S.id)).join('') + `</span><small class="sub">${e(S.intro)}</small></div>` +
       '<div class="card"><b>Chi guida quale stato?</b><small class="sub">Tocca «Scegli» per prendere uno stato libero.' + (mine !== undefined && mine >= 0 ? ' Il tuo: <b>' + e(S.sides[mine].name) + '</b>.' : '') + '</small>' + rows + '</div>' +
       '<div class="card"><b>Livello dei bot</b><span class="seg wide" role="group" aria-label="Livello dei bot">' +
@@ -335,7 +335,7 @@
   function scenarioCards() {
     const S = DM.scenarioById(scen) || DM.SCENARIOS[0], e = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const team = o => S.teams[o] ? S.sides.filter((z, i) => i !== o && S.teams[i] === S.teams[o]).map(z => z.name) : [];
-    return '<div class="card"><b>⏳ Dove e quando vuoi andare?</b><span class="seg wide" role="group" aria-label="Dove e quando">' +
+    return '<div class="card"><b>⏳ Dove e quando vuoi andare?</b><span class="seg wide dates" role="group" aria-label="Dove e quando">' +
         DM.SCENARIOS.map(z => `<button type="button" data-m="scen" data-arg="${z.id}" aria-pressed="${z.id === S.id}"${z.id === S.id ? ' class="on"' : ''}>${z.emoji} ${e(z.name)}</button>`).join('') +
         `</span><small class="sub">${e(S.intro)}</small></div>` +
       '<div class="card"><b>Quale stato vuoi guidare?</b><div class="scenlist">' + S.sides.map((z, o) =>

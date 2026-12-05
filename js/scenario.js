@@ -311,7 +311,68 @@
       }
     ]
   };
-  DM.SCENARIOS = [EUROPA_1812, EUROPA_1914, EUROPA_1941, EUROPA_1944];   // in ordine di data
+  // 11 maggio 1860: i Mille di Garibaldi sbarcano a Marsala per liberare la Sicilia dai Borbone. Il Regno di Sardegna si è
+  // appena preso Lombardia, Emilia, Romagna e Toscana. L'Austria (in Veneto) e la Francia (a Nizza, in Savoia e con i soldati
+  // a Roma a difesa del Papa) sono neutrali: chi le attacca se le trova contro. Sulla terra della mappa segreta dell'Italia.
+  const ITALIA_1860 = {
+    id: 'italia1860', name: 'Italia, 11 maggio 1860', short: 'Italia 1860', emoji: '🇮🇹', seed: 1860,
+    intro: 'L’11 maggio 1860 due vecchi piroscafi, il Piemonte e il Lombardo, arrivano a Marsala: a bordo ci sono Giuseppe Garibaldi e mille volontari con la camicia rossa. Vogliono liberare la Sicilia e il Sud dai Borbone e fare l’Italia unita.',
+    fact: 'I Mille erano in realtà 1.089 (più una donna, Rosalie Montmasson). Partirono da Quarto, vicino a Genova, e in pochi mesi conquistarono tutto il Regno delle Due Sicilie.',
+    teams: [1, 1, 2, 2, 0, 0],
+    neutral: [4, 5],
+    goals: [
+      [{ c: ['Palermo', 'Messina'] }, { c: ['Napoli'] }, { c: ['Roma'] }, { kill: 40 }, { elim: 2 }],
+      [{ c: ['Ancona', 'Perugia'] }, { c: ['Napoli'] }, { c: ['Roma'] }, { c: ['Venezia'] }, { hold: 20 }, { kill: 40 }],
+      [{ c: ['Marsala'] }, { c: ['Firenze'] }, { c: ['Cagliari'] }, { hold: 20 }, { elim: 0 }, { kill: 40 }],
+      [{ c: ['Bologna'] }, { c: ['Firenze'] }, { hold: 8 }, { kill: 20 }],
+      [{ c: ['Milano'] }, { c: ['Bologna'] }, { hold: 14 }, { kill: 30 }],
+      [{ c: ['Torino', 'Genova'] }, { c: ['Cagliari'] }, { hold: 10 }, { kill: 30 }]
+    ],
+    sides: [
+      {
+        name: 'Garibaldini', col: '#d63a2f', money: 60000, mat: { ferro: 500, rame: 5, piombo: 10 }, res: { S: 4 },
+        desc: 'Mille volontari con la camicia rossa e due navi. Sono pochi, ma Garibaldi è il generale più amato d’Europa: devono prendersi la Sicilia città per città.',
+        cities: [['Marsala', 12.44, 37.8, 'cap'], ['Porto di Marsala', 12.42, 37.78, 'porto']],
+        units: [['S', 10, 12.55, 37.85], ['N', 2, 12.25, 37.85]]
+      },
+      {
+        name: 'Regno di Sardegna', col: '#2f6fc4', money: 300000, mat: { ferro: 3000, carbone: 20, rame: 20, piombo: 20 }, res: { S: 10, N: 2 },
+        desc: 'Il re Vittorio Emanuele II e il conte di Cavour si sono appena presi la Lombardia, l’Emilia, la Romagna e la Toscana. È il più forte, ma deve stare attento all’Austria.',
+        cities: [['Torino', 7.69, 45.07, 'cap'], ['Genova', 8.93, 44.41, 'porto'], ['Milano', 9.19, 45.46], ['Brescia', 10.22, 45.54], ['Parma', 10.33, 44.8], ['Modena', 10.93, 44.65],
+          ['Bologna', 11.34, 44.49], ['Ferrara', 11.62, 44.84], ['Rimini', 12.57, 44.06], ['Firenze', 11.25, 43.77], ['Livorno', 10.31, 43.55, 'porto'], ['Siena', 11.33, 43.32],
+          ['Cagliari', 9.11, 39.22, 'porto'], ['Sassari', 8.56, 40.73], ['Iglesias', 8.54, 39.31, 'min:piombo'], ['Isola d’Elba', 10.3, 42.78, 'min:ferro']],
+        units: [['S', 8, 12.3, 43.95], ['S', 6, 7.9, 45.0], ['S', 4, 10.2, 45.3], ['S', 4, 11.6, 43.5], ['N', 4, 8.9, 44.15]]
+      },
+      {
+        name: 'Regno delle Due Sicilie', col: '#b5651d', money: 280000, mat: { ferro: 2500, carbone: 10, rame: 20, piombo: 20 }, res: { S: 12, N: 2 },
+        desc: 'Il regno più grande d’Italia, da Napoli alla Sicilia, con tanti soldati e una bella flotta. Ma il re Francesco II è giovane e i suoi generali sono lenti.',
+        cities: [['Napoli', 14.27, 40.85, 'cap'], ['Palermo', 13.36, 38.12], ['Messina', 15.55, 38.19, 'porto'], ['Catania', 15.09, 37.5], ['Siracusa', 15.29, 37.07, 'porto'],
+          ['Calatafimi', 12.86, 37.92], ['Reggio Calabria', 15.65, 38.11], ['Salerno', 14.77, 40.68], ['Gaeta', 13.57, 41.21, 'porto'], ['Bari', 16.87, 41.12], ['Taranto', 17.24, 40.47, 'porto'],
+          ['Foggia', 15.55, 41.46], ['L’Aquila', 13.4, 42.35], ['Pescara', 14.21, 42.46], ['Cosenza', 16.25, 39.3], ['Mongiana', 16.33, 38.52, 'min:ferro']],
+        units: [['S', 10, 13.3, 37.95], ['S', 6, 15.45, 38.1], ['S', 10, 14.4, 41.0], ['S', 6, 13.8, 41.5], ['S', 4, 16.2, 39.0], ['N', 5, 13.2, 38.4], ['N', 3, 14.1, 40.6]]
+      },
+      {
+        name: 'Stato Pontificio', col: '#e9c440', money: 120000, mat: { ferro: 1000, rame: 10, piombo: 10 }, res: { S: 5 },
+        desc: 'Il Papa Pio IX regna ancora su Lazio, Umbria e Marche. È piccolo e stretto tra tutti, ma a Roma lo proteggono i soldati francesi.',
+        cities: [['Roma', 12.5, 41.9, 'cap'], ['Civitavecchia', 11.8, 42.09, 'porto'], ['Ancona', 13.52, 43.62, 'porto'], ['Perugia', 12.39, 43.11], ['Viterbo', 12.1, 42.42], ['Spoleto', 12.74, 42.73], ['Macerata', 13.45, 43.3]],
+        units: [['S', 6, 12.6, 41.95], ['S', 4, 13.35, 43.5], ['S', 3, 12.45, 43.05]]
+      },
+      {
+        name: 'Impero d’Austria', col: '#5b6170', money: 300000, mat: { ferro: 3000, carbone: 30, rame: 20, piombo: 20 }, res: { S: 10, N: 2 },
+        desc: 'Ha perso la Lombardia l’anno scorso, ma tiene il Veneto con le fortezze del Quadrilatero. Per ora non si muove: chi la attacca se la trova contro.',
+        cities: [['Venezia', 12.33, 45.44, 'cap'], ['Verona', 10.99, 45.44], ['Mantova', 10.79, 45.16], ['Padova', 11.88, 45.41], ['Vicenza', 11.55, 45.55], ['Treviso', 12.24, 45.67], ['Udine', 13.23, 46.06], ['Trento', 11.12, 46.07],
+          ['Trieste', 13.77, 45.65, 'porto'], ['Pola', 13.85, 44.87, 'porto'], ['Lubiana', 14.5, 46.05], ['Zagabria', 15.98, 45.81], ['Graz', 15.44, 47.07], ['Spalato', 16.44, 43.51, 'porto'], ['Stiria', 15.1, 47.2, 'min:carbone']],
+        units: [['S', 10, 11.1, 45.35], ['S', 6, 10.9, 45.1], ['S', 4, 12.2, 45.5], ['N', 4, 13.0, 44.9]]
+      },
+      {
+        name: 'Francia', col: '#7a5cc4', money: 300000, mat: { ferro: 3000, carbone: 20, rame: 20, piombo: 20 }, res: { S: 8, N: 2 },
+        desc: 'L’imperatore Napoleone III ha appena avuto Nizza e la Savoia per aver aiutato il Piemonte, e i suoi soldati stanno a Roma a difesa del Papa. È neutrale.',
+        cities: [['Nizza', 7.27, 43.7, 'cap'], ['Chambéry', 5.92, 45.57], ['Marsiglia', 5.37, 43.3], ['Tolone', 5.93, 43.12, 'porto'], ['Lione', 4.84, 45.76], ['Grenoble', 5.72, 45.19], ['Ajaccio', 8.74, 41.92, 'porto'], ['Bastia', 9.45, 42.7], ['Algeri', 3.06, 36.75]],
+        units: [['S', 6, 7.0, 43.9], ['S', 4, 12.4, 41.85], ['S', 4, 5.9, 45.4], ['N', 4, 6.1, 42.9]]
+      }
+    ]
+  };
+  DM.SCENARIOS = [EUROPA_1812, ITALIA_1860, EUROPA_1914, EUROPA_1941, EUROPA_1944];   // in ordine di data
   // Macchina del tempo: le regole di Damamondo, ma la guerra è già cominciata: 8 mosse e 8 spari fin dal primo giro
   if (DM.MODE_TABLES) DM.MODE_TABLES.tempo = { T: DM.MODE_TABLES.normale.T, S: { moveLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.moveLimit(r)), shotLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.shotLimit(r)) } };
   DM.scenarioById = id => DM.SCENARIOS.find(s => s.id === id) || null;

@@ -495,7 +495,7 @@
 
   // Prepara la mappa segreta (una volta sola): griglia dei biomi e vulcani
   DM.secretSetup = function (map) {
-    const o = (MAKERS[map.secret] || (DM.SCEN_DATA && DM.SCEN_DATA[map.secret] ? MAKERS.europa1941 : null))(map);   // gli scenari dell'Europa: la stessa terra
+    const o = (MAKERS[map.secret] || (DM.SCEN_DATA && DM.SCEN_DATA[map.secret] ? MAKERS[DM.SCEN_DATA[map.secret].mask || 'europa1941'] : null))(map);   // gli scenari: la terra dell'Europa, o quella di una mappa segreta (mask)
     map.sec = { cells: o.cells || build(map, o), vr: o.vr || .6, crater: o.crater || .22 };
   };
   // Bioma nel punto (x, y) al giro "round": la griglia preparata, più i vulcani (e le eruzioni in corso)

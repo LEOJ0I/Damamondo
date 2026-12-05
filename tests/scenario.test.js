@@ -290,3 +290,44 @@ test('Europa 1812: Napoleone passa il Niemen; comincia la Francia; confini del 1
   for (let k = 0; k < 8; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
   assert.equal(H.round, 2);
 });
+
+test('Italia 1860: i Mille a Marsala; sulla mappa segreta dell’Italia; Austria e Francia neutrali; i bot giocano', () => {
+  const G = DM.newScenario('italia1860', 1, 'normale', { goals: true });
+  assert.equal(G.np, 6);
+  assert.deepEqual(G.names, ['Garibaldini', 'Regno di Sardegna', 'Regno delle Due Sicilie', 'Stato Pontificio', 'Impero d’Austria', 'Francia']);
+  assert.equal(G.p, 0);   // comincia Garibaldi
+  assert.deepEqual(G.al, [1, 1, 2, 2, 0, 0]);
+  assert.deepEqual(G.neutral, [4, 5]);
+  assert.ok(DM.atPeace(G, 1, 4) && DM.atPeace(G, 0, 5) && DM.atPeace(G, 4, 5) && !DM.atPeace(G, 0, 2));
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(o => DM.capitalOf(G, o).name), ['Marsala', 'Torino', 'Napoli', 'Roma', 'Venezia', 'Nizza']);
+  // la terra è quella della mappa segreta dell'Italia (con le sue montagne)
+  const v = DM.SCEN_DATA.italia1860.view, it = (lo, la) => [(lo - v[0]) / (v[1] - v[0]) * DM.W, (la - v[2]) / (v[3] - v[2]) * DM.H];
+  assert.deepEqual(v, DM.SECRET_MASKS.italia.view);
+  assert.equal(DM.bAt(G, ...it(11, 39.5)), 'S');   // il Tirreno
+  assert.ok(['A', 'H', 'M'].includes(DM.bAt(G, ...it(7.87, 45.94))));   // il Monte Rosa, sulle Alpi
+  const t = (lo, la) => [[0, 0], [.08, 0], [-.08, 0], [0, .08], [0, -.08]].map(([a, b]) => DM.terrAt(G, ...it(lo + a, la + b))).find(x => x !== undefined && x >= 0);
+  assert.equal(t(9.2, 45.5), 1);    // Milano è piemontese
+  assert.equal(t(11.25, 43.8), 1);  // Firenze anche
+  assert.equal(t(12.55, 44.05), 1); // e Rimini (la Romagna)
+  assert.equal(t(13.5, 43.6), 3);   // Ancona è del Papa
+  assert.equal(t(12.5, 42), 3);     // Roma
+  assert.equal(t(14.3, 40.9), 2);   // Napoli
+  assert.equal(t(13.35, 38.1), 2);  // Palermo è ancora dei Borbone
+  assert.equal(t(12.47, 37.82), 0); // Marsala è dei Garibaldini
+  assert.equal(t(11, 45.45), 4);    // Verona è austriaca
+  assert.equal(t(10.8, 45.15), 4);  // Mantova anche
+  assert.equal(t(7.27, 43.75), 5);  // Nizza è francese
+  assert.equal(t(9.1, 39.3), 1);    // la Sardegna è piemontese
+  assert.equal(DM.terrAt(G, ...it(8.2, 46.8)), -1);   // la Svizzera è di nessuno
+  // i Mille: 10 soldati a Marsala e 2 navi davanti
+  assert.equal(G.units.filter(u => u.o === 0 && u.t === 'S').length, 10);
+  assert.equal(G.units.filter(u => u.o === 0 && u.t === 'N').length, 2);
+  assert.ok(G.units.every(u => ['S', 'N'].includes(u.t)));
+  // i soldati francesi sono a Roma, sulla terra del Papa
+  assert.ok(G.units.some(u => u.o === 5 && DM.terrAt(G, u.x, u.y) === 3));
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(H.scen, 'italia1860');
+  assert.equal(DM.bAt(H, ...it(11, 39.5)), 'S');
+  for (let k = 0; k < 6; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
+  assert.equal(H.round, 2);
+});
