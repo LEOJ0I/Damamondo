@@ -211,7 +211,7 @@
         } else { who = '⏳ <i>In attesa di un amico…</i>'; ctl = host ? `<button type="button" data-m="mseat" data-arg="${i}:bot">🤖 Metti un bot</button>` : `<button type="button"${tip('bot:' + i, 'normale')}>💡 Un bot?</button>`; }
         return `<div class="mrow"><i class="dot" style="background:${DM.PLAYER_COLORS[i]}"></i><span class="mwho">${who}</span>${ctl ? `<span class="mctl">${ctl}</span>` : ''}</div>`;
       };
-      const modes = [['normale', 'Damamondo']].concat(DM.SCENARIOS && DM.SCENARIOS.length ? [['scenario', '🗺️ Scenari']] : []).concat(DM.Secrets.hasOrig() || R.mode === 'classico' ? [['classico', 'Classico']] : []);
+      const modes = [['normale', 'Damamondo']].concat(DM.SCENARIOS && DM.SCENARIOS.length ? [['scenario', '⏳ Macchina del tempo']] : []).concat(DM.Secrets.hasOrig() || R.mode === 'classico' ? [['classico', 'Classico']] : []);
       const segBtn = (on, k, v, t, hostAct) => `<button type="button"${host ? ` data-m="${hostAct}" data-arg="${v}"` : tip(k, v)} aria-pressed="${on}"${on ? ' class="on"' : ''}>${t}</button>`;
       const ON = DM.NET_OPTS, o = R.opts || {};
       const optSel = k => `<label>${ON[k][0]} <select data-mopt="${k}">${ON[k][1].map((t, v) => `<option value="${v}"${+o[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
@@ -241,7 +241,7 @@
       const cards = l.map((s, i) => {
         const a = DM.saveSummary(s.text) || {};
         const state = a.phase === 'over' ? `🏆 finita al giro ${a.round}` : a.phase === 'play' ? `giro ${a.round} · tocca a ${a.turn}` : 'in preparazione';
-        const info = `<div><b>Partita ${i + 1}</b>${a.online ? ' · 🌐 Online' : ''}${a.classic ? ' · 🏛️ Classico' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
+        const info = `<div><b>Partita ${i + 1}</b>${a.online ? ' · 🌐 Online' : ''}${a.scen ? ' · ⏳ Macchina del tempo' : ''}${a.classic ? ' · 🏛️ Classico' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
         if (asking === s.id) return `<div class="card slot ask">${info}<p class="warn">Eliminare questa partita? Non si può tornare indietro.</p>` +
           `<div class="r">${b('eliminaSi', 'Sì, elimina', 'small danger', s.id)}${b('eliminaNo', 'No', 'small')}</div></div>`;
         return `<div class="card slot">${info}<div class="r">${b('continua', 'Continua', 'go', s.id)}${b('elimina', 'Elimina', 'small', s.id)}</div></div>`;
@@ -255,9 +255,9 @@
     nuova: () => '<h2>Nuova partita</h2>' + (msg ? `<p class="msg">${msg}</p>` : '') +
       // modalità: Damamondo, Zombie e (dopo la mappa originale) il Classico
       '<div class="card"><b>Modalità</b><span class="seg wide" role="group" aria-label="Modalità">' +
-        [['normale', 'Damamondo'], ['zombie', '🧟 Zombie'], ['scenario', '🗺️ Scenari']].concat(DM.Secrets.hasOrig() ? [['classico', 'Classico']] : []).map(([k, t]) => `<button type="button" data-m="mode" data-arg="${k}" aria-pressed="${mode === k}"${mode === k ? ' class="on"' : ''}>${t}</button>`).join('') +
+        [['normale', 'Damamondo'], ['zombie', '🧟 Zombie'], ['scenario', '⏳ Macchina del tempo']].concat(DM.Secrets.hasOrig() ? [['classico', 'Classico']] : []).map(([k, t]) => `<button type="button" data-m="mode" data-arg="${k}" aria-pressed="${mode === k}"${mode === k ? ' class="on"' : ''}>${t}</button>`).join('') +
         '</span>' + (mode === 'classico' ? '<small class="sub">Damamondo com’era prima dei biomi speciali e delle miniere: solo Pianura, Mare, Fiumi, Montagna e Alta montagna. Le regole sono nel menu Regole.</small>' :
-          mode === 'scenario' ? '<small class="sub">Un posto e un giorno veri: scegli uno stato, gli altri sono bot. Città, truppe, miniere e strade sono già dove erano davvero.</small>' :
+          mode === 'scenario' ? '<small class="sub">Torni in un posto e in un giorno veri del passato: scegli uno stato, gli altri sono bot. Città, truppe, miniere e strade sono già dove erano davvero.</small>' :
           mode === 'zombie' ? '<small class="sub">Sei solo con il kit Sopravvissuto: dalle tane escono ondate di zombi sempre più forti. Si compra solo con i soldi, e ogni zombi ucciso ne vale un po’. Un Soldato ucciso diventa Zombi, un Carrarmato diventa Gigante! Ogni 10 ondate arriva il Boss. La Capitale è unica (niente Città, solo Accampamenti): se cade, hai perso.</small>' : '') + '</div>' +
       (mode === 'scenario' ? scenarioCards() + '<div class="stack">' + b('iniziaScen', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>' :
       (mode === 'zombie' ? '<div class="card"><b>Livello</b><span class="seg wide" role="group" aria-label="Livello degli zombi">' +
@@ -334,7 +334,7 @@
   function scenarioCards() {
     const S = DM.scenarioById(scen) || DM.SCENARIOS[0], e = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const team = o => S.teams[o] ? S.sides.filter((z, i) => i !== o && S.teams[i] === S.teams[o]).map(z => z.name) : [];
-    return '<div class="card"><b>Scenario</b><span class="seg wide" role="group" aria-label="Scenario">' +
+    return '<div class="card"><b>⏳ Dove e quando vuoi andare?</b><span class="seg wide" role="group" aria-label="Dove e quando">' +
         DM.SCENARIOS.map(z => `<button type="button" data-m="scen" data-arg="${z.id}" aria-pressed="${z.id === S.id}"${z.id === S.id ? ' class="on"' : ''}>${z.emoji} ${e(z.name)}</button>`).join('') +
         `</span><small class="sub">${e(S.intro)}</small></div>` +
       '<div class="card"><b>Quale stato vuoi guidare?</b><div class="scenlist">' + S.sides.map((z, o) =>

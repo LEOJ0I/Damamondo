@@ -35,7 +35,7 @@
   DM.saveSummary = function (text) {
     try {
       const o = JSON.parse(text);
-      return { when: o.saved, round: o.round, np: o.np, phase: o.phase, names: o.names, turn: o.names && o.names[o.p], classic: !!(o.map && o.map.opts && o.map.opts.mode === 'classico'), zombie: !!(o.map && o.map.opts && o.map.opts.mode === 'zombie'), online: !!(o.net && o.nid), room: o.net && o.net.code };
+      return { when: o.saved, round: o.round, np: o.np, phase: o.phase, names: o.names, turn: o.names && o.names[o.p], classic: !!(o.map && o.map.opts && o.map.opts.mode === 'classico'), zombie: !!(o.map && o.map.opts && o.map.opts.mode === 'zombie'), online: !!(o.net && o.nid), scen: o.scen || '', room: o.net && o.net.code };
     } catch (e) { return null; }
   };
 })(globalThis.DM = globalThis.DM || {});

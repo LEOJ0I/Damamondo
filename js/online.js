@@ -331,7 +331,7 @@
       return false;
     },
     tipLabel(k, v) {
-      if (k === 'mode') return 'modalità ' + (v === 'classico' ? 'Classico' : v === 'scenario' ? 'Scenari' : 'Damamondo');
+      if (k === 'mode') return 'modalità ' + (v === 'classico' ? 'Classico' : v === 'scenario' ? 'Macchina del tempo' : 'Damamondo');
       if (k === 'np') return v + ' giocatori';
       if (k === 'seed') return v === '' ? 'mappa a caso' : 'mappa numero ' + v;
       if (/^opt:/.test(k)) { const [n, L] = OPT_NAMES[k.slice(4)]; return n + ': ' + L[+v]; }

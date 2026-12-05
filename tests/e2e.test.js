@@ -1563,12 +1563,14 @@ test('multiplayer: chi si scollega rientra al suo posto; il capo riapre la parti
   await ctx2.close();
 });
 
-test('scenari: Nuova partita → Scenari → Europa 1941 col Regno Unito: la mappa vera, i bot giocano, poi tocca a te', async () => {
+test('macchina del tempo: Nuova partita → Macchina del tempo → Europa 1941 col Regno Unito: la mappa vera, i bot giocano, poi tocca a te', async () => {
   if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
   await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
   while ((await page.locator('[data-m=elimina]').count()) >= 3) { await page.locator('[data-m=elimina]').last().click(); await page.click('[data-m=eliminaSi]'); }
   await page.click('[data-m=nuova]');
+  assert.equal(await page.locator('[data-m=mode][data-arg=scenario]').innerText(), '⏳ Macchina del tempo');
   await page.click('[data-m=mode][data-arg=scenario]');
+  await shot('macchina-del-tempo');
   assert.match(await page.locator('#menuBody').innerText(), /Europa, 22 giugno 1941[\s\S]*Regno Unito[\s\S]*Francia di Vichy/);
   await page.click('[data-m=sside][data-arg="2"]');
   await page.click('[data-m=slvl][data-arg=facile]');
@@ -1594,7 +1596,7 @@ test('scenari: Nuova partita → Scenari → Europa 1941 col Regno Unito: la map
   await page.click('#toMenu');
   assert.equal(await ev(() => DM.PLAYER_COLORS[0]), '#c0392b');
   await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
-  assert.match(await page.locator('#menuBody').innerText(), /8 giocatori/);
+  assert.match(await page.locator('#menuBody').innerText(), /⏳ Macchina del tempo[\s\S]*8 giocatori/);
   assert.deepEqual(errors, []);
 });
 
