@@ -13,6 +13,19 @@
     fact: 'Il 22 giugno 1941 tre grandi gruppi di eserciti (Nord, Centro e Sud) passarono il confine sovietico: fu la più grande invasione della storia, con milioni di soldati su un fronte dal Mar Baltico al Mar Nero.',
     // squadre di partenza (G.al): l'Asse, gli Alleati; Vichy da sola
     teams: [1, 1, 2, 2, 1, 1, 1, 0],
+    neutral: [7],   // Vichy: nessuno la attacca e lei non attacca nessuno (chi la attacca entra in guerra con lei)
+    // obiettivi segreti: ogni stato pesca una carta a caso dal suo mazzo. c: conquista le città, kill: distruggi truppe,
+    // hold: tieni Capitale e città fino al giro, elim: elimina lo stato
+    goals: [
+      [{ c: ['Mosca'] }, { c: ['Leningrado', 'Kiev'] }, { c: ['Kiev', 'Donbass', 'Krivoj Rog'] }, { elim: 3 }, { kill: 80 }, { c: ['Alessandria', 'Il Cairo'] }],
+      [{ c: ['Alessandria', 'Il Cairo'] }, { c: ['Malta', 'Tobruk'] }, { c: ['Gibilterra'] }, { kill: 40 }, { hold: 25 }],
+      [{ c: ['Tripoli', 'Bengasi'] }, { c: ['Roma'] }, { elim: 1 }, { c: ['Atene', 'Belgrado'] }, { hold: 25 }, { kill: 60 }],
+      [{ c: ['Berlino'] }, { c: ['Varsavia', 'Königsberg'] }, { c: ['Bucarest', 'Ploiești'] }, { c: ['Helsinki'] }, { hold: 25 }, { kill: 80 }],
+      [{ c: ['Odessa', 'Sebastopoli'] }, { c: ['Kiev'] }, { hold: 30 }, { kill: 25 }],
+      [{ c: ['Kiev'] }, { c: ['Minsk'] }, { hold: 30 }, { kill: 25 }],
+      [{ c: ['Leningrado'] }, { c: ['Riga'] }, { hold: 30 }, { kill: 25 }],
+      [{ hold: 30 }, { c: ['Gibilterra'] }, { c: ['Malta'] }, { kill: 20 }]
+    ],
     sides: [
       {
         name: 'Germania', col: '#6b6f78', money: 400000, mat: { ferro: 6000, carbone: 40, rame: 30, piombo: 30, petrolio: 1500 }, res: { S: 10, T: 2 },
@@ -86,8 +99,11 @@
     return null;
   }
 
-  // Crea la partita dello scenario id. human: lo stato scelto (-1 = tutti bot); lvl: il livello dei bot.
-  DM.newScenario = function (id, human, lvl) {
+  // Crea la partita dello scenario id. human: lo stato scelto (-1 = tutti bot; o un elenco: gli stati delle persone);
+  // lvl: il livello dei bot; opts.goals: con gli obiettivi segreti; opts.pick(o, n): quale carta (per le prove).
+  DM.newScenario = function (id, human, lvl, opts) {
+    opts = opts || {};
+    const people = Array.isArray(human) ? human : [human];
     const S = DM.scenarioById(id), D = DM.SCEN_DATA[id];
     if (!S || !D) throw new Error('Scenario sconosciuto.');
     const G = DM.newGame({ scen: id, gen: 5 }, S.seed), P = proj(D.view), n = S.sides.length;
@@ -95,8 +111,9 @@
     G.scen = id;
     G.cols = S.sides.map(s => s.col);
     G.al = S.teams.slice();
+    if (S.neutral) { G.neutral = S.neutral.slice(); G.war = []; }
     for (let o = 0; o < n; o++) {
-      if (o !== human) DM.setBot(G, o, lvl || 'normale');
+      if (!people.includes(o)) DM.setBot(G, o, lvl || 'normale');
       G.names[o] = S.sides[o].name;
       G.players[o] = { kit: null, sold: '', out: false, noCap: false, dice: 0,
         res: Object.assign({ S: 0, C: 1, N: 0, E: 0, acc: 1, citta: 0, min: 1, porto: 0, aer: 0, col: 0, ponte1: 0, ponte2: 0 }, S.sides[o].res) };
@@ -174,7 +191,76 @@
         net.push(best.b); left.splice(left.indexOf(best.b), 1);
       }
     });
+    if (opts.goals && S.goals) {   // ogni stato pesca la sua carta obiettivo
+      G.goals = S.sides.map((sd, o) => {
+        const deck = S.goals[o] || [], i = opts.pick ? opts.pick(o, deck.length) : Math.floor(Math.random() * deck.length);
+        const c = Object.assign({ i }, deck[i]);
+        if (c.c) c.ids = c.c.map(n => (G.sites.find(z => z.name === n && !z.par) || {}).id).filter(Boolean);
+        if (c.hold) c.ids = G.sites.filter(z => z.o === o && (z.k === 'cap' || z.k === 'citta')).map(z => z.id);
+        if (c.ids) c.pts = c.ids.map(k => { const z = DM.siteById(G, k); return [+z.x.toFixed(2), +z.y.toFixed(2)]; });
+        return c;
+      });
+      G.kills = S.sides.map(() => 0);
+    }
     G.phase = 'play';
     return G;
+  };
+
+  // ---- obiettivi segreti ----
+  const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
+  DM.goalText = function (G, o) {
+    const c = G.goals && G.goals[o];
+    if (!c) return '';
+    if (c.c) return 'Conquista ' + andList(c.c) + '.';
+    if (c.kill) return 'Distruggi ' + c.kill + ' truppe nemiche.';
+    if (c.hold) return 'Tieni la tua Capitale e tutte le tue città fino al giro ' + c.hold + '.';
+    if (c.elim !== undefined) return 'Elimina ' + (G.names[c.elim] || '?') + '.';
+    return '';
+  };
+  // a che punto è: { done, have, need, txt }
+  DM.goalProgress = function (G, o) {
+    const c = G.goals && G.goals[o];
+    if (!c) return null;
+    const ours = x => x === o || (DM.allied && DM.allied(G, o, x));
+    // una città è "nostra" se è di o (o di un alleato); se è stata distrutta conta chi ha la terra dove stava
+    const held = (k, i) => { const z = DM.siteById(G, k); return z ? ours(z.o) : ours(DM.terrAt(G, c.pts[i][0], c.pts[i][1])); };
+    if (c.c) { const n = c.ids.filter(held).length; return { done: n === c.ids.length, have: n, need: c.ids.length, txt: n + ' su ' + c.ids.length + (c.ids.length === 1 ? ' città' : ' città') }; }
+    if (c.kill) { const n = (G.kills && G.kills[o]) || 0; return { done: n >= c.kill, have: Math.min(n, c.kill), need: c.kill, txt: Math.min(n, c.kill) + ' su ' + c.kill + ' truppe' }; }
+    if (c.hold) {
+      const ok = c.ids.every(held), left = Math.max(0, c.hold - G.round);
+      return { done: ok && G.round >= c.hold, have: Math.min(G.round, c.hold), need: c.hold, txt: (ok ? 'Le hai tutte' : 'Ne hai perse: riprendile') + ' · ' + (left ? 'mancano ' + left + (left === 1 ? ' giro' : ' giri') : 'ultimo giro') };
+    }
+    if (c.elim !== undefined) { const out = !!(G.players[c.elim] && G.players[c.elim].out); return { done: out, have: out ? 1 : 0, need: 1, txt: out ? 'Eliminato' : 'Ancora in gioco' }; }
+    return null;
+  };
+  // a fine turno: chi ha completato il suo obiettivo vince, con tutta la sua alleanza
+  DM.goalCheck = function (G) {
+    if (G.phase !== 'play') return '';
+    // restano solo alleati (e i neutrali in pace): vince l'alleanza, senza chiederlo ai bot
+    const left = G.players.map((q, i) => i).filter(i => !G.players[i].out && !(DM.isNeutral && DM.isNeutral(G, i) && !(G.war || []).some(w => w[0] === i)));
+    if (G.scen && left.length && left.every(i => i === left[0] || (DM.allied && DM.allied(G, left[0], i)))) {
+      if (left.length > 1) G.winners = left;
+      DM.endGame(G, left[0]);
+      return DM.addNews(G, '🏆', left.length > 1 ? 'Vince l’alleanza: ' + andList(left.map(x => G.names[x])) + '!' : 'Vince ' + G.names[left[0]] + '!');
+    }
+    if (!G.goals) return '';
+    const order = G.players.map((q, i) => (G.p + i) % G.np);
+    for (const o of order) {
+      if (G.players[o].out) continue;
+      const pr = DM.goalProgress(G, o);
+      if (!pr || !pr.done) continue;
+      const team = [o].concat(DM.allies ? DM.allies(G, o) : []).sort((a, b) => a - b);
+      if (team.length > 1) G.winners = team;
+      DM.endGame(G, o);
+      return DM.addNews(G, '🎯', G.names[o] + ' ha completato il suo obiettivo segreto: «' + DM.goalText(G, o) + '» ' +
+        (team.length > 1 ? 'Vince l’alleanza: ' + andList(team.map(x => G.names[x])) + '!' : 'Vince ' + G.names[o] + '!'));
+    }
+    return '';
+  };
+  // truppe nemiche distrutte (per gli obiettivi): le conta chi è di turno
+  DM.countKills = function (G, dead) {
+    if (!G.kills || !dead.length) return;
+    const n = dead.filter(u => u.o !== G.p && !(DM.allied && DM.allied(G, G.p, u.o))).length;
+    G.kills[G.p] = (G.kills[G.p] || 0) + n;
   };
 })(globalThis.DM = globalThis.DM || {});

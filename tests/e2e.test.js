@@ -11,7 +11,7 @@ let browser, page, errors = [];
 const info = () => page.locator('#info').innerText();
 const hud = () => page.locator('#hud').innerText();
 const ev = (fn, arg) => page.evaluate(fn, arg);
-const shot = async name => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const shot = async (name, p) => { if (SHOTS) await (p || page).screenshot({ path: path.join(SHOTS, name + '.png') }); };
 
 // Tocca il punto (x, y) in cm della mappa, come farebbe un dito.
 async function tapCm(x, y) {
@@ -1575,6 +1575,16 @@ test('scenari: Nuova partita → Scenari → Europa 1941 col Regno Unito: la map
   await page.click('[data-m=iniziaScen]');
   await page.waitForFunction(() => DM.game && DM.game.scen === 'europa1941' && !document.getElementById('game').hidden);
   assert.deepEqual(await ev(() => [DM.game.np, DM.isBot(DM.game, 2), DM.isBot(DM.game, 0), DM.PLAYER_COLORS[2], DM.PLAYER_COLORS[0]]), [8, false, true, '#c0392b', '#6b6f78']);
+  // la carta dell'obiettivo segreto (solo la mia), poi la ritrovo in Partita con quanto manca
+  await page.waitForSelector('#cardPop:not([hidden]) .goal');
+  const goal = await ev(() => DM.goalText(DM.game, 2));
+  assert.match(await page.locator('#cardPop').innerText(), /Obiettivo segreto/i);
+  assert.ok((await page.locator('#cardPop').innerText()).includes(goal));
+  await shot('scenario-obiettivo');
+  await page.click('[data-act=goalok]');
+  assert.equal(await page.locator('#cardPop').isHidden(), true);
+  assert.ok((await page.locator('#saveT .goalbox').innerText()).includes(goal));
+  assert.equal(await page.locator('#saveT .goalbox').count(), 1);   // solo il mio
   await page.evaluate(() => { DM.ui.botFast = true; });
   // i bot (Germania e Italia) giocano, poi tocca al Regno Unito
   await page.waitForFunction(() => DM.game.p === 2 && !DM.botRunning(), null, { timeout: 120000 });
@@ -1586,4 +1596,52 @@ test('scenari: Nuova partita → Scenari → Europa 1941 col Regno Unito: la map
   await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
   assert.match(await page.locator('#menuBody').innerText(), /8 giocatori/);
   assert.deepEqual(errors, []);
+});
+
+test('multiplayer, scenari: ognuno sceglie il suo stato, gli altri sono bot del capo; l’obiettivo segreto solo sul proprio telefono', async () => {
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const A = await ctx2.newPage(), B = await ctx2.newPage(), errs = [];
+  [A, B].forEach(p => p.on('pageerror', e => errs.push(e.message)));
+  for (const p of [A, B]) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
+  const until = (p, re, t) => p.waitForFunction(r => new RegExp(r).test(document.body.innerText), re.source, { timeout: t || 15000 });
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode');
+  const code = await A.locator('.roomcode').innerText();
+  await B.fill('#mcode', code); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  await A.click('[data-m=mmode][data-arg=scenario]');
+  await until(B, /Chi guida quale stato\?/);
+  // il capo ha la Germania, l'amico l'Italia (i primi liberi); l'amico prende il Regno Unito, il capo non può prenderlo
+  assert.deepEqual(await A.evaluate(() => DM.Online.room.seats.slice(0, 2).map(z => z.side)), [0, 1]);
+  await B.click('[data-m=mside][data-arg="2"]');
+  await A.waitForFunction(() => DM.Online.room.seats[1].side === 2);
+  await A.evaluate(() => DM.Online.side(2));
+  assert.equal(await A.evaluate(() => DM.Online.room.seats[0].side), 0);
+  await until(B, /Regno Unito · 👤 Giocatore 2 \(tu\)/);
+  await A.click('[data-m=msopt][data-arg="lvl=facile"]');
+  await shot('scenario-online-stanza', B);
+  await A.click('[data-m=mvia]');
+  await A.waitForSelector('#game:not([hidden])'); await B.waitForSelector('#game:not([hidden])');
+  // i posti sono diventati gli stati: Germania (capo, posto 0), Regno Unito (amico, posto 2), il resto bot Facili
+  assert.deepEqual(await B.evaluate(() => [DM.Online.seat, DM.game.scen, DM.game.np, DM.isBot(DM.game, 2), DM.isBot(DM.game, 0), DM.game.bots[1], DM.game.names[2]]), [2, 'europa1941', 8, false, false, 'facile', 'Regno Unito']);
+  assert.equal(await A.evaluate(() => DM.Online.seat), 0);
+  // ognuno vede solo il suo obiettivo
+  for (const [P, o] of [[A, 0], [B, 2]]) {
+    await P.waitForSelector('#cardPop:not([hidden]) .goal');
+    const g = await P.evaluate(o => DM.goalText(DM.game, o), o);
+    assert.ok((await P.locator('#cardPop').innerText()).includes(g));
+    await P.click('[data-act=goalok]');
+    assert.equal(await P.locator('#saveT .goalbox').count(), 1);
+    assert.ok((await P.locator('#saveT .goalbox').innerText()).includes(g));
+  }
+  // la Germania (capo) finisce il turno; l'Italia (bot) gioca sul telefono del capo; poi tocca all'amico
+  await A.evaluate(() => { DM.ui.botFast = true; });
+  await A.click('#end');
+  await B.waitForFunction(() => DM.game.p === 2, null, { timeout: 120000 });
+  await until(B, /Tocca a te/, 30000);
+  const state = P => P.evaluate(() => DM.serialize(DM.game).replace(/"saved":\d+,/, ''));
+  assert.equal(await state(A), await state(B));
+  // Vichy è neutrale anche online
+  assert.deepEqual(await B.evaluate(() => [DM.game.neutral, DM.atPeace(DM.game, 2, 7)]), [[7], true]);
+  assert.deepEqual(errs, []);
+  await ctx2.close();
 });

@@ -56,11 +56,13 @@
       const c = DM.terrAt(G, u.x, u.y);
       // si conquista il territorio del giocatore su cui sta la truppa; lo impediscono solo le SUE truppe entro 2 cm.
       // Il territorio di un alleato non si conquista.
-      if (c >= 0 && c !== u.o && !(DM.allied && DM.allied(G, u.o, c))) {
+      // Un bot che passa nella terra di uno stato neutrale (in pace) non la conquista: la pace la rompe solo chi lo decide.
+      const calm = DM.atPeace && DM.atPeace(G, u.o, c) && DM.isBot && DM.isBot(G, u.o);
+      if (c >= 0 && c !== u.o && !(DM.allied && DM.allied(G, u.o, c)) && !calm) {
         if (u.ocO !== undefined && u.ocO !== c) u.oc = 0;   // è passata nel territorio di un altro giocatore: si ricomincia a contare
         u.ocO = c;
         u.oc = (u.oc || 0) + 1;
-        if (u.oc >= 3 && !G.units.some(v => v.o === c && !v.carried && Math.hypot(v.x - u.x, v.y - u.y) <= 2)) msg += DM.conquer(G, u, c);
+        if (u.oc >= 3 && !G.units.some(v => v.o === c && !v.carried && Math.hypot(v.x - u.x, v.y - u.y) <= 2)) msg += (DM.breakPeace ? DM.breakPeace(G, u.o, c) : '') + DM.conquer(G, u, c);   // conquistare un neutrale: entra in guerra
       } else { u.oc = 0; delete u.ocO; }
     });
     return msg;

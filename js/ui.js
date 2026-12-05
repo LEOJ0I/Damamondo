@@ -97,6 +97,7 @@
       return;
     }
     const c = !ui.cardAnim && !DM.FX.busy && G && G.cardsShown && G.cardsShown[0];
+    if (!c && goalPop(el)) return;
     if (!c) { el.hidden = true; el.dataset.k = ''; return; }
     const k = c.deck + c.text + G.cardsShown.length;
     if (el.dataset.k === k) return;
@@ -108,6 +109,33 @@
     if (DM.Sfx) DM.Sfx.play('cargo');
     // durante il turno di un bot la carta si legge e poi si chiude da sola (non blocca chi guarda)
     if (botNow()) setTimeout(() => { if (G.cardsShown && G.cardsShown[0] === c) { G.cardsShown.shift(); ui.cardFx = c; render(); } }, ui.botFast ? 1200 : 3500);
+  }
+  // scenari: la carta dell'obiettivo segreto, all'inizio, solo a chi la possiede (su questo telefono)
+  const goalSeen = new Set();
+  const goalKey = o => (G.nid || G.seed) + ':' + o + ':' + G.goals[o].i;
+  function goalPop(el) {
+    if (!G || !G.goals || G.phase !== 'play' || ui.cardAnim || (DM.FX && DM.FX.busy)) return false;
+    const o = localHumans().find(i => G.goals[i] && !goalSeen.has(goalKey(i)) && !G.players[i].out);
+    if (o === undefined) return false;
+    const k = 'goal' + goalKey(o);
+    if (el.dataset.k === k) return true;
+    el.dataset.k = k;
+    const many = localHumans().length > 1 ? ` per <b style="color:${pcol(o)}">${esc(G.names[o])}</b>` : '';
+    el.innerHTML = `<div class="card-in goal"><div class="deck">🎯 Obiettivo segreto${many}</div><b>${esc(DM.goalText(G, o))}</b>` +
+      `<p>Solo tu vedi questa carta. Se la completi vince tutta la tua alleanza. La ritrovi in <b>Partita</b>, con quanto ti manca.</p>` +
+      `<button type="button" data-act="goalok" data-arg="${o}" class="go">OK</button></div>`;
+    el.hidden = false;
+    if (DM.Sfx) DM.Sfx.play('cargo');
+    return true;
+  }
+  // l'obiettivo segreto (con quanto manca) nella scheda Partita
+  function goalBox() {
+    if (!G || !G.goals || !DM.goalProgress) return '';
+    return localHumans().filter(o => G.goals[o]).map(o => {
+      const p = DM.goalProgress(G, o);
+      return `<div class="goalbox"><b>🎯 Obiettivo segreto${localHumans().length > 1 ? ' di ' + esc(G.names[o]) : ''}</b><p>${esc(DM.goalText(G, o))}</p>` +
+        (p ? `<div class="bar"><i style="width:${Math.round(100 * p.have / Math.max(1, p.need))}%"></i></div><small>${p.done ? '✅ Completato!' : esc(p.txt)}</small>` : '') + '</div>';
+    }).join('');
   }
   DM.redraw = render;
 
@@ -559,7 +587,7 @@
       choose(DM.BOMB[k].area ? [] : DM.anyTargets(G, x, y), 'Cosa vuoi colpire con la ' + DM.nameOf(k) + '?', t => DM.launchBombAt(G, site, k, t, x, y), area,
         t => ['bomb', { k, sx: site.x, sy: site.y, tx: t ? t.x : x, ty: t ? t.y : y }],
         // colpirebbe un alleato: prima si chiede conferma
-        t => { const a = DM.bombAllies ? DM.bombAllies(G, site, k, t, x, y) : []; return a.length ? '⚠️ La ' + DM.nameOf(k) + ' colpirebbe anche ' + a.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ') + ', ' + (a.length > 1 ? 'tuoi alleati' : 'tuo alleato') + '. Vuoi lanciarla lo stesso?' : ''; });
+        t => { const a = DM.bombAllies ? DM.bombAllies(G, site, k, t, x, y) : []; return a.length ? '⚠️ La ' + DM.nameOf(k) + ' colpirebbe anche ' + a.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ') + ', ' + (a.length > 1 ? 'tuoi alleati' : 'tuo alleato') + '. Vuoi lanciarla lo stesso?' : peaceAsk(DM.bombOwners ? DM.bombOwners(G, site, k, t, x, y) : [], site.o, 'lanciarla'); });
       return;
     }
     if (m === 'berry') {
@@ -587,12 +615,14 @@
     }
     if (m === 'shoot') {
       const u = ui.sel, ready = DM.armyOf(G, u).filter(v => !v.s && T[v.t].dmg > 0).map(v => ({ id: v.id, t: v.t, x: v.x, y: v.y }));
+      const ask = t => t ? peaceAsk([t.type === 'units' ? t.lead.o : t.s ? t.s.o : t.b ? t.b.o : t.w.o], G.p, 'sparare') : '';
+      ask.sure = 'Sì, spara';
       choose(DM.shootTargets(G, x, y), 'A cosa spari?', t => !t && DM.allyAt(G, x, y) ? 'È un tuo alleato: per attaccarlo esci prima dall’alleanza.' : DM.shootAt(G, u, t), false, t => {
         const fired = new Set(DM.armyOf(G, u).filter(v => v.s).map(v => v.id));
         // chi ha sparato davvero (non tutto l'esercito spara): i più forti in portata
         const from = t ? ready.filter(v => fired.has(v.id) && Math.hypot(v.x - t.x, v.y - t.y) <= DM.stat(G, DM.unitById(G, v.id) || u)[1] + 1e-9) : [];
         return ['shoot', { from: from.length ? from : ready.slice(0, 1), tx: t ? t.x : x, ty: t ? t.y : y }];
-      });
+      }, ask);
       return;
     }
     if (ui.spawn) { spawnTap(x, y); return; }
@@ -632,12 +662,17 @@
   // emptyOk: si può anche colpire il punto vuoto (Superbomba)
   // fx(t): tipo di animazione e dettagli per il bersaglio t (dopo l'azione)
   // ask(t): se restituisce un testo, prima di colpire t si chiede conferma (Bomba su un alleato)
+  // colpire uno stato neutrale (in pace): prima si chiede conferma, perché entra in guerra
+  function peaceAsk(os, me, what) {
+    const n = DM.peaceHit ? DM.peaceHit(G, me, os) : [];
+    return n.length ? '⚠️ ' + n.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ') + (n.length > 1 ? ' sono neutrali' : ' è neutrale') + ': se lo attacchi entra in guerra contro di te. Vuoi ' + what + ' lo stesso?' : '';
+  }
   function choose(list, title, run, emptyOk, fx, ask) {
     if (list.length > 1) { pend = null; ui.choice = { list, title, run, fx, ask }; draw(); return; }
     const t = list[0] || null;
     if (!list.length && !emptyOk) { ui.msg = run(null); ui.mode = ''; draw(); return; }
     const q = ask && (list.length || emptyOk) ? ask(t) : '';
-    if (q) { pend = null; ui.choice = { list: [t], title: q, run, fx, sure: 'Sì, lanciala' }; draw(); return; }
+    if (q) { pend = null; ui.choice = { list: [t], title: q, run, fx, sure: ask.sure || 'Sì, lanciala' }; draw(); return; }
     ui.msg = run(t); ui.mode = '';
     if (fx && pend) { const [k, x] = fx(t); pend.kind = k; pend.x = x; }
     draw();
@@ -700,7 +735,7 @@
     roadmode: () => { resetModes(); ui.mode = 'road'; ui.msg = 'Tocca l’altro tuo edificio da collegare, oppure l’estremità di un tuo ponte (la strada va in linea retta e si ferma all’acqua).'; },
     choose: i => {
       const c = ui.choice, t = c.list[+i], q = !c.sure && c.ask ? c.ask(t) : '';
-      if (q) { ui.choice = { list: [t], title: q, run: c.run, fx: c.fx, sure: 'Sì, lanciala' }; render(); return true; }   // prima la conferma
+      if (q) { ui.choice = { list: [t], title: q, run: c.run, fx: c.fx, sure: c.ask.sure || 'Sì, lanciala' }; render(); return true; }   // prima la conferma
       ui.choice = null; ui.msg = c.run(t); ui.mode = '';
     },
     roadsend: () => {
@@ -776,6 +811,7 @@
     unboard: a => { const [v, u] = a.split(':'); ui.msg = DM.unboard(G, DM.unitById(G, v), DM.unitById(G, u)); },
     done: () => { resetModes(); ui.msg = ''; },
     bank: () => { openSide('ecoP'); },
+    goalok: o => { if (G.goals && G.goals[+o]) goalSeen.add(goalKey(+o)); },
     cardok: () => { const c = G.cardsShown && G.cardsShown.shift(); if (c) ui.cardFx = c; },   // dopo l'OK: l'animazione della carta
     upg: k => { resetModes(); ui.mode = 'upg'; ui.upgK = k; ui.msg = k === 'upg_ponte' ? 'Tocca il tuo ponte da portare al liv. 2 (serve un miglioramento per ogni cm).' : k === 'upg_mina' ? 'Tocca la tua mina da migliorare.' : 'Tocca il pezzo di muro da migliorare.'; },
     walltrig: () => { ui.msg = DM.triggerWall(G, ui.selW); ui.selW = null; },
@@ -1035,8 +1071,8 @@
     ui.autoOk = DM.Slots.put(ui.slot, text);
   }
   function savesPanel() {
-    if (online()) { $('saveT').innerHTML = '<small>Partita online: per ora non si salva nel telefono.</small>' + row(btn('download', 'Scarica file')); return; }
-    $('saveT').innerHTML = (ui.slot && ui.autoOk !== false ? '<small>La partita si salva da sola in questo telefono a ogni mossa. Dal Menu la ritrovi in "Gioca → Locale".</small>' : '<small class="warn">Qui il salvataggio automatico non funziona: usa "Scarica file".</small>') +
+    if (online()) { $('saveT').innerHTML = goalBox() + '<small>Partita online: per ora non si salva nel telefono.</small>' + row(btn('download', 'Scarica file')); return; }
+    $('saveT').innerHTML = goalBox() + (ui.slot && ui.autoOk !== false ? '<small>La partita si salva da sola in questo telefono a ogni mossa. Dal Menu la ritrovi in "Gioca → Locale".</small>' : '<small class="warn">Qui il salvataggio automatico non funziona: usa "Scarica file".</small>') +
       row(btn('download', 'Scarica file') + '<label class="file">Apri file<input type="file" id="openfile" accept=".json,application/json"></label>');
   }
   function loadText(text, msg) {

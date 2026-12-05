@@ -55,7 +55,8 @@
     }
     dead.note = notes.join('');
     if (!dead.length) return dead;
-    if (G.zb && DM.zombieBounty) DM.zombieBounty(G, dead);   // modalità Zombie: soldi per gli zombi uccisi
+    if (G.zb && DM.zombieBounty) DM.zombieBounty(G, dead);
+    if (G.kills && DM.countKills) DM.countKills(G, dead);   // scenari: le truppe distrutte per l'obiettivo segreto   // modalità Zombie: soldi per gli zombi uccisi
     new Set(dead.map(u => u.g).filter(Boolean)).forEach(g => {
       const r = G.units.filter(u => u.g === g);
       if (r.length < 2) r.forEach(u => { u.g = 0; u.an = 0; });

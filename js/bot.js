@@ -64,7 +64,7 @@
     return n;
   }
   const SHOPS = ['cap', 'citta', 'acc'];   // dove si comprano le truppe (le bombe solo in Capitale e Città... e Accampamento per la Bomba)
-  const enemyOf = (G, o) => x => x.o !== o && x.o >= 0 && !(G.players[x.o] && G.players[x.o].out) && !(DM.allied && DM.allied(G, o, x.o));   // (un bot che gioca al posto di un amico non attacca i suoi alleati)
+  const enemyOf = (G, o) => x => x.o !== o && x.o >= 0 && !(G.players[x.o] && G.players[x.o].out) && !(DM.allied && DM.allied(G, o, x.o)) && !(DM.atPeace && DM.atPeace(G, o, x.o));   // (un bot che gioca al posto di un amico non attacca i suoi alleati)
 
   // ---------- percorsi: griglia di 0,5 cm, tempo per attraversare ogni casella (Dijkstra) ----------
   const CELL = .5, GW = Math.round(DM.W / CELL), GH = Math.round(DM.H / CELL);
@@ -216,7 +216,11 @@
     const overseas = !!homeF && !landFoes.length;
     if (overseas && L.wants.length > 1) L = Object.assign({}, L, { wants: ['N', 'E'].concat(L.wants.filter(k => k !== 'E' && k !== 'S')) });
     // il fronte: dove si radunano le truppe nuove (verso il nemico più vicino da raggiungere)
-    const front = myCap ? (landFoes.length ? landFoes : G.sites.filter(z => foe(z) && !z.par)).sort((a, b) => (homeF && landFoes.length ? homeF.near(a.x, a.y, 1.5)[1] - homeF.near(b.x, b.y, 1.5)[1] : dist(a, myCap) - dist(b, myCap)))[0] : null;
+    // scenari: gli edifici dell'obiettivo segreto (le città da conquistare, quelle dello stato da eliminare)
+    const gc = G.goals && G.goals[o];
+    const aim = !gc ? [] : G.sites.filter(z => foe(z) && !z.par && ((gc.c && gc.ids.includes(z.id)) || (gc.elim !== undefined && z.o === gc.elim)));
+    const aimLand = aim.filter(z => landFoes.includes(z));
+    const front = myCap ? (aimLand.length ? aimLand : landFoes.length ? landFoes : G.sites.filter(z => foe(z) && !z.par)).sort((a, b) => (homeF && landFoes.length ? homeF.near(a.x, a.y, 1.5)[1] - homeF.near(b.x, b.y, 1.5)[1] : dist(a, myCap) - dist(b, myCap)))[0] : null;
     const need = needsOf(L);
     {
       const have = {};
@@ -541,7 +545,9 @@
             // gli eserciti forti puntano la Capitale nemica più debole (vicina e con poca vita); gli altri l'edificio nemico più vicino
             const big = A.reduce((t, v) => t + DM.stat(G, v)[0], 0) >= 1500 || G.round >= L.campaign + 25;
             const caps = E.filter(e => e.k === 'cap' && reach(kind, e));
-            const e = big && caps.length ? caps.sort((a, b) => (a.hp / 1000 + dist(a, u)) - (b.hp / 1000 + dist(b, u)))[0]
+            const ga = aim.filter(e => G.sites.includes(e) && reach(kind, e));   // l'obiettivo segreto prima di tutto (gli eserciti forti, e metà degli altri)
+            const e = ga.length && (big || rnd() < .5) ? ga.sort((a, b) => dist(a, u) - dist(b, u))[0]
+              : big && caps.length ? caps.sort((a, b) => (a.hp / 1000 + dist(a, u)) - (b.hp / 1000 + dist(b, u)))[0]
               : E.filter(e => e.k && reach(kind, e)).sort((a, b) => dist(a, u) - dist(b, u))[0];
             if (e) { goal = toward(u, e, st[1] * .8); score = (L.campaign < 10 ? 16 : 12) + (u.g ? 4 : 0) + (big ? 4 : 0); }
           }

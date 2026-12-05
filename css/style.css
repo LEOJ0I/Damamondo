@@ -352,6 +352,13 @@ ul.profs li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; jus
 #cardPop button { width: 100%; margin-top: 10px; }
 @keyframes cardflip { from { transform: perspective(600px) rotateY(90deg) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #cardPop .card-in { animation: none; } }
+/* Scenari: la carta dell'obiettivo segreto */
+#cardPop .card-in.goal { background: #2d3b55; background-image: linear-gradient(160deg, #3f5478, #22304a); color: #f4ead2; }
+#cardPop .card-in.goal p b { display: inline; font-size: inherit; }
+.goalbox { border: 2px solid #3f5478; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; background: color-mix(in srgb, #3f5478 12%, transparent); }
+.goalbox p { margin: 4px 0 8px; }
+.goalbox .bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, #3f5478 25%, transparent); overflow: hidden; margin-bottom: 4px; }
+.goalbox .bar i { display: block; height: 100%; background: #4caf50; }
 
 /* fine partita */
 .win { margin: 6px 0 10px; font-size: 20px; }
