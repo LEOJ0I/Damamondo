@@ -29,7 +29,7 @@
   const allyMark = o => DM.allied && DM.allied(G, viewer(), o) ? ' <span class="allymark" title="Alleato">🤝</span>' : '';
   const winners = () => G.winners && G.winners.length > 1 ? G.winners : null;
   function resetModes() {
-    ui.mode = ''; ui.pick = []; ui.cede = null; ui.pz = null; ui.cedeBTo = false; ui.mineAt = null; ui.spawn = ''; ui.choice = null; ui.bridgeA = null;
+    ui.mode = ''; ui.pick = []; ui.cede = null; ui.pz = null; ui.cedeBTo = false; ui.naming = null; ui.mineAt = null; ui.spawn = ''; ui.choice = null; ui.bridgeA = null;
     $('sp').value = '';
   }
 
@@ -237,11 +237,22 @@
       const tab = DM.MINE_TABLE[DM.bAt(G, ui.mineAt[0], ui.mineAt[1])].split(' '), mats = [...new Set(tab)];
       s = '<b>Miniera</b>: scegli il minerale (kit Maghi, ancora ' + DM.cur(G).dice + ')' + row(mats.map(m => btn('minedie', m[0].toUpperCase() + m.slice(1), tab.indexOf(m) + 1)).join('') + btn('minedie', 'Tira il dado', 0) + btn('cancel', 'Annulla'));
     }
+    else if (ui.naming && (ui.naming.k === 'state' || (ui.selB && ui.selB.id === ui.naming.id && G.sites.includes(ui.selB)))) s = nameUI();
     else if (ui.sel) s = unitInfo(ui.sel);
     else if (ui.selB) s = siteInfo(ui.selB);
     else if (ui.selW && (G.walls || []).includes(ui.selW)) s = wallInfo(ui.selW);
     if (['road', 'bomb', 'berry', 'pz', 'shoot', 'army', 'upg'].includes(ui.mode) || ui.spawn) s = row(btn('cancel', ui.mode === 'pz' && !ui.pz.first ? 'Fatto' : ui.spawn && !ui.mode ? 'Deseleziona' : 'Annulla')) + s;
     f.innerHTML = (ui.msg ? `<p class="msg">${ui.msg}</p>` : '') + (s || (!ui.msg ? '<small>Tocca una tua truppa o un tuo edificio.</small>' : ''));
+    const ni = $('nameIn');
+    if (ni && ui.nameFocus) { ui.nameFocus = false; ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); }
+  }
+  // dare un nome al proprio edificio o al proprio stato
+  function nameUI() {
+    const st = ui.naming.k === 'state', s = ui.selB;
+    return `<b>✏️ ${st ? 'Il nome del tuo stato' : 'Il nome di questo edificio (' + DM.nameOf(s.k) + ')'}</b>` +
+      row(`<input type="text" id="nameIn" class="namein" maxlength="${DM.NAME_MAX}" autocomplete="off" spellcheck="false" value="${esc(ui.nameVal || '')}" placeholder="${st ? 'Es. Regno del Nord' : 'Es. Fortezza del Lago'}" aria-label="Nome">` +
+        btn('nameok', 'OK', '', 'go') + btn('namecancel', 'Annulla')) +
+      `<small>Al massimo ${DM.NAME_MAX} lettere.${st ? ' Lo vedranno tutti.' : ' Lascia vuoto per togliere il nome.'}</small>`;
   }
 
   function kitHelp() {
@@ -291,7 +302,7 @@
     const q = DM.cur(G), mine = s.o === G.p && !look, I = s.inv;
     const inside = G.units.filter(u => u.o === s.o && Math.hypot(u.x - s.x, u.y - s.y) <= .3);
     // il contenuto dei propri edifici lo dice il fumetto sopra l'edificio; qui restano nome, vita e pulsanti
-    let h = `<b style="color:${pcol(s.o)}">${DM.nameOf(s.k)}${s.par ? ' (dentro una città)' : ''}</b> · vita ${s.hp}/${DM.maxHp(s)}` +
+    let h = `<b style="color:${pcol(s.o)}">${s.name ? '«' + esc(s.name) + '» · ' : ''}${DM.nameOf(s.k)}${s.par ? ' (dentro una città)' : ''}</b> · vita ${s.hp}/${DM.maxHp(s)}` +
       (s.k === 'min' ? ' · ' + s.mt : '') + (s.ign ? ' · ignifuga' : '') + (s.up ? ' · migliorata' : '') +
       (!mine ? `<br>Contiene: ${DM.fmtInv(I)}` + (inside.length ? '<br>Truppe dentro: ' + DM.composition(inside) : '') : '');
     const inner = G.sites.filter(z => z.par === s.id);
@@ -314,6 +325,8 @@
     Object.keys(DM.UPGRADES).filter(k => I.mat[k] > 0).forEach(k => b.push(btn('upg', 'Usa ' + DM.UPGRADES[k] + ' (' + I.mat[k] + ')', k)));
     if (DM.isCityLike(s) || s.k === 'porto' || s.k === 'aer' || s.k === 'min') b.push(btn('bank', DM.isClassic() ? 'Negozio' : 'Banco e acquisti'));
     if (s.k !== 'cap') b.push(btn('cedeb', 'Cedi edificio'));
+    b.push(btn('namesite', s.name ? '✏️ Cambia nome' : '✏️ Dai un nome'));
+    if (s.k === 'cap') b.push(btn('namestate', '✏️ Nome dello stato'));
     h += row(b.join(''));
     // Classico: i soldi si teletrasportano tra la Capitale e le altre città (la Capitale tiene la maggioranza)
     if (DM.isClassic() && s.k !== 'cap' && DM.isCityLike(s) && DM.capitalOf(G, G.p)) h += row('<small>Soldi:</small>' +
@@ -481,7 +494,7 @@
     Object.keys(DM.POTIONS).forEach(k => { if (I.mat[k] > 0) out.push(chip('🧪 ' + I.mat[k] + ' × ' + DM.POTIONS[k])); });
     Object.keys(DM.BERRIES).forEach(k => { if (I.mat['bacca_' + k] > 0) out.push(chip('🫐 ' + I.mat['bacca_' + k] + ' × bacca ' + k)); });
     const inner = G.sites.filter(z => z.par === s.id);
-    return `<div class="bt"><b style="color:${pcol(s.o)}">${DM.nameOf(s.k)}</b><small>❤ ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}</small></div>` +
+    return `<div class="bt"><b style="color:${pcol(s.o)}">${s.name ? esc(s.name) + ' <small>· ' + DM.nameOf(s.k) + '</small>' : DM.nameOf(s.k)}</b><small>❤ ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}</small></div>` +
       `<div class="bc">${out.join('') || chip('vuoto', 'empty')}</div>` +
       (inside.length ? `<div class="bi">🪖 ${DM.composition([...new Set(inside.flatMap(u => DM.armyOf(G, u)))])}</div>` : '') +
       (inner.length ? `<div class="bi">🏠 Dentro: ${inner.map(z => DM.nameOf(z.k)).join(', ')}</div>` : '');
@@ -769,6 +782,16 @@
       ui.msg = k === 'poz_congela' ? 'Tocca il punto da congelare: tutte le truppe entro 2 cm (anche le tue) si fermano per 2 giri.' : k === 'poz_stipendio' ? 'Tocca fino a 3 tue truppe o eserciti.' : k === 'poz_velocita' ? 'Tocca la truppa o l’esercito.' : 'Tocca la truppa da curare (anche lontana).';
     },
     cedeb: () => { ui.cedeBTo = !ui.cedeBTo; },
+    namesite: () => { if (ui.selB) { ui.naming = { k: 'site', id: ui.selB.id }; ui.nameVal = ui.selB.name || ''; ui.nameFocus = true; ui.msg = ''; } },
+    namestate: () => { ui.naming = { k: 'state' }; ui.nameVal = G.names[G.p]; ui.nameFocus = true; ui.msg = ''; },
+    namecancel: () => { ui.naming = null; },
+    nameok: () => {
+      const n = ui.naming, v = $('nameIn') ? $('nameIn').value : ui.nameVal || '';
+      if (!n) return;
+      ui.msg = n.k === 'state' ? DM.nameState(G, G.p, v) : DM.nameSite(G, DM.siteById(G, n.id), v);
+      seenNews();
+      if (/non va bene|C’è già/.test(ui.msg)) { ui.nameVal = v; ui.nameFocus = true; } else ui.naming = null;
+    },
     cedebto: o => { ui.msg = DM.cedeSite(G, ui.selB, +o); ui.cedeBTo = false; ui.selB = null; },
     load: a => { const [id, m] = a.split(':'); ui.msg = DM.loadCargo(G, DM.unitById(G, id), ui.selB, m, ui.cargoQty); },
     unload: a => { const [id, m] = a.split(':'); ui.msg = DM.unloadCargo(G, DM.unitById(G, id), ui.selB, m || undefined, ui.cargoQty); },
@@ -1180,7 +1203,8 @@
       DM.FX.skip(); e.stopPropagation(); e.preventDefault();
     }, true);
     document.addEventListener('click', onAction);
-    document.addEventListener('input', e => { if (e.target.id === 'cq') ui.cargoQty = Math.max(0, Math.floor(+e.target.value) || 0); if (e.target.id === 'mq') ui.moneyQty = Math.max(0, Math.floor(+e.target.value) || 0); });
+    document.addEventListener('keydown', e => { if (e.target.id === 'nameIn' && e.key === 'Enter') { e.preventDefault(); const b = document.querySelector('#info [data-act=nameok]'); if (b) b.click(); } });
+    document.addEventListener('input', e => { if (e.target.id === 'nameIn') ui.nameVal = e.target.value; if (e.target.id === 'cq') ui.cargoQty = Math.max(0, Math.floor(+e.target.value) || 0); if (e.target.id === 'mq') ui.moneyQty = Math.max(0, Math.floor(+e.target.value) || 0); });
     $('end').onclick = endTurn; $('undo').onclick = undo; $('army').onclick = army; $('shoot').onclick = shoot; $('ced').onclick = cede;
     $('zi').onclick = () => zoom(1.25); $('zo').onclick = () => zoom(.8);
     pinch();

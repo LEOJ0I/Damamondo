@@ -614,6 +614,17 @@
         cx.strokeStyle = '#ffd54a'; cx.lineWidth = Math.max(.12, 3 * px); cx.beginPath(); cx.arc(s.x, s.y, .9 * sz, 0, 7); cx.stroke();
       }
     });
+    // i nomi degli edifici (quelli che hanno un nome), quando la mappa è abbastanza ingrandita
+    if (Z >= 12) {
+      cx.save();
+      cx.font = '600 ' + (11 * px) + 'px Inter, system-ui, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'top';
+      cx.lineJoin = 'round'; cx.lineWidth = 3 * px; cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.fillStyle = '#1d2633';
+      G.sites.filter(s => s.name && !s.par && !hid.s.has(s.id)).forEach(s => {
+        const y = s.y + .55 * Math.max(1, 6 * px);
+        cx.strokeText(s.name, s.x, y); cx.fillText(s.name, s.x, y);
+      });
+      cx.restore();
+    }
     if (ui.selB && ui.selB.par && G.sites.includes(ui.selB)) {   // edificio dentro una città: cerchio sulla città
       const s = ui.selB, sz = Math.max(1, 6 * px);
       cx.strokeStyle = '#ffd54a'; cx.lineWidth = Math.max(.12, 3 * px); cx.beginPath(); cx.arc(s.x, s.y, .9 * sz, 0, 7); cx.stroke();
