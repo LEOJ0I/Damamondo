@@ -349,7 +349,7 @@
       cars.map(c => {
         const g = c.cg || { mon: 0, mat: {} }, on = ['mon'].concat(DM.ITEMS).filter(m => m === 'mon' ? g.mon > 0 : g.mat[m] > 0);
         return `<div><b>${DM.trName(c.t, c.o)}</b> ${DM.cargoPts(g)}/${DM.CARGO_CAP[c.t]} punti · ${DM.fmtInv(g)}` +
-          row(here.map(m => btn('load', 'Carica ' + lab(m), c.id + ':' + m)).join('') + on.map(m => btn('unload', 'Scarica ' + lab(m), c.id + ':' + m)).join('') + (on.length ? btn('unload', 'Scarica tutto', c.id + ':') : '')) + '</div>';
+          row(here.filter(m => DM.canLoad(c, m)).map(m => btn('load', 'Carica ' + lab(m), c.id + ':' + m)).join('') + on.map(m => btn('unload', 'Scarica ' + lab(m), c.id + ':' + m)).join('') + (on.length ? btn('unload', 'Scarica tutto', c.id + ':') : '')) + '</div>';
       }).join('') + '</div>';
   }
 

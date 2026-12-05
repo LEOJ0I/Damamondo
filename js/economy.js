@@ -109,15 +109,18 @@
   const cargo = c => c.cg || (c.cg = { mon: 0, mat: {} });
   const lotOf = m => m === 'mon' ? 1000 : 1;
   DM.cargoNear = (G, site) => G.units.filter(u => u.o === G.p && DM.CARGO_CAP[u.t] && Math.hypot(u.x - site.x, u.y - site.y) <= 1);
+  // quanto ci sta ancora della cosa m nel mezzo c: i punti liberi più quelli che questa cosa occupa già, meno quello che c'è già
+  DM.cargoRoom = function (c, m) {
+    const g = c.cg || { mon: 0, mat: {} }, per = perOf(m), cur = m === 'mon' ? g.mon : (g.mat[m] || 0);
+    return (DM.CARGO_CAP[c.t] - DM.cargoPts(g) + DM.itemPts(m, cur)) * per - cur;
+  };
+  DM.canLoad = (c, m) => DM.cargoRoom(c, m) + 1e-6 >= lotOf(m);   // ci sta almeno un pezzo (1000 soldi o 1 kg)?
   DM.loadCargo = function (G, c, site, m, qty) {
     if (!c || !DM.CARGO_CAP[c.t] || c.o !== G.p) return 'Serve un tuo mezzo che porta merci (Carro, Nave Carro, Aereo Carro, Nave, Sottomarino, Elicottero o Carrarmato).';
     if (!site || site.o !== c.o) return 'Si carica solo dai tuoi edifici (negli edifici degli altri si può solo scaricare).';
     if (Math.hypot(c.x - site.x, c.y - site.y) > 1) return 'Il veicolo deve essere entro 1 cm dall’edificio.';
     if (c.t === 'A' && site.k !== 'aer' && !G.sites.some(s => s.o === G.p && s.k === 'aer' && Math.hypot(s.x - c.x, s.y - c.y) <= .3)) return 'L’Aereo Carro carica e scarica solo in un Aeroporto.';
-    const I = site.inv, g = cargo(c), per = m === 'mon' ? DM.MONEY_PER_POINT : DM.PER_POINT[m], lot = lotOf(m);
-    // quanto ci sta ancora di questa cosa: i punti liberi più quelli che questa cosa occupa già, meno quello che c'è già
-    const cur = m === 'mon' ? g.mon : (g.mat[m] || 0);
-    const room = (DM.CARGO_CAP[c.t] - DM.cargoPts(g) + DM.itemPts(m, cur)) * per - cur;
+    const I = site.inv, g = cargo(c), lot = lotOf(m), room = DM.cargoRoom(c, m);
     const have = m === 'mon' ? I.mon : (I.mat[m] || 0);
     const n = Math.floor(Math.min(have, room + 1e-6, qty > 0 ? qty : Infinity) / lot) * lot;
     if (n <= 0) return 'Non c’è spazio (o niente da caricare).';

@@ -202,3 +202,16 @@ test('carichi: anche Nave (10 punti), Sottomarino (5), Elicottero e Carrarmato (
   assert.ok(['T', 'E', 'N', 'U'].every(k => DM.cargoNear(G, cap).some(c => c.t === k)));
   assert.ok(!DM.cargoNear(G, cap).some(c => c.t === 'S'));
 });
+
+test('carichi: quando il mezzo è pieno non si può caricare altro (il pulsante sparisce)', () => {
+  const G = testGame();
+  const cap = DM.capitalOf(G, 0);
+  cap.inv.mon = 1000000; cap.inv.mat.ferro = 50000;
+  const t = DM.addUnit(G, 'T', 0, 15.5, 20);
+  assert.ok(DM.canLoad(t, 'mon') && DM.canLoad(t, 'ferro'));
+  DM.loadCargo(G, t, cap, 'mon', 10000);
+  assert.ok(DM.canLoad(t, 'mon'), 'ci stanno ancora 20.000 soldi nello stesso punto');
+  assert.ok(!DM.canLoad(t, 'ferro'), 'il ferro non ci sta più');
+  DM.loadCargo(G, t, cap, 'mon', 0);
+  assert.ok(!DM.canLoad(t, 'mon') && !DM.canLoad(t, 'ferro'));
+});
