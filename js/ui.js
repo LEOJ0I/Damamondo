@@ -113,9 +113,11 @@
   // scenari: la carta dell'obiettivo segreto, all'inizio, solo a chi la possiede (su questo telefono)
   const goalSeen = new Set();
   const goalKey = o => (G.nid || G.seed) + ':' + o + ':' + G.goals[o].i;
+  // più persone sullo stesso telefono: l'obiettivo di ognuno si vede solo nel suo turno (gli altri non guardano)
+  const goalOwners = () => { const h = localHumans(); return h.length > 1 ? h.filter(i => i === G.p) : h; };
   function goalPop(el) {
     if (!G || !G.goals || G.phase !== 'play' || ui.cardAnim || (DM.FX && DM.FX.busy)) return false;
-    const o = localHumans().find(i => G.goals[i] && !goalSeen.has(goalKey(i)) && !G.players[i].out);
+    const o = goalOwners().find(i => G.goals[i] && !goalSeen.has(goalKey(i)) && !G.players[i].out);
     if (o === undefined) return false;
     const k = 'goal' + goalKey(o);
     if (el.dataset.k === k) return true;
@@ -131,7 +133,7 @@
   // l'obiettivo segreto (con quanto manca) nella scheda Partita
   function goalBox() {
     if (!G || !G.goals || !DM.goalProgress) return '';
-    return localHumans().filter(o => G.goals[o]).map(o => {
+    return goalOwners().filter(o => G.goals[o]).map(o => {
       const p = DM.goalProgress(G, o);
       return `<div class="goalbox"><b>🎯 Obiettivo segreto${localHumans().length > 1 ? ' di ' + esc(G.names[o]) : ''}</b><p>${esc(DM.goalText(G, o))}</p>` +
         (p ? `<div class="bar"><i style="width:${Math.round(100 * p.have / Math.max(1, p.need))}%"></i></div><small>${p.done ? '✅ Completato!' : esc(p.txt)}</small>` : '') + '</div>';
