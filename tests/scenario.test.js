@@ -166,3 +166,13 @@ test('scenari: restano solo alleati (e Vichy in pace) → vince l’alleanza, se
   assert.equal(G.phase, 'over');
   assert.deepEqual(G.winners, [2, 3]);
 });
+
+test('Macchina del tempo: 8 mosse e 8 spari fin dal primo giro (nelle altre modalità si comincia con 1)', () => {
+  const G = DM.newScenario('europa1941', 2, 'normale');
+  assert.deepEqual([DM.moveLimit(1), DM.shotLimit(1), DM.moveLimit(30)], [8, 8, 8]);
+  DM.newGame({}, 5);
+  assert.deepEqual([DM.moveLimit(1), DM.shotLimit(1)], [1, 1]);
+  DM.deserialize(DM.serialize(G));   // riprendendo la partita tornano 8
+  assert.deepEqual([DM.moveLimit(1), DM.shotLimit(1)], [8, 8]);
+  DM.setMode('normale');
+});

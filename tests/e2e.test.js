@@ -1591,7 +1591,22 @@ test('macchina del tempo: Nuova partita → Macchina del tempo → Europa 1941 c
   // i bot (Germania e Italia) giocano, poi tocca al Regno Unito
   await page.waitForFunction(() => DM.game.p === 2 && !DM.botRunning(), null, { timeout: 120000 });
   assert.match(await hud(), /Regno Unito/);
+  assert.match(await hud(), /Mosse 0\/8 · Spari 0\/8/);   // Macchina del tempo: 8 mosse e 8 spari dal primo giro
   await shot('scenario-europa');
+  // i nomi: alla Capitale «Nome dello stato», a una Città «Dai un nome» (si vede anche sulla mappa ingrandita)
+  await page.evaluate(() => { DM.announce.clear(); DM.ui.selB = DM.capitalOf(DM.game, 2); DM.redraw(); });
+  await page.click('#info [data-act=namestate]');
+  await page.fill('#nameIn', 'Regno di Leo'); await page.press('#nameIn', 'Enter');
+  await page.waitForFunction(() => DM.game.names[2] === 'Regno di Leo');
+  assert.match(await hud(), /Regno di Leo/);
+  await page.evaluate(() => { DM.ui.selB = DM.game.sites.find(s => s.o === 2 && s.name === 'Manchester'); DM.redraw(); });
+  await page.click('#info [data-act=namesite]');
+  assert.equal(await page.inputValue('#nameIn'), 'Manchester');
+  await page.fill('#nameIn', 'Fortezza Rossa'); await page.click('#info [data-act=nameok]');
+  assert.match(await page.locator('#info').innerText(), /ora si chiama «Fortezza Rossa»/);
+  assert.ok(await ev(() => DM.game.sites.some(s => s.name === 'Fortezza Rossa')));
+  await page.evaluate(() => { const s = DM.game.sites.find(z => z.name === 'Fortezza Rossa'); DM.camera.at(s.x, s.y, 30); DM.ui.selB = s; DM.redraw(); });
+  await shot('nomi-edifici');
   // tornando al menu i colori tornano quelli normali; la partita è tra quelle salvate
   await page.click('#toMenu');
   assert.equal(await ev(() => DM.PLAYER_COLORS[0]), '#c0392b');

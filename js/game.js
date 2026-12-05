@@ -12,7 +12,8 @@
 
   DM.newGame = function (opts, seed, map) {
     // modalità: Damamondo (normale) o Classico (js/classic.js); sta nelle opzioni della mappa, così si salva con la partita
-    if (DM.setMode) DM.setMode((map ? map.opts : opts || {}).mode);
+    const mo = (map ? map.opts : opts || {});
+    if (DM.setMode) DM.setMode(mo.scen && !mo.mode ? 'tempo' : mo.mode);   // la Macchina del tempo (scenari): regole di Damamondo, mosse e spari a 8
     const G = {
       // il numero mappa 0 vale (mappe segrete)
       seed: seed === 0 ? 0 : seed || 7, phase: 'num', np: 2, names: [], players: [], p: 0, round: 1,
@@ -131,6 +132,34 @@
     G.phase = 'over'; G.winner = w; G.p = w;
     G.units.forEach(u => { u.m = false; u.s = false; });
   };
+  // ---- i nomi: ognuno può dare un nome ai suoi edifici e al suo stato ----
+  DM.NAME_MAX = 20;
+  // il nome pulito ('' = non va bene): niente simboli strani, niente parolacce, link o numeri di telefono (il filtro della chat)
+  DM.cleanName = function (t) {
+    t = String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, DM.NAME_MAX).trim();
+    if (t && DM.chatClean && DM.chatClean(t).includes('★')) return '';
+    return t;
+  };
+  DM.nameSite = function (G, s, name) {
+    if (!s || !G.sites.includes(s) || s.o !== G.p) return 'Puoi dare un nome solo ai tuoi edifici.';
+    const raw = String(name == null ? '' : name).trim();
+    if (!raw) { delete s.name; return 'Nome tolto: ora è ' + DM.nameOf(s.k) + '.'; }
+    const n = DM.cleanName(raw);
+    if (!n) return 'Questo nome non va bene: scegline un altro.';
+    s.name = n;
+    return DM.nameOf(s.k) + ' ora si chiama «' + n + '».';
+  };
+  DM.nameState = function (G, o, name) {
+    if (o !== G.p || !G.players[o] || G.players[o].out) return 'Puoi cambiare solo il nome del tuo stato, nel tuo turno.';
+    const n = DM.cleanName(name);
+    if (!n) return 'Questo nome non va bene: scegline un altro.';
+    if (G.names.some((x, i) => i !== o && String(x).toLowerCase() === n.toLowerCase())) return 'C’è già uno stato con questo nome.';
+    const was = G.names[o];
+    G.names[o] = n;
+    return was === n ? '' : DM.addNews(G, '✏️', was + ' ora si chiama ' + n + '.');
+  };
+  // il nome da mostrare per un edificio: «Leningrado» (Città) oppure Città
+  DM.siteLabel = s => s.name ? '«' + s.name + '» (' + DM.nameOf(s.k) + ')' : DM.nameOf(s.k);
   DM.chooseCapital = function (G, s) {
     const q = G.players[s.o];
     if (!q.noCap) return 'Hai già una Capitale.';
