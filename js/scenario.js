@@ -161,7 +161,83 @@
       }
     ]
   };
-  DM.SCENARIOS = [EUROPA_1941, EUROPA_1944];
+  // 4 agosto 1914: la Germania entra nel Belgio neutrale per arrivare a Parigi e il Regno Unito le dichiara guerra.
+  // Il Belgio e i paesi neutrali sono terre di nessuno; l'Italia è neutrale (chi la attacca se la trova contro).
+  // Niente carri armati né elicotteri all'inizio: non erano ancora stati inventati. Tocca prima alla Germania.
+  const EUROPA_1914 = {
+    id: 'europa1914', name: 'Europa, 4 agosto 1914', short: 'Europa 1914', emoji: '🎖️', seed: 1914,
+    intro: 'Un mese dopo l’attentato di Sarajevo l’Europa è in guerra. Il 4 agosto 1914 l’esercito tedesco entra nel Belgio per arrivare a Parigi, e il Regno Unito dichiara guerra alla Germania. A est i Russi si muovono, a sud l’Austria-Ungheria attacca la Serbia. L’Italia per ora resta a guardare.',
+    fact: 'Tutti pensavano che la guerra sarebbe finita “entro Natale”. Durò invece più di quattro anni, fino al novembre 1918, e la chiamarono la Grande Guerra.',
+    teams: [1, 1, 1, 2, 2, 2, 2, 0],
+    neutral: [7],
+    goals: [
+      [{ c: ['Parigi'] }, { c: ['Varsavia'] }, { c: ['Londra'] }, { c: ['Verdun', 'Nancy'] }, { kill: 80 }, { elim: 3 }],
+      [{ c: ['Belgrado'] }, { c: ['Kiev'] }, { c: ['Varsavia', 'Brest-Litovsk'] }, { hold: 25 }, { kill: 60 }, { elim: 6 }],
+      [{ c: ['Il Cairo'] }, { c: ['Tiflis'] }, { c: ['Odessa'] }, { hold: 20 }, { kill: 40 }],
+      [{ c: ['Strasburgo', 'Metz'] }, { c: ['Berlino'] }, { c: ['Colonia', 'Saar'] }, { hold: 25 }, { kill: 60 }],
+      [{ c: ['Costantinopoli'] }, { c: ['Amburgo'] }, { c: ['Baghdad', 'Gerusalemme'] }, { kill: 50 }, { elim: 2 }],
+      [{ c: ['Königsberg', 'Danzica'] }, { c: ['Leopoli', 'Cracovia'] }, { c: ['Costantinopoli'] }, { c: ['Berlino'] }, { kill: 80 }, { elim: 1 }],
+      [{ c: ['Sarajevo', 'Zagabria'] }, { c: ['Budapest'] }, { hold: 12 }, { kill: 25 }],
+      [{ c: ['Trento', 'Trieste'] }, { c: ['Vienna'] }, { hold: 15 }, { kill: 30 }]
+    ],
+    sides: [
+      {
+        name: 'Germania', col: '#6b6f78', money: 450000, mat: { ferro: 5000, carbone: 50, rame: 30, piombo: 30, petrolio: 500 }, res: { S: 12, N: 2 },
+        desc: 'Il piano è veloce: passare dal Belgio, prendere Parigi in poche settimane e poi voltarsi contro la Russia. Ha l’esercito più forte d’Europa.',
+        cities: [['Berlino', 13.4, 52.5, 'cap'], ['Amburgo', 10, 53.55], ['Kiel', 10.13, 54.32, 'porto'], ['Colonia', 6.96, 50.94], ['Monaco di Baviera', 11.58, 48.14], ['Strasburgo', 7.75, 48.58], ['Metz', 6.18, 49.12],
+          ['Breslavia', 17.04, 51.11], ['Danzica', 18.65, 54.35], ['Königsberg', 20.5, 54.7], ['Posen', 16.93, 52.41], ['Ruhr', 7.2, 51.5, 'min:carbone'], ['Saar', 7.0, 49.3, 'min:carbone'], ['Slesia', 18.9, 50.3, 'min:carbone']],
+        units: [['S', 12, 6.4, 50.6], ['S', 10, 6.9, 49.6], ['S', 6, 7.5, 48.3], ['S', 8, 21.3, 54.2], ['S', 4, 17.5, 51.4], ['N', 6, 7.8, 54.3], ['U', 3, 4.5, 55.5]]
+      },
+      {
+        name: 'Austria-Ungheria', col: '#c9a227', money: 300000, mat: { ferro: 3000, carbone: 30, rame: 20, piombo: 20, petrolio: 800 }, res: { S: 10, N: 1 },
+        desc: 'Un grande impero di tanti popoli, da Praga a Trieste. Ha appena dichiarato guerra alla Serbia, ma deve guardarsi dalla Russia in Galizia.',
+        cities: [['Vienna', 16.37, 48.21, 'cap'], ['Budapest', 19.04, 47.5], ['Praga', 14.42, 50.08], ['Cracovia', 19.94, 50.06], ['Leopoli', 24.03, 49.84], ['Trieste', 13.77, 45.65, 'porto'], ['Pola', 13.85, 44.87, 'porto'],
+          ['Trento', 11.12, 46.07], ['Zagabria', 15.98, 45.81], ['Sarajevo', 18.41, 43.86], ['Cluj', 23.6, 46.77], ['Boemia', 13.6, 50.5, 'min:carbone']],
+        units: [['S', 8, 19.9, 45.1], ['S', 6, 19.0, 44.3], ['S', 10, 23.2, 50.0], ['S', 4, 25.4, 48.6], ['N', 4, 14.2, 44.4]]
+      },
+      {
+        name: 'Impero ottomano', col: '#2e8b57', money: 200000, mat: { ferro: 1500, carbone: 10, rame: 20, piombo: 10, petrolio: 1500 }, res: { S: 8 },
+        desc: 'Tiene gli Stretti tra il Mar Nero e il Mediterraneo: senza Costantinopoli, Russia e Alleati non possono aiutarsi. Ha fronti dal Caucaso al canale di Suez.',
+        cities: [['Costantinopoli', 28.98, 41.01, 'cap'], ['Smirne', 27.14, 38.42, 'porto'], ['Ankara', 32.85, 39.93], ['Erzurum', 41.27, 39.9], ['Trebisonda', 39.72, 41.0], ['Damasco', 36.3, 33.5], ['Gerusalemme', 35.21, 31.77],
+          ['Baghdad', 44.36, 33.31], ['Mosul', 43.13, 36.34, 'min:petrolio']],
+        units: [['S', 8, 27.6, 41.4], ['S', 6, 41.6, 39.7], ['S', 5, 34.9, 31.3], ['S', 3, 44.0, 32.6], ['N', 2, 29.4, 41.5]]
+      },
+      {
+        name: 'Francia', col: '#3a6fd8', money: 350000, mat: { ferro: 4000, carbone: 30, rame: 20, piombo: 20, petrolio: 500 }, res: { S: 12, N: 2 },
+        desc: 'Vuole riprendersi l’Alsazia e la Lorena, perse nel 1871, ma il grosso dei Tedeschi sta arrivando dal Belgio, verso Parigi.',
+        cities: [['Parigi', 2.35, 48.86, 'cap'], ['Lilla', 3.06, 50.63], ['Verdun', 5.38, 49.16], ['Nancy', 6.18, 48.69], ['Lione', 4.84, 45.76], ['Marsiglia', 5.37, 43.3], ['Tolone', 5.93, 43.12, 'porto'], ['Bordeaux', -.58, 44.84],
+          ['Brest', -4.49, 48.39, 'porto'], ['Algeri', 3.06, 36.75], ['Tunisi', 10.18, 36.8], ['Briey', 5.94, 49.25, 'min:ferro']],
+        units: [['S', 12, 5.9, 48.9], ['S', 8, 3.3, 50.2], ['S', 6, 4.6, 49.6], ['S', 4, 3.2, 36.4], ['N', 4, 6.3, 42.6]]
+      },
+      {
+        name: 'Regno Unito', col: '#c0392b', money: 400000, mat: { ferro: 4000, carbone: 50, rame: 30, piombo: 30, petrolio: 1000 }, res: { S: 6, N: 3 },
+        desc: 'Il suo esercito è piccolo, ma la sua flotta è la più grande del mondo. Deve portare i soldati in Francia e tenere chiuso il Mare del Nord.',
+        cities: [['Londra', -.13, 51.5, 'cap'], ['Dover', 1.31, 51.13, 'porto'], ['Portsmouth', -1.09, 50.8, 'porto'], ['Manchester', -2.24, 53.48], ['Glasgow', -4.25, 55.86], ['Dublino', -6.26, 53.35],
+          ['Scapa Flow', -3.1, 58.9, 'porto'], ['Gibilterra', -5.35, 36.14, 'porto'], ['Malta', 14.45, 35.9, 'porto'], ['Alessandria', 29.92, 31.2, 'porto'], ['Il Cairo', 31.23, 30.2], ['Cipro', 33.36, 35.17], ['Galles', -3.4, 51.75, 'min:carbone']],
+        units: [['S', 6, .3, 51.2], ['N', 8, -2.6, 59.4], ['N', 4, 1.6, 50.7], ['N', 3, 15.2, 35.5], ['S', 4, 31.4, 30.9]]
+      },
+      {
+        name: 'Impero russo', col: '#d98c1f', money: 400000, mat: { ferro: 5000, carbone: 40, rame: 30, piombo: 30, petrolio: 3000 }, res: { S: 20, N: 1 },
+        desc: 'Lo chiamano il “rullo compressore”: lento a muoversi ma con più soldati di tutti. Attacca la Prussia Orientale e la Galizia.',
+        cities: [['San Pietroburgo', 30.3, 59.94, 'cap'], ['Mosca', 37.62, 55.75], ['Varsavia', 21, 52.23], ['Brest-Litovsk', 23.69, 52.1], ['Vilna', 25.28, 54.69], ['Riga', 24.1, 56.95], ['Helsinki', 24.94, 60.17, 'porto'],
+          ['Kiev', 30.52, 50.45], ['Odessa', 30.73, 46.48], ['Sebastopoli', 33.52, 44.6, 'porto'], ['Tiflis', 44.79, 41.72], ['Baku', 49.87, 40.4, 'min:petrolio'], ['Donbass', 38, 48, 'min:carbone'], ['Krivoj Rog', 33.4, 47.9, 'min:ferro']],
+        units: [['S', 10, 23.6, 54.6], ['S', 8, 21.2, 52.9], ['S', 10, 25.0, 50.7], ['S', 8, 27.0, 49.2], ['S', 6, 43.4, 40.9], ['N', 4, 24, 59.6], ['N', 3, 33.3, 44]]
+      },
+      {
+        name: 'Serbia', col: '#9b2d5c', money: 100000, mat: { ferro: 1000, rame: 20, piombo: 10 }, res: { S: 5 },
+        desc: 'Piccola ma con soldati esperti, appena tornati dalle guerre balcaniche. L’Austria-Ungheria la attacca per prima. Con lei c’è il Montenegro.',
+        cities: [['Belgrado', 20.46, 44.8, 'cap'], ['Niš', 21.9, 43.32], ['Kragujevac', 20.91, 44.01], ['Skopje', 21.43, 42.0], ['Cettigne', 18.92, 42.39], ['Bor', 22.1, 44.07, 'min:rame']],
+        units: [['S', 8, 20.6, 44.4], ['S', 4, 19.6, 43.6], ['S', 3, 19.2, 42.6]]
+      },
+      {
+        name: 'Italia', col: '#2fa84f', money: 250000, mat: { ferro: 2000, carbone: 20, rame: 20, piombo: 20, petrolio: 300 }, res: { S: 8, N: 2 },
+        desc: 'Era alleata di Germania e Austria, ma resta neutrale: aspetta di vedere chi vince. Vorrebbe Trento e Trieste. Chi la attacca se la trova contro.',
+        cities: [['Roma', 12.5, 41.9, 'cap'], ['Milano', 9.19, 45.46], ['Torino', 7.69, 45.07], ['Venezia', 12.33, 45.44, 'porto'], ['Napoli', 14.27, 40.85, 'porto'], ['Taranto', 17.24, 40.47, 'porto'], ['Palermo', 13.36, 38.12], ['Tripoli', 13.19, 32.89, 'porto']],
+        units: [['S', 6, 12.6, 45.9], ['S', 4, 13.3, 32.6], ['N', 4, 17.5, 39.9]]
+      }
+    ]
+  };
+  DM.SCENARIOS = [EUROPA_1914, EUROPA_1941, EUROPA_1944];   // in ordine di data
   // Macchina del tempo: le regole di Damamondo, ma la guerra è già cominciata: 8 mosse e 8 spari fin dal primo giro
   if (DM.MODE_TABLES) DM.MODE_TABLES.tempo = { T: DM.MODE_TABLES.normale.T, S: { moveLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.moveLimit(r)), shotLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.shotLimit(r)) } };
   DM.scenarioById = id => DM.SCENARIOS.find(s => s.id === id) || null;
@@ -178,6 +254,15 @@
     return null;
   }
 
+  // come DM.claim, ma solo vicinissimo: i paesi neutrali accanto (il Belgio vicino a Lilla, la Svizzera…) restano di nessuno
+  function claimNear(G, o, x, y) {
+    const TR = DM.TR, w = DM.W * TR, h = DM.H * TR, r = .6 * TR, a = x * TR, b = y * TR;
+    for (let j = Math.max(0, Math.floor(b - r)); j <= Math.min(h - 1, Math.ceil(b + r)); j++) for (let i = Math.max(0, Math.floor(a - r)); i <= Math.min(w - 1, Math.ceil(a + r)); i++) {
+      const k = j * w + i;
+      if (G.terr[k] >= 0 || (i + .5 - a) ** 2 + (j + .5 - b) ** 2 > r * r || DM.NO_CLAIM.includes(DM.bAt(G, (i + .5) / TR, (j + .5) / TR))) continue;
+      G.terr[k] = o;
+    }
+  }
   // Crea la partita dello scenario id. human: lo stato scelto (-1 = tutti bot; o un elenco: gli stati delle persone);
   // lvl: il livello dei bot; opts.goals: con gli obiettivi segreti; opts.pick(o, n): quale carta (per le prove).
   DM.newScenario = function (id, human, lvl, opts) {
@@ -224,7 +309,7 @@
           DM.addSite(G, o, 'aer', p[0], p[1], { par: s.id });   // l'Aeroporto nella Capitale (come all'inizio delle altre partite)
         } else if (k === 'citta') s.inv.mon = 20000;
         else if (k === 'min') s.inv.mat[mt] = DM.QTY[mt];
-        if (k !== 'min') DM.claim(G, o, p[0], p[1]);   // la terra intorno (solo quella di nessuno)
+        if (k !== 'min') claimNear(G, o, p[0], p[1]);   // la terra proprio intorno (solo quella di nessuno: Gibilterra, le isole…)
       });
       // truppe: insieme in un esercito (o una flotta), se possono
       sd.units.forEach(([t, k, lo, la]) => {

@@ -223,3 +223,39 @@ test('Europa 1944: lo sbarco in Normandia; tocca prima agli Alleati; fronti e ca
   for (let k = 0; k < 8; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
   assert.equal(H.round, 2);
 });
+
+test('Europa 1914: la Grande Guerra; comincia la Germania; l’Italia è neutrale; imperi e confini del 1914; i bot giocano', () => {
+  const G = DM.newScenario('europa1914', 4, 'normale', { goals: true });
+  assert.equal(G.np, 8);
+  assert.deepEqual(G.names, ['Germania', 'Austria-Ungheria', 'Impero ottomano', 'Francia', 'Regno Unito', 'Impero russo', 'Serbia', 'Italia']);
+  assert.equal(G.p, 0);   // comincia la Germania
+  assert.deepEqual(G.al, [1, 1, 1, 2, 2, 2, 2, 0]);
+  assert.deepEqual(G.neutral, [7]);
+  assert.ok(DM.atPeace(G, 0, 7) && DM.atPeace(G, 3, 7) && !DM.atPeace(G, 0, 3));
+  const cap = o => DM.capitalOf(G, o);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(o => cap(o).name), ['Berlino', 'Vienna', 'Costantinopoli', 'Parigi', 'Londra', 'San Pietroburgo', 'Belgrado', 'Roma']);
+  const t = (lo, la) => [[0, 0], [.15, 0], [-.15, 0], [0, .15], [0, -.15]].map(([a, b]) => DM.terrAt(G, ...at(lo + a, la + b))).find(x => x !== undefined && x >= 0);
+  assert.equal(t(7.75, 48.6), 0);   // Strasburgo è tedesca
+  assert.equal(t(18.65, 54.3), 0);  // Danzica è tedesca
+  assert.equal(t(21, 52.2), 5);     // Varsavia è russa
+  assert.equal(t(24.9, 60.2), 5);   // Helsinki è russa
+  assert.equal(t(24, 49.8), 1);     // Leopoli è austriaca
+  assert.equal(t(13.8, 45.7), 1);   // Trieste è austriaca
+  assert.equal(t(11.1, 46.1), 1);   // Trento è austriaca
+  assert.equal(t(18.4, 43.9), 1);   // Sarajevo è austriaca
+  assert.equal(t(23.6, 46.8), 1);   // la Transilvania è ungherese
+  assert.equal(t(12.3, 45.5), 7);   // Venezia è italiana
+  assert.equal(t(13.2, 32.8), 7);   // Tripoli è italiana
+  assert.equal(t(21.4, 42), 6);     // Skopje è serba
+  assert.equal(t(44.4, 33.3), 2);   // Baghdad è ottomana
+  assert.equal(t(-6.3, 53.3), 4);   // Dublino è britannica
+  assert.equal(DM.terrAt(G, ...at(4.4, 50.85)), -1);   // il Belgio è di nessuno
+  assert.equal(DM.terrAt(G, ...at(26.1, 44.4)), -1);   // la Romania è neutrale
+  // niente carri armati né elicotteri: non c'erano ancora
+  assert.ok(G.units.every(u => !['T', 'E'].includes(u.t)));
+  // si salva e si riprende; i bot giocano un giro e nessuno attacca l'Italia
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(H.scen, 'europa1914');
+  for (let k = 0; k < 8; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
+  assert.equal(H.round, 2);
+});
