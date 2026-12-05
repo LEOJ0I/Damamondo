@@ -366,3 +366,31 @@ test('Pacifico 1941: una mappa nuova dall’India alle Hawaii; il Giappone attac
   for (let k = 0; k < 8; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
   assert.equal(H.round, 2);
 });
+
+test('Corea 1950: una mappa nuova della penisola; il confine è il 38° parallelo; la Cina è col Nord, l’URSS neutrale; i bot giocano', () => {
+  const G = DM.newScenario('corea1950', 2, 'normale', { goals: true });
+  assert.equal(G.np, 6);
+  assert.deepEqual(G.names, ['Corea del Nord', 'Cina', 'Corea del Sud', 'Stati Uniti', 'Regno Unito', 'Unione Sovietica']);
+  assert.equal(G.p, 0);   // comincia la Corea del Nord
+  assert.deepEqual(G.al, [1, 1, 2, 2, 2, 0]);
+  assert.deepEqual(G.neutral, [5]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(o => DM.capitalOf(G, o).name), ['Pyongyang', 'Shenyang', 'Seul', 'Tokyo', 'Kure', 'Vladivostok']);
+  const v = DM.SCEN_DATA.corea1950.view, P = (lo, la) => [(lo - v[0]) / (v[1] - v[0]) * DM.W, (la - v[2]) / (v[3] - v[2]) * DM.H];
+  assert.equal(DM.bAt(G, ...P(124.5, 36.5)), 'S');   // il Mar Giallo
+  assert.equal(DM.bAt(G, ...P(129.5, 34.3)) === 'S' || DM.bAt(G, ...P(129.0, 34.9)) === 'S', true);   // lo stretto di Corea
+  const t = (lo, la) => [[0, 0], [.1, 0], [-.1, 0], [0, .1], [0, -.1]].map(([a, b]) => DM.terrAt(G, ...P(lo + a, la + b))).find(x => x !== undefined && x >= 0);
+  assert.equal(t(127.5, 38.2), 0);   // appena a nord del 38° parallelo: Nord
+  assert.equal(t(127.5, 37.8), 2);   // appena a sud: Sud
+  assert.equal(t(123.4, 41.8), 1);   // la Manciuria è cinese
+  assert.equal(t(139.5, 36), 3);     // il Giappone è occupato dagli Americani
+  assert.equal(t(133, 34.8), 4);     // la zona di Kure è del Commonwealth
+  assert.equal(t(130.5, 33.3), 3);   // il Kyushu è americano
+  assert.equal(t(132, 43.6), 5);     // Vladivostok
+  // i carri armati nordcoreani sono sul confine
+  const near = (o, lo, la, r) => G.units.filter(u => u.o === o && Math.hypot(u.x - P(lo, la)[0], u.y - P(lo, la)[1]) < r);
+  assert.ok(near(0, 126.7, 38.25, .6).filter(u => u.t === 'T').length >= 4);
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(H.scen, 'corea1950');
+  for (let k = 0; k < 6; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
+  assert.equal(H.round, 2);
+});

@@ -451,7 +451,66 @@
       }
     ]
   };
-  DM.SCENARIOS = [EUROPA_1812, ITALIA_1860, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944];   // in ordine di data
+  // Corea, 25 giugno 1950: la penisola, la Manciuria del sud e il Giappone occupato dagli Americani (mappa propria, 1 cm ≈ 40 km)
+  const COREA_1950 = {
+    id: 'corea1950', name: 'Corea, 25 giugno 1950', short: 'Corea 1950', emoji: '⛰️', seed: 625,
+    intro: 'All’alba del 25 giugno 1950 i carri armati della Corea del Nord passano il 38° parallelo, il confine che divide la Corea in due dal 1945. In tre giorni prendono Seul: l’esercito del Sud non ha carri armati e si ritira verso Pusan. Dal Giappone arrivano gli Americani e gli altri paesi dell’ONU.',
+    fact: 'A settembre gli Americani sbarcarono di sorpresa a Inchon, alle spalle dei Nordcoreani, e arrivarono fino al fiume Yalu. Allora entrò in guerra la Cina. Nel 1953 la guerra si fermò con un armistizio quasi sullo stesso confine di partenza: la pace non è mai stata firmata, e le due Coree sono ancora divise.',
+    teams: [1, 1, 2, 2, 2, 0],
+    neutral: [5],
+    goals: [
+      [{ c: ['Pusan'] }, { c: ['Taegu', 'Daejon'] }, { c: ['Seul', 'Inchon'] }, { c: ['Gwangju', 'Mokpo'] }, { elim: 2 }, { kill: 40 }],
+      [{ c: ['Seul'] }, { c: ['Inchon', 'Kaesong'] }, { c: ['Chuncheon', 'Gangneung'] }, { c: ['Daejon'] }, { hold: 15 }, { kill: 50 }],
+      [{ c: ['Pyongyang'] }, { c: ['Sinuiju'] }, { c: ['Wonsan', 'Hungnam'] }, { c: ['Chongjin'] }, { kill: 40 }],
+      [{ c: ['Pyongyang'] }, { c: ['Wonsan'] }, { c: ['Chosin', 'Kanggye'] }, { c: ['Dalian'] }, { elim: 0 }, { kill: 60 }],
+      [{ c: ['Haeju'] }, { c: ['Sinuiju'] }, { c: ['Hungnam'] }, { hold: 12 }, { kill: 30 }],
+      [{ c: ['Chongjin'] }, { c: ['Changchun'] }, { hold: 10 }, { kill: 30 }]
+    ],
+    sides: [
+      {
+        name: 'Corea del Nord', col: '#c0392b', money: 220000, mat: { ferro: 2500, carbone: 30, rame: 10, piombo: 20, petrolio: 800 }, res: { S: 12, T: 4, E: 1 },
+        desc: 'Kim Il-sung vuole unire la Corea con la forza. Ha i carri armati T-34 avuti dai Sovietici ed è schierata sul 38° parallelo, pronta a partire. Deve vincere in fretta, prima che arrivino gli Americani.',
+        cities: [['Pyongyang', 125.75, 39.03, 'cap'], ['Wonsan', 127.45, 39.15, 'porto'], ['Hungnam', 127.62, 39.83, 'porto'], ['Sinuiju', 124.5, 40.03], ['Chongjin', 129.78, 41.8, 'porto'],
+          ['Haeju', 125.72, 38.04, 'porto'], ['Kanggye', 126.6, 40.97], ['Chosin', 127.25, 40.45], ['Nampo', 125.4, 38.74, 'porto'], ['Musan', 129.2, 42.23, 'min:ferro']],
+        units: [['S', 10, 126.7, 38.25], ['T', 4, 126.7, 38.25], ['S', 7, 127.6, 38.3], ['T', 2, 127.6, 38.3], ['S', 4, 128.4, 38.4], ['S', 3, 125.75, 39.2], ['E', 1, 125.6, 39.0], ['N', 2, 128.4, 38.95]]
+      },
+      {
+        name: 'Cina', col: '#3a9d5d', money: 150000, mat: { ferro: 2000, carbone: 30, rame: 10, piombo: 20 }, res: { S: 25 },
+        desc: 'Mao ha appena vinto la guerra civile. Ha tantissimi soldati, pochi soldi e quasi niente navi. Le sue truppe aspettano dietro il fiume Yalu.',
+        cities: [['Shenyang', 123.43, 41.8, 'cap'], ['Dalian', 121.6, 38.91, 'porto'], ['Changchun', 125.32, 43.88], ['Jilin', 126.55, 43.84], ['Tonghua', 125.94, 41.73], ['Yantai', 121.45, 37.46, 'porto'],
+          ['Qingdao', 120.38, 36.07, 'porto'], ['Yanji', 129.5, 42.9], ['Anshan', 122.99, 41.11, 'min:ferro']],
+        units: [['S', 12, 124.6, 40.7], ['S', 10, 126.1, 41.4], ['S', 6, 123.6, 41.6], ['S', 3, 121.6, 39.1]]
+      },
+      {
+        name: 'Corea del Sud', col: '#3b8fd9', money: 120000, mat: { ferro: 1200, carbone: 20, rame: 10, piombo: 20 }, res: { S: 10 },
+        desc: 'Il presidente Syngman Rhee governa da Seul, a soli 50 km dal confine. Ha tanti soldati, ma niente carri armati e pochi cannoni: deve resistere finché arrivano gli aiuti.',
+        cities: [['Seul', 126.98, 37.57, 'cap'], ['Inchon', 126.63, 37.46, 'porto'], ['Kaesong', 126.55, 37.97], ['Chuncheon', 127.73, 37.88], ['Gangneung', 128.9, 37.75, 'porto'], ['Daejon', 127.38, 36.35],
+          ['Taegu', 128.6, 35.87], ['Pusan', 129.08, 35.18, 'porto'], ['Gwangju', 126.85, 35.16], ['Mokpo', 126.39, 34.81, 'porto'], ['Pohang', 129.37, 36.02, 'porto'], ['Jeju', 126.53, 33.5, 'porto'],
+          ['Yeongwol', 128.46, 37.18, 'min:carbone']],
+        units: [['S', 6, 127.45, 37.15], ['S', 5, 127.95, 37.3], ['S', 3, 129.0, 37.35], ['S', 3, 128.35, 35.35], ['S', 2, 127.1, 35.4], ['N', 1, 129.45, 34.75]]
+      },
+      {
+        name: 'Stati Uniti', col: '#24447f', money: 550000, mat: { ferro: 6000, carbone: 40, rame: 40, piombo: 40, petrolio: 6000 }, res: { S: 8, T: 2, N: 3, E: 2 },
+        desc: 'Il generale MacArthur comanda da Tokyo il Giappone occupato. Gli Americani sono i più ricchi e hanno flotta ed elicotteri, ma i loro soldati in Giappone sono pochi e poco allenati.',
+        cities: [['Tokyo', 139.69, 35.69, 'cap'], ['Yokosuka', 139.67, 35.28, 'porto'], ['Osaka', 135.5, 34.69, 'porto'], ['Nagoya', 136.9, 35.18], ['Niigata', 139.04, 37.9, 'porto'], ['Fukuoka', 130.4, 33.59],
+          ['Sasebo', 129.72, 33.16, 'porto'], ['Nagasaki', 129.87, 32.75], ['Matsuyama', 132.77, 33.84], ['Kanazawa', 136.65, 36.56], ['Miike', 130.44, 33.03, 'min:carbone']],
+        units: [['S', 5, 130.8, 33.3], ['E', 3, 130.5, 33.3], ['S', 4, 139.4, 35.7], ['T', 2, 139.4, 35.7], ['N', 6, 129.4, 33.6], ['N', 2, 139.9, 35.0], ['U', 2, 132.5, 37.0]]
+      },
+      {
+        name: 'Regno Unito', col: '#7a2340', money: 180000, mat: { ferro: 2000, carbone: 20, rame: 20, piombo: 30, petrolio: 1000 }, res: { S: 4, N: 2 },
+        desc: 'Con l’Australia e gli altri paesi del Commonwealth ha la sua base a Kure, vicino a Hiroshima. Manda una piccola flotta e una brigata ad aiutare gli Americani.',
+        cities: [['Kure', 132.57, 34.25, 'cap'], ['Okayama', 133.92, 34.66], ['Matsue', 133.05, 35.47, 'porto'], ['Yamaguchi', 131.47, 34.18], ['Shimonoseki', 130.94, 33.96, 'porto']],
+        units: [['S', 4, 132.7, 34.45], ['N', 3, 131.8, 35.0]]
+      },
+      {
+        name: 'Unione Sovietica', col: '#7a4b2a', money: 200000, mat: { ferro: 3000, carbone: 30, rame: 20, piombo: 20, petrolio: 1000 }, res: { S: 8, T: 2 },
+        desc: 'Stalin ha dato le armi alla Corea del Nord, ma non vuole una guerra con gli Americani: i suoi piloti combattono di nascosto. Qui resta fuori dalla guerra.',
+        cities: [['Vladivostok', 131.89, 43.12, 'cap'], ['Ussuriysk', 131.95, 43.8], ['Nachodka', 132.87, 42.82, 'porto']],
+        units: [['S', 6, 132.0, 43.5], ['N', 2, 131.9, 42.8]]
+      }
+    ]
+  };
+  DM.SCENARIOS = [EUROPA_1812, ITALIA_1860, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
   // Macchina del tempo: le regole di Damamondo, ma la guerra è già cominciata: 8 mosse e 8 spari fin dal primo giro
   if (DM.MODE_TABLES) DM.MODE_TABLES.tempo = { T: DM.MODE_TABLES.normale.T, S: { moveLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.moveLimit(r)), shotLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.shotLimit(r)) } };
   DM.scenarioById = id => DM.SCENARIOS.find(s => s.id === id) || null;

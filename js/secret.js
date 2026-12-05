@@ -414,6 +414,21 @@
       map.volc = vToMap(P, [[138.73, 35.36, 0], [130.66, 31.58, 1], [120.35, 15.13, 0], [123.69, 13.26, 1], [110.45, -7.54, 1], [204.4, 19.48, 1]]);   // Fuji, Sakurajima, Pinatubo, Mayon, Merapi, Mauna Loa
       return { view: v, mask: decode(D.rle), jit: .4, riverW: .1, rivers: RIVERS, rules: today() };
     },
+    // scenario della Corea (25 giugno 1950): la penisola, la Manciuria del sud e il Giappone fino a Tokyo
+    corea: map => {
+      const D = DM.SCEN_DATA.corea1950, v = D.view, P = proj(v);
+      map.volc = vToMap(P, [[128.06, 42.0, 0], [126.53, 33.36, 0], [131.1, 32.88, 1], [130.66, 31.58, 1], [138.73, 35.36, 0]]);   // Paektu, Halla, Aso, Sakurajima, Fuji
+      const KR = [
+        [[128.2, 41.45], [127.3, 41.5], [126.5, 41.15], [125.5, 40.65], [124.9, 40.45], [124.35, 39.95]],    // Yalu
+        [[128.1, 42.0], [129.0, 42.3], [129.7, 42.45], [130.2, 42.8], [130.7, 42.3]],                        // Tumen
+        [[127.1, 39.9], [126.4, 39.4], [125.75, 39.02], [125.3, 38.72]],                                     // Taedong
+        [[128.6, 37.4], [127.8, 37.55], [127.3, 37.55], [126.95, 37.53], [126.6, 37.75]],                    // Han
+        [[127.2, 38.6], [126.95, 38.2], [126.7, 37.9], [126.65, 37.78]],                                     // Imjin
+        [[128.7, 36.9], [128.3, 36.3], [128.4, 35.7], [128.5, 35.4], [128.95, 35.1]],                        // Naktong
+        [[124.2, 43.4], [123.4, 42.4], [122.6, 41.4], [122.2, 40.7]]                                         // Liao
+      ];
+      return { view: v, mask: decode(D.rle), jit: .3, riverW: .12, rivers: RIVERS.concat(KR), rules: today() };
+    },
     atlantico: map => { const v = VIEW('atlantico'), P = proj(v); map.volc = vToMap(P, [[-16.64, 28.27, 0], [-28.4, 38.47, 0], [-61.17, 14.8, 1]]); return { view: v, mask: MASK('atlantico'), jit: .5, rivers: RIVERS, rules: today() }; },
     nordatlantico: map => {
       const v = VIEW('nordatlantico'), P = proj(v), { nz } = map.n, mask = MASK('nordatlantico'), dist = coastDist(mask.map(x => 1 - x));
