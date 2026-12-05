@@ -323,7 +323,7 @@
     goals: [
       [{ c: ['Palermo', 'Messina'] }, { c: ['Napoli'] }, { c: ['Roma'] }, { kill: 40 }, { elim: 2 }],
       [{ c: ['Ancona', 'Perugia'] }, { c: ['Napoli'] }, { c: ['Roma'] }, { c: ['Venezia'] }, { hold: 20 }, { kill: 40 }],
-      [{ c: ['Marsala'] }, { c: ['Firenze'] }, { c: ['Cagliari'] }, { hold: 20 }, { elim: 0 }, { kill: 40 }],
+      [{ c: ['Firenze'] }, { c: ['Cagliari'] }, { c: ['Rimini', 'Bologna'] }, { hold: 20 }, { kill: 40 }],
       [{ c: ['Bologna'] }, { c: ['Firenze'] }, { hold: 8 }, { kill: 20 }],
       [{ c: ['Milano'] }, { c: ['Bologna'] }, { hold: 14 }, { kill: 30 }],
       [{ c: ['Torino', 'Genova'] }, { c: ['Cagliari'] }, { hold: 10 }, { kill: 30 }]

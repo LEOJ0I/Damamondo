@@ -352,7 +352,7 @@
       '</span><small class="sub">' + (sgoal ? 'Ogni stato pesca una carta a caso con un obiettivo segreto (solo lui la vede). Chi lo completa fa vincere tutta la sua alleanza. Si vince anche eliminando i nemici.' : 'Si vince solo eliminando i nemici.') + '</small></div>';
   }
   function startScenario() {
-    $('menuBody').innerHTML = title + '<p class="msg center">Preparo l’Europa…</p>';
+    $('menuBody').innerHTML = title + '<p class="msg center">Preparo la mappa…</p>';
     setTimeout(() => {
       const S = DM.scenarioById(scen), G = DM.newScenario(scen, sside, slvl, { goals: sgoal });
       G.looks = G.players.map((q, i) => i === sside ? { self: true } : null);
@@ -424,6 +424,9 @@
     if (DM.Chat) DM.Chat.close();
     if (DM.trophySecrets) DM.trophySecrets();
     $('menuBody').innerHTML = SCREENS[cur]();
+    // le date della Macchina del tempo scorrono di lato: si vede sempre quella scelta
+    const d = document.querySelector('#menuBody .seg.dates .on');
+    if (d) d.parentNode.scrollLeft += d.getBoundingClientRect().left - d.parentNode.getBoundingClientRect().left - 6;
     if (cur === 'personalizza') capPreviews();
     msg = '';
     window.scrollTo(0, 0);
