@@ -84,7 +84,433 @@
       }
     ]
   };
-  DM.SCENARIOS = [EUROPA_1941];
+  // 6 giugno 1944: lo sbarco in Normandia. Gli eserciti alleati sono già a terra sulle spiagge (dalle navi si scende
+  // solo in un Porto: per portare altre truppe serve prendere Cherbourg); Roma è appena stata liberata; a est i Sovietici
+  // sono al confine della Romania. Tocca prima agli Alleati.
+  const EUROPA_1944 = {
+    id: 'europa1944', name: 'Europa, 6 giugno 1944', short: 'Europa 1944', emoji: '⚓', seed: 1944,
+    intro: 'All’alba del 6 giugno 1944 migliaia di navi attraversano la Manica: Americani, Britannici e Canadesi sbarcano sulle spiagge della Normandia. In Italia Roma è appena stata liberata, e a est i Sovietici preparano la loro grande offensiva.',
+    fact: 'Lo sbarco in Normandia fu il più grande sbarco dal mare della storia: in un solo giorno arrivarono a terra più di 150.000 soldati, su cinque spiagge chiamate Utah, Omaha, Gold, Juno e Sword.',
+    teams: [1, 1, 1, 1, 2, 2, 2, 2],
+    goals: [
+      [{ c: ['Parigi'] }, { c: ['Cherbourg', 'Caen'] }, { c: ['Firenze', 'Milano'] }, { c: ['Berlino'] }, { kill: 60 }, { elim: 4 }],
+      [{ c: ['Caen', 'Anversa'] }, { c: ['Calais', 'Anversa'] }, { c: ['Atene'] }, { c: ['Amburgo'] }, { hold: 25 }, { kill: 60 }],
+      [{ c: ['Marsiglia', 'Lione'] }, { c: ['Parigi'] }, { hold: 30 }, { kill: 30 }],
+      [{ c: ['Minsk', 'Varsavia'] }, { c: ['Bucarest', 'Ploiești'] }, { c: ['Berlino'] }, { c: ['Budapest'] }, { elim: 7 }, { kill: 80 }],
+      [{ hold: 25 }, { kill: 80 }, { c: ['Roma', 'Napoli'] }, { c: ['Kiev'] }, { elim: 2 }],
+      [{ hold: 30 }, { kill: 25 }, { c: ['Odessa'] }, { c: ['Kiev'] }],
+      [{ hold: 30 }, { kill: 25 }, { c: ['Odessa'] }, { c: ['Sebastopoli'] }],
+      [{ hold: 30 }, { kill: 25 }, { c: ['Leningrado'] }, { kill: 40 }]
+    ],
+    sides: [
+      {
+        name: 'Stati Uniti', col: '#24447f', money: 500000, mat: { ferro: 6000, carbone: 40, rame: 40, piombo: 40, petrolio: 5000 }, res: { S: 12, T: 3, N: 2, E: 2 },
+        desc: 'Sbarcano a Utah e Omaha con la flotta alle spalle, e in Italia hanno appena liberato Roma. Sono i più ricchi, ma lontani da casa.',
+        cities: [['Napoli', 14.27, 40.85, 'cap'], ['Roma', 12.5, 41.9], ['Palermo', 13.36, 38.12], ['Foggia', 15.55, 41.46], ['Bari', 16.87, 41.12, 'porto'], ['Cagliari', 9.11, 39.22, 'porto'], ['Plymouth', -4.14, 50.37, 'porto']],
+        units: [['S', 10, -1.2, 49.36], ['T', 3, -1.2, 49.36], ['N', 4, -1.05, 49.98], ['S', 10, 12.3, 42.15], ['T', 4, 12.3, 42.15], ['N', 3, 13.8, 40.4], ['E', 3, -3.6, 50.7]]
+      },
+      {
+        name: 'Regno Unito', col: '#c0392b', money: 400000, mat: { ferro: 4000, carbone: 30, rame: 30, piombo: 30, petrolio: 3000 }, res: { S: 10, T: 2, N: 2 },
+        desc: 'Con i Canadesi sbarcano a Gold, Juno e Sword, davanti a Caen. Hanno la flotta più grande e l’Ottava Armata in Italia.',
+        cities: [['Londra', -.13, 51.5, 'cap'], ['Portsmouth', -1.09, 50.8, 'porto'], ['Manchester', -2.24, 53.48], ['Glasgow', -4.25, 55.86], ['Scapa Flow', -3.1, 58.9, 'porto'], ['Gibilterra', -5.35, 36.14, 'porto'],
+          ['Malta', 14.45, 35.9, 'porto'], ['Tripoli', 13.19, 32.89], ['Alessandria', 29.92, 31.2, 'porto'], ['Il Cairo', 31.23, 30.2], ['Galles', -3.4, 51.75, 'min:carbone']],
+        units: [['S', 10, -.4, 49.25], ['T', 4, -.4, 49.25], ['N', 5, .05, 49.92], ['N', 4, -2.6, 59.4], ['S', 8, 13.7, 42.1], ['T', 2, 13.7, 42.1], ['E', 3, -.5, 51.2], ['N', 2, 29.3, 31.6]]
+      },
+      {
+        name: 'Francia Libera', col: '#7b8fe0', money: 150000, mat: { ferro: 1500, carbone: 10, rame: 10, piombo: 10, petrolio: 800 }, res: { S: 5 },
+        desc: 'Parte dall’Africa del Nord e dalla Corsica, con un corpo d’armata in Italia: vuole tornare in Francia e liberare Parigi.',
+        cities: [['Algeri', 3.06, 36.75, 'cap'], ['Orano', -.64, 35.7, 'porto'], ['Casablanca', -7.6, 33.57], ['Tunisi', 10.18, 36.8], ['Ajaccio', 8.74, 41.92, 'porto'], ['Damasco', 36.3, 33.5]],
+        units: [['S', 8, 3.2, 36.4], ['T', 2, 3.2, 36.4], ['S', 5, 12.75, 42.3], ['S', 3, 9.1, 42.2], ['N', 2, 5.5, 37.2]]
+      },
+      {
+        name: 'Unione Sovietica', col: '#d98c1f', money: 450000, mat: { ferro: 6000, carbone: 40, rame: 30, piombo: 30, petrolio: 3000 }, res: { S: 20, T: 3 },
+        desc: 'Ha già ripreso l’Ucraina e la Crimea e ammassa eserciti enormi davanti alla Bielorussia. Il più grande esercito in campo.',
+        cities: [['Mosca', 37.62, 55.75, 'cap'], ['Leningrado', 30.3, 59.94], ['Kiev', 30.52, 50.45], ['Smolensk', 32.05, 54.78], ['Odessa', 30.73, 46.48], ['Sebastopoli', 33.52, 44.6, 'porto'],
+          ['Stalingrado', 44.5, 48.7], ['Char’kov', 36.23, 49.99], ['Baku', 49.87, 40.4, 'min:petrolio'], ['Donbass', 38, 48, 'min:carbone'], ['Krivoj Rog', 33.4, 47.9, 'min:ferro']],
+        units: [['S', 10, 29.4, 57.4], ['T', 3, 29.4, 57.4], ['S', 10, 31.6, 54.7], ['T', 4, 31.6, 54.7], ['S', 10, 30.9, 52.7], ['T', 3, 30.9, 52.7], ['S', 10, 26.4, 50.4], ['T', 4, 26.4, 50.4],
+          ['S', 8, 27, 48.4], ['T', 3, 27, 48.4], ['S', 8, 29.8, 47.2], ['T', 2, 29.8, 47.2], ['S', 8, 30, 60.3], ['N', 3, 33.3, 44], ['E', 2, 32, 55.5]]
+      },
+      {
+        name: 'Germania', col: '#6b6f78', money: 450000, mat: { ferro: 6000, carbone: 40, rame: 30, piombo: 30, petrolio: 1000 }, res: { S: 12, T: 2 },
+        desc: 'Occupa mezza Europa ma deve difendersi su tre fronti: Normandia, Italia ed Est. Il suo esercito più forte aspetta lo sbarco a Calais.',
+        cities: [['Berlino', 13.4, 52.5, 'cap'], ['Amburgo', 10, 53.55], ['Monaco di Baviera', 11.58, 48.14], ['Vienna', 16.37, 48.21], ['Praga', 14.42, 50.08], ['Königsberg', 20.5, 54.7], ['Varsavia', 21, 52.23],
+          ['Minsk', 27.56, 53.9], ['Riga', 24.1, 56.95], ['Parigi', 2.35, 48.86], ['Caen', -.37, 49.18], ['Cherbourg', -1.62, 49.64, 'porto'], ['Calais', 1.86, 50.95], ['Anversa', 4.4, 51.22, 'porto'],
+          ['Brest', -4.49, 48.39, 'porto'], ['Lione', 4.84, 45.76], ['Marsiglia', 5.37, 43.3], ['Milano', 9.19, 45.46], ['Firenze', 11.25, 43.77], ['Oslo', 10.75, 59.9], ['Belgrado', 20.46, 44.8], ['Atene', 23.73, 37.98],
+          ['Ruhr', 7.2, 51.5, 'min:carbone'], ['Slesia', 18.9, 50.3, 'min:carbone'], ['Lorena', 6.1, 49.2, 'min:ferro']],
+        units: [['S', 8, -.7, 48.72], ['T', 3, -.7, 48.72], ['S', 10, 1.9, 50.6], ['T', 4, 1.9, 50.6], ['S', 6, -2.8, 48.2], ['S', 8, 11.7, 43.1], ['T', 3, 11.7, 43.1], ['S', 6, 13.2, 42.9],
+          ['S', 10, 27.6, 57.4], ['T', 2, 27.6, 57.4], ['S', 10, 29.3, 54.5], ['T', 3, 29.3, 54.5], ['S', 8, 28.6, 53], ['S', 10, 24.6, 49.8], ['T', 4, 24.6, 49.8], ['S', 6, 28.3, 46.7],
+          ['U', 3, -8, 47.5], ['E', 2, 3.2, 50.1], ['S', 4, 10.6, 59.6], ['S', 4, 20.5, 44.6]]
+      },
+      {
+        name: 'Ungheria', col: '#8e44ad', money: 100000, mat: { ferro: 1000, carbone: 10, rame: 10, piombo: 10 }, res: { S: 4 },
+        desc: 'Occupata dai Tedeschi a marzo, difende i passi dei Carpazi: il fronte sovietico è a pochi giorni di marcia.',
+        cities: [['Budapest', 19.04, 47.5, 'cap'], ['Debrecen', 21.63, 47.53], ['Cluj', 23.6, 46.77], ['Seghedino', 20.15, 46.25]],
+        units: [['S', 6, 24.6, 48.3], ['T', 1, 24.6, 48.3], ['S', 4, 19.2, 47.2]]
+      },
+      {
+        name: 'Romania', col: '#d4b106', money: 120000, mat: { petrolio: 3000, ferro: 1000, rame: 10, piombo: 10 }, res: { S: 4 },
+        desc: 'Il suo petrolio fa andare i carri armati tedeschi, e i Sovietici sono già sul confine. Deve resistere.',
+        cities: [['Bucarest', 26.1, 44.43, 'cap'], ['Iași', 27.6, 47.16], ['Costanza', 28.65, 44.17, 'porto'], ['Timișoara', 21.23, 45.75], ['Ploiești', 26.02, 44.94, 'min:petrolio']],
+        units: [['S', 8, 27.2, 47], ['T', 1, 27.2, 47], ['S', 4, 26.1, 45.4]]
+      },
+      {
+        name: 'Finlandia', col: '#16a2b8', money: 80000, mat: { ferro: 1000, rame: 10, piombo: 10 }, res: { S: 4 },
+        desc: 'Tiene la Carelia fino al lago Onega, ma Leningrado è libera e i Sovietici stanno per attaccare.',
+        cities: [['Helsinki', 24.94, 60.17, 'cap'], ['Turku', 22.27, 60.45, 'porto'], ['Tampere', 23.76, 61.5], ['Oulu', 25.47, 65.01], ['Viipuri', 28.73, 60.71], ['Petrozavodsk', 34.36, 61.79]],
+        units: [['S', 8, 29.3, 60.9], ['S', 4, 33.5, 61.2], ['S', 4, 31, 64]]
+      }
+    ]
+  };
+  // 4 agosto 1914: la Germania entra nel Belgio neutrale per arrivare a Parigi e il Regno Unito le dichiara guerra.
+  // Il Belgio e i paesi neutrali sono terre di nessuno; l'Italia è neutrale (chi la attacca se la trova contro).
+  // Niente carri armati né elicotteri all'inizio: non erano ancora stati inventati. Tocca prima alla Germania.
+  const EUROPA_1914 = {
+    id: 'europa1914', name: 'Europa, 4 agosto 1914', short: 'Europa 1914', emoji: '🎖️', seed: 1914,
+    intro: 'Un mese dopo l’attentato di Sarajevo l’Europa è in guerra. Il 4 agosto 1914 l’esercito tedesco entra nel Belgio per arrivare a Parigi, e il Regno Unito dichiara guerra alla Germania. A est i Russi si muovono, a sud l’Austria-Ungheria attacca la Serbia. L’Italia per ora resta a guardare.',
+    fact: 'Tutti pensavano che la guerra sarebbe finita “entro Natale”. Durò invece più di quattro anni, fino al novembre 1918, e la chiamarono la Grande Guerra.',
+    teams: [1, 1, 1, 2, 2, 2, 2, 0],
+    neutral: [7],
+    goals: [
+      [{ c: ['Parigi'] }, { c: ['Varsavia'] }, { c: ['Londra'] }, { c: ['Verdun', 'Nancy'] }, { kill: 80 }, { elim: 3 }],
+      [{ c: ['Belgrado'] }, { c: ['Kiev'] }, { c: ['Varsavia', 'Brest-Litovsk'] }, { hold: 25 }, { kill: 60 }, { elim: 6 }],
+      [{ c: ['Il Cairo'] }, { c: ['Tiflis'] }, { c: ['Odessa'] }, { hold: 20 }, { kill: 40 }],
+      [{ c: ['Strasburgo', 'Metz'] }, { c: ['Berlino'] }, { c: ['Colonia', 'Saar'] }, { hold: 25 }, { kill: 60 }],
+      [{ c: ['Costantinopoli'] }, { c: ['Amburgo'] }, { c: ['Baghdad', 'Gerusalemme'] }, { kill: 50 }, { elim: 2 }],
+      [{ c: ['Königsberg', 'Danzica'] }, { c: ['Leopoli', 'Cracovia'] }, { c: ['Costantinopoli'] }, { c: ['Berlino'] }, { kill: 80 }, { elim: 1 }],
+      [{ c: ['Sarajevo', 'Zagabria'] }, { c: ['Budapest'] }, { hold: 12 }, { kill: 25 }],
+      [{ c: ['Trento', 'Trieste'] }, { c: ['Vienna'] }, { hold: 15 }, { kill: 30 }]
+    ],
+    sides: [
+      {
+        name: 'Germania', col: '#6b6f78', money: 450000, mat: { ferro: 5000, carbone: 50, rame: 30, piombo: 30, petrolio: 500 }, res: { S: 12, N: 2 },
+        desc: 'Il piano è veloce: passare dal Belgio, prendere Parigi in poche settimane e poi voltarsi contro la Russia. Ha l’esercito più forte d’Europa.',
+        cities: [['Berlino', 13.4, 52.5, 'cap'], ['Amburgo', 10, 53.55], ['Kiel', 10.13, 54.32, 'porto'], ['Colonia', 6.96, 50.94], ['Monaco di Baviera', 11.58, 48.14], ['Strasburgo', 7.75, 48.58], ['Metz', 6.18, 49.12],
+          ['Breslavia', 17.04, 51.11], ['Danzica', 18.65, 54.35], ['Königsberg', 20.5, 54.7], ['Posen', 16.93, 52.41], ['Ruhr', 7.2, 51.5, 'min:carbone'], ['Saar', 7.0, 49.3, 'min:carbone'], ['Slesia', 18.9, 50.3, 'min:carbone']],
+        units: [['S', 12, 6.4, 50.6], ['S', 10, 6.9, 49.6], ['S', 6, 7.5, 48.3], ['S', 8, 21.3, 54.2], ['S', 4, 17.5, 51.4], ['N', 6, 7.8, 54.3], ['U', 3, 4.5, 55.5]]
+      },
+      {
+        name: 'Austria-Ungheria', col: '#c9a227', money: 300000, mat: { ferro: 3000, carbone: 30, rame: 20, piombo: 20, petrolio: 800 }, res: { S: 10, N: 1 },
+        desc: 'Un grande impero di tanti popoli, da Praga a Trieste. Ha appena dichiarato guerra alla Serbia, ma deve guardarsi dalla Russia in Galizia.',
+        cities: [['Vienna', 16.37, 48.21, 'cap'], ['Budapest', 19.04, 47.5], ['Praga', 14.42, 50.08], ['Cracovia', 19.94, 50.06], ['Leopoli', 24.03, 49.84], ['Trieste', 13.77, 45.65, 'porto'], ['Pola', 13.85, 44.87, 'porto'],
+          ['Trento', 11.12, 46.07], ['Zagabria', 15.98, 45.81], ['Sarajevo', 18.41, 43.86], ['Cluj', 23.6, 46.77], ['Boemia', 13.6, 50.5, 'min:carbone']],
+        units: [['S', 8, 19.9, 45.1], ['S', 6, 19.0, 44.3], ['S', 10, 23.2, 50.0], ['S', 4, 25.4, 48.6], ['N', 4, 14.2, 44.4]]
+      },
+      {
+        name: 'Impero ottomano', col: '#2e8b57', money: 200000, mat: { ferro: 1500, carbone: 10, rame: 20, piombo: 10, petrolio: 1500 }, res: { S: 8 },
+        desc: 'Tiene gli Stretti tra il Mar Nero e il Mediterraneo: senza Costantinopoli, Russia e Alleati non possono aiutarsi. Ha fronti dal Caucaso al canale di Suez.',
+        cities: [['Costantinopoli', 28.98, 41.01, 'cap'], ['Smirne', 27.14, 38.42, 'porto'], ['Ankara', 32.85, 39.93], ['Erzurum', 41.27, 39.9], ['Trebisonda', 39.72, 41.0], ['Damasco', 36.3, 33.5], ['Gerusalemme', 35.21, 31.77],
+          ['Baghdad', 44.36, 33.31], ['Mosul', 43.13, 36.34, 'min:petrolio']],
+        units: [['S', 8, 27.6, 41.4], ['S', 6, 41.6, 39.7], ['S', 5, 34.9, 31.3], ['S', 3, 44.0, 32.6], ['N', 2, 29.4, 41.5]]
+      },
+      {
+        name: 'Francia', col: '#3a6fd8', money: 350000, mat: { ferro: 4000, carbone: 30, rame: 20, piombo: 20, petrolio: 500 }, res: { S: 12, N: 2 },
+        desc: 'Vuole riprendersi l’Alsazia e la Lorena, perse nel 1871, ma il grosso dei Tedeschi sta arrivando dal Belgio, verso Parigi.',
+        cities: [['Parigi', 2.35, 48.86, 'cap'], ['Lilla', 3.06, 50.63], ['Verdun', 5.38, 49.16], ['Nancy', 6.18, 48.69], ['Lione', 4.84, 45.76], ['Marsiglia', 5.37, 43.3], ['Tolone', 5.93, 43.12, 'porto'], ['Bordeaux', -.58, 44.84],
+          ['Brest', -4.49, 48.39, 'porto'], ['Algeri', 3.06, 36.75], ['Tunisi', 10.18, 36.8], ['Briey', 5.94, 49.25, 'min:ferro']],
+        units: [['S', 12, 5.9, 48.9], ['S', 8, 3.3, 50.2], ['S', 6, 4.6, 49.6], ['S', 4, 3.2, 36.4], ['N', 4, 6.3, 42.6]]
+      },
+      {
+        name: 'Regno Unito', col: '#c0392b', money: 400000, mat: { ferro: 4000, carbone: 50, rame: 30, piombo: 30, petrolio: 1000 }, res: { S: 6, N: 3 },
+        desc: 'Il suo esercito è piccolo, ma la sua flotta è la più grande del mondo. Deve portare i soldati in Francia e tenere chiuso il Mare del Nord.',
+        cities: [['Londra', -.13, 51.5, 'cap'], ['Dover', 1.31, 51.13, 'porto'], ['Portsmouth', -1.09, 50.8, 'porto'], ['Manchester', -2.24, 53.48], ['Glasgow', -4.25, 55.86], ['Dublino', -6.26, 53.35],
+          ['Scapa Flow', -3.1, 58.9, 'porto'], ['Gibilterra', -5.35, 36.14, 'porto'], ['Malta', 14.45, 35.9, 'porto'], ['Alessandria', 29.92, 31.2, 'porto'], ['Il Cairo', 31.23, 30.2], ['Cipro', 33.36, 35.17], ['Galles', -3.4, 51.75, 'min:carbone']],
+        units: [['S', 6, .3, 51.2], ['N', 8, -2.6, 59.4], ['N', 4, 1.6, 50.7], ['N', 3, 15.2, 35.5], ['S', 4, 31.4, 30.9]]
+      },
+      {
+        name: 'Impero russo', col: '#d98c1f', money: 400000, mat: { ferro: 5000, carbone: 40, rame: 30, piombo: 30, petrolio: 3000 }, res: { S: 20, N: 1 },
+        desc: 'Lo chiamano il “rullo compressore”: lento a muoversi ma con più soldati di tutti. Attacca la Prussia Orientale e la Galizia.',
+        cities: [['San Pietroburgo', 30.3, 59.94, 'cap'], ['Mosca', 37.62, 55.75], ['Varsavia', 21, 52.23], ['Brest-Litovsk', 23.69, 52.1], ['Vilna', 25.28, 54.69], ['Riga', 24.1, 56.95], ['Helsinki', 24.94, 60.17, 'porto'],
+          ['Kiev', 30.52, 50.45], ['Odessa', 30.73, 46.48], ['Sebastopoli', 33.52, 44.6, 'porto'], ['Tiflis', 44.79, 41.72], ['Baku', 49.87, 40.4, 'min:petrolio'], ['Donbass', 38, 48, 'min:carbone'], ['Krivoj Rog', 33.4, 47.9, 'min:ferro']],
+        units: [['S', 10, 23.6, 54.6], ['S', 8, 21.2, 52.9], ['S', 10, 25.0, 50.7], ['S', 8, 27.0, 49.2], ['S', 6, 43.4, 40.9], ['N', 4, 24, 59.6], ['N', 3, 33.3, 44]]
+      },
+      {
+        name: 'Serbia', col: '#9b2d5c', money: 100000, mat: { ferro: 1000, rame: 20, piombo: 10 }, res: { S: 5 },
+        desc: 'Piccola ma con soldati esperti, appena tornati dalle guerre balcaniche. L’Austria-Ungheria la attacca per prima. Con lei c’è il Montenegro.',
+        cities: [['Belgrado', 20.46, 44.8, 'cap'], ['Niš', 21.9, 43.32], ['Kragujevac', 20.91, 44.01], ['Skopje', 21.43, 42.0], ['Cettigne', 18.92, 42.39], ['Bor', 22.1, 44.07, 'min:rame']],
+        units: [['S', 8, 20.6, 44.4], ['S', 4, 19.6, 43.6], ['S', 3, 19.2, 42.6]]
+      },
+      {
+        name: 'Italia', col: '#2fa84f', money: 250000, mat: { ferro: 2000, carbone: 20, rame: 20, piombo: 20, petrolio: 300 }, res: { S: 8, N: 2 },
+        desc: 'Era alleata di Germania e Austria, ma resta neutrale: aspetta di vedere chi vince. Vorrebbe Trento e Trieste. Chi la attacca se la trova contro.',
+        cities: [['Roma', 12.5, 41.9, 'cap'], ['Milano', 9.19, 45.46], ['Torino', 7.69, 45.07], ['Venezia', 12.33, 45.44, 'porto'], ['Napoli', 14.27, 40.85, 'porto'], ['Taranto', 17.24, 40.47, 'porto'], ['Palermo', 13.36, 38.12], ['Tripoli', 13.19, 32.89, 'porto']],
+        units: [['S', 6, 12.6, 45.9], ['S', 4, 13.3, 32.6], ['N', 4, 17.5, 39.9]]
+      }
+    ]
+  };
+  // 24 giugno 1812: la Grande Armata di Napoleone attraversa il fiume Niemen ed entra in Russia. In Spagna Inglesi,
+  // Spagnoli e Portoghesi combattono contro i Francesi. L'Impero ottomano e i Balcani sono terre di nessuno.
+  // Solo fanteria e navi all'inizio (niente carri armati, elicotteri o sottomarini). Tocca prima alla Francia.
+  const EUROPA_1812 = {
+    id: 'europa1812', name: 'Europa, 24 giugno 1812', short: 'Europa 1812', emoji: '🦅', seed: 1812,
+    intro: 'All’alba del 24 giugno 1812 la Grande Armata di Napoleone, più di mezzo milione di soldati da tutta Europa, attraversa il fiume Niemen ed entra in Russia. Lo Zar ritira i suoi eserciti verso Mosca. Intanto in Spagna gli Inglesi di Wellington avanzano dal Portogallo.',
+    fact: 'Napoleone arrivò a Mosca a settembre, ma la trovò vuota e in fiamme. Durante la ritirata, nel freddo dell’inverno russo, la Grande Armata perse quasi tutti i suoi soldati.',
+    teams: [1, 1, 1, 1, 2, 2, 2, 2],
+    goals: [
+      [{ c: ['Mosca'] }, { c: ['San Pietroburgo'] }, { c: ['Lisbona', 'Cadice'] }, { c: ['Londra'] }, { kill: 100 }, { elim: 6 }],
+      [{ c: ['Vilna', 'Minsk'] }, { c: ['Kiev'] }, { hold: 12 }, { kill: 30 }],
+      [{ c: ['Kiev'] }, { c: ['Odessa'] }, { hold: 20 }, { kill: 30 }],
+      [{ c: ['Riga'] }, { c: ['Vilna'] }, { hold: 12 }, { kill: 25 }],
+      [{ c: ['Varsavia'] }, { c: ['Parigi'] }, { c: ['Berlino', 'Königsberg'] }, { c: ['Vienna'] }, { kill: 100 }, { elim: 1 }],
+      [{ c: ['Madrid'] }, { c: ['Parigi'] }, { c: ['Anversa', 'Amsterdam'] }, { c: ['Napoli'] }, { kill: 50 }],
+      [{ c: ['Madrid'] }, { c: ['Barcellona', 'Valencia'] }, { c: ['Siviglia'] }, { hold: 15 }, { kill: 30 }],
+      [{ c: ['Amburgo', 'Lubecca'] }, { c: ['Danzica'] }, { hold: 12 }, { kill: 25 }]
+    ],
+    sides: [
+      {
+        name: 'Impero francese', col: '#3a6fd8', money: 500000, mat: { ferro: 5000, carbone: 30, rame: 30, piombo: 30 }, res: { S: 20, N: 2 },
+        desc: 'Napoleone comanda mezza Europa, dall’Olanda a Roma e Napoli. Ha appena passato il Niemen con la Grande Armata: vuole Mosca. Ma in Spagna la guerra non finisce mai.',
+        cities: [['Parigi', 2.35, 48.86, 'cap'], ['Lione', 4.84, 45.76], ['Marsiglia', 5.37, 43.3], ['Bordeaux', -.58, 44.84], ['Brest', -4.49, 48.39, 'porto'], ['Tolone', 5.93, 43.12, 'porto'],
+          ['Anversa', 4.4, 51.22, 'porto'], ['Amsterdam', 4.9, 52.37], ['Amburgo', 10, 53.55], ['Lubecca', 10.69, 53.87], ['Colonia', 6.96, 50.94], ['Dresda', 13.74, 51.05], ['Monaco di Baviera', 11.58, 48.14],
+          ['Milano', 9.19, 45.46], ['Venezia', 12.33, 45.44, 'porto'], ['Roma', 12.5, 41.9], ['Napoli', 14.27, 40.85, 'porto'], ['Lubiana', 14.5, 46.05],
+          ['Madrid', -3.7, 40.42], ['Barcellona', 2.17, 41.39], ['Valencia', -.38, 39.47], ['Siviglia', -5.98, 37.39], ['Lorena', 6.1, 49.2, 'min:ferro']],
+        units: [['S', 20, 22.5, 54.3], ['S', 10, 22.4, 53.2], ['S', 10, -3.7, 40.6], ['S', 6, -5.6, 40.9], ['S', 4, 2.2, 41.6], ['N', 4, 6.0, 42.8], ['N', 3, -5.2, 48.2]]
+      },
+      {
+        name: 'Ducato di Varsavia', col: '#c0457a', money: 120000, mat: { ferro: 1000, rame: 10, piombo: 10 }, res: { S: 6 },
+        desc: 'La Polonia rinata grazie a Napoleone. I suoi soldati marciano con la Grande Armata, sperando di riprendersi le terre polacche dalla Russia.',
+        cities: [['Varsavia', 21, 52.23, 'cap'], ['Posen', 16.93, 52.41], ['Cracovia', 19.94, 50.06], ['Lublino', 22.57, 51.25], ['Thorn', 18.6, 53.01]],
+        units: [['S', 8, 22.5, 52.3], ['S', 3, 20.8, 52.4]]
+      },
+      {
+        name: 'Austria', col: '#e0b030', money: 250000, mat: { ferro: 2500, carbone: 20, rame: 20, piombo: 20 }, res: { S: 8 },
+        desc: 'Sconfitta tre volte da Napoleone, ora è sua alleata per forza: l’imperatore d’Austria è il suocero di Napoleone. Manda un esercito in Galizia, ma senza troppa voglia.',
+        cities: [['Vienna', 16.37, 48.21, 'cap'], ['Praga', 14.42, 50.08], ['Budapest', 19.04, 47.5], ['Leopoli', 24.03, 49.84], ['Zagabria', 15.98, 45.81], ['Cluj', 23.6, 46.77], ['Brno', 16.61, 49.2]],
+        units: [['S', 6, 23.8, 50.2], ['S', 6, 16.6, 48.0]]
+      },
+      {
+        name: 'Prussia', col: '#4a4f5c', money: 150000, mat: { ferro: 1500, carbone: 10, rame: 10, piombo: 10 }, res: { S: 6 },
+        desc: 'Ha perso metà delle sue terre contro Napoleone e deve dargli soldati. Il suo esercito marcia verso Riga, ma in segreto spera nella rivincita.',
+        cities: [['Berlino', 13.4, 52.5, 'cap'], ['Königsberg', 20.5, 54.7], ['Danzica', 18.65, 54.35, 'porto'], ['Stettino', 14.55, 53.43, 'porto'], ['Breslavia', 17.04, 51.11], ['Memel', 21.13, 55.7]],
+        units: [['S', 8, 21.6, 54.9], ['S', 3, 13.6, 52.4], ['N', 2, 19.2, 55.0]]
+      },
+      {
+        name: 'Impero russo', col: '#d98c1f', money: 400000, mat: { ferro: 5000, carbone: 30, rame: 30, piombo: 30 }, res: { S: 20, N: 1 },
+        desc: 'Lo Zar Alessandro ha tre eserciti sul confine, più piccoli della Grande Armata. Il suo piano: ritirarsi, bruciare tutto e aspettare l’inverno.',
+        cities: [['San Pietroburgo', 30.3, 59.94, 'cap'], ['Mosca', 37.62, 55.75], ['Vilna', 25.28, 54.69], ['Minsk', 27.56, 53.9], ['Smolensk', 32.05, 54.78], ['Riga', 24.1, 56.95], ['Helsinki', 24.94, 60.17, 'porto'],
+          ['Kiev', 30.52, 50.45], ['Odessa', 30.73, 46.48], ['Sebastopoli', 33.52, 44.6, 'porto'], ['Borodino', 35.82, 55.52], ['Tula', 37.62, 54.2, 'min:ferro']],
+        units: [['S', 14, 25.3, 54.8], ['S', 8, 25.8, 53.2], ['S', 6, 24.8, 51.3], ['S', 8, 36.5, 55.6], ['N', 3, 28.5, 59.9], ['N', 3, 33.3, 44]]
+      },
+      {
+        name: 'Regno Unito', col: '#c0392b', money: 450000, mat: { ferro: 4000, carbone: 50, rame: 30, piombo: 30 }, res: { S: 6, N: 4 },
+        desc: 'Padrona dei mari dopo Trafalgar. Il suo esercito, guidato da Wellington, combatte in Spagna insieme a Spagnoli e Portoghesi.',
+        cities: [['Londra', -.13, 51.5, 'cap'], ['Portsmouth', -1.09, 50.8, 'porto'], ['Plymouth', -4.14, 50.37, 'porto'], ['Manchester', -2.24, 53.48], ['Glasgow', -4.25, 55.86], ['Dublino', -6.26, 53.35],
+          ['Gibilterra', -5.35, 36.14, 'porto'], ['Malta', 14.45, 35.9, 'porto'], ['Palermo', 13.36, 38.12], ['Galles', -3.4, 51.75, 'min:carbone']],
+        units: [['S', 10, -6.9, 40.7], ['N', 6, -3.2, 49.8], ['N', 4, 4.5, 41.0], ['N', 3, 11.6, 57.0], ['S', 4, 14.0, 37.5]]
+      },
+      {
+        name: 'Spagna e Portogallo', col: '#d4b106', money: 120000, mat: { ferro: 1000, rame: 20, piombo: 10 }, res: { S: 6 },
+        desc: 'Mezza Spagna è occupata dai Francesi, ma il governo resiste a Cadice e i guerriglieri non danno tregua. Il Portogallo è libero, con gli Inglesi.',
+        cities: [['Cadice', -6.29, 36.53, 'cap'], ['Lisbona', -9.14, 38.72, 'porto'], ['Oporto', -8.61, 41.15], ['La Coruña', -8.41, 43.36, 'porto'], ['Ciudad Rodrigo', -6.53, 40.6], ['Badajoz', -6.97, 38.88], ['Palma', 2.65, 39.57]],
+        units: [['S', 6, -8.0, 42.6], ['S', 4, -6.0, 36.7], ['S', 4, -8.4, 40.2]]
+      },
+      {
+        name: 'Svezia', col: '#16a2b8', money: 120000, mat: { ferro: 2000, rame: 20, piombo: 10 }, res: { S: 5, N: 1 },
+        desc: 'Il suo nuovo principe è un ex generale di Napoleone, ma ha scelto lo Zar: aiuterà la Russia in cambio della Norvegia.',
+        cities: [['Stoccolma', 18.07, 59.33, 'cap'], ['Göteborg', 11.97, 57.71, 'porto'], ['Malmö', 13.0, 55.6], ['Uppsala', 17.64, 59.86], ['Luleå', 22.15, 65.58], ['Falun', 15.63, 60.6, 'min:rame']],
+        units: [['S', 6, 13.6, 56.0], ['S', 4, 17.6, 59.5], ['N', 3, 19.6, 58.6]]
+      }
+    ]
+  };
+  // 11 maggio 1860: i Mille di Garibaldi sbarcano a Marsala per liberare la Sicilia dai Borbone. Il Regno di Sardegna si è
+  // appena preso Lombardia, Emilia, Romagna e Toscana. L'Austria (in Veneto) e la Francia (a Nizza, in Savoia e con i soldati
+  // a Roma a difesa del Papa) sono neutrali: chi le attacca se le trova contro. Sulla terra della mappa segreta dell'Italia.
+  const ITALIA_1860 = {
+    id: 'italia1860', name: 'Italia, 11 maggio 1860', short: 'Italia 1860', emoji: '🇮🇹', seed: 1860,
+    intro: 'L’11 maggio 1860 due vecchi piroscafi, il Piemonte e il Lombardo, arrivano a Marsala: a bordo ci sono Giuseppe Garibaldi e mille volontari con la camicia rossa. Vogliono liberare la Sicilia e il Sud dai Borbone e fare l’Italia unita.',
+    fact: 'I Mille erano in realtà 1.089 (più una donna, Rosalie Montmasson). Partirono da Quarto, vicino a Genova, e in pochi mesi conquistarono tutto il Regno delle Due Sicilie.',
+    teams: [1, 1, 2, 2, 0, 0],
+    neutral: [4, 5],
+    goals: [
+      [{ c: ['Palermo', 'Messina'] }, { c: ['Napoli'] }, { c: ['Roma'] }, { kill: 40 }, { elim: 2 }],
+      [{ c: ['Ancona', 'Perugia'] }, { c: ['Napoli'] }, { c: ['Roma'] }, { c: ['Venezia'] }, { hold: 20 }, { kill: 40 }],
+      [{ c: ['Firenze'] }, { c: ['Cagliari'] }, { c: ['Rimini', 'Bologna'] }, { hold: 20 }, { kill: 40 }],
+      [{ c: ['Bologna'] }, { c: ['Firenze'] }, { hold: 8 }, { kill: 20 }],
+      [{ c: ['Milano'] }, { c: ['Bologna'] }, { hold: 14 }, { kill: 30 }],
+      [{ c: ['Torino', 'Genova'] }, { c: ['Cagliari'] }, { hold: 10 }, { kill: 30 }]
+    ],
+    sides: [
+      {
+        name: 'Garibaldini', col: '#d63a2f', money: 60000, mat: { ferro: 500, rame: 5, piombo: 10 }, res: { S: 4 },
+        desc: 'Mille volontari con la camicia rossa e due navi. Sono pochi, ma Garibaldi è il generale più amato d’Europa: devono prendersi la Sicilia città per città.',
+        cities: [['Marsala', 12.44, 37.8, 'cap'], ['Porto di Marsala', 12.42, 37.78, 'porto']],
+        units: [['S', 10, 12.55, 37.85], ['N', 2, 12.25, 37.85]]
+      },
+      {
+        name: 'Regno di Sardegna', col: '#2f6fc4', money: 300000, mat: { ferro: 3000, carbone: 20, rame: 20, piombo: 20 }, res: { S: 10, N: 2 },
+        desc: 'Il re Vittorio Emanuele II e il conte di Cavour si sono appena presi la Lombardia, l’Emilia, la Romagna e la Toscana. È il più forte, ma deve stare attento all’Austria.',
+        cities: [['Torino', 7.69, 45.07, 'cap'], ['Genova', 8.93, 44.41, 'porto'], ['Milano', 9.19, 45.46], ['Brescia', 10.22, 45.54], ['Parma', 10.33, 44.8], ['Modena', 10.93, 44.65],
+          ['Bologna', 11.34, 44.49], ['Ferrara', 11.62, 44.84], ['Rimini', 12.57, 44.06], ['Firenze', 11.25, 43.77], ['Livorno', 10.31, 43.55, 'porto'], ['Siena', 11.33, 43.32],
+          ['Cagliari', 9.11, 39.22, 'porto'], ['Sassari', 8.56, 40.73], ['Iglesias', 8.54, 39.31, 'min:piombo'], ['Isola d’Elba', 10.3, 42.78, 'min:ferro']],
+        units: [['S', 8, 12.3, 43.95], ['S', 6, 7.9, 45.0], ['S', 4, 10.2, 45.3], ['S', 4, 11.6, 43.5], ['N', 4, 8.9, 44.15]]
+      },
+      {
+        name: 'Regno delle Due Sicilie', col: '#b5651d', money: 280000, mat: { ferro: 2500, carbone: 10, rame: 20, piombo: 20 }, res: { S: 12, N: 2 },
+        desc: 'Il regno più grande d’Italia, da Napoli alla Sicilia, con tanti soldati e una bella flotta. Ma il re Francesco II è giovane e i suoi generali sono lenti.',
+        cities: [['Napoli', 14.27, 40.85, 'cap'], ['Palermo', 13.36, 38.12], ['Messina', 15.55, 38.19, 'porto'], ['Catania', 15.09, 37.5], ['Siracusa', 15.29, 37.07, 'porto'],
+          ['Calatafimi', 12.86, 37.92], ['Reggio Calabria', 15.65, 38.11], ['Salerno', 14.77, 40.68], ['Gaeta', 13.57, 41.21, 'porto'], ['Bari', 16.87, 41.12], ['Taranto', 17.24, 40.47, 'porto'],
+          ['Foggia', 15.55, 41.46], ['L’Aquila', 13.4, 42.35], ['Pescara', 14.21, 42.46], ['Cosenza', 16.25, 39.3], ['Mongiana', 16.33, 38.52, 'min:ferro']],
+        units: [['S', 10, 13.3, 37.95], ['S', 6, 15.45, 38.1], ['S', 10, 14.4, 41.0], ['S', 6, 13.8, 41.5], ['S', 4, 16.2, 39.0], ['N', 5, 13.2, 38.4], ['N', 3, 14.1, 40.6]]
+      },
+      {
+        name: 'Stato Pontificio', col: '#e9c440', money: 120000, mat: { ferro: 1000, rame: 10, piombo: 10 }, res: { S: 5 },
+        desc: 'Il Papa Pio IX regna ancora su Lazio, Umbria e Marche. È piccolo e stretto tra tutti, ma a Roma lo proteggono i soldati francesi.',
+        cities: [['Roma', 12.5, 41.9, 'cap'], ['Civitavecchia', 11.8, 42.09, 'porto'], ['Ancona', 13.52, 43.62, 'porto'], ['Perugia', 12.39, 43.11], ['Viterbo', 12.1, 42.42], ['Spoleto', 12.74, 42.73], ['Macerata', 13.45, 43.3]],
+        units: [['S', 6, 12.6, 41.95], ['S', 4, 13.35, 43.5], ['S', 3, 12.45, 43.05]]
+      },
+      {
+        name: 'Impero d’Austria', col: '#5b6170', money: 300000, mat: { ferro: 3000, carbone: 30, rame: 20, piombo: 20 }, res: { S: 10, N: 2 },
+        desc: 'Ha perso la Lombardia l’anno scorso, ma tiene il Veneto con le fortezze del Quadrilatero. Per ora non si muove: chi la attacca se la trova contro.',
+        cities: [['Venezia', 12.33, 45.44, 'cap'], ['Verona', 10.99, 45.44], ['Mantova', 10.79, 45.16], ['Padova', 11.88, 45.41], ['Vicenza', 11.55, 45.55], ['Treviso', 12.24, 45.67], ['Udine', 13.23, 46.06], ['Trento', 11.12, 46.07],
+          ['Trieste', 13.77, 45.65, 'porto'], ['Pola', 13.85, 44.87, 'porto'], ['Lubiana', 14.5, 46.05], ['Zagabria', 15.98, 45.81], ['Graz', 15.44, 47.07], ['Spalato', 16.44, 43.51, 'porto'], ['Stiria', 15.1, 47.2, 'min:carbone']],
+        units: [['S', 10, 11.1, 45.35], ['S', 6, 10.9, 45.1], ['S', 4, 12.2, 45.5], ['N', 4, 13.0, 44.9]]
+      },
+      {
+        name: 'Francia', col: '#7a5cc4', money: 300000, mat: { ferro: 3000, carbone: 20, rame: 20, piombo: 20 }, res: { S: 8, N: 2 },
+        desc: 'L’imperatore Napoleone III ha appena avuto Nizza e la Savoia per aver aiutato il Piemonte, e i suoi soldati stanno a Roma a difesa del Papa. È neutrale.',
+        cities: [['Nizza', 7.27, 43.7, 'cap'], ['Chambéry', 5.92, 45.57], ['Marsiglia', 5.37, 43.3], ['Tolone', 5.93, 43.12, 'porto'], ['Lione', 4.84, 45.76], ['Grenoble', 5.72, 45.19], ['Ajaccio', 8.74, 41.92, 'porto'], ['Bastia', 9.45, 42.7], ['Algeri', 3.06, 36.75]],
+        units: [['S', 6, 7.0, 43.9], ['S', 4, 12.4, 41.85], ['S', 4, 5.9, 45.4], ['N', 4, 6.1, 42.9]]
+      }
+    ]
+  };
+  // 7 dicembre 1941: la flotta giapponese attacca Pearl Harbor e nelle stesse ore sbarca in Malesia, Thailandia e nelle Filippine.
+  // Una mappa nuova, dall'India alle Hawaii: le longitudini oltre 180° continuano (le Hawaii sono a 202°, cioè 158° Ovest).
+  // Le isolette (Midway, Wake, Guam, Saipan, Truk…) sono un po' più grandi del vero, perché ci stiano una città e un porto.
+  const PACIFICO_1941 = {
+    id: 'pacifico1941', name: 'Pacifico, 7 dicembre 1941', short: 'Pacifico 1941', emoji: '🌊', seed: 1207,
+    intro: 'All’alba del 7 dicembre 1941 gli aerei partiti dalle portaerei giapponesi attaccano la flotta americana a Pearl Harbor, nelle Hawaii. Nelle stesse ore il Giappone sbarca in Malesia e attacca le Filippine e Hong Kong: vuole il petrolio e la gomma del Sud-est asiatico.',
+    fact: 'Le portaerei americane quel giorno non erano a Pearl Harbor ma in mare, e si salvarono. Sei mesi dopo, nella battaglia delle Midway, furono proprio loro ad affondare quattro portaerei giapponesi.',
+    teams: [1, 1, 2, 2, 2, 2, 2, 0],
+    neutral: [7],
+    goals: [
+      [{ c: ['Pearl Harbor'] }, { c: ['Singapore', 'Manila'] }, { c: ['Batavia', 'Palembang'] }, { c: ['Port Moresby', 'Darwin'] }, { c: ['Chongqing'] }, { kill: 100 }],
+      [{ c: ['Rangoon'] }, { c: ['Kuala Lumpur', 'Penang'] }, { hold: 10 }, { kill: 20 }],
+      [{ c: ['Tokyo'] }, { c: ['Saipan', 'Truk'] }, { c: ['Taipei'] }, { kill: 80 }, { elim: 1 }],
+      [{ c: ['Bangkok'] }, { c: ['Saigon'] }, { c: ['Canton'] }, { hold: 20 }, { kill: 50 }],
+      [{ c: ['Palau'] }, { c: ['Saigon'] }, { hold: 12 }, { kill: 30 }],
+      [{ c: ['Shanghai', 'Nanchino'] }, { c: ['Wuhan'] }, { c: ['Pechino'] }, { c: ['Canton'] }, { kill: 80 }],
+      [{ c: ['Truk'] }, { c: ['Palau'] }, { hold: 12 }, { kill: 30 }],
+      [{ c: ['Harbin', 'Mukden'] }, { c: ['Seul'] }, { hold: 10 }, { kill: 40 }]
+    ],
+    sides: [
+      {
+        name: 'Giappone', col: '#d9443a', money: 450000, mat: { ferro: 4000, carbone: 40, rame: 20, piombo: 20, petrolio: 2000 }, res: { S: 12, T: 2, N: 3, E: 2 },
+        desc: 'Ha la flotta di portaerei più forte del mondo e un grande impero, dalla Manciuria all’Indocina. Ma il petrolio le manca: deve prenderlo a sud, e in fretta.',
+        cities: [['Tokyo', 139.69, 35.69, 'cap'], ['Osaka', 135.5, 34.69], ['Kure', 132.57, 34.25, 'porto'], ['Nagasaki', 129.87, 32.75], ['Sapporo', 141.35, 43.06], ['Seul', 126.98, 37.57],
+          ['Mukden', 123.43, 41.8], ['Harbin', 126.63, 45.75], ['Pechino', 116.4, 39.9], ['Shanghai', 121.47, 31.23, 'porto'], ['Nanchino', 118.8, 32.06], ['Wuhan', 114.3, 30.58], ['Canton', 113.26, 23.13],
+          ['Taipei', 121.56, 25.03], ['Hanoi', 105.85, 21.03], ['Saigon', 106.7, 10.78, 'porto'], ['Saipan', 145.75, 15.19, 'porto'], ['Truk', 151.85, 7.42, 'porto'], ['Palau', 134.55, 7.5], ['Kwajalein', 167.73, 9.19, 'porto'],
+          ['Fushun', 123.9, 41.85, 'min:carbone']],
+        units: [['N', 8, 201.3, 25.0], ['E', 3, 135.6, 34.8], ['S', 10, 104.5, 12.5], ['T', 3, 104.5, 12.5], ['S', 8, 121.0, 24.3], ['N', 4, 121.0, 21.2], ['S', 10, 114.6, 31.3],
+          ['S', 8, 113.6, 23.6], ['S', 8, 116.5, 38.0], ['S', 10, 125.0, 44.0], ['T', 3, 125.0, 44.0], ['N', 3, 131.0, 33.0], ['U', 3, 198.5, 22.0]]
+      },
+      {
+        name: 'Thailandia', col: '#8e44ad', money: 100000, mat: { ferro: 800, rame: 10, piombo: 20 }, res: { S: 4 },
+        desc: 'L’unico paese del Sud-est asiatico ancora libero. Lascia passare i Giapponesi verso la Malesia e la Birmania, e diventa loro alleata.',
+        cities: [['Bangkok', 100.5, 13.75, 'cap'], ['Chiang Mai', 98.99, 18.79], ['Korat', 102.1, 14.97], ['Songkhla', 100.6, 7.2, 'porto']],
+        units: [['S', 5, 100.6, 14.2], ['S', 3, 99.8, 8.5]]
+      },
+      {
+        name: 'Stati Uniti', col: '#24447f', money: 600000, mat: { ferro: 6000, carbone: 40, rame: 40, piombo: 40, petrolio: 6000 }, res: { S: 10, T: 2, N: 3, E: 2 },
+        desc: 'La loro flotta del Pacifico è all’ancora a Pearl Harbor, e nelle Filippine c’è il generale MacArthur. Sono i più ricchi di tutti, ma sono lontani.',
+        cities: [['Pearl Harbor', 202.03, 21.42, 'cap'], ['Honolulu', 202.14, 21.25, 'porto'], ['Midway', 182.63, 28.21, 'porto'], ['Wake', 166.62, 19.29, 'porto'], ['Guam', 144.79, 13.44, 'porto'],
+          ['Manila', 120.98, 14.6, 'porto'], ['Clark', 120.55, 15.4], ['Cebu', 123.9, 10.3], ['Davao', 125.6, 7.07]],
+        units: [['N', 8, 202.0, 20.2], ['S', 4, 202.0, 21.5], ['S', 10, 121.0, 15.6], ['T', 1, 121.0, 15.6], ['E', 2, 120.6, 15.3], ['S', 4, 125.0, 7.6], ['N', 3, 120.4, 13.4], ['S', 1, 182.63, 28.21], ['S', 1, 166.62, 19.29], ['S', 1, 144.79, 13.44]]
+      },
+      {
+        name: 'Regno Unito', col: '#7a2340', money: 350000, mat: { ferro: 3000, carbone: 30, rame: 20, piombo: 30, petrolio: 1500 }, res: { S: 8, N: 2 },
+        desc: 'Singapore è la sua grande fortezza, con i cannoni rivolti verso il mare. Ha anche la Malesia, la Birmania, Hong Kong e il Borneo del nord.',
+        cities: [['Singapore', 103.82, 1.35, 'cap'], ['Kuala Lumpur', 101.69, 3.14], ['Penang', 100.33, 5.41, 'porto'], ['Kota Bharu', 102.25, 6.13], ['Rangoon', 96.16, 16.84, 'porto'], ['Mandalay', 96.08, 21.97],
+          ['Imphal', 93.94, 24.8], ['Hong Kong', 114.17, 22.3, 'porto'], ['Kuching', 110.35, 1.55], ['Suva', 178.44, -18.14, 'porto'], ['Tarawa', 172.98, 1.42],
+          ['Yenangyaung', 94.87, 20.46, 'min:petrolio'], ['Miri', 113.99, 4.4, 'min:petrolio']],
+        units: [['S', 8, 102.0, 5.6], ['S', 6, 103.6, 1.6], ['N', 3, 104.6, 2.2], ['S', 4, 96.5, 18.0], ['S', 3, 114.15, 22.42], ['S', 6, 94.1, 24.5]]
+      },
+      {
+        name: 'Paesi Bassi', col: '#f08c1a', money: 200000, mat: { ferro: 1500, rame: 20, piombo: 30, petrolio: 6000 }, res: { S: 5, N: 1, U: 1 },
+        desc: 'Le Indie orientali olandesi: Giava, Sumatra, il Borneo e le isole delle spezie, piene di petrolio. L’Olanda è occupata dai Tedeschi: qui si combatte da soli.',
+        cities: [['Batavia', 106.85, -6.2, 'cap'], ['Bandung', 107.6, -6.9], ['Surabaya', 112.75, -7.25, 'porto'], ['Palembang', 104.75, -2.98], ['Medan', 98.67, 3.6], ['Makassar', 119.42, -5.14, 'porto'],
+          ['Ambon', 128.18, -3.7, 'porto'], ['Hollandia', 140.7, -2.53], ['Kupang', 123.6, -10.17], ['Balikpapan', 116.83, -1.27, 'min:petrolio'], ['Tarakan', 117.6, 3.3, 'min:petrolio'], ['Sumatra', 103.8, -2.3, 'min:petrolio']],
+        units: [['S', 5, 107.5, -7.0], ['S', 3, 116.4, -1.0], ['S', 2, 101.0, 0.2], ['N', 3, 110.0, -5.5], ['U', 2, 108.0, -2.5]]
+      },
+      {
+        name: 'Cina', col: '#3a9d5d', money: 200000, mat: { ferro: 2000, carbone: 20, rame: 10, piombo: 20 }, res: { S: 20 },
+        desc: 'Combatte contro il Giappone da quattro anni e ha perso le coste e le città più grandi. Il governo si è ritirato a Chongqing, tra le montagne: tanti soldati, pochi soldi.',
+        cities: [['Chongqing', 106.55, 29.56, 'cap'], ['Chengdu', 104.07, 30.67], ['Kunming', 102.83, 24.88], ['Xi’an', 108.94, 34.34], ['Changsha', 112.94, 28.23], ['Guilin', 110.29, 25.27], ['Yan’an', 109.49, 36.6], ['Gejiu', 103.15, 23.36, 'min:piombo']],
+        units: [['S', 12, 110.6, 30.6], ['S', 10, 112.6, 27.6], ['S', 8, 108.6, 34.2], ['S', 6, 110.2, 25.1], ['S', 4, 102.6, 25.2]]
+      },
+      {
+        name: 'Australia', col: '#d4b106', money: 180000, mat: { ferro: 3000, carbone: 20, rame: 30, piombo: 30 }, res: { S: 5, N: 1 },
+        desc: 'I suoi soldati migliori combattono in Africa, lontanissimo. Deve difendere Darwin, la Nuova Guinea e Rabaul con quello che le resta.',
+        cities: [['Darwin', 130.84, -12.46, 'cap'], ['Port Moresby', 147.18, -9.44, 'porto'], ['Rabaul', 152.18, -4.2, 'porto'], ['Lae', 147.0, -6.73], ['Cairns', 145.77, -16.92, 'porto'], ['Townsville', 146.8, -19.26],
+          ['Broome', 122.24, -17.96], ['Alice Springs', 133.88, -23.7], ['Mount Isa', 139.49, -20.73, 'min:rame'], ['Pilbara', 118.6, -21.3, 'min:ferro']],
+        units: [['S', 4, 131.0, -12.9], ['S', 3, 147.3, -9.2], ['S', 2, 152.0, -4.4], ['N', 2, 133.5, -10.3]]
+      },
+      {
+        name: 'Unione Sovietica', col: '#7a4b2a', money: 250000, mat: { ferro: 3000, carbone: 30, rame: 20, piombo: 20, petrolio: 1000 }, res: { S: 10, T: 2 },
+        desc: 'Ha firmato un patto di neutralità con il Giappone: i suoi soldati servono a ovest, contro la Germania. Chi la attacca se la trova contro.',
+        cities: [['Vladivostok', 131.89, 43.12, 'cap'], ['Chabarovsk', 135.07, 48.48], ['Komsomol’sk', 137.0, 50.55], ['Blagoveščensk', 127.53, 50.27], ['Ulan Bator', 106.9, 47.9], ['Ulan-Ude', 107.58, 51.83]],
+        units: [['S', 10, 131.2, 44.5], ['S', 8, 114.0, 47.5], ['T', 3, 114.0, 47.5]]
+      }
+    ]
+  };
+  // Corea, 25 giugno 1950: la penisola, la Manciuria del sud e il Giappone occupato dagli Americani (mappa propria, 1 cm ≈ 40 km)
+  const COREA_1950 = {
+    id: 'corea1950', name: 'Corea, 25 giugno 1950', short: 'Corea 1950', emoji: '⛰️', seed: 625,
+    intro: 'All’alba del 25 giugno 1950 i carri armati della Corea del Nord passano il 38° parallelo, il confine che divide la Corea in due dal 1945. In tre giorni prendono Seul: l’esercito del Sud non ha carri armati e si ritira verso Pusan. Dal Giappone arrivano gli Americani e gli altri paesi dell’ONU.',
+    fact: 'A settembre gli Americani sbarcarono di sorpresa a Inchon, alle spalle dei Nordcoreani, e arrivarono fino al fiume Yalu. Allora entrò in guerra la Cina. Nel 1953 la guerra si fermò con un armistizio quasi sullo stesso confine di partenza: la pace non è mai stata firmata, e le due Coree sono ancora divise.',
+    teams: [1, 1, 2, 2, 2, 0],
+    neutral: [5],
+    goals: [
+      [{ c: ['Pusan'] }, { c: ['Taegu', 'Daejon'] }, { c: ['Seul', 'Inchon'] }, { c: ['Gwangju', 'Mokpo'] }, { elim: 2 }, { kill: 40 }],
+      [{ c: ['Seul'] }, { c: ['Inchon', 'Kaesong'] }, { c: ['Chuncheon', 'Gangneung'] }, { c: ['Daejon'] }, { hold: 15 }, { kill: 50 }],
+      [{ c: ['Pyongyang'] }, { c: ['Sinuiju'] }, { c: ['Wonsan', 'Hungnam'] }, { c: ['Chongjin'] }, { kill: 40 }],
+      [{ c: ['Pyongyang'] }, { c: ['Wonsan'] }, { c: ['Chosin', 'Kanggye'] }, { c: ['Dalian'] }, { elim: 0 }, { kill: 60 }],
+      [{ c: ['Haeju'] }, { c: ['Sinuiju'] }, { c: ['Hungnam'] }, { hold: 12 }, { kill: 30 }],
+      [{ c: ['Chongjin'] }, { c: ['Changchun'] }, { hold: 10 }, { kill: 30 }]
+    ],
+    sides: [
+      {
+        name: 'Corea del Nord', col: '#c0392b', money: 220000, mat: { ferro: 2500, carbone: 30, rame: 10, piombo: 20, petrolio: 800 }, res: { S: 12, T: 4, E: 1 },
+        desc: 'Kim Il-sung vuole unire la Corea con la forza. Ha i carri armati T-34 avuti dai Sovietici ed è schierata sul 38° parallelo, pronta a partire. Deve vincere in fretta, prima che arrivino gli Americani.',
+        cities: [['Pyongyang', 125.75, 39.03, 'cap'], ['Wonsan', 127.45, 39.15, 'porto'], ['Hungnam', 127.62, 39.83, 'porto'], ['Sinuiju', 124.5, 40.03], ['Chongjin', 129.78, 41.8, 'porto'],
+          ['Haeju', 125.72, 38.04, 'porto'], ['Kanggye', 126.6, 40.97], ['Chosin', 127.25, 40.45], ['Nampo', 125.4, 38.74, 'porto'], ['Musan', 129.2, 42.23, 'min:ferro']],
+        units: [['S', 10, 126.7, 38.25], ['T', 4, 126.7, 38.25], ['S', 7, 127.6, 38.3], ['T', 2, 127.6, 38.3], ['S', 4, 128.4, 38.4], ['S', 3, 125.75, 39.2], ['E', 1, 125.6, 39.0], ['N', 2, 128.4, 38.95]]
+      },
+      {
+        name: 'Cina', col: '#3a9d5d', money: 150000, mat: { ferro: 2000, carbone: 30, rame: 10, piombo: 20 }, res: { S: 25 },
+        desc: 'Mao ha appena vinto la guerra civile. Ha tantissimi soldati, pochi soldi e quasi niente navi. Le sue truppe aspettano dietro il fiume Yalu.',
+        cities: [['Shenyang', 123.43, 41.8, 'cap'], ['Dalian', 121.6, 38.91, 'porto'], ['Changchun', 125.32, 43.88], ['Jilin', 126.55, 43.84], ['Tonghua', 125.94, 41.73], ['Yantai', 121.45, 37.46, 'porto'],
+          ['Qingdao', 120.38, 36.07, 'porto'], ['Yanji', 129.5, 42.9], ['Anshan', 122.99, 41.11, 'min:ferro']],
+        units: [['S', 12, 124.6, 40.7], ['S', 10, 126.1, 41.4], ['S', 6, 123.6, 41.6], ['S', 3, 121.6, 39.1]]
+      },
+      {
+        name: 'Corea del Sud', col: '#3b8fd9', money: 120000, mat: { ferro: 1200, carbone: 20, rame: 10, piombo: 20 }, res: { S: 10 },
+        desc: 'Il presidente Syngman Rhee governa da Seul, a soli 50 km dal confine. Ha tanti soldati, ma niente carri armati e pochi cannoni: deve resistere finché arrivano gli aiuti.',
+        cities: [['Seul', 126.98, 37.57, 'cap'], ['Inchon', 126.63, 37.46, 'porto'], ['Kaesong', 126.55, 37.97], ['Chuncheon', 127.73, 37.88], ['Gangneung', 128.9, 37.75, 'porto'], ['Daejon', 127.38, 36.35],
+          ['Taegu', 128.6, 35.87], ['Pusan', 129.08, 35.18, 'porto'], ['Gwangju', 126.85, 35.16], ['Mokpo', 126.39, 34.81, 'porto'], ['Pohang', 129.37, 36.02, 'porto'], ['Jeju', 126.53, 33.5, 'porto'],
+          ['Yeongwol', 128.46, 37.18, 'min:carbone']],
+        units: [['S', 6, 127.45, 37.15], ['S', 5, 127.95, 37.3], ['S', 3, 129.0, 37.35], ['S', 3, 128.35, 35.35], ['S', 2, 127.1, 35.4], ['N', 1, 129.45, 34.75]]
+      },
+      {
+        name: 'Stati Uniti', col: '#24447f', money: 550000, mat: { ferro: 6000, carbone: 40, rame: 40, piombo: 40, petrolio: 6000 }, res: { S: 8, T: 2, N: 3, E: 2 },
+        desc: 'Il generale MacArthur comanda da Tokyo il Giappone occupato. Gli Americani sono i più ricchi e hanno flotta ed elicotteri, ma i loro soldati in Giappone sono pochi e poco allenati.',
+        cities: [['Tokyo', 139.69, 35.69, 'cap'], ['Yokosuka', 139.67, 35.28, 'porto'], ['Osaka', 135.5, 34.69, 'porto'], ['Nagoya', 136.9, 35.18], ['Niigata', 139.04, 37.9, 'porto'], ['Fukuoka', 130.4, 33.59],
+          ['Sasebo', 129.72, 33.16, 'porto'], ['Nagasaki', 129.87, 32.75], ['Matsuyama', 132.77, 33.84], ['Kanazawa', 136.65, 36.56], ['Miike', 130.44, 33.03, 'min:carbone']],
+        units: [['S', 5, 130.8, 33.3], ['E', 3, 130.5, 33.3], ['S', 4, 139.4, 35.7], ['T', 2, 139.4, 35.7], ['N', 6, 129.4, 33.6], ['N', 2, 139.9, 35.0], ['U', 2, 132.5, 37.0]]
+      },
+      {
+        name: 'Regno Unito', col: '#7a2340', money: 180000, mat: { ferro: 2000, carbone: 20, rame: 20, piombo: 30, petrolio: 1000 }, res: { S: 4, N: 2 },
+        desc: 'Con l’Australia e gli altri paesi del Commonwealth ha la sua base a Kure, vicino a Hiroshima. Manda una piccola flotta e una brigata ad aiutare gli Americani.',
+        cities: [['Kure', 132.57, 34.25, 'cap'], ['Okayama', 133.92, 34.66], ['Matsue', 133.05, 35.47, 'porto'], ['Yamaguchi', 131.47, 34.18], ['Shimonoseki', 130.94, 33.96, 'porto']],
+        units: [['S', 4, 132.7, 34.45], ['N', 3, 131.8, 35.0]]
+      },
+      {
+        name: 'Unione Sovietica', col: '#7a4b2a', money: 200000, mat: { ferro: 3000, carbone: 30, rame: 20, piombo: 20, petrolio: 1000 }, res: { S: 8, T: 2 },
+        desc: 'Stalin ha dato le armi alla Corea del Nord, ma non vuole una guerra con gli Americani: i suoi piloti combattono di nascosto. Qui resta fuori dalla guerra.',
+        cities: [['Vladivostok', 131.89, 43.12, 'cap'], ['Ussuriysk', 131.95, 43.8], ['Nachodka', 132.87, 42.82, 'porto']],
+        units: [['S', 6, 132.0, 43.5], ['N', 2, 131.9, 42.8]]
+      }
+    ]
+  };
+  DM.SCENARIOS = [EUROPA_1812, ITALIA_1860, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
   // Macchina del tempo: le regole di Damamondo, ma la guerra è già cominciata: 8 mosse e 8 spari fin dal primo giro
   if (DM.MODE_TABLES) DM.MODE_TABLES.tempo = { T: DM.MODE_TABLES.normale.T, S: { moveLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.moveLimit(r)), shotLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.shotLimit(r)) } };
   DM.scenarioById = id => DM.SCENARIOS.find(s => s.id === id) || null;
@@ -101,6 +527,15 @@
     return null;
   }
 
+  // come DM.claim, ma solo vicinissimo: i paesi neutrali accanto (il Belgio vicino a Lilla, la Svizzera…) restano di nessuno
+  function claimNear(G, o, x, y) {
+    const TR = DM.TR, w = DM.W * TR, h = DM.H * TR, r = .6 * TR, a = x * TR, b = y * TR;
+    for (let j = Math.max(0, Math.floor(b - r)); j <= Math.min(h - 1, Math.ceil(b + r)); j++) for (let i = Math.max(0, Math.floor(a - r)); i <= Math.min(w - 1, Math.ceil(a + r)); i++) {
+      const k = j * w + i;
+      if (G.terr[k] >= 0 || (i + .5 - a) ** 2 + (j + .5 - b) ** 2 > r * r || DM.NO_CLAIM.includes(DM.bAt(G, (i + .5) / TR, (j + .5) / TR))) continue;
+      G.terr[k] = o;
+    }
+  }
   // Crea la partita dello scenario id. human: lo stato scelto (-1 = tutti bot; o un elenco: gli stati delle persone);
   // lvl: il livello dei bot; opts.goals: con gli obiettivi segreti; opts.pick(o, n): quale carta (per le prove).
   DM.newScenario = function (id, human, lvl, opts) {
@@ -147,7 +582,7 @@
           DM.addSite(G, o, 'aer', p[0], p[1], { par: s.id });   // l'Aeroporto nella Capitale (come all'inizio delle altre partite)
         } else if (k === 'citta') s.inv.mon = 20000;
         else if (k === 'min') s.inv.mat[mt] = DM.QTY[mt];
-        if (k !== 'min') DM.claim(G, o, p[0], p[1]);   // la terra intorno (solo quella di nessuno)
+        if (k !== 'min') claimNear(G, o, p[0], p[1]);   // la terra proprio intorno (solo quella di nessuno: Gibilterra, le isole…)
       });
       // truppe: insieme in un esercito (o una flotta), se possono
       sd.units.forEach(([t, k, lo, la]) => {

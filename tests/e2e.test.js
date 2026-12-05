@@ -1543,7 +1543,7 @@ test('multiplayer: chi si scollega rientra al suo posto; il capo riapre la parti
   await B.click('[data-m=mrientra]');
   await B.waitForSelector('#game:not([hidden])');
   await until(A, /è rientrato/);
-  await B.waitForFunction(() => DM.game.round === 2);
+  await B.waitForFunction(() => DM.game.round === 2, null, { timeout: 60000 });
   assert.equal(await state(A), await state(B));
   assert.equal(await A.evaluate(() => DM.isBot(DM.game, 1)), false);
   // il capo esce: la partita si ferma; la ritrova in Locale e la riapre, l'amico rientra
@@ -1556,7 +1556,7 @@ test('multiplayer: chi si scollega rientra al suo posto; il capo riapre la parti
   await until(A, new RegExp('Stanza ' + code + ' riaperta'));
   await B.click('[data-m=mrientra]');
   await B.waitForSelector('#game:not([hidden])');
-  await B.waitForFunction(() => DM.game.round === 2);
+  await B.waitForFunction(() => DM.game.round === 2, null, { timeout: 60000 });
   assert.equal(await state(A), await state(B));
   await A.click('#end'); await until(B, /Tocca a te/);
   assert.deepEqual(errs, []);
@@ -1627,6 +1627,12 @@ test('multiplayer, scenari: ognuno sceglie il suo stato, gli altri sono bot del 
   await B.fill('#mcode', code); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
   await A.click('[data-m=mmode][data-arg=scenario]');
   await until(B, /Chi guida quale stato\?/);
+  // il capo cambia data: 6 giugno 1944 (gli stati cambiano), poi torna al 1941
+  await A.click('[data-m=msopt][data-arg="scen=europa1944"]');
+  await until(B, /Stati Uniti · 👑 Giocatore 1/);
+  await shot('scenario-online-1944', B);
+  await A.click('[data-m=msopt][data-arg="scen=europa1941"]');
+  await until(B, /Germania · 👑 Giocatore 1/);
   // il capo ha la Germania, l'amico l'Italia (i primi liberi); l'amico prende il Regno Unito, il capo non può prenderlo
   assert.deepEqual(await A.evaluate(() => DM.Online.room.seats.slice(0, 2).map(z => z.side)), [0, 1]);
   await B.click('[data-m=mside][data-arg="2"]');

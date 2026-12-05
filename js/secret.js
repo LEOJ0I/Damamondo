@@ -392,7 +392,8 @@
     },
     // scenari (js/scenario.js): l'Europa del 22 giugno 1941, con i fiumi che contavano (Dnepr, Don, Vistola, Elba) e le paludi del Pripjat
     europa1941: map => {
-      const D = DM.SCEN_DATA.europa1941, v = D.view, P = proj(v);
+      const id = map.opts && map.opts.scen && DM.SCEN_DATA[map.opts.scen] ? map.opts.scen : 'europa1941';
+      const D = DM.SCEN_DATA[id], v = D.view, P = proj(v), rle = D.rle || DM.SCEN_DATA[D.same].rle;
       map.volc = vToMap(P, [[14.43, 40.82, 1], [14.99, 37.75, 1], [25.4, 36.4, 1], [15.21, 38.79, 1]]);
       const EU_RIVERS = [
         [[33, 55.5], [31, 54], [30.5, 51.5], [31, 49.5], [33, 48.2], [35, 47.8], [34.2, 47], [32.5, 46.6]],   // Dnepr
@@ -403,9 +404,30 @@
         [[4.9, 48.9], [3.5, 48.5], [2.35, 48.85], [1, 49.3], [.2, 49.45]]                                  // Senna
       ];
       return {
-        view: v, mask: decode(D.rle), jit: .4, riverW: .1, rivers: RIVERS.concat(EU_RIVERS),
+        view: v, mask: decode(rle), jit: .4, riverW: .1, rivers: RIVERS.concat(EU_RIVERS),
         rules: today([{ b: 'L', e: [27, 52, 3, .7] }, { b: 'L', e: [13, 41.4, .3, .15] }, { b: 'L', e: [31, 31, 1, .5] }])   // paludi del Pripjat, Pontine, delta del Nilo
       };
+    },
+    // scenario del Pacifico (7 dicembre 1941): dall'India alle Hawaii (oltre 180° le longitudini continuano: le Hawaii sono a 202°)
+    pacifico: map => {
+      const D = DM.SCEN_DATA.pacifico1941, v = D.view, P = proj(v);
+      map.volc = vToMap(P, [[138.73, 35.36, 0], [130.66, 31.58, 1], [120.35, 15.13, 0], [123.69, 13.26, 1], [110.45, -7.54, 1], [204.4, 19.48, 1]]);   // Fuji, Sakurajima, Pinatubo, Mayon, Merapi, Mauna Loa
+      return { view: v, mask: decode(D.rle), jit: .4, riverW: .1, rivers: RIVERS, rules: today() };
+    },
+    // scenario della Corea (25 giugno 1950): la penisola, la Manciuria del sud e il Giappone fino a Tokyo
+    corea: map => {
+      const D = DM.SCEN_DATA.corea1950, v = D.view, P = proj(v);
+      map.volc = vToMap(P, [[128.06, 42.0, 0], [126.53, 33.36, 0], [131.1, 32.88, 1], [130.66, 31.58, 1], [138.73, 35.36, 0]]);   // Paektu, Halla, Aso, Sakurajima, Fuji
+      const KR = [
+        [[128.2, 41.45], [127.3, 41.5], [126.5, 41.15], [125.5, 40.65], [124.9, 40.45], [124.35, 39.95]],    // Yalu
+        [[128.1, 42.0], [129.0, 42.3], [129.7, 42.45], [130.2, 42.8], [130.7, 42.3]],                        // Tumen
+        [[127.1, 39.9], [126.4, 39.4], [125.75, 39.02], [125.3, 38.72]],                                     // Taedong
+        [[128.6, 37.4], [127.8, 37.55], [127.3, 37.55], [126.95, 37.53], [126.6, 37.75]],                    // Han
+        [[127.2, 38.6], [126.95, 38.2], [126.7, 37.9], [126.65, 37.78]],                                     // Imjin
+        [[128.7, 36.9], [128.3, 36.3], [128.4, 35.7], [128.5, 35.4], [128.95, 35.1]],                        // Naktong
+        [[124.2, 43.4], [123.4, 42.4], [122.6, 41.4], [122.2, 40.7]]                                         // Liao
+      ];
+      return { view: v, mask: decode(D.rle), jit: .3, riverW: .12, rivers: RIVERS.concat(KR), rules: today() };
     },
     atlantico: map => { const v = VIEW('atlantico'), P = proj(v); map.volc = vToMap(P, [[-16.64, 28.27, 0], [-28.4, 38.47, 0], [-61.17, 14.8, 1]]); return { view: v, mask: MASK('atlantico'), jit: .5, rivers: RIVERS, rules: today() }; },
     nordatlantico: map => {
@@ -494,7 +516,7 @@
 
   // Prepara la mappa segreta (una volta sola): griglia dei biomi e vulcani
   DM.secretSetup = function (map) {
-    const o = MAKERS[map.secret](map);
+    const o = (MAKERS[map.secret] || (DM.SCEN_DATA && DM.SCEN_DATA[map.secret] ? MAKERS[DM.SCEN_DATA[map.secret].mask || DM.SCEN_DATA[map.secret].maker || 'europa1941'] : null))(map);   // gli scenari: la terra dell'Europa, o quella di una mappa segreta (mask)
     map.sec = { cells: o.cells || build(map, o), vr: o.vr || .6, crater: o.crater || .22 };
   };
   // Bioma nel punto (x, y) al giro "round": la griglia preparata, più i vulcani (e le eruzioni in corso)

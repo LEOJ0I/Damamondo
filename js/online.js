@@ -305,6 +305,13 @@
     setScenOpt(k, v) {   // capo: il livello dei bot e gli obiettivi segreti
       if (this.role !== 'host' || this.room.mode !== 'scenario') return;
       if (k === 'lvl' && DM.BOT_LEVELS && DM.BOT_LEVELS[v]) this.room.lvl = v;
+      if (k === 'scen' && DM.scenarioById(v) && v !== this.room.scen) {   // un'altra data: gli stati cambiano, ognuno riprende il primo libero
+        const R = this.room;
+        R.scen = v; R.np = DM.scenarioById(v).sides.length;
+        while (R.seats.length < R.np) R.seats.push({ kind: 'open' });
+        R.seats.forEach(z => { delete z.side; });
+        R.seats.forEach(z => { if (z.kind === 'host' || z.kind === 'peer') z.side = this.freeSide(); });
+      }
       if (k === 'goal') this.room.opts.goal = +v ? 1 : 0;
       this.share();
     },

@@ -323,7 +323,8 @@
       return `<div class="mrow${me ? ' me' : ''}"><i class="dot" style="background:${sd.col}"></i><span class="mwho"><b>${e(sd.name)}</b> · ${who}</span>${ctl ? `<span class="mctl">${ctl}</span>` : ''}</div>`;
     }).join('');
     const seg = (k, v, t, on) => `<button type="button"${host ? ` data-m="msopt" data-arg="${k}=${v}"` : ' disabled'} aria-pressed="${on}"${on ? ' class="on"' : ''}>${t}</button>`;
-    return `<div class="card"><b>${S.emoji} ${e(S.name)}</b><small class="sub">${e(S.intro)}</small></div>` +
+    return '<div class="card"><b>⏳ Dove e quando?</b><span class="seg wide dates" role="group" aria-label="Dove e quando">' +
+        DM.SCENARIOS.map(z => seg('scen', z.id, z.emoji + ' ' + e(z.name), z.id === S.id)).join('') + `</span><small class="sub">${e(S.intro)}</small></div>` +
       '<div class="card"><b>Chi guida quale stato?</b><small class="sub">Tocca «Scegli» per prendere uno stato libero.' + (mine !== undefined && mine >= 0 ? ' Il tuo: <b>' + e(S.sides[mine].name) + '</b>.' : '') + '</small>' + rows + '</div>' +
       '<div class="card"><b>Livello dei bot</b><span class="seg wide" role="group" aria-label="Livello dei bot">' +
         Object.keys(DM.BOT_LEVELS).map(k => seg('lvl', k, DM.BOT_LEVELS[k], R.lvl === k)).join('') + '</span>' +
@@ -334,7 +335,7 @@
   function scenarioCards() {
     const S = DM.scenarioById(scen) || DM.SCENARIOS[0], e = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const team = o => S.teams[o] ? S.sides.filter((z, i) => i !== o && S.teams[i] === S.teams[o]).map(z => z.name) : [];
-    return '<div class="card"><b>⏳ Dove e quando vuoi andare?</b><span class="seg wide" role="group" aria-label="Dove e quando">' +
+    return '<div class="card"><b>⏳ Dove e quando vuoi andare?</b><span class="seg wide dates" role="group" aria-label="Dove e quando">' +
         DM.SCENARIOS.map(z => `<button type="button" data-m="scen" data-arg="${z.id}" aria-pressed="${z.id === S.id}"${z.id === S.id ? ' class="on"' : ''}>${z.emoji} ${e(z.name)}</button>`).join('') +
         `</span><small class="sub">${e(S.intro)}</small></div>` +
       '<div class="card"><b>Quale stato vuoi guidare?</b><div class="scenlist">' + S.sides.map((z, o) =>
@@ -351,7 +352,7 @@
       '</span><small class="sub">' + (sgoal ? 'Ogni stato pesca una carta a caso con un obiettivo segreto (solo lui la vede). Chi lo completa fa vincere tutta la sua alleanza. Si vince anche eliminando i nemici.' : 'Si vince solo eliminando i nemici.') + '</small></div>';
   }
   function startScenario() {
-    $('menuBody').innerHTML = title + '<p class="msg center">Preparo l’Europa…</p>';
+    $('menuBody').innerHTML = title + '<p class="msg center">Preparo la mappa…</p>';
     setTimeout(() => {
       const S = DM.scenarioById(scen), G = DM.newScenario(scen, sside, slvl, { goals: sgoal });
       G.looks = G.players.map((q, i) => i === sside ? { self: true } : null);
@@ -423,6 +424,9 @@
     if (DM.Chat) DM.Chat.close();
     if (DM.trophySecrets) DM.trophySecrets();
     $('menuBody').innerHTML = SCREENS[cur]();
+    // le date della Macchina del tempo scorrono di lato: si vede sempre quella scelta
+    const d = document.querySelector('#menuBody .seg.dates .on');
+    if (d) d.parentNode.scrollLeft += d.getBoundingClientRect().left - d.parentNode.getBoundingClientRect().left - 6;
     if (cur === 'personalizza') capPreviews();
     msg = '';
     window.scrollTo(0, 0);
