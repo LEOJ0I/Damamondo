@@ -665,7 +665,7 @@
   // colpire uno stato neutrale (in pace): prima si chiede conferma, perché entra in guerra
   function peaceAsk(os, me, what) {
     const n = DM.peaceHit ? DM.peaceHit(G, me, os) : [];
-    return n.length ? '⚠️ ' + n.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ') + (n.length > 1 ? ' sono neutrali' : ' è neutrale') + ': se lo attacchi entra in guerra contro di te. Vuoi ' + what + ' lo stesso?' : '';
+    return n.length ? '⚠️ ' + n.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ') + (n.length > 1 ? ' sono stati neutrali: se attacchi, entrano' : ' è uno stato neutrale: se attacchi, entra') + ' in guerra contro di te. Vuoi ' + what + ' lo stesso?' : '';
   }
   function choose(list, title, run, emptyOk, fx, ask) {
     if (list.length > 1) { pend = null; ui.choice = { list, title, run, fx, ask }; draw(); return; }

@@ -224,7 +224,7 @@
     const ours = x => x === o || (DM.allied && DM.allied(G, o, x));
     // una città è "nostra" se è di o (o di un alleato); se è stata distrutta conta chi ha la terra dove stava
     const held = (k, i) => { const z = DM.siteById(G, k); return z ? ours(z.o) : ours(DM.terrAt(G, c.pts[i][0], c.pts[i][1])); };
-    if (c.c) { const n = c.ids.filter(held).length; return { done: n === c.ids.length, have: n, need: c.ids.length, txt: n + ' su ' + c.ids.length + (c.ids.length === 1 ? ' città' : ' città') }; }
+    if (c.c) { const n = c.ids.filter(held).length; return { done: n === c.ids.length, have: n, need: c.ids.length, txt: n + ' su ' + c.ids.length + ' conquistat' + (c.ids.length === 1 ? 'a' : 'e') }; }
     if (c.kill) { const n = (G.kills && G.kills[o]) || 0; return { done: n >= c.kill, have: Math.min(n, c.kill), need: c.kill, txt: Math.min(n, c.kill) + ' su ' + c.kill + ' truppe' }; }
     if (c.hold) {
       const ok = c.ids.every(held), left = Math.max(0, c.hold - G.round);
