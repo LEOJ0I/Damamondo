@@ -17,8 +17,21 @@
   DM.permitted = (G, o, s) => (G.perm || []).some(p => p.s === s.id && p.o === o);
   // o può usare l'edificio s (entrarci, partire e atterrare, schierare)? I suoi, quelli degli alleati e quelli col permesso.
   DM.canUseSite = (G, o, s) => !!s && (s.o === o || DM.allied(G, o, s.o) || DM.permitted(G, o, s));
-  // restano in gioco solo alleati (almeno 2): possono vincere insieme
-  DM.onlyAllies = G => { const L = G.players.map((q, i) => i).filter(i => alive(G, i)); return L.length > 1 && L.every(i => i === L[0] || DM.allied(G, L[0], i)); };
+  // restano in gioco solo alleati (almeno 2): possono vincere insieme (un neutrale in pace non conta)
+  DM.onlyAllies = G => { const L = G.players.map((q, i) => i).filter(i => alive(G, i) && !(DM.isNeutral(G, i) && !(G.war || []).some(w => w[0] === i))); return L.length > 1 && L.every(i => i === L[0] || DM.allied(G, L[0], i)); };
+
+  // ---- stati neutrali (scenari): G.neutral = chi è neutrale, G.war = le coppie in guerra [neutrale, altro] ----
+  // Nessuno attacca un neutrale e lui non attacca nessuno. Chi lo attacca (spara, bombarda, conquista) entra in guerra
+  // con lui, solo lui: lo sanno tutti.
+  DM.isNeutral = (G, o) => !!G.neutral && G.neutral.includes(o);
+  DM.atWar = (G, a, b) => (G.war || []).some(w => (w[0] === a && w[1] === b) || (w[0] === b && w[1] === a));
+  DM.atPeace = (G, a, b) => a !== b && a >= 0 && b >= 0 && (DM.isNeutral(G, a) || DM.isNeutral(G, b)) && !DM.atWar(G, a, b);
+  DM.breakPeace = function (G, a, b) {
+    if (!DM.atPeace(G, a, b) || !alive(G, a) || !alive(G, b)) return '';
+    const n = DM.isNeutral(G, b) ? b : a, x = n === b ? a : b;
+    (G.war = G.war || []).push([n, x]);
+    return ' ' + DM.addNews(G, '⚠️', G.names[n] + ' entra in guerra contro ' + G.names[x] + '!');
+  };
 
   // ---- avvisi per tutti (o solo per alcuni): ogni telefono li fa vedere una volta ----
   DM.addNews = function (G, icon, text, to) {

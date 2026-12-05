@@ -92,6 +92,7 @@
     if (!tg) return 'Tocca un bersaglio avversario (truppa, edificio o ponte).';
     const tgo = tg.type === 'units' ? tg.lead.o : tg.type === 'site' ? tg.s.o : tg.type === 'bridge' ? tg.b.o : tg.w.o;
     if (DM.allied && DM.allied(G, G.p, tgo)) return 'È un tuo alleato: per attaccarlo esci prima dall’alleanza.';
+    const war = () => DM.breakPeace ? DM.breakPeace(G, G.p, tgo) : '';   // sparare a un neutrale: entra in guerra
     const A = DM.armyOf(G, u), lim = DM.shotLimit(G.round), maxShooters = A.length > 1 ? 2 * lim : 1;
     const inRange = (q, d) => d <= q.st[1] + 1e-9;
     if (tg.type === 'units') {
@@ -116,7 +117,7 @@
       const dead = DM.cleanupDead(G);
       const spread = TG.length > 1 ? ' Colpi: ' + Object.entries(got).map(e => e[1] + ' su ' + e[0]).join(', ') + '.' : '';
       return hit + (hit > 1 ? ' truppe hanno sparato: ' : ' truppa ha sparato: ') + DM.fmtN(dmg) + ' danni.' + spread +
-        (dead.length ? ' Distrutte: ' + dead.length + '.' : '') + (TG.length === 1 && lead.hp > 0 ? ' Il bersaglio ha ' + lead.hp + ' di vita.' : '') + DM.vehicleNote(dead);
+        (dead.length ? ' Distrutte: ' + dead.length + '.' : '') + (TG.length === 1 && lead.hp > 0 ? ' Il bersaglio ha ' + lead.hp + ' di vita.' : '') + DM.vehicleNote(dead) + war();
     }
     const br = tg.type === 'bridge', wl = tg.type === 'wall';
     const able = A.map(v => ({ v, st: DM.stat(G, v) }))
@@ -126,7 +127,7 @@
     const dmg = able.reduce((t, q) => t + q.st[0], 0);
     A.forEach(v => { v.s = true; if (v.t === 'U') v.rv = true; });
     G.shots++;
-    return able.length + (able.length > 1 ? ' truppe hanno sparato: ' : ' truppa ha sparato: ') + DM.fmtN(dmg) + ' danni a ' + (br ? 'un ponte' : wl ? 'un muro' : DM.nameOf(tg.s.k)) + '.' + hitStructure(G, tg, dmg, false);
+    return able.length + (able.length > 1 ? ' truppe hanno sparato: ' : ' truppa ha sparato: ') + DM.fmtN(dmg) + ' danni a ' + (br ? 'un ponte' : wl ? 'un muro' : DM.nameOf(tg.s.k)) + '.' + hitStructure(G, tg, dmg, false) + war();
   };
   // Sparo verso un punto: se ci sono più bersagli, "pick" dice quale (0 = il primo: truppe prima degli edifici)
   DM.shoot = (G, u, x, y, pick) => {
@@ -178,6 +179,7 @@
       zs = [tg].concat(G.sites.filter(z => z !== tg.s && (z.par === main.id || z === main) && Math.hypot(z.x - tg.s.x, z.y - tg.s.y) <= .3)
         .map(z => ({ type: 'site', s: z, x: z.x, y: z.y })));
     } else { us = []; zs = [tg]; }
+    const hitO = new Set(us.map(v => v.o).concat(zs.map(q => q.s ? q.s.o : q.b ? q.b.o : q.w ? q.w.o : -1)));
     us.forEach(v => { v.hp -= B.dmg; });
     if (tg && tg.type === 'site') tg.s.atk = G.round;
     if (tg && tg.site && G.sites.includes(tg.site)) tg.site.atk = G.round;
@@ -192,11 +194,13 @@
       G.rad.push({ x: tx, y: ty, r: B.radR || B.radius, until: G.round + n, dmg: B.radDmg || 0, o: site.o });   // o: chi l'ha lanciata (per il colore dello stile)
       r += ' Area radioattiva per ' + n + ' giri' + (B.radDmg ? ' (' + B.radDmg + ' danni a turno a chi ci resta dentro)' : '') + '.';
     }
+    if (DM.breakPeace) hitO.forEach(o => { r += DM.breakPeace(G, site.o, o); });   // bombardare un neutrale: entra in guerra
     return r + DM.vehicleNote(dead);
   };
-  // gli alleati che la Bomba colpirebbe (per chiedere conferma prima di lanciarla)
-  DM.bombAllies = function (G, site, k, tg, x, y) {
-    if (!DM.allied || !site) return [];
+  // i neutrali (in pace) che si colpirebbero: per chiedere conferma
+  DM.peaceHit = (G, o, os) => DM.atPeace ? [...new Set(os)].filter(x => DM.atPeace(G, o, x)) : [];
+  // di chi sono le cose che la Bomba colpirebbe
+  DM.bombOwners = function (G, site, k, tg, x, y) {
     const B = DM.BOMB[k], area = k === 'superbomba' ? B.radius : B.area || 0, tx = tg ? tg.x : x, ty = tg ? tg.y : y;
     const os = new Set();
     if (area) {
@@ -207,8 +211,10 @@
       else if (tg.type === 'site') { os.add(tg.s.o); G.units.forEach(v => { if (!v.carried && Math.hypot(v.x - tg.s.x, v.y - tg.s.y) <= .3) os.add(v.o); }); }
       else os.add(tg.b ? tg.b.o : tg.w.o);
     }
-    return [...os].filter(o => DM.allied(G, site.o, o));
+    return [...os];
   };
+  // gli alleati che la Bomba colpirebbe (per chiedere conferma prima di lanciarla)
+  DM.bombAllies = (G, site, k, tg, x, y) => !DM.allied || !site ? [] : DM.bombOwners(G, site, k, tg, x, y).filter(o => DM.allied(G, site.o, o));
   DM.launchBomb = (G, site, k, x, y, pick) => DM.launchBombAt(G, site, k, DM.anyTargets(G, x, y)[pick || 0], x, y);
 
   // ---- Bacche: su qualsiasi truppa (tutto il gruppo scelto) ----

@@ -352,6 +352,13 @@ ul.profs li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; jus
 #cardPop button { width: 100%; margin-top: 10px; }
 @keyframes cardflip { from { transform: perspective(600px) rotateY(90deg) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #cardPop .card-in { animation: none; } }
+/* Scenari: la carta dell'obiettivo segreto */
+#cardPop .card-in.goal { background: #2d3b55; background-image: linear-gradient(160deg, #3f5478, #22304a); color: #f4ead2; }
+#cardPop .card-in.goal p b { display: inline; font-size: inherit; }
+.goalbox { border: 2px solid #3f5478; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; background: color-mix(in srgb, #3f5478 12%, transparent); }
+.goalbox p { margin: 4px 0 8px; }
+.goalbox .bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, #3f5478 25%, transparent); overflow: hidden; margin-bottom: 4px; }
+.goalbox .bar i { display: block; height: 100%; background: #4caf50; }
 
 /* fine partita */
 .win { margin: 6px 0 10px; font-size: 20px; }
@@ -448,3 +455,9 @@ details.mute button { margin: 4px 6px 0 0; min-height: 38px; }
 .allymark { font-size: .85em; }
 #info .road { margin-top: 8px; padding: 8px 10px; border: 2px solid #8a6b3b; border-radius: 10px; background: color-mix(in srgb, #8a6b3b 10%, transparent); }
 #info .road label { margin-right: 8px; }
+/* scenari: la scelta dello stato */
+.scenlist { display: grid; gap: 8px; margin-top: 8px; }
+.scenside { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 10px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 2px solid transparent; background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.scenside .dot { width: 18px; height: 18px; border-radius: 50%; display: inline-block; grid-row: span 2; border: 2px solid #fff; box-shadow: 0 0 0 1px #0003; }
+.scenside small { grid-column: 2; font-weight: 400; opacity: .8; }
+.scenside.on { border-color: var(--ac); background: color-mix(in srgb, var(--ac) 18%, transparent); }

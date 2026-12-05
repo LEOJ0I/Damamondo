@@ -100,14 +100,14 @@
     return themed;
   }
 
-  function territoryImage(G) {
+  function territoryImage(G, alpha) {
     const w = W * TR, h = H * TR, c = document.createElement('canvas');
     c.width = w; c.height = h;
     const g = c.getContext('2d'), im = g.createImageData(w, h), cols = DM.PLAYER_COLORS.map(rgb);
     for (let i = 0; i < G.terr.length; i++) {
       const q = G.terr[i];
       if (q < 0) continue;
-      im.data[i * 4] = cols[q][0]; im.data[i * 4 + 1] = cols[q][1]; im.data[i * 4 + 2] = cols[q][2]; im.data[i * 4 + 3] = 110;
+      im.data[i * 4] = cols[q][0]; im.data[i * 4 + 1] = cols[q][1]; im.data[i * 4 + 2] = cols[q][2]; im.data[i * 4 + 3] = alpha || 110;
     }
     g.putImageData(im, 0, 0);
     return c;
@@ -506,7 +506,7 @@
       cx.drawImage(th ? th.det : DM.detailLayer(G.map), 0, 0, W, H);
       cx.globalAlpha = 1;
     }
-    if (view.terr) cx.drawImage(territoryImage(G), 0, 0, W, H);
+    if (view.terr || G.scen) cx.drawImage(territoryImage(G, view.terr ? 110 : 70), 0, 0, W, H);   // negli scenari gli stati si vedono sempre (più leggeri)
     if (view.sheets) {
       cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.lineWidth = .08; cx.setLineDash([.4, .3]);
       cx.beginPath(); cx.moveTo(W / 2, 0); cx.lineTo(W / 2, H); cx.moveTo(0, H / 2); cx.lineTo(W, H / 2); cx.stroke();

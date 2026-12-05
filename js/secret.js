@@ -34,7 +34,8 @@
   const ORIG = { id: 'originale', n: 6, ok: o => !!o.orig, name: 'la mappa originale di Damamondo, disegnata a mano su quattro fogli', emoji: '📜', fact: 'Questa è la mappa su cui è nato Damamondo, a scuola: quattro fogli disegnati a mano e colorati a matita, su cui giocavano sei amici. Per questo il suo numero è il 6.' };
   DM.SECRET_ORIGINAL = { id: ORIG.id, name: ORIG.name, emoji: ORIG.emoji, fact: ORIG.fact };
   // Quale mappa segreta per queste opzioni e questo numero (o null)
-  DM.secretFor = (opts, seed) => (seed === ORIG.n && ORIG.ok(opts) ? ORIG : null) || LIST.find(s => s.n === seed && (!s.ok || s.ok(opts))) || null;
+  // le mappe degli scenari (opts.scen) non sono segrete da trovare: si scelgono in Nuova partita → Scenari
+  DM.secretFor = (opts, seed) => (opts && opts.scen && DM.SCEN_DATA && DM.SCEN_DATA[opts.scen] ? { id: opts.scen, scen: true } : null) || (seed === ORIG.n && ORIG.ok(opts) ? ORIG : null) || LIST.find(s => s.n === seed && (!s.ok || s.ok(opts))) || null;
   DM.secretInfo = id => DM.SECRETS.concat(DM.SECRET_ORIGINAL).find(s => s.id === id) || null;
 
   // ---------- attrezzi ----------
@@ -387,6 +388,23 @@
       return {
         view: v, mask: MASK('mediterraneo'), jit: .4, riverW: .12, rivers: RIVERS,
         rules: today([{ b: 'L', e: [13, 41.4, .3, .15] }, { b: 'F', e: [13.55, 41.99, .1, .07] }, { b: 'F', e: [35.5, 31.5, .1, .4] }, { b: 'F', e: [42.9, 38.6, .4, .25] }, { b: 'L', e: [31, 31, 1, .5] }])  // paludi Pontine, lago Fucino, Mar Morto, lago di Van, delta del Nilo
+      };
+    },
+    // scenari (js/scenario.js): l'Europa del 22 giugno 1941, con i fiumi che contavano (Dnepr, Don, Vistola, Elba) e le paludi del Pripjat
+    europa1941: map => {
+      const D = DM.SCEN_DATA.europa1941, v = D.view, P = proj(v);
+      map.volc = vToMap(P, [[14.43, 40.82, 1], [14.99, 37.75, 1], [25.4, 36.4, 1], [15.21, 38.79, 1]]);
+      const EU_RIVERS = [
+        [[33, 55.5], [31, 54], [30.5, 51.5], [31, 49.5], [33, 48.2], [35, 47.8], [34.2, 47], [32.5, 46.6]],   // Dnepr
+        [[38.3, 53.9], [39.3, 51], [41, 49.5], [43.5, 48.6], [42, 47.6], [39.5, 47.2]],                    // Don
+        [[19, 49.6], [21, 50.8], [21, 52.2], [19.3, 52.8], [18.8, 54.3]],                                  // Vistola
+        [[15.5, 50.4], [14.3, 50.8], [12.5, 51.8], [11.5, 53], [9.8, 53.6]],                               // Elba
+        [[2.3, 47.1], [1, 47.4], [-.5, 47.4], [-2.1, 47.25]],                                              // Loira
+        [[4.9, 48.9], [3.5, 48.5], [2.35, 48.85], [1, 49.3], [.2, 49.45]]                                  // Senna
+      ];
+      return {
+        view: v, mask: decode(D.rle), jit: .4, riverW: .1, rivers: RIVERS.concat(EU_RIVERS),
+        rules: today([{ b: 'L', e: [27, 52, 3, .7] }, { b: 'L', e: [13, 41.4, .3, .15] }, { b: 'L', e: [31, 31, 1, .5] }])   // paludi del Pripjat, Pontine, delta del Nilo
       };
     },
     atlantico: map => { const v = VIEW('atlantico'), P = proj(v); map.volc = vToMap(P, [[-16.64, 28.27, 0], [-28.4, 38.47, 0], [-61.17, 14.8, 1]]); return { view: v, mask: MASK('atlantico'), jit: .5, rivers: RIVERS, rules: today() }; },

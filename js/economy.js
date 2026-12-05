@@ -86,7 +86,7 @@
       return DM.nameOf(k) + ' creata in ' + DM.nameOf(site.k) + '.';
     }
     q.res[k] = (q.res[k] || 0) + 1;
-    return DM.nameOf(k) + (k === 'mina' ? ' comprata: la trovi' : ' comprato: lo trovi') + ' nella riserva.';
+    return DM.nameOf(k) + (['mina', 'min', 'citta', 'col'].includes(k) ? ' comprata: la trovi' : ' comprato: lo trovi') + ' nella riserva.';   // Miniera, Città, Coltivazione: femminile
   };
 
   // 7.2: l'Accampamento diventa Città pagando la differenza

@@ -1,0 +1,168 @@
+// Scenari: l'Europa del 22 giugno 1941 (stati, città, truppe, territori, alleanze, strade), salvataggio e bot.
+const test = require('node:test'), assert = require('node:assert/strict');
+const { DM } = require('./helpers');
+
+const at = (lo, la) => { const v = DM.SCEN_DATA.europa1941.view; return [(lo - v[0]) / (v[1] - v[0]) * DM.W, (la - v[2]) / (v[3] - v[2]) * DM.H]; };
+
+test('Europa 1941: 8 stati con Capitale, città, truppe e territorio; tu guidi lo stato scelto, gli altri sono bot', () => {
+  const G = DM.newScenario('europa1941', 2, 'normale');
+  assert.equal(G.np, 8);
+  assert.equal(G.phase, 'play');
+  assert.equal(G.p, 0);   // comincia la Germania
+  assert.deepEqual(G.names, ['Germania', 'Italia', 'Regno Unito', 'Unione Sovietica', 'Romania', 'Ungheria', 'Finlandia', 'Francia di Vichy']);
+  for (let o = 0; o < 8; o++) {
+    assert.ok(DM.capitalOf(G, o), 'Capitale di ' + G.names[o]);
+    assert.equal(DM.isBot(G, o), o !== 2, G.names[o]);
+    assert.ok(G.units.some(u => u.o === o), 'truppe di ' + G.names[o]);
+    assert.ok(G.terr.includes(o), 'territorio di ' + G.names[o]);
+  }
+  // le capitali vere, nel territorio del loro stato
+  const cap = o => DM.capitalOf(G, o), near = (s, lo, la) => Math.hypot(s.x - at(lo, la)[0], s.y - at(lo, la)[1]) < .6;
+  assert.ok(near(cap(0), 13.4, 52.5) && near(cap(2), -.13, 51.5) && near(cap(3), 37.62, 55.75) && near(cap(1), 12.5, 41.9));
+  assert.equal(cap(0).name, 'Berlino');
+  const around = (o, x, y) => [[0, 0], [.3, 0], [-.3, 0], [0, .3], [0, -.3]].some(([a, b]) => DM.terrAt(G, x + a, y + b) === o);   // (un fiume può passare proprio lì)
+  for (let o = 0; o < 8; o++) assert.ok(around(o, cap(o).x, cap(o).y), G.names[o]);
+  // Londra e Manchester; Parigi è occupata (Germania), Marsiglia è di Vichy; la Spagna è terra di nessuno
+  assert.ok(G.sites.some(s => s.o === 2 && s.name === 'Manchester'));
+  assert.equal(DM.terrAt(G, ...at(2.35, 48.86)), 0);
+  assert.equal(DM.terrAt(G, ...at(5.4, 43.4)), 7);
+  assert.equal(DM.terrAt(G, ...at(-3.7, 40.4)), -1);
+  // la Transilvania del nord è ungherese, Bucarest rumena
+  assert.equal(DM.terrAt(G, ...at(23.6, 46.9)), 5);
+  assert.equal(DM.terrAt(G, ...at(26.1, 44.6)), 4);
+  // alleanze: Asse, Alleati; Vichy da sola
+  assert.ok(DM.allied(G, 0, 1) && DM.allied(G, 0, 6) && DM.allied(G, 2, 3));
+  assert.ok(!DM.allied(G, 0, 3) && !DM.allied(G, 7, 0) && !DM.allied(G, 7, 2));
+  // i tre gruppi di eserciti tedeschi sul confine sovietico (Soldati e Carrarmati insieme)
+  const armies = new Set(G.units.filter(u => u.o === 0 && u.g && Math.abs(u.x - at(23, 52)[0]) < 3).map(u => u.g));
+  assert.ok(armies.size >= 3, 'eserciti: ' + armies.size);
+  G.units.filter(u => u.g).forEach(u => assert.ok(DM.armyPts(DM.armyOf(G, u)) <= DM.ARMY_MAX));
+  // ogni truppa sta su un terreno giusto; le navi in mare
+  G.units.forEach(u => assert.ok(DM.canStand(G, u.t, u.x, u.y, u.o), DM.TROOPS[u.t].name + ' di ' + G.names[u.o]));
+  // miniere vere (Ploiești, Baku) e strade tra le città
+  assert.ok(G.sites.some(s => s.o === 4 && s.k === 'min' && s.mt === 'petrolio'));
+  assert.ok(G.sites.some(s => s.o === 3 && s.k === 'min' && s.mt === 'petrolio' && s.name === 'Baku'));
+  assert.ok(G.roads.filter(r => r.o === 0).length >= 5);
+  assert.ok(DM.roadLinked(G, cap(0)).length >= 5);
+  // le miniere di partenza non danno il trofeo Minatore
+  assert.ok(G.sites.filter(s => s.k === 'min').every(s => s.pre));
+});
+
+test('Europa 1941: la mappa è l’Europa vera (mare e terra al posto giusto) e non è una mappa segreta da trovare', () => {
+  const G = DM.newScenario('europa1941', 0, 'normale');
+  assert.equal(G.map.secret, 'europa1941');
+  assert.ok(!DM.SECRETS.some(s => s.id === 'europa1941'));
+  assert.equal(DM.bAt(G, ...at(-20, 45)) || 'S', 'S');      // Atlantico
+  assert.equal(DM.bAt(G, ...at(18, 34)), 'S');               // Mediterraneo
+  assert.equal(DM.bAt(G, ...at(34, 43.5)), 'S');             // Mar Nero
+  assert.notEqual(DM.bAt(G, ...at(37.6, 55.7)), 'S');         // Mosca
+  assert.equal(DM.bAt(G, ...at(25, 30.3)), 'D');              // deserto in Africa
+  assert.ok('MA'.includes(DM.bAt(G, ...at(10, 46.4))));       // Alpi
+});
+
+test('Europa 1941: si salva e si riprende (colori degli stati compresi); i bot giocano qualche giro senza errori', () => {
+  DM.rand = (s => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; })(9);
+  const G = DM.newScenario('europa1941', -1, 'difficile');
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(H.scen, 'europa1941');
+  assert.deepEqual(H.cols, G.cols);
+  assert.deepEqual(Array.from(H.terr), Array.from(G.terr));
+  assert.equal(H.map.secret, 'europa1941');
+  while (H.round <= 3) {
+    for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string');
+    H.units.forEach(u => assert.ok(u.hp > 0));
+    DM.endTurn(H);
+  }
+  assert.ok(H.round > 3);
+});
+
+test('i colori degli scenari: ci sono 8 colori, e quelli degli stati valgono solo nella loro partita', () => {
+  assert.ok(DM.PLAYER_COLORS.length >= 8);
+  const G = DM.newScenario('europa1941', 0, 'normale');
+  assert.equal(G.cols[2], '#c0392b');
+  assert.equal(G.cols[0], '#6b6f78');
+});
+
+test('Vichy neutrale: nessuno la attacca e lei non attacca nessuno; chi la attacca entra in guerra con lei (solo lui)', () => {
+  const G = DM.newScenario('europa1941', 2, 'normale');
+  assert.deepEqual(G.neutral, [7]);
+  assert.ok(DM.atPeace(G, 2, 7) && DM.atPeace(G, 0, 7) && !DM.atPeace(G, 0, 2));
+  // i bot giocano 4 giri: Vichy resta in pace con tutti (nessuno la attacca e lei non attacca)
+  for (let k = 0; k < 4 * 8; k++) {
+    if (DM.isBot(G, G.p)) for (const a of DM.botTurn(G)) assert.equal(typeof a.msg, 'string');
+    DM.endTurn(G);
+  }
+  assert.deepEqual(G.war, []);
+  // il Regno Unito (tu) spara a una truppa di Vichy: guerra tra Vichy e Regno Unito, e lo sanno tutti
+  const H = DM.newScenario('europa1941', 2, 'normale');
+  H.p = 2;
+  const v = H.units.find(u => u.o === 7 && !u.carried), me = H.units.find(u => u.o === 2 && u.t === 'S' && !u.carried);
+  me.g = 0; me.x = v.x + .3; me.y = v.y;
+  const r = DM.shootAt(H, me, DM.shootTargets(H, v.x, v.y)[0]);
+  assert.match(r, /Francia di Vichy entra in guerra contro Regno Unito/);
+  assert.ok(DM.atWar(H, 7, 2) && !DM.atPeace(H, 7, 2) && DM.atPeace(H, 7, 0));
+  assert.ok(H.news.some(n => /entra in guerra/.test(n.x) && !n.to));
+  // conquistare la terra di Vichy (3 giri dentro) è attaccarla
+  const K = DM.newScenario('europa1941', 0, 'normale'), w = K.units.find(u => u.o === 0 && !u.carried);
+  const vs = K.sites.find(s => s.name === 'Lione');
+  w.g = 0; w.x = vs.x + 1.2; w.y = vs.y; w.oc = 2; w.ocO = 7;
+  K.units = K.units.filter(u => u === w || u.o !== 7 || Math.hypot(u.x - w.x, u.y - w.y) > 2);
+  const m = DM.conquestTick(K);
+  assert.match(m, /entra in guerra contro Germania/);
+  assert.ok(DM.atWar(K, 7, 0));
+  // si salva anche la guerra
+  assert.deepEqual(DM.deserialize(DM.serialize(K)).war, [[7, 0]]);
+});
+
+test('obiettivi segreti: ogni stato pesca una carta a caso; chi la completa fa vincere tutta l’alleanza', () => {
+  const S = DM.scenarioById('europa1941');
+  assert.ok(S.goals.every(d => d.length >= 4 && d.length <= 6));
+  // senza obiettivi: niente carte
+  assert.equal(DM.newScenario('europa1941', 0, 'normale').goals, undefined);
+  // ogni carta si può giocare: le città esistono e gli stati da eliminare non sono neutrali
+  S.goals.forEach((d, o) => d.forEach((c, i) => {
+    const G = DM.newScenario('europa1941', o, 'normale', { goals: true, pick: () => i });
+    const g = G.goals[o];
+    if (c.c) assert.equal(g.ids.length, c.c.length, S.sides[o].name + ': ' + c.c.join(', '));
+    if (c.elim !== undefined) assert.ok(!S.neutral.includes(c.elim));
+    assert.ok(DM.goalText(G, o).length > 8);
+    assert.equal(DM.goalProgress(G, o).done, false, DM.goalText(G, o));
+  }));
+  // la Germania deve conquistare Mosca: la prende e a fine turno vince tutta l'Asse
+  const G = DM.newScenario('europa1941', 0, 'normale', { goals: true, pick: (o) => 0 });
+  assert.equal(DM.goalText(G, 0), 'Conquista Mosca.');
+  const mosca = G.sites.find(s => s.name === 'Mosca');
+  mosca.o = 0;
+  assert.equal(DM.goalProgress(G, 0).done, true);
+  const r = DM.endTurn(G);
+  assert.match(r, /obiettivo segreto/);
+  assert.equal(G.phase, 'over');
+  assert.deepEqual(G.winners, [0, 1, 4, 5, 6]);
+  // truppe distrutte: le conta chi è di turno; tenere la Capitale e le città fino al giro N
+  const K = DM.newScenario('europa1941', 1, 'normale', { goals: true, pick: (o, n) => o === 1 ? 3 : o === 2 ? 4 : 0 });
+  assert.equal(DM.goalText(K, 1), 'Distruggi 40 truppe nemiche.');
+  K.p = 1;
+  K.units.filter(u => u.o === 2).slice(0, 5).forEach(u => { u.hp = 0; });
+  K.units.filter(u => u.o === 0).slice(0, 3).forEach(u => { u.hp = 0; });   // alleati: non contano
+  DM.cleanupDead(K);
+  assert.equal(K.kills[1], 5);
+  assert.match(DM.goalProgress(K, 1).txt, /5 su 40/);
+  assert.equal(DM.goalText(K, 2), 'Tieni la tua Capitale e tutte le tue città fino al giro 25.');
+  K.round = 25;
+  assert.equal(DM.goalProgress(K, 2).done, true);
+  K.sites.find(s => s.name === 'Manchester').o = 0;
+  assert.equal(DM.goalProgress(K, 2).done, false);
+  // si salva e si riprende
+  const L = DM.deserialize(DM.serialize(K));
+  assert.equal(L.kills[1], 5);
+  assert.equal(DM.goalText(L, 1), DM.goalText(K, 1));
+});
+
+test('scenari: restano solo alleati (e Vichy in pace) → vince l’alleanza, senza chiederlo ai bot', () => {
+  const G = DM.newScenario('europa1941', 2, 'normale');
+  DM.eliminate(G, 0); DM.eliminate(G, 1); DM.eliminate(G, 4); DM.eliminate(G, 5); DM.eliminate(G, 6);
+  assert.equal(G.phase, 'play');
+  DM.endTurn(G);
+  assert.equal(G.phase, 'over');
+  assert.deepEqual(G.winners, [2, 3]);
+});

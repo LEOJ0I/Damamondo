@@ -173,7 +173,7 @@
     const T = DM.Trophies, H = hard(G, me), s = tst(G, me), q = G.players[me];
     // modalità Zombie: conta solo "Ultimo umano" (100 ondate superate, non a livello Facile)
     if (G.zb) { if (G.phase === 'play' && G.round > 100 && G.zb.lvl !== 'facile' && !G.zb.cheat && q && !q.out) T.unlock('umano'); return; }
-    if (G.sites.some(x => x.o === me && x.k === 'min')) T.unlock('minatore');
+    if (G.sites.some(x => x.o === me && x.k === 'min' && !x.pre)) T.unlock('minatore');   // (negli scenari le miniere di partenza non contano)
     if (H && G.phase === 'play' && DM.moneyOf(G, me) >= 1e6) T.unlock('magnate');
     // Fanteria: sulla mappa mai truppe da combattimento diverse dai Soldati (i Carri sono trasporti)
     if (G.units.some(u => u.o === me && 'NETU'.includes(u.t))) s.mix = 1;
@@ -238,7 +238,7 @@
   };
   // colore: si cambia la tabella dei colori per questa partita (senza G si torna ai colori normali)
   DM.applyLook = function (G) {
-    BASE.forEach((c, i) => { DM.PLAYER_COLORS[i] = c; });
+    BASE.forEach((c, i) => { DM.PLAYER_COLORS[i] = (G && G.cols && G.cols[i]) || c; });   // scenari: i colori degli stati
     if (!G) return;
     for (let o = 0; o < G.np; o++) { const L = DM.lookOf(G, o), R = L && L.pcolor && DM.REWARDS[L.pcolor]; if (R) DM.PLAYER_COLORS[o] = R.aurora ? DM.auroraColor() : R.anim ? DM.damaColor() : R.col; }
   };
