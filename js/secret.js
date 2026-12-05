@@ -392,7 +392,8 @@
     },
     // scenari (js/scenario.js): l'Europa del 22 giugno 1941, con i fiumi che contavano (Dnepr, Don, Vistola, Elba) e le paludi del Pripjat
     europa1941: map => {
-      const D = DM.SCEN_DATA.europa1941, v = D.view, P = proj(v);
+      const id = map.opts && map.opts.scen && DM.SCEN_DATA[map.opts.scen] ? map.opts.scen : 'europa1941';
+      const D = DM.SCEN_DATA[id], v = D.view, P = proj(v), rle = D.rle || DM.SCEN_DATA[D.same].rle;
       map.volc = vToMap(P, [[14.43, 40.82, 1], [14.99, 37.75, 1], [25.4, 36.4, 1], [15.21, 38.79, 1]]);
       const EU_RIVERS = [
         [[33, 55.5], [31, 54], [30.5, 51.5], [31, 49.5], [33, 48.2], [35, 47.8], [34.2, 47], [32.5, 46.6]],   // Dnepr
@@ -403,7 +404,7 @@
         [[4.9, 48.9], [3.5, 48.5], [2.35, 48.85], [1, 49.3], [.2, 49.45]]                                  // Senna
       ];
       return {
-        view: v, mask: decode(D.rle), jit: .4, riverW: .1, rivers: RIVERS.concat(EU_RIVERS),
+        view: v, mask: decode(rle), jit: .4, riverW: .1, rivers: RIVERS.concat(EU_RIVERS),
         rules: today([{ b: 'L', e: [27, 52, 3, .7] }, { b: 'L', e: [13, 41.4, .3, .15] }, { b: 'L', e: [31, 31, 1, .5] }])   // paludi del Pripjat, Pontine, delta del Nilo
       };
     },
@@ -494,7 +495,7 @@
 
   // Prepara la mappa segreta (una volta sola): griglia dei biomi e vulcani
   DM.secretSetup = function (map) {
-    const o = MAKERS[map.secret](map);
+    const o = (MAKERS[map.secret] || (DM.SCEN_DATA && DM.SCEN_DATA[map.secret] ? MAKERS.europa1941 : null))(map);   // gli scenari dell'Europa: la stessa terra
     map.sec = { cells: o.cells || build(map, o), vr: o.vr || .6, crater: o.crater || .22 };
   };
   // Bioma nel punto (x, y) al giro "round": la griglia preparata, più i vulcani (e le eruzioni in corso)

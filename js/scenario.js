@@ -84,7 +84,84 @@
       }
     ]
   };
-  DM.SCENARIOS = [EUROPA_1941];
+  // 6 giugno 1944: lo sbarco in Normandia. Gli eserciti alleati sono già a terra sulle spiagge (dalle navi si scende
+  // solo in un Porto: per portare altre truppe serve prendere Cherbourg); Roma è appena stata liberata; a est i Sovietici
+  // sono al confine della Romania. Tocca prima agli Alleati.
+  const EUROPA_1944 = {
+    id: 'europa1944', name: 'Europa, 6 giugno 1944', short: 'Europa 1944', emoji: '⚓', seed: 1944,
+    intro: 'All’alba del 6 giugno 1944 migliaia di navi attraversano la Manica: Americani, Britannici e Canadesi sbarcano sulle spiagge della Normandia. In Italia Roma è appena stata liberata, e a est i Sovietici preparano la loro grande offensiva.',
+    fact: 'Lo sbarco in Normandia fu il più grande sbarco dal mare della storia: in un solo giorno arrivarono a terra più di 150.000 soldati, su cinque spiagge chiamate Utah, Omaha, Gold, Juno e Sword.',
+    teams: [1, 1, 1, 1, 2, 2, 2, 2],
+    goals: [
+      [{ c: ['Parigi'] }, { c: ['Cherbourg', 'Caen'] }, { c: ['Firenze', 'Milano'] }, { c: ['Berlino'] }, { kill: 60 }, { elim: 4 }],
+      [{ c: ['Caen', 'Anversa'] }, { c: ['Calais', 'Anversa'] }, { c: ['Atene'] }, { c: ['Amburgo'] }, { hold: 25 }, { kill: 60 }],
+      [{ c: ['Marsiglia', 'Lione'] }, { c: ['Parigi'] }, { hold: 30 }, { kill: 30 }],
+      [{ c: ['Minsk', 'Varsavia'] }, { c: ['Bucarest', 'Ploiești'] }, { c: ['Berlino'] }, { c: ['Budapest'] }, { elim: 7 }, { kill: 80 }],
+      [{ hold: 25 }, { kill: 80 }, { c: ['Roma', 'Napoli'] }, { c: ['Kiev'] }, { elim: 2 }],
+      [{ hold: 30 }, { kill: 25 }, { c: ['Odessa'] }, { c: ['Kiev'] }],
+      [{ hold: 30 }, { kill: 25 }, { c: ['Odessa'] }, { c: ['Sebastopoli'] }],
+      [{ hold: 30 }, { kill: 25 }, { c: ['Leningrado'] }, { kill: 40 }]
+    ],
+    sides: [
+      {
+        name: 'Stati Uniti', col: '#24447f', money: 500000, mat: { ferro: 6000, carbone: 40, rame: 40, piombo: 40, petrolio: 5000 }, res: { S: 12, T: 3, N: 2, E: 2 },
+        desc: 'Sbarcano a Utah e Omaha con la flotta alle spalle, e in Italia hanno appena liberato Roma. Sono i più ricchi, ma lontani da casa.',
+        cities: [['Napoli', 14.27, 40.85, 'cap'], ['Roma', 12.5, 41.9], ['Palermo', 13.36, 38.12], ['Foggia', 15.55, 41.46], ['Bari', 16.87, 41.12, 'porto'], ['Cagliari', 9.11, 39.22, 'porto'], ['Plymouth', -4.14, 50.37, 'porto']],
+        units: [['S', 10, -1.2, 49.36], ['T', 3, -1.2, 49.36], ['N', 4, -1.05, 49.98], ['S', 10, 12.3, 42.15], ['T', 4, 12.3, 42.15], ['N', 3, 13.8, 40.4], ['E', 3, -3.6, 50.7]]
+      },
+      {
+        name: 'Regno Unito', col: '#c0392b', money: 400000, mat: { ferro: 4000, carbone: 30, rame: 30, piombo: 30, petrolio: 3000 }, res: { S: 10, T: 2, N: 2 },
+        desc: 'Con i Canadesi sbarcano a Gold, Juno e Sword, davanti a Caen. Hanno la flotta più grande e l’Ottava Armata in Italia.',
+        cities: [['Londra', -.13, 51.5, 'cap'], ['Portsmouth', -1.09, 50.8, 'porto'], ['Manchester', -2.24, 53.48], ['Glasgow', -4.25, 55.86], ['Scapa Flow', -3.1, 58.9, 'porto'], ['Gibilterra', -5.35, 36.14, 'porto'],
+          ['Malta', 14.45, 35.9, 'porto'], ['Tripoli', 13.19, 32.89], ['Alessandria', 29.92, 31.2, 'porto'], ['Il Cairo', 31.23, 30.2], ['Galles', -3.4, 51.75, 'min:carbone']],
+        units: [['S', 10, -.4, 49.25], ['T', 4, -.4, 49.25], ['N', 5, .05, 49.92], ['N', 4, -2.6, 59.4], ['S', 8, 13.7, 42.1], ['T', 2, 13.7, 42.1], ['E', 3, -.5, 51.2], ['N', 2, 29.3, 31.6]]
+      },
+      {
+        name: 'Francia Libera', col: '#7b8fe0', money: 150000, mat: { ferro: 1500, carbone: 10, rame: 10, piombo: 10, petrolio: 800 }, res: { S: 5 },
+        desc: 'Parte dall’Africa del Nord e dalla Corsica, con un corpo d’armata in Italia: vuole tornare in Francia e liberare Parigi.',
+        cities: [['Algeri', 3.06, 36.75, 'cap'], ['Orano', -.64, 35.7, 'porto'], ['Casablanca', -7.6, 33.57], ['Tunisi', 10.18, 36.8], ['Ajaccio', 8.74, 41.92, 'porto'], ['Damasco', 36.3, 33.5]],
+        units: [['S', 8, 3.2, 36.4], ['T', 2, 3.2, 36.4], ['S', 5, 12.75, 42.3], ['S', 3, 9.1, 42.2], ['N', 2, 5.5, 37.2]]
+      },
+      {
+        name: 'Unione Sovietica', col: '#d98c1f', money: 450000, mat: { ferro: 6000, carbone: 40, rame: 30, piombo: 30, petrolio: 3000 }, res: { S: 20, T: 3 },
+        desc: 'Ha già ripreso l’Ucraina e la Crimea e ammassa eserciti enormi davanti alla Bielorussia. Il più grande esercito in campo.',
+        cities: [['Mosca', 37.62, 55.75, 'cap'], ['Leningrado', 30.3, 59.94], ['Kiev', 30.52, 50.45], ['Smolensk', 32.05, 54.78], ['Odessa', 30.73, 46.48], ['Sebastopoli', 33.52, 44.6, 'porto'],
+          ['Stalingrado', 44.5, 48.7], ['Char’kov', 36.23, 49.99], ['Baku', 49.87, 40.4, 'min:petrolio'], ['Donbass', 38, 48, 'min:carbone'], ['Krivoj Rog', 33.4, 47.9, 'min:ferro']],
+        units: [['S', 10, 29.4, 57.4], ['T', 3, 29.4, 57.4], ['S', 10, 31.6, 54.7], ['T', 4, 31.6, 54.7], ['S', 10, 30.9, 52.7], ['T', 3, 30.9, 52.7], ['S', 10, 26.4, 50.4], ['T', 4, 26.4, 50.4],
+          ['S', 8, 27, 48.4], ['T', 3, 27, 48.4], ['S', 8, 29.8, 47.2], ['T', 2, 29.8, 47.2], ['S', 8, 30, 60.3], ['N', 3, 33.3, 44], ['E', 2, 32, 55.5]]
+      },
+      {
+        name: 'Germania', col: '#6b6f78', money: 450000, mat: { ferro: 6000, carbone: 40, rame: 30, piombo: 30, petrolio: 1000 }, res: { S: 12, T: 2 },
+        desc: 'Occupa mezza Europa ma deve difendersi su tre fronti: Normandia, Italia ed Est. Il suo esercito più forte aspetta lo sbarco a Calais.',
+        cities: [['Berlino', 13.4, 52.5, 'cap'], ['Amburgo', 10, 53.55], ['Monaco di Baviera', 11.58, 48.14], ['Vienna', 16.37, 48.21], ['Praga', 14.42, 50.08], ['Königsberg', 20.5, 54.7], ['Varsavia', 21, 52.23],
+          ['Minsk', 27.56, 53.9], ['Riga', 24.1, 56.95], ['Parigi', 2.35, 48.86], ['Caen', -.37, 49.18], ['Cherbourg', -1.62, 49.64, 'porto'], ['Calais', 1.86, 50.95], ['Anversa', 4.4, 51.22, 'porto'],
+          ['Brest', -4.49, 48.39, 'porto'], ['Lione', 4.84, 45.76], ['Marsiglia', 5.37, 43.3], ['Milano', 9.19, 45.46], ['Firenze', 11.25, 43.77], ['Oslo', 10.75, 59.9], ['Belgrado', 20.46, 44.8], ['Atene', 23.73, 37.98],
+          ['Ruhr', 7.2, 51.5, 'min:carbone'], ['Slesia', 18.9, 50.3, 'min:carbone'], ['Lorena', 6.1, 49.2, 'min:ferro']],
+        units: [['S', 8, -.7, 48.72], ['T', 3, -.7, 48.72], ['S', 10, 1.9, 50.6], ['T', 4, 1.9, 50.6], ['S', 6, -2.8, 48.2], ['S', 8, 11.7, 43.1], ['T', 3, 11.7, 43.1], ['S', 6, 13.2, 42.9],
+          ['S', 10, 27.6, 57.4], ['T', 2, 27.6, 57.4], ['S', 10, 29.3, 54.5], ['T', 3, 29.3, 54.5], ['S', 8, 28.6, 53], ['S', 10, 24.6, 49.8], ['T', 4, 24.6, 49.8], ['S', 6, 28.3, 46.7],
+          ['U', 3, -8, 47.5], ['E', 2, 3.2, 50.1], ['S', 4, 10.6, 59.6], ['S', 4, 20.5, 44.6]]
+      },
+      {
+        name: 'Ungheria', col: '#8e44ad', money: 100000, mat: { ferro: 1000, carbone: 10, rame: 10, piombo: 10 }, res: { S: 4 },
+        desc: 'Occupata dai Tedeschi a marzo, difende i passi dei Carpazi: il fronte sovietico è a pochi giorni di marcia.',
+        cities: [['Budapest', 19.04, 47.5, 'cap'], ['Debrecen', 21.63, 47.53], ['Cluj', 23.6, 46.77], ['Seghedino', 20.15, 46.25]],
+        units: [['S', 6, 24.6, 48.3], ['T', 1, 24.6, 48.3], ['S', 4, 19.2, 47.2]]
+      },
+      {
+        name: 'Romania', col: '#d4b106', money: 120000, mat: { petrolio: 3000, ferro: 1000, rame: 10, piombo: 10 }, res: { S: 4 },
+        desc: 'Il suo petrolio fa andare i carri armati tedeschi, e i Sovietici sono già sul confine. Deve resistere.',
+        cities: [['Bucarest', 26.1, 44.43, 'cap'], ['Iași', 27.6, 47.16], ['Costanza', 28.65, 44.17, 'porto'], ['Timișoara', 21.23, 45.75], ['Ploiești', 26.02, 44.94, 'min:petrolio']],
+        units: [['S', 8, 27.2, 47], ['T', 1, 27.2, 47], ['S', 4, 26.1, 45.4]]
+      },
+      {
+        name: 'Finlandia', col: '#16a2b8', money: 80000, mat: { ferro: 1000, rame: 10, piombo: 10 }, res: { S: 4 },
+        desc: 'Tiene la Carelia fino al lago Onega, ma Leningrado è libera e i Sovietici stanno per attaccare.',
+        cities: [['Helsinki', 24.94, 60.17, 'cap'], ['Turku', 22.27, 60.45, 'porto'], ['Tampere', 23.76, 61.5], ['Oulu', 25.47, 65.01], ['Viipuri', 28.73, 60.71], ['Petrozavodsk', 34.36, 61.79]],
+        units: [['S', 8, 29.3, 60.9], ['S', 4, 33.5, 61.2], ['S', 4, 31, 64]]
+      }
+    ]
+  };
+  DM.SCENARIOS = [EUROPA_1941, EUROPA_1944];
   // Macchina del tempo: le regole di Damamondo, ma la guerra è già cominciata: 8 mosse e 8 spari fin dal primo giro
   if (DM.MODE_TABLES) DM.MODE_TABLES.tempo = { T: DM.MODE_TABLES.normale.T, S: { moveLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.moveLimit(r)), shotLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.shotLimit(r)) } };
   DM.scenarioById = id => DM.SCENARIOS.find(s => s.id === id) || null;

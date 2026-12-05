@@ -119,15 +119,19 @@ test('obiettivi segreti: ogni stato pesca una carta a caso; chi la completa fa v
   assert.ok(S.goals.every(d => d.length >= 4 && d.length <= 6));
   // senza obiettivi: niente carte
   assert.equal(DM.newScenario('europa1941', 0, 'normale').goals, undefined);
-  // ogni carta si può giocare: le città esistono e gli stati da eliminare non sono neutrali
-  S.goals.forEach((d, o) => d.forEach((c, i) => {
-    const G = DM.newScenario('europa1941', o, 'normale', { goals: true, pick: () => i });
+  // ogni carta di ogni scenario si può giocare: le città esistono, sono di un nemico (non di un alleato),
+  // e gli stati da eliminare sono nemici e non neutrali
+  for (const Z of DM.SCENARIOS) Z.goals.forEach((d, o) => { assert.ok(d.length >= 4 && d.length <= 6, Z.id); d.forEach((c, i) => {
+    const G = DM.newScenario(Z.id, o, 'normale', { goals: true, pick: () => i });
     const g = G.goals[o];
-    if (c.c) assert.equal(g.ids.length, c.c.length, S.sides[o].name + ': ' + c.c.join(', '));
-    if (c.elim !== undefined) assert.ok(!S.neutral.includes(c.elim));
+    if (c.c) {
+      assert.equal(g.ids.length, c.c.length, Z.sides[o].name + ': ' + c.c.join(', '));
+      g.ids.forEach(k => { const z = DM.siteById(G, k); assert.ok(z.o !== o && !DM.allied(G, o, z.o), Z.id + ' ' + Z.sides[o].name + ': ' + z.name); });
+    }
+    if (c.elim !== undefined) assert.ok(!(Z.neutral || []).includes(c.elim) && !DM.allied(G, o, c.elim) && c.elim !== o);
     assert.ok(DM.goalText(G, o).length > 8);
     assert.equal(DM.goalProgress(G, o).done, false, DM.goalText(G, o));
-  }));
+  }); });
   // la Germania deve conquistare Mosca: la prende e a fine turno vince tutta l'Asse
   const G = DM.newScenario('europa1941', 0, 'normale', { goals: true, pick: (o) => 0 });
   assert.equal(DM.goalText(G, 0), 'Conquista Mosca.');
@@ -185,4 +189,37 @@ test('Europa 1941: il bordo in alto è giusto (mare sopra la Norvegia, terra rus
   assert.notEqual(b(50, 65.85), 'S');          // la Russia a nord
   assert.equal(b(23.5, 65.6), 'S');            // il golfo di Botnia
   assert.notEqual(DM.terrAt(G, ...at(-10, 65.85)), 0);   // niente terra tedesca nel mare
+});
+
+test('Europa 1944: lo sbarco in Normandia; tocca prima agli Alleati; fronti e capitali al posto giusto; i bot giocano', () => {
+  const G = DM.newScenario('europa1944', 1, 'normale', { goals: true });
+  assert.equal(G.np, 8);
+  assert.deepEqual(G.names, ['Stati Uniti', 'Regno Unito', 'Francia Libera', 'Unione Sovietica', 'Germania', 'Ungheria', 'Romania', 'Finlandia']);
+  assert.equal(G.p, 0);   // cominciano gli Stati Uniti
+  assert.deepEqual(G.al, [1, 1, 1, 1, 2, 2, 2, 2]);
+  assert.equal(G.neutral, undefined);
+  const cap = o => DM.capitalOf(G, o);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(o => cap(o).name), ['Napoli', 'Londra', 'Algeri', 'Mosca', 'Berlino', 'Budapest', 'Bucarest', 'Helsinki']);
+  // chi ha la terra lì (un fiume può passare proprio nel punto: allora si guarda accanto)
+  const t = (lo, la) => [[0, 0], [.15, 0], [-.15, 0], [0, .15], [0, -.15]].map(([a, b]) => DM.terrAt(G, ...at(lo + a, la + b))).find(x => x >= 0);
+  assert.equal(t(2.5, 48.7), 4);    // Parigi è tedesca
+  assert.equal(t(12.6, 41.8), 0);   // Roma è degli Stati Uniti
+  assert.equal(t(11.3, 43.8), 4);   // Firenze è ancora tedesca
+  assert.equal(t(27.7, 53.8), 4);   // Minsk è ancora tedesca
+  assert.equal(t(30.6, 50.4), 3);   // Kiev è sovietica
+  assert.equal(t(28.8, 60.6), 7);   // Viipuri è finlandese
+  assert.equal(t(3.2, 36.6), 2);    // Algeri, Francia Libera
+  // le spiagge: gli eserciti alleati sono già a terra in Normandia, nella terra tedesca, con le flotte davanti
+  const near = (o, lo, la, r) => G.units.filter(u => u.o === o && Math.hypot(u.x - at(lo, la)[0], u.y - at(lo, la)[1]) < r);
+  for (const [o, lo] of [[0, -1.2], [1, -.4]]) {
+    const land = near(o, lo, 49.33, .6).filter(u => DM.TROOPS[u.t].kind === 'land');
+    assert.ok(land.length >= 10 && land.every(u => DM.bAt(G, u.x, u.y) !== 'S' && DM.terrAt(G, u.x, u.y) === 4), G.names[o]);
+    assert.ok(near(o, lo, 49.95, 1).some(u => u.t === 'N'), 'flotta di ' + G.names[o]);
+  }
+  // si salva e si riprende; i bot giocano un giro
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(H.scen, 'europa1944');
+  assert.equal(DM.bAt(H, ...at(-10, 50)), 'S');
+  for (let k = 0; k < 8; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
+  assert.equal(H.round, 2);
 });
