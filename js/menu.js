@@ -45,7 +45,8 @@
   const when = t => new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const b = (m, label, cls, arg) => `<button type="button" class="big${cls ? ' ' + cls : ''}" data-m="${m}"${arg !== undefined ? ` data-arg="${arg}"` : ''}>${label}</button>`;
   const title = '<h1 class="title">DAMAMONDO</h1>';
-  let msg = '', np = 2, asking = null, mode = 'normale', zlvl = 'normale';   // mode: 'normale', 'zombie' o 'classico' (dopo la mappa originale); zlvl: livello degli zombi
+  let msg = '', np = 2, asking = null, mode = 'normale', zlvl = 'normale';
+  let scen = 'europa1941', sside = 0, slvl = 'normale';   // scenari: quale, lo stato che giochi, il livello dei bot   // mode: 'normale', 'zombie' o 'classico' (dopo la mappa originale); zlvl: livello degli zombi
   let who = ['', '', '', '', '', ''];   // per ogni giocatore: '' = persona, oppure il livello del bot
   // per ogni persona: 'me' = il tuo profilo, un numero = un altro profilo del telefono, 'guest' = amico ospite (col suo codice), '' = senza profilo
   const prof = ['me', '', '', '', '', ''], gcode = ['', '', '', '', '', ''];
@@ -253,9 +254,11 @@
     nuova: () => '<h2>Nuova partita</h2>' + (msg ? `<p class="msg">${msg}</p>` : '') +
       // modalità: Damamondo, Zombie e (dopo la mappa originale) il Classico
       '<div class="card"><b>Modalità</b><span class="seg wide" role="group" aria-label="Modalità">' +
-        [['normale', 'Damamondo'], ['zombie', '🧟 Zombie']].concat(DM.Secrets.hasOrig() ? [['classico', 'Classico']] : []).map(([k, t]) => `<button type="button" data-m="mode" data-arg="${k}" aria-pressed="${mode === k}"${mode === k ? ' class="on"' : ''}>${t}</button>`).join('') +
+        [['normale', 'Damamondo'], ['zombie', '🧟 Zombie'], ['scenario', '🗺️ Scenari']].concat(DM.Secrets.hasOrig() ? [['classico', 'Classico']] : []).map(([k, t]) => `<button type="button" data-m="mode" data-arg="${k}" aria-pressed="${mode === k}"${mode === k ? ' class="on"' : ''}>${t}</button>`).join('') +
         '</span>' + (mode === 'classico' ? '<small class="sub">Damamondo com’era prima dei biomi speciali e delle miniere: solo Pianura, Mare, Fiumi, Montagna e Alta montagna. Le regole sono nel menu Regole.</small>' :
+          mode === 'scenario' ? '<small class="sub">Un posto e un giorno veri: scegli uno stato, gli altri sono bot. Città, truppe, miniere e strade sono già dove erano davvero.</small>' :
           mode === 'zombie' ? '<small class="sub">Sei solo con il kit Sopravvissuto: dalle tane escono ondate di zombi sempre più forti. Si compra solo con i soldi, e ogni zombi ucciso ne vale un po’. Un Soldato ucciso diventa Zombi, un Carrarmato diventa Gigante! Ogni 10 ondate arriva il Boss. La Capitale è unica (niente Città, solo Accampamenti): se cade, hai perso.</small>' : '') + '</div>' +
+      (mode === 'scenario' ? scenarioCards() + '<div class="stack">' + b('iniziaScen', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>' :
       (mode === 'zombie' ? '<div class="card"><b>Livello</b><span class="seg wide" role="group" aria-label="Livello degli zombi">' +
         [['facile', 'Facile'], ['normale', 'Normale'], ['difficile', 'Difficile']].map(([k, t]) => `<button type="button" data-m="zlvl" data-arg="${k}" aria-pressed="${zlvl === k}"${zlvl === k ? ' class="on"' : ''}>${t}</button>`).join('') +
         `</span><small class="sub">Record: ${['facile', 'normale', 'difficile'].map(k => ({ facile: 'Facile', normale: 'Normale', difficile: 'Difficile' })[k] + ' ' + DM.ZombieRecord.get(k)).join(' · ')} ondate. Il trofeo Ultimo umano (100 ondate) vale da Normale in su.</small></div>` :
@@ -274,7 +277,7 @@
         <label>Varietà dei biomi <select id="cmp"><option value="0">Semplicissima</option><option value="1">Semplice</option><option value="2" selected>Media</option><option value="3">Estrema</option><option value="4">Estremissima</option></select></label>
         <label>Numero mappa <input type="text" id="seed" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="a caso"></label>
       </div><small>Stesse opzioni e stesso numero danno la stessa mappa.</small></div>`) +
-      '<div class="stack">' + b('inizia', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>',
+      '<div class="stack">' + b('inizia', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>'),
     regole: () => '<div class="stack">' + b('home', '← Menu', 'back') + '</div><h2>Regolamento</h2>' +
       '<p class="center"><a href="regole.html" target="_blank" rel="noopener">Apri le regole in una pagina a parte (da stampare o condividere)</a></p>' +
       '<div class="rules">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div>'
@@ -306,6 +309,33 @@
         c.fillStyle = k ? '#f2c230' : col; c.fill(); c.lineWidth = 1.6; c.strokeStyle = k ? col : '#fff'; c.stroke();
       } else DM.drawCapPrize(c, k, 17, 18, 13, col);
     });
+  }
+
+  // Scenari: quale scenario, quale stato giochi, il livello dei bot
+  function scenarioCards() {
+    const S = DM.scenarioById(scen) || DM.SCENARIOS[0], e = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const team = o => S.teams[o] ? S.sides.filter((z, i) => i !== o && S.teams[i] === S.teams[o]).map(z => z.name) : [];
+    return '<div class="card"><b>Scenario</b><span class="seg wide" role="group" aria-label="Scenario">' +
+        DM.SCENARIOS.map(z => `<button type="button" data-m="scen" data-arg="${z.id}" aria-pressed="${z.id === S.id}"${z.id === S.id ? ' class="on"' : ''}>${z.emoji} ${e(z.name)}</button>`).join('') +
+        `</span><small class="sub">${e(S.intro)}</small></div>` +
+      '<div class="card"><b>Quale stato vuoi guidare?</b><div class="scenlist">' + S.sides.map((z, o) =>
+        `<button type="button" class="scenside${o === sside ? ' on' : ''}" data-m="sside" data-arg="${o}" aria-pressed="${o === sside}"><i class="dot" style="background:${z.col}"></i><b>${e(z.name)}</b>` +
+        `<small>${e(z.desc)}${team(o).length ? ' Alleati: ' + e(team(o).join(', ')) + '.' : ''}</small></button>`).join('') + '</div></div>' +
+      '<div class="card"><b>Livello dei bot</b><span class="seg wide" role="group" aria-label="Livello dei bot">' +
+        Object.keys(DM.BOT_LEVELS).map(k => `<button type="button" data-m="slvl" data-arg="${k}" aria-pressed="${slvl === k}"${slvl === k ? ' class="on"' : ''}>${DM.BOT_LEVELS[k]}</button>`).join('') + '</span></div>';
+  }
+  function startScenario() {
+    $('menuBody').innerHTML = title + '<p class="msg center">Preparo l’Europa…</p>';
+    setTimeout(() => {
+      const S = DM.scenarioById(scen), G = DM.newScenario(scen, sside, slvl);
+      G.looks = G.players.map((q, i) => i === sside ? { self: true } : null);
+      const me = DM.Profiles.me(); if (me) G.owner = me.id;
+      const slot = DM.Slots.create(DM.serialize(G));
+      DM.playGame(G, slot);
+      DM.ui.msg = `${S.emoji} <b>${S.name}</b>: guidi ${G.names[sside]}.` + (G.p !== sside ? ' Comincia ' + G.names[G.p] + '.' : '') + `<br><small class="fact">💡 Lo sapevi? ${S.fact}</small>` +
+        (slot ? '' : '<br>Attenzione: qui non riesco a salvare la partita nel telefono. Usa "Scarica file" in Salvataggi.');
+      DM.redraw();
+    }, 30);
   }
 
   // Chi gioca: persona o bot (con il livello), per ogni giocatore
@@ -502,7 +532,11 @@
       const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y);
     },
     nuova: () => { np = 2; DM.showMenu('nuova'); },
-    mode: m => { mode = m === 'classico' && DM.Secrets.hasOrig() ? 'classico' : m === 'zombie' ? 'zombie' : 'normale'; DM.showMenu('nuova'); },
+    mode: m => { mode = m === 'classico' && DM.Secrets.hasOrig() ? 'classico' : m === 'zombie' || m === 'scenario' ? m : 'normale'; DM.showMenu('nuova'); },
+    scen: k => { if (DM.scenarioById(k)) { scen = k; sside = 0; } DM.showMenu('nuova'); },
+    sside: k => { const S = DM.scenarioById(scen); sside = Math.max(0, Math.min(S.sides.length - 1, +k || 0)); DM.showMenu('nuova'); },
+    slvl: k => { slvl = DM.BOT_LEVELS[k] ? k : 'normale'; DM.showMenu('nuova'); },
+    iniziaScen: startScenario,
     zlvl: k => { zlvl = DM.ZOMBIE_LEVELS[k] ? k : 'normale'; DM.showMenu('nuova'); },
     np: n => { np = +n; document.querySelectorAll('[data-m=np]').forEach(x => { x.classList.toggle('on', +x.dataset.arg === np); x.setAttribute('aria-pressed', +x.dataset.arg === np); }); redrawWho(); },
     who: a => { const [i, lvl] = a.split(':'); who[+i] = lvl; if (lvl) lastLvl[+i] = lvl; redrawWho(); },

@@ -1562,3 +1562,28 @@ test('multiplayer: chi si scollega rientra al suo posto; il capo riapre la parti
   assert.deepEqual(errs, []);
   await ctx2.close();
 });
+
+test('scenari: Nuova partita → Scenari → Europa 1941 col Regno Unito: la mappa vera, i bot giocano, poi tocca a te', async () => {
+  if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
+  await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
+  while ((await page.locator('[data-m=elimina]').count()) >= 3) { await page.locator('[data-m=elimina]').last().click(); await page.click('[data-m=eliminaSi]'); }
+  await page.click('[data-m=nuova]');
+  await page.click('[data-m=mode][data-arg=scenario]');
+  assert.match(await page.locator('#menuBody').innerText(), /Europa, 22 giugno 1941[\s\S]*Regno Unito[\s\S]*Francia di Vichy/);
+  await page.click('[data-m=sside][data-arg="2"]');
+  await page.click('[data-m=slvl][data-arg=facile]');
+  await page.click('[data-m=iniziaScen]');
+  await page.waitForFunction(() => DM.game && DM.game.scen === 'europa1941' && !document.getElementById('game').hidden);
+  assert.deepEqual(await ev(() => [DM.game.np, DM.isBot(DM.game, 2), DM.isBot(DM.game, 0), DM.PLAYER_COLORS[2], DM.PLAYER_COLORS[0]]), [8, false, true, '#c0392b', '#6b6f78']);
+  await page.evaluate(() => { DM.ui.botFast = true; });
+  // i bot (Germania e Italia) giocano, poi tocca al Regno Unito
+  await page.waitForFunction(() => DM.game.p === 2 && !DM.botRunning(), null, { timeout: 120000 });
+  assert.match(await hud(), /Regno Unito/);
+  await shot('scenario-europa');
+  // tornando al menu i colori tornano quelli normali; la partita è tra quelle salvate
+  await page.click('#toMenu');
+  assert.equal(await ev(() => DM.PLAYER_COLORS[0]), '#c0392b');
+  await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
+  assert.match(await page.locator('#menuBody').innerText(), /8 giocatori/);
+  assert.deepEqual(errors, []);
+});

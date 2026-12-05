@@ -189,7 +189,7 @@
     { name: 'Navigatori', money: 20000, S: 15, N: 4, E: 1, acc: 10, citta: 0, porto: 12, min: 0, aer: 2 },
     { name: 'Maghi', money: 30000, S: 5, N: 1, E: 0, acc: 1, citta: 0, porto: 2, min: 2, aer: 0, potions: true, diceChoice: 2 }
   ];
-  DM.PLAYER_COLORS = ['#c0392b', '#2563a8', '#2e8b57', '#d98c1f', '#8e44ad', '#16a2b8'];
+  DM.PLAYER_COLORS = ['#c0392b', '#2563a8', '#2e8b57', '#d98c1f', '#8e44ad', '#16a2b8', '#6d4c41', '#c2185b'];   // gli ultimi due: per gli scenari con 8 stati
   DM.MAX_PLAYERS = 6;
   DM.capitalMinDist = np => np <= 2 ? 15 : 10;
 })(globalThis.DM = globalThis.DM || {});

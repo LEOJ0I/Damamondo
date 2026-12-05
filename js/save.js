@@ -4,7 +4,7 @@
   const VERSION = 1;
   const KEYS = ['seed', 'phase', 'np', 'names', 'players', 'p', 'round', 'moved', 'shots', 'berried',
     'units', 'sites', 'roads', 'bridges', 'rad', 'winner', 'events', 'mines', 'walls', 'freezes', 'uid', 'gid', 'sid', 'bid', 'bots', 'tstat', 'looks', 'owner', 'zb', 'nid', 'net',
-    'al', 'reqs', 'perm', 'news', 'winners', 'reqId', 'newsId'];
+    'al', 'reqs', 'perm', 'news', 'winners', 'reqId', 'newsId', 'scen', 'cols'];
 
   // La mappa si rifà da opzioni + numero; si salvano solo le eruzioni in corso.
   DM.serialize = function (G) {
