@@ -2,6 +2,8 @@
 // Chi crea la stanza fa da "capo" (host): tiene l'elenco dei posti e lo manda a tutti. Gli altri entrano con il codice.
 // Il collegamento è diretto tra i telefoni (WebRTC, con la libreria PeerJS: lib/peerjs.min.js, caricata solo quando serve);
 // il server pubblico di PeerJS serve solo a "presentare" i telefoni. Niente account, niente dati salvati altrove.
+// Piano B: se la strada diretta non si apre (modem, estensioni, VPN…), le mosse passano criptate da un server pubblico
+// di messaggi (MQTT su WebSocket). Per le prove: 'damamondo-net' = 'mqtt' (solo server) e 'damamondo-mqtt' = [indirizzi].
 // Per le prove (e per due schede dello stesso telefono) c'è anche un collegamento finto con BroadcastChannel:
 // si accende con localStorage 'damamondo-net' = 'bc'.
 (function (DM) {
@@ -43,7 +45,7 @@
     c.on('data', d => data.forEach(f => f(d)));
     c.on('close', () => close.forEach(f => f()));
     c.on('error', () => close.forEach(f => f()));
-    return { peer: c.peer, send: o => { try { c.send(o); } catch (e) { /* niente */ } }, onData: f => data.push(f), onClose: f => close.push(f), close: () => { try { c.close(); } catch (e) { /* niente */ } } };
+    return { peer: c.peer, via: 'diretto', send: o => { try { c.send(o); } catch (e) { /* niente */ } }, onData: f => data.push(f), onClose: f => close.push(f), close: () => { try { c.close(); } catch (e) { /* niente */ } } };
   }
   let libP = null;
   function loadLib() {
@@ -131,13 +133,217 @@
     },
     stop() { Object.keys(this.conns).forEach(p => this.post(p, 'close')); this.conns = {}; if (this.ch) { this.ch.close(); this.ch = null; } this.me = ''; this.onConn = null; }
   };
-  const net = () => { let k = ''; try { k = localStorage.getItem('damamondo-net') || ''; } catch (e) { /* niente */ } return k === 'bc' ? BcNet : PeerNet; };
+
+  // ---------- piano B: il server dei messaggi (MQTT su WebSocket, come un normale sito) ----------
+  // Quando i dispositivi non riescono a parlarsi direttamente (modem, estensioni, VPN…), le mosse passano da un server
+  // pubblico di messaggi. Tutto è criptato (AES-GCM) con una chiave che nasce dal codice della stanza: il server vede
+  // solo dati incomprensibili. Il capo ascolta su tutti i server che riesce a raggiungere; chi entra usa il primo che risponde.
+  DM.NET_MQTT = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  const TE = new TextEncoder(), TD = new TextDecoder();
+  const hex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
+  async function mqKeys(id) {
+    const S = crypto.subtle;
+    const topic = 'damamondo/v1/' + hex(await S.digest('SHA-256', TE.encode('stanza:' + id))).slice(0, 32);
+    const base = await S.importKey('raw', TE.encode(id), 'PBKDF2', false, ['deriveKey']);
+    const key = await S.deriveKey({ name: 'PBKDF2', salt: TE.encode('damamondo-piano-b'), iterations: 100000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    return { topic, key };
+  }
+  // le partite pesano ~100 KB: si comprimono (se il browser sa farlo), poi si criptano. Primo byte: 1 = compresso
+  async function squeeze(u8, how) {
+    const cs = how === 'z' ? new CompressionStream('deflate-raw') : new DecompressionStream('deflate-raw');
+    return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(cs)).arrayBuffer());
+  }
+  async function seal(K, obj) {
+    let raw = TE.encode(JSON.stringify(obj)), flag = 0;
+    if (typeof CompressionStream === 'function' && raw.length > 512) { try { raw = await squeeze(raw, 'z'); flag = 1; } catch (e) { /* niente */ } }
+    const body = new Uint8Array(raw.length + 1); body[0] = flag; body.set(raw, 1);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, K.key, body));
+    const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+    return out;
+  }
+  async function unseal(K, u8) {
+    try {
+      const body = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.slice(0, 12) }, K.key, u8.slice(12)));
+      let raw = body.slice(1);
+      if (body[0] === 1) raw = await squeeze(raw, 'u');
+      return JSON.parse(TD.decode(raw));
+    } catch (e) { return null; }   // non è per noi (o è rovinato)
+  }
+  // un piccolo client MQTT 3.1.1: CONNECT (con il "testamento"), SUBSCRIBE, PUBLISH (QoS 1), PING
+  function mqStr(s) { const b = typeof s === 'string' ? TE.encode(s) : s, o = new Uint8Array(b.length + 2); o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2); return o; }
+  function mqPacket(head, parts) {
+    const len = parts.reduce((n, p) => n + p.length, 0), L = [];
+    let x = len; do { let d = x % 128; x = Math.floor(x / 128); if (x > 0) d |= 128; L.push(d); } while (x > 0);
+    const o = new Uint8Array(1 + L.length + len); o[0] = head; o.set(L, 1);
+    let i = 1 + L.length; parts.forEach(p => { o.set(p, i); i += p.length; });
+    return o;
+  }
+  function mqConnect(url, will) {
+    return new Promise((ok, ko) => {
+      let ws, pid = 1, buf = new Uint8Array(0), done = false, ping = 0;
+      const M = { url, onMsg: null, onClose: null, closed: false, subs: [] };
+      const fail = e => { if (!done) { done = true; clearTimeout(t); try { ws.close(); } catch (z) { /* niente */ } ko(e); } };
+      const t = setTimeout(() => fail(new Error('timeout')), 7000);
+      try { ws = new WebSocket(url, 'mqtt'); } catch (e) { fail(e); return; }
+      ws.binaryType = 'arraybuffer';
+      const send = p => { if (ws.readyState === 1) ws.send(p); };
+      M.publish = (topic, payload) => { const id = pid = pid % 65535 + 1; send(mqPacket(0x32, [mqStr(topic), new Uint8Array([id >> 8, id & 255]), payload])); };
+      M.subscribe = topic => { const id = pid = pid % 65535 + 1; send(mqPacket(0x82, [new Uint8Array([id >> 8, id & 255]), mqStr(topic), new Uint8Array([1])])); };
+      M.close = () => { M.closed = true; clearInterval(ping); try { send(new Uint8Array([0xe0, 0])); ws.close(); } catch (e) { /* niente */ } };
+      ws.onopen = () => {
+        const cid = 'dm-' + Math.random().toString(36).slice(2, 12);
+        const flags = 0x02 | (will ? 0x04 | 0x08 : 0);   // sessione pulita; testamento con QoS 1
+        const parts = [mqStr('MQTT'), new Uint8Array([4, flags, 0, 30]), mqStr(cid)];
+        if (will) parts.push(mqStr(will.topic), mqStr(will.payload));
+        send(mqPacket(0x10, parts));
+      };
+      ws.onmessage = e => {
+        const d = new Uint8Array(e.data), nb = new Uint8Array(buf.length + d.length); nb.set(buf); nb.set(d, buf.length); buf = nb;
+        for (;;) {
+          if (buf.length < 2) return;
+          let mul = 1, len = 0, i = 1, b;
+          do { if (i >= buf.length) return; b = buf[i++]; len += (b & 127) * mul; mul *= 128; } while (b & 128);
+          if (buf.length < i + len) return;
+          const h = buf[0], body = buf.slice(i, i + len); buf = buf.slice(i + len);
+          const type = h >> 4;
+          if (type === 2) {   // CONNACK
+            if (body[1] !== 0) { fail(new Error('rifiutato')); return; }
+            done = true; clearTimeout(t); ping = setInterval(() => send(new Uint8Array([0xc0, 0])), 20000); ok(M);
+          } else if (type === 3) {   // PUBLISH
+            const qos = (h >> 1) & 3, tl = (body[0] << 8) | body[1], topic = TD.decode(body.slice(2, 2 + tl));
+            let j = 2 + tl;
+            if (qos > 0) { send(new Uint8Array([0x40, 2, body[j], body[j + 1]])); j += 2; }
+            if (M.onMsg) M.onMsg(topic, body.slice(j));
+          }
+        }
+      };
+      ws.onerror = () => fail(new Error('rete'));
+      ws.onclose = () => { clearInterval(ping); fail(new Error('rete')); if (done && !M.closed) { M.closed = true; if (M.onClose) M.onClose(); } };
+    });
+  }
+  // una fila: le cose (async) succedono nell'ordine in cui arrivano (cifrare e comprimere richiede tempi diversi)
+  const queue = () => { let q = Promise.resolve(); return f => { q = q.then(f).catch(() => {}); return q; }; };
+  const brokers = () => { let u = null; try { u = JSON.parse(localStorage.getItem('damamondo-mqtt') || 'null'); } catch (e) { /* niente */ } return Array.isArray(u) && u.length ? u : DM.NET_MQTT; };
+  const MqttNet = {
+    links: [], K: null, conns: {},
+    // un collegamento "finto" sopra il server dei messaggi, con la stessa interfaccia di quello diretto
+    mk(peer, out) {
+      const c = { peer, via: 'server', _data: [], _close: [], open: true };
+      Object.assign(c, {
+        send: o => { if (c.open) out({ k: 'data', d: o }); },
+        onData: f => c._data.push(f), onClose: f => c._close.push(f),
+        close: () => { if (!c.open) return; c.open = false; out({ k: 'close' }); },
+        _in(d) { c._data.forEach(f => { try { f(d); } catch (e) { /* niente */ } }); },
+        _end() { if (!c.open) return; c.open = false; c._close.forEach(f => { try { f(); } catch (e) { /* niente */ } }); }
+      });
+      return c;
+    },
+    async host(id, onConn) {
+      this.stop();
+      const K = this.K = await mqKeys(id), T = K.topic, me = this.links;
+      const will = { topic: T + '/x', payload: await seal(K, { k: 'close' }) };
+      const res = await Promise.allSettled(brokers().map(u => mqConnect(u, will)));
+      if (this.links !== me) throw new Error('rete');
+      res.forEach(r => { if (r.status === 'fulfilled') me.push(r.value); });
+      if (!me.length) throw new Error('rete');
+      me.forEach(L => {
+        const inQ = queue(), outQ = {};
+        L.subscribe(T + '/h');
+        L.onMsg = (topic, u8) => inQ(async () => {
+          const m = await unseal(K, u8);
+          if (!m || typeof m.f !== 'string' || !/^[a-z0-9]{6,16}$/.test(m.f)) return;
+          const peer = 'mq-' + m.f, q = outQ[m.f] || (outQ[m.f] = queue());
+          const out = o => q(async () => L.publish(T + '/g/' + m.f, await seal(K, o)));
+          let c = this.conns[peer];
+          if (m.k === 'hello') {
+            if (c && c.L !== L) return;   // è già collegato da un altro server
+            out({ k: 'ok' });
+            if (!c) { c = this.conns[peer] = this.mk(peer, out); c.L = L; onConn(c); }
+            return;
+          }
+          if (!c || c.L !== L) return;
+          if (m.k === 'data') c._in(m.d);
+          if (m.k === 'close') { delete this.conns[peer]; c._end(); }
+        });
+        L.onClose = () => Object.keys(this.conns).forEach(p => { const c = this.conns[p]; if (c.L !== L) return; delete this.conns[p]; c._end(); });
+      });
+    },
+    async join(id) {
+      this.stop();
+      const K = this.K = await mqKeys(id), T = K.topic, gid = Math.random().toString(36).slice(2, 12), me = this.links;
+      const will = { topic: T + '/h', payload: await seal(K, { f: gid, k: 'close' }) };
+      // il primo server che risponde; poi gli altri, uno alla volta, se lì il capo non c'è
+      const tries = brokers().map(u => mqConnect(u, will).then(L => { if (this.links !== me) { L.close(); throw new Error('rete'); } me.push(L); return L; }));
+      let reached = false;
+      for (const pr of tries) {
+        let L; try { L = await pr; } catch (e) { continue; }
+        reached = true;
+        const c = await new Promise(ok => {
+          const outQ = queue(), inQ = queue();
+          const out = o => outQ(async () => L.publish(T + '/h', await seal(K, Object.assign({ f: gid }, o))));
+          let conn = null;
+          // prima ci si iscrive, poi si saluta (ogni secondo e mezzo, finché il capo risponde)
+          const hi = setInterval(() => out({ k: 'hello' }), 1500);
+          const t = setTimeout(() => { clearInterval(hi); ok(null); }, 7000);
+          L.onMsg = (topic, u8) => inQ(async () => {
+            const m = await unseal(K, u8);
+            if (!m) return;
+            if (m.k === 'ok' && !conn) { clearTimeout(t); clearInterval(hi); conn = this.conns.host = this.mk('host', out); ok(conn); return; }
+            if (!conn) return;
+            if (m.k === 'data') conn._in(m.d);
+            if (m.k === 'close') conn._end();
+          });
+          L.onClose = () => { clearInterval(hi); if (conn) conn._end(); };
+          L.subscribe(T + '/g/' + gid); L.subscribe(T + '/x');
+          setTimeout(() => out({ k: 'hello' }), 300);
+        });
+        if (c) { me.filter(z => z !== L).forEach(z => z.close()); this.links = [L]; return c; }
+        L.onMsg = null; L.onClose = null;
+      }
+      this.stop();
+      throw new Error(reached ? 'peer-unavailable' : 'rete');
+    },
+    stop() {
+      Object.keys(this.conns).forEach(p => { try { this.conns[p].close(); } catch (e) { /* niente */ } });
+      this.conns = {};
+      const L = this.links; this.links = [];
+      setTimeout(() => L.forEach(z => z.close()), 300);   // il tempo di far partire il "ciao"
+    }
+  };
+  // il modo normale: prima il collegamento diretto; se dopo qualche secondo non c'è, anche il server dei messaggi.
+  // Vince il primo che si collega; l'altro si chiude.
+  const AutoNet = {
+    async host(id, onConn) {
+      const within = (p, ms) => Promise.race([p, new Promise((z, ko) => setTimeout(() => ko(new Error('rete')), ms))]);
+      const [p, m] = await Promise.allSettled([within(PeerNet.host(id, onConn), 15000), within(MqttNet.host(id, onConn), 12000)]);
+      if (p.status === 'rejected' && p.reason && p.reason.message === 'unavailable-id') { MqttNet.stop(); throw p.reason; }
+      if (p.status === 'rejected' && m.status === 'rejected') throw p.reason;
+    },
+    join(id) {
+      return new Promise((ok, ko) => {
+        let won = null, errP = null, errM = null, mStarted = false;
+        const win = c => { if (won) { if (c !== won) c.close(); return; } won = c; if (c.via === 'server') PeerNet.stop(); else MqttNet.stop(); ok(c); };
+        const lose = () => {
+          if (won || !errP || (mStarted && !errM)) return;
+          if (!mStarted) { startM(); return; }
+          // nessuna delle due strade: l'errore più utile
+          ko(errM.message === 'peer-unavailable' && /^(nolib|rete|peer-unavailable|network|server-error|socket-error)$/.test(errP.message) ? errM : errP);
+        };
+        const startM = () => { if (mStarted || won) return; mStarted = true; MqttNet.join(id).then(win, e => { errM = e; lose(); }); };
+        PeerNet.join(id).then(c => { c.via = 'diretto'; win(c); }, e => { errP = e; lose(); });
+        setTimeout(startM, 5000);
+      });
+    },
+    stop() { PeerNet.stop(); MqttNet.stop(); }
+  };
+  const net = () => { let k = ''; try { k = localStorage.getItem('damamondo-net') || ''; } catch (e) { /* niente */ } return k === 'bc' ? BcNet : k === 'mqtt' ? MqttNet : k === 'diretto' ? PeerNet : AutoNet; };
 
   // ---------- "Prova la rete": quali strade funzionano da questo dispositivo ----------
   // sig: il server che presenta i dispositivi; casa: l'indirizzo nella rete di casa; internet: l'indirizzo visto da fuori (STUN);
   // ponte: il server che fa da ponte quando il collegamento diretto non va (TURN)
   DM.netCheck = async function () {
-    const res = { sig: false, casa: false, internet: false, ponte: false };
+    const res = { sig: false, casa: false, internet: false, ponte: false, msg: false };
     const sig = (async () => {
       await loadLib();
       await new Promise(ok => {
@@ -164,7 +370,9 @@
       pc.createDataChannel('prova');
       pc.createOffer().then(o => pc.setLocalDescription(o)).catch(end);
     });
-    await Promise.all([sig, ice]);
+    // il piano B: almeno un server dei messaggi risponde?
+    const msg = Promise.all(brokers().map(u => mqConnect(u).then(L => { res.msg = true; L.close(); }, () => {})));
+    await Promise.all([sig, ice, msg]);
     return res;
   };
 

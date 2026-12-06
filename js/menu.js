@@ -193,7 +193,7 @@
           '<div class="card"><b>Entra con un codice</b><small class="sub">Scrivi il codice che ti ha dato chi ha creato la stanza.</small>' +
           '<input type="text" id="mcode" class="codein" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Es. K7QP"><div class="stack">' + b('mentra', '🚪 Entra') + '</div></div>' +
           netCheckCard() +
-          '<p class="note"><small>Serve internet. I telefoni si collegano direttamente tra loro: niente account. Gioca solo con gli amici a cui hai dato il codice, e fallo sapere a un genitore. 🙂</small></p>' +
+          '<p class="note"><small>Serve internet. I telefoni si collegano direttamente tra loro (se non si può, passano da un server di messaggi, tutto criptato): niente account. Gioca solo con gli amici a cui hai dato il codice, e fallo sapere a un genitore. 🙂</small></p>' +
           '<div class="stack">' + b('gioca', '← Indietro', 'back') + '</div>';
       }
       const R = O.room, host = O.role === 'host', sug = !host;   // chi è entrato: i pulsanti mandano un suggerimento al capo
@@ -205,7 +205,11 @@
         let who, ctl = '';
         const lvSel = `<select data-mlvl="${i}" aria-label="Livello del bot">${Object.keys(DM.BOT_LEVELS).map(k => `<option value="${k}"${k === s.lvl ? ' selected' : ''}>${DM.BOT_LEVELS[k]}</option>`).join('')}</select>`;
         if (s.kind === 'host') who = `👑 ${name}${me ? ' <i>(tu)</i>' : ''}`;
-        else if (s.kind === 'peer') who = `👤 ${name}${me ? ' <i>(tu)</i>' : ''}`;
+        else if (s.kind === 'peer') {
+          // come è collegato: diretto, oppure dal server dei messaggi (piano B)
+          const c = host ? (Object.values(O.conns).find(k => k.seat === i) || {}).c : me ? O.hostConn : null;
+          who = `👤 ${name}${me ? ' <i>(tu)</i>' : ''}` + (c && c.via ? ` <small class="via">· ${c.via === 'server' ? '📨 tramite il server dei messaggi' : '🔗 collegamento diretto'}</small>` : '');
+        }
         else if (s.kind === 'bot') {
           who = `🤖 ${name} <small>(${e((DM.BOT_LEVELS || {})[s.lvl] || s.lvl)})</small>`;
           ctl = host ? lvSel + `<button type="button" data-m="mseat" data-arg="${i}:open">✖ Togli</button>` : lvSel + `<button type="button"${tip('bot:' + i, 'open')}>💡 Togli</button>`;
@@ -225,6 +229,7 @@
       const hint = sug ? `<small class="sub">💡 Tocca un’opzione per suggerirla a ${capo}.</small>` : '';
       return '<h2>🌐 Stanza</h2>' + st + tips +
         `<div class="card center"><small>Il codice della stanza</small><div class="roomcode">${e(R.code)}</div>` +
+        (!host && O.hostConn && O.hostConn.via === 'server' ? '<small class="sub via">📨 Siete collegati tramite il server dei messaggi (la strada diretta era chiusa).</small>' : '') +
         (host ? '<div class="r">' + `<button type="button" data-m="mcopia">📋 Copia</button>` + (navigator.share ? `<button type="button" data-m="mcondividi">📤 Condividi</button>` : '') + '</div><small class="sub">Dallo ai tuoi amici: lo scrivono in “Entra con un codice”.</small>' : '') + '</div>' +
         '<div class="card"><b>Modalità</b>' + hint + '<span class="seg wide" role="group" aria-label="Modalità">' + modes.map(([k, t]) => segBtn(R.mode === k, 'mode', k, t, 'mmode')).join('') + '</span></div>' +
         (R.mode === 'scenario' ? netScenario(R, O, host) :
@@ -341,17 +346,20 @@
     if (r === 'run') h += '<p class="msg">Provo la rete…</p>';
     else if (r) {
       h += '<ul class="chk">' + line(r.sig, 'Il servizio che presenta i dispositivi') + line(r.casa, 'La strada dentro casa (stesso Wi-Fi)') +
-        line(r.internet, 'La strada su internet') + line(r.ponte, 'Il ponte (quando le altre strade sono chiuse)') + '</ul>';
-      h += '<small class="sub">' + (!r.sig ? 'Il servizio che presenta i dispositivi non risponde: controlla internet, o riprova tra un po’.' :
-        !r.ponte ? 'Il ponte non risponde: se le altre strade sono chiuse (succede con molti modem), i dispositivi non riescono a parlarsi.' :
-        'Da questo dispositivo funziona tutto. Fai la prova anche sull’altro.') + '</small>';
+        line(r.internet, 'La strada su internet') + line(r.ponte, 'Il ponte (quando le altre strade sono chiuse)') +
+        line(r.msg, 'Il server dei messaggi (piano B)') + '</ul>';
+      const none = !r.casa && !r.internet && !r.ponte;   // nessuna strada diretta: il browser blocca WebRTC
+      h += '<small class="sub">' + (r.msg ? (none ? 'Questo browser blocca i collegamenti diretti (spesso è un’estensione per la privacy o una VPN), ma non importa: si gioca tramite il server dei messaggi.' :
+          'Si può giocare: se la strada diretta non va, il gioco passa da solo al server dei messaggi.') :
+        !r.sig && none ? 'Non riesco a raggiungere niente: controlla la connessione a internet.' :
+        'Il server dei messaggi non risponde: si può giocare solo se la strada diretta funziona. Se non va, riprova più tardi.') + '</small>';
     }
     return h + '<div class="stack">' + b('mprova', r === 'run' ? '⏳ Provo…' : '🔍 Prova la rete') + '</div></div>';
   }
   async function runNetCheck() {
     if (netChk === 'run') return;
     netChk = 'run'; DM.showMenu('multi');
-    let r; try { r = await DM.netCheck(); } catch (e) { r = { sig: false, casa: false, internet: false, ponte: false }; }
+    let r; try { r = await DM.netCheck(); } catch (e) { r = { sig: false, casa: false, internet: false, ponte: false, msg: false }; }
     netChk = r; if (cur === 'multi') DM.showMenu('multi');
   }
   function scenarioCards() {
