@@ -1348,17 +1348,92 @@ test('strade: soldi e materiali si spostano istantaneamente nel pannello; edific
 
 test('multiplayer: «Prova la rete» dice quali strade funzionano da questo dispositivo', async () => {
   if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
-  await page.evaluate(() => { DM._netCheck = DM.netCheck; DM.netCheck = () => new Promise(ok => setTimeout(() => ok({ sig: true, casa: true, internet: true, ponte: false }), 300)); });
+  await page.evaluate(() => { DM._netCheck = DM.netCheck; DM.netCheck = () => new Promise(ok => setTimeout(() => ok({ sig: true, casa: false, internet: false, ponte: false, msg: true }), 300)); });
   await page.click('[data-m=gioca]'); await page.click('[data-m=multi]');
   await page.click('[data-m=mprova]');
   await page.waitForSelector('.netcheck .chk');
   const t = await page.locator('.netcheck').innerText();
   assert.match(t, /✅ Il servizio che presenta i dispositivi/);
   assert.match(t, /❌ Il ponte/);
-  assert.match(t, /Il ponte non risponde/);
+  assert.match(t, /✅ Il server dei messaggi/);
+  assert.match(t, /blocca i collegamenti diretti[\s\S]*si gioca tramite il server dei messaggi/);
   await page.evaluate(() => { DM.netCheck = DM._netCheck; });
   await page.click('[data-m=gioca]'); await page.click('[data-m=home]');   // di nuovo alla schermata iniziale, come prima
   assert.deepEqual(errors, []);
+});
+
+test('multiplayer, piano B: senza strada diretta si gioca tramite il server dei messaggi (criptato); poi la partita a turni', async () => {
+  // due dispositivi diversi (due contesti), collegati solo dal server di messaggi finto delle prove
+  const mk = async () => {
+    const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+    await ctx.addInitScript(u => { try { localStorage.setItem('damamondo-net', 'mqtt'); localStorage.setItem('damamondo-mqtt', JSON.stringify([u])); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} }, srv.mqtt);
+    const p = await ctx.newPage(); p.ctx = ctx; return p;
+  };
+  const A = await mk(), B = await mk(), errs = [];
+  [A, B].forEach(p => p.on('pageerror', e => errs.push(e.message)));
+  for (const p of [A, B]) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
+  const until = (p, re, t) => p.waitForFunction(r => new RegExp(r).test(document.body.innerText), re.source, { timeout: t || 15000 });
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode');
+  const code = await A.locator('.roomcode').innerText();
+  await B.fill('#mcode', code); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode', { timeout: 20000 });
+  await until(A, /👤 Giocatore 2/);
+  await until(A, /Giocatore 2\s*· 📨 tramite il server dei messaggi/);
+  await until(B, /Siete collegati tramite il server dei messaggi/);
+  // un messaggio veloce va e viene
+  await B.click('[data-chat=q][data-arg="1"]');
+  await until(A, /Giocatore 2:\s*Pronto! 👍/);
+  // il server vede solo dati criptati: né i nomi né i messaggi
+  assert.ok(srv.mqttSeen.length > 3);
+  assert.ok(srv.mqttSeen.every(b => !/Pronto|Giocatore|"t":/.test(b.toString('latin1'))));
+  // si gioca: la partita (decine di KB, compressa e criptata) passa dal server dei messaggi
+  await A.click('[data-m=mvia]');
+  await A.waitForSelector('#game:not([hidden])'); await B.waitForSelector('#game:not([hidden])', { timeout: 20000 });
+  const setup = async P => {
+    await P.waitForSelector('[data-act=kit]', { timeout: 20000 });
+    await P.click('[data-act=kit][data-arg="0"]');
+    await P.evaluate(() => {
+      const G = DM.game; let xy;
+      for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; }
+      const c = document.getElementById('c'), r = c.getBoundingClientRect();
+      c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + xy[0] / DM.W * r.width, clientY: r.top + xy[1] / DM.H * r.height }));
+    });
+  };
+  await setup(A);
+  await until(B, /Tocca a te/, 20000);
+  await setup(B);
+  for (const P of [A, B]) await P.waitForFunction(() => DM.game.phase === 'play', null, { timeout: 30000 });
+  const state = P => P.evaluate(() => DM.serialize(DM.game).replace(/"saved":\d+,/, ''));
+  await A.waitForFunction(() => DM.game.p === 0);
+  assert.equal(await state(A), await state(B));
+  // chi ha creato la stanza chiude il gioco: l'amico lo viene a sapere (il "testamento" sul server)
+  await A.ctx.close();
+  await until(B, /La partita online si è fermata/, 60000);
+  assert.deepEqual(errs, []);
+  await B.ctx.close();
+});
+
+test('multiplayer, piano B automatico: se la strada diretta non c’è, il gioco passa da solo al server dei messaggi', async () => {
+  const mk = async () => {
+    const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+    // niente "damamondo-net": il modo normale (prima diretto, poi server). Qui la strada diretta non c'è (nessun server PeerJS raggiungibile)
+    await ctx.addInitScript(u => { try { localStorage.setItem('damamondo-mqtt', JSON.stringify([u])); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} }, srv.mqtt);
+    await ctx.route(/peerjs\.com/, r => r.abort());
+    const p = await ctx.newPage(); p.ctx = ctx; return p;
+  };
+  const A = await mk(), B = await mk(), errs = [];
+  [A, B].forEach(p => p.on('pageerror', e => errs.push(e.message)));
+  for (const p of [A, B]) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode', { timeout: 30000 });
+  const code = await A.locator('.roomcode').innerText();
+  await B.fill('#mcode', code); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode', { timeout: 45000 });
+  assert.equal(await B.evaluate(() => DM.Online.hostConn.via), 'server');
+  await A.waitForFunction(() => /Giocatore 2\s*· 📨 tramite il server dei messaggi/.test(document.body.innerText));
+  // un codice che non esiste: «non trovata»
+  const C = await mk(); await C.goto(URL); await C.waitForSelector('[data-m=gioca]'); await C.click('[data-m=gioca]'); await C.click('[data-m=multi]');
+  await C.fill('#mcode', 'ZZZZ'); await C.click('[data-m=mentra]');
+  await C.waitForFunction(() => /non trovata|non riescono a parlarsi|connessione/.test(document.getElementById('menu').innerText), null, { timeout: 60000 });
+  assert.deepEqual(errs, []);
+  for (const p of [A, B, C]) await p.ctx.close();
 });
 
 test('multiplayer, sala d’attesa: crea la stanza, un amico entra con il codice, bot, esce (collegamento di prova tra due schede)', async () => {
