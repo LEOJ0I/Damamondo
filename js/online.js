@@ -133,6 +133,41 @@
   };
   const net = () => { let k = ''; try { k = localStorage.getItem('damamondo-net') || ''; } catch (e) { /* niente */ } return k === 'bc' ? BcNet : PeerNet; };
 
+  // ---------- "Prova la rete": quali strade funzionano da questo dispositivo ----------
+  // sig: il server che presenta i dispositivi; casa: l'indirizzo nella rete di casa; internet: l'indirizzo visto da fuori (STUN);
+  // ponte: il server che fa da ponte quando il collegamento diretto non va (TURN)
+  DM.netCheck = async function () {
+    const res = { sig: false, casa: false, internet: false, ponte: false };
+    const sig = (async () => {
+      await loadLib();
+      await new Promise(ok => {
+        let P;
+        const end = v => { res.sig = v; try { P.destroy(); } catch (e) { /* niente */ } ok(); };
+        const t = setTimeout(() => end(false), 10000);
+        P = new window.Peer(peerOpts());
+        P.on('open', () => { clearTimeout(t); end(true); });
+        P.on('error', () => { clearTimeout(t); end(false); });
+      });
+    })().catch(() => { res.sig = false; });
+    const ice = new Promise(ok => {
+      let pc;
+      try { pc = new RTCPeerConnection({ iceServers: DM.NET_ICE }); } catch (e) { ok(); return; }
+      const end = () => { clearTimeout(t); try { pc.close(); } catch (e) { /* niente */ } ok(); };
+      const t = setTimeout(end, 12000);
+      pc.onicecandidate = e => {
+        if (!e.candidate) { end(); return; }
+        const c = e.candidate.candidate || '', typ = (c.match(/ typ (\w+)/) || [])[1];
+        if (typ === 'host') res.casa = true;
+        if (typ === 'srflx' || typ === 'prflx') res.internet = true;
+        if (typ === 'relay') res.ponte = true;
+      };
+      pc.createDataChannel('prova');
+      pc.createOffer().then(o => pc.setLocalDescription(o)).catch(end);
+    });
+    await Promise.all([sig, ice]);
+    return res;
+  };
+
   // ---------- la stanza ----------
   // room = { code, mode, np, seats: [{ kind: 'host'|'peer'|'bot'|'open', name, title, color, lvl }] }
   const R = DM.Online = {

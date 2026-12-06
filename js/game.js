@@ -160,6 +160,10 @@
   };
   // il nome da mostrare per un edificio: «Leningrado» (Città) oppure Città
   DM.siteLabel = s => s.name ? '«' + s.name + '» (' + DM.nameOf(s.k) + ')' : DM.nameOf(s.k);
+  // il nome proprio di un edificio, se c'è: «Osaka»; un edificio dentro una città con nome: «Osaka (Porto)»; altrimenti ''
+  DM.siteProper = (G, s) => { if (s.name) return s.name; const p = s.par && DM.siteById(G, s.par); return p && p.name ? p.name + ' (' + DM.nameOf(s.k) + ')' : ''; };
+  // dove arriva una cosa: «a Osaka» oppure «in Accampamento»
+  DM.siteTo = (G, s) => { const n = DM.siteProper(G, s); return n ? 'a ' + n : 'in ' + DM.nameOf(s.k); };
   DM.chooseCapital = function (G, s) {
     const q = G.players[s.o];
     if (!q.noCap) return 'Hai già una Capitale.';

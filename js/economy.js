@@ -167,12 +167,12 @@
     if (a === b) return 'Scegli un altro edificio.';
     if (!DM.roadLinked(G, a).includes(b)) return 'I due edifici non sono collegati dalle tue strade.';
     const blk = [a, b].find(s => DM.roadBlocked(G, s));
-    if (blk) return DM.nameOf(blk.k) + ' è stato attaccato: fino al giro ' + (blk.atk + DM.ROAD_BLOCK) + ' niente spostamenti istantanei (usa un Carro).';
+    if (blk) return (DM.siteProper(G, blk) || DM.nameOf(blk.k)) + ' è stato attaccato: fino al giro ' + (blk.atk + DM.ROAD_BLOCK) + ' niente spostamenti istantanei (usa un Carro).';
     const have = m === 'mon' ? a.inv.mon : (a.inv.mat[m] || 0);
     const n = Math.min(have, qty > 0 ? qty : Infinity);
     if (!(n > 0)) return 'Qui non ce n’è.';
     if (m === 'mon') { a.inv.mon -= n; b.inv.mon += n; } else { a.inv.mat[m] -= n; b.inv.mat[m] = (b.inv.mat[m] || 0) + n; }
-    return 'Spostati istantaneamente ' + DM.fmtN(n) + ' ' + (m === 'mon' ? 'soldi' : DM.unitOf(m) + ' di ' + DM.nameOf(m).toLowerCase()) + ' in ' + DM.nameOf(b.k) + ' (lungo le strade).';
+    return 'Spostati istantaneamente ' + DM.fmtN(n) + ' ' + (m === 'mon' ? 'soldi' : DM.unitOf(m) + ' di ' + DM.nameOf(m).toLowerCase()) + ' ' + DM.siteTo(G, b) + ' lungo le strade.';
   };
 
   // ---- Miniere (9) ----
