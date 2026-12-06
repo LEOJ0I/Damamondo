@@ -169,8 +169,13 @@ test('strade: soldi e materiali passano istantaneamente tra edifici collegati; a
   assert.ok(DM.roadLinked(G, cap).includes(acc) && !DM.roadLinked(G, cap).includes(far));
   assert.match(DM.roadSend(G, cap, far, 'mon', 1000), /non sono collegati/);
   const m0 = cap.inv.mon;
-  assert.match(DM.roadSend(G, cap, acc, 'mon', 5000), /Spostati istantaneamente 5.?000 soldi/);
+  assert.match(DM.roadSend(G, cap, acc, 'mon', 5000), /Spostati istantaneamente 5.?000 soldi in Accampamento/);
   assert.deepEqual([cap.inv.mon, acc.inv.mon], [m0 - 5000, 5000]);
+  // con un nome si legge il nome: «a Osaka»; un edificio dentro una città con nome: «a Osaka (Porto)»
+  acc.name = 'Osaka';
+  assert.match(DM.roadSend(G, cap, acc, 'mon', 1), /soldi a Osaka lungo le strade/);
+  assert.equal(DM.siteTo(G, { k: 'porto', par: acc.id }), 'a Osaka (Porto)');
+  delete acc.name;
   acc.inv.mat.ferro = 3;
   DM.roadSend(G, acc, cap, 'ferro');
   assert.equal(cap.inv.mat.ferro >= 3, true);

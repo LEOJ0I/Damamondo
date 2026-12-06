@@ -364,7 +364,7 @@
     const blk = [s].concat(to).filter(z => DM.roadBlocked(G, z));
     if (DM.roadBlocked(G, s)) return h + `<br><small class="warn">Questo edificio è stato attaccato: fino al giro ${s.atk + DM.ROAD_BLOCK} non manda e non riceve niente lungo le strade (usa un Carro).</small></div>`;
     if (!what.length) return h + '<br><small>Qui non c’è niente da spostare.</small></div>';
-    const nm = z => DM.nameOf(z.k) + (z.par ? ' (dentro la città)' : '') + (DM.roadBlocked(G, z) ? ' ⚠️ attaccato' : '');
+    const nm = z => { const pn = DM.siteProper(G, z); return esc(pn ? (z.name ? pn + ' (' + DM.nameOf(z.k) + ')' : pn) : DM.nameOf(z.k) + (z.par ? ' (dentro la città)' : '')) + (DM.roadBlocked(G, z) ? ' ⚠️ attaccato' : ''); };
     const lab = m => m === 'mon' ? 'Soldi (' + DM.fmtN(I.mon) + ')' : DM.nameOf(m) + ' (' + DM.fmtN(I.mat[m]) + ')';
     return h + '<div class="r"><label>A: <select id="rtTo">' + to.map(z => `<option value="${z.id}"${ui.rtTo == z.id ? ' selected' : ''}>${nm(z)}</option>`).join('') + '</select></label>' +
       '<label>Cosa: <select id="rtWhat">' + what.map(m => `<option value="${m}"${ui.rtWhat === m ? ' selected' : ''}>${lab(m)}</option>`).join('') + '</select></label></div>' +
