@@ -192,6 +192,7 @@
           '<div class="card"><b>Crea una stanza</b><small class="sub">Ricevi un codice da dare ai tuoi amici: ognuno gioca dal suo telefono.</small><div class="stack">' + b('mcrea', '➕ Crea una stanza', 'go') + '</div></div>' +
           '<div class="card"><b>Entra con un codice</b><small class="sub">Scrivi il codice che ti ha dato chi ha creato la stanza.</small>' +
           '<input type="text" id="mcode" class="codein" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Es. K7QP"><div class="stack">' + b('mentra', '🚪 Entra') + '</div></div>' +
+          netCheckCard() +
           '<p class="note"><small>Serve internet. I telefoni si collegano direttamente tra loro: niente account. Gioca solo con gli amici a cui hai dato il codice, e fallo sapere a un genitore. 🙂</small></p>' +
           '<div class="stack">' + b('gioca', '← Indietro', 'back') + '</div>';
       }
@@ -332,6 +333,27 @@
       `<small class="sub">${o.goal ? 'Ognuno pesca una carta obiettivo a caso, che vede solo sul suo telefono. Chi la completa fa vincere tutta la sua alleanza.' : 'Si vince solo eliminando i nemici.'}</small></div>`;
   }
   // Scenari: quale scenario, quale stato giochi, il livello dei bot
+  // "Prova la rete": quali strade funzionano da questo dispositivo (per capire perché due dispositivi non si collegano)
+  let netChk = null;   // null, 'run' oppure il risultato di DM.netCheck
+  function netCheckCard() {
+    const line = (ok, t) => `<li>${ok ? '✅' : '❌'} ${t}</li>`, r = netChk;
+    let h = '<div class="card netcheck"><b>🔍 Prova la rete</b><small class="sub">Non riuscite a collegarvi? Premi qui su ogni dispositivo: in pochi secondi vedi quali strade funzionano.</small>';
+    if (r === 'run') h += '<p class="msg">Provo la rete…</p>';
+    else if (r) {
+      h += '<ul class="chk">' + line(r.sig, 'Il servizio che presenta i dispositivi') + line(r.casa, 'La strada dentro casa (stesso Wi-Fi)') +
+        line(r.internet, 'La strada su internet') + line(r.ponte, 'Il ponte (quando le altre strade sono chiuse)') + '</ul>';
+      h += '<small class="sub">' + (!r.sig ? 'Il servizio che presenta i dispositivi non risponde: controlla internet, o riprova tra un po’.' :
+        !r.ponte ? 'Il ponte non risponde: se le altre strade sono chiuse (succede con molti modem), i dispositivi non riescono a parlarsi.' :
+        'Da questo dispositivo funziona tutto. Fai la prova anche sull’altro.') + '</small>';
+    }
+    return h + '<div class="stack">' + b('mprova', r === 'run' ? '⏳ Provo…' : '🔍 Prova la rete') + '</div></div>';
+  }
+  async function runNetCheck() {
+    if (netChk === 'run') return;
+    netChk = 'run'; DM.showMenu('multi');
+    let r; try { r = await DM.netCheck(); } catch (e) { r = { sig: false, casa: false, internet: false, ponte: false }; }
+    netChk = r; if (cur === 'multi') DM.showMenu('multi');
+  }
   function scenarioCards() {
     const S = DM.scenarioById(scen) || DM.SCENARIOS[0], e = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const team = o => S.teams[o] ? S.sides.filter((z, i) => i !== o && S.teams[i] === S.teams[o]).map(z => z.name) : [];
@@ -506,6 +528,7 @@
   const ACT = {
     home: () => DM.showMenu('home'), gioca: () => DM.showMenu('gioca'), multi: () => DM.showMenu('multi'),
     mcrea: () => { DM.Online.create(); },
+    mprova: runNetCheck,
     mentra: () => { const v = $('mcode') ? $('mcode').value : ''; DM.Online.join(v); },
     mesci: () => { DM.Online.leave(); DM.Online.status = ''; DM.showMenu('multi'); },
     mnp: n => DM.Online.setNp(+n),

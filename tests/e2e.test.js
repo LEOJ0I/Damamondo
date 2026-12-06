@@ -1346,6 +1346,21 @@ test('strade: soldi e materiali si spostano istantaneamente nel pannello; edific
   assert.deepEqual(errors, []);
 });
 
+test('multiplayer: «Prova la rete» dice quali strade funzionano da questo dispositivo', async () => {
+  if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
+  await page.evaluate(() => { DM._netCheck = DM.netCheck; DM.netCheck = () => new Promise(ok => setTimeout(() => ok({ sig: true, casa: true, internet: true, ponte: false }), 300)); });
+  await page.click('[data-m=gioca]'); await page.click('[data-m=multi]');
+  await page.click('[data-m=mprova]');
+  await page.waitForSelector('.netcheck .chk');
+  const t = await page.locator('.netcheck').innerText();
+  assert.match(t, /✅ Il servizio che presenta i dispositivi/);
+  assert.match(t, /❌ Il ponte/);
+  assert.match(t, /Il ponte non risponde/);
+  await page.evaluate(() => { DM.netCheck = DM._netCheck; });
+  await page.click('[data-m=gioca]'); await page.click('[data-m=home]');   // di nuovo alla schermata iniziale, come prima
+  assert.deepEqual(errors, []);
+});
+
 test('multiplayer, sala d’attesa: crea la stanza, un amico entra con il codice, bot, esce (collegamento di prova tra due schede)', async () => {
   const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
