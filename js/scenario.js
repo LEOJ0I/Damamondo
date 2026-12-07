@@ -40,7 +40,7 @@
         desc: 'Il Mediterraneo: la flotta a Taranto, l’esercito in Libia contro Tobruk, le isole e i Balcani da tenere.',
         cities: [['Roma', 12.5, 41.9, 'cap'], ['Milano', 9.19, 45.46], ['Torino', 7.68, 45.07], ['Napoli', 14.27, 40.85], ['Palermo', 13.36, 38.12], ['Taranto', 17.24, 40.47, 'porto'],
           ['Tripoli', 13.19, 32.89], ['Bengasi', 20.07, 32.12], ['Tirana', 19.82, 41.33]],
-        units: [['S', 8, 22.3, 32.2], ['T', 2, 22.3, 32.2], ['N', 4, 17.6, 39.9], ['N', 2, 15.6, 38.6], ['S', 6, 13.4, 32.6], ['S', 5, 20.2, 40.2], ['S', 4, 22.4, 38.6]]
+        units: [['S', 8, 22.3, 32.2], ['T', 2, 22.3, 32.2], ['N', 4, 17.6, 39.9], ['N', 2, 14.4, 40.45], ['S', 6, 13.4, 32.6], ['S', 5, 20.2, 40.2], ['S', 4, 22.4, 38.6]]
       },
       {
         name: 'Regno Unito', col: '#c0392b', money: 400000, mat: { ferro: 4000, carbone: 30, rame: 30, piombo: 30, petrolio: 3000 }, res: { S: 10, N: 2 },
@@ -569,6 +569,21 @@
       });
     });
     const landOk = (x, y) => { const b = DM.bAt(G, x, y); return !!b && !DM.NO_CLAIM.includes(b); };
+    // navi e sottomarini: solo in un mare che porta da qualche parte (almeno ~12 cm² collegati), non in una pozza tra le coste
+    const SEA_C = 1 / DM.TR, SW = Math.round(DM.W * DM.TR), SH = Math.round(DM.H * DM.TR), seaArea = new Map();
+    const openSea = (t, x, y) => {
+      const st = Math.floor(y / SEA_C) * SW + Math.floor(x / SEA_C), key = t + ':' + st;
+      if (!seaArea.has(key)) {
+        const okc = k => DM.canStand(G, t, (k % SW + .5) * SEA_C, (Math.floor(k / SW) + .5) * SEA_C);
+        const vis = new Set([st]), q = [st];
+        while (q.length && vis.size < 200) {
+          const k = q.pop(), i = k % SW, j = Math.floor(k / SW);
+          for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = i + a, nj = j + b, n = nj * SW + ni; if (ni < 0 || nj < 0 || ni >= SW || nj >= SH || vis.has(n) || !okc(n)) continue; vis.add(n); q.push(n); }
+        }
+        seaArea.set(key, vis.size >= 200);
+      }
+      return seaArea.get(key);
+    };
     const waterOk = (x, y) => DM.bAt(G, x, y) === 'S';
     S.sides.forEach((sd, o) => {
       // edifici
@@ -586,7 +601,7 @@
       });
       // truppe: insieme in un esercito (o una flotta), se possono
       sd.units.forEach(([t, k, lo, la]) => {
-        const T = DM.TROOPS[t], ok = (x, y) => DM.canStand(G, t, x, y, o) && (T.kind !== 'air' || landOk(x, y));
+        const T = DM.TROOPS[t], ok = (x, y) => DM.canStand(G, t, x, y, o) && (T.kind !== 'air' || landOk(x, y)) && (T.kind !== 'sea' || openSea(t, x, y));
         const p = near(P.x(lo), P.y(la), ok, 3);
         if (!p) return;
         const same = G.units.filter(u => u.o === o && Math.abs(u.x - p[0]) < 1e-6 && Math.abs(u.y - p[1]) < 1e-6 && !u.carried);
