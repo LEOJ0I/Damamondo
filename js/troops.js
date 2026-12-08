@@ -111,7 +111,8 @@
     const stopped = Math.hypot(dx - fx, dy - fy) > .05 && blocked && !wall;
     if (stopped && budget === undefined) {
       const P = DM.planAround(G, us, tx, ty, bud0);
-      if (P && Math.hypot(tx - (mx + P.dx), ty - (my + P.dy)) < Math.hypot(tx - (mx + fx), ty - (my + fy)) - .05) return P;
+      // si sceglie il giro se alla fine (anche dopo più turni) porta più vicino al punto che fermarsi qui
+      if (P && P.near < Math.hypot(tx - (mx + fx), ty - (my + fy)) - .05) return P;
     }
     return { dx: fx, dy: fy, left: bud, path: null, wall };
   };
@@ -159,6 +160,7 @@
       }
     }
     if (best === start) return null;
+    const near = best === goal ? 0 : bestD;   // quanto vicino al punto si arriva alla fine del giro
     // il percorso a quadratini, dalla partenza (il punto vero) all'arrivo (il punto toccato, se ci si arriva)
     const ks = [best]; while (prev[ks[0]] >= 0) ks.unshift(prev[ks[0]]);
     const pts = ks.map(k => ({ x: cx(k), y: cy(k) }));
@@ -204,11 +206,11 @@
       }
       if (Math.hypot(x - a.x, y - a.y) > .01) out.push({ x, y });
       const end = out[out.length - 1];
-      return Math.hypot(end.x - mx, end.y - my) < .05 ? null : { dx: end.x - mx, dy: end.y - my, left: 0, path: out, partial: true, around: true };
+      return Math.hypot(end.x - mx, end.y - my) < .05 ? null : { dx: end.x - mx, dy: end.y - my, left: 0, path: out, partial: true, around: true, near };
     }
     const end = out[out.length - 1];
     if (Math.hypot(end.x - mx, end.y - my) < .05) return null;
-    return { dx: end.x - mx, dy: end.y - my, left, path: out, around: true, short: best !== goal };
+    return { dx: end.x - mx, dy: end.y - my, left, path: out, around: true, short: best !== goal, near };
   };
 
   // Costo (in frazioni di turno) di un tratto di strada per il gruppo
