@@ -371,4 +371,10 @@ test('giro intorno agli ostacoli: una nave in un canale a L gira l’angolo da s
   const r2 = DM.moveUnit(G, n, 14, 13.5);
   assert.match(r2, /Gira intorno agli ostacoli/, r2);
   assert.equal(DM.bAt(G, n.x, n.y), 'S');
+  // anche il Sottomarino gira l'angolo da solo
+  DM.endTurn(G); DM.endTurn(G);
+  const u = DM.addUnit(G, 'U', 0, 10.5, 10.5);
+  assert.match(DM.moveUnit(G, u, 12.5, 13.5), /Gira intorno agli ostacoli/);
+  assert.ok(u.x > 12 && u.x < 13 && u.y > 10.9, 'il Sottomarino è nel tratto verticale: ' + u.x + ',' + u.y);
+  for (const [x, y] of G.lastPath.pts) assert.equal(DM.bAt(G, x, y), 'S');
 });
