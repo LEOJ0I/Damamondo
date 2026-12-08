@@ -343,3 +343,32 @@ test('mosse per turno: Carro 3, Nave Carro 2, Aereo Carro 1, ognuna con tutta la
   DM.moveUnit(G, c, 17, 22); DM.endTurn(G); DM.endTurn(G);
   assert.equal(DM.movesLeft(G, c), 3);
 });
+
+test('giro intorno agli ostacoli: una nave in un canale a L gira l’angolo da sola, con il limite di velocità', () => {
+  const { DM, testGame } = require('./helpers');
+  // tutta terra, tranne un canale a L: orizzontale (x 10–13, y 10–11) e poi verticale (x 12–13, y 10–14)
+  const sea = (x, y) => (y >= 10 && y <= 11 && x >= 10 && x <= 13) || (x >= 12 && x <= 13 && y >= 10 && y <= 14);
+  const G = testGame({ biome: (x, y) => (x < 2 || y < 2 || x > 58 || y > 40) ? 'S' : sea(x, y) ? 'S' : 'P', caps: [[30, 30], [45, 30]] });
+  const n = DM.addUnit(G, 'N', 0, 10.5, 10.5);
+  // in linea retta non si passa (c'è la terra): la nave gira l'angolo e si ferma quando finisce la velocità (3 cm)
+  const r = DM.moveUnit(G, n, 12.5, 13.5);
+  assert.match(r, /Gira intorno agli ostacoli: si ferma qui/, r);
+  assert.ok(n.x > 12 && n.x < 13 && n.y > 10.9, 'è già nel tratto verticale: ' + n.x + ',' + n.y);
+  assert.equal(DM.bAt(G, n.x, n.y), 'S');
+  // il percorso passa solo dal mare
+  for (const [x, y] of G.lastPath.pts) assert.equal(DM.bAt(G, x, y), 'S');
+  // il turno dopo arriva
+  DM.endTurn(G); DM.endTurn(G);
+  assert.match(DM.moveUnit(G, n, 12.5, 13.5), /Mossa completata/);
+  assert.ok(Math.hypot(n.x - 12.5, n.y - 13.5) < .05);
+  // in linea retta senza ostacoli: come sempre
+  DM.endTurn(G); DM.endTurn(G);
+  assert.match(DM.moveUnit(G, n, 12.5, 12), /^Mossa completata\./);
+  assert.equal(G.lastPath, null);
+  // si tocca la terra: va il più vicino possibile, girando
+  DM.endTurn(G); DM.endTurn(G);
+  n.x = 10.5; n.y = 10.5;
+  const r2 = DM.moveUnit(G, n, 14, 13.5);
+  assert.match(r2, /Gira intorno agli ostacoli/, r2);
+  assert.equal(DM.bAt(G, n.x, n.y), 'S');
+});

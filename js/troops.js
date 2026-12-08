@@ -92,12 +92,13 @@
     const lone = us.length === 1 ? us[0] : null;
     // Elicottero che parte da un Aeroporto: +2 cm (4 → 6)
     let bud = budget !== undefined ? budget : lone && lone.t === 'E' && G.sites.some(s => s.o === lone.o && s.k === 'aer' && Math.hypot(s.x - lone.x, s.y - lone.y) <= .3) ? 1.5 : 1;
-    let fx = 0, fy = 0, wall = null;
+    const bud0 = bud;
+    let fx = 0, fy = 0, wall = null, blocked = false;
     for (let i = 1; i <= n; i++) {
       const sx = dx * i / n, sy = dy * i / n;
       let s = Infinity;
       for (const u of us) s = Math.min(s, DM.speedAt(G, u, u.x + sx, u.y + sy));
-      if (s <= 0) break;
+      if (s <= 0) { blocked = true; break; }
       // Classico: i muri nemici bloccano le truppe di terra (le truppe aeree volano sopra)
       const wb = (G.walls || []).length && us.some(u => T[u.t].kind === 'land') && DM.wallBlocker(G, us[0].o, mx + fx, my + fy, mx + sx, my + sy);
       if (wb) { wall = wb; break; }
@@ -105,7 +106,109 @@
       if (bud < c - 1e-9) break;
       bud -= c; fx = sx; fy = sy;
     }
+    // bloccato dal terreno (terra per le navi, acqua per le truppe di terra…) prima di arrivare: cerca il giro intorno.
+    // I muri del Classico invece fermano davvero (non si aggirano da soli)
+    const stopped = Math.hypot(dx - fx, dy - fy) > .05 && blocked && !wall;
+    if (stopped && budget === undefined) {
+      const P = DM.planAround(G, us, tx, ty, bud0);
+      if (P && Math.hypot(tx - (mx + P.dx), ty - (my + P.dy)) < Math.hypot(tx - (mx + fx), ty - (my + fy)) - .05) return P;
+    }
     return { dx: fx, dy: fy, left: bud, path: null, wall };
+  };
+
+  // Giro intorno agli ostacoli (per esempio una nave in un canale stretto): il percorso più veloce su una griglia
+  // di quadratini da 0,25 cm (Dijkstra con 8 direzioni, senza tagliare gli angoli), poi raddrizzato dove si può.
+  // La truppa avanza lungo il percorso finché ha velocità (budget); se non basta si ferma lì (partial).
+  // Se il punto toccato non si può raggiungere (una nave che tocca la terra), va il più vicino possibile.
+  DM.planAround = function (G, us, tx, ty, budget = 1) {
+    if (us.some(u => T[u.t].kind === 'air')) return null;
+    const [mx, my] = centroid(us), C = 1 / DM.TR, CW = Math.round(DM.W * DM.TR), CH = Math.round(DM.H * DM.TR);
+    const land = us.some(u => T[u.t].kind === 'land') && (G.walls || []).length;
+    const spd = new Float32Array(CW * CH).fill(-1);
+    const speed = k => {
+      if (spd[k] < 0) { const x = (k % CW + .5) * C, y = (Math.floor(k / CW) + .5) * C; let v = Infinity; for (const u of us) v = Math.min(v, DM.speedAt(G, u, x, y)); spd[k] = v > 0 ? v : 0; }
+      return spd[k];
+    };
+    const cell = (x, y) => Math.min(CH - 1, Math.max(0, Math.floor(y / C))) * CW + Math.min(CW - 1, Math.max(0, Math.floor(x / C)));
+    const cx = k => (k % CW + .5) * C, cy = k => (Math.floor(k / CW) + .5) * C;
+    const start = cell(mx, my), goal = cell(tx, ty), CAP = 8;   // non oltre 8 turni di viaggio
+    const dist = new Float64Array(CW * CH).fill(Infinity), prev = new Int32Array(CW * CH).fill(-1);
+    // coda con priorità (heap)
+    const hk = [], hv = [];
+    const push = (k, d) => { hk.push(k); hv.push(d); let i = hk.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (hv[p] <= hv[i]) break; [hk[p], hk[i]] = [hk[i], hk[p]]; [hv[p], hv[i]] = [hv[i], hv[p]]; i = p; } };
+    const pop = () => { const k = hk[0], d = hv[0], lk = hk.pop(), lv = hv.pop(); if (hk.length) { hk[0] = lk; hv[0] = lv; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < hk.length && hv[l] < hv[m]) m = l; if (r < hk.length && hv[r] < hv[m]) m = r; if (m === i) break; [hk[m], hk[i]] = [hk[i], hk[m]]; [hv[m], hv[i]] = [hv[i], hv[m]]; i = m; } } return [k, d]; };
+    dist[start] = 0; push(start, 0);
+    let best = start, bestD = Math.hypot(cx(start) - tx, cy(start) - ty);
+    const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    while (hk.length) {
+      const [k, d] = pop();
+      if (d > dist[k] || d > CAP) continue;
+      const e = Math.hypot(cx(k) - tx, cy(k) - ty);
+      if (e < bestD - 1e-9) { best = k; bestD = e; }
+      if (k === goal) break;
+      const i = k % CW, j = Math.floor(k / CW), sk = k === start ? Math.max(speed(k), .01) : speed(k);
+      for (const [di, dj] of DIRS) {
+        const ni = i + di, nj = j + dj;
+        if (ni < 0 || nj < 0 || ni >= CW || nj >= CH) continue;
+        const n = nj * CW + ni, sn = speed(n);
+        if (!sn) continue;
+        if (di && dj && (!speed(j * CW + ni) || !speed(nj * CW + i))) continue;   // niente angoli tagliati
+        if (land && DM.wallBlocker(G, us[0].o, cx(k), cy(k), cx(n), cy(n))) continue;
+        const nd = d + C * Math.hypot(di, dj) * (1 / sk + 1 / sn) / 2;
+        if (nd < dist[n]) { dist[n] = nd; prev[n] = k; push(n, nd); }
+      }
+    }
+    if (best === start) return null;
+    // il percorso a quadratini, dalla partenza (il punto vero) all'arrivo (il punto toccato, se ci si arriva)
+    const ks = [best]; while (prev[ks[0]] >= 0) ks.unshift(prev[ks[0]]);
+    const pts = ks.map(k => ({ x: cx(k), y: cy(k) }));
+    pts[0] = { x: mx, y: my };
+    if (best === goal && us.every(u => DM.speedAt(G, u, tx, ty) > 0)) pts[pts.length - 1] = { x: tx, y: ty };
+    // costo di un tratto dritto (Infinity se passa dove non si può)
+    const segCost = (a, b) => {
+      const L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(L / .05));
+      let c = 0;
+      for (let q = 0; q < n; q++) {
+        const f = (q + .5) / n, x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
+        let v = Infinity; for (const u of us) v = Math.min(v, DM.speedAt(G, u, x, y));
+        if (!(v > 0)) return Infinity;
+        c += (L / n) / v;
+      }
+      if (land && DM.wallBlocker(G, us[0].o, a.x, a.y, b.x, b.y)) return Infinity;
+      return c;
+    };
+    // raddrizza: da ogni punto, il più lontano raggiungibile in linea retta senza costare di più
+    const path = [pts[0]];
+    for (let i = 0; i < pts.length - 1;) {
+      let j = pts.length - 1;
+      for (; j > i + 1; j--) {
+        const direct = segCost(pts[i], pts[j]);
+        if (direct === Infinity) continue;
+        let via = 0; for (let q = i; q < j && via !== Infinity; q++) via += segCost(pts[q], pts[q + 1]);
+        if (direct <= via + 1e-9) break;
+      }
+      path.push(pts[j]); i = j;
+    }
+    // avanza lungo il percorso finché c'è velocità
+    let left = budget;
+    const out = [path[0]];
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1], b = path[i], c = segCost(a, b);
+      if (c <= left) { left -= c; out.push(b); continue; }
+      const L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(L / .05));
+      let x = a.x, y = a.y;
+      for (let k = 1; k <= n; k++) {
+        const nx = a.x + (b.x - a.x) * k / n, ny = a.y + (b.y - a.y) * k / n, cc = segCost({ x, y }, { x: nx, y: ny });
+        if (cc > left) break;
+        left -= cc; x = nx; y = ny;
+      }
+      if (Math.hypot(x - a.x, y - a.y) > .01) out.push({ x, y });
+      const end = out[out.length - 1];
+      return Math.hypot(end.x - mx, end.y - my) < .05 ? null : { dx: end.x - mx, dy: end.y - my, left: 0, path: out, partial: true, around: true };
+    }
+    const end = out[out.length - 1];
+    if (Math.hypot(end.x - mx, end.y - my) < .05) return null;
+    return { dx: end.x - mx, dy: end.y - my, left, path: out, around: true, short: best !== goal };
   };
 
   // Costo (in frazioni di turno) di un tratto di strada per il gruppo
@@ -254,7 +357,9 @@
     const boom = mine ? DM.explodeMine(G, mine.m, A) : '';
     const cards = entered.length ? DM.biomeCards(G, A.filter(v => G.units.includes(v)), entered) : '';
     const n = DM.movesLeft(G, u), more = DM.movesOf(A) > 1 ? (n ? ' Può muoversi ancora ' + (n > 1 ? n + ' volte' : '1 volta') + ' in questo turno.' : ' Mosse finite per questo turno.') : '';
-    return (plan.path ? (plan.partial ? 'In viaggio sulla strada: si ferma qui, il prossimo turno continua.' : 'Viaggio sulla strada completato (' + (plan.path.length - 1) + ' tratti).') : plan.left > .01 ? 'Mossa completata.' : 'Mossa completata: velocità esaurita.') + more + boom + cards;
+    const said = plan.around ? (plan.partial ? 'Gira intorno agli ostacoli: si ferma qui (velocità esaurita), il prossimo turno continua.' : plan.short ? 'Gira intorno agli ostacoli e si ferma il più vicino possibile al punto scelto.' : 'Mossa completata, girando intorno agli ostacoli.')
+      : plan.path ? (plan.partial ? 'In viaggio sulla strada: si ferma qui, il prossimo turno continua.' : 'Viaggio sulla strada completato (' + (plan.path.length - 1) + ' tratti).') : plan.left > .01 ? 'Mossa completata.' : 'Mossa completata: velocità esaurita.';
+    return said + more + boom + cards;
   };
 
   DM.undoMove = function (G, u) {
