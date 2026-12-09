@@ -38,16 +38,18 @@
   const cost = (m, r) => [{ m, r: r || {} }];
   A.COST = Object.assign({}, clone(N.COST), {
     S: cost(4000, { rame: 1 }),
-    F: cost(6000, { legno: 100 }),
+    F: cost(4000, { legno: 400 }),
     K: cost(15000, { ferro: 200 }),
     T: cost(80000, { oro: 50 }),
-    P: cost(30000, { legno: 500, ferro: 200 }),
-    C: cost(20000, { legno: 300 }),
-    N: cost(12000, { legno: 500, rame: 1 }),
-    X: cost(50000, { legno: 2000 }),
-    porto: cost(5000, { legno: 500, rame: 1 }),
-    ponte1: cost(5000, { legno: 100 }),   // il ponte di legno; il miglioramento (liv. 2, di pietra) resta col ferro
-    bomba: cost(40000, { legno: 1000, carbone: 2 }),        // Frecce infuocate
+    P: cost(30000, { legno: 2000, pietra: 2 }),   // i massi da lanciare
+    C: cost(20000, { legno: 1200 }),
+    N: cost(12000, { legno: 2000, rame: 1 }),
+    X: cost(50000, { legno: 8000 }),
+    porto: cost(5000, { legno: 2000, rame: 1 }),
+    ponte1: cost(5000, { legno: 400 }),         // il ponte di legno
+    upg_ponte: cost(5000, { pietra: 1 }),       // il ponte di pietra (liv. 2)
+    muro: cost(10000, { pietra: 5 }),           // il muro di pietra
+    bomba: cost(40000, { legno: 4000, carbone: 2 }),        // Frecce infuocate
     superbomba: cost(400000, { oro: 300, diamanti: 100 })   // Fulmine di Giove
   });
   ['E', 'U', 'A', 'aer', 'mina', 'upg_mina'].forEach(k => { delete A.COST[k]; });
@@ -70,13 +72,15 @@
 
   // ---- le altre tabelle (le altre modalità non le cambiano: qui si mettono e si tolgono) ----
   const EXTRA = ['TROOP_KEYS', 'TUNDRA_RANGE', 'RANGE_BIOMES', 'BIOME_DMG', 'BERRY_STACK', 'BURN', 'FLEET_PTS', 'LAND_PTS', 'CARGO_CAP', 'TROOP_CAP',
-    'TROOP_VALUE', 'MOVES_PER_TURN', 'MATERIALS', 'ITEMS', 'QTY', 'BANK', 'SYMBOL', 'UNIT', 'PER_POINT', 'MINE_TABLE', 'NAMES', 'FEM'];
+    'TROOP_VALUE', 'MOVES_PER_TURN', 'RANGE_MULT', 'ROAD_COST', 'MATERIALS', 'ITEMS', 'QTY', 'BANK', 'SYMBOL', 'UNIT', 'PER_POINT', 'MINE_TABLE', 'NAMES', 'FEM'];
   const NX = {}; EXTRA.forEach(k => { NX[k] = typeof DM[k] === 'object' ? clone(DM[k]) : DM[k]; });
   const AX = clone(NX);
   Object.assign(AX, {
     TROOP_KEYS: 'SFKTPNCX',
     TUNDRA_RANGE: 'FP',   // chi tira da lontano
-    RANGE_BIOMES: 'TMA',  // Tundra, Montagna, Alta montagna: gittata doppia
+    RANGE_BIOMES: 'TMA',  // Tundra, Montagna, Alta montagna: gittata doppia…
+    RANGE_MULT: { A: 2.5 },   // …e in Alta montagna ×2,5
+    ROAD_COST: { m: 1e4, r: { pietra: 10, oro: 100 } },   // le strade lastricate
     // danno in Deserto e Giungla (come nel gioco normale: circa ×0,7 e ×1,4)
     BIOME_DMG: { S: { D: 65, G: 130 }, F: { D: 40, G: 85 }, K: { D: 85, G: 170 }, T: { D: 550, G: 1150 }, P: { D: 140, G: 280 } },
     // effetto dal secondo in poi: [deserto danno, giungla danno, tundra gittata, palude velocità]
@@ -89,14 +93,17 @@
     TROOP_CAP: { N: 100, T: 3, C: 4, X: 500 },
     TROOP_VALUE: { S: 1, F: 1, K: 2, T: 20, P: 10, C: 10, N: 1000 },
     MOVES_PER_TURN: { C: 3, X: 2 },
-    MATERIALS: ['carbone', 'rame', 'legno', 'ferro', 'oro', 'argento', 'platino', 'diamanti', 'ossidiana', 'criolite'],
+    MATERIALS: ['carbone', 'rame', 'legno', 'pietra', 'ferro', 'oro', 'argento', 'platino', 'diamanti', 'ossidiana', 'criolite'],
     MINE_TABLE: Object.assign({}, NX.MINE_TABLE, {
       P: 'carbone carbone rame rame legno legno', G: 'legno legno diamanti ferro oro oro', L: 'legno legno legno legno ferro ferro',
-      T: 'legno legno legno ferro oro criolite', D: 'diamanti diamanti oro oro rame rame'
+      T: 'legno legno legno ferro oro criolite', D: 'diamanti oro oro rame rame pietra',
+      M: 'argento argento ferro legno legno pietra', A: 'platino platino ferro pietra pietra legno', V: 'oro ferro pietra ossidiana ossidiana ossidiana'
     }),
     FEM: { N: true, X: true, P: true }
   });
-  AX.QTY.legno = 500; AX.BANK.legno = [500, 4e3]; AX.SYMBOL.legno = 'Le'; AX.PER_POINT.legno = 500;
+  // legno: 2 t per miniera; pietra: 5 t (come carbone e rame). Al Banco 4.000 soldi per una produzione di miniera
+  AX.QTY.legno = 2000; AX.BANK.legno = [2000, 4e3]; AX.SYMBOL.legno = 'Le'; AX.PER_POINT.legno = 2000;
+  AX.QTY.pietra = 5; AX.BANK.pietra = [5, 4e3]; AX.SYMBOL.pietra = 'Pi'; AX.PER_POINT.pietra = 5; AX.UNIT.pietra = 't';
   AX.ITEMS = AX.MATERIALS.concat(NX.ITEMS.filter(k => !NX.MATERIALS.includes(k) && k !== 'upg_mina'));
   Object.assign(AX.NAMES, { bomba: 'Frecce infuocate', superbomba: 'Fulmine di Giove', ponte1: 'Pezzo di ponte di legno', ponte2: 'Pezzo di ponte di pietra' });
   delete AX.NAMES.aer; delete AX.NAMES.mina; delete AX.NAMES.upg_mina;

@@ -23,6 +23,10 @@ test('Antichità: tabelle, legno, miniere; tornando al normale tutto torna com�
   assert.ok(DM.MATERIALS.includes('legno'));
   for (const m of ['piombo', 'titanio', 'uranio', 'petrolio']) assert.ok(!DM.MATERIALS.includes(m), m);
   assert.equal(DM.MINE_TABLE.P, 'carbone carbone rame rame legno legno');
+  // la pietra: in Montagna, Alta montagna, Deserto e Vulcanico; 5 t per miniera, il legno 2 t
+  assert.equal(Object.values(DM.MINE_TABLE).join(' ').split(' ').filter(m => m === 'pietra').length, 5);
+  assert.deepEqual([DM.QTY.legno, DM.QTY.pietra, DM.unitOf('pietra'), DM.BANK.pietra[1]], [2000, 5, 't', 4000]);
+  assert.deepEqual([DM.COST.F[0], DM.COST.P[0].r, DM.COST.muro[0].r, DM.ROAD_COST.r], [{ m: 4000, r: { legno: 400 } }, { legno: 2000, pietra: 2 }, { pietra: 5 }, { pietra: 10, oro: 100 }]);
   assert.ok(Object.values(DM.MINE_TABLE).every(t => t.split(' ').every(m => DM.MATERIALS.includes(m))), 'nelle miniere solo materiali antichi');
   assert.ok(Object.values(DM.COST).every(c => c.every(o => Object.keys(o.r).every(m => DM.MATERIALS.includes(m) || m === 'legno'))), 'nei costi solo materiali antichi');
   assert.deepEqual([DM.nameOf('bomba'), DM.nameOf('superbomba')], ['Frecce infuocate', 'Fulmine di Giove']);
@@ -33,6 +37,8 @@ test('Antichità: tabelle, legno, miniere; tornando al normale tutto torna com�
   assert.ok(DM.MATERIALS.includes('piombo') && !DM.MATERIALS.includes('legno'));
   assert.equal(DM.nameOf('bomba'), 'Bomba');
   assert.equal(DM.RANGE_BIOMES, 'T');
+  assert.deepEqual([DM.RANGE_MULT, DM.ROAD_COST.r], [{}, { ferro: 2000, oro: 100 }]);
+  assert.ok(!DM.MATERIALS.includes('pietra'));
 });
 
 test('Antichità: kit con Spadaccini e Arcieri, niente Aeroporto; si comprano solo le cose antiche', () => {
@@ -55,12 +61,13 @@ test('Antichità: kit con Spadaccini e Arcieri, niente Aeroporto; si comprano so
   DM.setMode('normale');
 });
 
-test('Antichità: gittata doppia in Montagna, Alta montagna e Tundra solo per chi tira da lontano', () => {
+test('Antichità: gittata doppia in Montagna e Tundra, ×2,5 in Alta montagna, solo per chi tira da lontano', () => {
   const G = agame();
   const at = (t, x, y) => DM.stat(G, DM.addUnit(G, t, 0, x, y))[1];
   assert.equal(at('F', 10, 20), 2.5);
   assert.equal(at('F', 23, 5), 5);      // Montagna
-  assert.equal(at('F', 10, 37), 5);     // Alta montagna
+  assert.equal(at('F', 10, 37), 6.2);   // Alta montagna: 6,25 → 6,2
+  assert.equal(at('P', 10, 37), 10);
   assert.equal(at('P', 17, 5), 8);      // Tundra
   assert.equal(at('S', 23, 5), .5);     // corpo a corpo: niente
   assert.equal(at('K', 17, 5), .5);

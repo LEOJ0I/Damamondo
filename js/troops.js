@@ -68,7 +68,7 @@
     let d = t.dmg, g = t.range;
     if (D && b === 'D') d = D.D;
     if (D && b === 'G') d = D.G;
-    if (DM.TUNDRA_RANGE.includes(u.t) && DM.RANGE_BIOMES.includes(b)) g *= 2;
+    if (DM.TUNDRA_RANGE.includes(u.t) && DM.RANGE_BIOMES.includes(b)) g = Math.floor(g * (DM.RANGE_MULT[b] || 2) * 10 + 1e-9) / 10;   // al millimetro, per difetto
     const f = u.bf && u.bf.until > G.round ? u.bf.k : null, F = DM.BERRY_STACK[u.t] || [0, 0, 0, 0];
     const feels = !!D;   // truppa che subisce i biomi
     if (f === 'D' || f === 'G') {

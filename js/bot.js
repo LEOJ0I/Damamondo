@@ -191,7 +191,7 @@
     let r;
     // strade (Normale e Difficile, non nel Classico): tra gli edifici collegati soldi e materiali si spostano istantaneamente
     const roadsOn = !!L.roads && !classic && !!DM.roadSend;
-    const ROAD_KEEP = { ferro: DM.ROAD_COST.r.ferro * 3, oro: DM.ROAD_COST.r.oro * 3 };   // per le strade si tiene da parte un po' di ferro e oro
+    const ROAD_KEEP = Object.fromEntries(Object.entries(DM.ROAD_COST.r).map(([m, q]) => [m, q * 3]));   // per le strade si tiene da parte un po' di ferro e oro (nell'Antichità pietra e oro)
     const netOf = s => roadsOn && s ? DM.roadLinked(G, s) : [];
     const thing = m => m === 'mon' ? 'soldi' : DM.nameOf(m).toLowerCase();
     // sposta lungo le strade da a a b (items: {mon: quanti, ferro: quanti, ...}); restituisce il messaggio, o null se non si è spostato niente
