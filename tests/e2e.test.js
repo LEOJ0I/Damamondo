@@ -1093,7 +1093,7 @@ test('profilo: crea, codice, secondo profilo, ospite in Nuova partita', async ()
 
 test('tutorial: il Generale guida una partita intera, dal kit alla vittoria (trofeo Allievo)', async () => {
   const step = () => ev(() => DM.Tutorial.step);
-  const want = async (id) => { for (let i = 0; i < 100; i++) { if (await step() === id) return; await page.waitForTimeout(100); } throw new Error('atteso ' + id + ', sono a ' + await step() + ' msg=' + await ev(() => DM.ui.msg)); };
+  const want = async (id) => { for (let i = 0; i < 100; i++) { if (await step() === id) return; await page.waitForTimeout(100); } throw new Error('atteso ' + id + ', sono a ' + await step() + ' msg=' + await ev(() => DM.ui.msg + ' choice=' + (DM.ui.choice && DM.ui.choice.title) + ' mode=' + DM.ui.mode + ' tap=' + (() => { const r = document.getElementById('c').getBoundingClientRect(), e = DM.game.units.find(u => u.tutShoot); if (!e) return 'nemico morto'; const el = document.elementFromPoint(r.left + e.x / DM.W * r.width, r.top + e.y / DM.H * r.height); return el ? (el.id || el.className) : '-'; })())); };
   const tapCm = async (x, y) => { const box = await page.locator('#c').boundingBox(), Z = await ev(() => DM.ui.Z); await page.touchscreen.tap(box.x + x * Z, box.y + y * Z); await page.waitForTimeout(350); };
   const settle = async () => { for (let i = 0; i < 80; i++) { if (!(await ev(() => DM.FX.busy || DM.botRunning()))) break; await page.waitForTimeout(100); } };
   if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
@@ -1129,6 +1129,7 @@ test('tutorial: il Generale guida una partita intera, dal kit alla vittoria (tro
   await want('shoot3'); 
   const e = await ev(() => { const e = DM.game.units.find(u => u.tutShoot); return [e.x, e.y]; });
   await tapCm(e[0], e[1]); await settle();
+  if (await ev(() => !!DM.ui.choice)) { await page.locator('#info [data-act=choose]').first().click(); await settle(); }
   await want('army1'); 
   const P0 = await ev(() => { const c = DM.capitalOf(DM.game, 0); return DM.game.units.filter(u => u.o === 0 && u.t === 'S').sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)).slice(0, 2).map(u => [u.x, u.y]); });
   await tapCm(P0[0][0], P0[0][1]);
