@@ -246,7 +246,7 @@
   // Fanteria: stendardo sugli eserciti con almeno 10 Soldati, orme dei Soldati che marciano
   DM.bannerOf = (G, o) => { const L = DM.lookOf(G, o); return !!(L && L.banner); };
   DM.marchOf = (G, o) => { const L = DM.lookOf(G, o); return !!(L && L.march); };
-  DM.troopStyle = (G, o) => { const L = DM.lookOf(G, o); return (L && L.pstyle) || ''; };
+  DM.troopStyle = (G, o) => { if (DM.isAntica && DM.isAntica()) return ''; const L = DM.lookOf(G, o); return (L && L.pstyle) || ''; };   // nell'Antichità niente stili
   // nomi a tema (Personalizza, con uno stile scelto): ogni truppa si chiama come il suo disegno. [nome, femminile]
   DM.STYLE_NAMES = {
     tribu: { S: ['Guerriero'], N: ['Canoa', 1], E: ['Uccello del tuono'], T: ['Mammut'], U: ['Coccodrillo'], C: ['Slitta', 1], X: ['Zattera', 1], A: ['Aquilone'] },

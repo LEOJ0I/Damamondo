@@ -631,10 +631,10 @@
     });
   }
   // Vichingo, Superbomba: fulmine dal cielo
-  function boltStrike(R, x, y) {
+  function boltStrike(R, x, y, big) {
     R.sfx('thunder');
     return R.anim(1.2, (c, p, F) => {
-      const K = (Math.max(1.6, minCm(F, 80))) * 1.3;
+      const K = (Math.max(1.6, minCm(F, 80))) * 1.3 * (big ? 1.35 : 1);   // big: il Fulmine di Giove (Antichità)
       F.screen(); c.fillStyle = 'rgba(15,20,40,' + (.45 * Math.min(1, p * 3)) + ')'; c.fillRect(0, 0, F.w, F.h); F.world();
       [[-1.5, -6.2, 1.6], [0, -6.6, 2], [1.6, -6.1, 1.5], [-.6, -5.4, 1.4], [.8, -5.5, 1.5]].forEach(([dx, dy, r]) => puff(c, x + dx * K * .5, y + dy * K * .5, r * K * .5, '#3b4258', Math.min(1, p * 3)));
       if (p > .55) {
@@ -654,7 +654,7 @@
       for (let i = 0; i < 7; i++) { const a = i * .9; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * K * 1.2 * Math.min(1, p * 4), y + Math.sin(a) * K * .6 * Math.min(1, p * 4)); c.stroke(); }
       c.globalAlpha = 1;
       for (let i = 0; i < 6; i++) star4(c, x + Math.cos(i * 1.7) * K * (.4 + p), y + Math.sin(i * 1.7) * K * .4 - p * K * .4, K * .12, '#dff4ff', fade * (i % 2 ? 1 : .6));
-      c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, DM.BOMB.superbomba.radR || .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+      if (!DM.BOMB.superbomba.noRad) { c.strokeStyle = '#9be82a'; c.globalAlpha = .7 * fade; c.lineWidth = K * .05; c.setLineDash([K * .15, K * .1]); c.beginPath(); c.arc(x, y, DM.BOMB.superbomba.radR || .5, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }   // il Fulmine di Giove: niente radioattività
     });
   }
   // Maghi, Superbomba: pioggia di stelle cadenti sul cerchio magico
@@ -766,6 +766,80 @@
           const bx = x - (x1 - s.x) * .06, by = y - (y1 - s.y) * .06;
           c.strokeStyle = '#ffe9a0'; c.lineWidth = K * .8; c.lineCap = 'round'; c.beginPath(); c.moveTo(bx, by); c.lineTo(x, y); c.stroke();
         } else { puff(c, x, y, K * (s.t === 'T' ? 1.1 : 1.3), '#2b2b2b', 1); puff(c, x, y, K * .5, '#ff9a2e', .8); }
+      });
+    });
+  }
+  // ---- Antichità: ogni truppa colpisce a modo suo ----
+  // Catapulta: un masso di pietra che vola alto e si spacca in polvere e sassi
+  function stoneFlight(R, x0, y0, x1, y1, delay) {
+    const L = Math.hypot(x1 - x0, y1 - y0), fly = clamp(.6 + L * .04, .7, 1.1), dur = fly + .45;
+    R.sfx('catapult', null, delay); R.sfx('thud', null, delay + fly);
+    const bits = parts(10, () => ({ a: rnd(Math.PI, TAU), v: rnd(.5, 1.1), r: rnd(.5, 1) }));
+    return R.anim(dur, (c, p, F) => {
+      const t = p * dur, K = Math.max(.32, minCm(F, 16));
+      if (t < fly) {
+        const q = t / fly, gx = lerp(x0, x1, q), gy = lerp(y0, y1, q), by = gy - Math.sin(q * Math.PI) * Math.max(1.2, L * .35);
+        puff(c, gx, gy, K * .4, '#000', .2);
+        c.save(); c.translate(gx, by); c.rotate(q * 6); c.fillStyle = '#8d8a80'; c.strokeStyle = '#4e4b45'; c.lineWidth = K * .06; c.beginPath();
+        for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, r = K * .4 * (.85 + (i % 3) * .08); c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+        c.closePath(); c.fill(); c.stroke(); c.restore();
+      } else {
+        const q = (t - fly) / (dur - fly);
+        puff(c, x1, y1, K * (.4 + q * 1.4), '#c9b99a', .7 * (1 - q));
+        bits.forEach(b => { const d = K * 1.6 * b.v * easeOut(q); puff(c, x1 + Math.cos(b.a) * d, y1 + Math.sin(b.a) * d * .6 + q * q * K, K * .09 * b.r, '#6f6a62', 1 - q); });
+      }
+    }, delay);
+  }
+  // corpo a corpo (Spadaccini, Cavalieri, Elefanti): un taglio bianco a X con le scintille sul bersaglio; i Cavalieri alzano la polvere
+  function meleeHits(R, from, x1, y1) {
+    from.slice(0, 4).forEach((s, i) => R.sfx('sword', { i }));
+    if (from.some(s => s.t === 'K')) R.sfx('hooves');
+    if (from.some(s => s.t === 'T')) { R.sfx('elephant'); R.shake(7, .4); }
+    const n = Math.min(from.length, 6), cuts = parts(n, i => ({ dx: rnd(-.25, .25), dy: rnd(-.2, .2), a: rnd(-.4, .4), d: i * .07 }));
+    const sparks = parts(10, () => ({ a: rnd(0, TAU), v: rnd(.4, 1) }));
+    const riders = from.filter(s => s.t === 'K' || s.t === 'T').slice(0, 5);
+    return R.anim(.55 + n * .07, (c, p, F) => {
+      const K = Math.max(.4, minCm(F, 22)), tot = .55 + n * .07;
+      riders.forEach(s => { const q = clamp(p * 1.5, 0, 1); for (let k = 0; k < 3; k++) puff(c, lerp(s.x, x1, q * .5) - k * .1, lerp(s.y, y1, q * .5) + .1, K * (.25 + k * .1), '#c9b99a', .5 * (1 - p)); });
+      cuts.forEach(cu => {
+        const q = clamp((p * tot - cu.d) / .4, 0, 1);
+        if (q <= 0 || q >= 1) return;
+        const cx = x1 + cu.dx, cy = y1 + cu.dy, L = K * .9, grow = easeOut(clamp(q * 2.5, 0, 1));
+        c.save(); c.translate(cx, cy); c.rotate(cu.a); c.globalAlpha = 1 - q; c.lineCap = 'round';
+        [['rgba(255,255,255,.45)', K * .22], ['#fff', K * .08]].forEach(([col, w]) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath();
+          c.moveTo(-L, -L); c.lineTo(lerp(-L, L, grow), lerp(-L, L, grow)); c.moveTo(L, -L); c.lineTo(lerp(L, -L, grow), lerp(-L, L, grow)); c.stroke(); });
+        c.restore(); c.globalAlpha = 1;
+      });
+      sparks.forEach(sp => { const q = clamp(p * 1.4, 0, 1), d = K * 1.2 * sp.v * easeOut(q); puff(c, x1 + Math.cos(sp.a) * d, y1 + Math.sin(sp.a) * d, K * .07, '#ffe08a', 1 - q); });
+    });
+  }
+  function antShots(R, from, x1, y1) {
+    const far = from.filter(s => s.t === 'F' || s.t === 'N'), cat = from.filter(s => s.t === 'P'), melee = from.filter(s => !far.includes(s) && !cat.includes(s));
+    const jobs = [];
+    if (far.length) jobs.push(arrowShots(R, far, x1, y1));
+    cat.slice(0, 6).forEach((s, i) => jobs.push(stoneFlight(R, s.x, s.y, x1, y1, i * .15)));
+    if (melee.length) jobs.push(meleeHits(R, melee, x1, y1));
+    return Promise.all(jobs);
+  }
+  // Frecce infuocate: una pioggia di frecce che si accendono in volo e cadono su tutta l'area
+  function fireArrowRain(R, x0, y0, x1, y1) {
+    const area = (DM.BOMB.bomba && DM.BOMB.bomba.area) || .5, n = 16, L = Math.hypot(x1 - x0, y1 - y0), fly = clamp(.6 + L * .04, .7, 1.2);
+    for (let i = 0; i < 6; i++) R.sfx('arrowShot', { i });
+    R.sfx('fire', null, fly * .6);
+    const ar = parts(n, i => { const a = rnd(0, TAU), r = Math.sqrt(Math.random()) * area; return { tx: x1 + Math.cos(a) * r, ty: y1 + Math.sin(a) * r, d: i * .04, ox: rnd(-.3, .3), oy: rnd(-.3, .3) }; });
+    const tot = fly + n * .04;
+    return R.anim(tot, (c, p, F) => {
+      const K = Math.max(.1, minCm(F, 3));
+      ar.forEach(q0 => {
+        const q = clamp((p * tot - q0.d) / fly, 0, 1);
+        if (q <= 0 || q >= 1) return;
+        const sx = x0 + q0.ox, sy = y0 + q0.oy, h = Math.max(1, Math.hypot(q0.tx - sx, q0.ty - sy) * .35);
+        const x = lerp(sx, q0.tx, q), y = lerp(sy, q0.ty, q) - Math.sin(q * Math.PI) * h;
+        const q2 = Math.min(1, q + .02), a = Math.atan2(lerp(sy, q0.ty, q2) - Math.sin(q2 * Math.PI) * h - y, lerp(sx, q0.tx, q2) - x);
+        c.save(); c.translate(x, y); c.rotate(a);
+        c.strokeStyle = '#7a5230'; c.lineWidth = K * .35; c.beginPath(); c.moveTo(-K * 4, 0); c.lineTo(K * 2, 0); c.stroke();
+        if (q > .25) { puff(c, K * 2.6, 0, K * 1.4, 'rgba(255,120,30,.6)', 1); puff(c, K * 2.6, 0, K * .8, '#ffe08a', 1); }
+        c.restore();
       });
     });
   }
@@ -913,15 +987,16 @@
     if (!changed) { FX.finish(); commit(); return Promise.resolve(); }
     return FX.play(async R => {
       const pc = DM.PLAYER_COLORS;
+      const ant = !!(DM.isAntica && DM.isAntica());   // Antichità: frecce, massi, spade; Frecce infuocate e Fulmine di Giove
       const sty = DM.troopStyle ? DM.troopStyle(G, G.p) : '', magic = sty === 'maghi', dyn = sty === 'miniera', merc = sty === 'mercanti', tribe = sty === 'tribu';   // stile di chi sta giocando
       // ---- fase "prima": la mappa mostra ancora com'era ----
       if (kind === 'shoot' && x.from && x.from.length) {
-        await (magic ? magicShots : merc ? coinShots : tribe ? arrowShots : sty === 'vichingo' ? axeShots : shots)(R, x.from, x.tx, x.ty);
+        await (ant ? antShots : magic ? magicShots : merc ? coinShots : tribe ? arrowShots : sty === 'vichingo' ? axeShots : shots)(R, x.from, x.tx, x.ty);
       } else if (kind === 'bomb') {
         const big = x.k === 'superbomba';
         // il volo: diverso per stile (e per Bomba / Superbomba)
         // (il fulmine e la pioggia di stelle cadono dal cielo: sono loro il "volo")
-        const fly = sty === 'vichingo' ? (big ? (R2, a, b, tx, ty) => boltStrike(R2, tx, ty) : barrelFlight)
+        const fly = ant ? (big ? (R2, a, b, tx, ty) => boltStrike(R2, tx, ty, true) : fireArrowRain) : sty === 'vichingo' ? (big ? (R2, a, b, tx, ty) => boltStrike(R2, tx, ty) : barrelFlight)
           : big && magic ? (R2, a, b, tx, ty) => starRain(R2, tx, ty) : big && dyn ? tntFlight : big && merc ? ingotFlight : big && tribe ? bigRockFlight
           : magic ? spellFlight : merc ? chestFlight : tribe ? rockFlight : bombFlight;
         await fly(R, x.sx, x.sy, x.tx, x.ty, big, dyn);
@@ -966,17 +1041,17 @@
       }
       if (kind === 'bomb') {
         const big = x.k === 'superbomba';
-        const vik = sty === 'vichingo';
-        if (magic) R.sfx('magicBoom', { big }); else if (merc) R.sfx('chestBoom', { big }); else if (!vik || !big) R.sfx(big ? 'superBoom' : 'bombBoom');
+        const vik = sty === 'vichingo' || ant;
+        if (ant) { /* i suoni sono già nel volo: frecce e fuoco, tuono */ } else if (magic) R.sfx('magicBoom', { big }); else if (merc) R.sfx('chestBoom', { big }); else if (!vik || !big) R.sfx(big ? 'superBoom' : 'bombBoom');
         if (dyn || tribe) R.sfx('rocks', { big });
-        R.buzz(big ? 'super' : 'bomb'); R.shake(big ? 18 : 9, big ? 1.1 : .5);
+        R.buzz(big ? 'super' : 'bomb'); R.shake(big ? 18 : ant ? 4 : 9, big ? 1.1 : .5);
         // lo scoppio: diverso per stile (la Superbomba ha il suo)
         const boom = vik ? (big ? boltScar : pitchFire) : big && magic ? spellBurst : big && dyn ? crater : big && merc ? coinFountain : big && tribe ? fireRain
           : magic ? spellBurst : merc ? chestBurst : explosion;
         jobs.push(boom(R, x.tx, x.ty, big, dyn || tribe));
       }
       if (kind === 'berry') { R.sfx('berrySplat'); jobs.push(splat(R, x.tx, x.ty, x.col)); }
-      if (kind === 'shoot' && x.from && x.from.length) { jobs.push(impact(R, x.tx, x.ty)); R.buzz('hit'); }
+      if (kind === 'shoot' && x.from && x.from.length) { if (!ant) jobs.push(impact(R, x.tx, x.ty)); R.buzz('hit'); }
       if (items.length) { const len = Math.max(...items.map(i => pathLen(i.pts))); marchPrints(R, G, items, clamp(.35 + len * .07, .45, 1.2)); jobs.push(travel(R, G, items)); }
       ch.born.forEach(u => { jobs.push(spawn(R, G, u)); });
       if (ch.born.length && !items.length) R.sfx(ch.boarded ? 'board' : 'deploy');

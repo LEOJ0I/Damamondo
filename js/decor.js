@@ -104,6 +104,29 @@
       [[.82, -.1], [.15, -.18], [.9, .05], [.62, -.45], [.3, -.5]].forEach(([dx, dy], i) => { c.beginPath(); c.arc(x + dx * z, y + dy * z, (.04 + (i % 2) * .02) * z, 0, 7); c.fill(); });
       return;
     }
+    if (m.mt === 'legno') {
+      // pila di tronchi (tre sotto, due sopra) con il ceppo tagliato
+      c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = .015 * z;
+      [[.38, .48], [.54, .48], [.7, .48], [.46, .34], [.62, .34]].forEach(([dx, dy]) => {
+        const px = x + dx * z, py = y + dy * z, r = .075 * z;
+        c.fillStyle = '#8b5a2b'; c.fillRect(px - .16 * z, py - r, .16 * z, 2 * r);
+        c.fillStyle = '#d9a86a'; c.beginPath(); c.arc(px, py, r, 0, 7); c.fill(); c.stroke();
+        c.strokeStyle = '#a8743e'; c.beginPath(); c.arc(px, py, r * .45, 0, 7); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.5)';
+      });
+      c.fillStyle = '#7a4a22'; c.fillRect(x + .78 * z, y + .1 * z, .14 * z, .16 * z);
+      c.fillStyle = '#d9a86a'; c.beginPath(); c.ellipse(x + .85 * z, y + .1 * z, .07 * z, .03 * z, 0, 0, 7); c.fill();
+      return;
+    }
+    if (m.mt === 'pietra') {
+      // blocchi di pietra squadrati, come in una cava
+      [[.32, .4, .2, .14], [.54, .4, .2, .14], [.76, .4, .16, .14], [.42, .26, .2, .14], [.64, .26, .18, .14]].forEach(([dx, dy, w, h], i) => {
+        const px = x + dx * z, py = y + dy * z;
+        c.fillStyle = i % 2 ? '#9a9a93' : '#b3b2aa'; c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = .015 * z;
+        c.fillRect(px - w * z / 2, py - h * z / 2, w * z, h * z); c.strokeRect(px - w * z / 2, py - h * z / 2, w * z, h * z);
+        c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(px - w * z / 2, py - h * z / 2, w * z, .03 * z);
+      });
+      return;
+    }
     // mucchietto di minerale accanto alla miniera
     const pts = [[.5, .3], [.62, .18], [.38, .42], [.66, .4], [.52, .5]];
     pts.forEach(([dx, dy], i) => {
