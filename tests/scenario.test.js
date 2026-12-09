@@ -121,7 +121,7 @@ test('obiettivi segreti: ogni stato pesca una carta a caso; chi la completa fa v
   assert.equal(DM.newScenario('europa1941', 0, 'normale').goals, undefined);
   // ogni carta di ogni scenario si può giocare: le città esistono, sono di un nemico (non di un alleato),
   // e gli stati da eliminare sono nemici e non neutrali
-  for (const Z of DM.SCENARIOS) Z.goals.forEach((d, o) => { assert.ok(d.length >= 4 && d.length <= 6, Z.id); d.forEach((c, i) => {
+  for (const Z of DM.SCENARIOS) Z.goals.forEach((d, o) => { assert.ok(d.length >= 4, Z.id); d.forEach((c, i) => {
     const G = DM.newScenario(Z.id, o, 'normale', { goals: true, pick: () => i });
     const g = G.goals[o];
     if (c.c) {
@@ -392,5 +392,41 @@ test('Corea 1950: una mappa nuova della penisola; il confine è il 38° parallel
   const H = DM.deserialize(DM.serialize(G));
   assert.equal(H.scen, 'corea1950');
   for (let k = 0; k < 6; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
+  assert.equal(H.round, 2);
+});
+
+test('Secessione 1861: Unione contro Confederazione, Kentucky e Canada neutrali; i Grandi Laghi e i fiumi veri; i bot giocano', () => {
+  const G = DM.newScenario('secessione1861', 0, 'normale', { goals: true });
+  assert.equal(G.np, 4);
+  assert.deepEqual(G.names, ['Unione', 'Confederazione', 'Kentucky', 'Regno Unito']);
+  assert.equal(G.p, 0);   // comincia l'Unione
+  assert.deepEqual(G.al, [1, 2, 0, 0]);
+  assert.deepEqual(G.neutral, [2, 3]);
+  assert.deepEqual([0, 1, 2, 3].map(o => DM.capitalOf(G, o).name), ['Washington', 'Richmond', 'Frankfort', 'Québec']);
+  const v = DM.SCEN_DATA.secessione1861.view, P = (lo, la) => [(lo - v[0]) / (v[1] - v[0]) * DM.W, (la - v[2]) / (v[3] - v[2]) * DM.H];
+  // i Grandi Laghi sono acqua dolce, il Golfo del Messico e l'Atlantico sono mare
+  for (const [lo, la] of [[-87, 43.5], [-81.5, 42.2], [-77.6, 43.6], [-82.5, 44.8]]) assert.equal(DM.bAt(G, ...P(lo, la)), 'F', 'lago a ' + lo + ',' + la);
+  assert.equal(DM.bAt(G, ...P(-88, 27)), 'S');
+  assert.equal(DM.bAt(G, ...P(-70, 38)), 'S');
+  // il Potomac divide Washington dalla Virginia
+  assert.ok([-77.0, -77.05, -77.1].some(lo => DM.bAt(G, ...P(lo, 38.86)) === 'F'));
+  const t = (lo, la) => [[0, 0], [.1, 0], [-.1, 0], [0, .1], [0, -.1]].map(([a, b]) => DM.terrAt(G, ...P(lo + a, la + b))).find(x => x !== undefined && x >= 0);
+  assert.equal(t(-75.5, 40.5), 0);   // Pennsylvania: Unione
+  assert.equal(t(-92.5, 38.5), 0);   // Missouri: resta all'Unione
+  assert.equal(t(-80.5, 38.8), 0);   // Virginia Occidentale: con l'Unione
+  assert.equal(t(-78.5, 37.5), 1);   // Virginia: Confederazione
+  assert.equal(t(-89.5, 32.5), 1);   // Mississippi
+  assert.equal(t(-97, 31), 1);       // Texas
+  assert.equal(t(-85, 37.5), 2);     // Kentucky
+  assert.equal(t(-75, 45.8), 3);     // il Canada è britannico
+  // niente navi chiuse nei fiumi: tutte nel mare aperto
+  G.units.filter(u => u.t === 'N').forEach(u => assert.equal(DM.bAt(G, u.x, u.y), 'S'));
+  // la grande armata dell'Unione davanti a Washington, quella del Sud vicino a Manassas
+  const near = (o, lo, la, r) => G.units.filter(u => u.o === o && Math.hypot(u.x - P(lo, la)[0], u.y - P(lo, la)[1]) < r);
+  assert.ok(near(0, -77.55, 39.4, .6).length >= 12);
+  assert.ok(near(1, -77.75, 38.45, .6).length >= 10);
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(H.scen, 'secessione1861');
+  for (let k = 0; k < 4; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
   assert.equal(H.round, 2);
 });

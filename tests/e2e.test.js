@@ -1391,12 +1391,17 @@ test('multiplayer, piano B: senza strada diretta si gioca tramite il server dei 
   const setup = async P => {
     await P.waitForSelector('[data-act=kit]', { timeout: 20000 });
     await P.click('[data-act=kit][data-arg="0"]');
-    await P.evaluate(() => {
-      const G = DM.game; let xy;
-      for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; }
-      const c = document.getElementById('c'), r = c.getBoundingClientRect();
-      c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + xy[0] / DM.W * r.width, clientY: r.top + xy[1] / DM.H * r.height }));
-    });
+    const me = await P.evaluate(() => DM.game.p);
+    // la Capitale: se il tocco va perso (computer sotto sforzo), si riprova
+    for (let k = 0; k < 5; k++) {
+      await P.evaluate(() => {
+        const G = DM.game; let xy;
+        for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; }
+        const c = document.getElementById('c'), r = c.getBoundingClientRect();
+        c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + xy[0] / DM.W * r.width, clientY: r.top + xy[1] / DM.H * r.height }));
+      });
+      if (await P.waitForFunction(o => DM.game.phase === 'play' || DM.game.p !== o, me, { timeout: 4000 }).then(() => true, () => false)) return;
+    }
   };
   await setup(A);
   await until(B, /Tocca a te/, 20000);
