@@ -63,15 +63,17 @@ const pick = async k => {
   await page.click(`#resSheet [data-res="${k}"]`);
 };
 // le azioni che stanno nel fumetto dell'edificio (Strada, Bomba, Superbomba, Banco)
-const BUBBLE = { 'Collega con strada': '[data-act=roadmode]', 'Lancia Bomba': '[data-act=bombmode][data-arg=bomba]', 'Lancia Superbomba': '[data-act=bombmode][data-arg=superbomba]', 'Banco e acquisti': '[data-act=bank]' };
+const BUBBLE = { 'Collega con strada': '[data-act=roadmode]', 'Lancia Bomba': '[data-act=bombmode][data-arg=bomba]', 'Lancia Superbomba': '[data-act=bombmode][data-arg=superbomba]', 'Banco e acquisti': '[data-act=bank]', 'Deseleziona': '[data-act=deselect]' };
 const act = async (text) => {
-  if (BUBBLE[text] && await page.locator('#bubble ' + BUBBLE[text]).count()) {
+  const inInfo = page.locator('#info button', { hasText: text });
+  if (await inInfo.count()) { await inInfo.first().click(); return; }
+  if (BUBBLE[text] && await page.locator('#bubble:not([hidden]) ' + BUBBLE[text]).count()) {
     const on = page.locator('#bubble [data-act=more].on');
     if (!(await page.locator('#bubble ' + BUBBLE[text]).first().isVisible()) && await on.count()) await ev(() => { DM.ui.more = false; DM.redraw(); });   // con "Altro" aperto il riquadro può coprire l'edificio
     await page.locator('#bubble ' + BUBBLE[text]).first().click(); return;
   }
-  if (!(await page.locator('#info button', { hasText: text }).count())) await more();
-  await page.locator('#info button', { hasText: text }).first().click();
+  await more();
+  await inInfo.first().click();
 };
 
 // Punto di Pianura con tanta Pianura intorno, lontano da "lontano"
