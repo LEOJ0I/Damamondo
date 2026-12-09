@@ -18,7 +18,10 @@ async function tapCm(x, y) {
   await ev(([x, y]) => { const v = document.getElementById('vp'), Z = DM.ui.Z; const c = document.getElementById('c'); v.scrollLeft = c.offsetLeft + x * Z - v.clientWidth / 2; v.scrollTop = c.offsetTop + y * Z - v.clientHeight * .4; }, [x, y]);
   await page.locator('#vp').scrollIntoViewIfNeeded();
   const box = await page.locator('#c').boundingBox(), Z = await ev(() => DM.ui.Z);
+  // un tocco "sulla mappa": i pulsanti del fumetto non lo prendono (sono sopra l'edificio, non sulla mappa)
+  await ev(() => { if (!document.getElementById('maptapcss')) document.head.insertAdjacentHTML('beforeend', '<style id="maptapcss">body.maptap .bubble .ba { pointer-events: none !important; }</style>'); document.body.classList.add('maptap'); });
   await page.touchscreen.tap(box.x + x * Z, box.y + y * Z);
+  await ev(() => document.body.classList.remove('maptap'));
 }
 // Punto libero (r tra rmin e rmax da c), in Pianura; own = deve essere territorio del giocatore di turno
 const freeSpot = (c, rmin, rmax, own) => ev(([c, rmin, rmax, own]) => {
@@ -62,7 +65,11 @@ const pick = async k => {
 // le azioni che stanno nel fumetto dell'edificio (Strada, Bomba, Superbomba, Banco)
 const BUBBLE = { 'Collega con strada': '[data-act=roadmode]', 'Lancia Bomba': '[data-act=bombmode][data-arg=bomba]', 'Lancia Superbomba': '[data-act=bombmode][data-arg=superbomba]', 'Banco e acquisti': '[data-act=bank]' };
 const act = async (text) => {
-  if (BUBBLE[text] && await page.locator('#bubble ' + BUBBLE[text]).count()) { await page.locator('#bubble ' + BUBBLE[text]).first().click(); return; }
+  if (BUBBLE[text] && await page.locator('#bubble ' + BUBBLE[text]).count()) {
+    const on = page.locator('#bubble [data-act=more].on');
+    if (!(await page.locator('#bubble ' + BUBBLE[text]).first().isVisible()) && await on.count()) await on.click();   // con "Altro" aperto il riquadro può coprire l'edificio
+    await page.locator('#bubble ' + BUBBLE[text]).first().click(); return;
+  }
   if (!(await page.locator('#info button', { hasText: text }).count())) await more();
   await page.locator('#info button', { hasText: text }).first().click();
 };

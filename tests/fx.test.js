@@ -19,7 +19,9 @@ async function tapCm(x, y) {
   await ev(([x, y]) => { const v = document.getElementById('vp'), Z = DM.ui.Z; const c = document.getElementById('c'); v.scrollLeft = c.offsetLeft + x * Z - v.clientWidth / 2; v.scrollTop = c.offsetTop + y * Z - v.clientHeight * .4; }, [x, y]);
   await page.locator('#vp').scrollIntoViewIfNeeded();
   const box = await page.locator('#c').boundingBox(), Z = await ev(() => DM.ui.Z);
+  await ev(() => { if (!document.getElementById('maptapcss')) document.head.insertAdjacentHTML('beforeend', '<style id="maptapcss">body.maptap .bubble .ba { pointer-events: none !important; }</style>'); document.body.classList.add('maptap'); });
   await page.touchscreen.tap(box.x + x * Z, box.y + y * Z);
+  await ev(() => document.body.classList.remove('maptap'));
 }
 const unsel = () => ev(() => { DM.ui.sel = null; DM.ui.selB = null; DM.ui.mode = ''; DM.redraw(); });
 
