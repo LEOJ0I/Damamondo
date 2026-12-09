@@ -44,8 +44,8 @@
     E: { name: 'Elicottero', label: 'E', kind: 'air', range: 4, dmg: 500, hp: 2000, air: 4 },
     T: { name: 'Carrarmato', label: 'T', kind: 'land', range: 2, dmg: 1500, hp: 5000, land: SPD.T },
     C: { name: 'Carro', label: 'C', kind: 'land', range: 0, dmg: 0, hp: 10000, land: SPD.C },
-    X: { name: 'Nave Carro', label: 'NC', kind: 'sea', range: 3, dmg: 100, hp: 20000, sea: 8, river: 0, ice: 6 },
-    A: { name: 'Aereo Carro', label: 'AC', kind: 'air', range: 6, dmg: 100, hp: 20000, air: 12 }
+    X: { name: 'Nave Carro', label: 'NC', kind: 'sea', range: 3, dmg: 100, hp: 10000, sea: 8, river: 0, ice: 6 },
+    A: { name: 'Aereo Carro', label: 'AC', kind: 'air', range: 4, dmg: 100, hp: 15000, air: 12 }   // dicembre 2026: gittata 4 (prima 6: nessuno poteva rispondergli), vita 15.000; Nave Carro 10.000
   };
   DM.TROOP_KEYS = 'SNETUCXA';
   DM.MINE_GAP = 1;        // distanza minima tra due miniere (cm)
@@ -73,8 +73,10 @@
   DM.TROOP_VALUE = { S: 1, N: 1000, E: 15, T: 20, C: 10 };        // 6.2 (Nave Carro e Aereo Carro non si trasportano)
 
   // ---- Limiti per giro (3) – se un numero è in due intervalli vince il precedente ----
-  DM.moveLimit = r => r <= 4 ? 1 : r <= 10 ? 2 : r <= 15 ? 3 : r <= 20 ? 5 : 8;
-  DM.shotLimit = r => r <= 4 ? 1 : r <= 10 ? 1 : r <= 15 ? 2 : r <= 20 ? 5 : 8;
+  // dicembre 2026: 2 movimenti già dal 3° giro (prima dal 5°); gli spari raddoppiano a ogni gradino: 1, 2, 4, 8 (prima 5 dal 16°)
+  DM.moveLimit = r => r <= 2 ? 1 : r <= 10 ? 2 : r <= 15 ? 3 : r <= 20 ? 5 : 8;
+  DM.shotLimit = r => r <= 10 ? 1 : r <= 15 ? 2 : r <= 20 ? 4 : 8;
+  DM.LIMIT_STEPS = [[1, 2], [3, 10], [11, 15], [16, 20], [21, null]];   // i gradini (per la tabella delle Regole)
 
   // ---- Materiali ----
   DM.MATERIALS = ['carbone', 'rame', 'piombo', 'ferro', 'oro', 'argento', 'platino', 'diamanti',
@@ -115,6 +117,13 @@
   DM.UNIT.bomba = '×'; DM.UNIT.superbomba = '×';
   DM.MONEY_PER_POINT = 30000;
   DM.unitOf = m => DM.UNIT[m] || 'kg';
+  // una quantità con la sua unità: i kg dalla tonnellata in su si scrivono «1 t e 200 kg» (4.000 kg = «4 t»)
+  DM.fmtQty = (m, q) => {
+    const u = DM.unitOf(m), f = DM.fmtN || (v => String(v));
+    if (u !== 'kg' || q < 1000) return f(q) + ' ' + u;
+    const t = Math.floor(q / 1000 + 1e-9), k = Math.round(q - t * 1000);
+    return f(t) + ' t' + (k ? ' e ' + f(k) + ' kg' : '');
+  };
 
   // ---- Edifici (8) ----
   DM.BUILDING_HP = { cap: 2e4, citta: 1e4, acc: 5e3, porto: 5e3, aer: 5e3, col: 5e3, min: 5e3 };
@@ -129,7 +138,7 @@
     N: [{ m: 15e3, r: { petrolio: 500, rame: 3, piombo: 2 } }, { m: 15e3, r: { carbone: 5, rame: 3, piombo: 2 } }],
     E: [{ m: 75e3, r: { petrolio: 1000, ferro: 2000, piombo: 4 } }],
     T: [{ m: 125e3, r: { titanio: 1000, petrolio: 1500, piombo: 10 } }],
-    U: [{ m: 1e4, r: { petrolio: 500, piombo: 1, rame: 5 } }, { m: 1e4, r: { petrolio: 500, piombo: 1, ferro: 500 } }],
+    U: [{ m: 2e4, r: { petrolio: 500, piombo: 1, rame: 5 } }, { m: 2e4, r: { petrolio: 500, piombo: 1, ferro: 500 } }],   // 20.000 (dicembre 2026; prima 10.000: nascosto e troppo conveniente)
     C: [{ m: 1e5, r: { titanio: 500 } }, { m: 1e5, r: { ferro: 2000, petrolio: 500 } }],
     X: [{ m: 2e5, r: { titanio: 1000 } }, { m: 2e5, r: { ferro: 5000, petrolio: 1000 } }],
     A: [{ m: 5e5, r: { titanio: 2500 } }, { m: 5e5, r: { ferro: 1e4, petrolio: 2500 } }],
@@ -166,7 +175,8 @@
 
   DM.BOMB = {
     bomba: { dmg: 5000, range: 15, rangeAcc: 10, shots: 3, from: ['cap', 'citta', 'acc'] },
-    superbomba: { dmg: 20000, range: 30, rangeAcc: 0, shots: 5, from: ['cap', 'citta'], radius: .75, radR: .75, radTurns: 5, radDmg: 100 }   // colpisce tutto nell'area radioattiva: 1,5 cm di diametro, 5 giri, 100 danni a turno
+    superbomba: { dmg: 20000, range: 30, rangeAcc: 0, shots: 4,   // 4 spari (dicembre 2026: dal 16° giro il limite è 4)
+                   from: ['cap', 'citta'], radius: .75, radR: .75, radTurns: 5, radDmg: 100 }   // colpisce tutto nell'area radioattiva: 1,5 cm di diametro, 5 giri, 100 danni a turno
   };
   DM.BERRY_RANGE = { cap: 15, citta: 15, acc: 10 };
 

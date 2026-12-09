@@ -9,7 +9,7 @@ const riverGame = () => testGame({ caps: [[28.8, 20], [45, 20]] });
 
 test('modalità normale: i prezzi di Sottomarino, Mina e Miglioramento mina (soldi e materiali)', () => {
   DM.setMode('normale');
-  assert.deepEqual(DM.COST.U, [{ m: 10000, r: { petrolio: 500, piombo: 1, rame: 5 } }, { m: 10000, r: { petrolio: 500, piombo: 1, ferro: 500 } }]);
+  assert.deepEqual(DM.COST.U, [{ m: 20000, r: { petrolio: 500, piombo: 1, rame: 5 } }, { m: 20000, r: { petrolio: 500, piombo: 1, ferro: 500 } }]);
   assert.deepEqual(DM.COST.mina, [{ m: 15000, r: { ferro: 1000, piombo: 3 } }]);
   assert.deepEqual(DM.COST.upg_mina, [{ m: 5000, r: { ferro: 500, piombo: 2 } }]);
   assert.equal(DM.TROOPS.U.hp, 1500);
@@ -30,7 +30,7 @@ test('modalità normale: i prezzi di Sottomarino, Mina e Miglioramento mina (sol
 test('modalità normale: il Sottomarino nasce in acqua entro 1 cm (anche dal fiume), con rame o con ferro; nascosto agli avversari', () => {
   const G = riverGame();
   const cap = DM.capitalOf(G, 0);
-  assert.match(DM.buy(G, cap, 'U'), /Serve: 10\.000 soldi, 500 l petrolio, 1 t piombo, 5 t rame oppure 10\.000 soldi, 500 l petrolio, 1 t piombo, 500 kg ferro/);
+  assert.match(DM.buy(G, cap, 'U'), /Serve: 20\.000 soldi, 500 l petrolio, 1 t piombo, 5 t rame oppure 20\.000 soldi, 500 l petrolio, 1 t piombo, 500 kg ferro/);
   cap.inv.mon = 100000;
   cap.inv.mat = { petrolio: 1000, piombo: 2, rame: 5, ferro: 500 };
   assert.match(DM.buy(G, cap, 'U'), /Sottomarino creato/);

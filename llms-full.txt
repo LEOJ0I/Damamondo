@@ -64,17 +64,17 @@ Pozioni | – | – | – | – | 2 di ogni tipo
 
 3.2 Azioni. Durante il proprio turno il giocatore può muovere e far sparare truppe, eserciti e flotte entro i limiti della tabella seguente, che dipendono dal giro in corso. Può inoltre costruire, acquistare, vendere e trasportare, secondo le regole dei rispettivi capitoli. Il turno termina quando il giocatore lo dichiara concluso.
 Giro | Movimenti | Spari
-dal 1° al 4° | 1 (truppa, esercito o flotta) | 1
-dal 5° al 10° | 2 | 1
+dal 1° al 2° | 1 (truppa, esercito o flotta) | 1
+dal 3° al 10° | 2 | 1
 dal 11° al 15° | 3 | 2
-dal 16° al 20° | 5 | 5
+dal 16° al 20° | 5 | 4
 dal 21° in poi | 8 | 8
 
 ### Bombe, Superbombe e bacche
 
 3.3 Bomba. Il lancio di una Bomba equivale a 3 spari. Nello stesso turno si possono lanciare più Bombe, nel rispetto del limite. Se gli spari disponibili sono meno di 3, si può comunque lanciare una sola Bomba, rinunciando a ogni altro sparo.
 
-3.4 Superbomba. Il lancio di una Superbomba equivale a 5 spari e non conclude il turno.
+3.4 Superbomba. Il lancio di una Superbomba equivale a 4 spari e non conclude il turno.
 
 3.5 Bacche. Il lancio di una bacca non conta come sparo. Si può lanciare al massimo una bacca per turno.
 
@@ -116,8 +116,8 @@ Elicottero | 4 | 500 | 2000 | 4
 Carrarmato | 2 | 1500 | 5000 | 1
 Sottomarino | 3 | 500 | 1500 | 3 in mare, 3 sui fiumi
 Carro | – | 0 | 10.000 | 4
-Nave Carro | 3 | 100 | 20.000 | 8 in mare
-Aereo Carro | 6 | 100 | 20.000 | 12
+Nave Carro | 3 | 100 | 10.000 | 8 in mare
+Aereo Carro | 4 | 100 | 15.000 | 12
 
 ### Costi
 
@@ -127,13 +127,13 @@ Nave | 15.000 soldi + 500 l petrolio + 3 t rame + 2 t piombo
 oppure 15.000 soldi + 5 t carbone + 3 t rame + 2 t piombo
 Elicottero | 75.000 soldi + 1000 l petrolio + 2 t ferro + 4 t piombo
 Carrarmato | 125.000 soldi + 1 t titanio + 1500 l petrolio + 10 t piombo
-Sottomarino | 10.000 soldi + 500 l petrolio + 1 t piombo + 5 t rame
-oppure 10.000 soldi + 500 l petrolio + 1 t piombo + 500 kg ferro
+Sottomarino | 20.000 soldi + 500 l petrolio + 1 t piombo + 5 t rame
+oppure 20.000 soldi + 500 l petrolio + 1 t piombo + 500 kg ferro
 Carro | 100.000 soldi + 500 kg titanio
 oppure 100.000 soldi + 2 t ferro + 500 l petrolio
 Nave Carro | 200.000 soldi + 1 t titanio
 oppure 200.000 soldi + 5 t ferro + 1000 l petrolio
-Aereo Carro | 500.000 soldi + 2500 kg titanio
+Aereo Carro | 500.000 soldi + 2 t e 500 kg titanio
 oppure 500.000 soldi + 10 t ferro + 2500 l petrolio
 
 ### Regole particolari
@@ -172,7 +172,7 @@ Esempio: 10 Soldati sparano a un esercito di 2 Carrarmati, 1 Elicottero e 10 Sol
 
 5.4 Sparo. Ogni truppa spara con le proprie caratteristiche. Lo sparo di un esercito conta come uno solo ai fini del limite, ma possono sparare al massimo un numero di truppe pari al doppio del limite.
 
-Esempio: Al 16° giro il limite è 5 spari: un esercito può far sparare fino a 10 delle sue truppe, consumando un solo sparo.
+Esempio: Al 16° giro il limite è 4 spari: un esercito può far sparare fino a 8 delle sue truppe, consumando un solo sparo.
 
 5.5 Composizione. Le Navi si uniscono soltanto a Navi, Elicotteri e Navi Carro. La Nave Carro si unisce a Navi, Elicotteri e Aerei Carro, mai a Soldati, Carrarmati e Carri. Un esercito di terra può comprendere Soldati, Carrarmati, Carri, Elicotteri e Aerei Carro. Il Sottomarino si muove sempre da solo.
 

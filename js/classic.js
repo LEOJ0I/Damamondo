@@ -34,7 +34,9 @@
   Object.assign(C.BUILDING_HP, { cap: 20000, citta: 10000 });
   C.INCOME = { cap: 20000, citta: 10000 };
   C.BOMB.bomba.dmg = 2500;
-  Object.assign(C.BOMB.superbomba, { dmg: 10000, radTurns: 5, radDmg: 100 });
+  Object.assign(C.BOMB.superbomba, { dmg: 10000, radTurns: 5, radDmg: 100, shots: 5 });
+  // il Classico resta com'era (le correzioni di dicembre 2026 valgono solo per Damamondo)
+  Object.assign(C.TROOPS.X, { hp: 20000 }); Object.assign(C.TROOPS.A, { range: 6, hp: 20000 });
   C.SPAWNS = { cap: 'SETU', citta: 'SETU', acc: 'SETU', porto: 'NU', aer: '', col: '', min: '' };
   C.SPAWN_R = { cap: 2, citta: 1, acc: 1, aer: 1 };
   C.POTIONS = { poz_stipendio: 'Stipendio+', poz_velocita: 'Velocità', poz_curacitta: 'Curacittà', poz_congela: 'Congelamento' };
@@ -44,7 +46,7 @@
   C.FREEZE_R = 2; C.FREEZE_TURNS = 2; C.MINE_R = .75;   // la mina scatta in un cerchio di 1,5 cm di diametro
   DM.MINE_R = C.MINE_R; C.MINE_DMG = 1000; C.SONAR = 2;
   C.KITS = [{ name: 'Classico', money: 30000, S: 2, N: 0, E: 0, C: 0, acc: 0, citta: 0, porto: 10, min: 0, aer: 0, ponte1: 5 }];
-  const CLASSIC_SCALARS = { CITY_MIN_MONEY: 0 };
+  const CLASSIC_SCALARS = { CITY_MIN_MONEY: 0, moveLimit: r => r <= 4 ? 1 : r <= 10 ? 2 : r <= 15 ? 3 : r <= 20 ? 5 : 8, shotLimit: r => r <= 10 ? 1 : r <= 15 ? 2 : r <= 20 ? 5 : 8 };
 
   // cambia le tabelle sul posto (stessi oggetti: gli altri file ne tengono il riferimento)
   function put(target, src) {
@@ -185,7 +187,7 @@
       { fx: 'strade', title: T5, text: '…le strade sono allagate: per 3 giri le strade non raddoppiano la velocità.', play: ev('strade', 'Strade senza velocità doppia') },
       { fx: 'fiera', title: T5, text: '…è arrivata la fiera degli alchimisti: per 3 giri le pozioni costano la metà.', play: ev('fiera', 'Pozioni a metà prezzo') },
       { fx: 'carovana', title: T5, text: '…passa una carovana di mercanti: ogni Capitale riceve 1 punto di un minerale a caso.',
-        play: G => alive(G).map(o => { const c = DM.capitalOf(G, o); if (!c) return ''; const m = pick(giftMats()); c.inv.mat[m] = (c.inv.mat[m] || 0) + DM.QTY[m]; return G.names[o] + ': ' + DM.fmtN(DM.QTY[m]) + ' ' + DM.unitOf(m) + ' ' + m; }).filter(Boolean).join(' · ') + '.' }
+        play: G => alive(G).map(o => { const c = DM.capitalOf(G, o); if (!c) return ''; const m = pick(giftMats()); c.inv.mat[m] = (c.inv.mat[m] || 0) + DM.QTY[m]; return G.names[o] + ': ' + DM.fmtQty(m, DM.QTY[m]) + ' ' + m; }).filter(Boolean).join(' · ') + '.' }
     ],
     giri10: [
       { fx: 'meteoriti', title: T5, text: '…c’è una pioggia di meteoriti, ricchi di metalli: per 3 giri tutti i veicoli (Navi, Elicotteri, Carrarmati, Carri, Navi Carro, Aerei Carro) costano metà soldi e metà minerali, ma il Banco paga la metà i metalli.',

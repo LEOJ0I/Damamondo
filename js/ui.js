@@ -471,7 +471,7 @@
     ['Difese (vanno nella riserva)', ['mina', 'muro']],
     ['Ponti (a pezzi da 1 cm)', ['ponte1']], ['Miglioramenti (restano nell’edificio, come le pozioni)', ['upg_ponte', 'upg_muro', 'upg_mina']], ['Armi', ['bomba', 'superbomba']], ['Pozioni', Object.keys(DM.POTIONS)]];
   const chip = (t, cls) => `<span class="chip${cls ? ' ' + cls : ''}">${t}</span>`;
-  const costChips = o => chip('💰 ' + DM.fmtN(o.m)) + Object.keys(o.r).map(m => chip(DM.fmtN(o.r[m]) + ' ' + DM.unitOf(m) + ' ' + m)).join('');
+  const costChips = o => chip('💰 ' + DM.fmtN(o.m)) + Object.keys(o.r).map(m => chip(DM.fmtQty(m, o.r[m]) + ' ' + m)).join('');
   function canBuyHere(s, k) {
     if (!s || s.o !== G.p) return false;
     if (DM.invented && !DM.invented(G, k)) return false;   // macchina del tempo: non ancora inventato
@@ -494,7 +494,7 @@
   function bubbleHTML(s) {
     const I = s.inv, out = [], inside = G.units.filter(u => u.o === s.o && !u.carried && Math.hypot(u.x - s.x, u.y - s.y) <= .3);
     if (I.mon) out.push(chip('💰 ' + DM.fmtN(I.mon) + ' soldi', 'gold'));
-    DM.MATERIALS.forEach(m => { if (I.mat[m] > 0) out.push(chip(DM.fmtN(I.mat[m]) + ' ' + DM.unitOf(m) + ' ' + m)); });
+    DM.MATERIALS.forEach(m => { if (I.mat[m] > 0) out.push(chip(DM.fmtQty(m, I.mat[m]) + ' ' + m)); });
     if (I.mat.bomba > 0) out.push(chip((DM.isAntica && DM.isAntica() ? '🔥 ' : '💣 ') + I.mat.bomba + ' × ' + DM.nameOf('bomba')));
     if (I.mat.superbomba > 0) out.push(chip((DM.isAntica && DM.isAntica() ? '⚡ ' : '☢️ ') + I.mat.superbomba + ' × ' + DM.nameOf('superbomba')));
     Object.keys(DM.POTIONS).forEach(k => { if (I.mat[k] > 0) out.push(chip('🧪 ' + I.mat[k] + ' × ' + DM.POTIONS[k])); });
@@ -733,7 +733,7 @@
     const r = DM.buildMine(G, x, y, die);
     ui.mineAt = null; ui.spawn = '';
     if (r.err) { ui.msg = r.err; keepSpawn('min'); draw(); return; }
-    ui.msg = 'Miniera costruita: ' + (die ? 'scelto ' : 'dado ' + r.die + ', ') + r.mat + '. Prima produzione: ' + DM.fmtN(r.qty) + ' ' + DM.unitOf(r.mat) + '.';
+    ui.msg = 'Miniera costruita: ' + (die ? 'scelto ' : 'dado ' + r.die + ', ') + r.mat + '. Prima produzione: ' + DM.fmtQty(r.mat, r.qty) + '.';
     ui.selB = r.site; ui.sel = null;
     keepSpawn('min');
     if (die) { draw(); return; }   // minerale scelto (Maghi): niente dado che gira
@@ -1231,7 +1231,7 @@
       r.readAsText(e.target.files[0]);
     });
     ['oS', 'oG', 'oB', 'oR', 'oU'].forEach(i => { $(i).onchange = () => { if (i === 'oB' && !$('oB').checked) $('oR').checked = true; draw(); }; });
-    DM.MATERIALS.forEach(m => $('bm').add(new Option(m + ' · ' + DM.fmtN(DM.BANK[m][0]) + ' ' + DM.unitOf(m) + ' = ' + DM.fmtN(DM.BANK[m][1]) + ' soldi', m)));
+    DM.MATERIALS.forEach(m => $('bm').add(new Option(m + ' · ' + DM.fmtQty(m, DM.BANK[m][0]) + ' = ' + DM.fmtN(DM.BANK[m][1]) + ' soldi', m)));
     $('bs').onclick = () => { if (G.phase !== 'play' || waitNet()) return; begin('act'); ui.msg = DM.sell(G, ui.selB, $('bm').value, +$('bq').value); draw(); };
     $('vp').addEventListener('scroll', () => { if (G && !$('bubble').hidden) placeBubble(); }, { passive: true });
     let rt = 0;

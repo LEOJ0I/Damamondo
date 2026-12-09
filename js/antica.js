@@ -58,7 +58,7 @@
   // Frecce infuocate: una pioggia di frecce che colpisce tutto entro 0,5 cm; Fulmine di Giove: come la Superbomba, ma senza radioattività
   A.BOMB = {
     bomba: { dmg: 1500, range: 10, rangeAcc: 6, shots: 3, from: ['cap', 'citta', 'acc'], area: .5 },
-    superbomba: { dmg: 15000, range: 30, rangeAcc: 0, shots: 5, from: ['cap', 'citta'], radius: .75, noRad: true }
+    superbomba: { dmg: 15000, range: 30, rangeAcc: 0, shots: 4, from: ['cap', 'citta'], radius: .75, noRad: true }
   };
   A.KITS = [
     { name: 'Tribù', money: 250000, S: 3, F: 2, N: 1, acc: 5, citta: 0, porto: 12, min: 0, aer: 0, ponte1: 1 },
@@ -147,7 +147,7 @@
       rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
     const ul = items => '<ul>' + items.map(i => `<li>${i}</li>`).join('') + '</ul>';
     const cap = s => s.charAt(0).toUpperCase() + s.slice(1), dec = v => String(v).replace('.', ',');
-    const qty = (m, q) => DM.unitOf(m) === 'kg' && q >= 1000 && q % 1000 === 0 ? n(q / 1000) + ' t ' + m : n(q) + ' ' + DM.unitOf(m) + ' ' + m;
+    const qty = (m, q) => DM.fmtQty(m, q) + ' ' + m;
     const cost = k => DM.COST[k].map(o => n(o.m) + ' soldi' + Object.keys(o.r).map(m => ' + ' + qty(m, o.r[m])).join('')).join('<br>oppure ');
     const BIO_LAND = 'PDGLTMAHVZI';
     let an = 0;

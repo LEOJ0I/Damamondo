@@ -3,8 +3,8 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const { DM, testGame, testBiome } = require('./helpers');
 
 test('limiti di movimento e sparo per giro (vince l’intervallo precedente)', () => {
-  const mv = [1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 5, 5, 5, 5, 5, 8, 8];
-  const sh = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 5, 5, 5, 5, 5, 8, 8];
+  const mv = [1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 5, 5, 5, 5, 5, 8, 8];   // dicembre 2026: 2 movimenti dal 3° giro
+  const sh = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 8, 8];   // spari che raddoppiano: 1, 2, 4, 8
   mv.forEach((v, i) => assert.equal(DM.moveLimit(i + 1), v, 'movimento giro ' + (i + 1)));
   sh.forEach((v, i) => assert.equal(DM.shotLimit(i + 1), v, 'spari giro ' + (i + 1)));
 });
@@ -157,4 +157,17 @@ test('gen 5, "Poche isole": un grande continente e circa il 40% di terra', () =>
     assert.ok(frac > .35 && frac < .46, 'terra ' + (frac * 100).toFixed(0) + '% (mappa ' + seed + ')');
     assert.ok(best / n > .75, 'continente principale ' + (best / n * 100).toFixed(0) + '% della terra (mappa ' + seed + ')');
   }
+});
+
+test('le quantità: dalla tonnellata in su «1 t e 200 kg»; le altre unità come prima; il Classico tiene i limiti di prima', () => {
+  assert.equal(DM.fmtQty('ferro', 400), '400 kg');
+  assert.equal(DM.fmtQty('ferro', 1000), '1 t');
+  assert.equal(DM.fmtQty('ferro', 1200), '1 t e 200 kg');
+  assert.match(DM.fmtQty('ferro', 12350), /^12 t e 350 kg$/);
+  assert.equal(DM.fmtQty('rame', 5), '5 t');
+  assert.equal(DM.fmtQty('petrolio', 1500).replace('.', ''), '1500 l');
+  DM.setMode('classico');
+  assert.deepEqual([DM.moveLimit(3), DM.shotLimit(16), DM.BOMB.superbomba.shots, DM.TROOPS.A.range, DM.TROOPS.X.hp], [1, 5, 5, 6, 20000]);
+  DM.setMode('normale');
+  assert.deepEqual([DM.moveLimit(3), DM.shotLimit(16), DM.BOMB.superbomba.shots, DM.TROOPS.A.range, DM.TROOPS.A.hp, DM.TROOPS.X.hp], [2, 4, 4, 4, 15000, 10000]);
 });

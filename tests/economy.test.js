@@ -5,8 +5,8 @@ const { DM, testGame } = require('./helpers');
 test('Banco: multipli del lotto, un solo materiale per turno, soldi nell’edificio', () => {
   const G = testGame({ kits: [1, 0] });   // Minatori: 1 punto di ogni materiale
   const cap = DM.capitalOf(G, 0);
-  assert.match(DM.sell(G, cap, 'ferro', 3), /servono 1500/);
-  assert.match(DM.sell(G, cap, 'ferro', 2), /Venduti 1000 kg di ferro per 6000 soldi/);
+  assert.match(DM.sell(G, cap, 'ferro', 3), /servono 1 t e 500 kg/);
+  assert.match(DM.sell(G, cap, 'ferro', 2), /Venduti 1 t di ferro per 6000 soldi/);
   assert.equal(cap.inv.mon, 5000 + 6000);
   assert.equal(cap.inv.mat.ferro, 0);
   assert.match(DM.sell(G, cap, 'oro', 1), /un solo tipo/);
@@ -83,7 +83,7 @@ test('carichi: soldi a multipli di 1000, materiali a peso 1, punti interi arroto
   assert.equal(cap.inv.mon, 0);
   assert.match(DM.loadCargo(G, c, cap, 'oro', 3), /Caricati 3 kg/);
   assert.equal(DM.cargoPts(c.cg), 10, '9 punti di soldi + 1 punto per 3 kg d’oro');
-  assert.match(DM.loadCargo(G, c, cap, 'ferro', 0), /Caricati 10\.000 kg/);      // restano 10 punti = 10 t di ferro
+  assert.match(DM.loadCargo(G, c, cap, 'ferro', 0), /Caricati 10 t di ferro/);      // restano 10 punti = 10 t di ferro
   assert.equal(DM.cargoPts(c.cg), 20);
   assert.match(DM.loadCargo(G, c, cap, 'oro', 0), /Non c’è spazio/);
   assert.match(DM.loadCargo(G, c, cap, 'ferro', 0), /Non c’è spazio/);
@@ -197,12 +197,12 @@ test('carichi: anche Nave (10 punti), Sottomarino (5), Elicottero e Carrarmato (
   const t = DM.addUnit(G, 'T', 0, 15.5, 20), e = DM.addUnit(G, 'E', 0, 15.5, 20), s = DM.addUnit(G, 'S', 0, 15.5, 20);
   assert.match(DM.loadCargo(G, t, cap, 'mon', 0), /Caricati 30\.000 soldi/);   // 1 punto
   assert.match(DM.loadCargo(G, t, cap, 'ferro', 0), /Non c’è spazio/);
-  assert.match(DM.loadCargo(G, e, cap, 'ferro', 0), /Caricati 1000 kg/);
+  assert.match(DM.loadCargo(G, e, cap, 'ferro', 0), /Caricati 1 t di ferro/);
   assert.match(DM.loadCargo(G, s, cap, 'mon', 0), /Serve un tuo mezzo che porta merci/);
   assert.deepEqual([DM.CARGO_CAP.N, DM.CARGO_CAP.U, DM.CARGO_CAP.E, DM.CARGO_CAP.T, DM.CARGO_CAP.S], [10, 5, 1, 1, undefined]);
   const n = DM.addUnit(G, 'N', 0, 15.5, 20), u = DM.addUnit(G, 'U', 0, 15.5, 20);
-  assert.match(DM.loadCargo(G, n, cap, 'ferro', 0), /Caricati 10\.000 kg/);
-  assert.match(DM.loadCargo(G, u, cap, 'ferro', 0), /Caricati 5000 kg/);
+  assert.match(DM.loadCargo(G, n, cap, 'ferro', 0), /Caricati 10 t di ferro/);
+  assert.match(DM.loadCargo(G, u, cap, 'ferro', 0), /Caricati 5 t di ferro/);
   // nel riquadro dell'edificio: tutti i mezzi vicini che possono caricare
   assert.ok(['T', 'E', 'N', 'U'].every(k => DM.cargoNear(G, cap).some(c => c.t === k)));
   assert.ok(!DM.cargoNear(G, cap).some(c => c.t === 'S'));

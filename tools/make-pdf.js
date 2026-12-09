@@ -11,9 +11,32 @@ const DM = globalThis.DM;
 
 const NAVY = '#1f2a44', GOLD = '#b8902a';
 // le regole senza l'indice del sito (nel PDF c'è il suo, con le pagine); in ogni titolo un segno invisibile per trovarne la pagina
+// ---- la scheda riassuntiva (fronte e retro), da stampare e tenere accanto alla mappa: tutto dai dati del gioco ----
+function sheet(num) {
+  DM.setMode('normale');
+  const n = DM.fmtN, T = DM.TROOPS, dec = v => String(v).replace('.', ',');
+  const tb = (head, rows) => '<div class="tw"><table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+  const cost = k => DM.COST[k].map(o => n(o.m) + Object.keys(o.r).map(m => ' + ' + DM.fmtQty(m, o.r[m]) + ' ' + m).join('')).join('<br>oppure ');
+  const K = DM.TROOP_KEYS.split('');
+  const vel = t => t.kind === 'air' ? dec(t.air) + ' (volo)' : t.kind === 'sea' ? dec(t.sea) + ' mare' + (t.river ? ', ' + dec(t.river) + ' fiumi' : '') : dec(t.land.P);
+  const B = DM.BOMB, steps = DM.LIMIT_STEPS;
+  const EFF = { P: '–', D: 'danno :1,5', G: 'danno x1,5; niente città', L: 'niente città', T: 'gittata x2', M: 'niente bacche', A: 'niente città né bacche',
+    H: '–', V: 'eruzioni (dado ogni 10 giri)', Z: 'bruciature 3 turni', I: 'niente edifici' };
+  const land = ['S', 'T', 'C'];
+  const front = '<h4>Truppe</h4>' + tb(['Truppa', 'Gittata', 'Danno', 'Vita', 'Velocità (cm)', 'Costo (soldi + materiali)'], K.map(k => { const t = T[k]; return [t.name, t.range ? dec(t.range) : '–', t.dmg ? n(t.dmg) : '–', n(t.hp), vel(t), cost(k)]; })) +
+    '<div class="two"><div><h4>Movimenti e spari</h4>' + tb(['Giri', 'Movimenti', 'Spari'], steps.map(([a, b]) => [b ? a + '–' + b : 'dal ' + a, DM.moveLimit(a), DM.shotLimit(a)])) + '</div>' +
+    '<div><h4>Bombe</h4>' + tb(['Arma', 'Danno', 'Gittata', 'Spari', 'Costo'], [['Bomba', n(B.bomba.dmg), B.bomba.range + ' cm (' + B.bomba.rangeAcc + ' da Accamp.)', B.bomba.shots, cost('bomba')], ['Superbomba', n(B.superbomba.dmg), B.superbomba.range + ' cm', B.superbomba.shots, cost('superbomba')]]) + '</div></div>' +
+    '<h4>Edifici</h4>' + tb(['Edificio', 'Costo', 'Vita', 'Rendita per turno'], ['cap', 'citta', 'acc', 'porto', 'aer', 'col', 'min'].map(k => [DM.NAMES[k], DM.COST[k] ? cost(k) : 'kit', n(DM.BUILDING_HP[k]), DM.INCOME[k] ? n(DM.INCOME[k]) : '–']));
+  const back = '<h4>Biomi (velocità in cm per turno)</h4>' + tb(['Bioma', 'Effetto', ...land.map(k => T[k].name)], 'PDGLTMAHVZI'.split('').map(b => [DM.BIOME_NAME[b], EFF[b], ...land.map(k => dec(T[k].land[b]))])) +
+    '<div class="two"><div><h4>Bacche (3 giri)</h4>' + tb(['Bacca', 'Effetto'], [['Deserto', 'danno :1,5'], ['Giungla', 'danno x1,5'], ['Palude', 'velocità :5'], ['Tundra', 'gittata x2']]) + '</div>' +
+    '<div><h4>Banco</h4>' + tb(['Materiale', 'Miniera (ogni 5 giri)', 'Il Banco paga'], DM.MATERIALS.map(m => [m.charAt(0).toUpperCase() + m.slice(1), DM.fmtQty(m, DM.QTY[m]), DM.fmtQty(m, DM.BANK[m][0]) + ' = ' + n(DM.BANK[m][1])])) + '</div></div>' +
+    '<h4>Miniere: il dado</h4>' + tb(['Bioma', '1', '2', '3', '4', '5', '6'], Object.keys(DM.MINE_TABLE).map(b => [DM.BIOME_NAME[b], ...DM.MINE_TABLE[b].split(' ')]));
+  return `<section class="rule sheet" id="regS"><h3>${num}. Scheda riassuntiva</h3><p class="note">Da stampare fronte e retro e tenere accanto alla mappa. Le regole complete sono nei capitoli precedenti.</p>${front}<div class="pb"></div>${back}</section>`;
+}
 // in fondo il capitolo dell'Antichità (sperimentale), con il numero dopo l'ultimo
 const base = DM.rulesHTML(), last = Math.max(...[...base.matchAll(/<h3>(\d+)\. /g)].map(m => +m[1]));
-const rules = (base + DM.anticaRulesHTML().replace(/<h3>🏛️ (.*?)<\/h3>/, (_, t) => `<h3>${last + 1}. ${t.replace(' 🧪', '')}</h3>`)).replace(/<nav class="toc">[\s\S]*?<\/nav>/, '')
+const rules = (base + DM.anticaRulesHTML().replace(/<h3>🏛️ (.*?)<\/h3>/, (_, t) => `<h3>${last + 1}. ${t.replace(' 🧪', '')}</h3>`) + sheet(last + 2)).replace(/<nav class="toc">[\s\S]*?<\/nav>/, '')
   .replace(/<h3>(\d+)\. (.*?)<\/h3>/g, (_, n, t) => `<h3><span class="num">${n}</span>${t}</h3>`);
 const titles = [...rules.matchAll(/<h3><span class="num">(\d+)<\/span>(.*?)<\/h3>/g)].map(m => [m[1], m[2]]);
 
@@ -60,6 +83,14 @@ const html = pages => `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8
   .box b { display: block; text-transform: uppercase; font-size: 8pt; letter-spacing: .6pt; color: #5a4210; margin-bottom: .6mm; }
   .box.imp { background: #fdecea; border-color: #c0392b; }
   .box.imp b { color: #8e2318; }
+  /* la scheda riassuntiva: due facciate fitte */
+  section.sheet { break-before: page; }
+  section.sheet table { font-size: 7.4pt; }
+  section.sheet td, section.sheet th { padding: .8mm 1.2mm; }
+  section.sheet h4 { margin: 2.5mm 0 1mm; }
+  section.sheet .tw { margin: 1.2mm 0 1.6mm; }
+  .two { display: flex; gap: 4mm; align-items: flex-start; } .two > div { flex: 1; }
+  .pb { break-after: page; }
 </style></head><body>
 <div class="cover"><div class="in">
   <div class="tag">REGOLAMENTO UFFICIALE</div>
