@@ -108,7 +108,8 @@
         const live = TG.filter(t => t.hp > 0 && DM.canHit(q.v, t));
         if (!live.length) break;
         const t = live[Math.min(live.length - 1, Math.floor(DM.rand() * live.length))];
-        t.hp -= q.st[0]; dmg += q.st[0]; hit++;
+        const d = T[t.t].shield && T[q.v.t].arrow ? Math.round(q.st[0] * T[t.t].shield) : q.st[0];   // Antichità: lo scudo del Legionario dimezza le frecce
+        t.hp -= d; dmg += d; hit++;
         got[T[t.t].name] = (got[T[t.t].name] || 0) + 1;
       }
       A.forEach(v => { v.s = true; if (v.t === 'U') v.rv = true; });   // il sottomarino che spara si vede fino al suo turno dopo

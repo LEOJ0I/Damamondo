@@ -642,6 +642,20 @@
       c.lineWidth = .08; c.beginPath(); c.moveTo(.3, .1); c.lineTo(.42, -.62); c.stroke();
       c.lineWidth = .07; c.beginPath(); c.moveTo(.2, .02); c.lineTo(.42, .06); c.stroke();
     },
+    L(c, col) {   // legionario: elmo con la cresta di traverso, grande scudo rettangolare rosso (bordo bianco, borchia e strisce d'oro), gladio
+      c.beginPath(); c.arc(.12, -.42, .17, Math.PI, 0); c.fill();
+      c.fillRect(-.05, -.43, .34, .13);
+      c.beginPath(); c.ellipse(.12, -.62, .24, .07, 0, 0, 7); c.fill();
+      c.lineWidth = .05; c.beginPath(); for (let k = -3; k <= 3; k++) { c.moveTo(.12 + k * .065, -.58); c.lineTo(.12 + k * .07, -.7); } c.stroke();
+      c.beginPath(); c.moveTo(-.02, -.22); c.lineTo(.32, -.22); c.lineTo(.3, .3); c.lineTo(0, .3); c.closePath(); c.fill();
+      c.lineWidth = .1; c.beginPath(); c.moveTo(.08, .3); c.lineTo(.06, .62); c.moveTo(.24, .3); c.lineTo(.26, .62); c.stroke();
+      c.lineWidth = .09; c.beginPath(); c.moveTo(.32, -.02); c.lineTo(.62, -.4); c.stroke();
+      c.fillRect(.27, -.07, .11, .11);
+      c.beginPath(); c.moveTo(-.62, -.36); c.quadraticCurveTo(-.36, -.43, -.06, -.36); c.lineTo(-.06, .52); c.quadraticCurveTo(-.36, .59, -.62, .52); c.closePath(); c.fill();
+      c.fillStyle = '#c0392b'; c.beginPath(); c.moveTo(-.56, -.3); c.quadraticCurveTo(-.36, -.36, -.12, -.3); c.lineTo(-.12, .46); c.quadraticCurveTo(-.36, .52, -.56, .46); c.closePath(); c.fill();
+      c.fillStyle = '#f1c40f'; c.fillRect(-.36, -.31, .04, .8); c.fillRect(-.54, .06, .4, .04);
+      c.beginPath(); c.arc(-.34, .08, .09, 0, 7); c.fill(); c.fillStyle = '#fff';
+    },
     K(c, col) {   // cavaliere: cavallo di lato con il cavaliere e la lancia con la bandierina
       c.beginPath(); c.ellipse(-.05, .08, .4, .17, 0, 0, 7); c.fill();
       c.beginPath(); c.moveTo(.22, .02); c.lineTo(.42, -.3); c.lineTo(.6, -.24); c.lineTo(.36, .1); c.closePath(); c.fill();

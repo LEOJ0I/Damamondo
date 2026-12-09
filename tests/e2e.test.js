@@ -1774,7 +1774,7 @@ test('multiplayer, Antichità 🧪: il capo col Laboratorio la sceglie, l’amic
   };
   await setup(A); await until(B, /Tocca a te/); await setup(B);
   for (const P of [A, B]) await P.waitForFunction(() => DM.game.phase === 'play', null, { timeout: 30000 });
-  for (const P of [A, B]) assert.deepEqual(await P.evaluate(() => [DM.mode, DM.game.map.opts.mode, DM.TROOP_KEYS, DM.game.players[1].res.F]), ['antica', 'antica', 'SFKTPNCX', 2]);
+  for (const P of [A, B]) assert.deepEqual(await P.evaluate(() => [DM.mode, DM.game.map.opts.mode, DM.TROOP_KEYS, DM.game.players[1].res.F]), ['antica', 'antica', 'SFLKTPNCX', 2]);
   const state = P => P.evaluate(() => DM.serialize(DM.game).replace(/"saved":\d+,/, ''));
   assert.equal(await state(A), await state(B));
   assert.deepEqual(errs, []);

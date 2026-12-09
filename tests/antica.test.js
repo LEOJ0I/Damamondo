@@ -17,8 +17,8 @@ const rich = s => { s.inv.mon = 1e7; DM.MATERIALS.forEach(m => { s.inv.mat[m] = 
 test('Antichità: tabelle, legno, miniere; tornando al normale tutto torna com’era', () => {
   DM.setMode('antica');
   assert.ok(DM.isAntica());
-  assert.equal(DM.TROOP_KEYS, 'SFKTPNCX');
-  assert.deepEqual('SFKTPNCX'.split('').map(k => DM.TROOPS[k].name), ['Spadaccino', 'Arciere', 'Cavaliere', 'Elefante', 'Catapulta', 'Trireme', 'Carro coi buoi', 'Nave da carico']);
+  assert.equal(DM.TROOP_KEYS, 'SFLKTPNCX');
+  assert.deepEqual('SFLKTPNCX'.split('').map(k => DM.TROOPS[k].name), ['Spadaccino', 'Arciere', 'Legionario', 'Cavaliere', 'Elefante', 'Catapulta', 'Trireme', 'Carro coi buoi', 'Nave da carico']);
   for (const k of ['E', 'U', 'A', 'aer', 'mina', 'upg_mina']) assert.equal(DM.COST[k], undefined, k);
   assert.ok(DM.MATERIALS.includes('legno'));
   for (const m of ['piombo', 'titanio', 'uranio', 'petrolio']) assert.ok(!DM.MATERIALS.includes(m), m);
@@ -34,6 +34,7 @@ test('Antichità: tabelle, legno, miniere; tornando al normale tutto torna com�
   assert.equal(DM.TROOP_KEYS, 'SNETUCXA');
   assert.equal(DM.TROOPS.S.name, 'Soldato');
   assert.equal(DM.TROOPS.F, undefined);
+  assert.equal(DM.TROOPS.L, undefined);
   assert.ok(DM.MATERIALS.includes('piombo') && !DM.MATERIALS.includes('legno'));
   assert.equal(DM.nameOf('bomba'), 'Bomba');
   assert.equal(DM.RANGE_BIOMES, 'T');
@@ -43,7 +44,7 @@ test('Antichità: tabelle, legno, miniere; tornando al normale tutto torna com�
 
 test('Antichità: kit con Spadaccini e Arcieri, niente Aeroporto; si comprano solo le cose antiche', () => {
   const G = agame();
-  assert.deepEqual([G.players[0].res.S, G.players[0].res.F], [3, 2]);
+  assert.deepEqual([G.players[0].res.S, G.players[0].res.F, G.players[0].res.L], [3, 2, 1]);
   assert.ok(!G.sites.some(s => s.k === 'aer'));
   const cap = DM.capitalOf(G, 0); rich(cap);
   assert.doesNotMatch(DM.buy(G, cap, 'E'), /creat/);
@@ -114,7 +115,7 @@ test('Antichità: i bot giocano con le truppe antiche', () => {
   DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'difficile'); DM.setBot(G, 2, 'facile');
   for (const s of G.sites) if (s.k === 'cap') rich(s);
   for (let k = 0; k < 4 * G.np; k++) { for (const a of DM.botTurn(G)) assert.equal(typeof a.msg, 'string'); DM.endTurn(G); }
-  assert.ok(G.units.every(u => 'SFKTPNCX'.includes(u.t)), 'solo truppe antiche');
+  assert.ok(G.units.every(u => 'SFLKTPNCX'.includes(u.t)), 'solo truppe antiche');
   assert.ok(G.units.some(u => 'FKTP'.includes(u.t)), 'i bot comprano anche le truppe nuove');
   DM.setMode('normale');
 });
@@ -150,4 +151,23 @@ test('il capitolo delle Regole: tabelle antiche, e poi la modalità torna com’
   for (const re of [/Spadaccino/, /Catapulta/, /×2,5 in Alta montagna/, /6,2/, /Frecce infuocate/, /Fulmine di Giove/, /non lascia l’area radioattiva/, /Strada lastricata/, /A\.1/]) assert.match(h, re);
   assert.doesNotMatch(h, /Carrarmato<|Elicottero</);
   assert.doesNotMatch(h, /teletrasport/i);
+});
+
+test('il Legionario: 120 di danno, 250 di vita, 2 punti; lo scudo dimezza le frecce degli Arcieri ma non le spade', () => {
+  const G = agame();
+  assert.deepEqual([DM.TROOPS.L.dmg, DM.TROOPS.L.hp, DM.LAND_PTS.L, DM.TROOP_VALUE.L, DM.TROOPS.K.dmg], [120, 250, 2, 2, 150]);
+  assert.deepEqual(DM.COST.L, [{ m: 9000, r: { rame: 2, ferro: 200 } }]);
+  assert.deepEqual([DM.BIOME_DMG.L, DM.BIOME_DMG.K, DM.BIOME_DMG.S], [{ D: 80, G: 170 }, { D: 110, G: 210 }, { D: 60, G: 130 }]);
+  G.round = 21;
+  const leg = DM.addUnit(G, 'L', 1, 40, 25), arc = DM.addUnit(G, 'F', 0, 38, 25);
+  assert.match(DM.shoot(G, arc, 40, 25), /30 danni/);
+  assert.equal(leg.hp, 220);
+  const sw = DM.addUnit(G, 'S', 0, 39.7, 25);
+  assert.match(DM.shoot(G, sw, 40, 25), /90 danni/);
+  assert.equal(leg.hp, 130);
+  // muore senza lasciare nessuno
+  const k = DM.addUnit(G, 'K', 0, 39.7, 25.1); leg.hp = 100;
+  DM.shoot(G, k, 40, 25);
+  assert.ok(!G.units.includes(leg) && !G.units.some(u => u.o === 1 && u.t === 'S'));
+  DM.setMode('normale');
 });

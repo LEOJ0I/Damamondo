@@ -205,7 +205,7 @@
         play: G => { const near = s => s.k === 'porto' || Array.from({ length: 16 }, (_, i) => DM.bAt(G, s.x + Math.cos(i * Math.PI / 8), s.y + Math.sin(i * Math.PI / 8))).includes('S');
           const list = G.sites.filter(near); return list.length + (list.length === 1 ? ' edificio sulla costa colpito.' : ' edifici sulla costa colpiti.') + hitSites(G, list, 3000); } },
       { fx: 'epidemia', title: T5, text: '…un’epidemia: in ogni esercito muore il 10% dei Soldati.',
-        play: G => { let n = 0; new Set(G.units.filter(u => u.g).map(u => u.g)).forEach(g => { const S = G.units.filter(u => u.g === g && (DM.isAntica && DM.isAntica() ? 'SFK' : 'S').includes(u.t)); n += killSome(G, S, Math.floor(S.length / 10)); }); return n ? n + (n === 1 ? ' Soldato muore.' : ' Soldati muoiono.') : 'Per fortuna nessun esercito è abbastanza grande da ammalarsi.'; } },
+        play: G => { let n = 0; new Set(G.units.filter(u => u.g).map(u => u.g)).forEach(g => { const S = G.units.filter(u => u.g === g && (DM.isAntica && DM.isAntica() ? 'SFLK' : 'S').includes(u.t)); n += killSome(G, S, Math.floor(S.length / 10)); }); return n ? n + (n === 1 ? ' Soldato muore.' : ' Soldati muoiono.') : 'Per fortuna nessun esercito è abbastanza grande da ammalarsi.'; } },
       { fx: 'aurora', title: T5, text: '…in cielo c’è l’aurora boreale: per 3 giri nella Tundra e nel Glaciale la gittata raddoppia.', play: ev('aurora', 'Gittata doppia in Tundra e Glaciale') },
       { fx: 'crollo', title: T5, text: '…il Banco è in crisi: per 3 giri paga la metà tutti i minerali.', play: ev('crollo', 'Il Banco paga la metà') }
     ]

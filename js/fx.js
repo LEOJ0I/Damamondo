@@ -790,9 +790,10 @@
       }
     }, delay);
   }
-  // corpo a corpo (Spadaccini, Cavalieri, Elefanti): un taglio bianco a X con le scintille sul bersaglio; i Cavalieri alzano la polvere
+  // corpo a corpo (Spadaccini, Legionari, Cavalieri, Elefanti): un taglio bianco a X con le scintille sul bersaglio; i Cavalieri alzano la polvere
   function meleeHits(R, from, x1, y1) {
-    from.slice(0, 4).forEach((s, i) => R.sfx('sword', { i }));
+    from.filter(s => s.t !== 'L').slice(0, 4).forEach((s, i) => R.sfx('sword', { i }));
+    from.filter(s => s.t === 'L').slice(0, 3).forEach((s, i) => R.sfx('shield', { i }));   // i Legionari: colpi di scudo
     if (from.some(s => s.t === 'K')) R.sfx('hooves');
     if (from.some(s => s.t === 'T')) { R.sfx('elephant'); R.shake(7, .4); }
     const n = Math.min(from.length, 6), cuts = parts(n, i => ({ dx: rnd(-.25, .25), dy: rnd(-.2, .2), a: rnd(-.4, .4), d: i * .07 }));
