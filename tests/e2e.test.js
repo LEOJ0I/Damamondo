@@ -197,6 +197,7 @@ test('partita completa sul telefono', async (t) => {
   });
 
   await t.test('esercito: formazione e uscita', async () => {
+    await ev(() => { DM.ui.sel = null; DM.ui.selB = null; DM.redraw(); });   // nessuna truppa scelta: il tocco sceglie il Soldato
     await tapCm(A[0] + 1.5, A[1]);
     await page.click('#bubble [data-act=armyu]');   // dal fumetto della truppa
     await tapCm(A[0] + 1.5, A[1] + .6);
