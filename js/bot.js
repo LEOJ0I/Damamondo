@@ -100,7 +100,7 @@
         const n = nj * GW + ni, v = sp[n];
         if (!(v > 0)) continue;
         if (di && dj && !(sp[cj * GW + ni] > 0 && sp[nj * GW + ci] > 0)) continue;   // niente scorciatoie tra due caselle chiuse
-        const nd = d + w * CELL / v;
+        const nd = Math.fround(d + w * CELL / v);   // arrotondato come in dist (Float32): sennò con certe velocità (2,5) la stessa casella migliora all'infinito
         if (nd < dist[n]) { dist[n] = nd; prev[n] = c; push(dist[n], n); }   // nell'heap il valore arrotondato come in dist (Float32): sennò la casella si salta
       }
     }
@@ -180,6 +180,8 @@
     let L = LEVEL[(G.bots || [])[o]] || LEVEL.normale;
     // Classico: niente miniere né Banco, solo soldi (pochi): si tiene poco da parte, prima Città (rendono subito) e Soldati
     const classic = !!(DM.isClassic && DM.isClassic());
+    // Antichità: al posto di Soldati, Carrarmati ed Elicotteri, Spadaccini, Arcieri, Cavalieri, Elefanti e Catapulte
+    if (DM.isAntica && DM.isAntica()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'F'], 4: ['S', 'F', 'K', 'T', 'P', 'bomba'] }[L.wants.length] || ['T', 'K', 'F', 'S', 'P', 'bomba', 'superbomba'] });
     if (classic) L = Object.assign({}, L, { keep: Math.min(L.keep, 3000), wants: L.wants.includes('T') ? ['S', 'T', 'E', 'bomba', 'superbomba'].filter(k => L.wants.includes(k) || k === 'S') : L.wants });
     const saveR = G.tapR; G.tapR = .6;
     const mine = s => s.o === o, foe = enemyOf(G, o);
@@ -415,7 +417,7 @@
     }
 
     // 4) schierare le truppe della riserva vicino alle basi (dal lato libero), le navi nei Porti
-    for (const t of ['T', 'E', 'S', 'C', 'N', 'X']) {
+    for (const t of ['T', 'P', 'K', 'E', 'F', 'S', 'C', 'N', 'X']) {
       for (let i = 0; i < 20 && q.res[t] > 0; i++) {
         let done = false;
         if (T[t].kind === 'sea') {

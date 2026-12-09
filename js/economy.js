@@ -84,7 +84,7 @@
     }
     if (k === 'bomba' || k === 'superbomba' || DM.POTIONS[k]) {
       site.inv.mat[k] = (site.inv.mat[k] || 0) + 1;
-      return DM.nameOf(k) + ' creata in ' + DM.nameOf(site.k) + '.';
+      return DM.nameOf(k) + (k === 'bomba' && DM.isAntica && DM.isAntica() ? ' create in ' : ' creata in ') + DM.nameOf(site.k) + '.';   // le Frecce infuocate (Antichità)
     }
     q.res[k] = (q.res[k] || 0) + 1;
     return DM.nameOf(k) + (['mina', 'min', 'citta', 'col'].includes(k) ? ' comprata: la trovi' : ' comprato: lo trovi') + ' nella riserva.';   // Miniera, Città, Coltivazione: femminile

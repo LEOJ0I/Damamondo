@@ -574,12 +574,11 @@
   DM.INVENTIONS = [
     [1862, 5, ['mina'], '💥', 'a Yorktown, in Virginia, compaiono le prime mine: adesso si possono comprare.'],
     [1900, 4, ['U'], '🌊', 'la Marina americana compra il suo primo sottomarino, l’Holland: adesso si possono comprare i Sottomarini.'],
-    [1911, 11, ['E', 'aer'], '✈️', 'in Libia l’aviatore italiano Giulio Gavotti lancia le prime bombe da un aereo: arrivano l’Aereo e l’Aeroporto.'],
+    [1911, 11, ['E', 'aer', 'bomba'], '✈️', 'in Libia l’aviatore italiano Giulio Gavotti lancia le prime bombe da un aereo: arrivano l’Aereo, l’Aeroporto e la Bomba.'],
     [1916, 9, ['T'], '🛡️', 'nella battaglia della Somme gli Inglesi usano per la prima volta il carro armato: adesso si possono comprare i Carrarmati.'],
     [1919, 2, ['A'], '🛩️', 'volano i primi aerei da trasporto: adesso si può comprare l’Aereo Carro.'],
-    [1945, 7, ['bomba'], '☢️', 'nel deserto del New Mexico scoppia la prima bomba atomica: adesso si può comprare la Bomba.'],
-    [1950, 1, [], '🚁', 'arrivano gli elicotteri: gli Aerei diventano Elicotteri.'],
-    [1952, 11, ['superbomba'], '☢️', 'scoppia la prima bomba all’idrogeno, centinaia di volte più forte di quella atomica: adesso si può comprare la Superbomba.']
+    [1945, 7, ['superbomba'], '☢️', 'nel deserto del New Mexico scoppia la prima bomba atomica: adesso si può comprare la Superbomba.'],
+    [1950, 1, [], '🚁', 'arrivano gli elicotteri: gli Aerei diventano Elicotteri.']
   ];
   const monthsOf = (y, m) => y * 12 + m - 1;
   // il mese della partita (in mesi dall'anno 0), o null fuori dalla macchina del tempo

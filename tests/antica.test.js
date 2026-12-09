@@ -1,0 +1,113 @@
+// Modalità Antichità (🧪 Laboratorio): tabelle, kit, gittata doppia in Montagna e Tundra, Catapulta, Frecce infuocate, Fulmine di Giove, bot.
+const test = require('node:test'), assert = require('node:assert/strict');
+const { DM, testBiome } = require('./helpers');
+
+// partita antica sulla mappa di prova (Montagna x 20–26, Tundra x 14–20, y < 8)
+function agame(np = 2) {
+  const map = DM.mapFromFn(testBiome);
+  map.opts.mode = 'antica';
+  const G = DM.newGame(map.opts, 1, map);
+  DM.setPlayers(G, np);
+  const caps = [[15, 20], [45, 20], [15, 30]];
+  for (let i = 0; i < np; i++) { DM.chooseKit(G, 0); DM.placeCapital(G, caps[i][0], caps[i][1]); }
+  return G;
+}
+const rich = s => { s.inv.mon = 1e7; DM.MATERIALS.forEach(m => { s.inv.mat[m] = 1e5; }); };
+
+test('Antichità: tabelle, legno, miniere; tornando al normale tutto torna com’era', () => {
+  DM.setMode('antica');
+  assert.ok(DM.isAntica());
+  assert.equal(DM.TROOP_KEYS, 'SFKTPNCX');
+  assert.deepEqual('SFKTPNCX'.split('').map(k => DM.TROOPS[k].name), ['Spadaccino', 'Arciere', 'Cavaliere', 'Elefante', 'Catapulta', 'Trireme', 'Carro coi buoi', 'Nave da carico']);
+  for (const k of ['E', 'U', 'A', 'aer', 'mina', 'upg_mina']) assert.equal(DM.COST[k], undefined, k);
+  assert.ok(DM.MATERIALS.includes('legno'));
+  for (const m of ['piombo', 'titanio', 'uranio', 'petrolio']) assert.ok(!DM.MATERIALS.includes(m), m);
+  assert.equal(DM.MINE_TABLE.P, 'carbone carbone rame rame legno legno');
+  assert.ok(Object.values(DM.MINE_TABLE).every(t => t.split(' ').every(m => DM.MATERIALS.includes(m))), 'nelle miniere solo materiali antichi');
+  assert.ok(Object.values(DM.COST).every(c => c.every(o => Object.keys(o.r).every(m => DM.MATERIALS.includes(m) || m === 'legno'))), 'nei costi solo materiali antichi');
+  assert.deepEqual([DM.nameOf('bomba'), DM.nameOf('superbomba')], ['Frecce infuocate', 'Fulmine di Giove']);
+  DM.setMode('normale');
+  assert.equal(DM.TROOP_KEYS, 'SNETUCXA');
+  assert.equal(DM.TROOPS.S.name, 'Soldato');
+  assert.equal(DM.TROOPS.F, undefined);
+  assert.ok(DM.MATERIALS.includes('piombo') && !DM.MATERIALS.includes('legno'));
+  assert.equal(DM.nameOf('bomba'), 'Bomba');
+  assert.equal(DM.RANGE_BIOMES, 'T');
+});
+
+test('Antichità: kit con Spadaccini e Arcieri, niente Aeroporto; si comprano solo le cose antiche', () => {
+  const G = agame();
+  assert.deepEqual([G.players[0].res.S, G.players[0].res.F], [3, 2]);
+  assert.ok(!G.sites.some(s => s.k === 'aer'));
+  const cap = DM.capitalOf(G, 0); rich(cap);
+  assert.doesNotMatch(DM.buy(G, cap, 'E'), /creat/);
+  for (const k of ['S', 'F', 'K', 'T', 'P', 'C']) assert.match(DM.buy(G, cap, k), /creat/, k);
+  assert.equal(G.units.filter(u => u.o === 0 && u.t === 'F').length, 1);
+  DM.setMode('normale');
+  // su una mappa vera: salvata e riaperta resta antica
+  const R = DM.newGame({ mode: 'antica', isl: 1, hum: 2, temp: 2, comp: 2 }, 5);
+  assert.ok(DM.isAntica());
+  DM.setPlayers(R, 2);
+  DM.setMode('normale');
+  const H = DM.deserialize(DM.serialize(R));
+  assert.equal(H.map.opts.mode, 'antica');
+  assert.ok(DM.isAntica());
+  DM.setMode('normale');
+});
+
+test('Antichità: gittata doppia in Montagna, Alta montagna e Tundra solo per chi tira da lontano', () => {
+  const G = agame();
+  const at = (t, x, y) => DM.stat(G, DM.addUnit(G, t, 0, x, y))[1];
+  assert.equal(at('F', 10, 20), 2.5);
+  assert.equal(at('F', 23, 5), 5);      // Montagna
+  assert.equal(at('F', 10, 37), 5);     // Alta montagna
+  assert.equal(at('P', 17, 5), 8);      // Tundra
+  assert.equal(at('S', 23, 5), .5);     // corpo a corpo: niente
+  assert.equal(at('K', 17, 5), .5);
+  // la bacca della tundra non allunga il corpo a corpo
+  const s = DM.addUnit(G, 'S', 0, 10, 20); s.bf = { k: 'T', until: G.round + 5 };
+  assert.equal(DM.stat(G, s)[1], .5);
+  DM.setMode('normale');
+});
+
+test('Antichità: la Catapulta fa 200 danni alle truppe e 1.500 agli edifici', () => {
+  const G = agame();
+  const foeCap = DM.capitalOf(G, 1), hp = foeCap.hp;
+  const c = DM.addUnit(G, 'P', 0, foeCap.x - 3.5, foeCap.y);
+  const tg = DM.shootTargets(G, foeCap.x, foeCap.y).find(t => t.type === 'site');
+  assert.match(DM.shootAt(G, c, tg), /1\.?500 danni/);
+  assert.equal(foeCap.hp, hp - 1500);
+  DM.endTurn(G); DM.endTurn(G);
+  const e = DM.addUnit(G, 'S', 1, 30, 25), c2 = DM.addUnit(G, 'P', 0, 27, 25);
+  DM.shootAt(G, c2, DM.shootTargets(G, 30, 25)[0]);
+  assert.ok(!G.units.includes(e), 'lo Spadaccino (120 di vita) non resiste a 200 danni');
+  DM.setMode('normale');
+});
+
+test('Antichità: Frecce infuocate su un’area, Fulmine di Giove senza radioattività', () => {
+  const G = agame();
+  const cap = DM.capitalOf(G, 0); rich(cap);
+  assert.match(DM.buy(G, cap, 'bomba'), /Frecce infuocate/);
+  const a = DM.addUnit(G, 'K', 1, 20, 20), b = DM.addUnit(G, 'K', 1, 20.3, 20);
+  assert.match(DM.launchBombAt(G, cap, 'bomba', null, 20, 20), /Frecce infuocate: 1\.?500 danni a 2 truppe/);
+  assert.ok(!G.units.includes(a) && !G.units.includes(b));
+  assert.ok(!G.units.some(u => u.o === 1 && u.t === 'S'), 'i Cavalieri non lasciano l’autista');
+  DM.endTurn(G); DM.endTurn(G);
+  assert.match(DM.buy(G, cap, 'superbomba'), /Fulmine di Giove/);
+  G.shots = 0; G.round = 21;
+  const r = DM.launchBombAt(G, cap, 'superbomba', null, 25, 25);
+  assert.match(r, /^Fulmine di Giove/);
+  assert.doesNotMatch(r, /radioattiv/);
+  assert.equal(G.rad.length, 0);
+  DM.setMode('normale');
+});
+
+test('Antichità: i bot giocano con le truppe antiche', () => {
+  const G = agame(3);
+  DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'difficile'); DM.setBot(G, 2, 'facile');
+  for (const s of G.sites) if (s.k === 'cap') rich(s);
+  for (let k = 0; k < 4 * G.np; k++) { for (const a of DM.botTurn(G)) assert.equal(typeof a.msg, 'string'); DM.endTurn(G); }
+  assert.ok(G.units.every(u => 'SFKTPNCX'.includes(u.t)), 'solo truppe antiche');
+  assert.ok(G.units.some(u => 'FKTP'.includes(u.t)), 'i bot comprano anche le truppe nuove');
+  DM.setMode('normale');
+});

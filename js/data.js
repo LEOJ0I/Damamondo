@@ -55,6 +55,7 @@
   DM.BIOME_DMG = { S: { D: 50, G: 100 }, E: { D: 350, G: 800 }, T: { D: 1000, G: 2200 } };
   // 12.4 gittata x2 in Tundra (per le truppe che subiscono i biomi).
   DM.TUNDRA_RANGE = 'SET';
+  DM.RANGE_BIOMES = 'T';   // dove vale la gittata doppia (nell'Antichità anche Montagna e Alta montagna)
   // 13.1 effetto dal secondo in poi: [deserto danno, giungla danno, tundra gittata, palude velocità]
   DM.BERRY_STACK = {
     S: [-20, 30, 1.5, -.1], T: [-500, 600, 2, -.1], C: [0, 0, 0, -.7], N: [-150, 250, 3, -.5], U: [-150, 250, 3, -.5],

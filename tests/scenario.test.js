@@ -457,11 +457,15 @@ test('invenzioni: nella macchina del tempo si compra solo quello che era già st
   for (let k = 0; k < 2 * H.np; k++) { for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
   assert.ok(!H.units.some(u => 'UETA'.includes(u.t)));
   assert.ok(!(H.mines || []).length);
-  // Corea 1950: gli elicotteri ci sono, la Superbomba arriva al giro 11; fuori dalla macchina del tempo c'è tutto
+  // la Bomba arriva con l'Aereo (novembre 1911), la Superbomba nel luglio 1945
+  assert.deepEqual([DM.invented(G, 'bomba'), DM.invented(G, 'superbomba')], [true, false]);
+  const W = DM.newScenario('europa1944', 0, 'normale', {});
+  assert.deepEqual([DM.invented(W, 'superbomba'), DM.inventRound(W, 'superbomba').r, DM.inventRound(W, 'superbomba').date], [false, 6, 'luglio 1945']);
+  // Corea 1950: gli elicotteri e la Superbomba ci sono già; fuori dalla macchina del tempo c'è tutto
   const K = DM.newScenario('corea1950', 0, 'normale', {});
   DM.game = K;
   assert.equal(DM.trName('E'), 'Elicottero');
-  assert.equal(DM.inventRound(K, 'superbomba').r, 11);
+  assert.equal(DM.invented(K, 'superbomba'), true);
   const N = DM.newGame({}, 7);
   assert.equal(DM.invented(N, 'superbomba'), true);
   DM.game = null;

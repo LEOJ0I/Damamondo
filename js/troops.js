@@ -68,7 +68,7 @@
     let d = t.dmg, g = t.range;
     if (D && b === 'D') d = D.D;
     if (D && b === 'G') d = D.G;
-    if (DM.TUNDRA_RANGE.includes(u.t) && b === 'T') g *= 2;
+    if (DM.TUNDRA_RANGE.includes(u.t) && DM.RANGE_BIOMES.includes(b)) g *= 2;
     const f = u.bf && u.bf.until > G.round ? u.bf.k : null, F = DM.BERRY_STACK[u.t] || [0, 0, 0, 0];
     const feels = !!D;   // truppa che subisce i biomi
     if (f === 'D' || f === 'G') {
@@ -76,7 +76,7 @@
       else if (feels && (b === 'D' || b === 'G')) d = t.dmg;   // deserto + giungla si annullano
       else d = Math.round((f === 'D' ? t.dmg / 1.5 : t.dmg * 1.5) / 10) * 10;
     }
-    if (f === 'T') g = DM.TUNDRA_RANGE.includes(u.t) && b === 'T' ? g + F[2] : t.range * 2;
+    if (f === 'T' && !t.melee) g = DM.TUNDRA_RANGE.includes(u.t) && DM.RANGE_BIOMES.includes(b) ? g + F[2] : t.range * 2;   // il corpo a corpo (Antichità) non cambia
     if (DM.eventOn && DM.eventOn(G, 'pioggia')) g = g / 2;   // Classico, carta della grande pioggia: gittata dimezzata
     if (u.vista > G.round) g = g * 2;                         // carta "vista dalla cima": gittata doppia
     if (DM.eventOn && DM.eventOn(G, 'aurora') && (b === 'T' || b === 'H')) g = g * 2;   // aurora boreale

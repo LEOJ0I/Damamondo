@@ -257,7 +257,7 @@
   };
   const themed = (t, o) => {
     const G = DM.game;
-    if (!G || !G.players) return null;
+    if (!G || !G.players || (DM.isAntica && DM.isAntica())) return null;   // nell'Antichità le truppe hanno i loro nomi
     if (o === undefined || o === null) o = G.p;
     const L = DM.lookOf(G, o), N = L && L.names && DM.STYLE_NAMES[L.pstyle];
     return (N && N[t]) || null;

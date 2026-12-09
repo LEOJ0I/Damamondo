@@ -247,7 +247,7 @@
       const cards = l.map((s, i) => {
         const a = DM.saveSummary(s.text) || {};
         const state = a.phase === 'over' ? `🏆 finita al giro ${a.round}` : a.phase === 'play' ? `giro ${a.round} · tocca a ${a.turn}` : 'in preparazione';
-        const info = `<div><b>Partita ${i + 1}</b>${a.online ? ' · 🌐 Online' : ''}${a.scen ? ' · ⏳ Macchina del tempo' : ''}${a.classic ? ' · 🏛️ Classico' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
+        const info = `<div><b>Partita ${i + 1}</b>${a.online ? ' · 🌐 Online' : ''}${a.scen ? ' · ⏳ Macchina del tempo' : ''}${a.classic ? ' · 🏛️ Classico' : ''}${a.antica ? ' · 🧪 Antichità' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
         if (asking === s.id) return `<div class="card slot ask">${info}<p class="warn">Eliminare questa partita? Non si può tornare indietro.</p>` +
           `<div class="r">${b('eliminaSi', 'Sì, elimina', 'small danger', s.id)}${b('eliminaNo', 'No', 'small')}</div></div>`;
         return `<div class="card slot">${info}<div class="r">${b('continua', 'Continua', 'go', s.id)}${b('elimina', 'Elimina', 'small', s.id)}</div></div>`;
@@ -260,10 +260,11 @@
     },
     nuova: () => '<h2>Nuova partita</h2>' + (msg ? `<p class="msg">${msg}</p>` : '') +
       // modalità: Damamondo, Zombie e (dopo la mappa originale) il Classico
-      '<div class="card"><b>Modalità</b><span class="seg wide" role="group" aria-label="Modalità">' +
-        [['normale', 'Damamondo'], ['zombie', '🧟 Zombie'], ['scenario', '⏳ Macchina del tempo']].concat(DM.Secrets.hasOrig() ? [['classico', 'Classico']] : []).map(([k, t]) => `<button type="button" data-m="mode" data-arg="${k}" aria-pressed="${mode === k}"${mode === k ? ' class="on"' : ''}>${t}</button>`).join('') +
+      '<div class="card"><b>Modalità</b><span class="seg wide modes" role="group" aria-label="Modalità">' +
+        [['normale', 'Damamondo'], ['zombie', '🧟 Zombie'], ['scenario', '⏳ Macchina del tempo']].concat(DM.Secrets.hasOrig() ? [['classico', 'Classico']] : []).concat(lab() ? [['antica', '🏛️ Antichità 🧪']] : []).map(([k, t]) => `<button type="button" data-m="mode" data-arg="${k}" aria-pressed="${mode === k}"${mode === k ? ' class="on"' : ''}>${t}</button>`).join('') +
         '</span>' + (mode === 'classico' ? '<small class="sub">Damamondo com’era prima dei biomi speciali e delle miniere: solo Pianura, Mare, Fiumi, Montagna e Alta montagna. Le regole sono nel menu Regole.</small>' :
           mode === 'scenario' ? '<small class="sub">Torni in un posto e in un giorno veri del passato: scegli uno stato, gli altri sono bot. Città, truppe, miniere e strade sono già dove erano davvero. Ogni giro sono 3 mesi: le invenzioni (sottomarini, aerei, carri armati…) arrivano nel negozio quando arriva la loro data.</small>' :
+          mode === 'antica' ? '<small class="sub">🧪 Sperimentale (Laboratorio). Niente cose moderne: Spadaccini, Arcieri, Cavalieri, Elefanti e Catapulte; sul mare Triremi e Navi da carico; il Carro è tirato dai buoi. C’è il legno al posto del piombo. Le Bombe sono Frecce infuocate, la Superbomba è il Fulmine di Giove. In Montagna, Alta montagna e Tundra chi tira da lontano (Arcieri e Catapulte) ha la gittata doppia.</small>' :
           mode === 'zombie' ? '<small class="sub">Sei solo con il kit Sopravvissuto: dalle tane escono ondate di zombi sempre più forti. Si compra solo con i soldi, e ogni zombi ucciso ne vale un po’. Un Soldato ucciso diventa Zombi, un Carrarmato diventa Gigante! Ogni 10 ondate arriva il Boss. La Capitale è unica (niente Città, solo Accampamenti): se cade, hai perso.</small>' : '') + '</div>' +
       (mode === 'scenario' ? scenarioCards() + '<div class="stack">' + b('iniziaScen', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>' :
       (mode === 'zombie' ? '<div class="card"><b>Livello</b><span class="seg wide" role="group" aria-label="Livello degli zombi">' +
@@ -447,8 +448,10 @@
   const redrawWho = () => { const c = $('whoCard'); if (c) c.innerHTML = whoCard(); };
 
   let cur = 'home', pmode = '';
+  const lab = () => !!DM.Prefs.get('lab');   // il 🧪 Laboratorio (Impostazioni: 5 tocchi sulla versione)
   DM.showMenu = function (screen) {
     cur = screen || 'home';
+    if (mode === 'antica' && !lab()) mode = 'normale';   // Laboratorio spento: niente Antichità
     if (cur !== 'locale' && cur !== 'profilo') asking = null;
     $('game').hidden = true; $('menu').hidden = false; document.body.classList.remove('ingame');
     if (DM.Music) DM.Music.setScene('menu');
@@ -465,11 +468,13 @@
     window.scrollTo(0, 0);
     background();
   };
+  DM.menuPage = () => cur;
 
   function start() {
     const cl = mode === 'classico' && DM.Secrets.hasOrig(), zm = mode === 'zombie';
     const opts = cl ? { isl: +$('isl').value, mode: 'classico' } : { isl: +$('isl').value, hum: +$('hum').value, temp: +$('tmp').value, comp: +$('cmp').value };
     if (zm) { opts.mode = 'zombie'; np = 2; who[0] = ''; who[1] = zlvl; }   // tu contro gli zombi (il giocatore 2)
+    if (mode === 'antica' && lab()) opts.mode = 'antica';   // 🧪 Laboratorio: l'Antichità
     if (!cl && !zm && $('evt').value === '1') opts.events = 1;   // carte dei giri (le mappe segrete restano le stesse: "events" non cambia la mappa)
     // numero mappa: vuoto = a caso; lo 0 vale (mappe segrete)
     const raw = $('seed').value.trim(), seed = raw !== '' && isFinite(+raw) ? Math.max(0, Math.floor(+raw)) : Math.floor(Math.random() * 9999) + 1;
@@ -598,7 +603,7 @@
       const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y);
     },
     nuova: () => { np = 2; DM.showMenu('nuova'); },
-    mode: m => { mode = m === 'classico' && DM.Secrets.hasOrig() ? 'classico' : m === 'zombie' || m === 'scenario' ? m : 'normale'; DM.showMenu('nuova'); },
+    mode: m => { mode = m === 'classico' && DM.Secrets.hasOrig() ? 'classico' : m === 'zombie' || m === 'scenario' || (m === 'antica' && lab()) ? m : 'normale'; DM.showMenu('nuova'); },
     scen: k => { if (DM.scenarioById(k)) { scen = k; sides = [0]; } DM.showMenu('nuova'); },
     sside: k => {
       const S = DM.scenarioById(scen), o = Math.max(0, Math.min(S.sides.length - 1, +k || 0));

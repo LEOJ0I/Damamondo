@@ -606,7 +606,38 @@
 
   // ---- disegni delle truppe, dentro il pallino (r = raggio del pallino, in cm) ----
   // style: stile delle truppe (premio dei trofei dei kit), col: colore del giocatore (per i dettagli)
+  // Antichità: le truppe hanno i loro disegni (alcuni presi dagli stili: l'arciere della Tribù, l'elefante dei Mercanti, catapulta, carro e navi dei Vichinghi)
+  const ANTICA_ICONS = {
+    S(c, col) {   // spadaccino: elmo con la cresta, scudo rotondo, spada alzata
+      c.beginPath(); c.arc(0, -.36, .18, Math.PI, 0); c.fill();
+      c.fillRect(-.18, -.37, .36, .14);
+      c.fillStyle = col; c.beginPath(); c.moveTo(-.2, -.48); c.quadraticCurveTo(0, -.78, .24, -.5); c.lineTo(.16, -.46); c.quadraticCurveTo(0, -.64, -.12, -.44); c.closePath(); c.fill(); c.fillStyle = '#fff';
+      c.beginPath(); c.moveTo(-.22, -.16); c.lineTo(.22, -.16); c.lineTo(.18, .3); c.lineTo(-.18, .3); c.closePath(); c.fill();
+      c.lineWidth = .1; c.beginPath(); c.moveTo(-.1, .3); c.lineTo(-.14, .62); c.moveTo(.1, .3); c.lineTo(.14, .62); c.stroke();
+      c.beginPath(); c.arc(-.36, .06, .22, 0, 7); c.fill();
+      c.fillStyle = col; c.beginPath(); c.arc(-.36, .06, .08, 0, 7); c.fill(); c.fillStyle = '#fff';
+      c.lineWidth = .08; c.beginPath(); c.moveTo(.3, .1); c.lineTo(.42, -.62); c.stroke();
+      c.lineWidth = .07; c.beginPath(); c.moveTo(.2, .02); c.lineTo(.42, .06); c.stroke();
+    },
+    K(c, col) {   // cavaliere: cavallo di lato con il cavaliere e la lancia con la bandierina
+      c.beginPath(); c.ellipse(-.05, .08, .4, .17, 0, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(.22, .02); c.lineTo(.42, -.3); c.lineTo(.6, -.24); c.lineTo(.36, .1); c.closePath(); c.fill();
+      c.beginPath(); c.ellipse(.56, -.24, .1, .07, .4, 0, 7); c.fill();
+      c.lineWidth = .08;
+      c.beginPath(); [-.34, -.2, .1, .24].forEach(px => { c.moveTo(px, .18); c.lineTo(px + (px < 0 ? -.03 : .03), .58); }); c.stroke();
+      c.beginPath(); c.moveTo(-.42, .02); c.quadraticCurveTo(-.62, .1, -.58, .38); c.stroke();
+      c.beginPath(); c.arc(-.06, -.5, .12, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(-.18, -.38); c.lineTo(.08, -.38); c.lineTo(.06, -.06); c.lineTo(-.16, -.06); c.closePath(); c.fill();
+      c.lineWidth = .06; c.beginPath(); c.moveTo(-.3, -.2); c.lineTo(.72, -.62); c.stroke();
+      c.fillStyle = col; c.beginPath(); c.moveTo(.58, -.56); c.lineTo(.42, -.68); c.lineTo(.4, -.5); c.closePath(); c.fill();
+    }
+  };
+  const ANTICA_FROM = { F: ['tribu', 'S'], T: ['mercanti', 'T'], P: ['vichingo', 'T'], C: ['vichingo', 'C'], N: ['vichingo', 'N'], X: ['vichingo', 'X'] };
   DM.drawTroopIcon = function (c, t, x, y, r, style, col) {
+    if (DM.isAntica && DM.isAntica()) {
+      const f = ANTICA_ICONS[t] || (ANTICA_FROM[t] && STYLE_ICONS[ANTICA_FROM[t][0]][ANTICA_FROM[t][1]]);
+      if (f) { c.save(); c.translate(x, y); c.scale(r, r); c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; f(c, col || '#888'); c.restore(); return; }
+    }
     if (style && STYLE_ICONS[style] && STYLE_ICONS[style][t]) { c.save(); c.translate(x, y); c.scale(r, r); c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; STYLE_ICONS[style][t](c, col || '#888'); c.restore(); return; }
     c.save(); c.translate(x, y); c.scale(r, r);
     c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = .1;
