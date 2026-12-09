@@ -577,7 +577,7 @@
     return `<div class="ba">${b.join('')}</div>`;
   }
   function bubble() {
-    const b = $('bubble'), s = G && ui.selB && G.sites.includes(ui.selB) && G.phase === 'play' && (!botNow() || (allBots() && ui.paused)) ? ui.selB : null;
+    const b = $('bubble'), s = G && ui.selB && G.sites.includes(ui.selB) && G.phase === 'play' && (!botNow() || (allBots() && ui.paused)) && !(ui.mode || ui.spawn || ui.pz) ? ui.selB : null;   // mentre si sceglie un bersaglio, il fumetto si toglie di mezzo
     if (!s) { b.hidden = true; b.dataset.k = ''; b.dataset.sid = ''; return; }
     const html = bubbleHTML(s);
     if (b.dataset.k !== html) { b.innerHTML = html; b.dataset.k = html; }
