@@ -1138,7 +1138,8 @@ test('tutorial: il Generale guida una partita intera, dal kit alla vittoria (tro
   await want('army2'); 
   const pair = await ev(() => DM.game.units.filter(u => u.o === 0 && u.t === 'S' && !u.m).sort((a, b) => a.x - b.x).map(u => [u.x, u.y]));
   const P = await ev(() => { const c = DM.capitalOf(DM.game, 0); return DM.game.units.filter(u => u.o === 0 && u.t === 'S').sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)).slice(0, 2).map(u => [u.x, u.y]); });
-  await tapCm(P0[1][0], P0[1][1]); void P; void pair;
+  for (let i = 0; i < 3 && await ev(() => DM.ui.mode === 'army' && DM.ui.pick.length < 2); i++) { await tapCm(P0[1][0], P0[1][1]); await settle(); }   // un tocco durante un'animazione la salta soltanto: si ritocca
+  void P; void pair;
   await page.click('#info [data-act=armyok]'); await settle();
   await want('mine1'); 
   await pick('min');

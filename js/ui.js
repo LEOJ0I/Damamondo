@@ -587,8 +587,8 @@
   // di chi è il fumetto: l'edificio scelto, la truppa scelta, oppure la truppa avversaria toccata (solo da guardare)
   function bubbleOf() {
     if (!G || G.phase !== 'play' || (botNow() && !(allBots() && ui.paused)) || ui.mode || ui.pz) return null;   // mentre si sceglie un bersaglio, il fumetto si toglie di mezzo
-    if (ui.selB && G.sites.includes(ui.selB)) return ui.selB;
-    if (ui.sel && G.units.includes(ui.sel) && !ui.sel.carried) return ui.sel;
+    if (ui.selB && G.sites.includes(ui.selB)) return ui.bubbleOff === 's' + ui.selB.id ? null : ui.selB;   // scelta un'azione, il fumetto si fa da parte
+    if (ui.sel && G.units.includes(ui.sel) && !ui.sel.carried) return ui.bubbleOff === 'u' + ui.sel.id ? null : ui.sel;
     if (ui.peek && G.units.includes(ui.peek) && !ui.peek.carried && !ui.selB && !ui.sel) return ui.peek;
     return null;
   }
@@ -745,6 +745,7 @@
     if (botNow() && allBots() && ui.paused) { look(x, y); return; }   // partita di soli bot in pausa: si toccano le cose per vederle
     if (waitNet()) { look(x, y); return; }        // online, turno di un altro: si toccano le cose per vederle
     if (ui.rolling || botNow()) return;          // durante il turno di un bot la mappa si guarda soltanto
+    ui.bubbleOff = null;   // ogni tocco sulla mappa fa tornare il fumetto
     if (G.tut && DM.Tutorial && DM.Tutorial.tap(x, y)) { render(); return; }   // il tutorial non lascia fare questo tocco
     begin('act');
     ui.peek = null;
@@ -843,6 +844,7 @@
     }
     pend.kind = 'act';
     ui.msg = DM.moveUnit(G, ui.sel, x, y);
+    if (ui.sel && G.units.includes(ui.sel) && ui.sel.m && !DM.movesLeft(G, ui.sel)) ui.bubbleOff = 'u' + ui.sel.id;   // ha finito le mosse: il fumetto torna solo ritoccandola
     draw();
   }
 
@@ -992,7 +994,7 @@
       ui.msg = 'File della partita scaricato.';
     },
     deselect: () => { ui.sel = null; ui.msg = ''; },
-    movehint: () => { const u = ui.sel; ui.msg = !u ? '' : !u.m || DM.movesLeft(G, u) ? 'Tocca sulla mappa dove andare' + (u.g ? ' (tutto l’esercito si muove insieme).' : '.') : 'Questa truppa ha già mosso: potrà muoversi al prossimo turno.'; },
+    movehint: () => { const u = ui.sel; if (u) ui.bubbleOff = 'u' + u.id; ui.msg = !u ? '' : !u.m || DM.movesLeft(G, u) ? 'Tocca sulla mappa dove andare' + (u.g ? ' (tutto l’esercito si muove insieme).' : '.') : 'Questa truppa ha già mosso: potrà muoversi al prossimo turno.'; },
     shootu: () => { shoot(); return true; },
     armyu: () => { const u = ui.sel; if (!u) return; resetModes(); ui.mode = 'army'; ui.pick = [u]; ui.sel = null; ui.msg = '1 scelta (' + DM.armyPts([u]) + '/100 punti). Tocca le altre truppe (entro 1 cm), poi «Conferma esercito».'; },
     armyadd: () => { const u = ui.sel; if (!u) return; const A = DM.armyOf(G, u); resetModes(); ui.mode = 'army'; ui.pick = A.slice(); ui.sel = null; ui.msg = 'Esercito ' + u.an + ': ' + DM.armyPts(A) + '/100 punti. Tocca le truppe da aggiungere (entro 1 cm), poi «Conferma esercito».'; },
@@ -1013,8 +1015,8 @@
     board: a => { const [v, u] = a.split(':'); ui.msg = DM.board(G, DM.unitById(G, v), DM.unitById(G, u)); },
     unboard: a => { const [v, u] = a.split(':'); ui.msg = DM.unboard(G, DM.unitById(G, v), DM.unitById(G, u)); },
     done: () => { resetModes(); ui.msg = ''; },
-    bank: () => { openSide('ecoP'); const e = $('bancoBox'); if (e && !e.hidden) setTimeout(() => e.scrollIntoView({ block: 'start' }), 0); },
-    shopopen: () => { openSide('ecoP'); setTimeout(() => { const e = $('shop'); if (e) e.previousElementSibling.scrollIntoView({ block: 'start' }); }, 0); },
+    bank: () => { if (ui.selB) ui.bubbleOff = 's' + ui.selB.id; openSide('ecoP'); const e = $('bancoBox'); if (e && !e.hidden) setTimeout(() => e.scrollIntoView({ block: 'start' }), 0); },
+    shopopen: () => { if (ui.selB) ui.bubbleOff = 's' + ui.selB.id; openSide('ecoP'); setTimeout(() => { const e = $('shop'); if (e) e.previousElementSibling.scrollIntoView({ block: 'start' }); }, 0); },
     resopen: () => { openRes(true); return true; },
     more: () => { ui.more = !ui.more; ui.moreFor = ui.sel ? 'u' + ui.sel.id : ui.selB ? ui.selB.id : null; if (ui.more) $('sheet').classList.remove('min'); $('bubble').dataset.sid = ''; },   // il riquadro cambia altezza: la mappa si sposta se serve
     goalok: o => { if (G.goals && G.goals[+o]) goalSeen.add(goalKey(+o)); },
