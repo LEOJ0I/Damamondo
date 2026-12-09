@@ -59,7 +59,13 @@ const pick = async k => {
   if (!k && !(await page.locator('#resSheet [data-res=""]').count())) { if (!(await page.isHidden('#resSheet'))) await page.click('#resSheet [data-res-close]'); return; }
   await page.click(`#resSheet [data-res="${k}"]`);
 };
-const act = async (text) => { if (!(await page.locator('#info button', { hasText: text }).count())) await more(); await page.locator('#info button', { hasText: text }).first().click(); };
+// le azioni che stanno nel fumetto dell'edificio (Strada, Bomba, Superbomba, Banco)
+const BUBBLE = { 'Collega con strada': '[data-act=roadmode]', 'Lancia Bomba': '[data-act=bombmode][data-arg=bomba]', 'Lancia Superbomba': '[data-act=bombmode][data-arg=superbomba]', 'Banco e acquisti': '[data-act=bank]' };
+const act = async (text) => {
+  if (BUBBLE[text] && await page.locator('#bubble ' + BUBBLE[text]).count()) { await page.locator('#bubble ' + BUBBLE[text]).first().click(); return; }
+  if (!(await page.locator('#info button', { hasText: text }).count())) await more();
+  await page.locator('#info button', { hasText: text }).first().click();
+};
 
 // Punto di Pianura con tanta Pianura intorno, lontano da "lontano"
 const findSpot = (far, minD) => ev(([far, minD]) => {
@@ -653,7 +659,7 @@ test('schermata di gioco: mappa a tutto schermo, tendina, riquadro, zoom con due
   await page.mouse.click(20, 400);   // fuori dal pannello
   assert.equal(await page.isHidden('#side'), true);
   // dal pannello di un edificio: "Banco e acquisti" apre la tendina sul Banco
-  await ev(() => { DM.ui.selB = DM.game.sites.find(s => s.o === DM.game.p && s.k === 'cap'); DM.redraw(); });
+  await ev(() => { DM.ui.selB = DM.game.sites.find(s => s.o === DM.game.p && s.k === 'cap'); DM.ui.more = true; DM.ui.moreFor = DM.ui.selB && DM.ui.selB.id; DM.redraw(); });
   await act('Banco e acquisti');
   assert.equal(await page.isVisible('#ecoP'), true);
   assert.match(await page.locator('#ecoT').innerText(), /Edificio scelto: Capitale/);
@@ -968,7 +974,7 @@ test('modalità Classico: si sblocca con la mappa originale, 5 biomi, kit unico,
   }
   await page.waitForFunction(() => DM.game.phase === 'play');
   // il negozio: niente Banco, niente Carri/miniere/Aeroporti; si compra in Città con i soldi della Capitale
-  const city = await ev(() => { const c = DM.capitalOf(DM.game, 0); const s = DM.addSite(DM.game, 0, 'citta', c.x + 1.4, c.y); DM.ui.selB = s; DM.ui.sel = null; DM.redraw(); return [s.x, s.y]; });
+  const city = await ev(() => { const c = DM.capitalOf(DM.game, 0); const s = DM.addSite(DM.game, 0, 'citta', c.x + 1.4, c.y); DM.ui.selB = s; DM.ui.sel = null; DM.ui.more = true; DM.ui.moreFor = DM.ui.selB && DM.ui.selB.id; DM.redraw(); return [s.x, s.y]; });
   await side('ecoP');
   assert.equal(await page.locator('#ecoTab').innerText(), 'Negozio');
   assert.equal(await page.locator('#bancoBox').isHidden(), true);
@@ -995,7 +1001,7 @@ test('modalità Classico: si sblocca con la mappa originale, 5 biomi, kit unico,
   await tapCm(W[0], W[1]);
   assert.match(await info(), /Muro · vita 2\.?000/);
   // il miglioramento si usa dalla Capitale, toccando il muro
-  await ev(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.ui.selW = null; DM.redraw(); });
+  await ev(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.ui.selW = null; DM.ui.more = true; DM.ui.moreFor = DM.ui.selB && DM.ui.selB.id; DM.redraw(); });
   await act('Usa Miglioramento muro');
   await tapCm(W[0], W[1]);
   assert.match(await info(), /Muro migliorato/);
@@ -1003,7 +1009,7 @@ test('modalità Classico: si sblocca con la mappa originale, 5 biomi, kit unico,
   assert.match(await info(), /Fai scattare il congelamento/);
   await shot('classico-difese');
   // spostare soldi dalla Capitale alla Città
-  await ev(([x, y]) => { DM.ui.selB = DM.game.sites.find(s => s.k === 'citta' && Math.hypot(s.x - x, s.y - y) < .1); DM.redraw(); }, city);
+  await ev(([x, y]) => { DM.ui.selB = DM.game.sites.find(s => s.k === 'citta' && Math.hypot(s.x - x, s.y - y) < .1); DM.ui.more = true; DM.ui.moreFor = DM.ui.selB && DM.ui.selB.id; DM.redraw(); }, city);
   await page.fill('#mq', '5000'); await act('Porta qui dalla Capitale');
   assert.match(await info(), /Spostati 5\.?000 soldi dalla Capitale/);
   // una carta pescata: compare la finestrella, OK la chiude
@@ -1192,7 +1198,7 @@ test('modalità Zombie: dal menu, tane, ondate, negozio con soli soldi, fine con
   await page.waitForFunction(() => DM.game.p === 0 && DM.game.round === 2, null, { timeout: 20000 });
   assert.ok(await ev(() => DM.game.units.some(u => u.o === 1 && u.t === 'Z')), 'è arrivata la prima ondata');
   // negozio: niente Banco, solo soldi
-  await ev(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.redraw(); });
+  await ev(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); });
   await side('ecoP');
   assert.equal(await page.locator('#ecoTab').innerText(), 'Negozio');
   assert.equal(await page.locator('#bancoBox').isHidden(), true);
@@ -1295,7 +1301,7 @@ test('alleanze in locale: chiedi dalla Capitale, l’altro accetta sullo schermo
     const cap = DM.capitalOf(G, 0); cap.inv.mat.bomba = 1;
     DM.addUnit(G, 'S', 0, p[0] + 1, p[1]);
     DM.addUnit(G, 'S', 1, p[0] + 2.5, p[1]);
-    DM.playGame(G, null); DM.ui.Z = 30; DM.ui.selB = cap; DM.redraw(); DM.focusMap(p[0] + 1, p[1]);
+    DM.playGame(G, null); DM.ui.Z = 30; DM.ui.selB = cap; DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); DM.focusMap(p[0] + 1, p[1]);
     return p;
   });
   await act('Chiedi alleanza a Giocatore 2');
@@ -1313,7 +1319,7 @@ test('alleanze in locale: chiedi dalla Capitale, l’altro accetta sullo schermo
   await tapCm(P[0] + 2.5, P[1]);
   assert.match(await info(), /È un tuo alleato/);
   // la Bomba chiede conferma
-  await ev(() => { DM.ui.sel = null; DM.ui.selB = DM.capitalOf(DM.game, 0); DM.redraw(); });
+  await ev(() => { DM.ui.sel = null; DM.ui.selB = DM.capitalOf(DM.game, 0); DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); });
   await act('Lancia Bomba');
   await tapCm(P[0] + 2.5, P[1]);
   assert.match(await info(), /colpirebbe anche Giocatore 2, tuo alleato/);
@@ -1321,7 +1327,7 @@ test('alleanze in locale: chiedi dalla Capitale, l’altro accetta sullo schermo
   await act('Annulla');
   assert.equal(await ev(() => DM.capitalOf(DM.game, 0).inv.mat.bomba), 1, 'annullata: la Bomba è ancora lì');
   // uscire dall'alleanza: chiede conferma, poi lo sanno tutti
-  await ev(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.redraw(); });
+  await ev(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); });
   assert.match(await info(), /Alleati: Giocatore 2/);
   await act('Esci dall’alleanza');
   await shot('alleanza-capitale');
@@ -1341,7 +1347,7 @@ test('strade: soldi e materiali si spostano istantaneamente nel pannello; edific
     for (let y = 4; y < 38 && G.phase !== 'play'; y++) for (let x = 4; x < 56 && G.phase !== 'play'; x++) if (!DM.capitalSpotError(G, x, y, 2)) DM.placeCapital(G, x, y);
     const cap = DM.capitalOf(G, 0), acc = DM.addSite(G, 0, 'acc', p[0] + 3, p[1]);
     G.roads.push({ o: 0, a: cap.id, b: acc.id, x1: cap.x, y1: cap.y, x2: acc.x, y2: acc.y });
-    DM.playGame(G, null); DM.ui.Z = 30; DM.ui.selB = cap; DM.redraw(); DM.focusMap(p[0] + 1, p[1]);
+    DM.playGame(G, null); DM.ui.Z = 30; DM.ui.selB = cap; DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); DM.focusMap(p[0] + 1, p[1]);
   });
   assert.match(await info(), /Sposta lungo le strade/);
   await page.selectOption('#rtTo', { label: 'Accampamento' });
@@ -1351,7 +1357,7 @@ test('strade: soldi e materiali si spostano istantaneamente nel pannello; edific
   await act('Sposta');
   assert.match(await info(), /Spostati istantaneamente 20.?000 soldi in Accampamento/);
   assert.equal(await ev(() => DM.game.sites.find(s => s.k === 'acc').inv.mon), 20000);
-  await ev(() => { const G = DM.game, cap = DM.capitalOf(G, 0); cap.atk = G.round; DM.ui.selB = cap; DM.redraw(); });
+  await ev(() => { const G = DM.game, cap = DM.capitalOf(G, 0); cap.atk = G.round; DM.ui.selB = cap; DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); });
   assert.match(await info(), /è stato attaccato: fino al giro 3/);
   await page.click('#toMenu');
   assert.deepEqual(errors, []);
@@ -1582,7 +1588,7 @@ test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita o
   await A.evaluate(() => { DM.Prefs.set({ chat: true }); });
   await A.click('#chatP [data-chat=close]'); await B.click('#chatP [data-chat=close]');
   // alleanza online: il capo chiede, l'amico (non di turno) accetta sul suo telefono; la risposta arriva a chi è di turno
-  await A.evaluate(() => { DM.announce.clear(); DM.ui.selB = DM.capitalOf(DM.game, 0); DM.redraw(); });
+  await A.evaluate(() => { DM.announce.clear(); DM.ui.selB = DM.capitalOf(DM.game, 0); DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); });
   await A.locator('#info button', { hasText: 'Chiedi alleanza a Giocatore 2' }).click();
   await B.waitForSelector('#annbox:not([hidden]) [data-ann]');
   assert.match(await B.locator('#annbox').innerText(), /Giocatore 1 chiede di fare un’alleanza/);
@@ -1590,7 +1596,7 @@ test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita o
   for (const P of [A, B]) await P.waitForFunction(() => DM.allied(DM.game, 0, 1), null, { timeout: 10000 });
   await until(B, /Giocatore 1 e Giocatore 2 ora sono alleati/);
   // tradimento: lo sanno tutti
-  await A.evaluate(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.redraw(); });
+  await A.evaluate(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); });
   await A.locator('#info button', { hasText: 'Esci dall’alleanza' }).click();
   await A.locator('#info button', { hasText: 'Sì, esco' }).click();
   await until(B, /Giocatore 1 è uscito dall’alleanza con Giocatore 2/);
@@ -1598,7 +1604,7 @@ test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita o
   await A.click('#end');
   await until(B, /Tocca a te/);
   // ora chiede l'amico (di turno) e risponde il capo: la risposta va al telefono dell'amico
-  await B.evaluate(() => { DM.announce.clear(); DM.ui.selB = DM.capitalOf(DM.game, 1); DM.redraw(); });
+  await B.evaluate(() => { DM.announce.clear(); DM.ui.selB = DM.capitalOf(DM.game, 1); DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); });
   await B.locator('#info button', { hasText: 'Chiedi alleanza a Giocatore 1' }).click();
   await A.waitForSelector('#annbox:not([hidden]) [data-ann]');
   await A.locator('#annbox button', { hasText: 'Accetta' }).click();
@@ -1700,18 +1706,18 @@ test('macchina del tempo: Nuova partita → Macchina del tempo → Europa 1941 c
   assert.match(await hud(), /Mosse 0\/8 · Spari 0\/8/);   // Macchina del tempo: 8 mosse e 8 spari dal primo giro
   await shot('scenario-europa');
   // i nomi: alla Capitale «Nome dello stato», a una Città «Dai un nome» (si vede anche sulla mappa ingrandita)
-  await page.evaluate(() => { DM.announce.clear(); DM.ui.selB = DM.capitalOf(DM.game, 2); DM.redraw(); });
+  await page.evaluate(() => { DM.announce.clear(); DM.ui.selB = DM.capitalOf(DM.game, 2); DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); });
   await page.click('#info [data-act=namestate]');
   await page.fill('#nameIn', 'Regno di Leo'); await page.press('#nameIn', 'Enter');
   await page.waitForFunction(() => DM.game.names[2] === 'Regno di Leo');
   assert.match(await hud(), /Regno di Leo/);
-  await page.evaluate(() => { DM.ui.selB = DM.game.sites.find(s => s.o === 2 && s.name === 'Manchester'); DM.redraw(); });
+  await page.evaluate(() => { DM.ui.selB = DM.game.sites.find(s => s.o === 2 && s.name === 'Manchester'); DM.ui.more = true; DM.ui.moreFor = DM.ui.selB && DM.ui.selB.id; DM.redraw(); });
   await page.click('#info [data-act=namesite]');
   assert.equal(await page.inputValue('#nameIn'), 'Manchester');
   await page.fill('#nameIn', 'Fortezza Rossa'); await page.click('#info [data-act=nameok]');
   assert.match(await page.locator('#info').innerText(), /ora si chiama «Fortezza Rossa»/);
   assert.ok(await ev(() => DM.game.sites.some(s => s.name === 'Fortezza Rossa')));
-  await page.evaluate(() => { const s = DM.game.sites.find(z => z.name === 'Fortezza Rossa'); DM.camera.at(s.x, s.y, 30); DM.ui.selB = s; DM.redraw(); });
+  await page.evaluate(() => { const s = DM.game.sites.find(z => z.name === 'Fortezza Rossa'); DM.camera.at(s.x, s.y, 30); DM.ui.selB = s; DM.ui.more = true; DM.ui.moreFor = DM.ui.selB && DM.ui.selB.id; DM.redraw(); });
   await shot('nomi-edifici');
   // tornando al menu i colori tornano quelli normali; la partita è tra quelle salvate
   await page.click('#toMenu');
