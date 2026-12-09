@@ -577,7 +577,7 @@
     return `<div class="ba">${b.join('')}</div>`;
   }
   function bubble() {
-    const b = $('bubble'), s = G && ui.selB && G.sites.includes(ui.selB) && G.phase === 'play' && (!botNow() || (allBots() && ui.paused)) && !(ui.mode || ui.spawn || ui.pz) ? ui.selB : null;   // mentre si sceglie un bersaglio, il fumetto si toglie di mezzo
+    const b = $('bubble'), s = G && ui.selB && G.sites.includes(ui.selB) && G.phase === 'play' && (!botNow() || (allBots() && ui.paused)) && !(ui.mode || ui.pz) ? ui.selB : null;   // mentre si sceglie un bersaglio, il fumetto si toglie di mezzo
     if (!s) { b.hidden = true; b.dataset.k = ''; b.dataset.sid = ''; return; }
     const html = bubbleHTML(s);
     if (b.dataset.k !== html) { b.innerHTML = html; b.dataset.k = html; }
@@ -665,7 +665,7 @@
     if (G.phase !== 'play' || waitNet()) return;
     resetModes();
     ui.spawn = k;
-    ui.sel = null;
+    ui.sel = null; if (k) ui.selB = null;   // il fumetto non copre la mappa dove si schiera
     $('resSheet').hidden = true;
     if (!k) { ui.msg = ''; draw(); return; }   // "Deseleziona"
     ui.msg = T[k] ? 'Tocca la mappa per schierare ' + DM.trName(k) + (T[k].kind === 'sea' ? ' (dentro un tuo Porto).' : k === 'A' ? ' (dentro un tuo Aeroporto).' : ' (entro 2 cm dalla Capitale, 1 cm da Città e Accampamenti).') :
