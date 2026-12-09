@@ -179,7 +179,8 @@ test('partita completa sul telefono', async (t) => {
     assert.equal(await ev(() => DM.ui.spawn), '');
     assert.equal(await page.locator('#spT.on').count(), 0, 'la Riserva non è più accesa');
     await tapCm(A[0] + 1.5, A[1]);
-    assert.match(await info(), /Tocca la destinazione.*Soldato su/s);
+    assert.match(await info(), /Tocca la destinazione/);
+    assert.match(await page.locator('#bubble').innerText(), /Soldato[\s\S]*danno[\s\S]*Muovi[\s\S]*Spara[\s\S]*Esercito[\s\S]*Lascia/, 'il fumetto della truppa');
     const before = await ev(() => { const u = DM.ui.sel; return [u.id, u.x, u.y]; });
     // direzione con 1,8 cm di Pianura davanti (lontano dagli altri pezzi)
     const dir = await ev(([x, y]) => { for (let a = 0; a < 16; a++) { const dx = Math.cos(a * Math.PI / 8), dy = Math.sin(a * Math.PI / 8);
