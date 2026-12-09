@@ -6,7 +6,7 @@ test('Banco: multipli del lotto, un solo materiale per turno, soldi nell’edifi
   const G = testGame({ kits: [1, 0] });   // Minatori: 1 punto di ogni materiale
   const cap = DM.capitalOf(G, 0);
   assert.match(DM.sell(G, cap, 'ferro', 3), /servono 1 t e 500 kg/);
-  assert.match(DM.sell(G, cap, 'ferro', 2), /Venduti 1 t di ferro per 6000 soldi/);
+  assert.match(DM.sell(G, cap, 'ferro', 2), /Venduti 1 t di ferro per 6\.?000 soldi/);
   assert.equal(cap.inv.mon, 5000 + 6000);
   assert.equal(cap.inv.mat.ferro, 0);
   assert.match(DM.sell(G, cap, 'oro', 1), /un solo tipo/);
@@ -17,7 +17,7 @@ test('Banco: multipli del lotto, un solo materiale per turno, soldi nell’edifi
 test('acquisti: truppe nell’edificio giusto, Nave Carro regala un Carro, bombe e pozioni nell’edificio, edifici in riserva', () => {
   const G = testGame();
   const cap = DM.capitalOf(G, 0);
-  assert.match(DM.buy(G, cap, 'S'), /Serve: 5000 soldi, 1 t rame, 1 t piombo/);
+  assert.match(DM.buy(G, cap, 'S'), /Serve: 5\.?000 soldi, 1 t rame, 1 t piombo/);
   cap.inv.mat = { rame: 10, piombo: 30, titanio: 5000, uranio: 100, oro: 100, petrolio: 10000, ferro: 10000, argento: 2000, platino: 1000 };
   assert.match(DM.buy(G, cap, 'S'), /Soldato creato/);
   assert.equal(cap.inv.mon, 245000);
@@ -75,7 +75,7 @@ test('carichi: soldi a multipli di 1000, materiali a peso 1, punti interi arroto
   const cap = DM.capitalOf(G, 0);
   cap.inv.mat.ferro = 50000; cap.inv.mat.oro = 3;
   const c = DM.addUnit(G, 'C', 0, 15.5, 20);
-  assert.match(DM.loadCargo(G, c, cap, 'mon', 1500), /Caricati 1000 soldi/);
+  assert.match(DM.loadCargo(G, c, cap, 'mon', 1500), /Caricati 1\.?000 soldi/);
   assert.equal(DM.cargoPts(c.cg), 1, '1000 soldi occupano già 1 punto intero');
   assert.match(DM.loadCargo(G, c, cap, 'mon', 19000), /Caricati 19\.000 soldi/);
   assert.equal(DM.cargoPts(c.cg), 1, '20.000 soldi = 1 punto (non 0,7)');

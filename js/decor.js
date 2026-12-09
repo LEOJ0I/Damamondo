@@ -88,6 +88,7 @@
   // ---- minerale che esce dalle miniere ----
   const ORE = { carbone: '#222', rame: '#c26a2e', piombo: '#5d6670', ferro: '#8a5a4a', oro: '#f2c230', argento: '#d9dde3',
     platino: '#c8d3e0', diamanti: '#8fe8ff', titanio: '#9aa7b3', uranio: '#7dff4a', petrolio: '#111', ossidiana: '#2b1d33' };
+  DM.ORE_COL = ORE;
   function sparkle(c, x, y, s) {
     c.strokeStyle = '#fff'; c.lineWidth = s * .25; c.beginPath();
     c.moveTo(x - s, y); c.lineTo(x + s, y); c.moveTo(x, y - s); c.lineTo(x, y + s); c.stroke();

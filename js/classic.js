@@ -166,6 +166,7 @@
   };
   // ---- le carte dei giri del Damamondo di oggi (facoltative: "Eventi" in Nuova partita) ----
   const METALS = ['ferro', 'rame', 'piombo', 'oro', 'argento', 'platino', 'titanio', 'pietra'];   // pietra: solo nell'Antichità (i meteoriti sono di pietra)
+  DM.METALS = METALS;
   const pick = list => list[Math.min(list.length - 1, Math.floor(DM.rand() * list.length))];
   const giftMats = () => DM.MATERIALS.filter(m => m !== 'ossidiana' && m !== 'criolite');
   const hitSites = (G, list, dmg) => { let m = ''; list.forEach(s => { if (!G.sites.includes(s)) return; s.hp -= dmg; if (s.hp <= 0) m += ' ' + DM.nameOf(s.k) + ' distrutto!' + DM.destroySite(G, s); }); return m; };

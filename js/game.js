@@ -7,7 +7,7 @@
   DM.rand = Math.random;                     // sostituibile nei test
   DM.d6 = () => 1 + Math.floor(DM.rand() * 6);
   DM.dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  DM.fmtN = n => Math.round(n).toLocaleString('it-IT');
+  DM.fmtN = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');   // sempre col punto delle migliaia (anche 5.000)
   DM.fmtCm = n => (Math.floor(n * 10 + 1e-6) / 10).toFixed(1).replace('.', ',');   // cm al millimetro (per difetto)
 
   DM.newGame = function (opts, seed, map) {

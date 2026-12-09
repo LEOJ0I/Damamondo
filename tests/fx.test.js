@@ -105,7 +105,7 @@ test('animazioni e suoni', async (t) => {
     await ev(([x, y]) => { DM.addUnit(DM.game, 'S', 0, x, y); DM.cur(DM.game).res.acc = 1; DM.redraw(); }, S);
     const P = await land(S, 1.1, 1.8);
     await clearPlayed();
-    await page.selectOption('#sp', 'acc');
+    await page.click('#spT'); await page.click('#resSheet [data-res=acc]');
     await tapCm(P[0], P[1]);
     assert.match(await info(), /Accampamento costruito/);
     const sid = await ev(() => DM.game.sites[DM.game.sites.length - 1].id);

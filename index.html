@@ -75,14 +75,19 @@
       <section id="info" aria-live="polite"></section>
     </div>
     <nav class="bar" aria-label="Comandi">
-      <label class="tool playonly-wrap" id="spT"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Riserva</span><b class="badge" id="spN"></b>
-        <select id="sp" class="playonly" aria-label="Riserva: schiera o costruisci"><option value="">Schiera o costruisci dalla riserva…</option></select></label>
+      <button type="button" class="tool" id="spT" aria-controls="resSheet"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Riserva</span><b class="badge" id="spN"></b></button>
       <button type="button" class="tool playonly" id="army"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><span>Esercito</span></button>
       <button type="button" class="tool playonly" id="shoot"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg><span>Spara</span></button>
       <button type="button" class="tool playonly" id="undo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6L4 11l5 5"/><path d="M4 11h10a5 5 0 0 1 0 10h-2"/></svg><span>Annulla</span></button>
       <button type="button" class="tool playonly" id="ced"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg><span>Cedi</span></button>
       <button type="button" class="tool go playonly" id="end"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l10 8-10 8z"/><path d="M19 4v16"/></svg><span>Fine turno</span></button>
     </nav>
+  </div>
+
+  <!-- Riserva: si sceglie una tessera, poi si tocca la mappa -->
+  <div id="resSheet" class="ressheet" hidden role="dialog" aria-label="Riserva">
+    <div class="rhead"><h3>📦 Riserva</h3><small>Tocca cosa mettere, poi la mappa</small><button type="button" class="x" data-res-close aria-label="Chiudi">✕</button></div>
+    <div id="resGrid"></div>
   </div>
 
   <!-- tendina: Banco e acquisti, vista, partita, aiuto -->
@@ -99,8 +104,7 @@
       <section class="tab" id="ecoP" role="tabpanel">
         <p class="msg" id="ecoMsg"></p>
         <div id="ecoT"></div>
-        <div id="bancoBox"><h3>Vendi al Banco</h3>
-        <div class="r"><select id="bm" aria-label="Materiale da vendere"></select><input type="number" id="bq" value="1" min="1" inputmode="numeric" aria-label="Lotti"><button type="button" id="bs" class="playonly">Vendi</button></div></div>
+        <div id="bancoBox"></div>
         <h3>Negozio dell’edificio</h3>
         <div id="shop"></div>
       </section>

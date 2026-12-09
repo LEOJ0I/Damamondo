@@ -92,11 +92,11 @@
       target: () => '#info [data-act=kit]', done: () => G.phase !== 'kit' },
     { id: 'cap', text: () => `Ora metti la tua <b>Capitale</b> ⭐: è il cuore del tuo regno. Se la perdi, perdi la partita! Tocca dentro il cerchio.`,
       enter: () => DM.focusMap(A[0], A[1]), target: () => at(A[0], A[1], 2.2), done: () => G.phase === 'play' },
-    { id: 'res', text: () => `Le truppe partono dalla <b>Riserva</b>. Tocca <b>Riserva</b> e scegli <i>Schiera Soldato</i>.`,
-      tools: 'spT', target: () => '#spT', done: () => ui().spawn === 'S' || soldiers().length >= 3 },
+    { id: 'res', text: () => `Le truppe partono dalla <b>Riserva</b>. Tocca <b>Riserva</b> e poi il <b>Soldato</b>.`,
+      tools: 'spT', target: () => $('resSheet').hidden ? '#spT' : '#resSheet [data-res=S]', done: () => ui().spawn === 'S' || soldiers().length >= 3 },
     { id: 'deploy', text: () => `Tocca la mappa vicino alla Capitale per schierare i Soldati. Mettine 3! <b>(${Math.min(3, soldiers().length)}/3)</b>`,
       tools: 'spT', target: () => { const c = cap(); return at(c.x + 1.1, c.y + .4, .6); }, done: () => soldiers().length >= 3, back: () => ui().spawn !== 'S' && soldiers().length < 3 && 'res' },
-    { id: 'sel', enter: () => { ui().spawn = ''; $('sp').value = ''; }, text: () => `Ora muoviamo un Soldato verso il nemico. <b>Tocca un tuo Soldato.</b>`,
+    { id: 'sel', enter: () => { ui().spawn = ''; }, text: () => `Ora muoviamo un Soldato verso il nemico. <b>Tocca un tuo Soldato.</b>`,
       target: () => unitAt(soldiers().sort((a, b) => dist(a, { x: B[0], y: B[1] }) - dist(b, { x: B[0], y: B[1] }))[0]),
       done: () => (ui().sel && ui().sel.o === ME) || mine().some(u => u.m) },
     { id: 'move', text: () => `Tocca dove andare (dentro il cerchio). In pianura un Soldato fa 1,5 cm per mossa. Nei primi giri puoi muovere <b>1 truppa per turno</b>.`,
@@ -125,12 +125,12 @@
       target: () => ui().pick.length >= 2 ? '#army' : unitAt(snap.pair.find(u => !ui().pick.includes(u)) || snap.pair[0]),
       done: () => mine().some(u => u.g), back: () => ui().mode !== 'army' && 'army1' },
     { id: 'mine1', enter: () => { ui().sel = null; }, text: () => `Hai il tuo primo esercito! 🛡️ Ora pensiamo ai soldi: i materiali arrivano dalle <b>miniere</b> ⛏️. Tocca <b>Riserva</b> e scegli <i>Costruisci Miniera</i>.`,
-      tools: 'spT', target: () => '#spT', done: () => ui().spawn === 'min' || !!mineSite() },
+      tools: 'spT', target: () => $('resSheet').hidden ? '#spT' : '#resSheet [data-res=min]', done: () => ui().spawn === 'min' || !!mineSite() },
     { id: 'mine2', enter: () => { snap.mine = mineSpot(); DM.focusMap(...snap.mine); },
       text: () => ui().mineAt ? `Scegli il minerale (oppure tira il dado).` : `Tocca dentro il cerchio per costruire la miniera: un dado sceglie il minerale.`,
       tools: 'spT', target: () => ui().mineAt ? '#info [data-act=minedie]' : at(snap.mine[0], snap.mine[1], .5), done: () => !!mineSite(), back: () => ui().spawn !== 'min' && !ui().mineAt && 'mine1' },
     { id: 'cart1', enter: () => {
-      ui().spawn = ''; $('sp').value = ''; ui().selB = null;   // la miniera appena fatta resta da toccare
+      ui().spawn = ''; ui().selB = null;   // la miniera appena fatta resta da toccare
       const m = mineSite(), q = G.players[ME];
       if (!cart()) { DM.addUnit(G, 'C', ME, m.x, m.y); if (q.res.C > 0) q.res.C--; }
     }, text: () => `Il <b>Carro</b> 🛒 porta materiali e soldi da un edificio all'altro: te l'ho messo sulla miniera. <b>Tocca la miniera</b>.`,
@@ -144,7 +144,7 @@
       snap.res = (G.players[ME].res.S || 0) + soldiers().length; DM.focusMap(c.x, c.y);
     }, text: () => `Ti ho regalato un po' di soldi, rame e piombo. Andiamo a fare acquisti! <b>Tocca la tua Capitale</b> ⭐.`,
       site: cap, target: () => siteAt(cap()), done: () => ui().selB === cap() },
-    { id: 'shop2', text: () => `Tocca <b>Banco e acquisti</b>.`, target: () => '#info [data-act=bank]', done: () => sideOpen(), back: () => ui().selB !== cap() && 'shop1' },
+    { id: 'shop2', text: () => `Nel fumetto sopra la Capitale tocca 🛒 <b>Negozio</b>.`, target: () => '#bubble [data-act=shopopen]', done: () => sideOpen(), back: () => ui().selB !== cap() && 'shop1' },
     { id: 'shop3', text: () => `Questo è il <b>negozio</b>. Tocca <b>Compra</b> accanto a Soldato: costa soldi, rame e piombo.`,
       target: () => '#shop [data-act=buyk][data-arg=S]', done: () => (G.players[ME].res.S || 0) + soldiers().length > snap.res, back: () => !sideOpen() && (ui().selB === cap() ? 'shop2' : 'shop1') },
     { id: 'end2', enter: () => setTimeout(() => { closeSide(); DM.redraw(); }, 900),
@@ -157,7 +157,7 @@
       DM.focusMap((c.x + m[0]) / 2, c.y);
     }, text: () => `Arriva un <b>esercito nemico</b>! Ti ho regalato 2 <b>Bombe</b> 💣. <b>Tocca la tua Capitale</b>.`,
       site: cap, target: () => siteAt(cap()), done: () => ui().selB === cap() || !enemyArmy().length },
-    { id: 'bomb2', text: () => `Tocca <b>Lancia Bomba</b>.`, target: () => '#info [data-act=bombmode]', done: () => ui().mode === 'bomb' || !enemyArmy().length, back: () => ui().selB !== cap() && 'bomb1' },
+    { id: 'bomb2', text: () => `Nel fumetto sopra la Capitale tocca 💣 <b>Bomba</b>.`, target: () => '#bubble [data-act=bombmode]', done: () => ui().mode === 'bomb' || !enemyArmy().length, back: () => ui().selB !== cap() && 'bomb1' },
     { id: 'bomb3', text: () => `<b>Tocca l'esercito nemico!</b> La Bomba arriva fino a 15 cm dalla Capitale.`, target: () => unitAt(enemyArmy()[0]),
       done: () => !enemyArmy().length, back: () => ui().mode !== 'bomb' && 'bomb1' },
     { id: 'end3', text: () => `BOOM! 💥 Esercito distrutto. Tocca <b>Fine turno</b>.`, tools: 'end', target: () => '#end', done: () => G.round >= 4 && G.p === ME },
@@ -166,7 +166,7 @@
       ui().sel = null; ui().selB = null;
     }, text: () => `Ultima lezione! 🏆 Per vincere devi distruggere la <b>Capitale nemica</b>. Le tue spie l'hanno già indebolita: <b>tocca la tua Capitale</b>.`,
       site: cap, target: () => siteAt(cap()), done: () => ui().selB === cap() || G.phase === 'over' },
-    { id: 'fin2', text: () => `Tocca <b>Lancia Bomba</b>.`, target: () => '#info [data-act=bombmode]', done: () => ui().mode === 'bomb' || G.phase === 'over', back: () => ui().selB !== cap() && 'fin1' },
+    { id: 'fin2', text: () => `Nel fumetto sopra la Capitale tocca 💣 <b>Bomba</b>.`, target: () => '#bubble [data-act=bombmode]', done: () => ui().mode === 'bomb' || G.phase === 'over', back: () => ui().selB !== cap() && 'fin1' },
     { id: 'fin3', text: () => `<b>Tocca la Capitale nemica!</b> ⭐💣`, target: () => siteAt(cap(BOT)), done: () => G.phase === 'over', back: () => ui().mode !== 'bomb' && 'fin1' },
     { id: 'win', enter: () => { if (DM.Trophies) DM.Trophies.unlock('allievo'); DM.Prefs.set({ tutAsk: 'done' }); },
       text: () => `🎉 <b>Hai vinto!</b> Ora sai giocare a Damamondo. Nelle partite vere ci sono molte più cose: navi, elicotteri, città, ponti, pozioni… le trovi nelle <b>Regole</b>. Pronto per una partita vera?`,
