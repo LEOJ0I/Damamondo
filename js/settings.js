@@ -30,9 +30,17 @@
     // la versione: l'impronta del codice che sta girando e quando è stato pubblicato il sito
     const pub = new Date(document.lastModified);
     $('setVersion').textContent = 'Versione ' + (DM.VERSION ? DM.VERSION.slice(0, 6) : '?') + (isNaN(pub) ? '' : ' · pubblicata il ' + pub.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' alle ' + pub.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }));
+    $('setLabRow').hidden = !s.lab;
+    $('setLab').checked = s.lab;
     $('setVibraNote').textContent = DM.Sfx.canBuzz ? 'Per bombe, eruzioni e colpi' : 'Questo telefono o browser non la permette (iPhone e iPad)';
   }
-  function open(from) { back = from || null; show(); $('settings').hidden = false; $('setClose').focus(); }
+  function lab(on) {
+    P.set({ lab: on }); show();
+    DM.Sfx.play(on ? 'capNew' : 'select');
+    $('setLabNote').textContent = on ? '🧪 Laboratorio acceso: le modalità sperimentali sono in Nuova partita.' : '🧪 Laboratorio spento.';
+    if (DM.showMenu && $('game').hidden && !$('menu').hidden && DM.menuPage) DM.showMenu(DM.menuPage());
+  }
+  function open(from) { back = from || null; $('setLabNote').textContent = ''; show(); $('settings').hidden = false; $('setClose').focus(); }
   function close() { $('settings').hidden = true; if (back && document.contains(back)) back.focus(); }
   const redraw = () => { if (DM.redraw && !$('game').hidden) DM.redraw(); };
 
@@ -50,6 +58,14 @@
     $('setVibra').onchange = e => { P.set({ vibra: e.target.checked }); show(); if (e.target.checked) DM.Sfx.buzz('hit'); };
     $('setDetail').onchange = e => { P.set({ detail: e.target.checked }); show(); redraw(); };
     $('setChat').onchange = e => { P.set({ chat: e.target.checked }); show(); if (DM.Online) DM.Online.changed(); if (DM.Chat) DM.Chat.paint(); };
+    // il 🧪 Laboratorio: 5 tocchi sulla versione lo accendono (o lo spengono)
+    let taps = 0, tapT = 0;
+    $('setVersion').addEventListener('click', () => {
+      const now = Date.now(); taps = now - tapT < 1500 ? taps + 1 : 1; tapT = now;
+      if (taps < 5) return;
+      taps = 0; lab(!P.get('lab'));
+    });
+    $('setLab').onchange = e => lab(e.target.checked);
     $('setTheme').onchange = e => { DM.Music.setTheme(e.target.value); show(); };
     $('setGold').onchange = e => { P.set(e.target.checked ? { gold: true, pcap: '' } : { gold: false }); show(); redraw(); if (e.target.checked) DM.Sfx.play('capNew'); };
   };

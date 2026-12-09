@@ -19,7 +19,9 @@ async function tapCm(x, y) {
   await ev(([x, y]) => { const v = document.getElementById('vp'), Z = DM.ui.Z; const c = document.getElementById('c'); v.scrollLeft = c.offsetLeft + x * Z - v.clientWidth / 2; v.scrollTop = c.offsetTop + y * Z - v.clientHeight * .4; }, [x, y]);
   await page.locator('#vp').scrollIntoViewIfNeeded();
   const box = await page.locator('#c').boundingBox(), Z = await ev(() => DM.ui.Z);
+  await ev(() => { if (!document.getElementById('maptapcss')) document.head.insertAdjacentHTML('beforeend', '<style id="maptapcss">body.maptap .bubble .ba { pointer-events: none !important; }</style>'); document.body.classList.add('maptap'); });
   await page.touchscreen.tap(box.x + x * Z, box.y + y * Z);
+  await ev(() => document.body.classList.remove('maptap'));
 }
 const unsel = () => ev(() => { DM.ui.sel = null; DM.ui.selB = null; DM.ui.mode = ''; DM.redraw(); });
 
@@ -105,7 +107,7 @@ test('animazioni e suoni', async (t) => {
     await ev(([x, y]) => { DM.addUnit(DM.game, 'S', 0, x, y); DM.cur(DM.game).res.acc = 1; DM.redraw(); }, S);
     const P = await land(S, 1.1, 1.8);
     await clearPlayed();
-    await page.selectOption('#sp', 'acc');
+    await page.click('#spT'); await page.click('#resSheet [data-res=acc]');
     await tapCm(P[0], P[1]);
     assert.match(await info(), /Accampamento costruito/);
     const sid = await ev(() => DM.game.sites[DM.game.sites.length - 1].id);
@@ -123,7 +125,7 @@ test('animazioni e suoni', async (t) => {
     await ev(([x, y]) => { const G = DM.game; DM.addUnit(G, 'T', 1, x, y); DM.capitalOf(G, 0).inv.mat.bomba = 2; DM.capitalOf(G, 0).inv.mat.superbomba = 1; DM.redraw(); }, E);
     await unsel();
     await tapCm(A[0], A[1]);
-    await page.locator('#info button', { hasText: 'Lancia Bomba' }).click();
+    await page.locator('#bubble [data-act=bombmode][data-arg=bomba]').click();
     await clearPlayed();
     await tapCm(E[0], E[1]);
     assert.equal(await ev(() => DM.FX.busy), true, 'la bomba è in volo');
@@ -141,7 +143,7 @@ test('animazioni e suoni', async (t) => {
     await ev(() => { DM.game.shots = 0; });
     await unsel();
     await tapCm(A[0], A[1]);
-    await page.locator('#info button', { hasText: 'Lancia Bomba' }).click();
+    await page.locator('#bubble [data-act=bombmode][data-arg=bomba]').click();
     await clearPlayed();
     await tapCm(E[0], E[1]);
     await page.waitForFunction(() => document.getElementById('vpw').style.transform !== '', null, { timeout: 4000 });
@@ -155,7 +157,7 @@ test('animazioni e suoni', async (t) => {
     await ev(() => { DM.game.shots = 0; DM.game.round = 40; DM.redraw(); });
     await unsel();
     await tapCm(A[0], A[1]);
-    await page.locator('#info button', { hasText: 'Lancia Superbomba' }).click();
+    await page.locator('#bubble [data-act=bombmode][data-arg=superbomba]').click();
     await clearPlayed();
     const T = await land(A, 5, 7);
     await tapCm(T[0], T[1]);

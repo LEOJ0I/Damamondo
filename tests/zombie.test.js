@@ -124,7 +124,7 @@ test('la Bomba con gli zombi colpisce tutto entro 0,6 cm; rendita a ogni giro', 
   const cap = DM.capitalOf(G, 0);
   cap.inv.mat.bomba = 1;
   const zs = [[22, 20], [22.3, 20], [22, 20.4], [23, 20]].map(([x, y]) => DM.addUnit(G, 'Z', 1, x, y));
-  assert.match(DM.launchBombAt(G, cap, 'bomba', null, 22.1, 20.1), /Bomba: 5000 danni a 3 truppe \(3 distrutte\) e 0 edifici\/ponti\.$/);
+  assert.match(DM.launchBombAt(G, cap, 'bomba', null, 22.1, 20.1), /Bomba: 5\.?000 danni a 3 truppe \(3 distrutte\) e 0 edifici\/ponti\.$/);
   assert.deepEqual(zs.map(z => G.units.includes(z)), [false, false, false, true]);
   const m = cap.inv.mon;
   zombieTurn(G);

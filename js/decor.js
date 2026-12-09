@@ -88,6 +88,7 @@
   // ---- minerale che esce dalle miniere ----
   const ORE = { carbone: '#222', rame: '#c26a2e', piombo: '#5d6670', ferro: '#8a5a4a', oro: '#f2c230', argento: '#d9dde3',
     platino: '#c8d3e0', diamanti: '#8fe8ff', titanio: '#9aa7b3', uranio: '#7dff4a', petrolio: '#111', ossidiana: '#2b1d33' };
+  DM.ORE_COL = ORE;
   function sparkle(c, x, y, s) {
     c.strokeStyle = '#fff'; c.lineWidth = s * .25; c.beginPath();
     c.moveTo(x - s, y); c.lineTo(x + s, y); c.moveTo(x, y - s); c.lineTo(x, y + s); c.stroke();
@@ -102,6 +103,29 @@
       c.beginPath(); c.moveTo(x + .45 * z, y + .3 * z); c.quadraticCurveTo(x + .4 * z, y - .55 * z, x + .2 * z, y - .3 * z); c.stroke();
       c.fillStyle = '#111';
       [[.82, -.1], [.15, -.18], [.9, .05], [.62, -.45], [.3, -.5]].forEach(([dx, dy], i) => { c.beginPath(); c.arc(x + dx * z, y + dy * z, (.04 + (i % 2) * .02) * z, 0, 7); c.fill(); });
+      return;
+    }
+    if (m.mt === 'legno') {
+      // pila di tronchi (tre sotto, due sopra) con il ceppo tagliato
+      c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = .015 * z;
+      [[.38, .48], [.54, .48], [.7, .48], [.46, .34], [.62, .34]].forEach(([dx, dy]) => {
+        const px = x + dx * z, py = y + dy * z, r = .075 * z;
+        c.fillStyle = '#8b5a2b'; c.fillRect(px - .16 * z, py - r, .16 * z, 2 * r);
+        c.fillStyle = '#d9a86a'; c.beginPath(); c.arc(px, py, r, 0, 7); c.fill(); c.stroke();
+        c.strokeStyle = '#a8743e'; c.beginPath(); c.arc(px, py, r * .45, 0, 7); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.5)';
+      });
+      c.fillStyle = '#7a4a22'; c.fillRect(x + .78 * z, y + .1 * z, .14 * z, .16 * z);
+      c.fillStyle = '#d9a86a'; c.beginPath(); c.ellipse(x + .85 * z, y + .1 * z, .07 * z, .03 * z, 0, 0, 7); c.fill();
+      return;
+    }
+    if (m.mt === 'pietra') {
+      // blocchi di pietra squadrati, come in una cava
+      [[.32, .4, .2, .14], [.54, .4, .2, .14], [.76, .4, .16, .14], [.42, .26, .2, .14], [.64, .26, .18, .14]].forEach(([dx, dy, w, h], i) => {
+        const px = x + dx * z, py = y + dy * z;
+        c.fillStyle = i % 2 ? '#9a9a93' : '#b3b2aa'; c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = .015 * z;
+        c.fillRect(px - w * z / 2, py - h * z / 2, w * z, h * z); c.strokeRect(px - w * z / 2, py - h * z / 2, w * z, h * z);
+        c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(px - w * z / 2, py - h * z / 2, w * z, .03 * z);
+      });
       return;
     }
     // mucchietto di minerale accanto alla miniera
@@ -606,12 +630,66 @@
 
   // ---- disegni delle truppe, dentro il pallino (r = raggio del pallino, in cm) ----
   // style: stile delle truppe (premio dei trofei dei kit), col: colore del giocatore (per i dettagli)
+  // Antichità: le truppe hanno i loro disegni (alcuni presi dagli stili: l'arciere della Tribù, l'elefante dei Mercanti, catapulta, carro e navi dei Vichinghi)
+  const ANTICA_ICONS = {
+    S(c, col) {   // spadaccino: elmo con la cresta, scudo rotondo, spada alzata
+      c.beginPath(); c.arc(0, -.36, .18, Math.PI, 0); c.fill();
+      c.fillRect(-.18, -.37, .36, .14);
+      c.fillStyle = col; c.beginPath(); c.moveTo(-.2, -.48); c.quadraticCurveTo(0, -.78, .24, -.5); c.lineTo(.16, -.46); c.quadraticCurveTo(0, -.64, -.12, -.44); c.closePath(); c.fill(); c.fillStyle = '#fff';
+      c.beginPath(); c.moveTo(-.22, -.16); c.lineTo(.22, -.16); c.lineTo(.18, .3); c.lineTo(-.18, .3); c.closePath(); c.fill();
+      c.lineWidth = .1; c.beginPath(); c.moveTo(-.1, .3); c.lineTo(-.14, .62); c.moveTo(.1, .3); c.lineTo(.14, .62); c.stroke();
+      c.beginPath(); c.arc(-.36, .06, .22, 0, 7); c.fill();
+      c.fillStyle = col; c.beginPath(); c.arc(-.36, .06, .08, 0, 7); c.fill(); c.fillStyle = '#fff';
+      c.lineWidth = .08; c.beginPath(); c.moveTo(.3, .1); c.lineTo(.42, -.62); c.stroke();
+      c.lineWidth = .07; c.beginPath(); c.moveTo(.2, .02); c.lineTo(.42, .06); c.stroke();
+    },
+    L(c, col) {   // legionario: elmo con la cresta di traverso, grande scudo rettangolare rosso (bordo bianco, borchia e strisce d'oro), gladio
+      c.beginPath(); c.arc(.12, -.42, .17, Math.PI, 0); c.fill();
+      c.fillRect(-.05, -.43, .34, .13);
+      c.beginPath(); c.ellipse(.12, -.62, .24, .07, 0, 0, 7); c.fill();
+      c.lineWidth = .05; c.beginPath(); for (let k = -3; k <= 3; k++) { c.moveTo(.12 + k * .065, -.58); c.lineTo(.12 + k * .07, -.7); } c.stroke();
+      c.beginPath(); c.moveTo(-.02, -.22); c.lineTo(.32, -.22); c.lineTo(.3, .3); c.lineTo(0, .3); c.closePath(); c.fill();
+      c.lineWidth = .1; c.beginPath(); c.moveTo(.08, .3); c.lineTo(.06, .62); c.moveTo(.24, .3); c.lineTo(.26, .62); c.stroke();
+      c.lineWidth = .09; c.beginPath(); c.moveTo(.32, -.02); c.lineTo(.62, -.4); c.stroke();
+      c.fillRect(.27, -.07, .11, .11);
+      c.beginPath(); c.moveTo(-.62, -.36); c.quadraticCurveTo(-.36, -.43, -.06, -.36); c.lineTo(-.06, .52); c.quadraticCurveTo(-.36, .59, -.62, .52); c.closePath(); c.fill();
+      c.fillStyle = '#c0392b'; c.beginPath(); c.moveTo(-.56, -.3); c.quadraticCurveTo(-.36, -.36, -.12, -.3); c.lineTo(-.12, .46); c.quadraticCurveTo(-.36, .52, -.56, .46); c.closePath(); c.fill();
+      c.fillStyle = '#f1c40f'; c.fillRect(-.36, -.31, .04, .8); c.fillRect(-.54, .06, .4, .04);
+      c.beginPath(); c.arc(-.34, .08, .09, 0, 7); c.fill(); c.fillStyle = '#fff';
+    },
+    K(c, col) {   // cavaliere: cavallo di lato con il cavaliere e la lancia con la bandierina
+      c.beginPath(); c.ellipse(-.05, .08, .4, .17, 0, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(.22, .02); c.lineTo(.42, -.3); c.lineTo(.6, -.24); c.lineTo(.36, .1); c.closePath(); c.fill();
+      c.beginPath(); c.ellipse(.56, -.24, .1, .07, .4, 0, 7); c.fill();
+      c.lineWidth = .08;
+      c.beginPath(); [-.34, -.2, .1, .24].forEach(px => { c.moveTo(px, .18); c.lineTo(px + (px < 0 ? -.03 : .03), .58); }); c.stroke();
+      c.beginPath(); c.moveTo(-.42, .02); c.quadraticCurveTo(-.62, .1, -.58, .38); c.stroke();
+      c.beginPath(); c.arc(-.06, -.5, .12, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(-.18, -.38); c.lineTo(.08, -.38); c.lineTo(.06, -.06); c.lineTo(-.16, -.06); c.closePath(); c.fill();
+      c.lineWidth = .06; c.beginPath(); c.moveTo(-.3, -.2); c.lineTo(.72, -.62); c.stroke();
+      c.fillStyle = col; c.beginPath(); c.moveTo(.58, -.56); c.lineTo(.42, -.68); c.lineTo(.4, -.5); c.closePath(); c.fill();
+    }
+  };
+  const ANTICA_FROM = { F: ['tribu', 'S'], T: ['mercanti', 'T'], P: ['vichingo', 'T'], C: ['vichingo', 'C'], N: ['vichingo', 'N'], X: ['vichingo', 'X'] };
   DM.drawTroopIcon = function (c, t, x, y, r, style, col) {
+    if (DM.isAntica && DM.isAntica()) {
+      const f = ANTICA_ICONS[t] || (ANTICA_FROM[t] && STYLE_ICONS[ANTICA_FROM[t][0]][ANTICA_FROM[t][1]]);
+      if (f) { c.save(); c.translate(x, y); c.scale(r, r); c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; f(c, col || '#888'); c.restore(); return; }
+    }
     if (style && STYLE_ICONS[style] && STYLE_ICONS[style][t]) { c.save(); c.translate(x, y); c.scale(r, r); c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; STYLE_ICONS[style][t](c, col || '#888'); c.restore(); return; }
     c.save(); c.translate(x, y); c.scale(r, r);
     c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = .1;
     const P = pts => { c.beginPath(); pts.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.closePath(); c.fill(); };
+    if (t === 'E' && DM.planeEra && DM.planeEra(DM.game)) t = 'plane';   // macchina del tempo: prima del 1950 l'Elicottero è un Aereo
     switch (t) {
+      case 'plane':   // aereo a elica, di lato: fusoliera, due ali (biplano), coda ed elica
+        c.beginPath(); c.ellipse(-.02, .04, .52, .13, 0, 0, 7); c.fill();
+        c.fillRect(-.22, -.24, .5, .08); c.fillRect(-.22, .2, .5, .08);
+        c.lineWidth = .06; c.beginPath(); c.moveTo(-.14, -.17); c.lineTo(-.14, .21); c.moveTo(.2, -.17); c.lineTo(.2, .21); c.stroke();
+        P([[-.42, 0], [-.6, -.32], [-.46, -.32], [-.3, 0]]);
+        c.lineWidth = .1; c.beginPath(); c.moveTo(.6, -.32); c.lineTo(.6, .4); c.stroke();
+        c.fillStyle = col || '#888'; c.beginPath(); c.arc(.58, .04, .07, 0, 7); c.fill();
+        break;
       case 'S':   // soldato con elmetto e fucile
         c.beginPath(); c.arc(0, -.38, .16, 0, 7); c.fill();
         c.beginPath(); c.arc(0, -.44, .22, Math.PI, 0); c.fill();

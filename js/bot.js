@@ -100,7 +100,7 @@
         const n = nj * GW + ni, v = sp[n];
         if (!(v > 0)) continue;
         if (di && dj && !(sp[cj * GW + ni] > 0 && sp[nj * GW + ci] > 0)) continue;   // niente scorciatoie tra due caselle chiuse
-        const nd = d + w * CELL / v;
+        const nd = Math.fround(d + w * CELL / v);   // arrotondato come in dist (Float32): sennò con certe velocità (2,5) la stessa casella migliora all'infinito
         if (nd < dist[n]) { dist[n] = nd; prev[n] = c; push(dist[n], n); }   // nell'heap il valore arrotondato come in dist (Float32): sennò la casella si salta
       }
     }
@@ -180,6 +180,8 @@
     let L = LEVEL[(G.bots || [])[o]] || LEVEL.normale;
     // Classico: niente miniere né Banco, solo soldi (pochi): si tiene poco da parte, prima Città (rendono subito) e Soldati
     const classic = !!(DM.isClassic && DM.isClassic());
+    // Antichità: al posto di Soldati, Carrarmati ed Elicotteri, Spadaccini, Arcieri, Cavalieri, Elefanti e Catapulte
+    if (DM.isAntica && DM.isAntica()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'F'], 4: ['S', 'F', 'L', 'K', 'T', 'P', 'bomba'] }[L.wants.length] || ['T', 'K', 'L', 'F', 'S', 'P', 'bomba', 'superbomba'] });
     if (classic) L = Object.assign({}, L, { keep: Math.min(L.keep, 3000), wants: L.wants.includes('T') ? ['S', 'T', 'E', 'bomba', 'superbomba'].filter(k => L.wants.includes(k) || k === 'S') : L.wants });
     const saveR = G.tapR; G.tapR = .6;
     const mine = s => s.o === o, foe = enemyOf(G, o);
@@ -189,7 +191,7 @@
     let r;
     // strade (Normale e Difficile, non nel Classico): tra gli edifici collegati soldi e materiali si spostano istantaneamente
     const roadsOn = !!L.roads && !classic && !!DM.roadSend;
-    const ROAD_KEEP = { ferro: DM.ROAD_COST.r.ferro * 3, oro: DM.ROAD_COST.r.oro * 3 };   // per le strade si tiene da parte un po' di ferro e oro
+    const ROAD_KEEP = Object.fromEntries(Object.entries(DM.ROAD_COST.r).map(([m, q]) => [m, q * 3]));   // per le strade si tiene da parte un po' di ferro e oro (nell'Antichità pietra e oro)
     const netOf = s => roadsOn && s ? DM.roadLinked(G, s) : [];
     const thing = m => m === 'mon' ? 'soldi' : DM.nameOf(m).toLowerCase();
     // sposta lungo le strade da a a b (items: {mon: quanti, ferro: quanti, ...}); restituisce il messaggio, o null se non si è spostato niente
@@ -280,6 +282,7 @@
       const shops = G.sites.filter(s => mine(s) && SHOPS.includes(s.k)).sort((a, b) => b.inv.mon - a.inv.mon);
       for (const k of list) for (const s of shops) {
         if (n >= L.buys) break;
+        if (DM.invented && !DM.invented(G, k)) continue;   // macchina del tempo: non ancora inventato
         if ((k === 'bomba' || k === 'superbomba') && !(k === 'bomba' ? L.bombs : L.superbomb)) continue;
         if ((k === 'bomba' || k === 'superbomba') && (s.inv.mat[k] || 0) >= 1) continue;
         if ((k === 'acc' || k === 'min') && (q.res[k] || 0) >= 2) continue;
@@ -414,7 +417,7 @@
     }
 
     // 4) schierare le truppe della riserva vicino alle basi (dal lato libero), le navi nei Porti
-    for (const t of ['T', 'E', 'S', 'C', 'N', 'X']) {
+    for (const t of ['T', 'P', 'K', 'L', 'E', 'F', 'S', 'C', 'N', 'X']) {
       for (let i = 0; i < 20 && q.res[t] > 0; i++) {
         let done = false;
         if (T[t].kind === 'sea') {

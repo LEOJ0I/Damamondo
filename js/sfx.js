@@ -155,6 +155,17 @@
     fire: (c, o, t, { big } = {}) => { hiss(c, o, t, { dur: big ? 1.6 : 1, vol: .15, type: 'bandpass', f: 1200, q: .6 }); for (let k = 0; k < (big ? 30 : 16); k++) hiss(c, o, t + Math.random() * (big ? 1.5 : .9), { dur: .02, vol: .1, type: 'bandpass', f: 1800 + Math.random() * 2500, q: 2 }); },
     // stile vichingo: ascia lanciata che gira ("zing")
     axeShot: (c, o, t, { i = 0 } = {}) => { t += i * .07; for (let k = 0; k < 3; k++) hiss(c, o, t + k * .06, { dur: .06, vol: .1, type: 'bandpass', f: 1800 + k * 300, q: 3 }); ting(c, o, t + .2, 1500 + Math.random() * 300, .03); },
+    // Antichità: clang delle spade, zoccoli della carica, barrito dell'elefante, colpo di legno della catapulta
+    sword: (c, o, t, { i = 0 } = {}) => { t += i * .08; ting(c, o, t, 2400 + Math.random() * 400, .06); ting(c, o, t + .01, 3300 + Math.random() * 300, .04); hiss(c, o, t, { dur: .12, vol: .1, type: 'highpass', f: 4000 }); },
+    hooves: (c, o, t) => { for (let k = 0; k < 8; k++) knock(c, o, t + k * .09 + (k % 2) * .03, 180 + Math.random() * 40, .09); },
+    elephant: (c, o, t) => {
+      tone(c, o, t, { f0: 420, f1: 820, type: 'sawtooth', vol: .07, a: .08, hold: .45, rel: .3, glide: .3 });
+      tone(c, o, t, { f0: 630, f1: 1230, type: 'square', vol: .03, a: .08, hold: .45, rel: .3, glide: .3 });
+      hiss(c, o, t, { dur: .8, vol: .06, type: 'bandpass', f: 900, q: 1.2, a: .08 });
+    },
+    catapult: (c, o, t) => { knock(c, o, t, 140, .2); tone(c, o, t, { f0: 90, f1: 60, type: 'triangle', vol: .15, rel: .25 }); hiss(c, o, t + .05, { dur: .4, vol: .08, type: 'lowpass', f: 900, f1: 400, a: .05 }); },
+    shield: (c, o, t, { i = 0 } = {}) => { t += i * .09; knock(c, o, t, 180 + Math.random() * 40, .14); knock(c, o, t + .015, 520 + Math.random() * 80, .06); ting(c, o, t + .01, 1500 + Math.random() * 200, .03); },   // colpo sullo scudo (Legionario)
+    thud: (c, o, t) => { L().drum(c, o, t, 90, 40, .35, .4); for (let k = 0; k < 6; k++) knock(c, o, t + .05 + Math.random() * .3, 300 + Math.random() * 300, .05); },
     impact: (c, o, t) => { L().drum(c, o, t, 110, 50, .22, .25); hiss(c, o, t, { dur: .2, vol: .1, type: 'lowpass', f: 900 }); },
 
     // Bomba: fischio che scende; Superbomba: razzo che rimbomba + fischio più grave
@@ -217,7 +228,7 @@
   // Bilanciamento: quanto alzare ogni effetto (misurato registrandoli: così si sentono tutti a un volume simile)
   const GAIN = { click: 1.6, move: 7, berryThrow: 9, death: 3.2, road: 3.2, upgrade: 3.2, diceRoll: 3.6, coins: 3.4, potion: 3.2, cargo: 3.2,
     select: 3, error: 2.6, deploy: 2.8, board: 2.8, berryGrow: 3.2, bombFly: 2.6, superFly: 2.6, berrySplat: 2.6, shot: 2.4, impact: 2.2,
-    conquer: 2.4, build: 2.2, crumble: 2.4, diceStop: 2.2, mine: 2.2, capNew: 2.4, secret: .7, secretBig: .65, army: 2, turn: 1.8, capLost: 1.4, bombBoom: 1.15, superBoom: 1, erupt: .95, magicShot: 2.4, magicFly: 2.6, magicBoom: 1.6, fuseFly: 2.6, rocks: 2.2, coinShot: 2.4, chestFly: 2.6, chestBoom: 1.4, arrowShot: 2.4, rockFly: 2.6, thunder: 1, fire: 2.2, axeShot: 2.4 };
+    conquer: 2.4, build: 2.2, crumble: 2.4, diceStop: 2.2, mine: 2.2, capNew: 2.4, secret: .7, secretBig: .65, army: 2, turn: 1.8, capLost: 1.4, bombBoom: 1.15, superBoom: 1, erupt: .95, magicShot: 2.4, magicFly: 2.6, magicBoom: 1.6, fuseFly: 2.6, rocks: 2.2, coinShot: 2.4, chestFly: 2.6, chestBoom: 1.4, arrowShot: 2.4, rockFly: 2.6, thunder: 1, fire: 2.2, axeShot: 2.4, sword: 2.4, hooves: 2.6, elephant: 2.4, catapult: 2.4, thud: 2.2, shield: 2.4 };
   function voice(c, name) { const g = c.createGain(); g.gain.value = GAIN[name] || 2; g.connect(output(c)); return g; }
 
   // Vibrazione (millisecondi: vibra, pausa, vibra…)

@@ -108,7 +108,8 @@
         const live = TG.filter(t => t.hp > 0 && DM.canHit(q.v, t));
         if (!live.length) break;
         const t = live[Math.min(live.length - 1, Math.floor(DM.rand() * live.length))];
-        t.hp -= q.st[0]; dmg += q.st[0]; hit++;
+        const d = T[t.t].shield && T[q.v.t].arrow ? Math.round(q.st[0] * T[t.t].shield) : q.st[0];   // Antichità: lo scudo del Legionario dimezza le frecce
+        t.hp -= d; dmg += d; hit++;
         got[T[t.t].name] = (got[T[t.t].name] || 0) + 1;
       }
       A.forEach(v => { v.s = true; if (v.t === 'U') v.rv = true; });   // il sottomarino che spara si vede fino al suo turno dopo
@@ -121,10 +122,10 @@
     }
     const br = tg.type === 'bridge', wl = tg.type === 'wall';
     const able = A.map(v => ({ v, st: DM.stat(G, v) }))
-      .filter(q => q.st[0] > 0 && inRange(q, br ? DM.segD(q.v.x, q.v.y, tg.b) : wl ? DM.segD(q.v.x, q.v.y, tg.w) : Math.hypot(q.v.x - tg.x, q.v.y - tg.y)) && (!br || q.v.t === 'N'))
+      .filter(q => q.st[0] > 0 && inRange(q, br ? DM.segD(q.v.x, q.v.y, tg.b) : wl ? DM.segD(q.v.x, q.v.y, tg.w) : Math.hypot(q.v.x - tg.x, q.v.y - tg.y)) && (!br || q.v.t === 'N' || T[q.v.t].siege))
       .sort((a, b) => b.st[0] - a.st[0]).slice(0, maxShooters);
     if (!able.length) return br ? 'I ponti si colpiscono solo con Navi, Bombe e Superbombe (o il ponte è fuori portata).' : wl ? 'Muro fuori portata.' : 'Edificio fuori portata.';
-    const dmg = able.reduce((t, q) => t + q.st[0], 0);
+    const dmg = able.reduce((t, q) => t + q.st[0] * (T[q.v.t].siege || 1), 0);   // la Catapulta (Antichità) fa più danni a edifici, ponti e muri
     A.forEach(v => { v.s = true; if (v.t === 'U') v.rv = true; });
     G.shots++;
     return able.length + (able.length > 1 ? ' truppe hanno sparato: ' : ' truppa ha sparato: ') + DM.fmtN(dmg) + ' danni a ' + (br ? 'un ponte' : wl ? 'un muro' : DM.nameOf(tg.s.k)) + '.' + hitStructure(G, tg, dmg, false) + war();
@@ -189,7 +190,7 @@
       (dead.length ? ' (' + dead.length + (dead.length === 1 ? ' distrutta)' : ' distrutte)') : '') + ' e ' + zs.length + (zs.length === 1 ? ' edificio/ponte.' : ' edifici/ponti.');
     // prima gli edifici interni, poi quello principale (che distrutto porta via gli interni)
     zs.sort((a, b) => (b.s && b.s.par ? 1 : 0) - (a.s && a.s.par ? 1 : 0)).forEach(q => { r += hitStructure(G, q, B.dmg, true); });
-    if (sb) {
+    if (sb && !B.noRad) {   // il Fulmine di Giove (Antichità) non lascia radioattività
       const n = B.radTurns || 3;   // 5 giri, e brucia 100 a turno chi ci sta dentro
       G.rad.push({ x: tx, y: ty, r: B.radR || B.radius, until: G.round + n, dmg: B.radDmg || 0, o: site.o });   // o: chi l'ha lanciata (per il colore dello stile)
       r += ' Area radioattiva per ' + n + ' giri' + (B.radDmg ? ' (' + B.radDmg + ' danni a turno a chi ci resta dentro)' : '') + '.';

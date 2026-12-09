@@ -6,10 +6,10 @@
   DM.fmtInv = function (v) {
     const parts = [];
     if (v.mon) parts.push(DM.fmtN(v.mon) + ' soldi');
-    DM.ITEMS.forEach(m => { if (v.mat[m] > 0) parts.push(DM.fmtN(v.mat[m]) + ' ' + DM.unitOf(m) + ' ' + DM.nameOf(m).toLowerCase()); });
+    DM.ITEMS.forEach(m => { if (v.mat[m] > 0) parts.push(DM.fmtQty(m, v.mat[m]) + ' ' + DM.nameOf(m).toLowerCase()); });
     return parts.join(' · ') || 'vuoto';
   };
-  DM.costText = o => DM.fmtN(o.m) + ' soldi' + Object.keys(o.r).map(m => ', ' + DM.fmtN(o.r[m]) + ' ' + DM.unitOf(m) + ' ' + m).join('');
+  DM.costText = o => DM.fmtN(o.m) + ' soldi' + Object.keys(o.r).map(m => ', ' + DM.fmtQty(m, o.r[m]) + ' ' + m).join('');
   DM.costsText = k => DM.COST[k].map(DM.costText).join(' oppure ');
   DM.mulCost = (o, n) => ({ m: o.m * n, r: Object.fromEntries(Object.entries(o.r).map(e => [e[0], e[1] * n])) });
 
@@ -34,11 +34,11 @@
     n = Math.max(1, Math.floor(n) || 1);
     if (!site || site.o !== G.p) return 'Seleziona prima l’edificio da cui vendere.';
     if (q.sold && q.sold !== m) return 'In un turno puoi vendere un solo tipo di materiale (hai già venduto ' + q.sold + ').';
-    if ((site.inv.mat[m] || 0) < lot * n) return 'Non hai abbastanza ' + m + ' in questo edificio (servono ' + DM.fmtN(lot * n) + ' ' + DM.unitOf(m) + ').';
+    if ((site.inv.mat[m] || 0) < lot * n) return 'Non hai abbastanza ' + m + ' in questo edificio (servono ' + DM.fmtQty(m, lot * n) + ').';
     site.inv.mat[m] -= lot * n;
     site.inv.mon += price * n;
     q.sold = m;
-    return 'Venduti ' + DM.fmtN(lot * n) + ' ' + DM.unitOf(m) + ' di ' + m + ' per ' + DM.fmtN(price * n) + ' soldi.';
+    return 'Venduti ' + DM.fmtQty(m, lot * n) + ' di ' + m + ' per ' + DM.fmtN(price * n) + ' soldi.';
   };
 
   // ---- Acquisti dall'edificio selezionato ----
@@ -60,6 +60,7 @@
     if (k === 'bomba' && !DM.BOMB.bomba.from.includes(site.k)) return 'Le Bombe si creano in Capitale, Città o Accampamento.';
     if (k === 'superbomba' && !DM.BOMB.superbomba.from.includes(site.k)) return 'Le Superbombe si creano in Capitale o Città.';
     if (!DM.COST[k]) return DM.nameOf(k) + ' non si può comprare in questa modalità.';
+    if (DM.invented && !DM.invented(G, k)) { const w = DM.inventRound(G, k); return DM.nameOf(k) + ': non è ancora stato inventato. ' + (w.far ? 'Arriva solo nel ' + w.year + '.' : 'Arriva al giro ' + w.r + ' (' + w.date + ').'); }
     // Classico: il ponte di liv. 2 è un miglioramento di un pezzo di liv. 1 della riserva
     const invs = DM.payInvs ? DM.payInvs(G, site) : [site.inv];
     const cost = DM.costOf ? DM.costOf(G, k) : DM.COST[k];
@@ -83,7 +84,7 @@
     }
     if (k === 'bomba' || k === 'superbomba' || DM.POTIONS[k]) {
       site.inv.mat[k] = (site.inv.mat[k] || 0) + 1;
-      return DM.nameOf(k) + ' creata in ' + DM.nameOf(site.k) + '.';
+      return DM.nameOf(k) + (k === 'bomba' && DM.isAntica && DM.isAntica() ? ' create in ' : ' creata in ') + DM.nameOf(site.k) + '.';   // le Frecce infuocate (Antichità)
     }
     q.res[k] = (q.res[k] || 0) + 1;
     return DM.nameOf(k) + (['mina', 'min', 'citta', 'col'].includes(k) ? ' comprata: la trovi' : ' comprato: lo trovi') + ' nella riserva.';   // Miniera, Città, Coltivazione: femminile
@@ -125,7 +126,7 @@
     const n = Math.floor(Math.min(have, room + 1e-6, qty > 0 ? qty : Infinity) / lot) * lot;
     if (n <= 0) return 'Non c’è spazio (o niente da caricare).';
     if (m === 'mon') { I.mon -= n; g.mon += n; } else { I.mat[m] -= n; g.mat[m] = (g.mat[m] || 0) + n; }
-    return 'Caricati ' + DM.fmtN(n) + ' ' + (m === 'mon' ? 'soldi' : DM.unitOf(m) + ' di ' + DM.nameOf(m).toLowerCase()) + '.';
+    return 'Caricati ' + (m === 'mon' ? DM.fmtN(n) + ' soldi' : DM.fmtQty(m, n) + ' di ' + DM.nameOf(m).toLowerCase()) + '.';
   };
   DM.unloadCargo = function (G, c, site, m, qty) {
     if (!c || !c.cg || c.o !== G.p) return 'Niente da scaricare.';
@@ -172,7 +173,7 @@
     const n = Math.min(have, qty > 0 ? qty : Infinity);
     if (!(n > 0)) return 'Qui non ce n’è.';
     if (m === 'mon') { a.inv.mon -= n; b.inv.mon += n; } else { a.inv.mat[m] -= n; b.inv.mat[m] = (b.inv.mat[m] || 0) + n; }
-    return 'Spostati istantaneamente ' + DM.fmtN(n) + ' ' + (m === 'mon' ? 'soldi' : DM.unitOf(m) + ' di ' + DM.nameOf(m).toLowerCase()) + ' ' + DM.siteTo(G, b) + ' lungo le strade.';
+    return 'Spostati istantaneamente ' + (m === 'mon' ? DM.fmtN(n) + ' soldi' : DM.fmtQty(m, n) + ' di ' + DM.nameOf(m).toLowerCase()) + ' ' + DM.siteTo(G, b) + ' lungo le strade.';
   };
 
   // ---- Miniere (9) ----

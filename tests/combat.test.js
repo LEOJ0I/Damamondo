@@ -15,7 +15,7 @@ test('danno e gittata nei biomi (tabelle 12.3 corretta e 12.4)', () => {
   assert.deepEqual(at('E', 4, 4), [350, 4]);
   assert.deepEqual(at('E', 10, 4), [800, 4]);
   assert.deepEqual(at('E', 16, 4), [500, 8]);
-  assert.deepEqual(at('A', 16, 4), [100, 6]);     // l'Aereo Carro non subisce i biomi
+  assert.deepEqual(at('A', 16, 4), [100, 4]);     // l'Aereo Carro non subisce i biomi
   assert.deepEqual(at('S', 22, 37), [70, 1.5]);     // Glaciale: niente
 });
 
@@ -31,7 +31,7 @@ test('bacche: primo effetto normale, dal secondo valore fisso, deserto+giungla s
   assert.equal(b('A', 15, 25, 'G')[0], 150);
   assert.equal(b('S', 15, 25, 'T')[1], 3);
   assert.equal(b('S', 16, 4, 'T')[1], 4.5);    // 3 + 1,5
-  assert.equal(b('A', 15, 25, 'T')[1], 12);
+  assert.equal(b('A', 15, 25, 'T')[1], 8);
   const old = DM.addUnit(G, 'S', 0, 15, 25); old.bf = { k: 'D', until: G.round };
   assert.equal(DM.stat(G, old)[0], 70, 'scaduta');
 });
@@ -59,16 +59,16 @@ test('truppe aeree: tutte le truppe le possono colpire', () => {
   const e = DM.addUnit(G, 'E', 0, 20, 20);
   assert.match(DM.shoot(G, e, 20.5, 20), /500 danni/, 'un Elicottero colpisce un Elicottero');
   const t = DM.addUnit(G, 'T', 0, 19.5, 20);
-  assert.match(DM.shoot(G, t, 20.5, 20), /1500/);
+  assert.match(DM.shoot(G, t, 20.5, 20), /1\.?500/);
   assert.ok(!G.units.includes(heli));
   const ac = DM.addUnit(G, 'A', 1, 22, 20), x = DM.addUnit(G, 'X', 0, 22, 21);
   assert.match(DM.shoot(G, x, 22, 20), /100 danni/, 'anche la Nave Carro colpisce l’Aereo Carro');
-  assert.equal(ac.hp, 19900);
+  assert.equal(ac.hp, 14900);
 });
 
 test('esercito: conta 1 sparo e fa sparare fino a 2 × limite truppe', () => {
   const G = testGame();
-  G.round = 16;   // limite 5 → 10 truppe
+  G.round = 16;   // limite 4 → 8 truppe
   const sol = [];
   for (let i = 0; i < 12; i++) sol.push(DM.addUnit(G, 'S', 0, 20 + i * .01, 20));
   assert.match(DM.formArmy(G, sol).msg, /Esercito 1/);
@@ -76,10 +76,10 @@ test('esercito: conta 1 sparo e fa sparare fino a 2 × limite truppe', () => {
   DM.formArmy({ ...G, p: 1, units: G.units }, tanks);   // esercito nemico
   assert.ok(tanks[0].g && tanks[0].g === tanks[1].g);
   DM.rand = () => 0;   // il caso sceglie sempre la prima truppa ancora viva
-  assert.match(DM.shoot(G, sol[0], 20.5, 20), /10 truppe hanno sparato: 700 danni\. Colpi: 10 su Carrarmato/);
+  assert.match(DM.shoot(G, sol[0], 20.5, 20), /8 truppe hanno sparato: 560 danni\. Colpi: 8 su Carrarmato/);
   DM.rand = Math.random;
   assert.equal(G.shots, 1);
-  assert.equal(tanks[0].hp, 5000 - 700);
+  assert.equal(tanks[0].hp, 5000 - 560);
   // un esercito in giro 1: 2 truppe
   const G2 = testGame();
   const two = [DM.addUnit(G2, 'S', 0, 20, 20), DM.addUnit(G2, 'S', 0, 20, 20), DM.addUnit(G2, 'S', 0, 20, 20)];
@@ -90,7 +90,7 @@ test('esercito: conta 1 sparo e fa sparare fino a 2 × limite truppe', () => {
 
 test('chi subisce: i colpi vanno a caso tra le truppe ancora vive dell’esercito (o dentro l’edificio)', () => {
   const G = testGame();
-  G.round = 16;   // limite 5 → l'esercito fa sparare 10 Soldati da 70
+  G.round = 16;   // limite 4 → l'esercito fa sparare 8 Soldati da 70
   const sol = [];
   for (let i = 0; i < 10; i++) sol.push(DM.addUnit(G, 'S', 0, 20, 20));
   DM.formArmy(G, sol);
@@ -102,10 +102,10 @@ test('chi subisce: i colpi vanno a caso tra le truppe ancora vive dell’esercit
   DM.rand = () => seq[k++];
   const msg = DM.shoot(G, sol[0], 20.5, 20);
   DM.rand = Math.random;
-  assert.match(msg, /700 danni\. Colpi: /);
+  assert.match(msg, /560 danni\. Colpi: /);
   assert.match(msg, /Distrutte: 2/);
   assert.ok(!G.units.includes(s1) && !G.units.includes(s2), 'due Soldati da 100 di vita: due colpi a testa');
-  assert.equal(t1.hp, 5000 - 6 * 70, 'gli altri 6 colpi sul Carrarmato, nessun colpo sprecato sui morti');
+  assert.equal(t1.hp, 5000 - 4 * 70, 'gli altri 4 colpi sul Carrarmato, nessun colpo sprecato sui morti');
   // anche il colpo singolo di una truppa va a caso dentro l'edificio
   const acc = DM.addSite(G, 1, 'acc', 30, 30), a1 = DM.addUnit(G, 'S', 1, 30, 30), a2 = DM.addUnit(G, 'T', 1, 30, 30);
   G.shots = 0;
@@ -124,7 +124,7 @@ test('edifici: si sceglie se colpire l’edificio o le truppe dentro; distrutto,
   acc.inv.mon = 99999;
   const tk = DM.addUnit(G, 'T', 0, 38.5, 20);
   tk.dd = G.round;   // Stipendio+: danni doppi
-  assert.match(DM.shoot(G, tk, 40, 20), /1 truppa ha sparato: 3000 danni a Accampamento\. Accampamento: vita rimasta 2000/);
+  assert.match(DM.shoot(G, tk, 40, 20), /1 truppa ha sparato: 3\.?000 danni a Accampamento\. Accampamento: vita rimasta 2\.?000/);
   tk.s = false;
   const in1 = DM.addUnit(G, 'S', 1, 40, 20), in2 = DM.addUnit(G, 'T', 1, 40, 20.1);
   const ts = DM.shootTargets(G, 40, 20);
@@ -169,11 +169,11 @@ test('Bombe e bacche: si sceglie il bersaglio, anche le proprie cose; la Bomba s
   assert.deepEqual(ts.map(t => t.type), ['units', 'units', 'site']);
   assert.ok(ts.some(t => /Truppe dentro Accampamento di Giocatore 1/.test(t.label)));
   const r = DM.launchBombAt(G, cap, 'bomba', ts.find(t => t.type === 'site'));
-  assert.match(r, /5000 danni a 2 truppe \(2 distrutte\) e 1 edificio\/ponte\. Accampamento distrutto/);
+  assert.match(r, /5\.?000 danni a 2 truppe \(2 distrutte\) e 1 edificio\/ponte\. Accampamento distrutto/);
   assert.ok(!G.sites.includes(own) && !G.units.includes(mine) && !G.units.includes(enemy));
   // la propria Capitale si può bombardare (per distruggerla prima di una conquista)
   const city = DM.addSite(G, 0, 'citta', 18, 22);
-  assert.match(DM.launchBombAt(G, cap, 'bomba', DM.anyTargets(G, 18, 22)[0]), /Città: vita rimasta 5000/);
+  assert.match(DM.launchBombAt(G, cap, 'bomba', DM.anyTargets(G, 18, 22)[0]), /Città: vita rimasta 5\.?000/);
   // bacca su una propria truppa
   const u = DM.addUnit(G, 'S', 0, 16, 20);
   assert.match(DM.throwBerryAt(G, cap, 'giungla', DM.berryTargets(G, 16, 20)[0]), /1 truppa per 3 giri/);
@@ -215,7 +215,7 @@ test('Bomba: limite di spari (anche con limite <3, una sola), danno a tutto l’
   cap.inv.mat.bomba = 5; cap.inv.mat.superbomba = 2;
   const a = DM.addUnit(G, 'T', 1, 25, 20), b = DM.addUnit(G, 'T', 1, 25, 20.1);
   DM.formArmy({ ...G, p: 1, units: G.units }, [a, b]);
-  assert.match(DM.launchBomb(G, cap, 'bomba', 25, 20), /5000 danni a 2 truppe \(2 distrutte\)/);
+  assert.match(DM.launchBomb(G, cap, 'bomba', 25, 20), /5\.?000 danni a 2 truppe \(2 distrutte\)/);
   assert.equal(G.shots, 3);
   DM.addUnit(G, 'S', 1, 25, 22);
   assert.match(DM.launchBomb(G, cap, 'bomba', 25, 22), /Limite di spari/);
@@ -237,7 +237,7 @@ test('Bomba: limite di spari (anche con limite <3, una sola), danno a tutto l’
   assert.match(DM.bombError(G, acc, 'superbomba'), /Capitale o Città/);
 });
 
-test('Superbomba: 5 spari, tutto entro 0,75 cm (tutta l’area radioattiva), area radioattiva di 1,5 cm per 5 giri (100 danni a turno) anche sul mare, il turno non finisce', () => {
+test('Superbomba: 4 spari, tutto entro 0,75 cm (tutta l’area radioattiva), area radioattiva di 1,5 cm per 5 giri (100 danni a turno) anche sul mare, il turno non finisce', () => {
   const G = testGame();
   G.round = 16;
   const cap = DM.capitalOf(G, 0);
@@ -249,7 +249,7 @@ test('Superbomba: 5 spari, tutto entro 0,75 cm (tutta l’area radioattiva), are
   assert.ok(!G.units.includes(e1) && !G.units.includes(e2) && !G.units.includes(e3) && G.units.includes(e4), 'colpito tutto ciò che sta nell’area radioattiva, non oltre');
   assert.ok(!G.units.includes(mine));
   assert.ok(!G.sites.includes(acc));
-  assert.equal(G.shots, 5);
+  assert.equal(G.shots, 4);
   assert.equal(G.p, 0, 'il turno non finisce');
   assert.ok(DM.inRad(G, 30, 26));
   assert.ok(DM.inRad(G, 30.7, 26) && !DM.inRad(G, 30.8, 26), 'area di 1,5 cm di diametro (come il colpo)');
@@ -289,7 +289,7 @@ test('pozioni: Curacittà, Miglioracittà, Ignifuga, Concime, Stipendio+ (3), Ve
   const G = testGame({ kits: [4, 0] });   // Maghi
   const cap = DM.capitalOf(G, 0);
   cap.hp = 10000;
-  assert.match(DM.usePotion(G, cap, 'poz_curacitta').msg, /14000/);
+  assert.match(DM.usePotion(G, cap, 'poz_curacitta').msg, /14\.?000/);
   assert.match(DM.usePotion(G, cap, 'poz_miglioracitta').msg, /solo su una Città/);
   const city = DM.addSite(G, 0, 'citta', 18, 22); city.inv.mat.poz_miglioracitta = 1;
   assert.match(DM.usePotion(G, city, 'poz_miglioracitta').msg, /migliorata/);

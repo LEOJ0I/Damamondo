@@ -34,7 +34,9 @@
   Object.assign(C.BUILDING_HP, { cap: 20000, citta: 10000 });
   C.INCOME = { cap: 20000, citta: 10000 };
   C.BOMB.bomba.dmg = 2500;
-  Object.assign(C.BOMB.superbomba, { dmg: 10000, radTurns: 5, radDmg: 100 });
+  Object.assign(C.BOMB.superbomba, { dmg: 10000, radTurns: 5, radDmg: 100, shots: 5 });
+  // il Classico resta com'era (le correzioni di dicembre 2026 valgono solo per Damamondo)
+  Object.assign(C.TROOPS.X, { hp: 20000 }); Object.assign(C.TROOPS.A, { range: 6, hp: 20000 });
   C.SPAWNS = { cap: 'SETU', citta: 'SETU', acc: 'SETU', porto: 'NU', aer: '', col: '', min: '' };
   C.SPAWN_R = { cap: 2, citta: 1, acc: 1, aer: 1 };
   C.POTIONS = { poz_stipendio: 'Stipendio+', poz_velocita: 'Velocità', poz_curacitta: 'Curacittà', poz_congela: 'Congelamento' };
@@ -44,7 +46,7 @@
   C.FREEZE_R = 2; C.FREEZE_TURNS = 2; C.MINE_R = .75;   // la mina scatta in un cerchio di 1,5 cm di diametro
   DM.MINE_R = C.MINE_R; C.MINE_DMG = 1000; C.SONAR = 2;
   C.KITS = [{ name: 'Classico', money: 30000, S: 2, N: 0, E: 0, C: 0, acc: 0, citta: 0, porto: 10, min: 0, aer: 0, ponte1: 5 }];
-  const CLASSIC_SCALARS = { CITY_MIN_MONEY: 0 };
+  const CLASSIC_SCALARS = { CITY_MIN_MONEY: 0, moveLimit: r => r <= 4 ? 1 : r <= 10 ? 2 : r <= 15 ? 3 : r <= 20 ? 5 : 8, shotLimit: r => r <= 10 ? 1 : r <= 15 ? 2 : r <= 20 ? 5 : 8 };
 
   // cambia le tabelle sul posto (stessi oggetti: gli altri file ne tengono il riferimento)
   function put(target, src) {
@@ -163,7 +165,8 @@
     ]
   };
   // ---- le carte dei giri del Damamondo di oggi (facoltative: "Eventi" in Nuova partita) ----
-  const METALS = ['ferro', 'rame', 'piombo', 'oro', 'argento', 'platino', 'titanio'];
+  const METALS = ['ferro', 'rame', 'piombo', 'oro', 'argento', 'platino', 'titanio', 'pietra'];   // pietra: solo nell'Antichità (i meteoriti sono di pietra)
+  DM.METALS = METALS;
   const pick = list => list[Math.min(list.length - 1, Math.floor(DM.rand() * list.length))];
   const giftMats = () => DM.MATERIALS.filter(m => m !== 'ossidiana' && m !== 'criolite');
   const hitSites = (G, list, dmg) => { let m = ''; list.forEach(s => { if (!G.sites.includes(s)) return; s.hp -= dmg; if (s.hp <= 0) m += ' ' + DM.nameOf(s.k) + ' distrutto!' + DM.destroySite(G, s); }); return m; };
@@ -185,7 +188,7 @@
       { fx: 'strade', title: T5, text: '…le strade sono allagate: per 3 giri le strade non raddoppiano la velocità.', play: ev('strade', 'Strade senza velocità doppia') },
       { fx: 'fiera', title: T5, text: '…è arrivata la fiera degli alchimisti: per 3 giri le pozioni costano la metà.', play: ev('fiera', 'Pozioni a metà prezzo') },
       { fx: 'carovana', title: T5, text: '…passa una carovana di mercanti: ogni Capitale riceve 1 punto di un minerale a caso.',
-        play: G => alive(G).map(o => { const c = DM.capitalOf(G, o); if (!c) return ''; const m = pick(giftMats()); c.inv.mat[m] = (c.inv.mat[m] || 0) + DM.QTY[m]; return G.names[o] + ': ' + DM.fmtN(DM.QTY[m]) + ' ' + DM.unitOf(m) + ' ' + m; }).filter(Boolean).join(' · ') + '.' }
+        play: G => alive(G).map(o => { const c = DM.capitalOf(G, o); if (!c) return ''; const m = pick(giftMats()); c.inv.mat[m] = (c.inv.mat[m] || 0) + DM.QTY[m]; return G.names[o] + ': ' + DM.fmtQty(m, DM.QTY[m]) + ' ' + m; }).filter(Boolean).join(' · ') + '.' }
     ],
     giri10: [
       { fx: 'meteoriti', title: T5, text: '…c’è una pioggia di meteoriti, ricchi di metalli: per 3 giri tutti i veicoli (Navi, Elicotteri, Carrarmati, Carri, Navi Carro, Aerei Carro) costano metà soldi e metà minerali, ma il Banco paga la metà i metalli.',
@@ -203,14 +206,14 @@
         play: G => { const near = s => s.k === 'porto' || Array.from({ length: 16 }, (_, i) => DM.bAt(G, s.x + Math.cos(i * Math.PI / 8), s.y + Math.sin(i * Math.PI / 8))).includes('S');
           const list = G.sites.filter(near); return list.length + (list.length === 1 ? ' edificio sulla costa colpito.' : ' edifici sulla costa colpiti.') + hitSites(G, list, 3000); } },
       { fx: 'epidemia', title: T5, text: '…un’epidemia: in ogni esercito muore il 10% dei Soldati.',
-        play: G => { let n = 0; new Set(G.units.filter(u => u.g).map(u => u.g)).forEach(g => { const S = G.units.filter(u => u.g === g && u.t === 'S'); n += killSome(G, S, Math.floor(S.length / 10)); }); return n ? n + (n === 1 ? ' Soldato muore.' : ' Soldati muoiono.') : 'Per fortuna nessun esercito è abbastanza grande da ammalarsi.'; } },
+        play: G => { let n = 0; new Set(G.units.filter(u => u.g).map(u => u.g)).forEach(g => { const S = G.units.filter(u => u.g === g && (DM.isAntica && DM.isAntica() ? 'SFLK' : 'S').includes(u.t)); n += killSome(G, S, Math.floor(S.length / 10)); }); return n ? n + (n === 1 ? ' Soldato muore.' : ' Soldati muoiono.') : 'Per fortuna nessun esercito è abbastanza grande da ammalarsi.'; } },
       { fx: 'aurora', title: T5, text: '…in cielo c’è l’aurora boreale: per 3 giri nella Tundra e nel Glaciale la gittata raddoppia.', play: ev('aurora', 'Gittata doppia in Tundra e Glaciale') },
       { fx: 'crollo', title: T5, text: '…il Banco è in crisi: per 3 giri paga la metà tutti i minerali.', play: ev('crollo', 'Il Banco paga la metà') }
     ]
   };
   // gli Eventi valgono nel Classico (sempre) e nel Damamondo di oggi se scelti in Nuova partita
   DM.eventsOn = G => !!G && (DM.isClassic() || !!(G.map && G.map.opts && G.map.opts.events));
-  const deckOf = (G, deck) => DM.isClassic() ? DM.CARDS[deck] : DM.CARDS_NORMAL[deck];
+  const deckOf = (G, deck) => DM.isClassic() ? DM.CARDS[deck] : DM.isAntica && DM.isAntica() && DM.CARDS_ANTICA ? DM.CARDS_ANTICA[deck] : DM.CARDS_NORMAL[deck];
   // quanto paga il Banco adesso (corsa all'oro ×3, meteoriti: metalli a metà, crollo del Banco a metà)
   DM.bankPrice = (G, m) => {
     let p = DM.BANK[m][1];
@@ -225,7 +228,7 @@
     const c = DM.COST[k];
     if (!c) return c;
     if (DM.isClassic()) return DM.eventOn(G, 'meteoriti') && k.length === 1 && 'ENT'.includes(k) ? c.map(o => ({ m: o.m / 2, r: o.r })) : c;
-    if (DM.eventOn(G, 'meteoriti') && k.length === 1 && 'NETCXA'.includes(k)) return c.map(halfAll);   // veicoli a metà
+    if (DM.eventOn(G, 'meteoriti') && k.length === 1 && (DM.isAntica && DM.isAntica() ? 'PCNX' : 'NETCXA').includes(k)) return c.map(halfAll);   // veicoli a metà (Antichità: Catapulte, Carri coi buoi, Triremi, Navi da carico)
     if (DM.eventOn(G, 'fiera') && DM.POTIONS[k]) return c.map(halfAll);                                   // pozioni a metà
     return c;
   };

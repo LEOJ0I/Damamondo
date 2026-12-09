@@ -9,7 +9,7 @@
   let G = null;
   const ui = DM.ui = {
     sel: null, selB: null, mode: '', pick: [], spawn: '', msg: '', cede: null, keep: false,
-    bombKind: '', berryKind: '', pz: null, choice: null, bridgeA: null, cargoQty: 0, cedeBTo: false, mineAt: null, rolling: false, Z: 10
+    bombKind: '', berryKind: '', pz: null, choice: null, bridgeA: null, cargoQty: 0, cedeBTo: false, mineAt: null, rolling: false, bankQ: {}, bankFor: '', Z: 10
   };
   const view = () => ({ sheets: $('oS').checked, biomes: $('oB').checked, terr: $('oR').checked, units: $('oU').checked, grid: $('oG').checked, detail: DM.Prefs.get('detail') !== false });
   const tapR = () => Math.max(.5, Math.min(1.5, 16 / ui.Z));   // circa 16 pixel, tra 0,5 e 1,5 cm
@@ -30,7 +30,6 @@
   const winners = () => G.winners && G.winners.length > 1 ? G.winners : null;
   function resetModes() {
     ui.mode = ''; ui.pick = []; ui.cede = null; ui.pz = null; ui.cedeBTo = false; ui.naming = null; ui.mineAt = null; ui.spawn = ''; ui.choice = null; ui.bridgeA = null;
-    $('sp').value = '';
   }
 
   // ---------- Disegno e pannelli ----------
@@ -174,9 +173,25 @@
     $('undo').title = 'Annulla mossa'; $('end').title = 'Fine turno';
   }
 
+  // edificio tuo scelto, senza "Altro": il riquadro in basso si fa da parte (le azioni sono nel fumetto)
+  function siteCompact(z) {
+    if (ui.moreFor !== z.id) ui.more = false;
+    return z.o === G.p && G.phase === 'play' && !botNow() && !waitNet() && !ui.more && !ui.cedeBTo && !(DM.FX && DM.FX.busy && false);
+  }
+  // il riquadro in basso con solo un messaggio: resta qualche secondo, poi sparisce da solo (senza niente da dire, subito)
+  let quietT = 0, quietMsg = null;
+  function quiet(msgOnly) {
+    const sh = $('sheet');
+    if (!msgOnly || !G || G.phase !== 'play') { clearTimeout(quietT); quietMsg = null; sh.classList.remove('quiet'); return; }
+    if (!ui.msg) { clearTimeout(quietT); quietMsg = null; sh.classList.add('quiet'); return; }
+    if (quietMsg === ui.msg) return;
+    quietMsg = ui.msg; clearTimeout(quietT); sh.classList.remove('quiet');
+    quietT = setTimeout(() => { if (quietMsg === ui.msg) sh.classList.add('quiet'); }, 6000);
+  }
   function info() {
     const f = $('info');
     if (ui.rolling) return;
+    if (!G || G.phase !== 'play' || botNow() || waitNet() || ui.pendingFile || ui.choice) quiet(false);   // qui il riquadro serve sempre
     if (botNow()) {   // turno di un bot: si guarda (e si può accelerare; se giocano solo bot, anche mettere in pausa)
       const all = allBots(), paused = all && ui.paused;
       const look = paused && (ui.sel && G.units.includes(ui.sel) ? unitInfo(ui.sel, true) : ui.selB && G.sites.includes(ui.selB) ? siteInfo(ui.selB, true) : '');
@@ -241,10 +256,12 @@
     }
     else if (ui.naming && (ui.naming.k === 'state' || (ui.selB && ui.selB.id === ui.naming.id && G.sites.includes(ui.selB)))) s = nameUI();
     else if (ui.sel) s = unitInfo(ui.sel);
-    else if (ui.selB) s = siteInfo(ui.selB);
+    else if (ui.selB) s = siteCompact(ui.selB) ? cargoUI(ui.selB) : siteInfo(ui.selB);   // compatto: solo il carico dei Carri vicini, se ci sono
     else if (ui.selW && (G.walls || []).includes(ui.selW)) s = wallInfo(ui.selW);
     if (['road', 'bomb', 'berry', 'pz', 'shoot', 'army', 'upg'].includes(ui.mode) || ui.spawn) s = row(btn('cancel', ui.mode === 'pz' && !ui.pz.first ? 'Fatto' : ui.spawn && !ui.mode ? 'Deseleziona' : 'Annulla')) + s;
-    f.innerHTML = (ui.msg ? `<p class="msg">${ui.msg}</p>` : '') + (s || (!ui.msg ? '<small>Tocca una tua truppa o un tuo edificio.</small>' : ''));
+    const compact = !s && ui.selB && !ui.sel && siteCompact(ui.selB);   // edificio tuo: le azioni sono nel fumetto, qui solo il messaggio
+    f.innerHTML = (ui.msg ? `<p class="msg">${ui.msg}</p>` : '') + (s || (!ui.msg && !compact ? '<small>Tocca una tua truppa o un tuo edificio.</small>' : ''));
+    quiet(!s && (compact || !!ui.msg));
     const ni = $('nameIn');
     if (ni && ui.nameFocus) { ui.nameFocus = false; ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); }
   }
@@ -266,7 +283,7 @@
   // look: solo da guardare (partita di soli bot in pausa): niente pulsanti
   function wallInfo(w) {
     const mine = w.o === G.p && !botNow(), q = DM.cur(G);
-    let s = `<b style="color:${pcol(w.o)}">Muro${w.up ? ' migliorato ❄️' : ''}</b> · vita ${w.hp}/${w.mx}`;
+    let s = `<b style="color:${pcol(w.o)}">Muro${w.up ? ' migliorato ❄️' : ''}</b> · vita ${DM.fmtN(w.hp)}/${DM.fmtN(w.mx)}`;
     if (!mine) return s + '<br><small>Blocca le truppe di terra; si può colpire con qualsiasi truppa.</small>';
     const b = [];
     if (w.up) b.push(btn('walltrig', '❄️ Fai scattare il congelamento', '', 'go'));
@@ -276,7 +293,7 @@
     const t = T[u.t], b = DM.bAt(G, u.x, u.y), A = DM.armyOf(G, u), st = DM.stat(G, u);
     const spd = Math.min(...A.map(q => DM.speedAt(G, q, q.x, q.y)));
     let s = `<b style="color:${pcol(u.o)}">${u.g ? 'Esercito ' + u.an + ' (' + DM.composition(A) + ')' : DM.trName(u.t, u.o)}</b> su ${DM.BIOME_NAME[b]}` +
-      (u.g ? ` · ${DM.armyPts(A)}/100 punti` : ` · vita ${u.hp}/${t.hp} · danno ${st[0]} · gittata ${st[1]} cm`) +
+      (u.g ? ` · ${DM.armyPts(A)}/100 punti` : ` · vita ${DM.fmtN(u.hp)}/${DM.fmtN(t.hp)} · danno ${st[0]} · gittata ${st[1]} cm`) +
       ` · velocità qui ${spd} cm` + (u.m ? (DM.movesLeft(G, u) ? ' · può muoversi ancora ' + (DM.movesLeft(G, u) > 1 ? DM.movesLeft(G, u) + ' volte' : '1 volta') : ' · già mossa') : DM.movesOf(A) > 1 ? ' · ' + DM.movesOf(A) + ' mosse per turno' : '') + (u.s ? ' · ha sparato' : '') +
       (u.bf && u.bf.until > G.round ? ' · bacca ' + DM.BIOME_NAME[u.bf.k] + ' fino al giro ' + (u.bf.until - 1) : '') +
       (u.bn > 0 ? ' · brucia ancora ' + u.bn + ' turni' : '') + (u.oc ? ' · in territorio nemico da ' + u.oc + ' giri' : '');
@@ -304,7 +321,7 @@
     const q = DM.cur(G), mine = s.o === G.p && !look, I = s.inv;
     const inside = G.units.filter(u => u.o === s.o && Math.hypot(u.x - s.x, u.y - s.y) <= .3);
     // il contenuto dei propri edifici lo dice il fumetto sopra l'edificio; qui restano nome, vita e pulsanti
-    let h = `<b style="color:${pcol(s.o)}">${s.name ? '«' + esc(s.name) + '» · ' : ''}${DM.nameOf(s.k)}${s.par ? ' (dentro una città)' : ''}</b> · vita ${s.hp}/${DM.maxHp(s)}` +
+    let h = `<b style="color:${pcol(s.o)}">${s.name ? '«' + esc(s.name) + '» · ' : ''}${DM.nameOf(s.k)}${s.par ? ' (dentro una città)' : ''}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}` +
       (s.k === 'min' ? ' · ' + s.mt : '') + (s.ign ? ' · ignifuga' : '') + (s.up ? ' · migliorata' : '') +
       (!mine ? `<br>Contiene: ${DM.fmtInv(I)}` + (inside.length ? '<br>Truppe dentro: ' + DM.composition(inside) : '') : '');
     const inner = G.sites.filter(z => z.par === s.id);
@@ -319,13 +336,12 @@
     if (s.k === 'citta' && q.noCap) b.push(btn('makecap', 'Fai diventare Capitale', '', 'go'));
     if ((s.k === 'cap' || s.k === 'citta') && q.res.aer > 0) b.push(btn('inside', 'Aeroporto dentro (' + q.res.aer + ')', 'aer'));
     if ((s.k === 'cap' || s.k === 'citta') && q.res.porto > 0) b.push(btn('inside', 'Porto dentro (' + q.res.porto + ')', 'porto'));
-    if (!DM.isClassic()) b.push(btn('roadmode', 'Collega con strada'));
-    if (I.mat.bomba > 0 && DM.BOMB.bomba.from.includes(s.k)) b.push(btn('bombmode', 'Lancia Bomba (' + I.mat.bomba + ')', 'bomba'));
-    if (I.mat.superbomba > 0 && DM.BOMB.superbomba.from.includes(s.k)) b.push(btn('bombmode', 'Lancia Superbomba (' + I.mat.superbomba + ')', 'superbomba'));
+    if (!DM.isClassic() && look) b.push(btn('roadmode', 'Collega con strada'));
+    if (look && I.mat.bomba > 0 && DM.BOMB.bomba.from.includes(s.k)) b.push(btn('bombmode', 'Lancia Bomba (' + I.mat.bomba + ')', 'bomba'));
+    if (look && I.mat.superbomba > 0 && DM.BOMB.superbomba.from.includes(s.k)) b.push(btn('bombmode', 'Lancia Superbomba (' + I.mat.superbomba + ')', 'superbomba'));
     if (DM.BERRY_RANGE[s.k]) Object.keys(DM.BERRIES).filter(k => I.mat['bacca_' + k] > 0).forEach(k => b.push(btn('berrymode', 'Bacca ' + k + ' (' + I.mat['bacca_' + k] + ')', k)));
     Object.keys(DM.POTIONS).filter(k => I.mat[k] > 0).forEach(k => b.push(btn('potion', 'Usa ' + DM.POTIONS[k] + ' (' + I.mat[k] + ')', k)));
     Object.keys(DM.UPGRADES).filter(k => I.mat[k] > 0).forEach(k => b.push(btn('upg', 'Usa ' + DM.UPGRADES[k] + ' (' + I.mat[k] + ')', k)));
-    if (DM.isCityLike(s) || s.k === 'porto' || s.k === 'aer' || s.k === 'min') b.push(btn('bank', DM.isClassic() ? 'Negozio' : 'Banco e acquisti'));
     if (s.k !== 'cap') b.push(btn('cedeb', 'Cedi edificio'));
     b.push(btn('namesite', s.name ? '✏️ Cambia nome' : '✏️ Dai un nome'));
     if (s.k === 'cap') b.push(btn('namestate', '✏️ Nome dello stato'));
@@ -460,10 +476,45 @@
     const cl = DM.isClassic() || (DM.isZombie && DM.isZombie());   // con gli zombi, come nel Classico: solo soldi, che si teletrasportano
     const zm = DM.isZombie && DM.isZombie();
     $('bancoBox').hidden = cl || zm; $('ecoTab').textContent = cl || zm ? 'Negozio' : 'Banco';   // nel Classico e con gli zombi il Banco non c'è
-    $('ecoT').innerHTML = (s ? `Edificio scelto: <b style="color:${pcol(s.o)}">${DM.nameOf(s.k)}</b><br>Contiene: ${DM.fmtInv(s.inv)}` : '<small>Prima tocca un tuo edificio sulla mappa: ' + (cl ? 'si compra lì, con i soldi di tutte le tue città.' : 'si vende e si compra con quello che c’è dentro.') + '</small>') +
-      (G.phase === 'play' ? (cl ? `<br><small>Soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}${zm ? '' : ' (la Capitale ne tiene più della metà)'}</small>` :
-        `<br><small>Miniere: ${G.sites.filter(z => z.k === 'min' && z.o === viewer()).length} · soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}${!waitNet() && DM.cur(G).sold ? ' · venduto in questo turno: ' + DM.cur(G).sold : ''}</small>`) : '');
+    $('ecoT').innerHTML = (s ? `<div class="ecoHead">Edificio scelto: <b style="color:${pcol(s.o)}">${s.name ? esc(s.name) + ' · ' : ''}${DM.nameOf(s.k)}</b> <small>· vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}</small></div><div class="chips">${invChips(s.inv).join('') || chip('vuoto', 'empty')}</div>` : '<small>Prima tocca un tuo edificio sulla mappa: ' + (cl ? 'si compra lì, con i soldi di tutte le tue città.' : 'si vende e si compra con quello che c’è dentro.') + '</small>') +
+      (G.phase === 'play' ? (cl ? `<small>Soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}${zm ? '' : ' (la Capitale ne tiene più della metà)'}</small>` :
+        `<small>Miniere: ${G.sites.filter(z => z.k === 'min' && z.o === viewer()).length} · soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}</small>`) : '');
+    if (!cl) banco(s);
     shop(s);
+  }
+
+  // Banco: una scheda per materiale, con il prezzo di oggi (meteoriti, crisi, corsa all'oro) e i lotti da vendere
+  const ORE_COL = () => Object.assign({ legno: '#8b5a2b', pietra: '#8d8d8d', criolite: '#bfe9f2' }, DM.ORE_COL || {});
+  const LIGHT_ORE = ['argento', 'oro', 'platino', 'diamanti', 'criolite', 'uranio'];
+  const hexOre = m => `<svg class="ore" viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true"><path d="${[0, 1, 2, 3, 4, 5].map(i => (i ? 'L' : 'M') + Math.cos(i * Math.PI / 3).toFixed(3) + ' ' + Math.sin(i * Math.PI / 3).toFixed(3)).join(' ')}Z" fill="${ORE_COL()[m] || '#777'}" stroke="#fff" stroke-width=".14"/><text x="0" y=".3" text-anchor="middle" font-size="${(DM.SYMBOL[m] || '').length > 1 ? .78 : .9}" font-weight="800" fill="${LIGHT_ORE.includes(m) ? '#222' : '#fff'}" font-family="sans-serif">${DM.SYMBOL[m] || m[0].toUpperCase()}</text></svg>`;
+  const lastRound = k => Math.max(...(G.events || []).filter(e => e.k === k && e.until > G.round).map(e => e.until - 1));
+  function bankLots(s, m) { return s ? Math.floor((s.inv.mat[m] || 0) / DM.BANK[m][0]) : 0; }
+  function banco(s) {
+    const live = G.phase === 'play' && !waitNet(), mine = live && s && s.o === G.p, sold = live ? DM.cur(G).sold : '';
+    if (ui.bankFor !== (mine ? s.id + '/' + G.round + '/' + G.p : '')) { ui.bankFor = mine ? s.id + '/' + G.round + '/' + G.p : ''; ui.bankQ = {}; }
+    const ms = DM.MATERIALS.filter(m => DM.BANK[m]);
+    const ban = [];
+    if (DM.eventOn && !DM.isClassic()) {
+      if (DM.eventOn(G, 'meteoriti')) ban.push(`☄️ <b>Pioggia di meteoriti</b>: ${ms.includes('pietra') ? 'metalli e pietra' : 'metalli'} pagati la metà fino al giro ${lastRound('meteoriti')}.`);
+      if (DM.eventOn(G, 'crollo')) ban.push(`📉 <b>Banco in crisi</b>: tutto pagato la metà fino al giro ${lastRound('crollo')}.`);
+      (G.events || []).filter(e => e.k === 'corsa' && e.until > G.round).forEach(e => ban.push(`🤑 <b>Corsa all’oro</b>: ${e.m} pagato il triplo fino al giro ${e.until - 1}.`));
+    }
+    const owned = m => bankLots(mine ? s : null, m) > 0;
+    const order = ms.filter(m => m === sold && owned(m)).concat(ms.filter(m => m !== sold && owned(m)), ms.filter(m => !owned(m)));
+    const card = m => {
+      const [lot, base] = DM.BANK[m], pr = DM.bankPrice ? DM.bankPrice(G, m) : base, have = mine ? s.inv.mat[m] || 0 : 0, k = bankLots(mine ? s : null, m);
+      const locked = !!sold && sold !== m, off = !mine || locked || !k, n = Math.max(1, Math.min(k, ui.bankQ[m] || 1));
+      const tag = pr === base ? '' : (pr < base ? (DM.eventOn(G, 'meteoriti') && (DM.METALS || []).includes(m) ? '☄️ ' : '📉 ') : '🤑 ') + (pr * 2 === base ? '½' : pr * 4 === base ? '¼' : pr === base * 3 ? '×3' : '×' + String(Math.round(pr / base * 100) / 100).replace('.', ','));
+      const price = pr === base ? `<b>${DM.fmtN(pr)}</b>` : `<s>${DM.fmtN(base)}</s> ${chip(tag + ' ' + DM.fmtN(pr), 'gold')}`;
+      return `<div class="bk${off ? ' off' : ''}" data-m="${m}">${hexOre(m)}<div><div class="top"><b>${m.charAt(0).toUpperCase() + m.slice(1)}</b><small>${!mine ? '' : have ? 'hai ' + DM.fmtQty(m, have) : 'non ne hai qui'}</small></div>` +
+        `<div class="pr">${DM.fmtQty(m, lot)} = ${price} soldi</div></div>` +
+        (mine && locked && k ? `<div class="why">🔒 In questo turno vendi solo ${sold}.</div>` : '') +
+        (mine && k && !locked ? `<div class="row"><button type="button" data-act="bankq" data-arg="${m}|-1" aria-label="Un lotto in meno"${n <= 1 ? ' disabled' : ''}>−</button><span class="n">${n} × ${DM.fmtQty(m, lot)}</span><button type="button" data-act="bankq" data-arg="${m}|1" aria-label="Un lotto in più"${n >= k ? ' disabled' : ''}>+</button><button type="button" class="all" data-act="bankq" data-arg="${m}|all"${n >= k ? ' disabled' : ''}>Tutto</button></div>` +
+          `<button type="button" class="sell go playonly" data-act="banksell" data-arg="${m}">Vendi per ${DM.fmtN(n * pr)} soldi</button>` : '') + '</div>';
+    };
+    $('bancoBox').innerHTML = '<h3>Vendi al Banco</h3>' + ban.map(t => `<div class="bkban">${t}</div>`).join('') +
+      (mine ? '' : '<small>Tocca un tuo edificio sulla mappa per vendere quello che contiene. Questi sono i prezzi di oggi.</small>') +
+      (mine && !ms.some(owned) ? '<small>In questo edificio non ci sono materiali da vendere.</small>' : '') + order.map(card).join('');
   }
 
   // Negozio: tutto quello che si compra, con il costo; più chiaro quello che qui non si può comprare
@@ -471,9 +522,10 @@
     ['Difese (vanno nella riserva)', ['mina', 'muro']],
     ['Ponti (a pezzi da 1 cm)', ['ponte1']], ['Miglioramenti (restano nell’edificio, come le pozioni)', ['upg_ponte', 'upg_muro', 'upg_mina']], ['Armi', ['bomba', 'superbomba']], ['Pozioni', Object.keys(DM.POTIONS)]];
   const chip = (t, cls) => `<span class="chip${cls ? ' ' + cls : ''}">${t}</span>`;
-  const costChips = o => chip('💰 ' + DM.fmtN(o.m)) + Object.keys(o.r).map(m => chip(DM.fmtN(o.r[m]) + ' ' + DM.unitOf(m) + ' ' + m)).join('');
+  const costChips = o => chip('💰 ' + DM.fmtN(o.m)) + Object.keys(o.r).map(m => chip(DM.fmtQty(m, o.r[m]) + ' ' + m)).join('');
   function canBuyHere(s, k) {
     if (!s || s.o !== G.p) return false;
+    if (DM.invented && !DM.invented(G, k)) return false;   // macchina del tempo: non ancora inventato
     if (T[k]) { if (k === 'U') return DM.SPAWNS[s.k].includes(k) && !!DM.waterSpot(G, s); if (k === 'N' && (s.k === 'cap' || s.k === 'citta')) return !!DM.riverSpot(G, s); if (!DM.SPAWNS[s.k].includes(k)) return false; }
     if (k === 'bomba' && !DM.BOMB.bomba.from.includes(s.k)) return false;
     if (k === 'superbomba' && !DM.BOMB.superbomba.from.includes(s.k)) return false;
@@ -482,30 +534,51 @@
   function shop(s) {
     const cl = DM.isClassic() || (DM.isZombie && DM.isZombie());
     $('shop').innerHTML = (s && s.o === G.p ? '' : '<small>Tocca un tuo edificio sulla mappa per comprare' + (cl ? '.' : ' con quello che contiene.') + '</small>') +
-      SHOP.map(([title, ks]) => [title, (title === 'Pozioni' ? Object.keys(DM.POTIONS) : ks).filter(k => DM.COST[k])]).filter(([, ks]) => ks.length).map(([title, ks]) => `<h4>${title}</h4>` + ks.map(k => {
-        const ok = canBuyHere(s, k);
-        return `<div class="item${ok ? '' : ' no'}"><div class="what"><b>${k === 'upg_ponte' ? 'Miglioramento ponte (1 cm al liv. 2)' : k === 'upg_mina' ? 'Miglioramento mina (colpisce anche gli Elicotteri)' : k === 'upg_muro' ? DM.UPG_PACK.upg_muro + ' miglioramenti di muro (+vita e congelamento)' : k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k)}</b><div class="cost">${DM.costOf(G, k).map(costChips).join('<small class="or">oppure</small>')}${DM.costOf(G, k) !== DM.COST[k] ? chip('☄️ metà prezzo', 'gold') : ''}</div></div>` +
+      SHOP.map(([title, ks]) => [title, (title === 'Pozioni' ? Object.keys(DM.POTIONS) : title === 'Truppe' ? DM.TROOP_KEYS.split('') : ks).filter(k => DM.COST[k])]).filter(([, ks]) => ks.length).map(([title, ks]) => `<h4>${title}</h4>` + ks.map(k => {
+        const ok = canBuyHere(s, k), later = DM.invented && !DM.invented(G, k) ? DM.inventRound(G, k) : null;
+        return `<div class="item${ok ? '' : ' no'}${later ? ' later' : ''}"><div class="what"><b>${k === 'upg_ponte' ? 'Miglioramento ponte (1 cm al liv. 2)' : k === 'upg_mina' ? 'Miglioramento mina (colpisce anche ' + (DM.planeEra && DM.planeEra(G) ? 'gli Aerei)' : 'gli Elicotteri)') : k === 'upg_muro' ? DM.UPG_PACK.upg_muro + ' miglioramenti di muro (+vita e congelamento)' : k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k)}</b><div class="cost">${DM.costOf(G, k).map(costChips).join('<small class="or">oppure</small>')}${DM.costOf(G, k) !== DM.COST[k] ? chip('☄️ metà prezzo', 'gold') : ''}</div>${later ? `<div class="soon">⏳ Non ancora inventato: ${later.far ? 'arriva solo nel ' + later.year : 'arriva al giro ' + later.r + ' (' + later.date + ')'}</div>` : ''}</div>` +
           `<button type="button" class="playonly${ok ? ' go' : ''}" data-act="buyk" data-arg="${k}">Compra</button></div>`;
       }).join('')).join('');
   }
 
-  // Fumetto sopra l'edificio scelto: cosa c'è dentro
-  function bubbleHTML(s) {
-    const I = s.inv, out = [], inside = G.units.filter(u => u.o === s.o && !u.carried && Math.hypot(u.x - s.x, u.y - s.y) <= .3);
+  // cosa c'è dentro un edificio, a gettoni
+  function invChips(I) {
+    const out = [];
     if (I.mon) out.push(chip('💰 ' + DM.fmtN(I.mon) + ' soldi', 'gold'));
-    DM.MATERIALS.forEach(m => { if (I.mat[m] > 0) out.push(chip(DM.fmtN(I.mat[m]) + ' ' + DM.unitOf(m) + ' ' + m)); });
-    if (I.mat.bomba > 0) out.push(chip('💣 ' + I.mat.bomba + ' × Bomba'));
-    if (I.mat.superbomba > 0) out.push(chip('☢️ ' + I.mat.superbomba + ' × Superbomba'));
+    DM.MATERIALS.forEach(m => { if (I.mat[m] > 0) out.push(chip(DM.fmtQty(m, I.mat[m]) + ' ' + m)); });
+    if (I.mat.bomba > 0) out.push(chip((DM.isAntica && DM.isAntica() ? '🔥 ' : '💣 ') + I.mat.bomba + ' × ' + DM.nameOf('bomba')));
+    if (I.mat.superbomba > 0) out.push(chip((DM.isAntica && DM.isAntica() ? '⚡ ' : '☢️ ') + I.mat.superbomba + ' × ' + DM.nameOf('superbomba')));
     Object.keys(DM.POTIONS).forEach(k => { if (I.mat[k] > 0) out.push(chip('🧪 ' + I.mat[k] + ' × ' + DM.POTIONS[k])); });
     Object.keys(DM.BERRIES).forEach(k => { if (I.mat['bacca_' + k] > 0) out.push(chip('🫐 ' + I.mat['bacca_' + k] + ' × bacca ' + k)); });
+    return out;
+  }
+  // Fumetto sopra l'edificio scelto: cosa c'è dentro
+  function bubbleHTML(s) {
+    const out = invChips(s.inv), inside = G.units.filter(u => u.o === s.o && !u.carried && Math.hypot(u.x - s.x, u.y - s.y) <= .3);
     const inner = G.sites.filter(z => z.par === s.id);
     return `<div class="bt"><b style="color:${pcol(s.o)}">${s.name ? esc(s.name) + ' <small>· ' + DM.nameOf(s.k) + '</small>' : DM.nameOf(s.k)}</b><small>❤ ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}</small></div>` +
       `<div class="bc">${out.join('') || chip('vuoto', 'empty')}</div>` +
       (inside.length ? `<div class="bi">🪖 ${DM.composition([...new Set(inside.flatMap(u => DM.armyOf(G, u)))])}</div>` : '') +
-      (inner.length ? `<div class="bi">🏠 Dentro: ${inner.map(z => DM.nameOf(z.k)).join(', ')}</div>` : '');
+      (inner.length ? `<div class="bi">🏠 Dentro: ${inner.map(z => DM.nameOf(z.k)).join(', ')}</div>` : '') + bubbleActs(s);
+  }
+  // le azioni dell'edificio, a icone, dentro il fumetto (il resto in "Altro", nel riquadro in basso)
+  function bubbleActs(s) {
+    if (s.o !== G.p || botNow() || waitNet()) return '';
+    const I = s.inv, r = DM.cur(G).res, cl = DM.isClassic(), zm = DM.isZombie && DM.isZombie(), an = DM.isAntica && DM.isAntica();
+    const shopHere = DM.isCityLike(s) || s.k === 'porto' || s.k === 'aer' || s.k === 'min';
+    const a = (act, ico, label, arg, cls) => `<button type="button" class="${cls || ''}" data-act="${act}"${arg !== undefined ? ` data-arg="${arg}"` : ''}><b>${ico}</b>${label}</button>`;
+    const b = [];
+    if (Object.keys(r).some(k => r[k] > 0)) b.push(a('resopen', '📦', 'Schiera', undefined, (DM.SPAWNS[s.k] || '').split('').some(t => r[t] > 0) ? 'go' : ''));
+    if (shopHere) b.push(a('shopopen', '🛒', 'Negozio'));
+    if (shopHere && !cl && !zm) b.push(a('bank', '💰', 'Banco'));
+    if (!cl) b.push(a('roadmode', '🛣️', 'Strada'));
+    if (I.mat.bomba > 0 && DM.BOMB.bomba.from.includes(s.k)) b.push(a('bombmode', an ? '🔥' : '💣', an ? 'Frecce' : 'Bomba', 'bomba'));
+    if (I.mat.superbomba > 0 && DM.BOMB.superbomba.from.includes(s.k)) b.push(a('bombmode', an ? '⚡' : '☢️', an ? 'Fulmine' : 'Super', 'superbomba'));
+    b.push(a('more', ui.more ? '✕' : '⋯', ui.more ? 'Chiudi' : 'Altro', undefined, ui.more ? 'on' : ''));
+    return `<div class="ba">${b.join('')}</div>`;
   }
   function bubble() {
-    const b = $('bubble'), s = G && ui.selB && G.sites.includes(ui.selB) && G.phase === 'play' && (!botNow() || (allBots() && ui.paused)) ? ui.selB : null;
+    const b = $('bubble'), s = G && ui.selB && G.sites.includes(ui.selB) && G.phase === 'play' && (!botNow() || (allBots() && ui.paused)) && !(ui.mode || ui.pz) ? ui.selB : null;   // mentre si sceglie un bersaglio, il fumetto si toglie di mezzo
     if (!s) { b.hidden = true; b.dataset.k = ''; b.dataset.sid = ''; return; }
     const html = bubbleHTML(s);
     if (b.dataset.k !== html) { b.innerHTML = html; b.dataset.k = html; }
@@ -543,24 +616,68 @@
     b.style.setProperty('--tip', Math.max(14, Math.min(w - 14, px - left)) + 'px');
   }
 
+  // Riserva: un pannello a tessere (truppe col colore del giocatore, edifici, ponti e mura). Si tocca una tessera, poi la mappa.
+  const RES_ICON = { acc: '⛺', citta: '🏘️', porto: '⚓', aer: '🛫', col: '🌾', min: '⛏️', mina: '💥', muro: '🧱', cap: '🏰' };
+  const resIcon = k => k.startsWith('ponte') ? (DM.isAntica && DM.isAntica() ? '🪵' : '🌉') : RES_ICON[k] || '🏗️';
+  function resWhy(k) {   // perché per ora non si può mettere (la tessera è più chiara, ma si può scegliere lo stesso)
+    const own = kk => G.sites.some(z => z.o === G.p && z.k === kk);
+    if (T[k] && T[k].kind === 'sea' && k !== 'U' && !own('porto')) return 'serve un Porto';
+    if (k === 'A' && !own('aer')) return 'serve un Aeroporto';
+    return '';
+  }
+  function resTile(k, n) {
+    const why = resWhy(k), name = T[k] ? DM.nameOf(k) : k === 'muro' ? 'Muro' : k.startsWith('ponte') ? 'Ponte' + (k.slice(5) > 1 ? ' liv. ' + k.slice(5) : '') : DM.nameOf(k);
+    return `<button type="button" class="rt${why ? ' off' : ''}${ui.spawn === k ? ' on' : ''}" data-res="${k}"><i>×${n}</i>${T[k] ? `<canvas width="92" height="92" data-t="${k}"></canvas>` : `<span class="e">${resIcon(k)}</span>`}<span>${name}</span>${why ? '<small>' + why + '</small>' : ''}</button>`;
+  }
   function reserveMenu() {
-    const sp = $('sp'), r = G.phase === 'play' && !waitNet() ? DM.cur(G).res : {};   // online: la riserva degli altri non si vede
+    const r = G.phase === 'play' && !waitNet() ? DM.cur(G).res : {};   // online: la riserva degli altri non si vede
     const keys = Object.keys(r).filter(k => r[k] > 0);
-    const want = keys.map(k => k + r[k]).join(',');
-    if (sp.dataset.k !== want) {
-      sp.dataset.k = want;
-      sp.length = 1;
-      keys.forEach(k => sp.add(new Option(T[k] ? 'Schiera ' + DM.nameOf(k) + ' (' + r[k] + ')' :
-        k === 'mina' ? 'Posa mina (' + r[k] + ')' : k === 'muro' ? 'Costruisci muro (' + r[k] + (r[k] > 1 ? ' pezzi)' : ' pezzo)') :
-        k.startsWith('ponte') ? 'Costruisci ponte liv. ' + k.slice(5) + ' (' + r[k] + (r[k] > 1 ? ' pezzi)' : ' pezzo)') : 'Costruisci ' + DM.nameOf(k) + ' (' + r[k] + ')', k)));
-    }
-    sp.options[0].text = ui.spawn ? '✕ Deseleziona' : 'Schiera o costruisci dalla riserva…';
-    sp.value = ui.spawn;
     const n = botNow() ? 0 : keys.reduce((t, k) => t + r[k], 0);
     $('spN').textContent = n ? (n > 99 ? '99+' : String(n)) : '';
     $('spT').classList.toggle('off', !n || G.phase !== 'play' || botNow());
-    $('spT').classList.toggle('on', !!ui.spawn);
+    $('spT').classList.toggle('on', !!ui.spawn || !$('resSheet').hidden);
+    if ((!n && !ui.spawn) || G.phase !== 'play' || waitNet() || botNow()) $('resSheet').hidden = true;
+    if ($('resSheet').hidden) return;
+    const col = pcol(G.p);
+    const want = [keys.map(k => k + r[k] + resWhy(k)).join(','), ui.spawn, col, DM.TROOP_KEYS].join('|');
+    const box = $('resGrid');
+    if (box.dataset.k === want) return;
+    box.dataset.k = want;
+    const tr = DM.TROOP_KEYS.split('').filter(k => r[k] > 0), other = keys.filter(k => !T[k]);
+    const bld = other.filter(k => !['mina', 'muro'].includes(k) && !k.startsWith('ponte')), def = other.filter(k => !bld.includes(k));
+    const sec = (t, ks) => ks.length ? `<h4>${t}</h4><div class="rgrid">${ks.map(k => resTile(k, r[k])).join('')}</div>` : '';
+    box.innerHTML = (ui.spawn ? '<button type="button" class="rdesel" data-res="">✕ Deseleziona ' + (T[ui.spawn] ? DM.nameOf(ui.spawn) : resIcon(ui.spawn) + ' ' + (ui.spawn === 'muro' ? 'il muro' : ui.spawn.startsWith('ponte') ? 'il ponte' : DM.nameOf(ui.spawn))) + '</button>' : '') +
+      sec('Truppe', tr) + sec('Edifici', bld) + sec(def.includes('mina') ? 'Ponti, mura e mine' : 'Ponti e mura', def) || '<small>La riserva è vuota.</small>';
+    box.querySelectorAll('canvas[data-t]').forEach(cv => {
+      const c = cv.getContext('2d'); c.scale(46, 46);
+      c.fillStyle = col; c.beginPath(); c.arc(1, 1, .96, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = .08; c.stroke();
+      DM.drawTroopIcon(c, cv.dataset.t, 1, 1, .62, '', col);
+    });
   }
+  function openRes(open) {
+    const sh = $('resSheet');
+    if (open === undefined) open = sh.hidden;
+    if (open && (G.phase !== 'play' || waitNet() || botNow())) return;
+    sh.hidden = !open;
+    $('resGrid').dataset.k = '';
+    reserveMenu();
+  }
+  function pickSpawn(k) {
+    if (G.phase !== 'play' || waitNet()) return;
+    resetModes();
+    ui.spawn = k;
+    ui.sel = null; if (k) ui.selB = null;   // il fumetto non copre la mappa dove si schiera
+    $('resSheet').hidden = true;
+    if (!k) { ui.msg = ''; draw(); return; }   // "Deseleziona"
+    ui.msg = T[k] ? 'Tocca la mappa per schierare ' + DM.trName(k) + (T[k].kind === 'sea' ? ' (dentro un tuo Porto).' : k === 'A' ? ' (dentro un tuo Aeroporto).' : ' (entro 2 cm dalla Capitale, 1 cm da Città e Accampamenti).') :
+      k === 'mina' ? 'Tocca dove posare la mina (entro 1 cm da una tua truppa). Gli avversari non la vedranno.' :
+      k === 'muro' ? 'Tocca l’inizio del muro, poi la fine (1 pezzo per cm, al massimo 5 cm, nel tuo territorio).' :
+      k.startsWith('ponte') ? 'Tocca la terra da una parte dell’acqua, poi dall’altra. Ogni cm di ponte usa un pezzo (anche 0,7 cm usa 1 pezzo, 1,3 cm ne usa 2). Sul mare (meno di 2 cm) il ponte è subito di liv. 2: servono anche i Miglioramenti ponte, uno per cm.' :
+      'Tocca la mappa per costruire ' + DM.nameOf(k) + (k === 'porto' ? ' (in acqua, vicino alla tua costa).' : ' (nel tuo territorio, con una tua truppa entro 2 cm).');
+    draw();
+  }
+  DM.pickSpawn = k => pickSpawn(k);
+
 
   function legend() {
     const v = view();
@@ -732,7 +849,7 @@
     const r = DM.buildMine(G, x, y, die);
     ui.mineAt = null; ui.spawn = '';
     if (r.err) { ui.msg = r.err; keepSpawn('min'); draw(); return; }
-    ui.msg = 'Miniera costruita: ' + (die ? 'scelto ' : 'dado ' + r.die + ', ') + r.mat + '. Prima produzione: ' + DM.fmtN(r.qty) + ' ' + DM.unitOf(r.mat) + '.';
+    ui.msg = 'Miniera costruita: ' + (die ? 'scelto ' : 'dado ' + r.die + ', ') + r.mat + '. Prima produzione: ' + DM.fmtQty(r.mat, r.qty) + '.';
     ui.selB = r.site; ui.sel = null;
     keepSpawn('min');
     if (die) { draw(); return; }   // minerale scelto (Maghi): niente dado che gira
@@ -834,11 +951,14 @@
     netbot: () => { DM.Online.botFor(G.p); return true; },
     fileyes: () => { const t = ui.pendingFile; ui.pendingFile = null; loadText(t, 'Partita aperta dal file.'); return true; },
     fileno: () => { ui.pendingFile = null; ui.msg = 'File non aperto.'; },
-    opensite: id => { ui.selB = DM.siteById(G, id); ui.sel = null; ui.msg = ''; ui.cedeBTo = false; },
+    opensite: id => { ui.selB = DM.siteById(G, id); ui.sel = null; ui.msg = ''; ui.cedeBTo = false; if (ui.more) ui.moreFor = ui.selB ? ui.selB.id : null; },
     board: a => { const [v, u] = a.split(':'); ui.msg = DM.board(G, DM.unitById(G, v), DM.unitById(G, u)); },
     unboard: a => { const [v, u] = a.split(':'); ui.msg = DM.unboard(G, DM.unitById(G, v), DM.unitById(G, u)); },
     done: () => { resetModes(); ui.msg = ''; },
-    bank: () => { openSide('ecoP'); },
+    bank: () => { openSide('ecoP'); const e = $('bancoBox'); if (e && !e.hidden) setTimeout(() => e.scrollIntoView({ block: 'start' }), 0); },
+    shopopen: () => { openSide('ecoP'); setTimeout(() => { const e = $('shop'); if (e) e.previousElementSibling.scrollIntoView({ block: 'start' }); }, 0); },
+    resopen: () => { openRes(true); return true; },
+    more: () => { ui.more = !ui.more; ui.moreFor = ui.selB ? ui.selB.id : null; if (ui.more) $('sheet').classList.remove('min'); $('bubble').dataset.sid = ''; },   // il riquadro cambia altezza: la mappa si sposta se serve
     goalok: o => { if (G.goals && G.goals[+o]) goalSeen.add(goalKey(+o)); },
     cardok: () => { const c = G.cardsShown && G.cardsShown.shift(); if (c) ui.cardFx = c; },   // dopo l'OK: l'animazione della carta
     upg: k => { resetModes(); ui.mode = 'upg'; ui.upgK = k; ui.msg = k === 'upg_ponte' ? 'Tocca il tuo ponte da portare al liv. 2 (serve un miglioramento per ogni cm).' : k === 'upg_mina' ? 'Tocca la tua mina da migliorare.' : 'Tocca il pezzo di muro da migliorare.'; },
@@ -846,12 +966,14 @@
     moneyin: () => { ui.msg = DM.moveMoney(G, ui.selB, ui.moneyQty || 1000, true); },
     moneyout: () => { ui.msg = DM.moveMoney(G, ui.selB, ui.moneyQty || 1000, false); },
     buyk: k => { if (G.phase === 'play') ui.msg = DM.buy(G, ui.selB, k); },
+    bankq: a => { const [m, d] = a.split('|'), k = bankLots(ui.selB, m), n = ui.bankQ[m] || 1; ui.bankQ[m] = d === 'all' ? k : Math.max(1, Math.min(k, n + +d)); },
+    banksell: m => { if (G.phase === 'play') { ui.msg = DM.sell(G, ui.selB, m, ui.bankQ[m] || 1); ui.bankQ = {}; } },
     botpause: () => { ui.paused = !ui.paused; if (!ui.paused) { ui.sel = null; ui.selB = null; } else DM.FX.skip(); },
     botfast: () => { ui.botFast = !ui.botFast; DM.FX.quick = ui.botFast && botNow(); if (DM.FX.quick) DM.FX.skip(); }
   };
 
   // azioni dei pulsanti che mostrano un'animazione (le altre: solo pannelli)
-  const FXK = { roadsend: 'act', allyleaveyes: 'act', revoke: 'act', buyk: 'act', moneyin: 'act', moneyout: 'act', upg: 'tap', walltrig: 'act', deployhere: 'act', upgrade: 'act', makecap: 'act', inside: 'act', choose: 'act', potion: 'act', cedebto: 'act', load: 'act', unload: 'act',
+  const FXK = { banksell: 'act', roadsend: 'act', allyleaveyes: 'act', revoke: 'act', buyk: 'act', moneyin: 'act', moneyout: 'act', upg: 'tap', walltrig: 'act', deployhere: 'act', upgrade: 'act', makecap: 'act', inside: 'act', choose: 'act', potion: 'act', cedebto: 'act', load: 'act', unload: 'act',
     cedeto: 'act', cedenew: 'act', board: 'act', unboard: 'act', leave: 'act' };
   function onAction(e) {
     const b = e.target.closest('[data-act]');
@@ -1182,22 +1304,14 @@
       DM.applyLook(G);
       DM.draw($('c'), G, ui, view(), ui.Z); hud();
     }, 250);   // 4 volte al secondo: il battito della lava, il riflesso del ghiaccio, la luce del faro e del bunker
-    $('sp').onchange = e => {
-      if (G.phase !== 'play' || waitNet()) return;
-      const k = e.target.value;
-      resetModes();
-      ui.spawn = k;
-      ui.sel = null;
-      if (!k) { ui.msg = ''; draw(); return; }   // "Deseleziona"
-      ui.msg = ui.spawn ? (T[ui.spawn] ? 'Tocca la mappa per schierare ' + DM.trName(ui.spawn) + (T[ui.spawn].kind === 'sea' ? ' (dentro un tuo Porto).' : ui.spawn === 'A' ? ' (dentro un tuo Aeroporto).' : ' (entro 2 cm dalla Capitale, 1 cm da Città e Accampamenti).') :
-        ui.spawn === 'mina' ? 'Tocca dove posare la mina (entro 1 cm da una tua truppa). Gli avversari non la vedranno.' :
-        ui.spawn === 'muro' ? 'Tocca l’inizio del muro, poi la fine (1 pezzo per cm, al massimo 5 cm, nel tuo territorio).' :
-        ui.spawn.startsWith('ponte') ? 'Tocca la terra da una parte dell’acqua, poi dall’altra. Ogni cm di ponte usa un pezzo (anche 0,7 cm usa 1 pezzo, 1,3 cm ne usa 2). Sul mare (meno di 2 cm) il ponte è subito di liv. 2: servono anche i Miglioramenti ponte, uno per cm.' :
-        'Tocca la mappa per costruire ' + DM.nameOf(ui.spawn) + (ui.spawn === 'porto' ? ' (in acqua, vicino alla tua costa).' : ' (nel tuo territorio, con una tua truppa entro 2 cm).')) : '';
-      draw();
-    };
+    $('spT').onclick = () => openRes();
+    document.addEventListener('click', e => {
+      const t = e.target.closest('#resSheet [data-res]'); if (t) { pickSpawn(t.dataset.res); return; }
+      if (e.target.closest('#resSheet [data-res-close]')) openRes(false);
+    });
     $('c').addEventListener('click', e => {
       if (ui.dragged && Date.now() - ui.dragged < 300) return;   // era un trascinamento della mappa
+      if (!$('resSheet').hidden) { openRes(false); return; }   // un tocco sulla mappa chiude la Riserva
       const r = $('c').getBoundingClientRect();
       tap((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H);
     });
@@ -1230,8 +1344,6 @@
       r.readAsText(e.target.files[0]);
     });
     ['oS', 'oG', 'oB', 'oR', 'oU'].forEach(i => { $(i).onchange = () => { if (i === 'oB' && !$('oB').checked) $('oR').checked = true; draw(); }; });
-    DM.MATERIALS.forEach(m => $('bm').add(new Option(m + ' · ' + DM.fmtN(DM.BANK[m][0]) + ' ' + DM.unitOf(m) + ' = ' + DM.fmtN(DM.BANK[m][1]) + ' soldi', m)));
-    $('bs').onclick = () => { if (G.phase !== 'play' || waitNet()) return; begin('act'); ui.msg = DM.sell(G, ui.selB, $('bm').value, +$('bq').value); draw(); };
     $('vp').addEventListener('scroll', () => { if (G && !$('bubble').hidden) placeBubble(); }, { passive: true });
     let rt = 0;
     addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!$('game').hidden) { ui.Z = Math.max(ui.Z, minZoom()); render(); } }, 150); });

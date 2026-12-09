@@ -7,7 +7,7 @@
   DM.rand = Math.random;                     // sostituibile nei test
   DM.d6 = () => 1 + Math.floor(DM.rand() * 6);
   DM.dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  DM.fmtN = n => Math.round(n).toLocaleString('it-IT');
+  DM.fmtN = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');   // sempre col punto delle migliaia (anche 5.000)
   DM.fmtCm = n => (Math.floor(n * 10 + 1e-6) / 10).toFixed(1).replace('.', ',');   // cm al millimetro (per difetto)
 
   DM.newGame = function (opts, seed, map) {
@@ -203,11 +203,12 @@
       kit: kitIdx, sold: '', out: false, noCap: false, dice: k.diceChoice || 0,
       res: { S: k.S, C: k.C === undefined ? 1 : k.C, N: k.N, E: k.E, acc: k.acc, citta: k.citta, min: k.min, porto: k.porto, aer: k.aer, col: 0, ponte1: k.ponte1 || 0, ponte2: 0 }
     };
+    if (DM.isAntica && DM.isAntica()) DM.TROOP_KEYS.split('').forEach(t => { if (k[t] && !G.players[o].res[t]) G.players[o].res[t] = k[t]; });   // Antichità: le altre truppe del kit (Arcieri, Cavalieri…)
     const cap = DM.addSite(G, o, 'cap', x, y);
     cap.inv.mon = k.money;
     if (k.materials) DM.MATERIALS.forEach(m => { if (m !== 'ossidiana' && m !== 'criolite') cap.inv.mat[m] = DM.QTY[m]; });
     if (k.potions) Object.keys(DM.POTIONS).forEach(pz => { cap.inv.mat[pz] = 2; });   // Maghi: 2 pozioni di ogni tipo
-    if (!(DM.isClassic && DM.isClassic())) DM.addSite(G, o, 'aer', x, y, { par: cap.id });   // Aeroporto gratis nella prima città (correzione); nel Classico gli Aeroporti non ci sono
+    if (!(DM.isClassic && DM.isClassic()) && !(DM.isAntica && DM.isAntica())) DM.addSite(G, o, 'aer', x, y, { par: cap.id });   // Aeroporto gratis nella prima città (correzione); nel Classico gli Aeroporti non ci sono
     DM.claim(G, o, x, y);
     return cap;
   };

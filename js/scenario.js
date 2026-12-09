@@ -510,10 +510,101 @@
       }
     ]
   };
-  DM.SCENARIOS = [EUROPA_1812, ITALIA_1860, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
+  // 12 aprile 1861: la Confederazione spara su Fort Sumter, nel porto di Charleston, e comincia la guerra di Secessione.
+  // Una mappa nuova, dal Kansas all'Atlantico, con gli stati veri del 1861 (il Missouri e la Virginia Occidentale restano
+  // all'Unione), i Grandi Laghi e i grandi fiumi. Il Kentucky si dichiara neutrale; il Canada britannico sta a guardare.
+  const SECESSIONE_1861 = {
+    id: 'secessione1861', name: 'Stati Uniti, 12 aprile 1861', short: 'Secessione 1861', emoji: '🦅', seed: 1861,
+    intro: 'All’alba del 12 aprile 1861 i cannoni del Sud sparano su Fort Sumter, un forte dell’Unione nel porto di Charleston. Gli stati del Sud, che vogliono tenere la schiavitù, si sono staccati dagli Stati Uniti e hanno fatto un paese tutto loro, la Confederazione. Il presidente Abraham Lincoln chiama i volontari per riunire il paese: comincia la guerra di Secessione.',
+    fact: 'Fu la guerra più sanguinosa della storia americana. Finì nel 1865 con la vittoria dell’Unione, e la schiavitù fu abolita in tutti gli Stati Uniti. Pochi giorni dopo la fine della guerra Lincoln fu ucciso a teatro, a Washington.',
+    teams: [1, 2, 0, 0],
+    neutral: [2, 3],
+    goals: [
+      [{ c: ['Richmond'] }, { c: ['New Orleans', 'Vicksburg'] }, { c: ['Atlanta', 'Savannah'] }, { c: ['Charleston', 'Wilmington'] }, { c: ['Nashville', 'Memphis', 'Chattanooga'] }, { elim: 1 }, { kill: 50 }],
+      [{ c: ['Washington'] }, { c: ['Baltimora', 'Harrisburg'] }, { c: ['Louisville', 'Frankfort'] }, { c: ['Saint Louis'] }, { c: ['Cincinnati'] }, { hold: 20 }, { kill: 50 }],
+      [{ hold: 15 }, { c: ['Cincinnati'] }, { c: ['Nashville'] }, { kill: 20 }],
+      [{ c: ['Portland'] }, { c: ['Detroit'] }, { c: ['Buffalo'] }, { hold: 12 }, { kill: 30 }]
+    ],
+    sides: [
+      {
+        name: 'Unione', col: '#2f5fb3', money: 450000, mat: { ferro: 5000, carbone: 40, rame: 30, piombo: 30 }, res: { S: 12, N: 4 },
+        desc: 'Il presidente Abraham Lincoln vuole riunire il paese. L’Unione ha più soldati, più fabbriche, più ferrovie e quasi tutta la flotta: può chiudere i porti del Sud (il «piano Anaconda»). Ma all’inizio i suoi generali sono lenti.',
+        cities: [['Washington', -77.04, 38.9, 'cap'], ['New York', -74.0, 40.71, 'porto'], ['Filadelfia', -75.16, 39.95], ['Boston', -71.06, 42.36, 'porto'], ['Baltimora', -76.3, 39.45, 'porto'],
+          ['Portland', -70.26, 43.66, 'porto'], ['Harrisburg', -76.88, 40.27], ['Pittsburgh', -79.99, 40.44, 'min:carbone'], ['Buffalo', -78.88, 42.89], ['Cleveland', -81.69, 41.5],
+          ['Detroit', -83.05, 42.33], ['Chicago', -87.63, 41.88], ['Cincinnati', -84.51, 39.1], ['Indianapolis', -86.16, 39.77], ['Cairo', -89.18, 37.0], ['Saint Louis', -90.2, 38.63],
+          ['Kansas City', -94.58, 39.1], ['Wheeling', -80.72, 40.06], ['Marquette', -87.4, 46.55, 'min:ferro']],
+        units: [['S', 12, -77.55, 39.4], ['S', 6, -89.45, 37.45], ['S', 5, -90.7, 38.95], ['S', 4, -84.1, 39.45], ['S', 4, -80.4, 39.3],
+          ['N', 4, -75.0, 36.6], ['N', 3, -79.0, 32.1], ['N', 3, -86.6, 29.3]]
+      },
+      {
+        name: 'Confederazione', col: '#8b8f99', money: 300000, mat: { ferro: 2500, carbone: 20, rame: 20, piombo: 20 }, res: { S: 12, N: 1 },
+        desc: 'Il presidente Jefferson Davis ha la capitale a Richmond, a poche ore di marcia da Washington. Ha meno soldati, meno fabbriche e quasi niente navi, ma generali bravissimi come Robert E. Lee: deve resistere finché il Nord si stanca.',
+        cities: [['Richmond', -77.44, 37.54, 'cap'], ['Norfolk', -76.29, 36.85, 'porto'], ['Raleigh', -78.64, 35.78], ['Wilmington', -77.94, 34.23, 'porto'], ['Charleston', -79.93, 32.78, 'porto'],
+          ['Savannah', -81.1, 32.08, 'porto'], ['Atlanta', -84.39, 33.75], ['Chattanooga', -85.31, 35.05], ['Nashville', -86.78, 36.16], ['Memphis', -90.05, 35.15], ['Vicksburg', -90.88, 32.35],
+          ['Montgomery', -86.3, 32.38], ['Selma', -87.02, 32.41, 'min:ferro'], ['Mobile', -88.04, 30.69, 'porto'], ['Pensacola', -87.22, 30.42, 'porto'], ['New Orleans', -90.07, 29.95, 'porto'],
+          ['Little Rock', -92.29, 34.75], ['Houston', -95.37, 29.76], ['Galveston', -94.8, 29.3, 'porto'], ['Jacksonville', -81.66, 30.33, 'porto']],
+        units: [['S', 10, -77.75, 38.45], ['S', 4, -77.0, 36.6], ['S', 5, -80.4, 33.2], ['S', 5, -89.6, 35.6], ['S', 5, -87.2, 36.3], ['S', 3, -90.5, 30.35], ['S', 3, -95.7, 30.2],
+          ['N', 1, -76.0, 36.85], ['N', 1, -89.3, 28.9]]
+      },
+      {
+        name: 'Kentucky', col: '#c98a2b', money: 90000, mat: { ferro: 800, carbone: 20, rame: 5, piombo: 10 }, res: { S: 4 },
+        desc: 'È uno stato di confine, diviso a metà tra Nord e Sud: il governatore vuole che resti neutrale. Ha il fiume Ohio e la strada verso Nashville, e fa gola a tutti e due. Chi lo attacca se lo trova contro.',
+        cities: [['Frankfort', -84.87, 38.2, 'cap'], ['Louisville', -85.76, 38.25], ['Owensboro', -87.11, 37.77], ['Bowling Green', -86.44, 36.99], ['Harlan', -83.32, 36.84, 'min:carbone']],
+        units: [['S', 4, -84.2, 37.45], ['S', 5, -86.1, 37.5]]
+      },
+      {
+        name: 'Regno Unito', col: '#c0392b', money: 350000, mat: { ferro: 4000, carbone: 40, rame: 30, piombo: 30 }, res: { S: 6, N: 3 },
+        desc: 'Il Canada è una colonia britannica, con la capitale a Québec. Le fabbriche inglesi hanno bisogno del cotone del Sud, ma la regina Vittoria resta neutrale. Chi la attacca se la trova contro.',
+        cities: [['Québec', -71.21, 46.81, 'cap'], ['Montréal', -73.57, 45.5], ['Ottawa', -75.7, 45.42], ['Kingston', -76.48, 44.23], ['Toronto', -79.38, 43.65], ['Hamilton', -79.87, 43.26],
+          ['London', -81.25, 42.98], ['Windsor', -83.03, 42.3], ['Halifax', -63.57, 44.65, 'porto'], ['Saint John', -66.06, 45.27, 'porto'], ['Nassau', -77.35, 25.06, 'porto']],
+        units: [['S', 5, -73.7, 45.6], ['S', 3, -79.5, 43.75], ['S', 3, -63.7, 44.8], ['N', 4, -63.2, 44.2], ['N', 2, -76.9, 25.4]]
+      }
+    ]
+  };
+  DM.SCENARIOS = [EUROPA_1812, ITALIA_1860, SECESSIONE_1861, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
   // Macchina del tempo: le regole di Damamondo, ma la guerra è già cominciata: 8 mosse e 8 spari fin dal primo giro
   if (DM.MODE_TABLES) DM.MODE_TABLES.tempo = { T: DM.MODE_TABLES.normale.T, S: { moveLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.moveLimit(r)), shotLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.shotLimit(r)) } };
   DM.scenarioById = id => DM.SCENARIOS.find(s => s.id === id) || null;
+
+  // ---- le invenzioni: nella macchina del tempo si compra solo quello che era già stato inventato ----
+  // Ogni giro sono 3 mesi: le invenzioni arrivano da sole quando arriva la loro data (con la notizia).
+  DM.SCEN_DATES = { europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
+  const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+  // [anno, mese, cose che arrivano, emoji, notizia]
+  DM.INVENTIONS = [
+    [1862, 5, ['mina'], '💥', 'a Yorktown, in Virginia, compaiono le prime mine: adesso si possono comprare.'],
+    [1900, 4, ['U'], '🌊', 'la Marina americana compra il suo primo sottomarino, l’Holland: adesso si possono comprare i Sottomarini.'],
+    [1911, 11, ['E', 'aer', 'bomba'], '✈️', 'in Libia l’aviatore italiano Giulio Gavotti lancia le prime bombe da un aereo: arrivano l’Aereo, l’Aeroporto e la Bomba.'],
+    [1916, 9, ['T'], '🛡️', 'nella battaglia della Somme gli Inglesi usano per la prima volta il carro armato: adesso si possono comprare i Carrarmati.'],
+    [1919, 2, ['A'], '🛩️', 'volano i primi aerei da trasporto: adesso si può comprare l’Aereo Carro.'],
+    [1945, 7, ['superbomba'], '☢️', 'nel deserto del New Mexico scoppia la prima bomba atomica: adesso si può comprare la Superbomba.'],
+    [1950, 1, [], '🚁', 'arrivano gli elicotteri: gli Aerei diventano Elicotteri.']
+  ];
+  const monthsOf = (y, m) => y * 12 + m - 1;
+  // il mese della partita (in mesi dall'anno 0), o null fuori dalla macchina del tempo
+  DM.gameMonths = (G, round) => { const d = G && G.scen && DM.SCEN_DATES[G.scen]; return d ? monthsOf(d[0], d[1]) + ((round === undefined ? G.round : round) - 1) * 3 : null; };
+  DM.dateText = mo => MESI[mo % 12] + ' ' + Math.floor(mo / 12);
+  const invOf = k => DM.INVENTIONS.find(v => v[2].includes(k));
+  // si può già comprare? (fuori dalla macchina del tempo: sempre)
+  DM.invented = (G, k) => { const now = DM.gameMonths(G), v = invOf(k); return now === null || !v || now >= monthsOf(v[0], v[1]); };
+  // il giro in cui arriva (e la data), per il negozio
+  DM.inventRound = (G, k) => {
+    const d = G && G.scen && DM.SCEN_DATES[G.scen], v = invOf(k);
+    if (!d || !v) return null;
+    const r = Math.ceil((monthsOf(v[0], v[1]) - monthsOf(d[0], d[1])) / 3) + 1;
+    return { r, date: DM.dateText(monthsOf(v[0], v[1])), year: v[0], far: r > 40 };   // far: in questa partita non ci si arriva (quasi mai)
+  };
+  // prima del 1950 l'Elicottero è un Aereo (nome e disegno)
+  DM.planeEra = G => { const now = DM.gameMonths(G); return now !== null && now < monthsOf(1950, 1); };
+  // all'inizio di ogni giro: le notizie delle invenzioni arrivate
+  DM.inventNews = function (G) {
+    const now = DM.gameMonths(G);
+    if (now === null || G.round < 2) return '';
+    const before = now - 3;
+    let msg = '';
+    DM.INVENTIONS.forEach(v => { const at = monthsOf(v[0], v[1]); if (at > before && at <= now) msg += ' ' + DM.addNews(G, v[3], DM.dateText(at).replace(/^./, c => c.toUpperCase()) + ': ' + v[4]); });
+    return msg;
+  };
   const LETTERS = 'ABCDEFGH';   // nei dati: la lettera del giocatore 0, 1, 2…
 
   const proj = v => ({ x: lon => (lon - v[0]) / (v[1] - v[0]) * DM.W, y: lat => (lat - v[2]) / (v[3] - v[2]) * DM.H });
@@ -594,7 +685,7 @@
         const s = DM.addSite(G, o, k, p[0], p[1], Object.assign({ name, pre: 1 }, mt ? { mt } : {}));   // pre: c'era già (non conta per i trofei)
         if (k === 'cap') {
           s.inv.mon = sd.money; Object.assign(s.inv.mat, sd.mat);
-          DM.addSite(G, o, 'aer', p[0], p[1], { par: s.id });   // l'Aeroporto nella Capitale (come all'inizio delle altre partite)
+          if (DM.invented(G, 'aer')) DM.addSite(G, o, 'aer', p[0], p[1], { par: s.id });   // l'Aeroporto nella Capitale (come all'inizio delle altre partite), se c'erano già gli aerei
         } else if (k === 'citta') s.inv.mon = 20000;
         else if (k === 'min') s.inv.mat[mt] = DM.QTY[mt];
         if (k !== 'min') claimNear(G, o, p[0], p[1]);   // la terra proprio intorno (solo quella di nessuno: Gibilterra, le isole…)

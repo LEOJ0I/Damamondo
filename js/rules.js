@@ -7,7 +7,7 @@
   const table = (head, rows) => '<div class="tw"><table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
     rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
   const ul = items => '<ul>' + items.map(i => `<li>${i}</li>`).join('') + '</ul>';
-  const qty = (m, q) => DM.unitOf(m) === 'kg' && q >= 1000 && q % 1000 === 0 ? n(q / 1000) + ' t ' + m : n(q) + ' ' + DM.unitOf(m) + ' ' + m;
+  const qty = (m, q) => DM.fmtQty(m, q) + ' ' + m;
   const cost = k => DM.COST[k].map(o => n(o.m) + ' soldi' + Object.keys(o.r).map(m => ' + ' + qty(m, o.r[m])).join('')).join('<br>oppure ');
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const BIO_LAND = 'PDGLTMAHVZI';
@@ -53,14 +53,14 @@
       art('La Capitale non può essere collocata in Mare, Giungla, Palude, Alta montagna, Lavico, Banchisa, né su fiumi o laghi. La distanza minima tra due Capitali è di <b>15 cm con due giocatori</b> e di <b>10 cm con tre o più</b>.', 'Collocazione della Capitale') +
       art('Truppe ed edifici del kit restano nella riserva finché il giocatore non li colloca sulla mappa. Le truppe di terra si schierano entro <b>2 cm dalla Capitale</b> o entro <b>1 cm da una Città o da un Accampamento</b>; l\'Elicottero anche entro 1 cm da un Aeroporto. Navi e Navi Carro si schierano all\'interno di un Porto, l\'Aereo Carro all\'interno di un Aeroporto.', 'Riserva e schieramento'));
 
-    const lim = [[1, 4], [5, 10], [11, 15], [16, 20], [21, null]];
+    const lim = DM.LIMIT_STEPS;
     add('Il turno', () =>
       art('La partita si svolge in giri. In ogni giro ciascun giocatore gioca un turno, sempre nello stesso ordine.', 'Giri e turni') +
       art('Durante il proprio turno il giocatore può muovere e far sparare truppe, eserciti e flotte entro i limiti della tabella seguente, che dipendono dal giro in corso. Può inoltre costruire, acquistare, vendere e trasportare, secondo le regole dei rispettivi capitoli. Il turno termina quando il giocatore lo dichiara concluso.', 'Azioni') +
       table(['Giro', 'Movimenti', 'Spari'], lim.map(([a, b]) => [b ? `dal ${a}° al ${b}°` : `dal ${a}° in poi`, DM.moveLimit(a) + (DM.moveLimit(a) === 1 ? ' (truppa, esercito o flotta)' : ''), DM.shotLimit(a)])) +
       '<h4>Bombe, Superbombe e bacche</h4>' +
       art('Il lancio di una <b>Bomba</b> equivale a 3 spari. Nello stesso turno si possono lanciare più Bombe, nel rispetto del limite. Se gli spari disponibili sono meno di 3, si può comunque lanciare una sola Bomba, rinunciando a ogni altro sparo.', 'Bomba') +
-      art('Il lancio di una <b>Superbomba</b> equivale a 5 spari e non conclude il turno.', 'Superbomba') +
+      art('Il lancio di una <b>Superbomba</b> equivale a ' + DM.BOMB.superbomba.shots + ' spari e non conclude il turno.', 'Superbomba') +
       art('Il lancio di una bacca non conta come sparo. Si può lanciare al massimo una bacca per turno.', 'Bacche') +
       (DM.CARDS_NORMAL ? '<h4>Eventi (facoltativi)</h4>' +
         art('Se all’inizio della partita si scelgono gli Eventi, all’inizio di ogni 5° giro si pesca una carta dal mazzo «5 giri» e di ogni 10° giro dal mazzo «10 giri» (al 10°, 20°… tutte e due). Valgono per tutti; le carte tornano nel mazzo e ogni volta se ne pesca una a caso.', 'Carte dei giri') +
@@ -93,7 +93,7 @@
       art('Quando si spara a un esercito, o alle truppe all\'interno di un edificio, ogni colpo raggiunge una truppa estratta <b>a caso</b> tra quelle ancora in vita; la stessa truppa può essere colpita più volte. Le Bombe, invece, colpiscono tutte le truppe dell\'esercito.', 'Danni subiti') +
       box('ex', '10 Soldati sparano a un esercito di 2 Carrarmati, 1 Elicottero e 10 Soldati. Ciascuno dei 10 colpi da 70 cade su una truppa a caso: per esempio 1 su un Carrarmato e 9 sui Soldati, e un Soldato può essere colpito due volte.') +
       art('Ogni truppa spara con le proprie caratteristiche. Lo sparo di un esercito conta come uno solo ai fini del limite, ma possono sparare al massimo un numero di truppe pari al doppio del limite.', 'Sparo') +
-      box('ex', 'Al 16° giro il limite è 5 spari: un esercito può far sparare fino a 10 delle sue truppe, consumando un solo sparo.') +
+      box('ex', 'Al 16° giro il limite è ' + DM.shotLimit(16) + ' spari: un esercito può far sparare fino a ' + DM.shotLimit(16) * 2 + ' delle sue truppe, consumando un solo sparo.') +
       art('Le Navi si uniscono soltanto a Navi, Elicotteri e Navi Carro. La Nave Carro si unisce a Navi, Elicotteri e Aerei Carro, mai a Soldati, Carrarmati e Carri. Un esercito di terra può comprendere Soldati, Carrarmati, Carri, Elicotteri e Aerei Carro. Il Sottomarino si muove sempre da solo.', 'Composizione') +
       art('Un esercito o una flotta non può superare i 100 punti indicati nella tabella seguente. Questi punti valgono soltanto per tale limite.', 'Dimensione massima') +
       table(['Truppa', 'Punti in una flotta', 'Punti in un esercito di terra'], DM.TROOP_KEYS.split('').map(k => [T[k].name, DM.FLEET_PTS[k] || '–', DM.LAND_PTS[k] || '–'])));

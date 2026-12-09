@@ -102,7 +102,7 @@
 
   // Veicolo distrutto: scendono quelli a bordo (se il terreno lo permette) e in più 1 Soldato, l'autista
   DM.releaseOnDeath = function (G, v) {
-    if (v.t === 'S' || v.carried || v.lost || T[v.t].zombie) return '';   // gli zombi non hanno autista
+    if (v.t === 'S' || v.carried || v.lost || T[v.t].zombie || T[v.t].solo) return '';   // gli zombi non hanno autista; Arcieri, Legionari e Cavalieri (Antichità) nemmeno
     const on = DM.aboard(G, v);
     let saved = 0, lost = 0;
     on.forEach(u => {

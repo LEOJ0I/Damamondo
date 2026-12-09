@@ -37,7 +37,7 @@ Per tenere fermi i pezzi | Patafix o prodotti simili sotto i segnalini
 
 2.2 Scelta del kit. A turno, ciascun giocatore sceglie uno dei kit di partenza indicati nella tabella e colloca la propria Capitale.
  | Tribù | Minatori | Mercanti | Navigatori | Maghi
-Soldi | 250.000 | 5000 | 650.000 | 20.000 | 30.000
+Soldi | 250.000 | 5.000 | 650.000 | 20.000 | 30.000
 Soldati | 5 | 5 | – | 15 | 5
 Navi | 1 | 1 | 1 | 4 | 1
 Elicotteri | – | – | – | 1 | –
@@ -64,17 +64,17 @@ Pozioni | – | – | – | – | 2 di ogni tipo
 
 3.2 Azioni. Durante il proprio turno il giocatore può muovere e far sparare truppe, eserciti e flotte entro i limiti della tabella seguente, che dipendono dal giro in corso. Può inoltre costruire, acquistare, vendere e trasportare, secondo le regole dei rispettivi capitoli. Il turno termina quando il giocatore lo dichiara concluso.
 Giro | Movimenti | Spari
-dal 1° al 4° | 1 (truppa, esercito o flotta) | 1
-dal 5° al 10° | 2 | 1
+dal 1° al 2° | 1 (truppa, esercito o flotta) | 1
+dal 3° al 10° | 2 | 1
 dal 11° al 15° | 3 | 2
-dal 16° al 20° | 5 | 5
+dal 16° al 20° | 5 | 4
 dal 21° in poi | 8 | 8
 
 ### Bombe, Superbombe e bacche
 
 3.3 Bomba. Il lancio di una Bomba equivale a 3 spari. Nello stesso turno si possono lanciare più Bombe, nel rispetto del limite. Se gli spari disponibili sono meno di 3, si può comunque lanciare una sola Bomba, rinunciando a ogni altro sparo.
 
-3.4 Superbomba. Il lancio di una Superbomba equivale a 5 spari e non conclude il turno.
+3.4 Superbomba. Il lancio di una Superbomba equivale a 4 spari e non conclude il turno.
 
 3.5 Bacche. Il lancio di una bacca non conta come sparo. Si può lanciare al massimo una bacca per turno.
 
@@ -111,30 +111,30 @@ Mazzo | Carta
 4.1 Caratteristiche. Le truppe si acquistano negli edifici del giocatore e si schierano secondo l'art. 2.5. Le loro caratteristiche sono riportate nelle tabelle seguenti; la velocità indicata è quella in Pianura.
 Truppa | Gittata (cm) | Danno | Vita | Velocità (cm)
 Soldato | 1.5 | 70 | 100 | 1.5
-Nave | 3 | 500 | 3500 | 3 in mare, 4 sui fiumi
-Elicottero | 4 | 500 | 2000 | 4
-Carrarmato | 2 | 1500 | 5000 | 1
-Sottomarino | 3 | 500 | 1500 | 3 in mare, 3 sui fiumi
+Nave | 3 | 500 | 3.500 | 3 in mare, 4 sui fiumi
+Elicottero | 4 | 500 | 2.000 | 4
+Carrarmato | 2 | 1.500 | 5.000 | 1
+Sottomarino | 3 | 500 | 1.500 | 3 in mare, 3 sui fiumi
 Carro | – | 0 | 10.000 | 4
-Nave Carro | 3 | 100 | 20.000 | 8 in mare
-Aereo Carro | 6 | 100 | 20.000 | 12
+Nave Carro | 3 | 100 | 10.000 | 8 in mare
+Aereo Carro | 4 | 100 | 15.000 | 12
 
 ### Costi
 
 Truppa | Costo
-Soldato | 5000 soldi + 1 t rame + 1 t piombo
+Soldato | 5.000 soldi + 1 t rame + 1 t piombo
 Nave | 15.000 soldi + 500 l petrolio + 3 t rame + 2 t piombo
 oppure 15.000 soldi + 5 t carbone + 3 t rame + 2 t piombo
-Elicottero | 75.000 soldi + 1000 l petrolio + 2 t ferro + 4 t piombo
-Carrarmato | 125.000 soldi + 1 t titanio + 1500 l petrolio + 10 t piombo
-Sottomarino | 10.000 soldi + 500 l petrolio + 1 t piombo + 5 t rame
-oppure 10.000 soldi + 500 l petrolio + 1 t piombo + 500 kg ferro
+Elicottero | 75.000 soldi + 1.000 l petrolio + 2 t ferro + 4 t piombo
+Carrarmato | 125.000 soldi + 1 t titanio + 1.500 l petrolio + 10 t piombo
+Sottomarino | 20.000 soldi + 500 l petrolio + 1 t piombo + 5 t rame
+oppure 20.000 soldi + 500 l petrolio + 1 t piombo + 500 kg ferro
 Carro | 100.000 soldi + 500 kg titanio
 oppure 100.000 soldi + 2 t ferro + 500 l petrolio
 Nave Carro | 200.000 soldi + 1 t titanio
-oppure 200.000 soldi + 5 t ferro + 1000 l petrolio
-Aereo Carro | 500.000 soldi + 2500 kg titanio
-oppure 500.000 soldi + 10 t ferro + 2500 l petrolio
+oppure 200.000 soldi + 5 t ferro + 1.000 l petrolio
+Aereo Carro | 500.000 soldi + 2 t e 500 kg titanio
+oppure 500.000 soldi + 10 t ferro + 2.500 l petrolio
 
 ### Regole particolari
 
@@ -172,7 +172,7 @@ Esempio: 10 Soldati sparano a un esercito di 2 Carrarmati, 1 Elicottero e 10 Sol
 
 5.4 Sparo. Ogni truppa spara con le proprie caratteristiche. Lo sparo di un esercito conta come uno solo ai fini del limite, ma possono sparare al massimo un numero di truppe pari al doppio del limite.
 
-Esempio: Al 16° giro il limite è 5 spari: un esercito può far sparare fino a 10 delle sue truppe, consumando un solo sparo.
+Esempio: Al 16° giro il limite è 4 spari: un esercito può far sparare fino a 8 delle sue truppe, consumando un solo sparo.
 
 5.5 Composizione. Le Navi si uniscono soltanto a Navi, Elicotteri e Navi Carro. La Nave Carro si unisce a Navi, Elicotteri e Aerei Carro, mai a Soldati, Carrarmati e Carri. Un esercito di terra può comprendere Soldati, Carrarmati, Carri, Elicotteri e Aerei Carro. Il Sottomarino si muove sempre da solo.
 
@@ -204,7 +204,7 @@ Aereo Carro | 500 | 100
 
 Truppa | Punti truppa
 Soldato | 1
-Nave | 1000
+Nave | 1.000
 Elicottero | 15
 Carrarmato | 20
 Carro | 10
@@ -267,17 +267,17 @@ Edificio | Vita | Costo
 Capitale | 20.000 | compresa nel kit
 Città | 10.000 | 50.000 soldi + 500 kg argento + 200 kg ferro
 oppure 50.000 soldi + 200 kg platino + 200 kg ferro
-Accampamento | 5000 | 5000 soldi
-Porto | 5000 | 5000 soldi + 200 l petrolio + 1 t rame + 2 t piombo
-Aeroporto | 5000 | 15.000 soldi + 1000 l petrolio + 500 kg titanio
-oppure 15.000 soldi + 1000 l petrolio + 2 t ferro
-Coltivazione | 5000 | 25.000 soldi + 200 kg ferro + 2 t carbone
-Miniera | 5000 | 5000 soldi
-Ponte liv. 1 | 5000 | 5000 soldi + 100 kg ferro per pezzo (1 cm)
-Ponte liv. 2 | 10.000 | Miglioramento ponte: 5000 soldi + 100 kg ferro per ogni cm del ponte
-Muro | 3000 | 10.000 soldi + 500 kg ferro per pezzo (1 cm)
+Accampamento | 5.000 | 5.000 soldi
+Porto | 5.000 | 5.000 soldi + 200 l petrolio + 1 t rame + 2 t piombo
+Aeroporto | 5.000 | 15.000 soldi + 1.000 l petrolio + 500 kg titanio
+oppure 15.000 soldi + 1.000 l petrolio + 2 t ferro
+Coltivazione | 5.000 | 25.000 soldi + 200 kg ferro + 2 t carbone
+Miniera | 5.000 | 5.000 soldi
+Ponte liv. 1 | 5.000 | 5.000 soldi + 100 kg ferro per pezzo (1 cm)
+Ponte liv. 2 | 10.000 | Miglioramento ponte: 5.000 soldi + 100 kg ferro per ogni cm del ponte
+Muro | 3.000 | 10.000 soldi + 500 kg ferro per pezzo (1 cm)
 Mina | – | 15.000 soldi + 1 t ferro + 3 t piombo
-Mina migliorata | – | Miglioramento mina: 5000 soldi + 500 kg ferro + 2 t piombo
+Mina migliorata | – | Miglioramento mina: 5.000 soldi + 500 kg ferro + 2 t piombo
 Muro migliorato | +500 | 5 miglioramenti di muro: 50.000 soldi + 200 kg criolite
 Strada | 5.000 | 10.000 soldi + 2 t ferro + 100 kg oro per tratto (massimo 5 cm)
 
@@ -340,7 +340,7 @@ Strada | 5.000 | 10.000 soldi + 2 t ferro + 100 kg oro per tratto (massimo 5 cm)
 ### Bombe e Superbombe
 
 Arma | Danno | Gittata | Costo
-Bomba | 5000 | 15 cm da Capitale o Città, 10 cm da un Accampamento | 200.000 soldi + 30 kg uranio
+Bomba | 5.000 | 15 cm da Capitale o Città, 10 cm da un Accampamento | 200.000 soldi + 30 kg uranio
 Superbomba | 20.000 | 30 cm da Capitale o Città | 500.000 soldi + 50 kg uranio
 
 8.23 Lancio. La gittata si misura dall'edificio in cui si trova l'arma. Le Superbombe si lanciano soltanto da Capitale e Città.
@@ -389,15 +389,15 @@ Criolite | 100 kg criolite
 
 10.1 Vendita. Il Banco acquista i materiali soltanto a multipli della quantità indicata. In ciascun turno si può vendere un solo tipo di materiale. Il ricavato resta nell'edificio da cui provengono i materiali.
 Materiale | Quantità | Prezzo
-Carbone | 1 t carbone | 1000
-Rame | 1 t rame | 1000
-Piombo | 1 t piombo | 1000
-Ferro | 500 kg ferro | 3000
+Carbone | 1 t carbone | 1.000
+Rame | 1 t rame | 1.000
+Piombo | 1 t piombo | 1.000
+Ferro | 500 kg ferro | 3.000
 Oro | 100 kg oro | 35.000
 Argento | 500 kg argento | 25.000
 Platino | 100 kg platino | 40.000
 Diamanti | 50 kg diamanti | 40.000
-Titanio | 500 kg titanio | 5000
+Titanio | 500 kg titanio | 5.000
 Uranio | 20 kg uranio | 30.000
 Petrolio | 500 l petrolio | 15.000
 Ossidiana | 100 kg ossidiana | 50.000
@@ -463,8 +463,8 @@ Fiume/lago | ponte | 4 | 4 | ponte | 3 | – | – | 12
 ### Danno nei biomi
 
 Bioma | Soldato | Elicottero | Carrarmato
-Deserto | 50 | 350 | 1000
-Giungla | 100 | 800 | 2200
+Deserto | 50 | 350 | 1.000
+Giungla | 100 | 800 | 2.200
 
 Importante: Il Soldato va a 1,5 cm in Pianura; nei biomi la sua velocità è arrotondata al millimetro: per eccesso in Deserto, Giungla e Palude (0,5 cm), Tundra e Montagna (0,8 cm); per difetto su Lavico e Banchisa (0,7 cm).
 
@@ -520,8 +520,8 @@ Aereo Carro | -30 | +50 | +6 | -2,3
 Pozione | Costo | Effetto
 Stipendio+ | 50.000 soldi + 20 kg oro | Tre truppe o eserciti a scelta infliggono danni doppi per 1 turno.
 Velocità | 10.000 soldi + 100 kg argento | Una truppa o un esercito guadagna 1 cm di movimento; nei biomi che riducono la velocità, la velocità raddoppia (dopo la riduzione).
-Curacittà | 5000 soldi + 50 kg platino
-oppure 5000 soldi + 100 kg argento | Ripristina 1.000 punti vita a un Accampamento, 2.000 a una Città, 4.000 a una Capitale.
+Curacittà | 5.000 soldi + 50 kg platino
+oppure 5.000 soldi + 100 kg argento | Ripristina 1.000 punti vita a un Accampamento, 2.000 a una Città, 4.000 a una Capitale.
 Concime | 25.000 soldi + 1 t carbone + 100 kg ferro | Riduce di 2 turni l'attesa di una Coltivazione.
 Miglioracittà | 25.000 soldi + 50 kg diamanti + 100 kg platino
 oppure 25.000 soldi + 50 kg diamanti + 200 kg argento | Aumenta di 10.000 la rendita e di 5.000 la vita di una Città.

@@ -43,7 +43,7 @@
     if (G.players.every(q => q.out)) return '';
     do { G.p = (G.p + 1) % G.np; } while (G.players[G.p].out);
     G.players.forEach(q => { q.sold = ''; });
-    if (G.p <= q0) { G.round++; msg += DM.tick(G); }
+    if (G.p <= q0) { G.round++; msg += DM.tick(G); if (DM.inventNews) msg += DM.inventNews(G); }
     G.berried = false; G.moved = 0; G.shots = 0;
     G.units.forEach(u => { u.m = false; u.s = false; delete u.mc; delete u.prev; delete u.card; delete u.free; if (u.o === G.p) u.rv = false; });   // il sottomarino torna nascosto al suo turno
     // Bruciature del Lavico (3 turni, non si sommano) per le truppe del giocatore di turno

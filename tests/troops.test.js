@@ -371,4 +371,41 @@ test('giro intorno agli ostacoli: una nave in un canale a L gira l’angolo da s
   const r2 = DM.moveUnit(G, n, 14, 13.5);
   assert.match(r2, /Gira intorno agli ostacoli/, r2);
   assert.equal(DM.bAt(G, n.x, n.y), 'S');
+  // anche il Sottomarino gira l'angolo da solo
+  DM.endTurn(G); DM.endTurn(G);
+  const u = DM.addUnit(G, 'U', 0, 10.5, 10.5);
+  assert.match(DM.moveUnit(G, u, 12.5, 13.5), /Gira intorno agli ostacoli/);
+  assert.ok(u.x > 12 && u.x < 13 && u.y > 10.9, 'il Sottomarino è nel tratto verticale: ' + u.x + ',' + u.y);
+  for (const [x, y] of G.lastPath.pts) assert.equal(DM.bAt(G, x, y), 'S');
+});
+
+test('giro intorno agli ostacoli: un soldato gira intorno a un fiume (o passa dal ponte), a più turni', () => {
+  const { DM, testGame } = require('./helpers');
+  // un fiume che finisce a y = 12: il soldato lo aggira dalla fine, senza mai camminare sull'acqua
+  const short = (x, y) => x >= 20 && x <= 20.5 && y <= 12;
+  const G = testGame({ biome: (x, y) => (x < 2 || y < 2 || x > 58 || y > 40) ? 'S' : short(x, y) ? 'F' : 'P', caps: [[30, 30], [45, 30]] });
+  const s = DM.addUnit(G, 'S', 0, 19, 11);
+  let done = false;
+  for (let t = 0; t < 5 && !done; t++) {
+    const r = DM.moveUnit(G, s, 21.5, 11);
+    assert.match(r, /Gira intorno agli ostacoli|Mossa completata/, r);
+    assert.notEqual(DM.bAt(G, s.x, s.y), 'F');
+    if (G.lastPath) for (const [x, y] of G.lastPath.pts) assert.notEqual(DM.bAt(G, x, y), 'F');
+    done = Math.hypot(s.x - 21.5, s.y - 11) < .05;
+    DM.endTurn(G); DM.endTurn(G);
+  }
+  assert.ok(done, 'arrivato dall’altra parte del fiume: ' + s.x + ',' + s.y);
+  // un fiume lungo tutta la mappa con un ponte: il soldato passa dal ponte
+  const long = (x, y) => x >= 20 && x <= 20.5;
+  const G2 = testGame({ biome: (x, y) => (x < 2 || y < 2 || x > 58 || y > 40) ? 'S' : long(x, y) ? 'F' : 'P', caps: [[30, 30], [45, 30]] });
+  G2.bridges.push({ o: 0, x: 20.25, y: 13, x1: 19.7, y1: 13, x2: 20.8, y2: 13, lv: 2, hp: 1000 });
+  const s2 = DM.addUnit(G2, 'S', 0, 19, 11);
+  done = false;
+  for (let t = 0; t < 5 && !done; t++) {
+    DM.moveUnit(G2, s2, 21.5, 11);
+    if (G2.lastPath) for (const [x, y] of G2.lastPath.pts) assert.ok(DM.bAt(G2, x, y) !== 'F' || DM.bridgeAt(G2, x, y), 'sull’acqua solo sul ponte');
+    done = Math.hypot(s2.x - 21.5, s2.y - 11) < .05;
+    DM.endTurn(G2); DM.endTurn(G2);
+  }
+  assert.ok(done, 'passato dal ponte: ' + s2.x + ',' + s2.y);
 });
