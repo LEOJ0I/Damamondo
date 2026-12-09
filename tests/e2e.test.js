@@ -218,7 +218,7 @@ test('partita completa sul telefono', async (t) => {
     await page.click('#shop [data-arg=S]');
     assert.match(await info(), /Soldato creato in Capitale/);
     await ev(() => { DM.capitalOf(DM.game, 0).inv.mat.rame = 1000; DM.redraw(); });
-    assert.match(await page.locator('#bancoBox .bk[data-m=ferro]').innerText(), /hai 1 t[\s\S]*500 kg = 3\.000 soldi[\s\S]*1 × 500 kg[\s\S]*Vendi per 3\.000 soldi/);
+    assert.match(await page.locator('#bancoBox .bk[data-m=ferro]').innerText(), /hai 1 t[\s\S]*500 kg =\s*3\.000\s*soldi[\s\S]*1 × 500 kg[\s\S]*Vendi per 3\.000 soldi/);
     await page.click('#bancoBox [data-arg="ferro|1"]');
     assert.match(await page.locator('#bancoBox .bk[data-m=ferro] .sell').innerText(), /Vendi per 6\.000 soldi/);
     await page.click('#bancoBox [data-act=banksell][data-arg=ferro]');
