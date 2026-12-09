@@ -118,3 +118,26 @@ test('Antichità: i bot giocano con le truppe antiche', () => {
   assert.ok(G.units.some(u => 'FKTP'.includes(u.t)), 'i bot comprano anche le truppe nuove');
   DM.setMode('normale');
 });
+
+test('Antichità: le carte degli eventi parlano delle cose antiche (vento, tempesta, nebbia, meteoriti, peste)', () => {
+  const G = agame();
+  const all = Object.values(DM.CARDS_ANTICA).flat();
+  assert.equal(all.length, Object.values(DM.CARDS_NORMAL).flat().length);
+  for (const c of all) assert.doesNotMatch(c.text, /Elicotter|Soldat|Bomb|Carrarmat|Navi Carro|Aerei/, c.text);
+  // vento: Arcieri e Catapulte a metà gittata, il corpo a corpo no
+  const f = DM.addUnit(G, 'F', 0, 10, 20), s = DM.addUnit(G, 'S', 0, 10, 21);
+  G.events.push({ k: 'vento', until: G.round + 3 });
+  assert.deepEqual([DM.stat(G, f)[1], DM.stat(G, s)[1]], [1.25, .5]);
+  // meteoriti: Catapulte, Carri e navi a metà prezzo (l'Elefante no); il Banco paga la metà metalli e pietra (il legno no)
+  G.events.push({ k: 'meteoriti', until: G.round + 3 });
+  assert.equal(DM.costOf(G, 'P')[0].m, 15000);
+  assert.equal(DM.costOf(G, 'T')[0].m, 80000);
+  assert.deepEqual([DM.bankPrice(G, 'pietra'), DM.bankPrice(G, 'ferro'), DM.bankPrice(G, 'legno')], [2000, 1500, 4000]);
+  // peste: muore il 10% di Spadaccini, Arcieri e Cavalieri dell'esercito
+  const A = []; for (let i = 0; i < 10; i++) A.push(DM.addUnit(G, 'F', 1, 40, 30 + i * .01));
+  A.forEach(u => { u.g = 99; });
+  const r = DM.CARDS_ANTICA.giri10.find(c => c.fx === 'epidemia').play(G, [], 0);
+  assert.match(r, /^1 combattente muore\./);
+  assert.equal(G.units.filter(u => u.g === 99 && u.hp > 0).length, 9);
+  DM.setMode('normale');
+});

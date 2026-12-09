@@ -115,6 +115,21 @@
     Object.keys(t).forEach(q => { delete t[q]; });
     Object.assign(t, clone(src));
   }
+  // ---- le carte degli eventi: come nel gioco normale, ma 5 parlano delle cose antiche ----
+  const fino = (G, k, text) => { G.events.push({ k, until: G.round + 3 }); return text + ' fino al giro ' + (G.round + 2) + '.'; };
+  const T5 = 'È passato un po’ di tempo…';
+  const NEW = {
+    vento: { fx: 'vento', title: T5, text: '…c’è un vento fortissimo: per 3 giri Arcieri e Catapulte tirano a metà gittata (il vento porta via frecce e massi).', play: G => fino(G, 'vento', 'Arcieri e Catapulte a metà gittata') },
+    tempesta: { fx: 'tempesta', title: T5, text: '…il mare è in tempesta: per 3 giri Triremi e Navi da carico vanno a metà velocità.', play: G => fino(G, 'tempesta', 'Triremi e Navi da carico a metà velocità') },
+    nebbia: { fx: 'nebbia', title: T5, text: '…c’è una nebbia fitta: per 3 giri nessuno può lanciare Frecce infuocate, Fulmini di Giove e bacche.', play: G => fino(G, 'nebbia', 'Niente Frecce infuocate, Fulmini di Giove e bacche') },
+    meteoriti: { fx: 'meteoriti', title: T5, text: '…c’è una pioggia di meteoriti, ricchi di metalli e di pietra: per 3 giri Catapulte, Carri coi buoi, Triremi e Navi da carico costano metà soldi e metà materiali, ma il Banco paga la metà i metalli e la pietra.', play: G => fino(G, 'meteoriti', 'Catapulte, Carri e navi a metà prezzo, metalli e pietra pagati la metà') }
+  };
+  const epi = DM.CARDS_NORMAL.giri10.find(c => c.fx === 'epidemia');
+  NEW.epidemia = { fx: 'epidemia', title: T5, text: '…la peste: in ogni esercito muore il 10% di Spadaccini, Arcieri e Cavalieri.',
+    play: (...a) => epi.play(...a).replace(' Soldato muore.', ' combattente muore.').replace(' Soldati muoiono.', ' combattenti muoiono.') };
+  DM.CARDS_ANTICA = {};
+  Object.keys(DM.CARDS_NORMAL).forEach(d => { DM.CARDS_ANTICA[d] = DM.CARDS_NORMAL[d].map(c => NEW[c.fx] || c); });
+
   let extraOn = false;
   const baseSet = DM.setMode;
   DM.setMode = function (mode) {
