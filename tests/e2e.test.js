@@ -1744,6 +1744,43 @@ test('macchina del tempo in più persone sullo stesso telefono: ognuno sceglie i
   assert.deepEqual(errors, []);
 });
 
+test('multiplayer, Antichità 🧪: il capo col Laboratorio la sceglie, l’amico (senza Laboratorio) gioca con le regole antiche (collegamento di prova)', async () => {
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); } catch (e) {} });
+  const A = await ctx2.newPage(), B = await ctx2.newPage(), errs = [];
+  [A, B].forEach(p => p.on('pageerror', e => errs.push(e.message)));
+  for (const p of [A, B]) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); }
+  await B.evaluate(() => DM.Prefs.set({ lab: false }));   // l'amico non ha il Laboratorio
+  for (const p of [A, B]) { await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
+  const until = (p, re, t) => p.waitForFunction(r => new RegExp(r).test(document.body.innerText), re.source, { timeout: t || 15000 });
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode');
+  const code = await A.locator('.roomcode').innerText();
+  await B.fill('#mcode', code); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  await A.waitForFunction(() => /👤 Giocatore 2/.test(document.getElementById('menu').innerText));
+  assert.doesNotMatch(await B.locator('#menu').innerText(), /Antichità/);   // senza Laboratorio non la vede (finché il capo non la sceglie)
+  await A.click('[data-m=mmode][data-arg=antica]');
+  await until(B, /Antichità 🧪[\s\S]*Sperimentale/);
+  await A.click('[data-m=mvia]');
+  await A.waitForSelector('#game:not([hidden])'); await B.waitForSelector('#game:not([hidden])');
+  const setup = async P => {
+    await P.waitForSelector('[data-act=kit]', { timeout: 20000 });
+    await P.click('[data-act=kit][data-arg="0"]');
+    await P.evaluate(() => {
+      const G = DM.game; let xy;
+      for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; }
+      const c = document.getElementById('c'), r = c.getBoundingClientRect();
+      c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + xy[0] / DM.W * r.width, clientY: r.top + xy[1] / DM.H * r.height }));
+    });
+  };
+  await setup(A); await until(B, /Tocca a te/); await setup(B);
+  for (const P of [A, B]) await P.waitForFunction(() => DM.game.phase === 'play', null, { timeout: 30000 });
+  for (const P of [A, B]) assert.deepEqual(await P.evaluate(() => [DM.mode, DM.game.map.opts.mode, DM.TROOP_KEYS, DM.game.players[1].res.F]), ['antica', 'antica', 'SFKTPNCX', 2]);
+  const state = P => P.evaluate(() => DM.serialize(DM.game).replace(/"saved":\d+,/, ''));
+  assert.equal(await state(A), await state(B));
+  assert.deepEqual(errs, []);
+  await ctx2.close();
+});
+
 test('multiplayer, scenari: ognuno sceglie il suo stato, gli altri sono bot del capo; l’obiettivo segreto solo sul proprio telefono', async () => {
   const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });

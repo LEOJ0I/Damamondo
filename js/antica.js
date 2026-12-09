@@ -139,4 +139,56 @@
     EXTRA.forEach(k => put(k, want ? AX[k] : NX[k]));
     extraOn = want;
   };
+
+  // ---- il capitolo delle Regole (nel menu solo con il Laboratorio acceso): le tabelle si leggono con la modalità accesa ----
+  DM.anticaRulesHTML = function () {
+    const was = DM.mode, T = DM.TROOPS, n = DM.fmtN;
+    const table = (head, rows) => '<div class="tw"><table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
+      rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+    const ul = items => '<ul>' + items.map(i => `<li>${i}</li>`).join('') + '</ul>';
+    const cap = s => s.charAt(0).toUpperCase() + s.slice(1), dec = v => String(v).replace('.', ',');
+    const qty = (m, q) => DM.unitOf(m) === 'kg' && q >= 1000 && q % 1000 === 0 ? n(q / 1000) + ' t ' + m : n(q) + ' ' + DM.unitOf(m) + ' ' + m;
+    const cost = k => DM.COST[k].map(o => n(o.m) + ' soldi' + Object.keys(o.r).map(m => ' + ' + qty(m, o.r[m])).join('')).join('<br>oppure ');
+    const BIO_LAND = 'PDGLTMAHVZI';
+    let an = 0;
+    const art = (text, title) => `<p class="art"><b>A.${++an}</b> ${title ? `<b>${title}.</b> ` : ''}${text}</p>`;
+    const box = (kind, text) => `<div class="box ${kind}"><b>${kind === 'ex' ? 'Esempio' : 'Importante'}</b>${text}</div>`;
+    DM.setMode('antica');
+    try {
+      const K = DM.TROOP_KEYS.split(''), B = DM.BOMB, mm = v => dec(Math.floor(v * 10 + 1e-9) / 10);
+      const note = { S: 'corpo a corpo', F: 'tira da lontano', K: 'corpo a corpo; veloce in Pianura', T: 'corpo a corpo', P: 'tira da lontano; ' + n(T.P.dmg * T.P.siege) + ' di danno a edifici, ponti e mura', C: 'trasporta', N: 'può colpire i ponti', X: 'trasporta' };
+      const vel = t => t.kind === 'sea' ? dec(t.sea) + ' in mare' + (t.river ? ', ' + dec(t.river) + ' sui fiumi' : '') : dec(t.land.P);
+      const land = K.filter(k => T[k].kind === 'land');
+      return '<section class="rule" id="regA"><h3>🏛️ Modalità Antichità 🧪 (sperimentale)</h3>' + art('L’Antichità è una modalità sperimentale: si sceglie in «Nuova partita» (o nella stanza online) dopo aver acceso il 🧪 Laboratorio nelle Impostazioni. Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
+        art('Non ci sono le cose moderne: niente Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine. Al loro posto ci sono le truppe della tabella; sul mare navigano Triremi e Navi da carico e il Carro è tirato dai buoi.', 'Niente cose moderne') +
+        table(['Truppa', 'Gittata (cm)', 'Danno', 'Vita', 'Velocità (cm)', 'Note'], K.map(k => { const t = T[k]; return [t.name, t.range ? dec(t.range) : '–', t.dmg ? n(t.dmg) : '–', n(t.hp), vel(t), note[k]]; })) +
+        '<h4>Costi</h4>' + table(['Truppa', 'Costo'], K.map(k => [T[k].name, cost(k)])) +
+        '<h4>Velocità nei biomi (cm per turno)</h4>' + table(['Bioma', ...land.map(k => T[k].name)], BIO_LAND.split('').map(b => [DM.BIOME_NAME[b], ...land.map(k => T[k].land[b] !== undefined ? dec(T[k].land[b]) : '–')])) +
+        '<h4>Gittata nei biomi</h4>' +
+        art('Chi tira da lontano (' + DM.TUNDRA_RANGE.split('').map(k => T[k].name + (k === 'F' ? ' e ' : '')).join('').replace(/ e $/, '') + ') ha la gittata <b>doppia in Tundra e in Montagna</b> e <b>×' + dec(DM.RANGE_MULT.A) + ' in Alta montagna</b>, arrotondata per difetto al millimetro. Chi combatte corpo a corpo non ha questo vantaggio, nemmeno con la bacca di Tundra.', 'Dall’alto si tira più lontano') +
+        table(['Truppa', 'Pianura', 'Tundra e Montagna', 'Alta montagna'], DM.TUNDRA_RANGE.split('').map(k => [T[k].name, dec(T[k].range), mm(T[k].range * 2), mm(T[k].range * DM.RANGE_MULT.A)])) +
+        '<h4>Danno nei biomi</h4>' + table(['Bioma', ...Object.keys(DM.BIOME_DMG).map(k => T[k].name)], ['D', 'G'].map(b => [DM.BIOME_NAME[b], ...Object.keys(DM.BIOME_DMG).map(k => n(DM.BIOME_DMG[k][b]))])) +
+        '<h4>Regole particolari</h4>' +
+        art('Il masso della Catapulta fa ' + n(T.P.dmg) + ' di danno alle truppe e ' + n(T.P.dmg * T.P.siege) + ' (×' + dec(T.P.siege) + ') a edifici, mura e ponti. I ponti si possono colpire con Catapulte, Triremi, Frecce infuocate e Fulmini di Giove.', 'Catapulta e assedio') +
+        art('Quando vengono distrutti un Elefante, una Catapulta, un Carro coi buoi o una nave, si salva uno Spadaccino (come l’autista nel gioco normale), se c’è terra vicino. Arcieri e Cavalieri non lasciano nessuno.', 'Chi si salva') +
+        '<h4>Frecce infuocate e Fulmine di Giove</h4>' +
+        table(['Arma', 'Danno', 'Gittata', 'Effetto', 'Costo'], [
+          ['Frecce infuocate (al posto della Bomba)', n(B.bomba.dmg), B.bomba.range + ' cm da Capitale o Città, ' + B.bomba.rangeAcc + ' cm da un Accampamento', 'una pioggia di frecce che colpisce tutto entro ' + dec(B.bomba.area) + ' cm; vale ' + B.bomba.shots + ' spari', cost('bomba')],
+          ['Fulmine di Giove (al posto della Superbomba)', n(B.superbomba.dmg), B.superbomba.range + ' cm da Capitale o Città', 'colpisce tutto entro ' + dec(B.superbomba.radius) + ' cm; non lascia l’area radioattiva; vale ' + B.superbomba.shots + ' spari', cost('superbomba')]]) +
+        '<h4>Materiali e miniere</h4>' +
+        art('Titanio, uranio, piombo e petrolio non si trovano. Ci sono invece il <b>legno</b> e la <b>pietra</b>. Il minerale della miniera si tira con il dado sulla tabella seguente.', 'Materiali') +
+        table(['Bioma', '1', '2', '3', '4', '5', '6'], Object.keys(DM.MINE_TABLE).map(b => [DM.BIOME_NAME[b], ...DM.MINE_TABLE[b].split(' ').map(cap)])) +
+        table(['Materiale', 'Prodotto da una miniera', 'Al Banco'], ['legno', 'pietra'].map(m => [cap(m), qty(m, DM.QTY[m]), qty(m, DM.BANK[m][0]) + ' = ' + n(DM.BANK[m][1]) + ' soldi'])) +
+        '<h4>Edifici, ponti, mura e strade</h4>' +
+        table(['Cosa', 'Costo'], [['Porto', cost('porto')], [DM.NAMES.ponte1, cost('ponte1')], ['Miglioramento ponte (diventa di pietra)', cost('upg_ponte')], ['Muro di pietra (1 cm)', cost('muro')],
+          ['Strada lastricata (1 cm)', n(DM.ROAD_COST.m) + ' soldi + ' + Object.keys(DM.ROAD_COST.r).map(m => qty(m, DM.ROAD_COST.r[m])).join(' oppure ')]]) +
+        '<h4>Kit di partenza</h4>' +
+        table(['', ...DM.KITS.map(k => k.name)], [['Soldi', ...DM.KITS.map(k => n(k.money))], ...['S', 'F', 'K', 'N'].map(t => [T[t].name, ...DM.KITS.map(k => k[t] || '–')]),
+          ['Accampamenti', ...DM.KITS.map(k => k.acc || '–')], ['Città', ...DM.KITS.map(k => k.citta || '–')], ['Porti', ...DM.KITS.map(k => k.porto || '–')], ['Miniere', ...DM.KITS.map(k => k.min || '–')]]) +
+        art('Ogni kit ha anche la Capitale e un Carro coi buoi; non c’è l’Aeroporto gratis.', 'Dotazione comune') +
+        (DM.CARDS_ANTICA ? '<h4>Eventi</h4>' + art('Le carte sono quelle del gioco normale; cinque parlano delle cose antiche:', 'Carte cambiate') +
+          ul(['giri5', 'giri10'].flatMap(d => DM.CARDS_ANTICA[d].filter(c => c !== DM.CARDS_NORMAL[d][DM.CARDS_ANTICA[d].indexOf(c)]).map(c => c.text.replace(/^…/, ''))).map(cap)) : '') +
+        box('imp', 'Gli stili delle truppe (trofei) nell’Antichità non si vedono: ogni truppa ha il suo disegno.') + '</section>';
+    } finally { DM.setMode(was); }
+  };
 })(globalThis.DM = globalThis.DM || {});

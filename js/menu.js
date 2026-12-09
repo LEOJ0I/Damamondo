@@ -216,7 +216,7 @@
         } else { who = '⏳ <i>In attesa di un amico…</i>'; ctl = host ? `<button type="button" data-m="mseat" data-arg="${i}:bot">🤖 Metti un bot</button>` : `<button type="button"${tip('bot:' + i, 'normale')}>💡 Un bot?</button>`; }
         return `<div class="mrow"><i class="dot" style="background:${DM.PLAYER_COLORS[i]}"></i><span class="mwho">${who}</span>${ctl ? `<span class="mctl">${ctl}</span>` : ''}</div>`;
       };
-      const modes = [['normale', 'Damamondo']].concat(DM.SCENARIOS && DM.SCENARIOS.length ? [['scenario', '⏳ Macchina del tempo']] : []).concat(DM.Secrets.hasOrig() || R.mode === 'classico' ? [['classico', 'Classico']] : []);
+      const modes = [['normale', 'Damamondo']].concat(DM.SCENARIOS && DM.SCENARIOS.length ? [['scenario', '⏳ Macchina del tempo']] : []).concat(DM.Secrets.hasOrig() || R.mode === 'classico' ? [['classico', 'Classico']] : []).concat(lab() || R.mode === 'antica' ? [['antica', '🏛️ Antichità 🧪']] : []);
       const segBtn = (on, k, v, t, hostAct) => `<button type="button"${host ? ` data-m="${hostAct}" data-arg="${v}"` : tip(k, v)} aria-pressed="${on}"${on ? ' class="on"' : ''}>${t}</button>`;
       const ON = DM.NET_OPTS, o = R.opts || {};
       const optSel = k => `<label>${ON[k][0]} <select data-mopt="${k}">${ON[k][1].map((t, v) => `<option value="${v}"${+o[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
@@ -231,7 +231,8 @@
         `<div class="card center"><small>Il codice della stanza</small><div class="roomcode">${e(R.code)}</div>` +
         (!host && O.hostConn && O.hostConn.via === 'server' ? '<small class="sub via">📨 Siete collegati tramite il server dei messaggi (la strada diretta era chiusa).</small>' : '') +
         (host ? '<div class="r">' + `<button type="button" data-m="mcopia">📋 Copia</button>` + (navigator.share ? `<button type="button" data-m="mcondividi">📤 Condividi</button>` : '') + '</div><small class="sub">Dallo ai tuoi amici: lo scrivono in “Entra con un codice”.</small>' : '') + '</div>' +
-        '<div class="card"><b>Modalità</b>' + hint + '<span class="seg wide" role="group" aria-label="Modalità">' + modes.map(([k, t]) => segBtn(R.mode === k, 'mode', k, t, 'mmode')).join('') + '</span></div>' +
+        '<div class="card"><b>Modalità</b>' + hint + '<span class="seg wide modes" role="group" aria-label="Modalità">' + modes.map(([k, t]) => segBtn(R.mode === k, 'mode', k, t, 'mmode')).join('') + '</span>' +
+          (R.mode === 'antica' ? '<small class="sub">🧪 Sperimentale: truppe, armi e materiali dell’Antichità (vedi le Regole).</small>' : '') + '</div>' +
         (R.mode === 'scenario' ? netScenario(R, O, host) :
         '<div class="card"><b>Quanti giocatori?</b><div class="r">' + [2, 3, 4, 5, 6].map(n => `<button type="button" class="np${n === R.np ? ' on' : ''}"${host ? ` data-m="mnp" data-arg="${n}"` : tip('np', n)} aria-pressed="${n === R.np}">${n}</button>`).join('') + '</div></div>' +
         '<div class="card"><b>Chi gioca</b>' + R.seats.slice(0, R.np).map(seat).join('') + '</div>' +
@@ -288,7 +289,7 @@
       '<div class="stack">' + b('inizia', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>'),
     regole: () => '<div class="stack">' + b('home', '← Menu', 'back') + '</div><h2>Regolamento</h2>' +
       '<p class="center"><a href="regole.html" target="_blank" rel="noopener">Apri le regole in una pagina a parte (da stampare o condividere)</a></p>' +
-      '<div class="rules">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div>'
+      '<div class="rules">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + (lab() && DM.anticaRulesHTML ? DM.anticaRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div>'
   };
 
   // trofei che si vedono: quelli del Classico solo dopo averlo sbloccato

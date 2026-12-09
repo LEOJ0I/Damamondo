@@ -141,3 +141,13 @@ test('Antichità: le carte degli eventi parlano delle cose antiche (vento, tempe
   assert.equal(G.units.filter(u => u.g === 99 && u.hp > 0).length, 9);
   DM.setMode('normale');
 });
+
+test('il capitolo delle Regole: tabelle antiche, e poi la modalità torna com’era', () => {
+  DM.setMode('normale');
+  const h = DM.anticaRulesHTML();
+  assert.equal(DM.mode, 'normale');
+  assert.equal(DM.TROOP_KEYS.includes('F'), false);
+  for (const re of [/Spadaccino/, /Catapulta/, /×2,5 in Alta montagna/, /6,2/, /Frecce infuocate/, /Fulmine di Giove/, /non lascia l’area radioattiva/, /Strada lastricata/, /A\.1/]) assert.match(h, re);
+  assert.doesNotMatch(h, /Carrarmato<|Elicottero</);
+  assert.doesNotMatch(h, /teletrasport/i);
+});
