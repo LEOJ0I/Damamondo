@@ -209,7 +209,7 @@ test('partita completa sul telefono', async (t) => {
     await page.selectOption('#bm', 'ferro');
     await page.fill('#bq', '2');
     await page.click('#bs');
-    assert.match(await info(), /Venduti 1000 kg di ferro per 6000 soldi/);
+    assert.match(await info(), /Venduti 1 t di ferro per 6000 soldi/);
     await page.selectOption('#bm', 'rame');
     await page.fill('#bq', '1');
     await page.click('#bs');
@@ -440,7 +440,7 @@ test('pulsanti dei pannelli: pozioni, bacche, Superbomba, dado dei Maghi, edific
     assert.match(await info(), /portata 30 cm, colpisce tutto entro 0,75 cm/);
     await tapCm(E[0], E[1]);
     assert.match(await info(), /Superbomba: 20\.000 danni a 1 truppa \(1 distrutta\).*Area radioattiva/s);
-    assert.match(await hud(), /Giocatore 1.*Spari 5\/5/s, 'il turno non finisce');
+    assert.match(await hud(), /Giocatore 1.*Spari 4\/4/s, 'il turno non finisce');
     await shot('07-superbomba');
   });
 
