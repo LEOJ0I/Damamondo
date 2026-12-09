@@ -174,7 +174,7 @@
     upg_ponte: 'Miglioramento ponte', upg_muro: 'Miglioramento muro', upg_mina: 'Miglioramento mina'
   }, DM.POTIONS);
   // il nome di una truppa (o = di chi è; senza o, di chi gioca adesso): con i "nomi a tema" di un kit cambia (js/trophies.js)
-  DM.trName = (t, o) => DM.TROOPS[t] ? DM.TROOPS[t].name : t;
+  DM.trName = (t, o) => DM.TROOPS[t] ? (t === 'E' && DM.planeEra && DM.planeEra(DM.game) ? 'Aereo' : DM.TROOPS[t].name) : t;   // macchina del tempo: prima del 1950 l'Elicottero è un Aereo
   // femminile? (per scrivere "creata", "schierata"…)
   DM.FEM = { N: true, X: true };
   DM.trFem = (t, o) => !!DM.FEM[t];

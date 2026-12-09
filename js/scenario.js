@@ -565,6 +565,47 @@
   // Macchina del tempo: le regole di Damamondo, ma la guerra è già cominciata: 8 mosse e 8 spari fin dal primo giro
   if (DM.MODE_TABLES) DM.MODE_TABLES.tempo = { T: DM.MODE_TABLES.normale.T, S: { moveLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.moveLimit(r)), shotLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.shotLimit(r)) } };
   DM.scenarioById = id => DM.SCENARIOS.find(s => s.id === id) || null;
+
+  // ---- le invenzioni: nella macchina del tempo si compra solo quello che era già stato inventato ----
+  // Ogni giro sono 3 mesi: le invenzioni arrivano da sole quando arriva la loro data (con la notizia).
+  DM.SCEN_DATES = { europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
+  const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+  // [anno, mese, cose che arrivano, emoji, notizia]
+  DM.INVENTIONS = [
+    [1862, 5, ['mina'], '💥', 'a Yorktown, in Virginia, compaiono le prime mine: adesso si possono comprare.'],
+    [1900, 4, ['U'], '🌊', 'la Marina americana compra il suo primo sottomarino, l’Holland: adesso si possono comprare i Sottomarini.'],
+    [1911, 11, ['E', 'aer'], '✈️', 'in Libia l’aviatore italiano Giulio Gavotti lancia le prime bombe da un aereo: arrivano l’Aereo e l’Aeroporto.'],
+    [1916, 9, ['T'], '🛡️', 'nella battaglia della Somme gli Inglesi usano per la prima volta il carro armato: adesso si possono comprare i Carrarmati.'],
+    [1919, 2, ['A'], '🛩️', 'volano i primi aerei da trasporto: adesso si può comprare l’Aereo Carro.'],
+    [1945, 7, ['bomba'], '☢️', 'nel deserto del New Mexico scoppia la prima bomba atomica: adesso si può comprare la Bomba.'],
+    [1950, 1, [], '🚁', 'arrivano gli elicotteri: gli Aerei diventano Elicotteri.'],
+    [1952, 11, ['superbomba'], '☢️', 'scoppia la prima bomba all’idrogeno, centinaia di volte più forte di quella atomica: adesso si può comprare la Superbomba.']
+  ];
+  const monthsOf = (y, m) => y * 12 + m - 1;
+  // il mese della partita (in mesi dall'anno 0), o null fuori dalla macchina del tempo
+  DM.gameMonths = (G, round) => { const d = G && G.scen && DM.SCEN_DATES[G.scen]; return d ? monthsOf(d[0], d[1]) + ((round === undefined ? G.round : round) - 1) * 3 : null; };
+  DM.dateText = mo => MESI[mo % 12] + ' ' + Math.floor(mo / 12);
+  const invOf = k => DM.INVENTIONS.find(v => v[2].includes(k));
+  // si può già comprare? (fuori dalla macchina del tempo: sempre)
+  DM.invented = (G, k) => { const now = DM.gameMonths(G), v = invOf(k); return now === null || !v || now >= monthsOf(v[0], v[1]); };
+  // il giro in cui arriva (e la data), per il negozio
+  DM.inventRound = (G, k) => {
+    const d = G && G.scen && DM.SCEN_DATES[G.scen], v = invOf(k);
+    if (!d || !v) return null;
+    const r = Math.ceil((monthsOf(v[0], v[1]) - monthsOf(d[0], d[1])) / 3) + 1;
+    return { r, date: DM.dateText(monthsOf(v[0], v[1])), year: v[0], far: r > 40 };   // far: in questa partita non ci si arriva (quasi mai)
+  };
+  // prima del 1950 l'Elicottero è un Aereo (nome e disegno)
+  DM.planeEra = G => { const now = DM.gameMonths(G); return now !== null && now < monthsOf(1950, 1); };
+  // all'inizio di ogni giro: le notizie delle invenzioni arrivate
+  DM.inventNews = function (G) {
+    const now = DM.gameMonths(G);
+    if (now === null || G.round < 2) return '';
+    const before = now - 3;
+    let msg = '';
+    DM.INVENTIONS.forEach(v => { const at = monthsOf(v[0], v[1]); if (at > before && at <= now) msg += ' ' + DM.addNews(G, v[3], DM.dateText(at).replace(/^./, c => c.toUpperCase()) + ': ' + v[4]); });
+    return msg;
+  };
   const LETTERS = 'ABCDEFGH';   // nei dati: la lettera del giocatore 0, 1, 2…
 
   const proj = v => ({ x: lon => (lon - v[0]) / (v[1] - v[0]) * DM.W, y: lat => (lat - v[2]) / (v[3] - v[2]) * DM.H });
@@ -645,7 +686,7 @@
         const s = DM.addSite(G, o, k, p[0], p[1], Object.assign({ name, pre: 1 }, mt ? { mt } : {}));   // pre: c'era già (non conta per i trofei)
         if (k === 'cap') {
           s.inv.mon = sd.money; Object.assign(s.inv.mat, sd.mat);
-          DM.addSite(G, o, 'aer', p[0], p[1], { par: s.id });   // l'Aeroporto nella Capitale (come all'inizio delle altre partite)
+          if (DM.invented(G, 'aer')) DM.addSite(G, o, 'aer', p[0], p[1], { par: s.id });   // l'Aeroporto nella Capitale (come all'inizio delle altre partite), se c'erano già gli aerei
         } else if (k === 'citta') s.inv.mon = 20000;
         else if (k === 'min') s.inv.mat[mt] = DM.QTY[mt];
         if (k !== 'min') claimNear(G, o, p[0], p[1]);   // la terra proprio intorno (solo quella di nessuno: Gibilterra, le isole…)

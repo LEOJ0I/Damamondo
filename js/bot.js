@@ -280,6 +280,7 @@
       const shops = G.sites.filter(s => mine(s) && SHOPS.includes(s.k)).sort((a, b) => b.inv.mon - a.inv.mon);
       for (const k of list) for (const s of shops) {
         if (n >= L.buys) break;
+        if (DM.invented && !DM.invented(G, k)) continue;   // macchina del tempo: non ancora inventato
         if ((k === 'bomba' || k === 'superbomba') && !(k === 'bomba' ? L.bombs : L.superbomb)) continue;
         if ((k === 'bomba' || k === 'superbomba') && (s.inv.mat[k] || 0) >= 1) continue;
         if ((k === 'acc' || k === 'min') && (q.res[k] || 0) >= 2) continue;

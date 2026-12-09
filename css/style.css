@@ -263,6 +263,8 @@ body.ingame { overflow: hidden; padding: 0; overscroll-behavior: none; }
 #shop .item .cost { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
 #shop .item button { flex: none; min-height: 40px; padding: 6px 14px; border-radius: 11px; }
 #shop .item.no .what { opacity: .5; }
+#shop .soon { margin-top: 5px; font-size: 12.5px; font-weight: 700; }   /* macchina del tempo: non ancora inventato */
+#shop .item.later button { visibility: hidden; }
 #shop .or { opacity: .7; margin: 0 2px; }
 .chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12.5px; line-height: 1.5; white-space: nowrap;
   background: color-mix(in srgb, var(--fg) 8%, transparent); }

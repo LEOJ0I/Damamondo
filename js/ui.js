@@ -474,6 +474,7 @@
   const costChips = o => chip('💰 ' + DM.fmtN(o.m)) + Object.keys(o.r).map(m => chip(DM.fmtN(o.r[m]) + ' ' + DM.unitOf(m) + ' ' + m)).join('');
   function canBuyHere(s, k) {
     if (!s || s.o !== G.p) return false;
+    if (DM.invented && !DM.invented(G, k)) return false;   // macchina del tempo: non ancora inventato
     if (T[k]) { if (k === 'U') return DM.SPAWNS[s.k].includes(k) && !!DM.waterSpot(G, s); if (k === 'N' && (s.k === 'cap' || s.k === 'citta')) return !!DM.riverSpot(G, s); if (!DM.SPAWNS[s.k].includes(k)) return false; }
     if (k === 'bomba' && !DM.BOMB.bomba.from.includes(s.k)) return false;
     if (k === 'superbomba' && !DM.BOMB.superbomba.from.includes(s.k)) return false;
@@ -483,8 +484,8 @@
     const cl = DM.isClassic() || (DM.isZombie && DM.isZombie());
     $('shop').innerHTML = (s && s.o === G.p ? '' : '<small>Tocca un tuo edificio sulla mappa per comprare' + (cl ? '.' : ' con quello che contiene.') + '</small>') +
       SHOP.map(([title, ks]) => [title, (title === 'Pozioni' ? Object.keys(DM.POTIONS) : ks).filter(k => DM.COST[k])]).filter(([, ks]) => ks.length).map(([title, ks]) => `<h4>${title}</h4>` + ks.map(k => {
-        const ok = canBuyHere(s, k);
-        return `<div class="item${ok ? '' : ' no'}"><div class="what"><b>${k === 'upg_ponte' ? 'Miglioramento ponte (1 cm al liv. 2)' : k === 'upg_mina' ? 'Miglioramento mina (colpisce anche gli Elicotteri)' : k === 'upg_muro' ? DM.UPG_PACK.upg_muro + ' miglioramenti di muro (+vita e congelamento)' : k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k)}</b><div class="cost">${DM.costOf(G, k).map(costChips).join('<small class="or">oppure</small>')}${DM.costOf(G, k) !== DM.COST[k] ? chip('☄️ metà prezzo', 'gold') : ''}</div></div>` +
+        const ok = canBuyHere(s, k), later = DM.invented && !DM.invented(G, k) ? DM.inventRound(G, k) : null;
+        return `<div class="item${ok ? '' : ' no'}${later ? ' later' : ''}"><div class="what"><b>${k === 'upg_ponte' ? 'Miglioramento ponte (1 cm al liv. 2)' : k === 'upg_mina' ? 'Miglioramento mina (colpisce anche ' + (DM.planeEra && DM.planeEra(G) ? 'gli Aerei)' : 'gli Elicotteri)') : k === 'upg_muro' ? DM.UPG_PACK.upg_muro + ' miglioramenti di muro (+vita e congelamento)' : k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k)}</b><div class="cost">${DM.costOf(G, k).map(costChips).join('<small class="or">oppure</small>')}${DM.costOf(G, k) !== DM.COST[k] ? chip('☄️ metà prezzo', 'gold') : ''}</div>${later ? `<div class="soon">⏳ Non ancora inventato: ${later.far ? 'arriva solo nel ' + later.year : 'arriva al giro ' + later.r + ' (' + later.date + ')'}</div>` : ''}</div>` +
           `<button type="button" class="playonly${ok ? ' go' : ''}" data-act="buyk" data-arg="${k}">Compra</button></div>`;
       }).join('')).join('');
   }

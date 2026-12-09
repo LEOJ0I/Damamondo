@@ -430,3 +430,39 @@ test('Secessione 1861: Unione contro Confederazione, Kentucky e Canada neutrali;
   for (let k = 0; k < 4; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
   assert.equal(H.round, 2);
 });
+
+test('invenzioni: nella macchina del tempo si compra solo quello che era già stato inventato; ogni giro sono 3 mesi', () => {
+  // 1812: niente aeroporto nella Capitale, niente mine, sottomarini, aerei, carri armati, bombe
+  const A = DM.newScenario('europa1812', 0, 'normale', {});
+  assert.ok(!A.sites.some(s => s.k === 'aer'));
+  for (const k of ['mina', 'U', 'E', 'aer', 'T', 'A', 'bomba', 'superbomba']) assert.equal(DM.invented(A, k), false, k);
+  for (const k of ['S', 'N', 'C', 'X', 'citta', 'porto', 'muro', 'ponte1', 'poz_velocita']) assert.equal(DM.invented(A, k), true, k);
+  const cap = DM.capitalOf(A, 0); cap.inv.mon = 1e7; Object.assign(cap.inv.mat, { petrolio: 1e5, ferro: 1e5, piombo: 1e5, titanio: 1e5, uranio: 1e3 });
+  assert.match(DM.buy(A, cap, 'E'), /non è ancora stato inventato\. Arriva solo nel 1911/);
+  assert.match(DM.buy(A, cap, 'S'), /creato/);
+  // 1914: l'Aereo c'è già (si chiama Aereo, non Elicottero); il Carrarmato arriva al giro 10, settembre 1916, con la notizia
+  const G = DM.newScenario('europa1914', 0, 'normale', {});
+  DM.game = G;
+  assert.equal(DM.trName('E'), 'Aereo');
+  assert.equal(DM.invented(G, 'E'), true);
+  assert.deepEqual([DM.invented(G, 'T'), DM.inventRound(G, 'T').r, DM.inventRound(G, 'T').date], [false, 10, 'settembre 1916']);
+  const c = DM.capitalOf(G, 0); c.inv.mon = 1e7; Object.assign(c.inv.mat, { petrolio: 1e5, piombo: 1e5, titanio: 1e5 });
+  assert.match(DM.buy(G, c, 'T'), /Arriva al giro 10 \(settembre 1916\)/);
+  while (G.round < 10) DM.endTurn(G);
+  assert.equal(DM.dateText(DM.gameMonths(G)), 'novembre 1916');
+  assert.equal(DM.invented(G, 'T'), true);
+  assert.ok(G.news.some(n => /^Settembre 1916: .*carro armato/.test(n.x)));
+  // i bot non comprano quello che non c'è ancora
+  const H = DM.newScenario('europa1812', -1, 'normale', {});
+  for (let k = 0; k < 2 * H.np; k++) { for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
+  assert.ok(!H.units.some(u => 'UETA'.includes(u.t)));
+  assert.ok(!(H.mines || []).length);
+  // Corea 1950: gli elicotteri ci sono, la Superbomba arriva al giro 11; fuori dalla macchina del tempo c'è tutto
+  const K = DM.newScenario('corea1950', 0, 'normale', {});
+  DM.game = K;
+  assert.equal(DM.trName('E'), 'Elicottero');
+  assert.equal(DM.inventRound(K, 'superbomba').r, 11);
+  const N = DM.newGame({}, 7);
+  assert.equal(DM.invented(N, 'superbomba'), true);
+  DM.game = null;
+});

@@ -611,7 +611,16 @@
     c.save(); c.translate(x, y); c.scale(r, r);
     c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = .1;
     const P = pts => { c.beginPath(); pts.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.closePath(); c.fill(); };
+    if (t === 'E' && DM.planeEra && DM.planeEra(DM.game)) t = 'plane';   // macchina del tempo: prima del 1950 l'Elicottero è un Aereo
     switch (t) {
+      case 'plane':   // aereo a elica, di lato: fusoliera, due ali (biplano), coda ed elica
+        c.beginPath(); c.ellipse(-.02, .04, .52, .13, 0, 0, 7); c.fill();
+        c.fillRect(-.22, -.24, .5, .08); c.fillRect(-.22, .2, .5, .08);
+        c.lineWidth = .06; c.beginPath(); c.moveTo(-.14, -.17); c.lineTo(-.14, .21); c.moveTo(.2, -.17); c.lineTo(.2, .21); c.stroke();
+        P([[-.42, 0], [-.6, -.32], [-.46, -.32], [-.3, 0]]);
+        c.lineWidth = .1; c.beginPath(); c.moveTo(.6, -.32); c.lineTo(.6, .4); c.stroke();
+        c.fillStyle = col || '#888'; c.beginPath(); c.arc(.58, .04, .07, 0, 7); c.fill();
+        break;
       case 'S':   // soldato con elmetto e fucile
         c.beginPath(); c.arc(0, -.38, .16, 0, 7); c.fill();
         c.beginPath(); c.arc(0, -.44, .22, Math.PI, 0); c.fill();

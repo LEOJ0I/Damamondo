@@ -473,7 +473,7 @@
     // ingrandendo, al posto della lettera c'è il disegno della truppa (l'esercito tiene il numero)
     const sty = DM.troopStyle ? DM.troopStyle(G, u.o) : '';
     if (detail && Z >= 14 && !u.g) DM.drawTroopIcon(cx, u.t, u.x, u.y, ur * .9, sty, pc[u.o]);
-    else cx.fillText(u.g ? String(u.an) : DM.TROOPS[u.t].label, u.x, u.y + .02);
+    else cx.fillText(u.g ? String(u.an) : u.t === 'E' && DM.planeEra && DM.planeEra(G) ? 'Ae' : DM.TROOPS[u.t].label, u.x, u.y + .02);
     if (detail && Z >= 14 && u.g) {   // nell'esercito: piccolo disegno della truppa più forte
       const best = DM.armyOf(G, u).sort((a, b) => DM.TROOPS[b.t].hp - DM.TROOPS[a.t].hp)[0];
       const bx = u.x - ur * 1.05, by = u.y + ur * 1.05;
