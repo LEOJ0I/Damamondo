@@ -182,6 +182,8 @@
     const classic = !!(DM.isClassic && DM.isClassic());
     // Antichità: al posto di Soldati, Carrarmati ed Elicotteri, Spadaccini, Arcieri, Cavalieri, Elefanti e Catapulte
     if (DM.isAntica && DM.isAntica()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'F'], 4: ['S', 'F', 'L', 'K', 'T', 'P', 'bomba'] }[L.wants.length] || ['T', 'K', 'L', 'F', 'S', 'P', 'bomba', 'superbomba'] });
+    // Medioevo: Fanti, Balestrieri, Cavalieri, Maghi, Trabucchi, Arieti; il Difficile anche il Drago
+    if (DM.isMedioevo && DM.isMedioevo()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'F'], 4: ['S', 'F', 'K', 'M', 'P', 'Q', 'bomba'] }[L.wants.length] || ['K', 'F', 'M', 'S', 'P', 'Q', 'E', 'bomba', 'superbomba'] });
     if (classic) L = Object.assign({}, L, { keep: Math.min(L.keep, 3000), wants: L.wants.includes('T') ? ['S', 'T', 'E', 'bomba', 'superbomba'].filter(k => L.wants.includes(k) || k === 'S') : L.wants });
     const saveR = G.tapR; G.tapR = .6;
     const mine = s => s.o === o, foe = enemyOf(G, o);
@@ -417,7 +419,7 @@
     }
 
     // 4) schierare le truppe della riserva vicino alle basi (dal lato libero), le navi nei Porti
-    for (const t of ['T', 'P', 'K', 'L', 'E', 'F', 'S', 'C', 'N', 'X']) {
+    for (const t of ['T', 'P', 'Q', 'K', 'L', 'E', 'M', 'F', 'S', 'C', 'N', 'X']) {
       for (let i = 0; i < 20 && q.res[t] > 0; i++) {
         let done = false;
         if (T[t].kind === 'sea') {
@@ -477,7 +479,8 @@
     if (L.potions) yield* potions();
     if (L.mines) yield* mines();
 
-    // 7) spari e bombe (prima di muoversi, con chi è già in portata)
+    // 7) cure (Medioevo: il Mago), spari e bombe (prima di muoversi, con chi è già in portata)
+    yield* heals();
     yield* shootAll();
     if (L.bombs) yield* bombs();
 
@@ -587,7 +590,8 @@
       for (const g of alt) if ((r = attempt(G, () => DM.moveUnit(G, u, g[0], g[1])))) { step++; moved = true; if (u.t === 'C') cartMoves++; yield say(r, 'act', g); break; }
       if (!moved) DM.armyOf(G, u).forEach(v => skip.add(v.id));
     }
-    // 9) di nuovo spari, con chi si è avvicinato
+    // 9) di nuovo cure e spari, con chi si è avvicinato
+    yield* heals();
     yield* shootAll();
 
     G.tapR = saveR;
@@ -733,6 +737,24 @@
           const from = A.filter(v => DM.stat(G, v)[0] > 0).map(v => ({ id: v.id, t: v.t, x: v.x, y: v.y }));
           if ((r = attempt(G, () => DM.shootAt(G, u, tg)))) { yield say(r, 'shoot', [tg.x, tg.y], { from: from.slice(0, 6), tx: tg.x, ty: tg.y }); break; }
         }
+      }
+    }
+    // il Mago cura (conta come uno sparo) se c'è parecchia vita da ridare: almeno 100;
+    // con un nemico a tiro si preferisce sparare, a meno che i feriti siano tanti (almeno 300 di vita da ridare)
+    function* heals() {
+      if (!DM.canHeal) return;
+      const seen = new Set();
+      for (const u of own()) {
+        if (G.shots >= DM.shotLimit(G.round)) return;
+        const key = u.g ? 'g' + u.g : 'u' + u.id;
+        if (seen.has(key)) continue; seen.add(key);
+        if (u.carried || !DM.canHeal(G, u) || DM.healError(G, u)) continue;
+        const plan = DM.healPlan(G, u), tot = plan.reduce((t, p) => t + p.add, 0);
+        if (tot < 100) continue;
+        const A = DM.armyOf(G, u), R = Math.max(...A.map(v => DM.stat(G, v)[1]));
+        if (tot < 300 && G.units.some(e => foe(e) && !e.carried && visible(e) && dist(e, u) <= R)) continue;
+        const from = A.filter(v => T[v.t].heal && !v.carried).map(v => ({ x: v.x, y: v.y, t: v.t })), pts = plan.map(p => ({ x: p.u.x, y: p.u.y, add: p.add }));
+        if ((r = attempt(G, () => DM.heal(G, u)))) yield say(r, 'heal', [u.x, u.y], { from, pts });
       }
     }
     function* bombs() {

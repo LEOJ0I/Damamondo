@@ -1,0 +1,167 @@
+// Modalità Medioevo (🧪 Laboratorio): tabelle, kit, la Cura del Mago, l'armatura, il Balestriere contro il Drago, l'Ariete, un Drago a testa, bot.
+const test = require('node:test'), assert = require('node:assert/strict');
+const { DM, testBiome } = require('./helpers');
+
+// partita medievale sulla mappa di prova (Giungla x 8–14 e y < 8; Pianura al centro)
+function mgame(np = 2, kit = 0) {
+  const map = DM.mapFromFn(testBiome);
+  map.opts.mode = 'medioevo';
+  const G = DM.newGame(map.opts, 1, map);
+  DM.setPlayers(G, np);
+  const caps = [[15, 20], [45, 20], [15, 30]];
+  for (let i = 0; i < np; i++) { DM.chooseKit(G, kit); DM.placeCapital(G, caps[i][0], caps[i][1]); }
+  G.round = 21;   // limite di spari alto
+  return G;
+}
+const rich = s => { s.inv.mon = 1e7; DM.MATERIALS.forEach(m => { s.inv.mat[m] = 1e5; }); };
+
+test('Medioevo: tabelle, nomi e materiali; tornando al normale e all’Antichità tutto torna com’era', () => {
+  DM.setMode('medioevo');
+  assert.ok(DM.isMedioevo() && DM.isOld());
+  assert.equal(DM.TROOP_KEYS, 'SFKPQMECNX');
+  assert.deepEqual(DM.TROOP_KEYS.split('').map(k => DM.TROOPS[k].name), ['Fante', 'Balestriere', 'Cavaliere in armatura', 'Trabucco', 'Ariete', 'Mago', 'Drago', 'Carro coi cavalli', 'Drakkar', 'Cocca']);
+  assert.deepEqual(['S', 'F', 'K', 'P', 'Q', 'M', 'E'].map(k => [DM.TROOPS[k].dmg, DM.TROOPS[k].hp, DM.TROOPS[k].range]),
+    [[100, 150, .5], [90, 90, 2], [200, 300, .5], [150, 600, 5], [3000, 2000, .5], [120, 80, 2.5], [600, 4000, 2]]);
+  assert.equal(DM.TROOPS.E.air, 4.5);
+  assert.deepEqual([DM.TROOPS.N.river, DM.TROOPS.X.river], [3, 0]);
+  for (const k of ['T', 'U', 'A', 'aer', 'mina', 'upg_mina']) assert.equal(DM.COST[k], undefined, k);
+  assert.deepEqual([DM.COST.E[0], DM.COST.M[0]], [{ m: 150000, r: { oro: 200, ossidiana: 50 } }, { m: 20000, r: { argento: 50 } }]);
+  assert.ok(Object.values(DM.COST).every(c => c.every(o => Object.keys(o.r).every(m => DM.MATERIALS.includes(m)))), 'nei costi solo materiali del Medioevo');
+  assert.deepEqual([DM.nameOf('bomba'), DM.nameOf('superbomba'), DM.nameOf('cap')], ['Pioggia di fuoco', 'Pioggia di meteore', 'Castello del Re']);
+  assert.equal(DM.SPAWNS.cap.includes('E') && !DM.SPAWNS.citta.includes('E') && !DM.SPAWNS.acc.includes('M'), true);
+  DM.setMode('antica');
+  assert.equal(DM.TROOP_KEYS, 'SFLKTPNCX');
+  assert.deepEqual([DM.nameOf('bomba'), DM.nameOf('cap')], ['Frecce infuocate', 'Capitale']);
+  DM.setMode('medioevo');
+  assert.equal(DM.TROOP_KEYS, 'SFKPQMECNX');
+  DM.setMode('normale');
+  assert.equal(DM.TROOP_KEYS, 'SNETUCXA');
+  assert.deepEqual([DM.TROOPS.S.name, DM.TROOPS.M, DM.nameOf('cap'), DM.nameOf('bomba')], ['Soldato', undefined, 'Capitale', 'Bomba']);
+  assert.ok(!DM.isOld());
+});
+
+test('Medioevo: kit senza Aeroporto; il Drago solo nel Castello e uno a testa; salvata resta medievale', () => {
+  const G = mgame(2, 4);   // kit Maghi: anche 2 Maghi
+  assert.deepEqual([G.players[0].res.S, G.players[0].res.F, G.players[0].res.M], [3, 2, 2]);
+  assert.ok(!G.sites.some(s => s.k === 'aer'));
+  const cap = DM.capitalOf(G, 0); rich(cap);
+  for (const k of ['S', 'F', 'K', 'P', 'Q', 'M', 'C']) assert.match(DM.buy(G, cap, k), /creat/, k);
+  assert.match(DM.buy(G, cap, 'E'), /Drago creato in Castello del Re/);
+  assert.match(DM.buy(G, cap, 'E'), /un solo Drago/);
+  assert.equal(G.units.filter(u => u.o === 0 && u.t === 'E').length, 1);
+  const acc = DM.addSite(G, 0, 'acc', 20, 20); rich(acc);
+  G.units = G.units.filter(u => u.t !== 'E');
+  assert.match(DM.buy(G, acc, 'E'), /solo in Castello del Re/);
+  assert.match(DM.buy(G, acc, 'M'), /Qui non si può creare Mago/);
+  DM.setMode('normale');
+  const R = DM.newGame({ mode: 'medioevo', isl: 1, hum: 2, temp: 2, comp: 2 }, 5);
+  DM.setPlayers(R, 2);
+  DM.setMode('normale');
+  const H = DM.deserialize(DM.serialize(R));
+  assert.equal(H.map.opts.mode, 'medioevo');
+  assert.ok(DM.isMedioevo());
+  const r = DM.CARDS_MEDIOEVO.giri10.find(c => c.fx === 'epidemia').text;
+  assert.match(r, /Fanti, Balestrieri, Cavalieri e Maghi/);
+  DM.setMode('normale');
+});
+
+test('la Cura del Mago: +150 entro 1 cm (lui compreso), anche agli alleati, non alle macchine; conta come lo sparo', () => {
+  const G = mgame(3);
+  const m = DM.addUnit(G, 'M', 0, 30.8, 25), f = DM.addUnit(G, 'S', 0, 31.4, 25), far = DM.addUnit(G, 'S', 0, 33, 25);
+  const tb = DM.addUnit(G, 'P', 0, 31, 25.5), ally = DM.addUnit(G, 'K', 2, 31.2, 24.6), foe = DM.addUnit(G, 'S', 1, 30.9, 25.6);
+  [m, f, far, tb, ally, foe].forEach(u => { u.hp = 40; });
+  G.al = [1, 0, 1];   // 0 e 2 alleati
+  assert.ok(DM.allied(G, 0, 2));
+  const r = DM.heal(G, m);
+  assert.match(r, /3 truppe curate, \+300 di vita/);
+  assert.deepEqual([m.hp, f.hp, ally.hp, far.hp, tb.hp, foe.hp], [80, 150, 190, 40, 40, 40]);   // il Mago al massimo (80); il Fante +110 fino a 150
+  assert.ok(m.s);
+  assert.match(DM.heal(G, m), /già sparato \(o curato\)/);
+  assert.match(DM.shootError(G, m), /già sparato/);
+  // nessuno da curare: il bottone dice perché (e non si spreca lo sparo)
+  const m2 = DM.addUnit(G, 'M', 0, 20, 20);
+  assert.match(DM.healError(G, m2), /Nessuno da curare/);
+  const shots = G.shots;
+  DM.heal(G, m2);
+  assert.equal(G.shots, shots);
+  // chi non è un Mago non cura
+  assert.match(DM.healError(G, f), /nessuno che sa curare/);
+  assert.ok(!DM.canHeal(G, f));
+});
+
+test('la Cura nell’esercito: ogni Mago cura tutti, le cure si sommano; nella Giungla doppia', () => {
+  const G = mgame();
+  const A = [DM.addUnit(G, 'M', 0, 30.8, 25), DM.addUnit(G, 'M', 0, 30.8, 25), DM.addUnit(G, 'K', 0, 30.8, 25), DM.addUnit(G, 'S', 0, 30.8, 25)];
+  G.gid = (G.gid || 0) + 1; A.forEach(u => { u.g = G.gid; u.an = 1; });
+  A[2].hp = 10; A[3].hp = 10;
+  const r = DM.heal(G, A[3]);
+  assert.match(r, /\(2 Maghi\)/);
+  assert.deepEqual([A[2].hp, A[3].hp], [300, 150]);   // +300 ciascuno, fino al massimo
+  assert.ok(A.every(u => u.s));
+  // in Giungla (x 8–14, y < 8) un Mago solo dà +300
+  const G2 = mgame();
+  const mj = DM.addUnit(G2, 'M', 0, 10, 4), cj = DM.addUnit(G2, 'K', 0, 10.5, 4);
+  cj.hp = 1;
+  assert.match(DM.heal(G2, mj), /Nella Giungla la cura è doppia/);
+  assert.equal(cj.hp, 300);   // +299: più dei 150 di una cura normale
+  // a bordo non cura
+  const G3 = mgame();
+  const c = DM.addUnit(G3, 'C', 0, 30.8, 25), mb = DM.addUnit(G3, 'M', 0, 30.8, 25); mb.carried = c.id;
+  assert.ok(DM.healError(G3, mb));
+});
+
+test('armatura, Balestriere contro il Drago, fuoco del Drago, Ariete solo contro gli edifici, Trabucco', () => {
+  const G = mgame();
+  const k = DM.addUnit(G, 'K', 1, 40, 25);
+  const fa = DM.addUnit(G, 'S', 0, 39.7, 25);
+  assert.match(DM.shoot(G, fa, 40, 25), /70 danni/);   // 100 × 0,7
+  const ba = DM.addUnit(G, 'F', 0, 38.5, 25);
+  assert.match(DM.shoot(G, ba, 40, 25), /90 danni/);   // la balestra passa l'armatura
+  assert.equal(k.hp, 140);
+  const dr = DM.addUnit(G, 'E', 1, 36, 30), ba2 = DM.addUnit(G, 'F', 0, 35, 30);
+  assert.match(DM.shoot(G, ba2, 36, 30), /180 danni/);
+  G.p = 1;
+  const fb = DM.addUnit(G, 'S', 0, 37, 31);
+  assert.match(DM.shoot(G, dr, 37, 31), /600 danni/);
+  const fc = DM.addUnit(G, 'Q', 0, 37, 29); dr.s = false;
+  DM.shoot(G, dr, 37, 29);
+  assert.equal(fc.bn, 2);   // brucia per 2 turni
+  void fb;
+  G.p = 0;
+  const ram = DM.addUnit(G, 'Q', 0, 39.8, 25.2);
+  assert.match(DM.shoot(G, ram, 40, 25), /Ariete: colpisce solo edifici, mura e ponti/);
+  const city = DM.addSite(G, 1, 'citta', 44, 25), hp = city.hp;
+  const ram2 = DM.addUnit(G, 'Q', 0, 43.6, 25);
+  assert.match(DM.shoot(G, ram2, 44, 25), /3\.000 danni/);
+  assert.equal(city.hp, hp - 3000);
+  const tb = DM.addUnit(G, 'P', 0, 40, 26);
+  assert.match(DM.shoot(G, tb, 44, 25), /2\.000 danni/);
+});
+
+test('il capitolo delle Regole del Medioevo, e poi la modalità torna com’era', () => {
+  DM.setMode('normale');
+  const h = DM.medioevoRulesHTML();
+  assert.equal(DM.mode, 'normale');
+  for (const re of [/Fante/, /Drago/, /Palla di fuoco/, /La Cura/, /\+150/, /Giungla/, /Pioggia di meteore/, /Castello del Re/, /un Drago|se ne può avere uno solo/, /M\.1/, /2\.000 a edifici/]) assert.match(h, re);
+  assert.doesNotMatch(h, /Carrarmato<|Elicottero</);
+  assert.doesNotMatch(h, /teletrasport/i);
+});
+
+test('bot nel Medioevo: il Mago cura i feriti; una partita di bot va avanti senza errori', () => {
+  const G = mgame();
+  G.bots = ['normale', 'normale'];
+  const m = DM.addUnit(G, 'M', 0, 20, 30), f = DM.addUnit(G, 'S', 0, 20.4, 30), g = DM.addUnit(G, 'K', 0, 20.2, 30.3);
+  f.hp = 20; g.hp = 100;
+  G.p = 0;
+  const steps = [...DM.botTurn(G)];
+  assert.ok(steps.some(s => s.kind === 'heal'), 'il bot cura');
+  assert.ok(f.hp > 20 && g.hp > 100);
+  void m;
+  DM.setMode('normale');
+  const R = DM.newGame({ mode: 'medioevo', isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+  DM.setPlayers(R, 2); DM.setBot(R, 0, 'difficile'); DM.setBot(R, 1, 'normale');
+  let n = 0; while (R.phase !== 'play' && n++ < 60) DM.botSetup(R);
+  for (let i = 0; i < 30 && R.phase === 'play'; i++) { [...DM.botTurn(R)]; DM.endTurn(R); }
+  assert.ok(R.units.every(u => DM.TROOP_KEYS.includes(u.t)), 'solo truppe del Medioevo');
+  DM.setMode('normale');
+});

@@ -671,7 +671,51 @@
     }
   };
   const ANTICA_FROM = { F: ['tribu', 'S'], T: ['mercanti', 'T'], P: ['vichingo', 'T'], C: ['vichingo', 'C'], N: ['vichingo', 'N'], X: ['vichingo', 'X'] };
+  // Medioevo: disegni nuovi (Fante, Balestriere, Ariete, Carro coi cavalli); gli altri presi dagli stili e dall'Antichità
+  const MEDIOEVO_ICONS = {
+    S(c, col) {   // fante: elmo a punta con il nasale, scudo a mandorla con la croce, spada
+      c.beginPath(); c.moveTo(-.2, -.3); c.quadraticCurveTo(-.2, -.62, 0, -.7); c.quadraticCurveTo(.2, -.62, .2, -.3); c.closePath(); c.fill();
+      c.fillRect(-.03, -.34, .06, .16);
+      c.beginPath(); c.moveTo(-.2, -.16); c.lineTo(.2, -.16); c.lineTo(.17, .3); c.lineTo(-.17, .3); c.closePath(); c.fill();
+      c.lineWidth = .1; c.beginPath(); c.moveTo(-.09, .3); c.lineTo(-.13, .62); c.moveTo(.09, .3); c.lineTo(.13, .62); c.stroke();
+      c.beginPath(); c.moveTo(-.62, -.2); c.lineTo(-.18, -.2); c.quadraticCurveTo(-.18, .3, -.4, .52); c.quadraticCurveTo(-.62, .3, -.62, -.2); c.closePath(); c.fill();
+      c.fillStyle = col; c.fillRect(-.43, -.14, .06, .5); c.fillRect(-.56, 0, .32, .06); c.fillStyle = '#fff';
+      c.lineWidth = .08; c.beginPath(); c.moveTo(.3, .12); c.lineTo(.48, -.6); c.stroke();
+      c.lineWidth = .07; c.beginPath(); c.moveTo(.18, .02); c.lineTo(.44, .1); c.stroke();
+    },
+    F(c, col) {   // balestriere: cappello di ferro a tesa larga e la balestra puntata in avanti
+      c.beginPath(); c.arc(-.1, -.4, .15, 0, 7); c.fill();
+      c.beginPath(); c.ellipse(-.1, -.5, .3, .07, 0, 0, 7); c.fill(); c.beginPath(); c.arc(-.1, -.52, .17, Math.PI, 0); c.fill();
+      c.beginPath(); c.moveTo(-.3, -.22); c.lineTo(.1, -.22); c.lineTo(.08, .3); c.lineTo(-.28, .3); c.closePath(); c.fill();
+      c.lineWidth = .1; c.beginPath(); c.moveTo(-.2, .3); c.lineTo(-.24, .62); c.moveTo(-.02, .3); c.lineTo(.02, .62); c.stroke();
+      c.lineWidth = .09; c.beginPath(); c.moveTo(-.05, -.08); c.lineTo(.66, -.08); c.stroke();   // il fusto
+      c.lineWidth = .07; c.beginPath(); c.moveTo(.52, -.4); c.quadraticCurveTo(.42, -.08, .52, .24); c.stroke();   // l'arco
+      c.strokeStyle = col; c.lineWidth = .03; c.beginPath(); c.moveTo(.52, -.4); c.lineTo(.12, -.08); c.lineTo(.52, .24); c.stroke(); c.strokeStyle = '#fff';
+    },
+    Q(c, col) {   // ariete: tettoia di legno sulle ruote, il tronco con la testa di montone
+      c.beginPath(); c.moveTo(-.6, .1); c.lineTo(-.4, -.38); c.lineTo(.3, -.38); c.lineTo(.46, .1); c.closePath(); c.fill();
+      c.fillStyle = col; c.fillRect(-.42, -.24, .72, .06); c.fillStyle = '#fff';
+      c.lineWidth = .14; c.beginPath(); c.moveTo(-.66, .2); c.lineTo(.56, .2); c.stroke();
+      c.beginPath(); c.arc(.62, .2, .13, 0, 7); c.fill();
+      c.lineWidth = .06; c.beginPath(); c.arc(.6, .12, .12, -2.4, .9); c.stroke();
+      [-.42, .24].forEach(px => { c.beginPath(); c.arc(px, .46, .14, 0, 7); c.fill(); });
+    },
+    C(c, col) {   // carro coi cavalli: il cavallo davanti e il carro con le ruote
+      c.beginPath(); c.ellipse(.34, .02, .24, .12, 0, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(.5, -.02); c.lineTo(.62, -.28); c.lineTo(.74, -.24); c.lineTo(.62, .06); c.closePath(); c.fill();
+      c.lineWidth = .06; c.beginPath(); [.18, .28, .42, .52].forEach(px => { c.moveTo(px, .1); c.lineTo(px, .38); }); c.stroke();
+      c.beginPath(); c.moveTo(.1, 0); c.lineTo(-.08, .06); c.stroke();
+      c.fillRect(-.72, -.24, .66, .36);
+      c.fillStyle = col; c.fillRect(-.72, -.08, .66, .06); c.fillStyle = '#fff';
+      c.beginPath(); c.arc(-.52, .3, .14, 0, 7); c.arc(-.24, .3, .14, 0, 7); c.fill();
+    }
+  };
+  const MEDIOEVO_FROM = { K: ['antica', 'K'], M: ['maghi', 'S'], E: ['vichingo', 'E'], P: ['vichingo', 'T'], N: ['vichingo', 'N'], X: ['vichingo', 'X'] };
   DM.drawTroopIcon = function (c, t, x, y, r, style, col) {
+    if (DM.isMedioevo && DM.isMedioevo()) {
+      const w = MEDIOEVO_FROM[t], f = MEDIOEVO_ICONS[t] || (w && (w[0] === 'antica' ? ANTICA_ICONS[w[1]] : STYLE_ICONS[w[0]][w[1]]));
+      if (f) { c.save(); c.translate(x, y); c.scale(r, r); c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; f(c, col || '#888'); c.restore(); return; }
+    }
     if (DM.isAntica && DM.isAntica()) {
       const f = ANTICA_ICONS[t] || (ANTICA_FROM[t] && STYLE_ICONS[ANTICA_FROM[t][0]][ANTICA_FROM[t][1]]);
       if (f) { c.save(); c.translate(x, y); c.scale(r, r); c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; f(c, col || '#888'); c.restore(); return; }

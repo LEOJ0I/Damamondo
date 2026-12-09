@@ -206,14 +206,14 @@
         play: G => { const near = s => s.k === 'porto' || Array.from({ length: 16 }, (_, i) => DM.bAt(G, s.x + Math.cos(i * Math.PI / 8), s.y + Math.sin(i * Math.PI / 8))).includes('S');
           const list = G.sites.filter(near); return list.length + (list.length === 1 ? ' edificio sulla costa colpito.' : ' edifici sulla costa colpiti.') + hitSites(G, list, 3000); } },
       { fx: 'epidemia', title: T5, text: '…un’epidemia: in ogni esercito muore il 10% dei Soldati.',
-        play: G => { let n = 0; new Set(G.units.filter(u => u.g).map(u => u.g)).forEach(g => { const S = G.units.filter(u => u.g === g && (DM.isAntica && DM.isAntica() ? 'SFLK' : 'S').includes(u.t)); n += killSome(G, S, Math.floor(S.length / 10)); }); return n ? n + (n === 1 ? ' Soldato muore.' : ' Soldati muoiono.') : 'Per fortuna nessun esercito è abbastanza grande da ammalarsi.'; } },
+        play: G => { let n = 0; new Set(G.units.filter(u => u.g).map(u => u.g)).forEach(g => { const S = G.units.filter(u => u.g === g && ((DM.PLAGUE_KEYS && DM.PLAGUE_KEYS[DM.mode]) || 'S').includes(u.t)); n += killSome(G, S, Math.floor(S.length / 10)); }); return n ? n + (n === 1 ? ' Soldato muore.' : ' Soldati muoiono.') : 'Per fortuna nessun esercito è abbastanza grande da ammalarsi.'; } },
       { fx: 'aurora', title: T5, text: '…in cielo c’è l’aurora boreale: per 3 giri nella Tundra e nel Glaciale la gittata raddoppia.', play: ev('aurora', 'Gittata doppia in Tundra e Glaciale') },
       { fx: 'crollo', title: T5, text: '…il Banco è in crisi: per 3 giri paga la metà tutti i minerali.', play: ev('crollo', 'Il Banco paga la metà') }
     ]
   };
   // gli Eventi valgono nel Classico (sempre) e nel Damamondo di oggi se scelti in Nuova partita
   DM.eventsOn = G => !!G && (DM.isClassic() || !!(G.map && G.map.opts && G.map.opts.events));
-  const deckOf = (G, deck) => DM.isClassic() ? DM.CARDS[deck] : DM.isAntica && DM.isAntica() && DM.CARDS_ANTICA ? DM.CARDS_ANTICA[deck] : DM.CARDS_NORMAL[deck];
+  const deckOf = (G, deck) => DM.isClassic() ? DM.CARDS[deck] : DM.MODE_CARDS && DM.MODE_CARDS[DM.mode] ? DM.MODE_CARDS[DM.mode][deck] : DM.CARDS_NORMAL[deck];
   // quanto paga il Banco adesso (corsa all'oro ×3, meteoriti: metalli a metà, crollo del Banco a metà)
   DM.bankPrice = (G, m) => {
     let p = DM.BANK[m][1];
@@ -228,7 +228,7 @@
     const c = DM.COST[k];
     if (!c) return c;
     if (DM.isClassic()) return DM.eventOn(G, 'meteoriti') && k.length === 1 && 'ENT'.includes(k) ? c.map(o => ({ m: o.m / 2, r: o.r })) : c;
-    if (DM.eventOn(G, 'meteoriti') && k.length === 1 && (DM.isAntica && DM.isAntica() ? 'PCNX' : 'NETCXA').includes(k)) return c.map(halfAll);   // veicoli a metà (Antichità: Catapulte, Carri coi buoi, Triremi, Navi da carico)
+    if (DM.eventOn(G, 'meteoriti') && k.length === 1 && ((DM.METEOR_KEYS && DM.METEOR_KEYS[DM.mode]) || 'NETCXA').includes(k)) return c.map(halfAll);   // veicoli a metà (Antichità: Catapulte, Carri coi buoi, Triremi, Navi da carico)
     if (DM.eventOn(G, 'fiera') && DM.POTIONS[k]) return c.map(halfAll);                                   // pozioni a metà
     return c;
   };

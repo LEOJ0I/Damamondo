@@ -282,9 +282,11 @@
   }
 
   function kitHelp() {
-    return DM.KITS.map(k => `<b>${k.name}</b>: ${DM.fmtN(k.money)} soldi` + [['S', 'Soldati'], ['N', 'Navi'], ['E', 'Elicotteri'], ['acc', 'Accampamenti'], ['citta', 'Città'], ['porto', 'Porti'], ['min', 'Miniere'], ['aer', 'Aeroporti'], ['ponte1', 'Ponte liv.1']]
-      .filter(e => k[e[0]]).map(e => ', ' + k[e[0]] + ' ' + e[1]).join('') + (k.materials ? ', 1 punto di ogni materiale' : '') + (k.potions ? ', 2 pozioni di ogni tipo (1 Stipendio+)' : '')).join('<br>') +
-      '<br>Tutti: Capitale con Aeroporto gratis e 1 Carro.';
+    const old = DM.isOld && DM.isOld();   // Antichità e Medioevo: le truppe dell'epoca, niente Aeroporto
+    const troops = old ? DM.TROOP_KEYS.split('').filter(t => t !== 'C').map(t => [t, '× ' + DM.trName(t)]) : [['S', 'Soldati'], ['N', 'Navi'], ['E', 'Elicotteri']];
+    return DM.KITS.map(k => `<b>${k.name}</b>: ${DM.fmtN(k.money)} soldi` + troops.concat([['acc', 'Accampamenti'], ['citta', 'Città'], ['porto', 'Porti'], ['min', 'Miniere'], ['aer', 'Aeroporti'], ['ponte1', 'Ponte liv.1']])
+      .filter(e => k[e[0]]).map(e => ', ' + k[e[0]] + (e[1].startsWith('×') ? '' : ' ') + e[1]).join('') + (k.materials ? ', 1 punto di ogni materiale' : '') + (k.potions ? ', 2 pozioni di ogni tipo (1 Stipendio+)' : '')).join('<br>') +
+      (old ? '<br>Tutti: ' + DM.nameOf('cap') + ' e 1 ' + DM.trName('C') + '.' : '<br>Tutti: Capitale con Aeroporto gratis e 1 Carro.');
   }
 
   // look: solo da guardare (partita di soli bot in pausa): niente pulsanti
@@ -528,11 +530,14 @@
   const SHOP = [['Truppe', ['S', 'N', 'E', 'T', 'U', 'C', 'X', 'A']], ['Edifici (vanno nella riserva)', ['acc', 'citta', 'porto', 'aer', 'col', 'min']],
     ['Difese (vanno nella riserva)', ['mina', 'muro']],
     ['Ponti (a pezzi da 1 cm)', ['ponte1']], ['Miglioramenti (restano nell’edificio, come le pozioni)', ['upg_ponte', 'upg_muro', 'upg_mina']], ['Armi', ['bomba', 'superbomba']], ['Pozioni', Object.keys(DM.POTIONS)]];
+  // l'icona della Bomba e della Superbomba (Antichità: Frecce infuocate e Fulmine; Medioevo: Pioggia di fuoco e di meteore)
+  const bombIco = big => DM.isMedioevo && DM.isMedioevo() ? (big ? '☄️' : '🔥') : DM.isAntica && DM.isAntica() ? (big ? '⚡' : '🔥') : (big ? '☢️' : '💣');
   const chip = (t, cls) => `<span class="chip${cls ? ' ' + cls : ''}">${t}</span>`;
   const costChips = o => chip('💰 ' + DM.fmtN(o.m)) + Object.keys(o.r).map(m => chip(DM.fmtQty(m, o.r[m]) + ' ' + m)).join('');
   function canBuyHere(s, k) {
     if (!s || s.o !== G.p) return false;
     if (DM.invented && !DM.invented(G, k)) return false;   // macchina del tempo: non ancora inventato
+    if (DM.maxError && DM.maxError(G, k)) return false;   // Medioevo: un Drago a testa
     if (T[k]) { if (k === 'U') return DM.SPAWNS[s.k].includes(k) && !!DM.waterSpot(G, s); if (k === 'N' && (s.k === 'cap' || s.k === 'citta')) return !!DM.riverSpot(G, s); if (!DM.SPAWNS[s.k].includes(k)) return false; }
     if (k === 'bomba' && !DM.BOMB.bomba.from.includes(s.k)) return false;
     if (k === 'superbomba' && !DM.BOMB.superbomba.from.includes(s.k)) return false;
@@ -553,8 +558,8 @@
     const out = [];
     if (I.mon) out.push(chip('💰 ' + DM.fmtN(I.mon) + ' soldi', 'gold'));
     DM.MATERIALS.forEach(m => { if (I.mat[m] > 0) out.push(chip(DM.fmtQty(m, I.mat[m]) + ' ' + m)); });
-    if (I.mat.bomba > 0) out.push(chip((DM.isAntica && DM.isAntica() ? '🔥 ' : '💣 ') + I.mat.bomba + ' × ' + DM.nameOf('bomba')));
-    if (I.mat.superbomba > 0) out.push(chip((DM.isAntica && DM.isAntica() ? '⚡ ' : '☢️ ') + I.mat.superbomba + ' × ' + DM.nameOf('superbomba')));
+    if (I.mat.bomba > 0) out.push(chip(bombIco(false) + ' ' + I.mat.bomba + ' × ' + DM.nameOf('bomba')));
+    if (I.mat.superbomba > 0) out.push(chip(bombIco(true) + ' ' + I.mat.superbomba + ' × ' + DM.nameOf('superbomba')));
     Object.keys(DM.POTIONS).forEach(k => { if (I.mat[k] > 0) out.push(chip('🧪 ' + I.mat[k] + ' × ' + DM.POTIONS[k])); });
     Object.keys(DM.BERRIES).forEach(k => { if (I.mat['bacca_' + k] > 0) out.push(chip('🫐 ' + I.mat['bacca_' + k] + ' × bacca ' + k)); });
     return out;
@@ -571,7 +576,7 @@
   // le azioni dell'edificio, a icone, dentro il fumetto (il resto in "Altro", nel riquadro in basso)
   function bubbleActs(s) {
     if (s.o !== G.p || botNow() || waitNet()) return '';
-    const I = s.inv, r = DM.cur(G).res, cl = DM.isClassic(), zm = DM.isZombie && DM.isZombie(), an = DM.isAntica && DM.isAntica();
+    const I = s.inv, r = DM.cur(G).res, cl = DM.isClassic(), zm = DM.isZombie && DM.isZombie(), md = DM.isMedioevo && DM.isMedioevo(), an = DM.isAntica && DM.isAntica();
     const shopHere = DM.isCityLike(s) || s.k === 'porto' || s.k === 'aer' || s.k === 'min';
     const a = (act, ico, label, arg, cls) => `<button type="button" class="${cls || ''}" data-act="${act}"${arg !== undefined ? ` data-arg="${arg}"` : ''}><b>${ico}</b>${label}</button>`;
     const b = [];
@@ -579,8 +584,8 @@
     if (shopHere) b.push(a('shopopen', '🛒', 'Negozio'));
     if (shopHere && !cl && !zm) b.push(a('bank', '💰', 'Banco'));
     if (!cl) b.push(a('roadmode', '🛣️', 'Strada'));
-    if (I.mat.bomba > 0 && DM.BOMB.bomba.from.includes(s.k)) b.push(a('bombmode', an ? '🔥' : '💣', an ? 'Frecce' : 'Bomba', 'bomba'));
-    if (I.mat.superbomba > 0 && DM.BOMB.superbomba.from.includes(s.k)) b.push(a('bombmode', an ? '⚡' : '☢️', an ? 'Fulmine' : 'Super', 'superbomba'));
+    if (I.mat.bomba > 0 && DM.BOMB.bomba.from.includes(s.k)) b.push(a('bombmode', bombIco(false), md ? 'Fuoco' : an ? 'Frecce' : 'Bomba', 'bomba'));
+    if (I.mat.superbomba > 0 && DM.BOMB.superbomba.from.includes(s.k)) b.push(a('bombmode', bombIco(true), md ? 'Meteore' : an ? 'Fulmine' : 'Super', 'superbomba'));
     b.push(a('more', ui.more ? '✕' : '⋯', ui.more ? 'Chiudi' : 'Altro', undefined, ui.more ? 'on' : ''));
     return `<div class="ba">${b.join('')}</div>`;
   }
@@ -629,13 +634,15 @@
     let h = head + `<div class="bc bs">${c.join('')}</div>`;
     if (!mine) return h + (u.o === G.p ? '' : `<div class="bw">${DM.allied && DM.allied(G, viewer(), u.o) ? '🤝 Truppa di un tuo alleato.' : 'Truppa avversaria · tocca una tua truppa e poi 🎯 Spara per colpirla.'}</div>`);
     const a = (act, ico, label, cls, arg) => `<button type="button" class="${cls || ''}" data-act="${act}"${arg !== undefined ? ` data-arg="${arg}"` : ''}><b>${ico}</b>${label}</button>`;
-    const why = DM.shootError(G, u), bt = [];
+    const why = DM.shootError(G, u), bt = [], heals = DM.canHeal && DM.canHeal(G, u), hwhy = heals ? DM.healError(G, u) : '';
     bt.push(a('movehint', '🦶', 'Muovi', left > 0 ? 'go' : 'dim'));
-    bt.push(a('shootu', '🎯', 'Spara', why ? 'dim' : ''));
+    bt.push(heals && !u.g ? a('shootu', '🔥', 'Fuoco', why ? 'dim' : '') : a('shootu', '🎯', 'Spara', why ? 'dim' : ''));
+    if (heals) bt.push(a('healu', '✨', 'Cura', hwhy ? 'dim' : 'go'));   // il Mago (Medioevo): cura invece di sparare
     if (u.g) { bt.push(a('armyadd', '➕', 'Aggiungi')); bt.push(a('more', '🚪', 'Fai uscire', ui.more ? 'on' : '')); }
     else bt.push(a('armyu', '🛡️', 'Esercito'));
     bt.push(a('deselect', '✕', 'Lascia'));
-    return h + `<div class="ba">${bt.join('')}</div>` + (why && !ui.more ? `<div class="bw">Spara: ${why.charAt(0).toLowerCase() + why.slice(1)}</div>` : '');
+    const low = s => s.charAt(0).toLowerCase() + s.slice(1);
+    return h + `<div class="ba">${bt.join('')}</div>` + (why && !ui.more ? `<div class="bw">Spara: ${low(why)}</div>` : '') + (heals && hwhy && !ui.more && !A.some(v => v.s) ? `<div class="bw">Cura: ${low(hwhy)}</div>` : '');
   }
   // edificio appena scelto: se sopra non c'è posto per il fumetto, la mappa scende un po'
   function roomForBubble(s) {
@@ -669,7 +676,7 @@
 
   // Riserva: un pannello a tessere (truppe col colore del giocatore, edifici, ponti e mura). Si tocca una tessera, poi la mappa.
   const RES_ICON = { acc: '⛺', citta: '🏘️', porto: '⚓', aer: '🛫', col: '🌾', min: '⛏️', mina: '💥', muro: '🧱', cap: '🏰' };
-  const resIcon = k => k.startsWith('ponte') ? (DM.isAntica && DM.isAntica() ? '🪵' : '🌉') : RES_ICON[k] || '🏗️';
+  const resIcon = k => k.startsWith('ponte') ? (DM.isOld && DM.isOld() ? '🪵' : '🌉') : RES_ICON[k] || '🏗️';
   function resWhy(k) {   // perché per ora non si può mettere (la tessera è più chiara, ma si può scegliere lo stesso)
     const own = kk => G.sites.some(z => z.o === G.p && z.k === kk);
     if (T[k] && T[k].kind === 'sea' && k !== 'U' && !own('porto')) return 'serve un Porto';
@@ -996,6 +1003,17 @@
     deselect: () => { ui.sel = null; ui.msg = ''; },
     movehint: () => { const u = ui.sel; if (u) ui.bubbleOff = 'u' + u.id; ui.msg = !u ? '' : !u.m || DM.movesLeft(G, u) ? 'Tocca sulla mappa dove andare' + (u.g ? ' (tutto l’esercito si muove insieme).' : '.') : 'Questa truppa ha già mosso: potrà muoversi al prossimo turno.'; },
     shootu: () => { shoot(); return true; },
+    healu: () => {   // il Mago cura (conta come lo sparo del turno)
+      const u = ui.sel;
+      if (!u || G.phase !== 'play') return;
+      const err = DM.healError(G, u);
+      if (err) { ui.msg = err; return; }
+      const plan = DM.healPlan(G, u), from = DM.armyOf(G, u).filter(v => T[v.t].heal && !v.carried).map(v => ({ x: v.x, y: v.y, t: v.t }));
+      begin('heal', { from, pts: plan.map(p => ({ x: p.u.x, y: p.u.y, add: p.add })) });
+      ui.msg = DM.heal(G, u);
+      ui.bubbleOff = 'u' + u.id;   // scelta l'azione, il fumetto si fa da parte (si vede la cura)
+      bubble();
+    },
     armyu: () => { const u = ui.sel; if (!u) return; resetModes(); ui.mode = 'army'; ui.pick = [u]; ui.sel = null; ui.msg = '1 scelta (' + DM.armyPts([u]) + '/100 punti). Tocca le altre truppe (entro 1 cm), poi «Conferma esercito».'; },
     armyadd: () => { const u = ui.sel; if (!u) return; const A = DM.armyOf(G, u); resetModes(); ui.mode = 'army'; ui.pick = A.slice(); ui.sel = null; ui.msg = 'Esercito ' + u.an + ': ' + DM.armyPts(A) + '/100 punti. Tocca le truppe da aggiungere (entro 1 cm), poi «Conferma esercito».'; },
     armyok: () => { army(); return true; },

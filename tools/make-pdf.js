@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), os = require('os');
 const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
-for (const f of ['data', 'classic', 'map', 'game', 'territory', 'troops', 'combat', 'economy', 'buildings', 'transport', 'turn', 'save', 'rules', 'antica']) require(path.join(ROOT, 'js', f + '.js'));
+for (const f of ['data', 'classic', 'map', 'game', 'territory', 'troops', 'combat', 'economy', 'buildings', 'transport', 'turn', 'save', 'rules', 'antica', 'medioevo']) require(path.join(ROOT, 'js', f + '.js'));
 const DM = globalThis.DM;
 
 const NAVY = '#1f2a44', GOLD = '#b8902a';
@@ -34,9 +34,10 @@ function sheet(num) {
     '<h4>Miniere: il dado</h4>' + tb(['Bioma', '1', '2', '3', '4', '5', '6'], Object.keys(DM.MINE_TABLE).map(b => [DM.BIOME_NAME[b], ...DM.MINE_TABLE[b].split(' ')]));
   return `<section class="rule sheet" id="regS"><h3>${num}. Scheda riassuntiva</h3><p class="note">Da stampare fronte e retro e tenere accanto alla mappa. Le regole complete sono nei capitoli precedenti.</p>${front}<div class="pb"></div>${back}</section>`;
 }
-// in fondo il capitolo dell'Antichità (sperimentale), con il numero dopo l'ultimo
+// in fondo i capitoli dell'Antichità e del Medioevo (sperimentali), con il numero dopo l'ultimo
 const base = DM.rulesHTML(), last = Math.max(...[...base.matchAll(/<h3>(\d+)\. /g)].map(m => +m[1]));
-const rules = (base + DM.anticaRulesHTML().replace(/<h3>🏛️ (.*?)<\/h3>/, (_, t) => `<h3>${last + 1}. ${t.replace(' 🧪', '')}</h3>`) + sheet(last + 2)).replace(/<nav class="toc">[\s\S]*?<\/nav>/, '')
+const rules = (base + DM.anticaRulesHTML().replace(/<h3>🏛️ (.*?)<\/h3>/, (_, t) => `<h3>${last + 1}. ${t.replace(' 🧪', '')}</h3>`) +
+  DM.medioevoRulesHTML().replace(/<h3>🏰 (.*?)<\/h3>/, (_, t) => `<h3>${last + 2}. ${t.replace(' 🧪', '')}</h3>`) + sheet(last + 3)).replace(/<nav class="toc">[\s\S]*?<\/nav>/, '')
   .replace(/<h3>(\d+)\. (.*?)<\/h3>/g, (_, n, t) => `<h3><span class="num">${n}</span>${t}</h3>`);
 const titles = [...rules.matchAll(/<h3><span class="num">(\d+)<\/span>(.*?)<\/h3>/g)].map(m => [m[1], m[2]]);
 

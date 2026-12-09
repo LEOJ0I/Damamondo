@@ -87,6 +87,7 @@
     road: (c, o, t) => { for (let i = 0; i < 5; i++) hiss(c, o, t + i * .09, { dur: .08, vol: .09, f: 1200 + Math.random() * 800, q: .7 }); ting(c, o, t + .5, hz(81), .06); },
     crumble: (c, o, t) => { hiss(c, o, t, { dur: 1, vol: .22, type: 'lowpass', f: 1200, f1: 150 }); for (let i = 0; i < 6; i++) knock(c, o, t + Math.random() * .7, 90 + Math.random() * 120, .1); },
     death: (c, o, t) => { tone(c, o, t, { f0: 520, f1: 160, type: 'triangle', vol: .1, rel: .3 }); hiss(c, o, t, { dur: .25, vol: .06, f: 900, f1: 300 }); },
+    heal: (c, o, t) => { D.slice(0, 5).forEach((m, i) => { tone(c, o, t + i * .09, { f0: hz(m + 12), type: 'sine', vol: .07, rel: .4 }); ting(c, o, t + .05 + i * .09, hz(m + 24), .04); }); hiss(c, o, t, { dur: .8, vol: .04, f: 3000, f1: 7000, q: .8, a: .3 }); },   // la Cura del Mago: arpeggio che sale e brillio
     upgrade: (c, o, t) => { D.slice(0, 4).forEach((m, i) => tone(c, o, t + i * .07, { f0: hz(m + 12), type: 'triangle', vol: .07, rel: .25 })); },
 
     // dado: rotola (tic sempre più lenti), si ferma, campanella più alta se il numero è alto

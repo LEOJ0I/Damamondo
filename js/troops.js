@@ -78,7 +78,7 @@
     }
     if (f === 'T' && !t.melee) g = DM.TUNDRA_RANGE.includes(u.t) && DM.RANGE_BIOMES.includes(b) ? g + F[2] : t.range * 2;   // il corpo a corpo (Antichità) non cambia
     if (DM.eventOn && DM.eventOn(G, 'pioggia')) g = g / 2;
-    if (DM.eventOn && DM.isAntica && DM.isAntica() && !t.melee && t.kind === 'land' && DM.eventOn(G, 'vento')) g = g / 2;   // Antichità, carta del vento: frecce e massi volano via   // Classico, carta della grande pioggia: gittata dimezzata
+    if (DM.eventOn && DM.isOld && DM.isOld() && !t.melee && !t.magic && t.kind === 'land' && DM.eventOn(G, 'vento')) g = g / 2;   // Antichità, carta del vento: frecce e massi volano via   // Classico, carta della grande pioggia: gittata dimezzata
     if (u.vista > G.round) g = g * 2;                         // carta "vista dalla cima": gittata doppia
     if (DM.eventOn && DM.eventOn(G, 'aurora') && (b === 'T' || b === 'H')) g = g * 2;   // aurora boreale
     if (DM.eventOn && DM.eventOn(G, 'notte')) g = Math.min(g, 1);   // carta "notte senza luna": al massimo 1 cm
@@ -434,7 +434,7 @@
   DM.deploy = function (G, t, x, y) {
     const q = DM.cur(G);
     if (!(q.res[t] > 0)) return 'Non hai ' + DM.trName(t) + ' in riserva.';
-    const kinds = T[t].kind === 'sea' ? ['porto'] : t === 'A' ? ['aer'] : t === 'E' ? ['cap', 'citta', 'acc', 'aer'] : ['cap', 'citta', 'acc'];
+    const kinds = T[t].kind === 'sea' ? ['porto'] : t === 'A' ? ['aer'] : T[t].capOnly ? ['cap'] : t === 'E' ? ['cap', 'citta', 'acc', 'aer'] : ['cap', 'citta', 'acc'];
     const inside = T[t].kind === 'sea' || t === 'A';
     // distanza: dentro Porto/Aeroporto per navi e Aereo Carro; 2 cm dalla Capitale; 1 cm da Città, Accampamenti (e Aeroporti per l'Elicottero)
     const use = z => DM.canUseSite ? DM.canUseSite(G, G.p, z) : z.o === G.p;   // anche negli edifici degli alleati (e col permesso)

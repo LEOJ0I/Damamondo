@@ -133,15 +133,24 @@
   DM.CARDS_ANTICA = {};
   Object.keys(DM.CARDS_NORMAL).forEach(d => { DM.CARDS_ANTICA[d] = DM.CARDS_NORMAL[d].map(c => NEW[c.fx] || c); });
 
-  let extraOn = false;
+  // le tabelle in più di ogni epoca (anche il Medioevo, in js/medioevo.js, mette qui le sue)
+  DM.EXTRA_KEYS = EXTRA; DM.EXTRA_NORMAL = NX; DM.EXTRA_TABLES = { antica: AX };
+  DM.MODE_CARDS = { antica: DM.CARDS_ANTICA };
+  DM.PLAGUE_KEYS = { antica: 'SFLK' };   // chi muore con la peste
+  DM.METEOR_KEYS = { antica: 'PCNX' };   // chi costa la metà con i meteoriti
+  // le epoche del passato (Antichità, Medioevo): niente cose moderne, niente stili delle truppe, niente Aeroporto gratis
+  DM.OLD_MODES = ['antica'];
+  DM.isOld = () => DM.OLD_MODES.includes(DM.mode);
+  let extraOn = '';
   const baseSet = DM.setMode;
   DM.setMode = function (mode) {
     baseSet(mode);
-    const want = DM.mode === 'antica';
+    const X = DM.EXTRA_TABLES[DM.mode], want = X ? DM.mode : '';
     if (want === extraOn) return;
-    EXTRA.forEach(k => put(k, want ? AX[k] : NX[k]));
+    EXTRA.forEach(k => put(k, X ? X[k] : NX[k]));
     extraOn = want;
   };
+  DM.cloneTables = clone;
 
   // ---- il capitolo delle Regole (nel menu solo con il Laboratorio acceso): le tabelle si leggono con la modalità accesa ----
   DM.anticaRulesHTML = function () {
