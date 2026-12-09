@@ -255,10 +255,10 @@
     }
     else if (ui.naming && (ui.naming.k === 'state' || (ui.selB && ui.selB.id === ui.naming.id && G.sites.includes(ui.selB)))) s = nameUI();
     else if (ui.sel) s = unitInfo(ui.sel);
-    else if (ui.selB) s = siteCompact(ui.selB) ? '' : siteInfo(ui.selB);
+    else if (ui.selB) s = siteCompact(ui.selB) ? cargoUI(ui.selB) : siteInfo(ui.selB);   // compatto: solo il carico dei Carri vicini, se ci sono
     else if (ui.selW && (G.walls || []).includes(ui.selW)) s = wallInfo(ui.selW);
     if (['road', 'bomb', 'berry', 'pz', 'shoot', 'army', 'upg'].includes(ui.mode) || ui.spawn) s = row(btn('cancel', ui.mode === 'pz' && !ui.pz.first ? 'Fatto' : ui.spawn && !ui.mode ? 'Deseleziona' : 'Annulla')) + s;
-    const compact = !s && ui.selB && siteCompact(ui.selB);   // edificio tuo: le azioni sono nel fumetto, qui solo il messaggio
+    const compact = !s && ui.selB && !ui.sel && siteCompact(ui.selB);   // edificio tuo: le azioni sono nel fumetto, qui solo il messaggio
     f.innerHTML = (ui.msg ? `<p class="msg">${ui.msg}</p>` : '') + (s || (!ui.msg && !compact ? '<small>Tocca una tua truppa o un tuo edificio.</small>' : ''));
     quiet(!s && (compact || !!ui.msg));
     const ni = $('nameIn');
