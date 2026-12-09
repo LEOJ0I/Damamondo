@@ -67,7 +67,7 @@ const BUBBLE = { 'Collega con strada': '[data-act=roadmode]', 'Lancia Bomba': '[
 const act = async (text) => {
   if (BUBBLE[text] && await page.locator('#bubble ' + BUBBLE[text]).count()) {
     const on = page.locator('#bubble [data-act=more].on');
-    if (!(await page.locator('#bubble ' + BUBBLE[text]).first().isVisible()) && await on.count()) await on.click();   // con "Altro" aperto il riquadro può coprire l'edificio
+    if (!(await page.locator('#bubble ' + BUBBLE[text]).first().isVisible()) && await on.count()) await ev(() => { DM.ui.more = false; DM.redraw(); });   // con "Altro" aperto il riquadro può coprire l'edificio
     await page.locator('#bubble ' + BUBBLE[text]).first().click(); return;
   }
   if (!(await page.locator('#info button', { hasText: text }).count())) await more();
