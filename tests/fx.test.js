@@ -174,7 +174,7 @@ test('animazioni e suoni', async (t) => {
     await ev(([x, y, e]) => { DM.game.shots = 0; DM.addUnit(DM.game, 'T', 0, x, y); DM.addUnit(DM.game, 'T', 1, e[0], e[1]); DM.redraw(); }, [...S, E]);
     await unsel();
     await tapCm(S[0], S[1]);
-    await page.click('#shoot');
+    await page.click('#bubble [data-act=shootu]');
     await clearPlayed();
     await tapCm(E[0], E[1]);
     await page.waitForFunction(() => DM.Sfx.played.includes('impact'), null, { timeout: 4000 });

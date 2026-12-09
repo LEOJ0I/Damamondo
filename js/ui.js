@@ -165,11 +165,8 @@
     const play = G.phase === 'play' && !botNow() && !waitNet();
     document.querySelectorAll('.playonly').forEach(b => { b.disabled = !play; });
     const label = (id, t, on) => { $(id).querySelector('span').textContent = t; $(id).classList.toggle('on', !!on); };
-    label('army', ui.mode === 'army' ? 'Conferma' : 'Esercito', ui.mode === 'army');
     label('ced', ui.mode === 'cede' ? 'Conferma' : (ui.mode === 'cedeside' || ui.mode === 'cedeto') ? 'Annulla' : 'Cedi', ui.mode.startsWith('cede'));
-    label('shoot', ui.mode === 'shoot' ? 'Annulla' : 'Spara', ui.mode === 'shoot');
-    $('army').title = ui.mode === 'army' ? 'Conferma esercito' : 'Forma esercito';
-    $('ced').title = 'Cedi territorio'; $('shoot').title = ui.mode === 'shoot' ? 'Annulla sparo' : 'Spara';
+    $('ced').title = 'Cedi territorio';
     $('undo').title = 'Annulla mossa'; $('end').title = 'Fine turno';
   }
 
@@ -177,6 +174,16 @@
   function siteCompact(z) {
     if (ui.moreFor !== z.id) ui.more = false;
     return z.o === G.p && G.phase === 'play' && !botNow() && !waitNet() && !ui.more && !ui.cedeBTo && !(DM.FX && DM.FX.busy && false);
+  }
+  // truppa tua scelta: le azioni sono nel fumetto; nel riquadro resta solo il trasporto (o tutto, con "Fai uscire")
+  function unitCompact(u) {
+    if (ui.moreFor !== 'u' + u.id) ui.more = false;
+    return u.o === G.p && G.phase === 'play' && !botNow() && !waitNet() && !ui.more && !ui.mode && !u.carried;
+  }
+  function unitCargo(u) {
+    const tr = transportUI(u), useful = /data-act/.test(tr) || (DM.TROOP_CAP[u.t] && DM.aboard(G, u).length);   // "A bordo: nessuno" senza niente da far salire: non serve
+    const h = (u.cg && DM.cargoPts(u.cg) > 0 ? 'Carico: ' + DM.fmtInv(u.cg) + ` (${DM.cargoPts(u.cg)}/${DM.CARGO_CAP[u.t]} punti)` : '') + (useful ? tr : '');
+    return h.replace(/^<br>/, '');
   }
   // il riquadro in basso con solo un messaggio: resta qualche secondo, poi sparisce da solo (senza niente da dire, subito)
   let quietT = 0, quietMsg = null;
@@ -255,11 +262,11 @@
       s = '<b>Miniera</b>: scegli il minerale (kit Maghi, ancora ' + DM.cur(G).dice + ')' + row(mats.map(m => btn('minedie', m[0].toUpperCase() + m.slice(1), tab.indexOf(m) + 1)).join('') + btn('minedie', 'Tira il dado', 0) + btn('cancel', 'Annulla'));
     }
     else if (ui.naming && (ui.naming.k === 'state' || (ui.selB && ui.selB.id === ui.naming.id && G.sites.includes(ui.selB)))) s = nameUI();
-    else if (ui.sel) s = unitInfo(ui.sel);
+    else if (ui.sel) s = unitCompact(ui.sel) ? unitCargo(ui.sel) : unitInfo(ui.sel);   // compatto: solo chi è a bordo e il carico
     else if (ui.selB) s = siteCompact(ui.selB) ? cargoUI(ui.selB) : siteInfo(ui.selB);   // compatto: solo il carico dei Carri vicini, se ci sono
     else if (ui.selW && (G.walls || []).includes(ui.selW)) s = wallInfo(ui.selW);
-    if (['road', 'bomb', 'berry', 'pz', 'shoot', 'army', 'upg'].includes(ui.mode) || ui.spawn) s = row(btn('cancel', ui.mode === 'pz' && !ui.pz.first ? 'Fatto' : ui.spawn && !ui.mode ? 'Deseleziona' : 'Annulla')) + s;
-    const compact = !s && ui.selB && !ui.sel && siteCompact(ui.selB);   // edificio tuo: le azioni sono nel fumetto, qui solo il messaggio
+    if (['road', 'bomb', 'berry', 'pz', 'shoot', 'army', 'upg'].includes(ui.mode) || ui.spawn) s = row((ui.mode === 'army' ? btn('armyok', '✅ Conferma esercito', '', ui.pick.length >= 2 ? 'go' : '') : '') + btn('cancel', ui.mode === 'pz' && !ui.pz.first ? 'Fatto' : ui.spawn && !ui.mode ? 'Deseleziona' : 'Annulla')) + s;
+    const compact = !s && (ui.sel ? G.units.includes(ui.sel) && unitCompact(ui.sel) : ui.selB && siteCompact(ui.selB));   // edificio tuo: le azioni sono nel fumetto, qui solo il messaggio
     f.innerHTML = (ui.msg ? `<p class="msg">${ui.msg}</p>` : '') + (s || (!ui.msg && !compact ? '<small>Tocca una tua truppa o un tuo edificio.</small>' : ''));
     quiet(!s && (compact || !!ui.msg));
     const ni = $('nameIn');
@@ -577,30 +584,74 @@
     b.push(a('more', ui.more ? '✕' : '⋯', ui.more ? 'Chiudi' : 'Altro', undefined, ui.more ? 'on' : ''));
     return `<div class="ba">${b.join('')}</div>`;
   }
+  // di chi è il fumetto: l'edificio scelto, la truppa scelta, oppure la truppa avversaria toccata (solo da guardare)
+  function bubbleOf() {
+    if (!G || G.phase !== 'play' || (botNow() && !(allBots() && ui.paused)) || ui.mode || ui.pz) return null;   // mentre si sceglie un bersaglio, il fumetto si toglie di mezzo
+    if (ui.selB && G.sites.includes(ui.selB)) return ui.selB;
+    if (ui.sel && G.units.includes(ui.sel) && !ui.sel.carried) return ui.sel;
+    if (ui.peek && G.units.includes(ui.peek) && !ui.peek.carried && !ui.selB && !ui.sel) return ui.peek;
+    return null;
+  }
+  const bubbleKey = o => (G.units.includes(o) ? 'u' : 's') + o.id;
+  // dove sta il fumetto: sopra l'edificio (o la città che lo contiene) o sopra la truppa
+  function anchorOf(o) {
+    if (G.units.includes(o)) return { x: o.x, y: o.y, r: Math.max(.3, 13 / ui.Z) };
+    const at = o.par ? DM.siteById(G, o.par) || o : o;
+    return { x: at.x, y: at.y, r: DM.siteSize(at, ui.Z) };
+  }
   function bubble() {
-    const b = $('bubble'), s = G && ui.selB && G.sites.includes(ui.selB) && G.phase === 'play' && (!botNow() || (allBots() && ui.paused)) && !(ui.mode || ui.pz) ? ui.selB : null;   // mentre si sceglie un bersaglio, il fumetto si toglie di mezzo
+    const b = $('bubble'), s = bubbleOf();
     if (!s) { b.hidden = true; b.dataset.k = ''; b.dataset.sid = ''; return; }
-    const html = bubbleHTML(s);
+    const html = G.units.includes(s) ? unitBubbleHTML(s) : bubbleHTML(s);
     if (b.dataset.k !== html) { b.innerHTML = html; b.dataset.k = html; }
     b.hidden = false;
-    if (b.dataset.sid !== String(s.id)) { b.dataset.sid = s.id; roomForBubble(s); }
+    if (b.dataset.sid !== bubbleKey(s)) { b.dataset.sid = bubbleKey(s); roomForBubble(s); }
     placeBubble();
+  }
+  // il fumetto di una truppa: com'è e cosa può fare (Muovi, Spara, Esercito, Lascia)
+  function unitBubbleHTML(u) {
+    const t = T[u.t], A = DM.armyOf(G, u), st = DM.stat(G, u), b = DM.bAt(G, u.x, u.y);
+    const mine = u.o === G.p && !botNow() && !waitNet();
+    const spd = Math.min(...A.map(q => DM.speedAt(G, q, q.x, q.y)));
+    const tot = DM.movesOf(A), left = u.m ? DM.movesLeft(G, u) : tot, cm = n => String(Math.round(n * 100) / 100).replace('.', ',');
+    const c = [];
+    if (u.g) DM.composition(A).split(', ').forEach(x => c.push(chip(x)));
+    else { c.push(chip('⚔️ danno ' + DM.fmtN(st[0]))); c.push(chip('🎯 gittata ' + cm(st[1]) + ' cm')); }
+    c.push(chip('🦶 ' + cm(spd) + ' cm qui (' + DM.BIOME_NAME[b] + ')'));
+    if (u.o === G.p) c.push(left > 0 ? chip(left + '/' + tot + (tot > 1 ? ' mosse' : ' mossa'), 'gold') : chip('già mossa'));
+    if (A.some(v => v.s)) c.push(chip(A.every(v => v.s || !(T[v.t].dmg > 0)) ? 'ha sparato' : 'qualcuno ha sparato'));
+    if (u.bf && u.bf.until > G.round) c.push(chip('🫐 bacca ' + DM.BIOME_NAME[u.bf.k] + ' fino al giro ' + (u.bf.until - 1)));
+    if (u.bn > 0) c.push(chip('🔥 brucia ancora ' + u.bn + ' turni'));
+    if (u.oc) c.push(chip('in territorio nemico da ' + u.oc + ' giri'));
+    if (u.cg && DM.cargoPts(u.cg) > 0) c.push(chip('📦 ' + DM.fmtInv(u.cg)));
+    if (u.o !== G.p) c.push(chip(G.names[u.o]));
+    const head = `<div class="bt"><b style="color:${pcol(u.o)}">${u.g ? 'Esercito ' + u.an : DM.trName(u.t, u.o)}</b><small>${u.g ? DM.armyPts(A) + '/100 punti' : '❤ ' + DM.fmtN(u.hp) + '/' + DM.fmtN(t.hp)}</small></div>`;
+    let h = head + `<div class="bc bs">${c.join('')}</div>`;
+    if (!mine) return h + (u.o === G.p ? '' : `<div class="bw">${DM.allied && DM.allied(G, viewer(), u.o) ? '🤝 Truppa di un tuo alleato.' : 'Truppa avversaria · tocca una tua truppa e poi 🎯 Spara per colpirla.'}</div>`);
+    const a = (act, ico, label, cls, arg) => `<button type="button" class="${cls || ''}" data-act="${act}"${arg !== undefined ? ` data-arg="${arg}"` : ''}><b>${ico}</b>${label}</button>`;
+    const why = DM.shootError(G, u), bt = [];
+    bt.push(a('movehint', '🦶', 'Muovi', left > 0 ? 'go' : 'dim'));
+    bt.push(a('shootu', '🎯', 'Spara', why ? 'dim' : ''));
+    if (u.g) { bt.push(a('armyadd', '➕', 'Aggiungi')); bt.push(a('more', '🚪', 'Fai uscire', ui.more ? 'on' : '')); }
+    else bt.push(a('armyu', '🛡️', 'Esercito'));
+    bt.push(a('deselect', '✕', 'Lascia'));
+    return h + `<div class="ba">${bt.join('')}</div>` + (why && !ui.more ? `<div class="bw">Spara: ${why.charAt(0).toLowerCase() + why.slice(1)}</div>` : '');
   }
   // edificio appena scelto: se sopra non c'è posto per il fumetto, la mappa scende un po'
   function roomForBubble(s) {
-    const at = s.par ? DM.siteById(G, s.par) || s : s, b = $('bubble'), v = $('vp');
+    const at = anchorOf(s), b = $('bubble'), v = $('vp');
     const c = $('c').getBoundingClientRect(), hud = $('hud').getBoundingClientRect(), dock = document.querySelector('.dock').getBoundingClientRect();
-    const py = c.top + at.y * ui.Z, need = hud.bottom + 10 + b.offsetHeight + DM.siteSize(at, ui.Z) * ui.Z + 8;
+    const py = c.top + at.y * ui.Z, need = hud.bottom + 10 + b.offsetHeight + at.r * ui.Z + 8;
     if (py < need) v.scrollTop -= need - py;
     else if (py > dock.top - 20) v.scrollTop += py - (dock.top - 20);
   }
   // il fumetto sta sopra l'edificio (sotto, se sopra non c'è posto) e segue la mappa
   function placeBubble() {
-    const b = $('bubble'), s = ui.selB;
+    const b = $('bubble'), s = G && bubbleOf();
     if (b.hidden || !s) return;
-    const at = s.par ? DM.siteById(G, s.par) || s : s;
+    const at = anchorOf(s);
     const c = $('c').getBoundingClientRect(), v = $('vp').getBoundingClientRect(), hud = $('hud').getBoundingClientRect(), dock = document.querySelector('.dock').getBoundingClientRect();
-    const px = c.left + at.x * ui.Z, py = c.top + at.y * ui.Z, gap = DM.siteSize(at, ui.Z) * ui.Z + 8;
+    const px = c.left + at.x * ui.Z, py = c.top + at.y * ui.Z, gap = at.r * ui.Z + 8;
     const w = b.offsetWidth, h = b.offsetHeight;
     if (px < v.left || px > v.right || py < hud.bottom - 10 || py > dock.top + 10) { b.style.visibility = 'hidden'; return; }
     b.style.visibility = '';
@@ -696,6 +747,7 @@
     if (ui.rolling || botNow()) return;          // durante il turno di un bot la mappa si guarda soltanto
     if (G.tut && DM.Tutorial && DM.Tutorial.tap(x, y)) { render(); return; }   // il tutorial non lascia fare questo tocco
     begin('act');
+    ui.peek = null;
     if (G.phase === 'cap') {
       ui.msg = DM.placeCapital(G, x, y);
       if (G.zb && G.zb.warnAt && G.phase === 'cap') ui.msg = 'Il Generale ha qualcosa da dirti… 👆';
@@ -785,7 +837,8 @@
       // l'edificio di un altro con un tuo Carro carico vicino: si sceglie, così si può consegnare (regali e scambi)
       const give = !enemyU && enemyS && DM.cargoNear(G, enemyS).some(c => c.cg && DM.cargoPts(c.cg) > 0);
       ui.selB = give ? enemyS : null;
-      ui.msg = give ? '' : enemyU ? unitInfo(enemyU) : enemyS ? siteInfo(enemyS) : 'Tocca una tua truppa o un tuo edificio.';
+      ui.peek = enemyU || null;   // una truppa degli altri: si guarda nel fumetto
+      ui.msg = give || enemyU ? '' : enemyS ? siteInfo(enemyS) : 'Tocca una tua truppa o un tuo edificio.';
       draw(); return;
     }
     pend.kind = 'act';
@@ -939,6 +992,11 @@
       ui.msg = 'File della partita scaricato.';
     },
     deselect: () => { ui.sel = null; ui.msg = ''; },
+    movehint: () => { const u = ui.sel; ui.msg = !u ? '' : !u.m || DM.movesLeft(G, u) ? 'Tocca sulla mappa dove andare' + (u.g ? ' (tutto l’esercito si muove insieme).' : '.') : 'Questa truppa ha già mosso: potrà muoversi al prossimo turno.'; },
+    shootu: () => { shoot(); return true; },
+    armyu: () => { const u = ui.sel; if (!u) return; resetModes(); ui.mode = 'army'; ui.pick = [u]; ui.sel = null; ui.msg = '1 scelta (' + DM.armyPts([u]) + '/100 punti). Tocca le altre truppe (entro 1 cm), poi «Conferma esercito».'; },
+    armyadd: () => { const u = ui.sel; if (!u) return; const A = DM.armyOf(G, u); resetModes(); ui.mode = 'army'; ui.pick = A.slice(); ui.sel = null; ui.msg = 'Esercito ' + u.an + ': ' + DM.armyPts(A) + '/100 punti. Tocca le truppe da aggiungere (entro 1 cm), poi «Conferma esercito».'; },
+    armyok: () => { army(); return true; },
     tomenu: () => {
       if (online() && G.phase !== 'over') {   // online: uscire ferma la partita (per tutti, se sei il capo)
         ui.msg = (DM.Online.role === 'host' ? 'Uscire dalla partita online? <b>La partita si ferma per tutti</b> (hai creato tu la stanza). La ritrovi in «Locale»: da lì la riapri e gli amici rientrano.' : 'Uscire dalla partita online? Al tuo posto giocherà un bot.') +
@@ -958,7 +1016,7 @@
     bank: () => { openSide('ecoP'); const e = $('bancoBox'); if (e && !e.hidden) setTimeout(() => e.scrollIntoView({ block: 'start' }), 0); },
     shopopen: () => { openSide('ecoP'); setTimeout(() => { const e = $('shop'); if (e) e.previousElementSibling.scrollIntoView({ block: 'start' }); }, 0); },
     resopen: () => { openRes(true); return true; },
-    more: () => { ui.more = !ui.more; ui.moreFor = ui.selB ? ui.selB.id : null; if (ui.more) $('sheet').classList.remove('min'); $('bubble').dataset.sid = ''; },   // il riquadro cambia altezza: la mappa si sposta se serve
+    more: () => { ui.more = !ui.more; ui.moreFor = ui.sel ? 'u' + ui.sel.id : ui.selB ? ui.selB.id : null; if (ui.more) $('sheet').classList.remove('min'); $('bubble').dataset.sid = ''; },   // il riquadro cambia altezza: la mappa si sposta se serve
     goalok: o => { if (G.goals && G.goals[+o]) goalSeen.add(goalKey(+o)); },
     cardok: () => { const c = G.cardsShown && G.cardsShown.shift(); if (c) ui.cardFx = c; },   // dopo l'OK: l'animazione della carta
     upg: k => { resetModes(); ui.mode = 'upg'; ui.upgK = k; ui.msg = k === 'upg_ponte' ? 'Tocca il tuo ponte da portare al liv. 2 (serve un miglioramento per ogni cm).' : k === 'upg_mina' ? 'Tocca la tua mina da migliorare.' : 'Tocca il pezzo di muro da migliorare.'; },
@@ -1324,7 +1382,7 @@
     document.addEventListener('click', onAction);
     document.addEventListener('keydown', e => { if (e.target.id === 'nameIn' && e.key === 'Enter') { e.preventDefault(); const b = document.querySelector('#info [data-act=nameok]'); if (b) b.click(); } });
     document.addEventListener('input', e => { if (e.target.id === 'nameIn') ui.nameVal = e.target.value; if (e.target.id === 'cq') ui.cargoQty = Math.max(0, Math.floor(+e.target.value) || 0); if (e.target.id === 'mq') ui.moneyQty = Math.max(0, Math.floor(+e.target.value) || 0); });
-    $('end').onclick = endTurn; $('undo').onclick = undo; $('army').onclick = army; $('shoot').onclick = shoot; $('ced').onclick = cede;
+    $('end').onclick = endTurn; $('undo').onclick = undo; $('ced').onclick = cede;
     $('zi').onclick = () => zoom(1.25); $('zo').onclick = () => zoom(.8);
     pinch();
     // tendina

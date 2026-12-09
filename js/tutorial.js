@@ -109,9 +109,9 @@
       e.hp = 60; e.tutShoot = true; snap.shooter = u; snap.enemy = e; DM.focusMap(u.x, u.y);
     }, text: () => `Attenzione! 😮 Un Soldato nemico ferito si avvicina. <b>Tocca il tuo Soldato</b> vicino a lui.`,
       target: () => unitAt(snap.shooter), done: () => !!ui().sel && ui().sel.o === ME && G.units.includes(snap.enemy) && dist(ui().sel, snap.enemy) <= 1.05 || !G.units.includes(snap.enemy) },
-    { id: 'shoot2', text: () => `Ora tocca <b>Spara</b>. Un Soldato colpisce fino a 1,5 cm di distanza.`, tools: 'shoot', target: () => '#shoot',
+    { id: 'shoot2', text: () => `Nel fumetto sopra il Soldato tocca 🎯 <b>Spara</b>. Un Soldato colpisce fino a 1,5 cm di distanza.`, target: () => '#bubble [data-act=shootu]',
       done: () => ui().mode === 'shoot' || !G.units.includes(snap.enemy), back: () => !ui().sel && 'shoot1' },
-    { id: 'shoot3', text: () => `<b>Tocca il nemico!</b> 🎯`, tools: 'shoot', target: () => unitAt(snap.enemy),
+    { id: 'shoot3', text: () => `<b>Tocca il nemico!</b> 🎯`, target: () => unitAt(snap.enemy),
       done: () => !G.units.includes(snap.enemy) || snap.enemy.hp < 60, back: () => ui().mode !== 'shoot' && (ui().sel ? 'shoot2' : 'shoot1') },
     { id: 'army1', enter: () => {
       // due Soldati vicini (entro 1 cm) che non hanno mosso: se non ci sono, ne avvicino uno
@@ -119,10 +119,12 @@
       free.sort((a, b) => dist(a, c) - dist(b, c));
       if (free.length >= 2 && dist(free[0], free[1]) > .9) { const p = spot('S', free[0].x + .5, free[0].y, ME); free[1].x = free[1].px = p[0]; free[1].y = free[1].py = p[1]; }
       snap.pair = free.slice(0, 2); ui().sel = null; DM.focusMap(c.x, c.y);
-    }, text: () => `Preso! 💥 Più truppe insieme formano un <b>esercito</b>: si muovono insieme e sparano insieme. Tocca <b>Esercito</b>.`,
-      tools: 'army', target: () => '#army', done: () => ui().mode === 'army' || mine().some(u => u.g) },
-    { id: 'army2', text: () => ui().pick.length >= 2 ? `Ora tocca <b>Conferma</b>.` : `Tocca i due Soldati vicini (${ui().pick.length}/2).`, tools: 'army',
-      target: () => ui().pick.length >= 2 ? '#army' : unitAt(snap.pair.find(u => !ui().pick.includes(u)) || snap.pair[0]),
+    }, text: () => `Preso! 💥 Più truppe insieme formano un <b>esercito</b>: si muovono insieme e sparano insieme. <b>Tocca uno di questi due Soldati</b>.`,
+      target: () => unitAt(snap.pair[0]), done: () => ui().mode === 'army' || mine().some(u => u.g) || (!!ui().sel && snap.pair.includes(ui().sel)) },
+    { id: 'army1b', text: () => `Nel fumetto tocca 🛡️ <b>Esercito</b>.`, target: () => '#bubble [data-act=armyu]',
+      done: () => ui().mode === 'army' || mine().some(u => u.g), back: () => !ui().sel && ui().mode !== 'army' && 'army1' },
+    { id: 'army2', text: () => ui().pick.length >= 2 ? `Ora tocca <b>Conferma esercito</b>.` : `Tocca l’altro Soldato vicino (${ui().pick.length}/2).`,
+      target: () => ui().pick.length >= 2 ? '#info [data-act=armyok]' : unitAt(snap.pair.find(u => !ui().pick.includes(u)) || snap.pair[0]),
       done: () => mine().some(u => u.g), back: () => ui().mode !== 'army' && 'army1' },
     { id: 'mine1', enter: () => { ui().sel = null; }, text: () => `Hai il tuo primo esercito! 🛡️ Ora pensiamo ai soldi: i materiali arrivano dalle <b>miniere</b> ⛏️. Tocca <b>Riserva</b> e scegli <i>Costruisci Miniera</i>.`,
       tools: 'spT', target: () => $('resSheet').hidden ? '#spT' : '#resSheet [data-res=min]', done: () => ui().spawn === 'min' || !!mineSite() },
@@ -281,7 +283,7 @@
     document.body.classList.add('tut');
     // pulsanti in basso: solo quelli della lezione (Annulla sempre)
     const ok = ('undo ' + (s.tools || '')).split(' ');
-    ['spT', 'army', 'shoot', 'undo', 'ced', 'end'].forEach(id => { const b = $(id); if (b) b.classList.toggle('tut-lock', s.id !== 'win' && !ok.includes(id)); });
+    ['spT', 'undo', 'ced', 'end'].forEach(id => { const b = $(id); if (b) b.classList.toggle('tut-lock', s.id !== 'win' && !ok.includes(id)); });
     if (!raf) raf = requestAnimationFrame(place);
   }
   // ogni fotogramma: freccia e cerchio seguono il bersaglio (la mappa si sposta, i pannelli cambiano)

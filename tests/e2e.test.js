@@ -196,12 +196,14 @@ test('partita completa sul telefono', async (t) => {
   });
 
   await t.test('esercito: formazione e uscita', async () => {
-    await page.click('#army');
     await tapCm(A[0] + 1.5, A[1]);
+    await page.click('#bubble [data-act=armyu]');   // dal fumetto della truppa
     await tapCm(A[0] + 1.5, A[1] + .6);
     assert.match(await info(), /2 scelte \(2\/100 punti\)/);
-    await page.click('#army');
+    await page.click('#info [data-act=armyok]');
     assert.match(await info(), /Esercito 1 formato/);
+    assert.match(await page.locator('#bubble').innerText(), /Esercito 1[\s\S]*2\/100 punti[\s\S]*2× Soldato[\s\S]*Aggiungi[\s\S]*Fai uscire/);
+    await page.click('#bubble [data-act=more]');
     assert.match(await info(), /Fai uscire una truppa/);
     await act('Soldato 100');
     assert.match(await info(), /Esercito 1 sciolto/);
@@ -291,12 +293,12 @@ test('partita completa sul telefono', async (t) => {
 
   await t.test('sparo singolo e sparo con esercito', async () => {
     await tapCm(A[0] + 1.5, A[1]);
-    await page.click('#shoot');
+    await page.click('#bubble [data-act=shootu]');
     assert.match(await info(), /Tocca il bersaglio/);
     await ev(([x, y]) => { DM.addUnit(DM.game, 'S', 1, x, y); }, [A[0] + 1.5, A[1] - .8]);
     await tapCm(A[0] + 1.5, A[1] - .8);
     assert.match(await info(), /1 truppa ha sparato: 70 danni/);
-    await page.click('#shoot');
+    await page.click('#bubble [data-act=shootu]');
     assert.match(await info(), /Limite di spari/);
   });
 
@@ -330,7 +332,7 @@ test('partita completa sul telefono', async (t) => {
     await page.click('#end'); await page.click('#end');
     const P = [A[0] + 1.5, A[1] - .9];
     await ev(([x, y]) => { const G = DM.game; DM.addSite(G, 1, 'acc', x, y); DM.addUnit(G, 'S', 1, x, y); DM.ui.sel = G.units.find(u => u.o === 0 && u.t === 'S' && Math.hypot(u.x - x, u.y - y) <= 1); DM.ui.selB = null; DM.redraw(); }, P);
-    await page.click('#shoot');
+    await page.click('#bubble [data-act=shootu]');
     await tapCm(P[0], P[1]);
     assert.match(await info(), /A cosa spari\?/);
     assert.match(await info(), /Truppe dentro Accampamento di Giocatore 2/);
@@ -1119,18 +1121,20 @@ test('tutorial: il Generale guida una partita intera, dal kit alla vittoria (tro
   u = await ev(() => { const s = DM.game.units.filter(u => u.o === 0 && u.t === 'S').sort((a, b) => b.x - a.x)[0]; return [s.x, s.y]; });
   await tapCm(u[0], u[1]);
   await want('shoot2'); 
-  await page.click('#shoot');
+  await page.click('#bubble [data-act=shootu]');
   await want('shoot3'); 
   const e = await ev(() => { const e = DM.game.units.find(u => u.tutShoot); return [e.x, e.y]; });
   await tapCm(e[0], e[1]); await settle();
   await want('army1'); 
-  await page.click('#army');
+  const P0 = await ev(() => { const c = DM.capitalOf(DM.game, 0); return DM.game.units.filter(u => u.o === 0 && u.t === 'S').sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)).slice(0, 2).map(u => [u.x, u.y]); });
+  await tapCm(P0[0][0], P0[0][1]);
+  await want('army1b');
+  await page.click('#bubble [data-act=armyu]');
   await want('army2'); 
   const pair = await ev(() => DM.game.units.filter(u => u.o === 0 && u.t === 'S' && !u.m).sort((a, b) => a.x - b.x).map(u => [u.x, u.y]));
   const P = await ev(() => { const c = DM.capitalOf(DM.game, 0); return DM.game.units.filter(u => u.o === 0 && u.t === 'S').sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)).slice(0, 2).map(u => [u.x, u.y]); });
-  for (const p of P) await tapCm(p[0], p[1]);
-  
-  await page.click('#army'); await settle();
+  await tapCm(P0[1][0], P0[1][1]); void P; void pair;
+  await page.click('#info [data-act=armyok]'); await settle();
   await want('mine1'); 
   await pick('min');
   await want('mine2'); 
@@ -1322,7 +1326,7 @@ test('alleanze in locale: chiedi dalla Capitale, l’altro accetta sullo schermo
   assert.ok(await ev(() => DM.allied(DM.game, 0, 1)));
   // sparare all'alleato: no
   await tapCm(P[0] + 1, P[1]);
-  await page.click('#shoot');
+  await page.click('#bubble [data-act=shootu]');
   await tapCm(P[0] + 2.5, P[1]);
   assert.match(await info(), /È un tuo alleato/);
   // la Bomba chiede conferma
