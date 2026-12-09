@@ -191,6 +191,7 @@
   function info() {
     const f = $('info');
     if (ui.rolling) return;
+    if (!G || G.phase !== 'play' || botNow() || waitNet() || ui.pendingFile || ui.choice) quiet(false);   // qui il riquadro serve sempre
     if (botNow()) {   // turno di un bot: si guarda (e si può accelerare; se giocano solo bot, anche mettere in pausa)
       const all = allBots(), paused = all && ui.paused;
       const look = paused && (ui.sel && G.units.includes(ui.sel) ? unitInfo(ui.sel, true) : ui.selB && G.sites.includes(ui.selB) ? siteInfo(ui.selB, true) : '');
