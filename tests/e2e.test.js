@@ -132,7 +132,7 @@ test('partita completa sul telefono', async (t) => {
     assert.match(r, /1\. Introduzione/); assert.doesNotMatch(r, /Scelte del prototipo/); assert.match(r, /0,7 cm usa 1 pezzo/);
     assert.match(r, /Carrarmato\s+2\s+1\.?500/);
     assert.doesNotMatch(r, /undefined|NaN/);
-    assert.equal(await page.locator('.rules section').count(), 18);   // 17 capitoli + la modalità Zombie
+    assert.equal(await page.locator('.rules section').count(), 21);   // 17 capitoli + la modalità Zombie + Antichità, Medioevo e Polvere da sparo
     await page.locator('[data-m=home]').first().click();
     await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
     assert.match(await page.locator('#menu').innerText(), /Nessuna partita salvata/);
@@ -1354,7 +1354,7 @@ test('consegna: toccando l’edificio di un altro con un tuo Carro carico vicino
   assert.deepEqual(errors, []);
 });
 
-test('Medioevo (🧪): il Mago nel fumetto, 🔥 Fuoco e ✨ Cura; il fumetto si fa da parte e le truppe vicine guariscono', async () => {
+test('Medioevo: il Mago nel fumetto, 🔥 Fuoco e ✨ Cura; il fumetto si fa da parte e le truppe vicine guariscono', async () => {
   if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
   const at = await ev(() => {
     const G = DM.newGame({ mode: 'medioevo' }, 7); DM.setPlayers(G, 2);
@@ -1380,7 +1380,7 @@ test('Medioevo (🧪): il Mago nel fumetto, 🔥 Fuoco e ✨ Cura; il fumetto si
   assert.deepEqual(errors, []);
 });
 
-test('Polvere da sparo (🧪): ⚓ Arrembaggio nel fumetto della Fregata; i tesori sulla mappa', async () => {
+test('Polvere da sparo: ⚓ Arrembaggio nel fumetto della Fregata; i tesori sulla mappa', async () => {
   if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
   const at = await ev(() => {
     const G = DM.newGame({ mode: 'polvere' }, 7); DM.setPlayers(G, 2);
@@ -1791,7 +1791,7 @@ test('multiplayer: chi si scollega rientra al suo posto; il capo riapre la parti
   await ctx2.close();
 });
 
-test('macchina del tempo nell’Antichità 🧪: Roma contro Cartagine si vede solo col Laboratorio e si gioca con Legionari ed Elefanti', async () => {
+test('macchina del tempo nell’Antichità: Roma contro Cartagine si vede anche senza Laboratorio e si gioca con Legionari ed Elefanti', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx.addInitScript(() => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
   const p = await ctx.newPage(), errs = [];
@@ -1799,8 +1799,6 @@ test('macchina del tempo nell’Antichità 🧪: Roma contro Cartagine si vede s
   await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
   const toScen = async () => { await p.click('[data-m=gioca]'); await p.click('[data-m=locale]'); await p.click('[data-m=nuova]'); await p.click('[data-m=mode][data-arg=scenario]'); };
   await toScen();
-  assert.equal(await p.locator('[data-m=scen][data-arg=roma218]').count(), 0, 'senza Laboratorio non c’è');
-  await p.evaluate(() => { DM.Prefs.set({ lab: true }); DM.showMenu('nuova'); });
   await p.click('[data-m=scen][data-arg=roma218]');
   assert.match(await p.locator('#menuBody').innerText(), /Annibale[\s\S]*Antichità[\s\S]*Siracusa[\s\S]*Numidi/);
   await p.click('[data-m=sside][data-arg="2"]');   // Roma
@@ -1897,7 +1895,7 @@ test('macchina del tempo in più persone sullo stesso telefono: ognuno sceglie i
   assert.deepEqual(errors, []);
 });
 
-test('multiplayer, Antichità 🧪: il capo col Laboratorio la sceglie, l’amico (senza Laboratorio) gioca con le regole antiche (collegamento di prova)', async () => {
+test('multiplayer, Antichità: il capo la sceglie, l’amico (senza Laboratorio) gioca con le regole antiche (collegamento di prova)', async () => {
   const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); } catch (e) {} });
   const A = await ctx2.newPage(), B = await ctx2.newPage(), errs = [];
@@ -1910,9 +1908,8 @@ test('multiplayer, Antichità 🧪: il capo col Laboratorio la sceglie, l’amic
   const code = await A.locator('.roomcode').innerText();
   await B.fill('#mcode', code); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
   await A.waitForFunction(() => /👤 Giocatore 2/.test(document.getElementById('menu').innerText));
-  assert.doesNotMatch(await B.locator('#menu').innerText(), /Antichità/);   // senza Laboratorio non la vede (finché il capo non la sceglie)
   await A.click('[data-m=mmode][data-arg=antica]');
-  await until(B, /Antichità 🧪[\s\S]*Sperimentale/);
+  await until(B, /Antichità[\s\S]*Truppe, armi e materiali/);
   await A.click('[data-m=mvia]');
   await A.waitForSelector('#game:not([hidden])'); await B.waitForSelector('#game:not([hidden])');
   const setup = async P => {

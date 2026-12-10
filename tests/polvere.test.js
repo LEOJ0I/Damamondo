@@ -241,7 +241,7 @@ test('bot nella Polvere da sparo: con un Porto vicino alla Reggia compra il Vasc
   assert.ok(G.units.some(u => u.o === 0 && u.t === 'V'), 'c’è un Vascello di linea: ' + G.units.filter(u => u.o === 0).map(u => u.t).join(''));
 });
 
-test('Macchina del tempo nella Polvere da sparo (🧪): 1812, 1860 e 1861 con Ussari e Cannoni, 8 mosse e spari, niente tesori; senza Laboratorio come prima', () => {
+test('Macchina del tempo nella Polvere da sparo: 1812, 1860 e 1861 con Ussari e Cannoni, 8 mosse e spari, niente tesori, sempre', () => {
   assert.deepEqual(DM.SCENARIOS.filter(z => z.era === 'polvere').map(z => z.id), ['europa1812', 'italia1860', 'secessione1861']);
   const rules = DM.polvereRulesHTML();
   DM.SCENARIOS.filter(z => z.era === 'polvere').forEach(z => assert.ok(rules.includes('<b>' + z.short + '</b>'), 'le regole nominano ' + z.short));
@@ -262,13 +262,10 @@ test('Macchina del tempo nella Polvere da sparo (🧪): 1812, 1860 e 1861 con Us
   assert.equal(G.players && U.players[0].res.B, 1, 'l’Unione ha la Mongolfiera');
   U.round = 6;   // maggio 1862: nella Macchina del tempo normale arrivano le mine
   assert.equal(DM.inventNews(U), '');
-  // senza Laboratorio: le regole di prima
+  // anche senza opzioni: sempre nella Polvere da sparo
   const N = DM.newScenario('europa1812', 0, 'normale', {});
-  assert.equal(DM.mode, 'tempo');
-  assert.ok(!N.units.some(u => u.t === 'P' || u.t === 'K'));
-  const M = DM.newScenario('secessione1861', 0, 'normale', {});
-  M.round = 6;
-  assert.match(DM.inventNews(M), /mine/);
+  assert.equal(DM.mode, 'polvere');
+  assert.ok(N.units.some(u => u.t === 'P') && N.units.some(u => u.t === 'K'));
   // nella Polvere da sparo le partite normali hanno le mosse di sempre
   DM.newGame({ mode: 'polvere' }, 3);
   assert.equal(DM.moveLimit(1), 1);

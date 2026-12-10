@@ -216,7 +216,7 @@
         } else { who = '⏳ <i>In attesa di un amico…</i>'; ctl = host ? `<button type="button" data-m="mseat" data-arg="${i}:bot">🤖 Metti un bot</button>` : `<button type="button"${tip('bot:' + i, 'normale')}>💡 Un bot?</button>`; }
         return `<div class="mrow"><i class="dot" style="background:${DM.PLAYER_COLORS[i]}"></i><span class="mwho">${who}</span>${ctl ? `<span class="mctl">${ctl}</span>` : ''}</div>`;
       };
-      const modes = [['normale', 'Damamondo']].concat(DM.SCENARIOS && DM.SCENARIOS.length ? [['scenario', '⏳ Macchina del tempo']] : []).concat(DM.Secrets.hasOrig() || R.mode === 'classico' ? [['classico', 'Classico']] : []).concat(lab() || R.mode === 'antica' ? [['antica', '🏛️ Antichità 🧪']] : []).concat(lab() || R.mode === 'medioevo' ? [['medioevo', '🏰 Medioevo 🧪'], ['polvere', '💥 Polvere da sparo 🧪']] : []).concat(lab() || R.mode === 'polvere' ? [['polvere', '💥 Polvere da sparo 🧪']] : []);
+      const modes = [['normale', 'Damamondo']].concat(DM.SCENARIOS && DM.SCENARIOS.length ? [['scenario', '⏳ Macchina del tempo']] : []).concat(DM.Secrets.hasOrig() || R.mode === 'classico' ? [['classico', 'Classico']] : []).concat([['antica', '🏛️ Antichità'], ['medioevo', '🏰 Medioevo'], ['polvere', '💥 Polvere da sparo']]);
       const segBtn = (on, k, v, t, hostAct) => `<button type="button"${host ? ` data-m="${hostAct}" data-arg="${v}"` : tip(k, v)} aria-pressed="${on}"${on ? ' class="on"' : ''}>${t}</button>`;
       const ON = DM.NET_OPTS, o = R.opts || {};
       const optSel = k => `<label>${ON[k][0]} <select data-mopt="${k}">${ON[k][1].map((t, v) => `<option value="${v}"${+o[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
@@ -232,7 +232,7 @@
         (!host && O.hostConn && O.hostConn.via === 'server' ? '<small class="sub via">📨 Siete collegati tramite il server dei messaggi (la strada diretta era chiusa).</small>' : '') +
         (host ? '<div class="r">' + `<button type="button" data-m="mcopia">📋 Copia</button>` + (navigator.share ? `<button type="button" data-m="mcondividi">📤 Condividi</button>` : '') + '</div><small class="sub">Dallo ai tuoi amici: lo scrivono in “Entra con un codice”.</small>' : '') + '</div>' +
         '<div class="card"><b>Modalità</b>' + hint + '<span class="seg wide modes" role="group" aria-label="Modalità">' + modes.map(([k, t]) => segBtn(R.mode === k, 'mode', k, t, 'mmode')).join('') + '</span>' +
-          (R.mode === 'antica' ? '<small class="sub">🧪 Sperimentale: truppe, armi e materiali dell’Antichità (vedi le Regole).</small>' : R.mode === 'medioevo' ? '<small class="sub">🧪 Sperimentale: truppe, magia e armi del Medioevo (vedi le Regole).</small>' : R.mode === 'polvere' ? '<small class="sub">🧪 Sperimentale: truppe, navi, tesori e armi della Polvere da sparo (vedi le Regole).</small>' : '') + '</div>' +
+          (R.mode === 'antica' ? '<small class="sub">Truppe, armi e materiali dell’Antichità (vedi le Regole).</small>' : R.mode === 'medioevo' ? '<small class="sub">Truppe, magia e armi del Medioevo (vedi le Regole).</small>' : R.mode === 'polvere' ? '<small class="sub">Truppe, navi, tesori e armi della Polvere da sparo (vedi le Regole).</small>' : '') + '</div>' +
         (R.mode === 'scenario' ? netScenario(R, O, host) :
         '<div class="card"><b>Quanti giocatori?</b><div class="r">' + [2, 3, 4, 5, 6].map(n => `<button type="button" class="np${n === R.np ? ' on' : ''}"${host ? ` data-m="mnp" data-arg="${n}"` : tip('np', n)} aria-pressed="${n === R.np}">${n}</button>`).join('') + '</div></div>' +
         '<div class="card"><b>Chi gioca</b>' + R.seats.slice(0, R.np).map(seat).join('') + '</div>' +
@@ -248,7 +248,7 @@
       const cards = l.map((s, i) => {
         const a = DM.saveSummary(s.text) || {};
         const state = a.phase === 'over' ? `🏆 finita al giro ${a.round}` : a.phase === 'play' ? `giro ${a.round} · tocca a ${a.turn}` : 'in preparazione';
-        const info = `<div><b>Partita ${i + 1}</b>${a.online ? ' · 🌐 Online' : ''}${a.scen ? ' · ⏳ Macchina del tempo' : ''}${a.classic ? ' · 🏛️ Classico' : ''}${a.antica ? ' · 🧪 Antichità' : ''}${a.medioevo ? ' · 🧪 Medioevo' : ''}${a.polvere ? ' · 🧪 Polvere da sparo' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
+        const info = `<div><b>Partita ${i + 1}</b>${a.online ? ' · 🌐 Online' : ''}${a.scen ? ' · ⏳ Macchina del tempo' : ''}${a.classic ? ' · 🏛️ Classico' : ''}${a.antica ? ' · 🏛️ Antichità' : ''}${a.medioevo ? ' · 🏰 Medioevo' : ''}${a.polvere ? ' · 💥 Polvere da sparo' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
         if (asking === s.id) return `<div class="card slot ask">${info}<p class="warn">Eliminare questa partita? Non si può tornare indietro.</p>` +
           `<div class="r">${b('eliminaSi', 'Sì, elimina', 'small danger', s.id)}${b('eliminaNo', 'No', 'small')}</div></div>`;
         return `<div class="card slot">${info}<div class="r">${b('continua', 'Continua', 'go', s.id)}${b('elimina', 'Elimina', 'small', s.id)}</div></div>`;
@@ -262,12 +262,12 @@
     nuova: () => '<h2>Nuova partita</h2>' + (msg ? `<p class="msg">${msg}</p>` : '') +
       // modalità: Damamondo, Zombie e (dopo la mappa originale) il Classico
       '<div class="card"><b>Modalità</b><span class="seg wide modes" role="group" aria-label="Modalità">' +
-        [['normale', 'Damamondo'], ['zombie', '🧟 Zombie'], ['scenario', '⏳ Macchina del tempo']].concat(DM.Secrets.hasOrig() ? [['classico', 'Classico']] : []).concat(lab() ? [['antica', '🏛️ Antichità 🧪'], ['medioevo', '🏰 Medioevo 🧪'], ['polvere', '💥 Polvere da sparo 🧪']] : []).map(([k, t]) => `<button type="button" data-m="mode" data-arg="${k}" aria-pressed="${mode === k}"${mode === k ? ' class="on"' : ''}>${t}</button>`).join('') +
+        [['normale', 'Damamondo'], ['zombie', '🧟 Zombie'], ['scenario', '⏳ Macchina del tempo']].concat(DM.Secrets.hasOrig() ? [['classico', 'Classico']] : []).concat([['antica', '🏛️ Antichità'], ['medioevo', '🏰 Medioevo'], ['polvere', '💥 Polvere da sparo']]).map(([k, t]) => `<button type="button" data-m="mode" data-arg="${k}" aria-pressed="${mode === k}"${mode === k ? ' class="on"' : ''}>${t}</button>`).join('') +
         '</span>' + (mode === 'classico' ? '<small class="sub">Damamondo com’era prima dei biomi speciali e delle miniere: solo Pianura, Mare, Fiumi, Montagna e Alta montagna. Le regole sono nel menu Regole.</small>' :
-          mode === 'scenario' ? '<small class="sub">Torni in un posto e in un giorno veri del passato: scegli uno stato, gli altri sono bot. Città, truppe, miniere e strade sono già dove erano davvero. Ogni giro sono 3 mesi: le invenzioni (sottomarini, aerei, carri armati…) arrivano nel negozio quando arriva la loro data.' + (lab() ? ' Negli scenari antichi 🧪 non ci sono invenzioni: arrivano invece le notizie della storia vera.' : '') + '</small>' :
-          mode === 'antica' ? '<small class="sub">🧪 Sperimentale (Laboratorio). Niente cose moderne: Spadaccini, Arcieri, Legionari (con lo scudo), Cavalieri, Elefanti e Catapulte; sul mare Triremi e Navi da carico; il Carro è tirato dai buoi. C’è il legno al posto del piombo, e la pietra per muri, ponti, strade e massi delle Catapulte. Le Bombe sono Frecce infuocate, la Superbomba è il Fulmine di Giove. In Montagna e Tundra chi tira da lontano (Arcieri e Catapulte) ha la gittata doppia, in Alta montagna ×2,5.</small>' :
-          mode === 'polvere' ? '<small class="sub">🧪 Sperimentale (Laboratorio), dal 1600 al 1850. Moschettieri, Granatieri, Ussari, Cannoni e la Mongolfiera (fa tirare più lontano e scopre i tesori); sul mare Fregate (vanno all’arrembaggio), Vascelli di linea e Galeoni. Sulla mappa ci sono 5 tesori nascosti. La Capitale è la Reggia; le Bombe sono Razzi, la Superbomba è la Polveriera.</small>' :
-          mode === 'medioevo' ? '<small class="sub">🧪 Sperimentale (Laboratorio), con la magia. Niente cose moderne: Fanti, Balestrieri, Cavalieri in armatura, Trabucchi, Arieti, Maghi (sparano oppure curano) e il Drago, uno per giocatore; sul mare Drakkar (vanno anche nei fiumi) e Cocche; il Carro è tirato dai cavalli. Materiali come nell’Antichità. Le Bombe sono Piogge di fuoco, la Superbomba è la Pioggia di meteore.</small>' :
+          mode === 'scenario' ? '<small class="sub">Torni in un posto e in un giorno veri del passato: scegli uno stato, gli altri sono bot. Città, truppe, miniere e strade sono già dove erano davvero. Ogni giro sono 3 mesi: le invenzioni (sottomarini, aerei, carri armati…) arrivano nel negozio quando arriva la loro data. Negli scenari antichi non ci sono invenzioni: arrivano invece le notizie della storia vera.</small>' :
+          mode === 'antica' ? '<small class="sub">Niente cose moderne: Spadaccini, Arcieri, Legionari (con lo scudo), Cavalieri, Elefanti e Catapulte; sul mare Triremi e Navi da carico; il Carro è tirato dai buoi. C’è il legno al posto del piombo, e la pietra per muri, ponti, strade e massi delle Catapulte. Le Bombe sono Frecce infuocate, la Superbomba è il Fulmine di Giove. In Montagna e Tundra chi tira da lontano (Arcieri e Catapulte) ha la gittata doppia, in Alta montagna ×2,5.</small>' :
+          mode === 'polvere' ? '<small class="sub">Dal 1600 al 1850. Moschettieri, Granatieri, Ussari, Cannoni e la Mongolfiera (fa tirare più lontano e scopre i tesori); sul mare Fregate (vanno all’arrembaggio), Vascelli di linea e Galeoni. Sulla mappa ci sono 5 tesori nascosti. La Capitale è la Reggia; le Bombe sono Razzi, la Superbomba è la Polveriera.</small>' :
+          mode === 'medioevo' ? '<small class="sub">Con la magia. Niente cose moderne: Fanti, Balestrieri, Cavalieri in armatura, Trabucchi, Arieti, Maghi (sparano oppure curano) e il Drago, uno per giocatore; sul mare Drakkar (vanno anche nei fiumi) e Cocche; il Carro è tirato dai cavalli. Materiali come nell’Antichità. Le Bombe sono Piogge di fuoco, la Superbomba è la Pioggia di meteore.</small>' :
           mode === 'zombie' ? '<small class="sub">Sei solo con il kit Sopravvissuto: dalle tane escono ondate di zombi sempre più forti. Si compra solo con i soldi, e ogni zombi ucciso ne vale un po’. Un Soldato ucciso diventa Zombi, un Carrarmato diventa Gigante! Ogni 10 ondate arriva il Boss. La Capitale è unica (niente Città, solo Accampamenti): se cade, hai perso.</small>' : '') + '</div>' +
       (mode === 'scenario' ? scenarioCards() + '<div class="stack">' + b('iniziaScen', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>' :
       (mode === 'zombie' ? '<div class="card"><b>Livello</b><span class="seg wide" role="group" aria-label="Livello degli zombi">' +
@@ -291,7 +291,7 @@
       '<div class="stack">' + b('inizia', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>'),
     regole: () => '<div class="stack">' + b('home', '← Menu', 'back') + '</div><h2>Regolamento</h2>' +
       '<p class="center"><a href="regole.html" target="_blank" rel="noopener">Apri le regole in una pagina a parte (da stampare o condividere)</a></p>' +
-      '<div class="rules">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + (lab() && DM.anticaRulesHTML ? DM.anticaRulesHTML() : '') + (lab() && DM.medioevoRulesHTML ? DM.medioevoRulesHTML() : '') + (lab() && DM.polvereRulesHTML ? DM.polvereRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div>'
+      '<div class="rules">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + (DM.anticaRulesHTML ? DM.anticaRulesHTML() : '') + (DM.medioevoRulesHTML ? DM.medioevoRulesHTML() : '') + (DM.polvereRulesHTML ? DM.polvereRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div>'
   };
 
   // trofei che si vedono: quelli del Classico solo dopo averlo sbloccato
@@ -324,7 +324,7 @@
 
   // Multiplayer, Scenari: ognuno sceglie il suo stato (nessun doppione); gli stati liberi sono bot del capo
   function netScenario(R, O, host) {
-    const S = DM.scenarioById(R.scen) || DM.SCENARIOS[0], e = O.esc, o = R.opts || {}, L = DM.SCENARIOS.filter(z => !z.lab || lab() || z.id === S.id);   // 🧪 gli scenari antichi: li sceglie solo un capo col Laboratorio
+    const S = DM.scenarioById(R.scen) || DM.SCENARIOS[0], e = O.esc, o = R.opts || {}, L = DM.scenarioList(lab()).concat(DM.scenarioList(lab()).includes(S) ? [] : [S]);   // 🧪 gli scenari del Laboratorio: li sceglie solo un capo che l'ha acceso
     const by = k => R.seats.findIndex(z => z.side === k && (z.kind === 'host' || z.kind === 'peer')), mine = R.seats[O.seat] && R.seats[O.seat].side;
     const rows = S.sides.map((sd, k) => {
       const i = by(k), z = R.seats[i], me = i === O.seat && i >= 0;
@@ -334,7 +334,7 @@
     }).join('');
     const seg = (k, v, t, on) => `<button type="button"${host ? ` data-m="msopt" data-arg="${k}=${v}"` : ' disabled'} aria-pressed="${on}"${on ? ' class="on"' : ''}>${t}</button>`;
     return '<div class="card"><b>⏳ Dove e quando?</b><span class="seg wide dates" role="group" aria-label="Dove e quando">' +
-        L.map(z => seg('scen', z.id, z.emoji + ' ' + e(z.name), z.id === S.id)).join('') + `</span><small class="sub">${e(S.intro)}</small>${S.era && lab() ? eraNote(S) : ''}</div>` +
+        L.map(z => seg('scen', z.id, z.emoji + ' ' + e(z.name), z.id === S.id)).join('') + `</span><small class="sub">${e(S.intro)}</small>${S.era ? eraNote(S) : ''}</div>` +
       '<div class="card"><b>Chi guida quale stato?</b><small class="sub">Tocca «Scegli» per prendere uno stato libero.' + (mine !== undefined && mine >= 0 ? ' Il tuo: <b>' + e(S.sides[mine].name) + '</b>.' : '') + '</small>' + rows + '</div>' +
       '<div class="card"><b>Livello dei bot</b><span class="seg wide" role="group" aria-label="Livello dei bot">' +
         Object.keys(DM.BOT_LEVELS).map(k => seg('lvl', k, DM.BOT_LEVELS[k], R.lvl === k)).join('') + '</span>' +
@@ -372,7 +372,7 @@
     const team = o => S.teams[o] ? S.sides.filter((z, i) => i !== o && S.teams[i] === S.teams[o]).map(z => z.name) : [];
     return '<div class="card"><b>⏳ Dove e quando vuoi andare?</b><span class="seg wide dates" role="group" aria-label="Dove e quando">' +
         L.map(z => `<button type="button" data-m="scen" data-arg="${z.id}" aria-pressed="${z.id === S.id}"${z.id === S.id ? ' class="on"' : ''}>${z.emoji} ${e(z.name)}</button>`).join('') +
-        `</span><small class="sub">${e(S.intro)}</small>${S.era && lab() ? eraNote(S) : ''}</div>` +
+        `</span><small class="sub">${e(S.intro)}</small>${S.era ? eraNote(S) : ''}</div>` +
       '<div class="card"><b>Chi gioca?</b><span class="seg" role="group" aria-label="Chi gioca">' +
         [[0, '👤 Solo io'], [1, '👥 Più persone']].map(([k, t]) => `<button type="button" data-m="smulti" data-arg="${k}" aria-pressed="${smulti === !!k}"${smulti === !!k ? ' class="on"' : ''}>${t}</button>`).join('') +
         '</span><small class="sub">' + (smulti ? 'Giocate in più persone sullo stesso telefono, passandovelo a turno: ognuno tocca lo stato che vuole guidare. Gli stati che nessuno sceglie sono bot. L’obiettivo segreto di ognuno si vede solo durante il suo turno.' : 'Guidi uno stato, tutti gli altri sono bot.') + '</small></div>' +
@@ -389,12 +389,12 @@
       [[1, 'Sì'], [0, 'No']].map(([k, t]) => `<button type="button" data-m="sgoal" data-arg="${k}" aria-pressed="${sgoal === !!k}"${sgoal === !!k ? ' class="on"' : ''}>${t}</button>`).join('') +
       '</span><small class="sub">' + (sgoal ? 'Ogni stato pesca una carta a caso con un obiettivo segreto (solo lui la vede). Chi lo completa fa vincere tutta la sua alleanza. Si vince anche eliminando i nemici.' : 'Si vince solo eliminando i nemici.') + '</small></div>';
   }
-  // 🧪 con il Laboratorio acceso: quale epoca usa lo scenario
-  function eraNote(S) { return S.era === 'antica' ? '<small class="sub">🧪 Laboratorio: si gioca nell’<b>🏛️ Antichità</b> (Legionari, Cavalieri, Elefanti, Catapulte e Triremi), con 8 mosse e 8 spari dal primo giro. Ogni giro sono 3 mesi: gli anni vanno all’indietro, verso Cristo.</small>' : S.era === 'polvere' ? '<small class="sub">🧪 Laboratorio: si gioca nella <b>💥 Polvere da sparo</b> (Moschettieri, Ussari, Cannoni, Fregate e Vascelli), con 8 mosse e 8 spari dal primo giro.</small>' : ''; }
+  // quale epoca usa lo scenario
+  function eraNote(S) { return S.era === 'antica' ? '<small class="sub">Si gioca nell’<b>🏛️ Antichità</b> (Legionari, Cavalieri, Elefanti, Catapulte e Triremi), con 8 mosse e 8 spari dal primo giro. Ogni giro sono 3 mesi: gli anni vanno all’indietro, verso Cristo.</small>' : S.era === 'polvere' ? '<small class="sub">Si gioca nella <b>💥 Polvere da sparo</b> (Moschettieri, Ussari, Cannoni, Fregate e Vascelli), con 8 mosse e 8 spari dal primo giro.</small>' : ''; }
   function startScenario() {
     $('menuBody').innerHTML = title + '<p class="msg center">Preparo la mappa…</p>';
     setTimeout(() => {
-      const S = DM.scenarioById(scen), G = DM.newScenario(scen, sides.slice(), slvl, { goals: sgoal, era: lab() });   // 🧪 1812, 1860, 1861 nella Polvere da sparo
+      const S = DM.scenarioById(scen), G = DM.newScenario(scen, sides.slice(), slvl, { goals: sgoal });   // 1812, 1860, 1861 nella Polvere da sparo, Roma nell'Antichità
       G.looks = G.players.map((q, i) => i === sides[0] ? { self: true } : null);
       const me = DM.Profiles.me(); if (me) G.owner = me.id;
       const slot = DM.Slots.create(DM.serialize(G));
@@ -457,7 +457,6 @@
   const lab = () => !!DM.Prefs.get('lab');   // il 🧪 Laboratorio (Impostazioni: 5 tocchi sulla versione)
   DM.showMenu = function (screen) {
     cur = screen || 'home';
-    if ((mode === 'antica' || mode === 'medioevo' || mode === 'polvere') && !lab()) mode = 'normale';   // Laboratorio spento: niente Antichità e Medioevo
     if (cur !== 'locale' && cur !== 'profilo') asking = null;
     $('game').hidden = true; $('menu').hidden = false; document.body.classList.remove('ingame');
     if (DM.Music) DM.Music.setScene('menu');
@@ -481,7 +480,7 @@
     const cl = mode === 'classico' && DM.Secrets.hasOrig(), zm = mode === 'zombie';
     const opts = cl ? { isl: +$('isl').value, mode: 'classico' } : { isl: +$('isl').value, hum: +$('hum').value, temp: +$('tmp').value, comp: +$('cmp').value };
     if (zm) { opts.mode = 'zombie'; np = 2; who[0] = ''; who[1] = zlvl; }   // tu contro gli zombi (il giocatore 2)
-    if ((mode === 'antica' || mode === 'medioevo' || mode === 'polvere') && lab()) opts.mode = mode;   // 🧪 Laboratorio: l'Antichità e il Medioevo
+    if (mode === 'antica' || mode === 'medioevo' || mode === 'polvere') opts.mode = mode;   // le epoche: Antichità, Medioevo e Polvere da sparo
     if (!cl && !zm && $('evt').value === '1') opts.events = 1;   // carte dei giri (le mappe segrete restano le stesse: "events" non cambia la mappa)
     // numero mappa: vuoto = a caso; lo 0 vale (mappe segrete)
     const raw = $('seed').value.trim(), seed = raw !== '' && isFinite(+raw) ? Math.max(0, Math.floor(+raw)) : Math.floor(Math.random() * 9999) + 1;
@@ -610,7 +609,7 @@
       const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y);
     },
     nuova: () => { np = 2; DM.showMenu('nuova'); },
-    mode: m => { mode = m === 'classico' && DM.Secrets.hasOrig() ? 'classico' : m === 'zombie' || m === 'scenario' || ((m === 'antica' || m === 'medioevo' || m === 'polvere') && lab()) ? m : 'normale'; DM.showMenu('nuova'); },
+    mode: m => { mode = m === 'classico' && DM.Secrets.hasOrig() ? 'classico' : m === 'zombie' || m === 'scenario' || (m === 'antica' || m === 'medioevo' || m === 'polvere') ? m : 'normale'; DM.showMenu('nuova'); },
     scen: k => { if (DM.scenarioById(k)) { scen = k; sides = [0]; } DM.showMenu('nuova'); },
     sside: k => {
       const S = DM.scenarioById(scen), o = Math.max(0, Math.min(S.sides.length - 1, +k || 0));

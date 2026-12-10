@@ -187,11 +187,10 @@ test('epoche antiche: sulla strada raddoppiano tutte le truppe di terra tranne i
   DM.setMode('normale');
 });
 
-test('Macchina del tempo nell’Antichità: Roma contro Cartagine, 218 a.C. (solo col Laboratorio, sempre con le regole antiche)', () => {
+test('Macchina del tempo nell’Antichità: Roma contro Cartagine, 218 a.C. (per tutti, sempre con le regole antiche)', () => {
   const S = DM.scenarioById('roma218');
-  assert.ok(S && S.lab && S.era === 'antica');
-  assert.ok(!DM.scenarioList(false).includes(S), 'senza Laboratorio non si vede');
-  assert.equal(DM.scenarioList(true)[0], S, 'col Laboratorio è il primo (il più antico)');
+  assert.ok(S && !S.lab && S.era === 'antica');
+  assert.equal(DM.scenarioList(false)[0], S, 'si vede anche senza Laboratorio, ed è il primo (il più antico)');
   const G = DM.newScenario('roma218', 0, 'normale', { goals: true });   // anche senza opts.era: è sempre nell'Antichità
   assert.equal(G.map.opts.mode, 'antica');
   assert.equal(DM.mode, 'antica');

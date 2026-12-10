@@ -1,4 +1,4 @@
-// Damamondo – la modalità Medioevo (sperimentale: si vede solo nel 🧪 Laboratorio), con la magia.
+// Damamondo – la modalità Medioevo, con la magia.
 // Niente cose moderne: Fanti, Balestrieri, Cavalieri in armatura, Trabucchi, Arieti, Maghi e il Drago (l'unica truppa che vola);
 // sul mare Drakkar (vanno anche nei fiumi) e Cocche; il Carro è tirato dai cavalli. Niente Sottomarini, Aeroporti e mine.
 // Materiali come nell'Antichità (legno e pietra; niente titanio, uranio, piombo e petrolio).
@@ -124,7 +124,7 @@
   DM.PLAGUE_KEYS.medioevo = 'SFKM';        // chi muore con la peste
   DM.METEOR_KEYS.medioevo = 'PQCNX';       // chi costa la metà con i meteoriti
 
-  // ---- il capitolo delle Regole (nel menu solo con il Laboratorio acceso): le tabelle si leggono con la modalità accesa ----
+  // ---- il capitolo delle Regole: le tabelle si leggono con la modalità accesa ----
   DM.medioevoRulesHTML = function () {
     const was = DM.mode, T = DM.TROOPS, n = DM.fmtN;
     const table = (head, rows) => '<div class="tw"><table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
@@ -145,7 +145,7 @@
       const vel = t => t.kind === 'sea' ? dec(t.sea) + ' in mare' + (t.river ? ', ' + dec(t.river) + ' sui fiumi' : '') : t.kind === 'air' ? dec(t.air) + ' dappertutto' : dec(t.land.P);
       const landK = K.filter(k => T[k].kind === 'land');
       const where = k => k === 'E' ? 'solo Castello del Re' : T[k].kind === 'sea' ? 'Porto' : ['cap', 'citta', 'acc'].filter(s => DM.SPAWNS[s].includes(k)).map(s => ({ cap: 'Castello', citta: 'Città', acc: 'Accampamento' })[s]).join(', ');
-      return '<section class="rule" id="regM"><h3>🏰 Modalità Medioevo 🧪 (sperimentale)</h3>' + art('Il Medioevo è una modalità sperimentale: si sceglie in «Nuova partita» (o nella stanza online) dopo aver acceso il 🧪 Laboratorio nelle Impostazioni. Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
+      return '<section class="rule" id="regM"><h3>🏰 Modalità Medioevo</h3>' + art('Il Medioevo si sceglie in «Nuova partita» (o nella stanza online). Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
         art('Non ci sono le cose moderne: niente Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine. Al loro posto ci sono le truppe della tabella, con la magia del Mago e il Drago; sul mare navigano Drakkar e Cocche e il Carro è tirato dai cavalli.', 'Niente cose moderne') +
         table(['Truppa', 'Gittata (cm)', 'Danno', 'Vita', 'Velocità (cm)', 'Note'], K.map(k => { const t = T[k]; return [t.name, t.range ? dec(t.range) : '–', t.dmg ? n(t.dmg) : '–', n(t.hp), vel(t), note[k]]; })) +
         '<h4>Costi</h4>' + table(['Truppa', 'Costo', 'Dove si compra'], K.map(k => [T[k].name, cost(k), where(k)])) +

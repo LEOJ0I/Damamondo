@@ -511,7 +511,7 @@
       const R = this.room, people = () => R.seats.map((z, i) => z.kind === 'host' || z.kind === 'peer' ? i : -1).filter(i => i >= 0);
       if (m === 'scenario' && DM.SCENARIOS && DM.SCENARIOS.length) {
         // scenari: ci sono tanti posti quanti stati; ogni persona sceglie il suo stato, gli altri sono bot
-        R.scen = DM.scenarioById(R.scen) && (!DM.scenarioById(R.scen).lab || labOn()) ? R.scen : 'europa1941';   // 🧪 gli scenari antichi solo col Laboratorio del capo
+        R.scen = DM.scenarioById(R.scen) && (!DM.scenarioById(R.scen).lab || labOn()) ? R.scen : 'europa1941';   // 🧪 gli scenari del Laboratorio solo col Laboratorio del capo
         R.lvl = R.lvl || 'normale';
         if (R.opts.goal === undefined) R.opts.goal = 1;
         R.mode = 'scenario';
@@ -523,7 +523,7 @@
         const ps = people();
         if (R.mode === 'scenario' && ps.some(i => i >= 6)) { this.status = 'Ci sono più di 6 persone: questa modalità ne vuole al massimo 6.'; this.changed(); return; }
         if (R.mode === 'scenario') { R.np = Math.max(2, ...ps.map(i => i + 1)); R.seats.forEach(z => { delete z.side; }); R.seats.length = Math.max(R.np, 2); }
-        R.mode = m === 'classico' && DM.Secrets && DM.Secrets.hasOrig() ? 'classico' : (m === 'antica' || m === 'medioevo' || m === 'polvere') && labOn() ? m : 'normale';
+        R.mode = m === 'classico' && DM.Secrets && DM.Secrets.hasOrig() ? 'classico' : (m === 'antica' || m === 'medioevo' || m === 'polvere') ? m : 'normale';
       }
       this.share();
     },
@@ -582,7 +582,7 @@
       return false;
     },
     tipLabel(k, v) {
-      if (k === 'mode') return 'modalità ' + (v === 'classico' ? 'Classico' : v === 'scenario' ? 'Macchina del tempo' : v === 'antica' ? 'Antichità 🧪' : v === 'medioevo' ? 'Medioevo 🧪' : v === 'polvere' ? 'Polvere da sparo 🧪' : 'Damamondo');
+      if (k === 'mode') return 'modalità ' + (v === 'classico' ? 'Classico' : v === 'scenario' ? 'Macchina del tempo' : v === 'antica' ? 'Antichità' : v === 'medioevo' ? 'Medioevo' : v === 'polvere' ? 'Polvere da sparo' : 'Damamondo');
       if (k === 'np') return v + ' giocatori';
       if (k === 'seed') return v === '' ? 'mappa a caso' : 'mappa numero ' + v;
       if (/^opt:/.test(k)) { const [n, L] = OPT_NAMES[k.slice(4)]; return n + ': ' + L[+v]; }
@@ -599,7 +599,6 @@
     addTip(from, k, v) {   // capo
       if (!this.tipOk(k, v) || this.inGame) return;
       if (k === 'mode' && v === 'classico' && !(DM.Secrets && DM.Secrets.hasOrig())) return;
-      if (k === 'mode' && (v === 'antica' || v === 'medioevo' || v === 'polvere') && !labOn()) return;   // l'Antichità solo se il capo ha acceso il Laboratorio
       if (k === 'scen' && DM.scenarioById(v) && DM.scenarioById(v).lab && !labOn()) return;
       this.tips = this.tips.filter(t => !(t.from === from && t.k === k)).concat([{ id: ++this.tipId, from, k, v }]).slice(-6);
       if (DM.Sfx) DM.Sfx.play('select');
@@ -678,7 +677,7 @@
       const o = R.opts, cl = R.mode === 'classico';
       const opts = cl ? { isl: o.isl, mode: 'classico' } : { isl: o.isl, hum: o.hum, temp: o.temp, comp: o.comp };
       if (!cl && o.evt) opts.events = 1;
-      if (R.mode === 'antica' || R.mode === 'medioevo' || R.mode === 'polvere') opts.mode = R.mode;   // 🧪 l'Antichità: chi entra non ha bisogno del Laboratorio
+      if (R.mode === 'antica' || R.mode === 'medioevo' || R.mode === 'polvere') opts.mode = R.mode;   // le epoche (Antichità, Medioevo, Polvere da sparo)
       let G = null, special = false;
       // il numero scelto nella stanza; le mappe segrete (e quella del simbolo) però si trovano da soli, in Locale:
       // con quei numeri si gioca su una mappa a caso
@@ -704,7 +703,7 @@
       const people = R.seats.map((z, i) => ({ z, i })).filter(q => q.z.kind === 'host' || q.z.kind === 'peer');
       people.forEach(q => { if (!(q.z.side >= 0 && q.z.side < S.sides.length) || people.some(p => p !== q && p.z.side === q.z.side && p.i < q.i)) q.z.side = undefined; });
       people.forEach(q => { if (q.z.side === undefined) { const used = people.map(p => p.z.side); q.z.side = S.sides.findIndex((sd, k) => !used.includes(k)); } });
-      const G = DM.newScenario(R.scen, people.map(q => q.z.side), R.lvl || 'normale', { goals: !!R.opts.goal, era: labOn() });   // 🧪 il Laboratorio del capo
+      const G = DM.newScenario(R.scen, people.map(q => q.z.side), R.lvl || 'normale', { goals: !!R.opts.goal });
       const seats = S.sides.map(sd => ({ kind: 'bot', name: sd.name, lvl: R.lvl || 'normale' }));
       people.forEach(q => {
         seats[q.z.side] = q.z;
