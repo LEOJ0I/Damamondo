@@ -232,9 +232,11 @@ test('bot nella Polvere da sparo: con un Porto vicino alla Reggia compra il Vasc
   G.round = 10; G.bots = ['difficile', 'normale'];
   const c = DM.capitalOf(G, 0);
   c.inv.mon = 500000; c.inv.mat.legno = 20000; c.inv.mat.ferro = 5000;
+  const undo = fixRand(.5);   // senza caso: il test dà sempre lo stesso risultato
   for (let t = 0; t < 2; t++) {
     G.p = 0; G.moved = 0; G.shots = 0; G.units.forEach(u => { u.m = false; });
     [...DM.botTurn(G)];
   }
+  undo();
   assert.ok(G.units.some(u => u.o === 0 && u.t === 'V'), 'c’è un Vascello di linea: ' + G.units.filter(u => u.o === 0).map(u => u.t).join(''));
 });

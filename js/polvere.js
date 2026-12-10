@@ -272,7 +272,7 @@
         '<h4>Edifici, ponti, mura e strade</h4>' +
         art('La Capitale si chiama <b>Reggia</b>; le regole degli edifici sono quelle di sempre.', 'La Reggia') +
         table(['Cosa', 'Costo'], [['Porto', cost('porto')], [DM.NAMES.ponte1, cost('ponte1')], ['Miglioramento ponte (diventa di pietra)', cost('upg_ponte')], ['Mura di pietra (1 cm)', cost('muro')],
-          ['Strada lastricata (1 cm)', n(DM.ROAD_COST.m) + ' soldi + ' + Object.keys(DM.ROAD_COST.r).map(m => qty(m, DM.ROAD_COST.r[m])).join(' oppure ')]]) +
+          ['Strada lastricata (1 cm)', n(DM.ROAD_COST.m) + ' soldi + ' + Object.keys(DM.ROAD_COST.r).map(m => qty(m, DM.ROAD_COST.r[m])).join(' + ')]]) +
         '<h4>Kit di partenza</h4>' +
         table(['', ...DM.KITS.map(k => k.name)], [['Soldi', ...DM.KITS.map(k => n(k.money))], ...['S', 'R', 'K', 'N'].map(t => [T[t].name, ...DM.KITS.map(k => k[t] || '–')]),
           ['Accampamenti', ...DM.KITS.map(k => k.acc || '–')], ['Città', ...DM.KITS.map(k => k.citta || '–')], ['Porti', ...DM.KITS.map(k => k.porto || '–')], ['Miniere', ...DM.KITS.map(k => k.min || '–')]]) +

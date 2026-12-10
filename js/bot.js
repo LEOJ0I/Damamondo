@@ -186,6 +186,8 @@
     if (DM.isMedioevo && DM.isMedioevo()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'F'], 4: ['S', 'F', 'K', 'M', 'P', 'Q', 'bomba'] }[L.wants.length] || ['K', 'F', 'M', 'S', 'P', 'Q', 'E', 'bomba', 'superbomba'] });
     // Polvere da sparo: Moschettieri, Granatieri, Ussari, Cannoni, una Mongolfiera (per i tesori e la gittata); il Difficile anche i Vascelli
     if (DM.isPolvere && DM.isPolvere()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'R'], 4: ['S', 'R', 'K', 'B', 'P', 'bomba'] }[L.wants.length] || ['B', 'K', 'S', 'R', 'P', 'V', 'bomba', 'superbomba'] });
+    // epoche antiche: niente roba moderna per portare i soldi, quindi più strade (e più lunghe) dalle miniere alla capitale
+    if (DM.isOld && DM.isOld() && L.roads) L = Object.assign({}, L, { roads: L.roads * 3, roadLen: L.roadLen + 4 });
     if (classic) L = Object.assign({}, L, { keep: Math.min(L.keep, 3000), wants: L.wants.includes('T') ? ['S', 'T', 'E', 'bomba', 'superbomba'].filter(k => L.wants.includes(k) || k === 'S') : L.wants });
     const saveR = G.tapR; G.tapR = .6;
     const mine = s => s.o === o, foe = enemyOf(G, o);
@@ -195,7 +197,7 @@
     let r;
     // strade (Normale e Difficile, non nel Classico): tra gli edifici collegati soldi e materiali si spostano istantaneamente
     const roadsOn = !!L.roads && !classic && !!DM.roadSend;
-    const ROAD_KEEP = Object.fromEntries(Object.entries(DM.ROAD_COST.r).map(([m, q]) => [m, q * 3]));   // per le strade si tiene da parte un po' di ferro e oro (nell'Antichità pietra e oro)
+    const ROAD_KEEP = Object.fromEntries(Object.entries(DM.ROAD_COST.r).map(([m, q]) => [m, q * (DM.isOld && DM.isOld() ? 20 : 3)]));   // per le strade si tiene da parte un po' di ferro e oro (nelle epoche antiche pietra e oro, di più)
     const netOf = s => roadsOn && s ? DM.roadLinked(G, s) : [];
     const thing = m => m === 'mon' ? 'soldi' : DM.nameOf(m).toLowerCase();
     // sposta lungo le strade da a a b (items: {mon: quanti, ferro: quanti, ...}); restituisce il messaggio, o null se non si è spostato niente

@@ -26,7 +26,7 @@ test('AntichitÃ : tabelle, legno, miniere; tornando al normale tutto torna comâ€
   // la pietra: in Montagna, Alta montagna, Deserto e Vulcanico; 5 t per miniera, il legno 2 t
   assert.equal(Object.values(DM.MINE_TABLE).join(' ').split(' ').filter(m => m === 'pietra').length, 5);
   assert.deepEqual([DM.QTY.legno, DM.QTY.pietra, DM.unitOf('pietra'), DM.BANK.pietra[1]], [2000, 5, 't', 4000]);
-  assert.deepEqual([DM.COST.F[0], DM.COST.P[0].r, DM.COST.muro[0].r, DM.ROAD_COST.r], [{ m: 4000, r: { legno: 400 } }, { legno: 2000, pietra: 2 }, { pietra: 5 }, { pietra: 10, oro: 100 }]);
+  assert.deepEqual([DM.COST.F[0], DM.COST.P[0].r, DM.COST.muro[0].r, DM.ROAD_COST.r], [{ m: 4000, r: { legno: 400 } }, { legno: 2000, pietra: 2 }, { pietra: 5 }, { pietra: 3, oro: 100 }]);
   assert.ok(Object.values(DM.MINE_TABLE).every(t => t.split(' ').every(m => DM.MATERIALS.includes(m))), 'nelle miniere solo materiali antichi');
   assert.ok(Object.values(DM.COST).every(c => c.every(o => Object.keys(o.r).every(m => DM.MATERIALS.includes(m) || m === 'legno'))), 'nei costi solo materiali antichi');
   assert.deepEqual([DM.nameOf('bomba'), DM.nameOf('superbomba')], ['Frecce infuocate', 'Fulmine di Giove']);
@@ -169,5 +169,20 @@ test('il Legionario: 120 di danno, 250 di vita, 2 punti; lo scudo dimezza le fre
   const k = DM.addUnit(G, 'K', 0, 39.7, 25.1); leg.hp = 100;
   DM.shoot(G, k, 40, 25);
   assert.ok(!G.units.includes(leg) && !G.units.some(u => u.o === 1 && u.t === 'S'));
+  DM.setMode('normale');
+});
+
+test('epoche antiche: sulla strada raddoppiano tutte le truppe di terra tranne il Carro', () => {
+  for (const mode of ['antica', 'medioevo', 'polvere']) {
+    DM.setMode(mode);
+    const map = DM.mapFromFn(testBiome);
+    map.opts.mode = mode;
+    const G = DM.newGame(map.opts, 1, map);
+    for (const k of DM.TROOP_KEYS) {
+      if (DM.TROOPS[k].kind !== 'land') continue;
+      const u = { t: k, o: 0, x: 20, y: 20 }, v = DM.speedAt(G, u, 20, 20, false), w = DM.speedAt(G, u, 20, 20, true);
+      assert.equal(w, k === 'C' ? v : v * 2, mode + ' ' + DM.TROOPS[k].name);
+    }
+  }
   DM.setMode('normale');
 });

@@ -83,7 +83,7 @@
     TUNDRA_RANGE: 'FP',   // chi tira da lontano
     RANGE_BIOMES: 'TMA',  // Tundra, Montagna, Alta montagna: gittata doppia…
     RANGE_MULT: { A: 2.5 },   // …e in Alta montagna ×2,5
-    ROAD_COST: { m: 1e4, r: { pietra: 10, oro: 100 } },   // le strade lastricate
+    ROAD_COST: { m: 1e4, r: { pietra: 3, oro: 100 } },   // le strade lastricate
     // danno in Deserto e Giungla (circa ×0,7 e ×1,4, alla decina)
     BIOME_DMG: { S: { D: 60, G: 130 }, F: { D: 40, G: 80 }, L: { D: 80, G: 170 }, K: { D: 110, G: 210 }, T: { D: 550, G: 1150 }, P: { D: 140, G: 280 } },
     // effetto dal secondo in poi: [deserto danno, giungla danno, tundra gittata, palude velocità]
@@ -194,7 +194,7 @@
         table(['Materiale', 'Prodotto da una miniera', 'Al Banco'], ['legno', 'pietra'].map(m => [cap(m), qty(m, DM.QTY[m]), qty(m, DM.BANK[m][0]) + ' = ' + n(DM.BANK[m][1]) + ' soldi'])) +
         '<h4>Edifici, ponti, mura e strade</h4>' +
         table(['Cosa', 'Costo'], [['Porto', cost('porto')], [DM.NAMES.ponte1, cost('ponte1')], ['Miglioramento ponte (diventa di pietra)', cost('upg_ponte')], ['Muro di pietra (1 cm)', cost('muro')],
-          ['Strada lastricata (1 cm)', n(DM.ROAD_COST.m) + ' soldi + ' + Object.keys(DM.ROAD_COST.r).map(m => qty(m, DM.ROAD_COST.r[m])).join(' oppure ')]]) +
+          ['Strada lastricata (1 cm)', n(DM.ROAD_COST.m) + ' soldi + ' + Object.keys(DM.ROAD_COST.r).map(m => qty(m, DM.ROAD_COST.r[m])).join(' + ')]]) +
         '<h4>Kit di partenza</h4>' +
         table(['', ...DM.KITS.map(k => k.name)], [['Soldi', ...DM.KITS.map(k => n(k.money))], ...['S', 'F', 'L', 'K', 'N'].map(t => [T[t].name, ...DM.KITS.map(k => k[t] || '–')]),
           ['Accampamenti', ...DM.KITS.map(k => k.acc || '–')], ['Città', ...DM.KITS.map(k => k.citta || '–')], ['Porti', ...DM.KITS.map(k => k.porto || '–')], ['Miniere', ...DM.KITS.map(k => k.min || '–')]]) +
