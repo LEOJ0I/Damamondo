@@ -41,6 +41,8 @@
       <noscript><p>Per giocare serve JavaScript attivo nel browser.</p></noscript>
     </div>
     <button type="button" class="gear" data-settings aria-label="Impostazioni"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.7 7.7 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+    <!-- la Posta: in alto a sinistra, di fronte all'ingranaggio; il pallino rosso conta le lettere da leggere -->
+    <button type="button" class="mailbtn" id="mailBtn" aria-label="Posta"><span aria-hidden="true">📬</span><b id="mailBadge" class="mbadge" hidden></b></button>
     <!-- canali di Damamondo: piccoli, in basso a destra -->
     <nav class="social" aria-label="Damamondo sui social">
       <a href="https://www.youtube.com/@Damamondo" target="_blank" rel="noopener" aria-label="Damamondo su YouTube">
@@ -135,6 +137,13 @@
   </div>
 
   <!-- Impostazioni (si aprono con l'ingranaggio, nel menu e in partita) -->
+  <div id="mail" class="modal" role="dialog" aria-modal="true" aria-labelledby="mailTitle" hidden>
+    <div class="sheet mailsheet">
+      <h2 id="mailTitle">📬 Posta</h2>
+      <div id="mailBody"></div>
+      <div class="r" id="mailBtns"></div>
+    </div>
+  </div>
   <div id="settings" class="modal" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
     <div class="sheet">
       <h2 id="setTitle">Impostazioni</h2>
@@ -199,6 +208,7 @@
   <script src="js/announce.js"></script>
   <script src="js/chat.js"></script>
   <script src="js/online.js"></script>
+  <script src="js/mail.js"></script>
   <script src="js/menu.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/main.js"></script>

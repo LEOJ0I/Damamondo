@@ -648,6 +648,41 @@ test('impostazioni: ingranaggio nel menu e in partita, musica sì/no e volume ri
   assert.deepEqual(errors, []);
 });
 
+test('posta: pallino delle lettere, Privacy in cima, avviso a comparsa una volta sola e mai in partita', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });   // telefono nuovo: chi arriva adesso
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  assert.equal(await p.locator('#mailBadge').innerText(), '2');
+  await p.click('#mailBtn');
+  assert.deepEqual(await p.locator('#mail [data-mail]').evaluateAll(l => l.map(b => b.dataset.mail)), ['privacy', 'benvenuto']);
+  await p.click('[data-mail=privacy]');
+  assert.match(await p.locator('#mailBody').innerText(), /damamondo\.2@gmail\.com/);
+  await p.click('[data-mailback]');
+  assert.equal(await p.locator('#mail .mitem.new').count(), 1);
+  await p.keyboard.press('Escape');
+  assert.equal(await p.isHidden('#mail'), true);
+  assert.equal(await p.locator('#mailBadge').innerText(), '1');
+  await p.reload(); await p.waitForSelector('[data-m=gioca]');
+  assert.equal(await p.locator('#mailBadge').innerText(), '1', 'ricordato dopo la ricarica');
+  // una lettera grande nuova: si apre da sola nel menu; "Leggi dopo" la lascia da leggere e non si riapre
+  await p.evaluate(() => { DM.MAIL.push({ id: 'prova', date: '2026-12-11', icon: '⏳', title: 'Prova', body: '<p>Novità</p>', big: true }); DM.showMenu('home'); });
+  assert.equal(await p.isVisible('#mail'), true);
+  assert.match(await p.locator('#mailBody').innerText(), /Novità/);
+  await p.click('#mailBtns >> text=Leggi dopo');
+  assert.equal(await p.locator('#mailBadge').innerText(), '2');
+  await p.evaluate(() => DM.showMenu('home'));
+  assert.equal(await p.isHidden('#mail'), true, 'una volta sola');
+  // in partita no
+  await p.evaluate(() => { DM.MAIL.push({ id: 'prova2', date: '2026-12-12', icon: '🌐', title: 'Prova 2', body: '', big: true }); document.getElementById('game').hidden = false; DM.Mail.menuShown(); });
+  assert.equal(await p.isHidden('#mail'), true, 'mai durante una partita');
+  await p.evaluate(() => { document.getElementById('game').hidden = true; DM.showMenu('home'); });
+  await p.click('#mailBtns >> text=Bello!');
+  assert.equal(await p.locator('#mailBadge').innerText(), '2');   // letta la 2, restano Benvenuto e Prova
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
 test('schermata di gioco: mappa a tutto schermo, tendina, riquadro, zoom con due dita', async () => {
   if (await page.locator('#game').isHidden()) {
     await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');

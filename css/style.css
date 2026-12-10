@@ -132,10 +132,35 @@ button.danger { background: #b42318; border-color: #b42318; color: #fff; }
 .social svg { width: 14px; height: 14px; flex: none; }
 
 /* ingranaggio delle Impostazioni */
-.gear { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); z-index: 3;
+.gear, .mailbtn { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); z-index: 3;
   display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 44px; padding: 0;
   border-radius: 50%; color: var(--fg); background: color-mix(in srgb, var(--pn) 55%, transparent); border: 1px solid transparent; opacity: .85; }
-.gear:hover, .gear:focus-visible { opacity: 1; }
+.gear:hover, .gear:focus-visible, .mailbtn:hover, .mailbtn:focus-visible { opacity: 1; }
+/* 📬 Posta: in alto a sinistra, con il pallino rosso delle lettere da leggere */
+.mailbtn { right: auto; left: calc(8px + env(safe-area-inset-left, 0px)); font-size: 21px; line-height: 1; }
+.mbadge { position: absolute; top: -2px; right: -3px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #e5242b; color: #fff;
+  font: 800 12px/19px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px var(--pn); }
+.mbadge[hidden] { display: none; }
+.mailsheet { width: min(100%, 440px); }
+.mailsheet h2 { font-size: 20px; line-height: 1.25; }
+.mlist { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.mitem { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 10px; text-align: left; border-radius: 12px;
+  background: color-mix(in srgb, var(--fg) 5%, transparent); border: 1px solid var(--bd); color: var(--fg); }
+.mitem.new { background: color-mix(in srgb, #e5242b 9%, var(--pn)); border-color: color-mix(in srgb, #e5242b 45%, var(--bd)); }
+.mitem .mi { font-size: 24px; flex: none; }
+.mitem .mt { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mitem .mt small { opacity: .7; font-weight: 500; }
+.mitem.new .mt b { font-weight: 800; }
+.mitem:not(.new) .mt b { font-weight: 600; }
+.mitem .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #e5242b; }
+.mnew { margin: 0 0 6px; font-weight: 800; color: #e5242b; }
+.mimg { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; margin-bottom: 8px; }
+.mdate { display: block; opacity: .7; margin-bottom: 6px; }
+.mtext { line-height: 1.45; }
+.mtext p { margin: 0 0 9px; }
+.mtext ul { margin: 0 0 9px; padding-left: 20px; }
+.mtext a { color: inherit; font-weight: 700; }
+#mailBtns { gap: 8px; justify-content: flex-end; position: sticky; bottom: -12px; margin: 0 -18px -12px; padding: 10px 18px 12px; background: var(--pn); border-top: 1px solid var(--bd); }
 /* finestra delle Impostazioni */
 .modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .5); }
 .modal[hidden] { display: none; }

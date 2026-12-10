@@ -472,6 +472,7 @@
     msg = '';
     window.scrollTo(0, 0);
     background();
+    if (DM.Mail && DM.Mail.menuShown) DM.Mail.menuShown();   // il pallino della 📬 Posta e la lettera grande nuova
   };
   DM.menuPage = () => cur;
 
