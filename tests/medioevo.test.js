@@ -21,7 +21,7 @@ test('Medioevo: tabelle, nomi e materiali; tornando al normale e all’Antichit�
   assert.equal(DM.TROOP_KEYS, 'SFKPQMECNX');
   assert.deepEqual(DM.TROOP_KEYS.split('').map(k => DM.TROOPS[k].name), ['Fante', 'Balestriere', 'Cavaliere in armatura', 'Trabucco', 'Ariete', 'Mago', 'Drago', 'Carro coi cavalli', 'Drakkar', 'Cocca']);
   assert.deepEqual(['S', 'F', 'K', 'P', 'Q', 'M', 'E'].map(k => [DM.TROOPS[k].dmg, DM.TROOPS[k].hp, DM.TROOPS[k].range]),
-    [[100, 150, .5], [90, 90, 2], [200, 300, .5], [150, 600, 5], [3000, 2000, .5], [120, 80, 2.5], [600, 4000, 2]]);
+    [[100, 150, .5], [90, 90, 2.5], [200, 300, .5], [150, 600, 5], [3000, 2000, .5], [120, 80, 2.5], [600, 4000, 2]]);
   assert.equal(DM.TROOPS.E.air, 4.5);
   assert.deepEqual([DM.TROOPS.N.river, DM.TROOPS.X.river], [3, 0]);
   for (const k of ['T', 'U', 'A', 'aer', 'mina', 'upg_mina']) assert.equal(DM.COST[k], undefined, k);
@@ -186,4 +186,27 @@ test('bot nel Medioevo: il Mago entra nell’esercito vicino che non ne ha; quel
   B.forEach(u => { u.m = true; });   // l'esercito resta fermo: si guarda solo il Mago
   [...DM.botTurn(G2)];
   assert.ok(Math.hypot(m2.x - 25, m2.y - 30) < 4.5, 'il Mago si avvicina all’esercito: ' + m2.x.toFixed(1));
+});
+
+test('bot nel Medioevo: i Trabucchi fanno un esercito a parte (sono lenti); chi è da solo entra nell’esercito vicino', () => {
+  const G = mgame();
+  G.bots = ['difficile', 'normale'];
+  G.round = 30;
+  const fast = [...Array(10).keys()].map(i => DM.addUnit(G, 'S', 0, 25 + i * .05, 30));
+  const slow = [0, 1].map(i => DM.addUnit(G, 'P', 0, 25 + i * .05, 30.3));
+  G.p = 0;
+  for (const s of DM.botTurn(G)) if (s.kind === 'army') break;   // solo fino al primo esercito
+  const gs = new Set(fast.concat(slow).filter(u => u.g).map(u => u.g));
+  assert.ok(gs.size >= 1, 'si è formato un esercito');
+  fast.concat(slow).forEach(u => gs.forEach(g => { if (u.g === g) assert.equal(DM.armyOf(G, u).every(v => (v.t === 'P') === (u.t === 'P')), true, 'Fanti e Trabucchi non stanno nello stesso esercito'); }));
+  // un Fante da solo vicino a un esercito fermo ci entra
+  const G2 = mgame();
+  G2.bots = ['difficile', 'normale'];
+  const B = [0, 1, 2, 3, 4].map(() => DM.addUnit(G2, 'S', 0, 25, 30));
+  G2.gid++; B.forEach(u => { u.g = G2.gid; u.an = 1; });
+  const lone = DM.addUnit(G2, 'S', 0, 25.5, 30);
+  G2.p = 0;
+  const steps = [...DM.botTurn(G2)];
+  assert.ok(lone.g && lone.g === B[0].g, 'il Fante è entrato nell’esercito');
+  assert.ok(steps.some(s => /Fante entra nell’esercito/.test(s.msg)));
 });

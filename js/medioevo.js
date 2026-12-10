@@ -30,7 +30,7 @@
   // burnHit: chi viene colpito brucia per 2 turni; max: quanti se ne possono avere; capOnly: si compra solo nella Capitale
   const TROOPS = {
     S: { name: 'Fante', label: 'Fa', kind: 'land', range: .5, dmg: 100, hp: 150, land: SPD.S, melee: true },
-    F: { name: 'Balestriere', label: 'Ba', kind: 'land', range: 2, dmg: 90, hp: 90, land: SPD.F, solo: true, bolt: true, vsAir: 2 },
+    F: { name: 'Balestriere', label: 'Ba', kind: 'land', range: 2.5, dmg: 90, hp: 90, land: SPD.F, solo: true, bolt: true, vsAir: 2 },
     K: { name: 'Cavaliere in armatura', label: 'Cv', kind: 'land', range: .5, dmg: 200, hp: 300, land: SPD.K, melee: true, solo: true, armor: .7 },
     P: { name: 'Trabucco', label: 'Tb', kind: 'land', range: 5, dmg: 150, hp: 600, land: SPD.P, siege: 2000 / 150, mech: true },   // 150 alle truppe, 2.000 agli edifici
     Q: { name: 'Ariete', label: 'At', kind: 'land', range: .5, dmg: 3000, hp: 2000, land: SPD.Q, melee: true, siege: 1, siegeOnly: true, mech: true },
@@ -48,8 +48,8 @@
   const cost = (m, r) => [{ m, r: r || {} }];
   M.COST = Object.assign({}, clone(N.COST), {
     S: cost(5000, { ferro: 100 }),
-    F: cost(6000, { legno: 400, ferro: 100 }),
-    K: cost(20000, { ferro: 400 }),
+    F: cost(5000, { legno: 400, ferro: 100 }),
+    K: cost(15000, { ferro: 400 }),
     P: cost(40000, { legno: 3000, pietra: 3 }),
     Q: cost(25000, { legno: 2000, ferro: 200 }),
     M: cost(20000, { argento: 50 }),

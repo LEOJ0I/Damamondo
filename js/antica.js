@@ -41,7 +41,7 @@
   A.COST = Object.assign({}, clone(N.COST), {
     S: cost(4000, { rame: 1 }),
     F: cost(4000, { legno: 400 }),
-    L: cost(9000, { rame: 2, ferro: 200 }),   // il bronzo di scudo ed elmo, il ferro della spada
+    L: cost(7000, { rame: 2, ferro: 200 }),   // il bronzo di scudo ed elmo, il ferro della spada
     K: cost(15000, { ferro: 200 }),
     T: cost(80000, { oro: 50 }),
     P: cost(30000, { legno: 2000, pietra: 2 }),   // i massi da lanciare

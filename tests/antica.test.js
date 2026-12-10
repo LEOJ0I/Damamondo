@@ -156,7 +156,7 @@ test('il capitolo delle Regole: tabelle antiche, e poi la modalità torna com’
 test('il Legionario: 120 di danno, 250 di vita, 2 punti; lo scudo dimezza le frecce degli Arcieri ma non le spade', () => {
   const G = agame();
   assert.deepEqual([DM.TROOPS.L.dmg, DM.TROOPS.L.hp, DM.LAND_PTS.L, DM.TROOP_VALUE.L, DM.TROOPS.K.dmg], [120, 250, 2, 2, 150]);
-  assert.deepEqual(DM.COST.L, [{ m: 9000, r: { rame: 2, ferro: 200 } }]);
+  assert.deepEqual(DM.COST.L, [{ m: 7000, r: { rame: 2, ferro: 200 } }]);
   assert.deepEqual([DM.BIOME_DMG.L, DM.BIOME_DMG.K, DM.BIOME_DMG.S], [{ D: 80, G: 170 }, { D: 110, G: 210 }, { D: 60, G: 130 }]);
   G.round = 21;
   const leg = DM.addUnit(G, 'L', 1, 40, 25), arc = DM.addUnit(G, 'F', 0, 38, 25);

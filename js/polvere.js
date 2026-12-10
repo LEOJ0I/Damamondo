@@ -48,8 +48,8 @@
   M.COST = Object.assign({}, clone(N.COST), {
     S: cost(7000, { ferro: 100, piombo: 1 }),
     R: cost(9000, { piombo: 1, carbone: 1 }),
-    K: cost(18000, { ferro: 300 }),
-    P: cost(45000, { ferro: 2000, carbone: 2 }),
+    K: cost(12000, { ferro: 300 }),
+    P: cost(45000, { ferro: 1000, carbone: 2 }),
     B: cost(30000, { argento: 50 }),
     C: cost(25000, { legno: 1200 }),
     N: cost(20000, { legno: 3000, piombo: 1 }),

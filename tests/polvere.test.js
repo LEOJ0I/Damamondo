@@ -221,3 +221,20 @@ test('bot e tesori: senza Mongolfiera l’argento non si vende; un forziere vist
   assert.ok(G.units.includes(k));
   assert.ok(Object.values(G.sites).filter(s => s.o === 0).reduce((n, s) => n + (s.inv.mat.argento || 0), 0) >= 50 || G.units.some(u => u.o === 0 && u.t === 'B'), 'l’argento è servito per la Mongolfiera, non è stato venduto');
 });
+
+test('bot nella Polvere da sparo: con un Porto vicino alla Reggia compra il Vascello di linea', () => {
+  const map = DM.mapFromFn(testBiome);
+  map.opts.mode = 'polvere';
+  const G = DM.newGame(map.opts, 1, map);
+  DM.setPlayers(G, 2);
+  DM.chooseKit(G, 0); DM.placeCapital(G, 51, 20);   // Reggia sulla costa
+  DM.chooseKit(G, 0); DM.placeCapital(G, 15, 20);
+  G.round = 10; G.bots = ['difficile', 'normale'];
+  const c = DM.capitalOf(G, 0);
+  c.inv.mon = 500000; c.inv.mat.legno = 20000; c.inv.mat.ferro = 5000;
+  for (let t = 0; t < 2; t++) {
+    G.p = 0; G.moved = 0; G.shots = 0; G.units.forEach(u => { u.m = false; });
+    [...DM.botTurn(G)];
+  }
+  assert.ok(G.units.some(u => u.o === 0 && u.t === 'V'), 'c’è un Vascello di linea: ' + G.units.filter(u => u.o === 0).map(u => u.t).join(''));
+});

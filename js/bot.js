@@ -276,6 +276,9 @@
       const extra = [].concat(L.freeze && held('poz_congela') < L.freeze ? ['poz_congela'] : [],
         L.walls && threat && (q.res.muro || 0) < L.walls ? ['muro'] : [],
         L.upgWall && (G.walls || []).some(w => w.o === o && !w.up) && held('upg_muro') < 1 ? ['upg_muro'] : []);
+      // Medioevo: un paio di Arieti (contro mura ed edifici) prima dei Fanti, quando comincia la campagna
+      const nRams = G.units.filter(u => u.o === o && u.t === 'Q').length + (q.res.Q || 0);
+      if (DM.COST.Q && L.armies && L.wants.includes('Q') && G.round >= L.campaign && nRams < 2) extra.push('Q');
       const nCities = G.sites.filter(z => mine(z) && z.k === 'citta').length;
       // mine (dal 6° giro, se c'è un nemico raggiungibile), Sottomarini (se ci sono nemici sull'acqua o oltre il mare), miglioramento mina (contro gli Elicotteri)
       const nMinesSet = (G.mines || []).filter(m => m.o === o).length, nSubs = G.units.filter(u => u.o === o && u.t === 'U').length;
@@ -302,6 +305,7 @@
         if ((k === 'acc' || k === 'min') && (q.res[k] || 0) >= 2) continue;
         if (k === 'U' && G.units.filter(u => u.o === o && u.t === 'U').length >= L.subs) break;
         if (k === 'B' && G.units.filter(u => u.o === o && u.t === 'B').length + (q.res.B || 0) >= 1) break;   // una Mongolfiera basta
+        if (k === 'Q' && G.units.filter(u => u.o === o && u.t === 'Q').length + (q.res.Q || 0) >= 2 + Math.floor(G.round / 30)) break;   // pochi Arieti
         if (T[k] && T[k].heal) {   // chi cura (il Mago): circa uno ogni 5 truppe di terra
           const mineU = G.units.filter(u => u.o === o && T[u.t].kind === 'land' && u.t !== 'C');
           if (mineU.filter(u => T[u.t].heal).length + (q.res[k] || 0) >= Math.max(1, Math.ceil(mineU.filter(u => !T[u.t].heal).length / 5))) break;
@@ -386,7 +390,10 @@
     // 3b) cantiere navale (nemici solo oltre il mare): un Porto vicino alla Capitale; un Carro fermo tra i due
     //     porta lì soldi e materiali, e nel Porto si comprano le Navi (le Navi nascono solo nei Porti)
     let yard = null;
-    if (overseas && L.armies && myCap) {
+    // epoche antiche: qualche nave da guerra anche senza nemici oltre il mare (dal giro 8; una in più ogni 20 giri)
+    const navy = G.units.filter(u => u.o === o && T[u.t].kind === 'sea' && T[u.t].dmg > 0).length + (q.res.N || 0) + (q.res.V || 0);
+    const wantNavy = !!(DM.isOld && DM.isOld()) && G.round >= 8 && navy < 2 + Math.floor(G.round / 20);
+    if ((overseas || wantNavy) && L.armies && myCap) {
       const near = s => mine(s) && s.k === 'porto' && dist(s, myCap) <= 1.9;
       yard = G.sites.find(near) || null;
       if (!yard && q.res.porto > 0) {
@@ -401,8 +408,12 @@
       if (cart || byRoad) {
         // quante Navi si possono pagare con quello che c'è in Capitale (al massimo 5 per turno)
         const I = myCap.inv, oil = (I.mat.petrolio || 0) >= 500 && !((I.mat.carbone || 0) >= 5);
-        const per = oil ? { mon: 15000, petrolio: 500, rame: 3, piombo: 2 } : { mon: 15000, carbone: 5, rame: 3, piombo: 2 };
-        const n = Math.min(5, ...Object.keys(per).map(k => Math.floor((k === 'mon' ? I.mon - L.keep : (I.mat[k] || 0)) / per[k])));
+        const perOf = k => Object.assign({ mon: DM.COST[k][0].m }, DM.COST[k][0].r);
+        const can = per => Math.min(...Object.keys(per).map(k => Math.floor((k === 'mon' ? I.mon - L.keep : (I.mat[k] || 0)) / per[k])));
+        // nelle epoche antiche: il Vascello se si può pagare, se no la nave da guerra semplice (Trireme, Drakkar, Fregata)
+        const ship = DM.isOld && DM.isOld() ? (DM.COST.V && can(perOf('V')) > 0 ? 'V' : 'N') : 'N';
+        const per = DM.isOld && DM.isOld() ? perOf(ship) : oil ? { mon: 15000, petrolio: 500, rame: 3, piombo: 2 } : { mon: 15000, carbone: 5, rame: 3, piombo: 2 };
+        const n = Math.min(overseas ? 5 : 1, can(per));
         if (n > 0) {
           if (byRoad) {   // con la strada: istantaneamente, senza Carro
             const items = {};
@@ -413,7 +424,7 @@
             Object.keys(per).forEach(k => attempt(G, () => DM.loadCargo(G, cart, myCap, k, per[k] * n)));
             attempt(G, () => DM.unloadCargo(G, cart, yard));
           }
-          for (let i = 0; i < n; i++) if ((r = attempt(G, () => DM.buy(G, yard, 'N')))) yield say(r, 'act', [yard.x, yard.y]); else break;
+          for (let i = 0; i < n; i++) if ((r = attempt(G, () => DM.buy(G, yard, ship)))) yield say(r, 'act', [yard.x, yard.y]); else break;
         }
       }
     }
@@ -475,20 +486,30 @@
     // 6) eserciti: truppe di terra vicine, ancora ferme, si uniscono
     if (L.armies) {
       // i Maghi (chi cura) non fanno eserciti a casa: entrano negli eserciti che combattono (1 ogni 5 truppe), qui sotto
-      const free = own().filter(u => !u.g && !u.m && !DM.frozen(G, u) && !T[u.t].heal && ((T[u.t].kind === 'land' && u.t !== 'C') || u.t === 'E' || u.t === 'N'));
+      const free = own().filter(u => !u.g && !u.m && !DM.frozen(G, u) && !T[u.t].heal && ((T[u.t].kind === 'land' && u.t !== 'C') || u.t === 'E' || u.t === 'N' || u.t === 'V'));
       const used = new Set();
+      // epoche antiche: le macchine d'assedio (Catapulta, Trabucco, Ariete, Cannone) sono lente: fanno un esercito a parte,
+      // così gli eserciti veloci arrivano davvero alle città nemiche
+      const slow = v => !!(DM.isOld && DM.isOld() && T[v.t].land && T[v.t].land.P < 1);
       // prima i Carrarmati e gli Elicotteri (così ogni esercito ha un po' di forza), poi i Soldati
       free.sort((a, b) => (b.t !== 'S') - (a.t !== 'S'));
       for (const u of free) {
         if (used.has(u)) continue;
         const grp = [u];
-        for (const v of free) if (v !== u && !used.has(v) && dist(u, v) <= 1 && !DM.pickError(G, grp, v)) grp.push(v);
+        for (const v of free) if (v !== u && !used.has(v) && dist(u, v) <= 1 && slow(v) === slow(u) && !DM.pickError(G, grp, v)) grp.push(v);
         // si aspetta di essere in tanti (un'ondata), tranne le Navi (bastano 2) e più avanti nella partita
-        const want = u.t === 'N' ? 2 : Math.min(L.wave, 3 + Math.floor(G.round / 4));
+        const want = u.t === 'N' || u.t === 'V' ? 2 : Math.min(L.wave, 3 + Math.floor(G.round / 4));
         if (grp.length >= want && !DM.pickError(G, [], u)) {
           grp.forEach(v => used.add(v));
           if ((r = attempt(G, () => { const f = DM.formArmy(G, grp); return f.err ? '' : f.msg; }))) yield say(r, 'army', [u.x, u.y]);
         }
+      }
+      // epoche antiche: chi è rimasto da solo entra in un esercito vicino ancora fermo (della sua stessa velocità), fino a 40 truppe
+      if (DM.isOld && DM.isOld()) for (const u of free.filter(v => !used.has(v) && !v.g && T[v.t].kind === 'land')) {
+        const v = own().filter(w => w.g && !w.m && T[w.t].kind === 'land' && slow(w) === slow(u) && dist(w, u) <= 1).sort((a, b) => dist(a, u) - dist(b, u))[0];
+        const A = v && DM.armyOf(G, v);
+        if (!A || A.length >= 40 || A.some(w => w.m) || DM.pickError(G, A, u)) continue;
+        if ((r = attempt(G, () => { const f = DM.formArmy(G, A.concat(u)); return f.err ? '' : G.names[o] + ': ' + DM.trName(u.t, o) + ' entra nell’esercito ' + A[0].an + ' (' + (A.length + 1) + ' truppe).'; }))) yield say(r, 'army', [v.x, v.y]);
       }
     }
 
@@ -586,7 +607,7 @@
               else if (!mid && dist(s, u) > .8) { goal = [s.x, s.y]; score = 22; }
             } else if (s && dist(s, u) > .8) { goal = [s.x, s.y]; score = 22; }
           }
-        } else if (L.armies && marches < Math.max(2, Math.ceil(limit / 2)) && (A.length >= Math.min(L.wave, 4) || G.round >= L.campaign) && st[0] > 0 && (u.g || u.t === 'T' || u.t === 'N' || u.t === 'U') && (goal = march(u, A))) {
+        } else if (L.armies && marches < Math.max(2, Math.ceil(limit / 2)) && (A.length >= Math.min(L.wave, 4) || G.round >= L.campaign) && st[0] > 0 && (u.g || u.t === 'T' || u.t === 'N' || u.t === 'V' || u.t === 'U') && (goal = march(u, A))) {
           score = 28 + (u.g ? 2 : 0) + Math.min(3, A.length / 25); isMarch = true;   // all'attacco lungo la strada vera (prima i più grandi)
         } else {
           // missione di costruzione: il soldato più vicino va dove si può aprire una miniera
@@ -599,7 +620,7 @@
           if (danger && dist(u, c) < 10 && st[0] > 0) { goal = toward(u, danger, st[1] * .8); score = 30 - dist(u, danger); }
           // attacco: il nemico più vicino entro "aggro"
           if (!goal && st[0] > 0) {
-            const e = E.filter(e => dist(e, u) < L.aggro && reach(kind, e)).sort((a, b) => dist(a, u) - dist(b, u))[0];
+            const e = E.filter(e => dist(e, u) < L.aggro && reach(kind, e) && (e.k || !DM.armyOf(G, u).every(v => T[v.t].siegeOnly))).sort((a, b) => dist(a, u) - dist(b, u))[0];
             if (e && (e.k || strong >= (e.hp || 0) * .6)) { goal = toward(u, e, st[1] * .8); score = 20 - dist(u, e); }
           }
           // campagna: più avanti nella partita gli eserciti (e qualche truppa) marciano verso gli edifici nemici
