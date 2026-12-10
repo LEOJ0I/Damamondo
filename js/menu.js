@@ -334,7 +334,7 @@
     }).join('');
     const seg = (k, v, t, on) => `<button type="button"${host ? ` data-m="msopt" data-arg="${k}=${v}"` : ' disabled'} aria-pressed="${on}"${on ? ' class="on"' : ''}>${t}</button>`;
     return '<div class="card"><b>⏳ Dove e quando?</b><span class="seg wide dates" role="group" aria-label="Dove e quando">' +
-        DM.SCENARIOS.map(z => seg('scen', z.id, z.emoji + ' ' + e(z.name), z.id === S.id)).join('') + `</span><small class="sub">${e(S.intro)}</small></div>` +
+        DM.SCENARIOS.map(z => seg('scen', z.id, z.emoji + ' ' + e(z.name), z.id === S.id)).join('') + `</span><small class="sub">${e(S.intro)}</small>${S.era && lab() ? eraNote(S) : ''}</div>` +
       '<div class="card"><b>Chi guida quale stato?</b><small class="sub">Tocca «Scegli» per prendere uno stato libero.' + (mine !== undefined && mine >= 0 ? ' Il tuo: <b>' + e(S.sides[mine].name) + '</b>.' : '') + '</small>' + rows + '</div>' +
       '<div class="card"><b>Livello dei bot</b><span class="seg wide" role="group" aria-label="Livello dei bot">' +
         Object.keys(DM.BOT_LEVELS).map(k => seg('lvl', k, DM.BOT_LEVELS[k], R.lvl === k)).join('') + '</span>' +
@@ -371,7 +371,7 @@
     const team = o => S.teams[o] ? S.sides.filter((z, i) => i !== o && S.teams[i] === S.teams[o]).map(z => z.name) : [];
     return '<div class="card"><b>⏳ Dove e quando vuoi andare?</b><span class="seg wide dates" role="group" aria-label="Dove e quando">' +
         DM.SCENARIOS.map(z => `<button type="button" data-m="scen" data-arg="${z.id}" aria-pressed="${z.id === S.id}"${z.id === S.id ? ' class="on"' : ''}>${z.emoji} ${e(z.name)}</button>`).join('') +
-        `</span><small class="sub">${e(S.intro)}</small></div>` +
+        `</span><small class="sub">${e(S.intro)}</small>${S.era && lab() ? eraNote(S) : ''}</div>` +
       '<div class="card"><b>Chi gioca?</b><span class="seg" role="group" aria-label="Chi gioca">' +
         [[0, '👤 Solo io'], [1, '👥 Più persone']].map(([k, t]) => `<button type="button" data-m="smulti" data-arg="${k}" aria-pressed="${smulti === !!k}"${smulti === !!k ? ' class="on"' : ''}>${t}</button>`).join('') +
         '</span><small class="sub">' + (smulti ? 'Giocate in più persone sullo stesso telefono, passandovelo a turno: ognuno tocca lo stato che vuole guidare. Gli stati che nessuno sceglie sono bot. L’obiettivo segreto di ognuno si vede solo durante il suo turno.' : 'Guidi uno stato, tutti gli altri sono bot.') + '</small></div>' +
@@ -388,10 +388,12 @@
       [[1, 'Sì'], [0, 'No']].map(([k, t]) => `<button type="button" data-m="sgoal" data-arg="${k}" aria-pressed="${sgoal === !!k}"${sgoal === !!k ? ' class="on"' : ''}>${t}</button>`).join('') +
       '</span><small class="sub">' + (sgoal ? 'Ogni stato pesca una carta a caso con un obiettivo segreto (solo lui la vede). Chi lo completa fa vincere tutta la sua alleanza. Si vince anche eliminando i nemici.' : 'Si vince solo eliminando i nemici.') + '</small></div>';
   }
+  // 🧪 con il Laboratorio acceso: quale epoca usa lo scenario
+  function eraNote(S) { return S.era === 'polvere' ? '<small class="sub">🧪 Laboratorio: si gioca nella <b>💥 Polvere da sparo</b> (Moschettieri, Ussari, Cannoni, Fregate e Vascelli), con 8 mosse e 8 spari dal primo giro.</small>' : ''; }
   function startScenario() {
     $('menuBody').innerHTML = title + '<p class="msg center">Preparo la mappa…</p>';
     setTimeout(() => {
-      const S = DM.scenarioById(scen), G = DM.newScenario(scen, sides.slice(), slvl, { goals: sgoal });
+      const S = DM.scenarioById(scen), G = DM.newScenario(scen, sides.slice(), slvl, { goals: sgoal, era: lab() });   // 🧪 1812, 1860, 1861 nella Polvere da sparo
       G.looks = G.players.map((q, i) => i === sides[0] ? { self: true } : null);
       const me = DM.Profiles.me(); if (me) G.owner = me.id;
       const slot = DM.Slots.create(DM.serialize(G));

@@ -14,6 +14,7 @@
     // modalità: Damamondo (normale) o Classico (js/classic.js); sta nelle opzioni della mappa, così si salva con la partita
     const mo = (map ? map.opts : opts || {});
     if (DM.setMode) DM.setMode(mo.scen && !mo.mode ? 'tempo' : mo.mode);   // la Macchina del tempo (scenari): regole di Damamondo, mosse e spari a 8
+    DM.scenOn = !!mo.scen;   // scenario in un'epoca (🧪 1812, 1860, 1861 nella Polvere da sparo): anche lì mosse e spari a 8
     const G = {
       // il numero mappa 0 vale (mappe segrete)
       seed: seed === 0 ? 0 : seed || 7, phase: 'num', np: 2, names: [], players: [], p: 0, round: 1,
@@ -220,7 +221,7 @@
     if (DM.isZombie && DM.isZombie() && DM.zombieStart) return DM.zombieStart(G);   // modalità Zombie: poi nascono le tane
     if (G.p < G.np - 1) { G.p++; G.phase = 'kit'; return ''; }
     G.p = 0; G.phase = 'play';
-    if (DM.isPolvere && DM.isPolvere() && DM.placeTreasures) DM.placeTreasures(G);   // Polvere da sparo: i forzieri nascosti
+    if (DM.isPolvere && DM.isPolvere() && DM.placeTreasures && !G.scen) DM.placeTreasures(G);   // Polvere da sparo: i forzieri nascosti
     return 'Schiera le tue truppe dalla riserva, vicino alla Capitale.';
   };
 })(globalThis.DM = globalThis.DM || {});
