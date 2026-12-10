@@ -654,7 +654,76 @@
     ]
   };
 
-  DM.SCENARIOS = [ROMA_218, EUROPA_1812, ITALIA_1860, SECESSIONE_1861, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
+  // la seconda guerra persiana: si gioca nell'Antichità (era), con le sue truppe; gli anni sono avanti Cristo (negativi).
+  // 'citta+porto' / 'cap+porto': la città con il suo Porto dentro (sull'acqua accanto); bridges: ponti già fatti [lon1, lat1, lon2, lat2]
+  const GRECIA_480 = {
+    id: 'grecia480', name: 'Grecia, primavera 480 a.C.', short: 'Grecia 480', emoji: '🛡️', seed: 480, era: 'antica',
+    intro: 'Dieci anni fa, a Maratona, Atene ha respinto i Persiani. Ora il Gran Re Serse torna con l’esercito più grande mai visto: ha fatto costruire un ponte di barche sull’Ellesponto per passare dall’Asia all’Europa. Atene ha la flotta, Sparta i soldati migliori: riusciranno i Greci, sempre divisi, a fermarlo?',
+    fact: 'Atene costruì le sue 200 triremi con l’argento del Laurio, trovato appena tre anni prima: fu Temistocle a convincere gli Ateniesi a spenderlo per le navi invece di dividerlo tra loro.',
+    teams: [1, 1, 2, 2, 0, 0],
+    neutral: [4, 5],
+    goals: [
+      [{ c: ['Atene', 'Corinto'] }, { c: ['Sparta'] }, { c: ['Atene', 'Egina'] }, { kill: 60 }, { elim: 2 }],
+      [{ hold: 25 }, { c: ['Tebe'] }, { kill: 30 }, { c: ['Calcide'] }],
+      [{ c: ['Abido'] }, { hold: 25 }, { c: ['Mileto'] }, { kill: 50 }, { elim: 0 }],
+      [{ hold: 25 }, { c: ['Argo'] }, { c: ['Terme', 'Larissa'] }, { kill: 50 }],
+      [{ c: ['Platea'] }, { c: ['Calcide'] }, { hold: 20 }, { kill: 25 }],
+      [{ c: ['Sparta'] }, { c: ['Corinto'] }, { hold: 20 }, { kill: 25 }]
+    ],
+    // le notizie della storia vera, quando arriva la loro data: [anno (negativo = a.C.), mese, emoji, testo]
+    news: [
+      [-480, 5, '🌉', 'nella storia vera, Serse attraversa l’Ellesponto su due ponti di barche: il suo esercito ci mette sette giorni a passare.'],
+      [-480, 8, '🛡️', 'nella storia vera, alle Termopili Leonida, con 300 Spartani e qualche migliaio di Greci, ferma Serse per tre giorni; sul mare, all’Artemisio, la flotta greca resiste.'],
+      [-480, 9, '🔥', 'nella storia vera, i Persiani entrano ad Atene e la bruciano; ma a Salamina Temistocle attira la flotta di Serse nello stretto e la distrugge.'],
+      [-479, 8, '⚔️', 'nella storia vera, a Platea Spartani e Ateniesi battono l’esercito persiano; lo stesso giorno, a Micale, la flotta greca vince anche in Asia.'],
+      [-478, 6, '🏛️', 'nella storia vera, Atene fonda la Lega di Delo con le città delle isole: comincia il suo secolo d’oro.']
+    ],
+    sides: [
+      {
+        name: 'Persia', col: '#d08a12', money: 500000, mat: { rame: 30, ferro: 5000, legno: 30000, pietra: 30, oro: 300, argento: 600 }, res: { S: 6, N: 2 },
+        desc: 'Il Gran Re Serse e l’impero più grande del mondo: Immortali, arcieri, cavalieri e la flotta dei Fenici. È fortissimo ma lontano da casa: tutto deve passare dall’Ellesponto o dal mare.',
+        cities: [['Sardi', 28.04, 38.48, 'cap'], ['Abido', 26.5, 40.12, 'citta+porto'], ['Mileto', 27.28, 37.53, 'citta+porto'], ['Efeso', 27.34, 37.94, 'citta+porto'],
+          ['Dorisco', 26.1, 40.87, 'acc'], ['Oro di Sardi', 28.05, 38.62, 'min:oro']],
+        units: [['S', 14, 26.55, 40.05], ['F', 8, 26.55, 40.05], ['K', 6, 26.6, 39.95], ['S', 6, 27.9, 38.45], ['F', 4, 27.9, 38.45], ['K', 2, 27.9, 38.45],
+          ['S', 4, 26.15, 40.9], ['K', 2, 26.15, 40.9], ['N', 10, 26.1, 39.9], ['N', 4, 27.1, 37.45], ['X', 3, 26.3, 40.1]],
+        bridges: [[26.36, 40.22, 26.58, 40.22]]
+      },
+      {
+        name: 'Macedonia', col: '#8a5a2b', money: 150000, mat: { rame: 10, ferro: 1500, legno: 20000, pietra: 15, oro: 120 }, res: { K: 2 },
+        desc: 'Il re Alessandro I deve obbedire a Serse, ma di nascosto aiuta i Greci. Ha i cavalieri migliori del nord e l’oro del monte Pangeo; con lui sta la Tessaglia, che ha aperto le porte ai Persiani.',
+        cities: [['Ege', 22.32, 40.48, 'cap'], ['Terme', 22.94, 40.64, 'citta+porto'], ['Larissa', 22.42, 39.64], ['Pangeo', 24.0, 40.9, 'min:oro']],
+        units: [['K', 6, 22.4, 40.4], ['S', 4, 22.4, 40.4], ['S', 3, 22.45, 39.55], ['K', 2, 22.45, 39.55], ['N', 2, 23.0, 40.45]]
+      },
+      {
+        name: 'Atene', col: '#1e6fd0', money: 300000, mat: { rame: 20, ferro: 2500, legno: 40000, pietra: 40, oro: 60, argento: 1500 }, res: { N: 3 },
+        desc: 'La città di Temistocle: con l’argento del Laurio ha appena costruito 200 triremi, la flotta più forte dei Greci. Sulla terra è più debole: se Serse arriva, gli Ateniesi possono salvarsi solo sulle navi.',
+        cities: [['Atene', 23.73, 37.98, 'cap'], ['Pireo', 23.62, 37.93, 'porto'], ['Egina', 23.43, 37.75, 'citta+porto'], ['Platea', 23.27, 38.21], ['Calcide', 23.6, 38.46, 'citta+porto'],
+          ['Laurio', 24.05, 37.72, 'min:argento']],
+        units: [['L', 5, 23.75, 38.05], ['F', 2, 23.75, 38.05], ['L', 2, 23.3, 38.2], ['N', 12, 23.5, 37.85], ['N', 3, 23.85, 38.6]]
+      },
+      {
+        name: 'Sparta', col: '#c4302b', money: 250000, mat: { rame: 20, ferro: 3500, legno: 20000, pietra: 40, oro: 40, argento: 200 }, res: { L: 3 },
+        desc: 'Il re Leonida e gli Spartani, i soldati migliori della Grecia, alla guida dei Greci del Peloponneso con Corinto. Sono pochi e non vogliono allontanarsi troppo da casa: il loro muro è l’Istmo di Corinto.',
+        cities: [['Sparta', 22.43, 37.07, 'cap'], ['Corinto', 22.93, 37.94, 'citta+porto'], ['Gizio', 22.57, 36.76, 'citta+porto'], ['Olimpia', 21.63, 37.64],
+          ['Termopili', 22.53, 38.8, 'acc'], ['Ferro della Laconia', 22.3, 37.3, 'min:ferro']],
+        units: [['L', 6, 22.5, 37.15], ['F', 2, 22.5, 37.15], ['L', 2, 22.85, 37.9], ['L', 2, 22.55, 38.75], ['N', 3, 23.05, 37.85]]
+      },
+      {
+        name: 'Tebe', col: '#3f8f3a', money: 120000, mat: { rame: 10, ferro: 1500, legno: 10000, pietra: 20, oro: 30 }, res: { L: 2 },
+        desc: 'La città più forte della Beozia. Odia Atene e la sua alleata Platea: quando Serse arriverà, nella storia vera Tebe passerà dalla sua parte.',
+        cities: [['Tebe', 23.32, 38.32, 'cap'], ['Tespie', 23.12, 38.3]],
+        units: [['L', 4, 23.25, 38.35], ['K', 2, 23.25, 38.35]]
+      },
+      {
+        name: 'Argo', col: '#7a3fc4', money: 100000, mat: { rame: 10, ferro: 1200, legno: 10000, pietra: 20, oro: 20 }, res: { L: 1 },
+        desc: 'L’antica rivale di Sparta. Pochi anni fa gli Spartani l’hanno sconfitta duramente: per questo Argo resta neutrale e spera che i Persiani le facciano un favore.',
+        cities: [['Argo', 22.73, 37.63, 'cap'], ['Nauplia', 22.8, 37.57, 'citta+porto']],
+        units: [['L', 3, 22.7, 37.6], ['F', 1, 22.7, 37.6], ['N', 1, 22.75, 37.45]]
+      }
+    ]
+  };
+
+  DM.SCENARIOS = [GRECIA_480, ROMA_218, EUROPA_1812, ITALIA_1860, SECESSIONE_1861, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
   // Macchina del tempo: le regole di Damamondo, ma la guerra è già cominciata: 8 mosse e 8 spari fin dal primo giro
   if (DM.MODE_TABLES) DM.MODE_TABLES.tempo = { T: DM.MODE_TABLES.normale.T, S: { moveLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.moveLimit(r)), shotLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.shotLimit(r)) } };
   DM.scenarioById = id => DM.SCENARIOS.find(s => s.id === id) || null;
@@ -663,7 +732,7 @@
 
   // ---- le invenzioni: nella macchina del tempo si compra solo quello che era già stato inventato ----
   // Ogni giro sono 3 mesi: le invenzioni arrivano da sole quando arriva la loro data (con la notizia).
-  DM.SCEN_DATES = { roma218: [-218, 4], europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
+  DM.SCEN_DATES = { grecia480: [-480, 4], roma218: [-218, 4], europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
   // [anno, mese, cose che arrivano, emoji, notizia]
   DM.INVENTIONS = [
@@ -775,13 +844,16 @@
       return seaArea.get(key);
     };
     const waterOk = (x, y) => DM.bAt(G, x, y) === 'S';
+    // l'acqua entro 0,2 cm (come per costruire un Porto dentro una città)
+    const shore = (x, y) => { for (const r of [.05, .1, .15, .2]) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (DM.bAt(G, px, py) === 'S') return [px, py]; } return null; };
     S.sides.forEach((sd, o) => {
       // edifici
       sd.cities.forEach(([name, lo, la, k0]) => {
-        const k = (k0 || 'citta').split(':')[0], mt = (k0 || '').split(':')[1];
-        const p = near(P.x(lo), P.y(la), k === 'porto' ? waterOk : landOk, 2.5);
+        const k = (k0 || 'citta').split(':')[0].split('+')[0], mt = (k0 || '').split(':')[1], inPort = /\+porto$/.test(k0 || '');
+        const p = near(P.x(lo), P.y(la), k === 'porto' ? waterOk : inPort ? (x, y) => landOk(x, y) && !!shore(x, y) : landOk, 2.5);
         if (!p) return;
         const s = DM.addSite(G, o, k, p[0], p[1], Object.assign({ name, pre: 1 }, mt ? { mt } : {}));   // pre: c'era già (non conta per i trofei)
+        if (inPort) { const w = shore(p[0], p[1]); DM.addSite(G, o, 'porto', w[0], w[1], { par: s.id, pre: 1 }); }   // il Porto dentro la città
         if (k === 'cap') {
           s.inv.mon = sd.money; Object.assign(s.inv.mat, sd.mat, era && sd.era ? sd.era.mat : {});
           if (DM.invented(G, 'aer')) DM.addSite(G, o, 'aer', p[0], p[1], { par: s.id });   // l'Aeroporto nella Capitale (come all'inizio delle altre partite), se c'erano già gli aerei
@@ -814,6 +886,13 @@
         }
       });
     });
+    // ponti già fatti (il ponte di barche di Serse): di livello 2, come i ponti sul mare
+    S.sides.forEach((sd, o) => (sd.bridges || []).forEach(([lo1, la1, lo2, la2]) => {
+      const pl = DM.bridgePlan(G, P.x(lo1), P.y(la1), P.x(lo2), P.y(la2), 2);
+      if (pl.err) return;
+      const br = { o, x: (pl.a[0] + pl.b[0]) / 2, y: (pl.a[1] + pl.b[1]) / 2, x1: pl.a[0], y1: pl.a[1], x2: pl.b[0], y2: pl.b[1], lv: 2, hp: DM.BRIDGE_HP[2] };
+      DM.bridgeId(G, br); G.bridges.push(br);
+    }));
     // strade: le città di ogni stato collegate tra loro (le più vicine, se tra le due non c'è il mare; i fiumi hanno già i loro ponti)
     const landPath = (a, b) => { const L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.ceil(L / .05); for (let i = 1; i < n; i++) { const k = DM.bAt(G, a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n); if (!k || 'SIZ'.includes(k)) return false; } return true; };
     S.sides.forEach((sd, o) => {

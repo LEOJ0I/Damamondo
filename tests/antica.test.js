@@ -190,7 +190,7 @@ test('epoche antiche: sulla strada raddoppiano tutte le truppe di terra tranne i
 test('Macchina del tempo nell’Antichità: Roma contro Cartagine, 218 a.C. (per tutti, sempre con le regole antiche)', () => {
   const S = DM.scenarioById('roma218');
   assert.ok(S && !S.lab && S.era === 'antica');
-  assert.equal(DM.scenarioList(false)[0], S, 'si vede anche senza Laboratorio, ed è il primo (il più antico)');
+  assert.ok(DM.scenarioList(false).includes(S), 'si vede anche senza Laboratorio');
   const G = DM.newScenario('roma218', 0, 'normale', { goals: true });   // anche senza opts.era: è sempre nell'Antichità
   assert.equal(G.map.opts.mode, 'antica');
   assert.equal(DM.mode, 'antica');
@@ -214,4 +214,36 @@ test('Macchina del tempo nell’Antichità: Roma contro Cartagine, 218 a.C. (per
   for (let k = 0; k < 12; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
   // le regole lo raccontano
   assert.match(DM.anticaRulesHTML(), /218 a\.C\./);
+});
+
+test('Macchina del tempo nell’Antichità: Grecia, 480 a.C. (Serse, il ponte sull’Ellesponto, i porti dentro le città, gli accampamenti)', () => {
+  const S = DM.scenarioById('grecia480');
+  assert.ok(S && !S.lab && S.era === 'antica');
+  assert.equal(DM.scenarioList(false)[0], S, 'è il primo (il più antico)');
+  const G = DM.newScenario('grecia480', 0, 'normale', { goals: true });
+  assert.equal(DM.mode, 'antica'); assert.equal(DM.moveLimit(1), 8); assert.equal(DM.shotLimit(1), 8);
+  assert.equal(G.names.join(','), 'Persia,Macedonia,Atene,Sparta,Tebe,Argo');
+  assert.deepEqual(G.neutral, [4, 5]);
+  S.sides.forEach(sd => sd.cities.forEach(c => assert.ok(G.sites.some(s => s.name === c[0]), c[0])));
+  S.goals.flat().forEach(gl => (gl.c || []).forEach(n => assert.ok(G.sites.some(s => s.name === n && !s.par), 'obiettivo: ' + n)));
+  S.sides.forEach((sd, o) => assert.equal(G.units.filter(u => u.o === o).length, sd.units.reduce((t, x) => t + x[1], 0), 'tutte le truppe di ' + sd.name));
+  assert.ok(G.units.every(u => DM.TROOPS[u.t]) && !G.units.some(u => u.t === 'T'), 'truppe antiche, niente Elefanti');
+  // le città con il Porto dentro
+  const port = n => { const c = G.sites.find(s => s.name === n && !s.par); return G.sites.find(s => s.k === 'porto' && s.par === c.id); };
+  ['Abido', 'Mileto', 'Corinto', 'Egina', 'Terme', 'Nauplia'].forEach(n => assert.ok(port(n), 'porto dentro ' + n));
+  assert.ok(!port('Atene') && G.sites.some(s => s.name === 'Pireo' && s.k === 'porto' && !s.par), 'il Pireo è fuori da Atene');
+  // gli accampamenti: Serse a Dorisco, Leonida alle Termopili
+  assert.deepEqual(G.sites.filter(s => s.k === 'acc').map(s => s.name + ':' + G.names[s.o]), ['Dorisco:Persia', 'Termopili:Sparta']);
+  // il ponte di barche di Serse sull'Ellesponto
+  assert.equal(G.bridges.length, 1); assert.equal(G.bridges[0].o, 0); assert.equal(G.bridges[0].lv, 2);
+  // date e notizie
+  assert.equal(DM.dateText(DM.gameMonths(G)), 'aprile 480 a.C.');
+  G.round = 2; assert.match(DM.inventNews(G), /Maggio 480 a\.C\.: .*Ellesponto/);
+  G.round = 3; assert.match(DM.inventNews(G), /Termopili/);
+  G.round = 1;
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(DM.mode, 'antica'); assert.equal(H.bridges.length, 1);
+  assert.equal(H.sites.filter(s => s.k === 'porto' && s.par).length, G.sites.filter(s => s.k === 'porto' && s.par).length);
+  for (let k = 0; k < 12; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
+  assert.match(DM.anticaRulesHTML(), /480 a\.C\./);
 });
