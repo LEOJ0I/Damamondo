@@ -324,7 +324,7 @@
 
   // Multiplayer, Scenari: ognuno sceglie il suo stato (nessun doppione); gli stati liberi sono bot del capo
   function netScenario(R, O, host) {
-    const S = DM.scenarioById(R.scen) || DM.SCENARIOS[0], e = O.esc, o = R.opts || {};
+    const S = DM.scenarioById(R.scen) || DM.SCENARIOS[0], e = O.esc, o = R.opts || {}, L = DM.SCENARIOS.filter(z => !z.lab || lab() || z.id === S.id);   // 🧪 gli scenari antichi: li sceglie solo un capo col Laboratorio
     const by = k => R.seats.findIndex(z => z.side === k && (z.kind === 'host' || z.kind === 'peer')), mine = R.seats[O.seat] && R.seats[O.seat].side;
     const rows = S.sides.map((sd, k) => {
       const i = by(k), z = R.seats[i], me = i === O.seat && i >= 0;
@@ -334,7 +334,7 @@
     }).join('');
     const seg = (k, v, t, on) => `<button type="button"${host ? ` data-m="msopt" data-arg="${k}=${v}"` : ' disabled'} aria-pressed="${on}"${on ? ' class="on"' : ''}>${t}</button>`;
     return '<div class="card"><b>⏳ Dove e quando?</b><span class="seg wide dates" role="group" aria-label="Dove e quando">' +
-        DM.SCENARIOS.map(z => seg('scen', z.id, z.emoji + ' ' + e(z.name), z.id === S.id)).join('') + `</span><small class="sub">${e(S.intro)}</small>${S.era && lab() ? eraNote(S) : ''}</div>` +
+        L.map(z => seg('scen', z.id, z.emoji + ' ' + e(z.name), z.id === S.id)).join('') + `</span><small class="sub">${e(S.intro)}</small>${S.era && lab() ? eraNote(S) : ''}</div>` +
       '<div class="card"><b>Chi guida quale stato?</b><small class="sub">Tocca «Scegli» per prendere uno stato libero.' + (mine !== undefined && mine >= 0 ? ' Il tuo: <b>' + e(S.sides[mine].name) + '</b>.' : '') + '</small>' + rows + '</div>' +
       '<div class="card"><b>Livello dei bot</b><span class="seg wide" role="group" aria-label="Livello dei bot">' +
         Object.keys(DM.BOT_LEVELS).map(k => seg('lvl', k, DM.BOT_LEVELS[k], R.lvl === k)).join('') + '</span>' +
@@ -367,10 +367,11 @@
     netChk = r; if (cur === 'multi') DM.showMenu('multi');
   }
   function scenarioCards() {
-    const S = DM.scenarioById(scen) || DM.SCENARIOS[0], e = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const L = DM.scenarioList(lab()), S = L.find(z => z.id === scen) || L.find(z => z.id === 'europa1941') || L[0], e = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);   // 🧪 gli scenari antichi solo col Laboratorio
+    if (S.id !== scen) { scen = S.id; sides = [0]; }
     const team = o => S.teams[o] ? S.sides.filter((z, i) => i !== o && S.teams[i] === S.teams[o]).map(z => z.name) : [];
     return '<div class="card"><b>⏳ Dove e quando vuoi andare?</b><span class="seg wide dates" role="group" aria-label="Dove e quando">' +
-        DM.SCENARIOS.map(z => `<button type="button" data-m="scen" data-arg="${z.id}" aria-pressed="${z.id === S.id}"${z.id === S.id ? ' class="on"' : ''}>${z.emoji} ${e(z.name)}</button>`).join('') +
+        L.map(z => `<button type="button" data-m="scen" data-arg="${z.id}" aria-pressed="${z.id === S.id}"${z.id === S.id ? ' class="on"' : ''}>${z.emoji} ${e(z.name)}</button>`).join('') +
         `</span><small class="sub">${e(S.intro)}</small>${S.era && lab() ? eraNote(S) : ''}</div>` +
       '<div class="card"><b>Chi gioca?</b><span class="seg" role="group" aria-label="Chi gioca">' +
         [[0, '👤 Solo io'], [1, '👥 Più persone']].map(([k, t]) => `<button type="button" data-m="smulti" data-arg="${k}" aria-pressed="${smulti === !!k}"${smulti === !!k ? ' class="on"' : ''}>${t}</button>`).join('') +
@@ -389,7 +390,7 @@
       '</span><small class="sub">' + (sgoal ? 'Ogni stato pesca una carta a caso con un obiettivo segreto (solo lui la vede). Chi lo completa fa vincere tutta la sua alleanza. Si vince anche eliminando i nemici.' : 'Si vince solo eliminando i nemici.') + '</small></div>';
   }
   // 🧪 con il Laboratorio acceso: quale epoca usa lo scenario
-  function eraNote(S) { return S.era === 'polvere' ? '<small class="sub">🧪 Laboratorio: si gioca nella <b>💥 Polvere da sparo</b> (Moschettieri, Ussari, Cannoni, Fregate e Vascelli), con 8 mosse e 8 spari dal primo giro.</small>' : ''; }
+  function eraNote(S) { return S.era === 'antica' ? '<small class="sub">🧪 Laboratorio: si gioca nell’<b>🏛️ Antichità</b> (Legionari, Cavalieri, Elefanti, Catapulte e Triremi), con 8 mosse e 8 spari dal primo giro. Ogni giro sono 3 mesi: gli anni vanno all’indietro, verso Cristo.</small>' : S.era === 'polvere' ? '<small class="sub">🧪 Laboratorio: si gioca nella <b>💥 Polvere da sparo</b> (Moschettieri, Ussari, Cannoni, Fregate e Vascelli), con 8 mosse e 8 spari dal primo giro.</small>' : ''; }
   function startScenario() {
     $('menuBody').innerHTML = title + '<p class="msg center">Preparo la mappa…</p>';
     setTimeout(() => {

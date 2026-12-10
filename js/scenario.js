@@ -582,14 +582,88 @@
       }
     ]
   };
-  DM.SCENARIOS = [EUROPA_1812, ITALIA_1860, SECESSIONE_1861, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
+  // 🧪 solo con il Laboratorio (lab): si gioca sempre nell'Antichità (era), con le sue truppe; gli anni sono avanti Cristo (negativi)
+  const ROMA_218 = {
+    id: 'roma218', name: 'Mediterraneo, primavera 218 a.C.', short: 'Roma e Cartagine', emoji: '🐘', seed: 218, era: 'antica', lab: true,
+    intro: 'Cartagine ha perso la prima guerra contro Roma, ma in Spagna è cresciuto un giovane generale: Annibale. Ha appena preso Sagunto, alleata di Roma, ed è di nuovo guerra! Roma vuole portarla in Spagna e in Africa; Annibale ha un piano folle: passare i Pirenei e le Alpi con gli Elefanti e attaccare l’Italia da nord.',
+    fact: 'Annibale partì con 37 Elefanti. Dopo le Alpi e il primo inverno in Italia ne restava vivo solo uno, Surus.',
+    teams: [1, 1, 2, 2, 0, 0],
+    neutral: [4, 5],
+    goals: [
+      [{ c: ['Roma'] }, { c: ['Capua', 'Taranto'] }, { c: ['Massalia', 'Pisa'] }, { kill: 60 }, { elim: 2 }],
+      [{ c: ['Messana', 'Panormo', 'Lilibeo'] }, { c: ['Caralis'] }, { c: ['Siracusa'] }, { kill: 40 }, { hold: 25 }],
+      [{ c: ['Nuova Cartagine'] }, { c: ['Cartagine'] }, { c: ['Sagunto', 'Gades'] }, { hold: 30 }, { kill: 60 }, { elim: 0 }],
+      [{ hold: 25 }, { c: ['Malta'] }, { c: ['Leptis', 'Adrumeto'] }, { kill: 20 }],
+      [{ c: ['Rimini', 'Pisa'] }, { c: ['Roma'] }, { hold: 20 }, { kill: 30 }],
+      [{ c: ['Cartagine'] }, { c: ['Utica', 'Zama'] }, { hold: 20 }, { kill: 25 }]
+    ],
+    // le notizie della storia vera, quando arriva la loro data: [anno (negativo = a.C.), mese, emoji, testo]
+    news: [
+      [-218, 10, '🏔️', 'nella storia vera, Annibale attraversa le Alpi con gli Elefanti: arriva in Italia con metà del suo esercito.'],
+      [-218, 12, '🌊', 'nella storia vera, Annibale batte i Romani sul fiume Trebbia, vicino a Piacenza. I Galli si uniscono a lui.'],
+      [-217, 6, '🌫️', 'nella storia vera, nella nebbia del lago Trasimeno Annibale tende un’imboscata ai Romani.'],
+      [-216, 8, '⚔️', 'nella storia vera, a Canne, in Puglia, Annibale circonda e distrugge l’esercito romano più grande mai visto.'],
+      [-212, 9, '🔥', 'nella storia vera, i Romani assediano Siracusa: le macchine di Archimede li tengono lontani per due anni.'],
+      [-202, 10, '🐘', 'nella storia vera, a Zama, in Africa, Scipione batte Annibale: la guerra è finita.']
+    ],
+    sides: [
+      {
+        name: 'Annibale', col: '#9c2f8f', money: 250000, mat: { rame: 20, ferro: 3000, legno: 20000, pietra: 20, oro: 120, argento: 500 }, res: { S: 6, K: 2 },
+        desc: 'Il giovane generale di Cartagine in Spagna, con i suoi Elefanti, i cavalieri numidi e i frombolieri delle Baleari. Ha un esercito fortissimo ma lontano da casa: la strada per Roma passa dalle Alpi.',
+        cities: [['Nuova Cartagine', -0.98, 37.6, 'cap'], ['Porto di Nuova Cartagine', -0.98, 37.56, 'porto'], ['Sagunto', -0.27, 39.68], ['Akra Leuke', -0.48, 38.35, 'porto'],
+          ['Gades', -6.29, 36.53, 'porto'], ['Malaca', -4.42, 36.72, 'porto'], ['Ispali', -5.98, 37.39], ['Castulo', -3.63, 38.03, 'min:argento'], ['Rio Tinto', -6.6, 37.7, 'min:rame']],
+        units: [['T', 3, -0.9, 37.75], ['K', 6, -0.9, 37.75], ['S', 4, -0.9, 37.75], ['S', 14, -0.35, 39.55], ['F', 4, -0.35, 39.55], ['K', 3, -0.35, 39.55],
+          ['T', 1, -5.9, 37.3], ['S', 8, -5.9, 37.3], ['N', 3, -0.7, 37.35]]
+      },
+      {
+        name: 'Cartagine', col: '#6b3fc4', money: 400000, mat: { rame: 20, ferro: 3000, legno: 30000, pietra: 30, oro: 150, argento: 1000 }, res: { S: 6, N: 2 },
+        desc: 'La città più ricca del Mediterraneo, con la flotta più forte. Il suo senato manda pochi aiuti ad Annibale: preferisce pensare al mare, alla Sicilia e alla Sardegna perdute.',
+        cities: [['Cartagine', 10.32, 36.85, 'cap'], ['Porto di Cartagine', 10.34, 36.8, 'porto'], ['Utica', 10.06, 37.06], ['Zama', 9.2, 36.05], ['Adrumeto', 10.64, 35.83, 'porto'],
+          ['Leptis', 14.29, 32.64, 'porto'], ['Ebusus', 1.43, 38.91, 'porto'], ['Malta', 14.45, 35.9, 'porto']],
+        units: [['S', 12, 10.2, 36.7], ['F', 2, 10.2, 36.7], ['K', 2, 10.2, 36.7], ['N', 6, 10.6, 37.15], ['N', 2, 1.6, 38.7], ['S', 4, 14.1, 32.7]]
+      },
+      {
+        name: 'Roma', col: '#c4302b', money: 350000, mat: { rame: 30, ferro: 4000, legno: 25000, pietra: 40, oro: 60, argento: 300 }, res: { L: 6, N: 2 },
+        desc: 'La Repubblica romana: Italia, Sicilia, Sardegna e Corsica, con le Legioni migliori del mondo e una flotta grande. Il console Scipione va in Spagna, Sempronio prepara lo sbarco in Africa.',
+        cities: [['Roma', 12.5, 41.9, 'cap'], ['Ostia', 12.29, 41.74, 'porto'], ['Capua', 14.25, 41.08], ['Neapolis', 14.25, 40.84, 'porto'], ['Taranto', 17.24, 40.47, 'porto'],
+          ['Brindisi', 17.94, 40.64, 'porto'], ['Rimini', 12.57, 44.0], ['Pisa', 10.4, 43.72, 'porto'], ['Arezzo', 11.88, 43.46], ['Messana', 15.55, 38.19, 'porto'],
+          ['Panormo', 13.36, 38.12], ['Lilibeo', 12.44, 37.8, 'porto'], ['Caralis', 9.11, 39.22, 'porto'], ['Aleria', 9.51, 42.1, 'porto'], ['Massalia', 5.37, 43.3, 'porto'],
+          ['Elba', 10.3, 42.78, 'min:ferro'], ['Metalla', 8.54, 39.31, 'min:argento']],
+        units: [['L', 14, 12.7, 41.85], ['K', 2, 12.7, 41.85], ['P', 1, 12.7, 41.85], ['L', 10, 12.65, 37.9], ['K', 2, 12.65, 37.9], ['L', 8, 10.6, 43.6], ['K', 2, 10.6, 43.6],
+          ['L', 6, 12.45, 43.85], ['N', 6, 12.0, 41.45], ['N', 4, 12.2, 37.55], ['N', 2, 5.3, 43.1]]
+      },
+      {
+        name: 'Siracusa', col: '#d9a520', money: 200000, mat: { rame: 10, ferro: 1500, legno: 15000, pietra: 30, oro: 80, argento: 300 }, res: { S: 3 },
+        desc: 'Il vecchio re Gerone è amico di Roma da cinquant’anni. Siracusa è piccola ma ricchissima, con mura fortissime e un genio: Archimede.',
+        cities: [['Siracusa', 15.29, 37.07, 'cap'], ['Porto di Siracusa', 15.3, 37.05, 'porto'], ['Leontini', 15.0, 37.28], ['Akrai', 14.9, 37.05]],
+        units: [['S', 6, 15.15, 37.1], ['F', 2, 15.15, 37.1], ['P', 1, 15.15, 37.1], ['N', 3, 15.5, 36.95]]
+      },
+      {
+        name: 'Galli', col: '#3f8f3a', money: 120000, mat: { rame: 10, ferro: 2000, legno: 15000, pietra: 10, oro: 100 }, res: { S: 6 },
+        desc: 'Insubri e Boi nella pianura del Po, e tante tribù in Gallia. Odiano Roma, che ha appena fondato le colonie di Piacenza e Cremona nelle loro terre: Annibale può allearsi con loro.',
+        cities: [['Mediolano', 9.19, 45.46, 'cap'], ['Felsina', 11.34, 44.49], ['Tolosa', 1.44, 43.6], ['Narbona', 3.0, 43.18], ['Genua', 8.93, 44.41, 'porto'],
+          ['Vienna', 4.87, 45.52], ['Avarico', 2.4, 47.0], ['Oro di Tolosa', 1.75, 43.35, 'min:oro']],
+        units: [['S', 12, 9.3, 45.3], ['K', 4, 9.3, 45.3], ['S', 10, 11.2, 44.6], ['K', 3, 11.2, 44.6], ['S', 8, 1.6, 43.7], ['S', 6, 4.9, 45.4]]
+      },
+      {
+        name: 'Numidi', col: '#8a5a2b', money: 80000, mat: { rame: 5, ferro: 800, legno: 6000, pietra: 5 }, res: { K: 3 },
+        desc: 'I re dei Numidi, i migliori cavalieri del mondo: velocissimi, senza sella e senza briglie. Oggi stanno con Cartagine, ma chi li paga di più se li porta via.',
+        cities: [['Cirta', 6.61, 36.37, 'cap'], ['Ippona', 7.77, 36.9, 'porto'], ['Siga', -1.47, 35.26], ['Icosium', 3.06, 36.75, 'porto'], ['Teveste', 8.12, 35.4]],
+        units: [['K', 10, 6.5, 36.2], ['K', 6, -1.3, 35.1], ['S', 4, 6.5, 36.2]]
+      }
+    ]
+  };
+
+  DM.SCENARIOS = [ROMA_218, EUROPA_1812, ITALIA_1860, SECESSIONE_1861, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
   // Macchina del tempo: le regole di Damamondo, ma la guerra è già cominciata: 8 mosse e 8 spari fin dal primo giro
   if (DM.MODE_TABLES) DM.MODE_TABLES.tempo = { T: DM.MODE_TABLES.normale.T, S: { moveLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.moveLimit(r)), shotLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.shotLimit(r)) } };
   DM.scenarioById = id => DM.SCENARIOS.find(s => s.id === id) || null;
+  // gli scenari che si possono scegliere: quelli del 🧪 Laboratorio (lab) solo se è acceso
+  DM.scenarioList = labOn => DM.SCENARIOS.filter(s => !s.lab || labOn);
 
   // ---- le invenzioni: nella macchina del tempo si compra solo quello che era già stato inventato ----
   // Ogni giro sono 3 mesi: le invenzioni arrivano da sole quando arriva la loro data (con la notizia).
-  DM.SCEN_DATES = { europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
+  DM.SCEN_DATES = { roma218: [-218, 4], europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
   // [anno, mese, cose che arrivano, emoji, notizia]
   DM.INVENTIONS = [
@@ -604,7 +678,7 @@
   const monthsOf = (y, m) => y * 12 + m - 1;
   // il mese della partita (in mesi dall'anno 0), o null fuori dalla macchina del tempo
   DM.gameMonths = (G, round) => { const d = G && G.scen && DM.SCEN_DATES[G.scen]; return d ? monthsOf(d[0], d[1]) + ((round === undefined ? G.round : round) - 1) * 3 : null; };
-  DM.dateText = mo => MESI[mo % 12] + ' ' + Math.floor(mo / 12);
+  DM.dateText = mo => { const y = Math.floor(mo / 12); return MESI[(mo % 12 + 12) % 12] + ' ' + (y < 0 ? -y + ' a.C.' : y); };   // gli anni avanti Cristo sono negativi
   const invOf = k => DM.INVENTIONS.find(v => v[2].includes(k));
   // si può già comprare? (fuori dalla macchina del tempo: sempre)
   DM.invented = (G, k) => { const now = DM.gameMonths(G), v = invOf(k); return now === null || !v || now >= monthsOf(v[0], v[1]); };
@@ -625,6 +699,8 @@
     let msg = '';
     DM.INVENTIONS.forEach(v => { const at = monthsOf(v[0], v[1]); if (DM.isOld && DM.isOld() && !v[2].some(k => DM.COST[k])) return;   // nelle epoche (🧪) mine, aerei e Carrarmati non esistono
       if (at > before && at <= now) msg += ' ' + DM.addNews(G, v[3], DM.dateText(at).replace(/^./, c => c.toUpperCase()) + ': ' + v[4]); });
+    const S = DM.scenarioById(G.scen);   // le notizie della storia vera dello scenario (Annibale sulle Alpi…)
+    if (S && S.news) S.news.forEach(v => { const at = monthsOf(v[0], v[1]); if (at > before && at <= now) msg += ' ' + DM.addNews(G, v[2], DM.dateText(at).replace(/^./, c => c.toUpperCase()) + ': ' + v[3]); });
     return msg;
   };
   const LETTERS = 'ABCDEFGH';   // nei dati: la lettera del giocatore 0, 1, 2…
@@ -657,7 +733,7 @@
     const S = DM.scenarioById(id), D = DM.SCEN_DATA[id];
     if (!S || !D) throw new Error('Scenario sconosciuto.');
     // 🧪 con il Laboratorio (opts.era): gli scenari che hanno un'epoca (S.era) si giocano con le sue regole e le sue truppe
-    const era = opts.era && S.era ? S.era : '';
+    const era = S.era && (opts.era || S.lab) ? S.era : '';   // gli scenari del Laboratorio (lab): sempre nella loro epoca
     const G = DM.newGame(Object.assign({ scen: id, gen: 5 }, era ? { mode: era } : {}), S.seed), P = proj(D.view), n = S.sides.length;
     DM.setPlayers(G, n);
     G.scen = id;

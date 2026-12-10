@@ -70,7 +70,8 @@
     { name: 'Navigatori', money: 20000, S: 10, F: 5, L: 2, K: 2, N: 4, acc: 10, citta: 0, porto: 12, min: 0, aer: 0 },
     { name: 'Maghi', money: 30000, S: 3, F: 2, N: 1, acc: 1, citta: 0, porto: 2, min: 2, aer: 0, potions: true, diceChoice: 2 }
   ];
-  DM.MODE_TABLES.antica = { T: A, S: Object.assign({}, DM.MODE_TABLES.normale.S) };
+  const N0 = DM.MODE_TABLES.normale.S;   // negli scenari (Macchina del tempo) mosse e spari a 8 dal primo giro
+  DM.MODE_TABLES.antica = { T: A, S: Object.assign({}, N0, { moveLimit: r => DM.scenOn ? Math.max(8, N0.moveLimit(r)) : N0.moveLimit(r), shotLimit: r => DM.scenOn ? Math.max(8, N0.shotLimit(r)) : N0.shotLimit(r) }) };
   DM.isAntica = () => DM.mode === 'antica';
 
   // ---- le altre tabelle (le altre modalità non le cambiano: qui si mettono e si tolgono) ----
@@ -201,6 +202,8 @@
         art('Ogni kit ha anche la Capitale e un Carro coi buoi; non c’è l’Aeroporto gratis.', 'Dotazione comune') +
         (DM.CARDS_ANTICA ? '<h4>Eventi</h4>' + art('Le carte sono quelle del gioco normale; cinque parlano delle cose antiche:', 'Carte cambiate') +
           ul(['giri5', 'giri10'].flatMap(d => DM.CARDS_ANTICA[d].filter(c => c !== DM.CARDS_NORMAL[d][DM.CARDS_ANTICA[d].indexOf(c)]).map(c => c.text.replace(/^…/, ''))).map(cap)) : '') +
+        '<h4>Macchina del tempo</h4>' +
+        art('Con il Laboratorio acceso, nella Macchina del tempo c’è lo scenario <b>Mediterraneo, primavera 218 a.C.</b>: Annibale e Cartagine contro Roma e Siracusa, con i Galli e i Numidi neutrali. Si gioca sempre con le regole dell’Antichità e con quelle della Macchina del tempo: <b>8 mosse e 8 spari</b> dal primo giro, ogni giro sono 3 mesi, gli obiettivi segreti. Gli anni sono avanti Cristo e quindi scendono (218, 217, 216 a.C.…); arrivano le notizie della storia vera (Annibale sulle Alpi, il Trasimeno, Canne…), ma non cambiano niente. Non ci sono i tesori nascosti e le invenzioni.', 'Roma contro Cartagine') +
         box('imp', 'Gli stili delle truppe (trofei) nell’Antichità non si vedono: ogni truppa ha il suo disegno.') + '</section>';
     } finally { DM.setMode(was); }
   };

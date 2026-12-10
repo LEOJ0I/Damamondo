@@ -511,7 +511,7 @@
       const R = this.room, people = () => R.seats.map((z, i) => z.kind === 'host' || z.kind === 'peer' ? i : -1).filter(i => i >= 0);
       if (m === 'scenario' && DM.SCENARIOS && DM.SCENARIOS.length) {
         // scenari: ci sono tanti posti quanti stati; ogni persona sceglie il suo stato, gli altri sono bot
-        R.scen = DM.scenarioById(R.scen) ? R.scen : DM.SCENARIOS[0].id;
+        R.scen = DM.scenarioById(R.scen) && (!DM.scenarioById(R.scen).lab || labOn()) ? R.scen : 'europa1941';   // 🧪 gli scenari antichi solo col Laboratorio del capo
         R.lvl = R.lvl || 'normale';
         if (R.opts.goal === undefined) R.opts.goal = 1;
         R.mode = 'scenario';
@@ -549,7 +549,7 @@
     setScenOpt(k, v) {   // capo: il livello dei bot e gli obiettivi segreti
       if (this.role !== 'host' || this.room.mode !== 'scenario') return;
       if (k === 'lvl' && DM.BOT_LEVELS && DM.BOT_LEVELS[v]) this.room.lvl = v;
-      if (k === 'scen' && DM.scenarioById(v) && v !== this.room.scen) {   // un'altra data: gli stati cambiano, ognuno riprende il primo libero
+      if (k === 'scen' && DM.scenarioById(v) && (!DM.scenarioById(v).lab || labOn()) && v !== this.room.scen) {   // un'altra data: gli stati cambiano, ognuno riprende il primo libero
         const R = this.room;
         R.scen = v; R.np = DM.scenarioById(v).sides.length;
         while (R.seats.length < R.np) R.seats.push({ kind: 'open' });
@@ -600,6 +600,7 @@
       if (!this.tipOk(k, v) || this.inGame) return;
       if (k === 'mode' && v === 'classico' && !(DM.Secrets && DM.Secrets.hasOrig())) return;
       if (k === 'mode' && (v === 'antica' || v === 'medioevo' || v === 'polvere') && !labOn()) return;   // l'Antichità solo se il capo ha acceso il Laboratorio
+      if (k === 'scen' && DM.scenarioById(v) && DM.scenarioById(v).lab && !labOn()) return;
       this.tips = this.tips.filter(t => !(t.from === from && t.k === k)).concat([{ id: ++this.tipId, from, k, v }]).slice(-6);
       if (DM.Sfx) DM.Sfx.play('select');
       const t = this.tips[this.tips.length - 1], who = this.room.seats[from] ? this.room.seats[from].name : 'Un amico';

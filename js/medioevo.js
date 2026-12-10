@@ -79,7 +79,8 @@
     { name: 'Navigatori', money: 20000, S: 10, F: 5, K: 2, N: 4, acc: 10, citta: 0, porto: 12, min: 0, aer: 0 },
     { name: 'Maghi', money: 30000, S: 3, F: 2, M: 2, N: 1, acc: 1, citta: 0, porto: 2, min: 2, aer: 0, potions: true, diceChoice: 2 }
   ];
-  DM.MODE_TABLES.medioevo = { T: M, S: Object.assign({}, DM.MODE_TABLES.normale.S) };
+  const N0 = DM.MODE_TABLES.normale.S;   // negli scenari (Macchina del tempo) mosse e spari a 8 dal primo giro
+  DM.MODE_TABLES.medioevo = { T: M, S: Object.assign({}, N0, { moveLimit: r => DM.scenOn ? Math.max(8, N0.moveLimit(r)) : N0.moveLimit(r), shotLimit: r => DM.scenOn ? Math.max(8, N0.shotLimit(r)) : N0.shotLimit(r) }) };
   DM.isMedioevo = () => DM.mode === 'medioevo';
 
   // ---- le altre tabelle (come nell'Antichità) ----

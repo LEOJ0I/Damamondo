@@ -186,3 +186,33 @@ test('epoche antiche: sulla strada raddoppiano tutte le truppe di terra tranne i
   }
   DM.setMode('normale');
 });
+
+test('Macchina del tempo nell’Antichità: Roma contro Cartagine, 218 a.C. (solo col Laboratorio, sempre con le regole antiche)', () => {
+  const S = DM.scenarioById('roma218');
+  assert.ok(S && S.lab && S.era === 'antica');
+  assert.ok(!DM.scenarioList(false).includes(S), 'senza Laboratorio non si vede');
+  assert.equal(DM.scenarioList(true)[0], S, 'col Laboratorio è il primo (il più antico)');
+  const G = DM.newScenario('roma218', 0, 'normale', { goals: true });   // anche senza opts.era: è sempre nell'Antichità
+  assert.equal(G.map.opts.mode, 'antica');
+  assert.equal(DM.mode, 'antica');
+  assert.equal(DM.moveLimit(1), 8); assert.equal(DM.shotLimit(1), 8);
+  assert.equal(G.names.join(','), 'Annibale,Cartagine,Roma,Siracusa,Galli,Numidi');
+  S.sides.forEach(sd => sd.cities.forEach(c => assert.ok(G.sites.some(s => s.name === c[0]), c[0])));   // tutte le città sulla mappa
+  S.goals.flat().forEach(gl => (gl.c || []).forEach(n => assert.ok(G.sites.some(s => s.name === n), 'obiettivo: ' + n)));
+  assert.equal(G.units.filter(u => u.o === 0 && u.t === 'T').length, 4, 'gli Elefanti di Annibale');
+  assert.ok(G.units.every(u => DM.TROOPS[u.t]), 'solo truppe antiche');
+  assert.equal(G.treasures ? G.treasures.length : 0, 0, 'niente tesori');
+  // gli anni avanti Cristo scendono; le notizie della storia vera arrivano con la loro data
+  assert.equal(DM.dateText(DM.gameMonths(G)), 'aprile 218 a.C.');
+  assert.equal(DM.dateText(DM.gameMonths(G, 5)), 'aprile 217 a.C.');
+  G.round = 3; assert.match(DM.inventNews(G), /Ottobre 218 a\.C\.: .*Alpi/);
+  G.round = 2; assert.equal(DM.inventNews(G), '');
+  // salvata e riaperta: ancora nell'Antichità
+  G.round = 1;
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(H.map.opts.mode, 'antica'); assert.equal(DM.mode, 'antica'); assert.equal(DM.moveLimit(1), 8);
+  // i bot giocano qualche turno senza errori
+  for (let k = 0; k < 12; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
+  // le regole lo raccontano
+  assert.match(DM.anticaRulesHTML(), /218 a\.C\./);
+});
