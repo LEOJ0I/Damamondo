@@ -22,7 +22,7 @@
         '<p>▶️ <b>YouTube e TikTok</b> sono solo link.</p>' +
         `<p>✉️ <b>Scrivici:</b> <a href="mailto:${EMAIL}">${EMAIL}</a>, per domande sulla privacy ma anche per mandare <b>idee e concept per il gioco</b>: nuove truppe, modalità, mappe, quello che vuoi!</p>` +
         '<p><small>Ultimo aggiornamento: dicembre 2026</small></p>' },
-    { id: 'benvenuto', date: '2026-12-10', icon: '👋', title: 'Benvenuto nel Damamondo!',
+    { id: 'benvenuto', date: '2026-12-10', icon: '👋', title: 'Benvenuto su Damamondo!',
       body: '<p>Ciao! Questa è la <b>Posta</b>: qui arrivano le novità del gioco, ogni volta che esce un aggiornamento. Quando c’è una lettera nuova, sul 📬 compare il <b>pallino rosso</b>.</p>' +
         '<p>🎓 Se è la prima volta, in <b>Gioca</b> c’è il tutorial: il Generale ti insegna a giocare in pochi minuti.</p>' +
         '<p>⚔️ Puoi giocare sullo stesso telefono con gli amici o contro i bot, oppure in <b>Multiplayer</b>, ognuno dal suo telefono.</p>' +
