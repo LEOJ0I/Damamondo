@@ -1334,6 +1334,33 @@ test('Medioevo (🧪): il Mago nel fumetto, 🔥 Fuoco e ✨ Cura; il fumetto si
   assert.deepEqual(errors, []);
 });
 
+test('Polvere da sparo (🧪): ⚓ Arrembaggio nel fumetto della Fregata; i tesori sulla mappa', async () => {
+  if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
+  const at = await ev(() => {
+    const G = DM.newGame({ mode: 'polvere' }, 7); DM.setPlayers(G, 2);
+    DM.chooseKit(G, 0);
+    for (let y = 4; y < 38 && G.p === 0; y++) for (let x = 4; x < 56 && G.p === 0; x++) if (!DM.capitalSpotError(G, x, y, 2)) DM.placeCapital(G, x, y);
+    DM.chooseKit(G, 0);
+    for (let y = 38; y > 4 && G.phase !== 'play'; y--) for (let x = 56; x > 4 && G.phase !== 'play'; x--) if (!DM.capitalSpotError(G, x, y, 2)) DM.placeCapital(G, x, y);
+    G.round = 12;
+    let p = null; for (let y = 4; y < 38 && !p; y += .5) for (let x = 4; x < 56 && !p; x += .5) if ([0, .4, 1, -1].every(d => DM.bAt(G, x + d, y) === 'S') && DM.bAt(G, x, y - 1) === 'S' && DM.bAt(G, x, y + 1) === 'S') p = [x, y];
+    const f = DM.addUnit(G, 'N', 0, p[0], p[1]), v = DM.addUnit(G, 'X', 1, p[0] + .4, p[1]); v.hp = 1000;
+    DM.playGame(G, null); DM.ui.Z = 30; DM.redraw(); DM.focusMap(p[0], p[1] + 1);
+    return [f.x, f.y, G.treasures.length];
+  });
+  assert.equal(await ev(() => DM.mode), 'polvere');
+  assert.equal(at[2], 5, '5 tesori sulla mappa');
+  await tapCm(at[0] - .15, at[1]);
+  const bub = page.locator('#bubble');
+  assert.match(await bub.innerText(), /Fregata/);
+  await bub.locator('[data-act=boardu]').click();
+  for (let i = 0; i < 40 && await ev(() => DM.FX.busy); i++) await page.waitForTimeout(100);
+  assert.match(await info(), /All’arrembaggio! Galeone da carico di .* ora è tuo/);
+  assert.equal(await ev(() => DM.game.units.filter(u => u.t === 'X' && u.o === 0).length), 1);
+  await page.click('#toMenu');
+  assert.deepEqual(errors, []);
+});
+
 test('alleanze in locale: chiedi dalla Capitale, l’altro accetta sullo schermo, niente spari, Bomba con conferma, uscita', async () => {
   if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
   const P = await ev(() => {

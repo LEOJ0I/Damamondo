@@ -58,10 +58,13 @@
     }
     // Classico, carte: vento forte (Elicotteri) e mare in tempesta (Navi e Sottomarini) a metà velocità
     if (DM.eventOn && ((d.kind === 'air' && DM.eventOn(G, 'vento')) || (d.kind === 'sea' && DM.eventOn(G, 'tempesta')))) v = v / 2;
+    if (d.kind === 'sea' && DM.isPolvere && DM.isPolvere() && DM.eventOn && DM.eventOn(G, 'vento')) v = v * 1.5;   // Polvere da sparo: il vento gonfia le vele
     if (DM.inRad(G, x, y)) v = Math.ceil(v / 2 * 10 - 1e-9) / 10;
     return v;
   };
 
+  // Polvere da sparo: c'è una Mongolfiera sua (non a bordo) abbastanza vicina?
+  DM.spotted = (G, u) => G.units.some(v => v !== u && v.o === u.o && !v.carried && T[v.t].spotter && Math.hypot(v.x - u.x, v.y - u.y) <= T[v.t].spotter + 1e-9);
   // [danno, gittata] di una truppa dove si trova (12.1, 12.3, 12.4, 13, Stipendio+)
   DM.stat = function (G, u) {
     const t = T[u.t], b = DM.bAt(G, u.x, u.y), D = DM.BIOME_DMG[u.t];
@@ -78,7 +81,10 @@
     }
     if (f === 'T' && !t.melee) g = DM.TUNDRA_RANGE.includes(u.t) && DM.RANGE_BIOMES.includes(b) ? g + F[2] : t.range * 2;   // il corpo a corpo (Antichità) non cambia
     if (DM.eventOn && DM.eventOn(G, 'pioggia')) g = g / 2;
-    if (DM.eventOn && DM.isOld && DM.isOld() && !t.melee && !t.magic && t.kind === 'land' && DM.eventOn(G, 'vento')) g = g / 2;   // Antichità, carta del vento: frecce e massi volano via   // Classico, carta della grande pioggia: gittata dimezzata
+    if (DM.eventOn && DM.isOld && DM.isOld() && !(DM.isPolvere && DM.isPolvere()) && !t.melee && !t.magic && t.kind === 'land' && DM.eventOn(G, 'vento')) g = g / 2;   // Antichità, carta del vento: frecce e massi volano via   // Classico, carta della grande pioggia: gittata dimezzata
+    // Polvere da sparo: la polvere bagnata dimezza il danno delle armi da fuoco; la Mongolfiera vicina fa tirare 1 cm più lontano
+    if (t.gun && DM.eventOn && DM.eventOn(G, 'bagnata')) d = Math.round(d / 2);
+    if (g > 0 && !t.melee && t.kind !== 'air' && DM.isPolvere && DM.isPolvere() && DM.spotted(G, u)) g += 1;
     if (u.vista > G.round) g = g * 2;                         // carta "vista dalla cima": gittata doppia
     if (DM.eventOn && DM.eventOn(G, 'aurora') && (b === 'T' || b === 'H')) g = g * 2;   // aurora boreale
     if (DM.eventOn && DM.eventOn(G, 'notte')) g = Math.min(g, 1);   // carta "notte senza luna": al massimo 1 cm
@@ -362,7 +368,8 @@
     const n = DM.movesLeft(G, u), more = DM.movesOf(A) > 1 ? (n ? ' Può muoversi ancora ' + (n > 1 ? n + ' volte' : '1 volta') + ' in questo turno.' : ' Mosse finite per questo turno.') : '';
     const said = plan.around ? (plan.partial ? 'Gira intorno agli ostacoli: si ferma qui (velocità esaurita), il prossimo turno continua.' : plan.short ? 'Gira intorno agli ostacoli e si ferma il più vicino possibile al punto scelto.' : 'Mossa completata, girando intorno agli ostacoli.')
       : plan.path ? (plan.partial ? 'In viaggio sulla strada: si ferma qui, il prossimo turno continua.' : 'Viaggio sulla strada completato (' + (plan.path.length - 1) + ' tratti).') : plan.left > .01 ? 'Mossa completata.' : 'Mossa completata: velocità esaurita.';
-    return said + more + boom + cards;
+    const gold = DM.checkTreasures ? DM.checkTreasures(G) : '';   // Polvere da sparo: i tesori
+    return said + more + boom + cards + gold;
   };
 
   DM.undoMove = function (G, u) {
@@ -383,10 +390,11 @@
 
   // ---- Eserciti (5) ----
   DM.compatible = (a, b) => a !== 'U' && b !== 'U' && compatible0(a, b);   // il sottomarino va sempre da solo
-  const compatible0 = (a, b) => !((a === 'N' && 'STCA'.includes(b)) || (b === 'N' && 'STCA'.includes(a)) ||
+  // le truppe di terra e le navi non stanno nello stesso esercito
+  const compatible0 = (a, b) => !(T[a] && T[b] && ((T[a].kind === 'land' && T[b].kind === 'sea') || (T[a].kind === 'sea' && T[b].kind === 'land'))) && !((a === 'N' && 'STCA'.includes(b)) || (b === 'N' && 'STCA'.includes(a)) ||
     (a === 'X' && 'STC'.includes(b)) || (b === 'X' && 'STC'.includes(a)));
   DM.armyPts = us => {
-    const t = us.some(u => u.t === 'N' || u.t === 'X') ? DM.FLEET_PTS : DM.LAND_PTS;
+    const t = us.some(u => u.t === 'N' || u.t === 'X' || (T[u.t] && T[u.t].kind === 'sea')) ? DM.FLEET_PTS : DM.LAND_PTS;
     return us.reduce((s, u) => s + (t[u.t] || 0), 0);
   };
   // Controlla se u può aggiungersi alla scelta pick. Restituisce '' se va bene.

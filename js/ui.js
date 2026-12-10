@@ -531,7 +531,7 @@
     ['Difese (vanno nella riserva)', ['mina', 'muro']],
     ['Ponti (a pezzi da 1 cm)', ['ponte1']], ['Miglioramenti (restano nell’edificio, come le pozioni)', ['upg_ponte', 'upg_muro', 'upg_mina']], ['Armi', ['bomba', 'superbomba']], ['Pozioni', Object.keys(DM.POTIONS)]];
   // l'icona della Bomba e della Superbomba (Antichità: Frecce infuocate e Fulmine; Medioevo: Pioggia di fuoco e di meteore)
-  const bombIco = big => DM.isMedioevo && DM.isMedioevo() ? (big ? '☄️' : '🔥') : DM.isAntica && DM.isAntica() ? (big ? '⚡' : '🔥') : (big ? '☢️' : '💣');
+  const bombIco = big => DM.isPolvere && DM.isPolvere() ? (big ? '🛢️' : '🚀') : DM.isMedioevo && DM.isMedioevo() ? (big ? '☄️' : '🔥') : DM.isAntica && DM.isAntica() ? (big ? '⚡' : '🔥') : (big ? '☢️' : '💣');
   const chip = (t, cls) => `<span class="chip${cls ? ' ' + cls : ''}">${t}</span>`;
   const costChips = o => chip('💰 ' + DM.fmtN(o.m)) + Object.keys(o.r).map(m => chip(DM.fmtQty(m, o.r[m]) + ' ' + m)).join('');
   function canBuyHere(s, k) {
@@ -576,7 +576,7 @@
   // le azioni dell'edificio, a icone, dentro il fumetto (il resto in "Altro", nel riquadro in basso)
   function bubbleActs(s) {
     if (s.o !== G.p || botNow() || waitNet()) return '';
-    const I = s.inv, r = DM.cur(G).res, cl = DM.isClassic(), zm = DM.isZombie && DM.isZombie(), md = DM.isMedioevo && DM.isMedioevo(), an = DM.isAntica && DM.isAntica();
+    const I = s.inv, r = DM.cur(G).res, cl = DM.isClassic(), zm = DM.isZombie && DM.isZombie(), md = DM.isMedioevo && DM.isMedioevo(), an = DM.isAntica && DM.isAntica(), pv = DM.isPolvere && DM.isPolvere();
     const shopHere = DM.isCityLike(s) || s.k === 'porto' || s.k === 'aer' || s.k === 'min';
     const a = (act, ico, label, arg, cls) => `<button type="button" class="${cls || ''}" data-act="${act}"${arg !== undefined ? ` data-arg="${arg}"` : ''}><b>${ico}</b>${label}</button>`;
     const b = [];
@@ -584,8 +584,8 @@
     if (shopHere) b.push(a('shopopen', '🛒', 'Negozio'));
     if (shopHere && !cl && !zm) b.push(a('bank', '💰', 'Banco'));
     if (!cl) b.push(a('roadmode', '🛣️', 'Strada'));
-    if (I.mat.bomba > 0 && DM.BOMB.bomba.from.includes(s.k)) b.push(a('bombmode', bombIco(false), md ? 'Fuoco' : an ? 'Frecce' : 'Bomba', 'bomba'));
-    if (I.mat.superbomba > 0 && DM.BOMB.superbomba.from.includes(s.k)) b.push(a('bombmode', bombIco(true), md ? 'Meteore' : an ? 'Fulmine' : 'Super', 'superbomba'));
+    if (I.mat.bomba > 0 && DM.BOMB.bomba.from.includes(s.k)) b.push(a('bombmode', bombIco(false), pv ? 'Razzi' : md ? 'Fuoco' : an ? 'Frecce' : 'Bomba', 'bomba'));
+    if (I.mat.superbomba > 0 && DM.BOMB.superbomba.from.includes(s.k)) b.push(a('bombmode', bombIco(true), pv ? 'Polveriera' : md ? 'Meteore' : an ? 'Fulmine' : 'Super', 'superbomba'));
     b.push(a('more', ui.more ? '✕' : '⋯', ui.more ? 'Chiudi' : 'Altro', undefined, ui.more ? 'on' : ''));
     return `<div class="ba">${b.join('')}</div>`;
   }
@@ -638,11 +638,14 @@
     bt.push(a('movehint', '🦶', 'Muovi', left > 0 ? 'go' : 'dim'));
     bt.push(heals && !u.g ? a('shootu', '🔥', 'Fuoco', why ? 'dim' : '') : a('shootu', '🎯', 'Spara', why ? 'dim' : ''));
     if (heals) bt.push(a('healu', '✨', 'Cura', hwhy ? 'dim' : 'go'));   // il Mago (Medioevo): cura invece di sparare
+    const boards = DM.canRaid && DM.canRaid(G, u), bwhy = boards ? DM.raidError(G, u) : '';
+    if (boards) bt.push(a('boardu', '⚓', 'Abborda', bwhy ? 'dim' : 'go'));   // la Fregata (Polvere da sparo): prende una nave nemica ferita
     if (u.g) { bt.push(a('armyadd', '➕', 'Aggiungi')); bt.push(a('more', '🚪', 'Fai uscire', ui.more ? 'on' : '')); }
     else bt.push(a('armyu', '🛡️', 'Esercito'));
     bt.push(a('deselect', '✕', 'Lascia'));
     const low = s => s.charAt(0).toLowerCase() + s.slice(1);
-    return h + `<div class="ba">${bt.join('')}</div>` + (why && !ui.more ? `<div class="bw">Spara: ${low(why)}</div>` : '') + (heals && hwhy && !ui.more && !A.some(v => v.s) ? `<div class="bw">Cura: ${low(hwhy)}</div>` : '');
+    return h + `<div class="ba">${bt.join('')}</div>` + (why && !ui.more ? `<div class="bw">Spara: ${low(why)}</div>` : '') + (heals && hwhy && !ui.more && !A.some(v => v.s) ? `<div class="bw">Cura: ${low(hwhy)}</div>` : '') +
+      (boards && bwhy && !ui.more && !A.some(v => v.s) && !why ? `<div class="bw">Arrembaggio: ${low(bwhy)}</div>` : '');
   }
   // edificio appena scelto: se sopra non c'è posto per il fumetto, la mappa scende un po'
   function roomForBubble(s) {
@@ -1003,6 +1006,17 @@
     deselect: () => { ui.sel = null; ui.msg = ''; },
     movehint: () => { const u = ui.sel; if (u) ui.bubbleOff = 'u' + u.id; ui.msg = !u ? '' : !u.m || DM.movesLeft(G, u) ? 'Tocca sulla mappa dove andare' + (u.g ? ' (tutto l’esercito si muove insieme).' : '.') : 'Questa truppa ha già mosso: potrà muoversi al prossimo turno.'; },
     shootu: () => { shoot(); return true; },
+    boardu: () => {   // la Fregata va all'arrembaggio (conta come lo sparo del turno)
+      const u = ui.sel;
+      if (!u || G.phase !== 'play') return;
+      const err = DM.raidError(G, u);
+      if (err) { ui.msg = err; return; }
+      const v = DM.raidTarget(G, u), from = DM.armyOf(G, u).filter(w => T[w.t].board && !w.carried).map(w => ({ x: w.x, y: w.y }));
+      begin('board', { from, to: { x: v.x, y: v.y } });
+      ui.msg = DM.raid(G, u);
+      ui.bubbleOff = 'u' + u.id;
+      bubble();
+    },
     healu: () => {   // il Mago cura (conta come lo sparo del turno)
       const u = ui.sel;
       if (!u || G.phase !== 'play') return;

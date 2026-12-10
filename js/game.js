@@ -220,6 +220,7 @@
     if (DM.isZombie && DM.isZombie() && DM.zombieStart) return DM.zombieStart(G);   // modalità Zombie: poi nascono le tane
     if (G.p < G.np - 1) { G.p++; G.phase = 'kit'; return ''; }
     G.p = 0; G.phase = 'play';
+    if (DM.isPolvere && DM.isPolvere() && DM.placeTreasures) DM.placeTreasures(G);   // Polvere da sparo: i forzieri nascosti
     return 'Schiera le tue truppe dalla riserva, vicino alla Capitale.';
   };
 })(globalThis.DM = globalThis.DM || {});

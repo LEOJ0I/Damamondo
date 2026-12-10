@@ -1,0 +1,205 @@
+// Modalità Polvere da sparo (🧪 Laboratorio): tabelle, granate, quadrato, Vascello, Mongolfiera, arrembaggio, tesori, carte, bot.
+const test = require('node:test'), assert = require('node:assert/strict');
+const { DM, testBiome } = require('./helpers');
+
+// partita sulla mappa di prova (mare a destra di x 52; fiume x 29,5–30,5; Pianura al centro)
+function pgame(np = 2, kit = 0) {
+  const map = DM.mapFromFn(testBiome);
+  map.opts.mode = 'polvere';
+  const G = DM.newGame(map.opts, 1, map);
+  DM.setPlayers(G, np);
+  const caps = [[15, 20], [45, 20], [15, 30]];
+  for (let i = 0; i < np; i++) { DM.chooseKit(G, kit); DM.placeCapital(G, caps[i][0], caps[i][1]); }
+  G.round = 21;   // limite di spari alto
+  return G;
+}
+const rich = s => { s.inv.mon = 1e7; DM.MATERIALS.forEach(m => { s.inv.mat[m] = 1e5; }); };
+const fixRand = v => { const r = DM.rand; DM.rand = () => v; return () => { DM.rand = r; }; };
+
+test('Polvere da sparo: tabelle, nomi e materiali; tornando al normale tutto torna com’era', () => {
+  DM.setMode('polvere');
+  assert.ok(DM.isPolvere() && DM.isOld() && !DM.isMedioevo());
+  assert.equal(DM.TROOP_KEYS, 'SRKPBCNVX');
+  assert.deepEqual(DM.TROOP_KEYS.split('').map(k => DM.TROOPS[k].name),
+    ['Moschettiere', 'Granatiere', 'Ussaro', 'Cannone', 'Mongolfiera', 'Carro coi cavalli', 'Fregata', 'Vascello di linea', 'Galeone da carico']);
+  assert.deepEqual(['S', 'R', 'K', 'P', 'N', 'V'].map(k => [DM.TROOPS[k].dmg, DM.TROOPS[k].hp, DM.TROOPS[k].range]),
+    [[90, 120, 1.5], [120, 150, 1], [180, 220, .5], [300, 800, 4], [400, 2500, 2.5], [800, 5000, 3]]);
+  assert.equal(Math.round(DM.TROOPS.P.dmg * DM.TROOPS.P.siege), 2500);
+  assert.deepEqual([DM.TROOPS.B.air, DM.TROOPS.B.hp, DM.TROOPS.X.hp], [2, 300, 8000]);
+  assert.deepEqual([DM.TROOPS.N.sea, DM.TROOPS.N.river, DM.TROOPS.V.sea, DM.TROOPS.V.river, DM.TROOPS.X.sea, DM.TROOPS.X.river], [4, 2, 2.5, 0, 3, 0]);
+  assert.deepEqual(DM.TROOPS.K.land.P, 3);
+  assert.deepEqual([DM.COST.S[0], DM.COST.R[0], DM.COST.B[0]], [{ m: 7000, r: { ferro: 100, piombo: 1 } }, { m: 9000, r: { piombo: 1, carbone: 1 } }, { m: 30000, r: { argento: 50 } }]);
+  for (const k of ['E', 'T', 'U', 'A', 'aer', 'mina']) assert.equal(DM.COST[k], undefined, k);
+  assert.ok(DM.MATERIALS.includes('piombo') && DM.MATERIALS.includes('legno') && !DM.MATERIALS.includes('petrolio') && !DM.MATERIALS.includes('titanio'));
+  assert.ok(Object.values(DM.COST).every(c => c.every(o => Object.keys(o.r).every(m => DM.MATERIALS.includes(m)))), 'nei costi solo materiali dell’epoca');
+  assert.deepEqual([DM.nameOf('bomba'), DM.nameOf('superbomba'), DM.nameOf('cap')], ['Razzi', 'Polveriera', 'Reggia']);
+  DM.setMode('medioevo');
+  assert.deepEqual([DM.TROOP_KEYS, DM.nameOf('cap')], ['SFKPQMECNX', 'Castello del Re']);
+  DM.setMode('normale');
+  assert.equal(DM.TROOP_KEYS, 'SNETUCXA');
+  assert.deepEqual([DM.TROOPS.S.name, DM.TROOPS.R, DM.nameOf('cap'), DM.nameOf('bomba')], ['Soldato', undefined, 'Capitale', 'Bomba']);
+  assert.ok(!DM.isOld());
+});
+
+test('kit senza Aeroporto, Razzi creati nella Reggia, 5 tesori lontani dalle Reggie; salvata resta Polvere da sparo', () => {
+  const G = pgame(2, 3);   // Navigatori
+  assert.deepEqual([G.players[0].res.S, G.players[0].res.R, G.players[0].res.K, G.players[0].res.N], [10, 5, 2, 4]);
+  assert.ok(!G.sites.some(s => s.k === 'aer'));
+  const cap = DM.capitalOf(G, 0); rich(cap);
+  for (const k of ['S', 'R', 'K', 'P', 'B', 'C']) assert.match(DM.buy(G, cap, k), /creat/, k);
+  assert.match(DM.buy(G, cap, 'bomba'), /Razzi creati in Reggia/);
+  assert.match(DM.buy(G, cap, 'superbomba'), /Polveriera creata in Reggia/);
+  assert.equal(G.treasures.length, 5);
+  const caps = G.sites.filter(s => s.k === 'cap');
+  G.treasures.forEach(t => {
+    assert.ok(caps.every(c => Math.hypot(c.x - t.x, c.y - t.y) >= DM.TREASURE.far), 'lontano dalle Reggie');
+    assert.ok(Math.hypot(t.cx - t.x, t.cy - t.y) <= 2.5, 'il forziere sta dentro il cerchio');
+    assert.ok(!DM.WATER.includes(DM.bAt(G, t.x, t.y)), 'sulla terra');
+    assert.ok(t.mon >= 20000 && t.mon <= 50000 && ['oro', 'argento'].includes(t.mat));
+  });
+  DM.setMode('normale');
+  const R = DM.newGame({ mode: 'polvere', isl: 1, hum: 2, temp: 2, comp: 2 }, 5);
+  DM.setPlayers(R, 2);
+  DM.setMode('normale');
+  const H = DM.deserialize(DM.serialize(R));
+  assert.equal(H.map.opts.mode, 'polvere');
+  assert.ok(DM.isPolvere());
+  DM.setMode('normale');
+});
+
+test('granate su 2 truppe, il quadrato contro gli Ussari, il Vascello contro le navi', () => {
+  const G = pgame();
+  const back = fixRand(0);
+  try {
+    // il Granatiere colpisce 2 truppe dell'esercito nemico
+    const A = [DM.addUnit(G, 'S', 1, 40, 25), DM.addUnit(G, 'S', 1, 40, 25), DM.addUnit(G, 'S', 1, 40, 25)];
+    G.gid++; A.forEach(u => { u.g = G.gid; u.an = 1; });
+    const gr = DM.addUnit(G, 'R', 0, 39.2, 25);
+    const r = DM.shoot(G, gr, 40, 25);
+    assert.match(r, /1 truppa ha sparato: 240 danni\. Colpi: 2 su Moschettiere/);
+    assert.equal(A.filter(u => u.hp === 0 || !G.units.includes(u)).length, 2);   // 120 danni: due Moschettieri morti
+    // il quadrato: 3 Moschettieri vivi → l'Ussaro fa metà danno
+    const Q = [DM.addUnit(G, 'S', 1, 36, 30), DM.addUnit(G, 'S', 1, 36, 30), DM.addUnit(G, 'S', 1, 36, 30)];
+    G.gid++; Q.forEach(u => { u.g = G.gid; u.an = 2; });
+    const us = DM.addUnit(G, 'K', 0, 35.7, 30);
+    assert.match(DM.shoot(G, us, 36, 30), /90 danni.*Il quadrato dei Moschettieri dimezza/);
+    // senza quadrato (2 Moschettieri): danno pieno
+    const D = [DM.addUnit(G, 'S', 1, 36, 33), DM.addUnit(G, 'S', 1, 36, 33)];
+    G.gid++; D.forEach(u => { u.g = G.gid; u.an = 3; });
+    const us2 = DM.addUnit(G, 'K', 0, 35.7, 33);
+    assert.match(DM.shoot(G, us2, 36, 33), /180 danni/);
+    // il Vascello di linea: danno doppio alle navi
+    const fr = DM.addUnit(G, 'N', 1, 55, 10), vl = DM.addUnit(G, 'V', 0, 54, 12);
+    assert.match(DM.shoot(G, vl, 55, 10), /1\.600 danni/);
+    assert.equal(fr.hp, 2500 - 1600);
+    // il Cannone: 2.500 agli edifici
+    const city = DM.addSite(G, 1, 'citta', 44, 25), hp = city.hp, cn = DM.addUnit(G, 'P', 0, 41, 25);
+    assert.match(DM.shoot(G, cn, 44, 25), /2\.500 danni/);
+    assert.equal(city.hp, hp - 2500);
+  } finally { back(); }
+});
+
+test('Mongolfiera: +1 cm di gittata a chi le sta vicino; la polvere bagnata dimezza le armi da fuoco; il vento', () => {
+  const G = pgame();
+  const mo = DM.addUnit(G, 'S', 0, 35, 25);
+  assert.deepEqual(DM.stat(G, mo), [90, 1.5]);
+  const b = DM.addUnit(G, 'B', 0, 36, 25);
+  assert.deepEqual(DM.stat(G, mo), [90, 2.5]);
+  const us = DM.addUnit(G, 'K', 0, 35.5, 25);
+  assert.equal(DM.stat(G, us)[1], .5, 'chi combatte corpo a corpo no');
+  b.x = 37; assert.equal(DM.stat(G, mo)[1], 1.5, 'oltre 1,5 cm no');
+  DM.addUnit(G, 'B', 1, 35.2, 25);
+  assert.equal(DM.stat(G, mo)[1], 1.5, 'la Mongolfiera nemica no');
+  // la Mongolfiera non spara
+  assert.match(DM.shootError(G, b), /Nessuna truppa qui può sparare/);
+  // polvere bagnata: Moschettieri e Cannoni a metà, Granatieri e Ussari no
+  G.events.push({ k: 'bagnata', until: G.round + 3 });
+  const gr = DM.addUnit(G, 'R', 0, 35, 28), cn = DM.addUnit(G, 'P', 0, 35, 29);
+  assert.deepEqual([DM.stat(G, mo)[0], DM.stat(G, cn)[0], DM.stat(G, gr)[0], DM.stat(G, us)[0]], [45, 150, 120, 180]);
+  G.events = [];
+  // vento: la Mongolfiera a metà, le navi ×1,5; la gittata non cambia (al contrario dell'Antichità)
+  const fr = DM.addUnit(G, 'N', 0, 55, 10);
+  G.events.push({ k: 'vento', until: G.round + 3 });
+  assert.equal(DM.speedAt(G, b, b.x, b.y), 1);
+  assert.equal(DM.speedAt(G, fr, fr.x, fr.y), 6);
+  assert.equal(DM.stat(G, mo)[1], 1.5);
+  // le carte cambiate
+  const texts = ['giri5', 'giri10'].flatMap(d => DM.CARDS_POLVERE[d].map(c => c.text)).join(' ');
+  assert.match(texts, /polvere da sparo si bagna/);
+  assert.match(texts, /Moschettieri, Granatieri e Ussari/);
+  assert.doesNotMatch(texts, /Elicotter/);
+});
+
+test('arrembaggio: la Fregata prende una nave nemica ferita, con il carico; chi è a bordo scappa', () => {
+  const G = pgame();
+  const fr = DM.addUnit(G, 'N', 0, 55, 10), ga = DM.addUnit(G, 'X', 1, 55.4, 10);
+  assert.ok(DM.canRaid(G, fr));
+  assert.match(DM.raidError(G, fr), /meno di 1\/3 della vita/);
+  ga.hp = 2000;   // meno di 8.000 / 3
+  ga.cg = { mon: 30000, mat: { oro: 100 } };
+  const s1 = DM.addUnit(G, 'S', 1, 55.4, 10); s1.carried = ga.id;
+  const s2 = DM.addUnit(G, 'K', 1, 55.4, 10); s2.carried = ga.id;
+  const shots = G.shots;
+  const r = DM.raid(G, fr);
+  assert.match(r, /All’arrembaggio! Galeone da carico di .* ora è tuo, con tutto il carico\. 2 truppe a bordo scappano a nuoto\./);
+  assert.deepEqual([ga.o, ga.hp, ga.cg.mon, G.shots], [0, 2000, 30000, shots + 1]);
+  assert.ok(!G.units.includes(s1) && !G.units.includes(s2));
+  assert.ok(fr.s && ga.s && ga.m);
+  assert.match(DM.raidError(G, fr), /già sparato/);
+  // troppo lontana: no; solo la Fregata va all'arrembaggio
+  const fr2 = DM.addUnit(G, 'N', 0, 55, 14), v = DM.addUnit(G, 'V', 1, 55.7, 14); v.hp = 100;
+  assert.match(DM.raidError(G, fr2), /entro 0,5 cm/);
+  const vl = DM.addUnit(G, 'V', 0, 55.3, 14);
+  assert.ok(!DM.canRaid(G, vl));
+  assert.match(DM.raidError(G, vl), /solo la Fregata/);
+});
+
+test('tesori: la Mongolfiera vede il forziere da 3 cm ma non lo prende; una truppa che passa a 0,5 cm sì', () => {
+  const G = pgame();
+  G.treasures = [{ id: 1, x: 35, y: 15, cx: 36, cy: 16, mon: 30000, mat: 'oro', q: 150, seen: [] }];
+  const cap = DM.capitalOf(G, 0), m0 = cap.inv.mon, o0 = cap.inv.mat.oro || 0;
+  G.p = 0;
+  const b = DM.addUnit(G, 'B', 0, 31, 15);
+  DM.moveUnit(G, b, 33, 15);
+  assert.deepEqual(G.treasures[0].seen, [0]);
+  assert.equal(DM.treasuresSeenBy(G, 0).length, 1);
+  assert.equal(DM.treasuresSeenBy(G, 1).length, 0, 'l’altro giocatore vede solo il cerchio');
+  b.m = false; b.mc = 0;
+  DM.moveUnit(G, b, 35, 15);
+  assert.equal(G.treasures.length, 1, 'la Mongolfiera non lo prende');
+  const u = DM.addUnit(G, 'K', 0, 33.5, 15);
+  const r = DM.moveUnit(G, u, 34.7, 15);
+  assert.match(r, /💰 .* ha trovato un tesoro: 30\.000 soldi e 150 kg oro, portati istantaneamente nella Reggia!/);
+  assert.equal(G.treasures.length, 0);
+  assert.deepEqual([cap.inv.mon, cap.inv.mat.oro], [m0 + 30000, o0 + 150]);
+  assert.ok((G.news || []).some(n => /ha trovato un tesoro/.test(n.x)), 'lo sanno tutti');
+});
+
+test('il capitolo delle Regole della Polvere da sparo, e poi la modalità torna com’era', () => {
+  DM.setMode('normale');
+  const h = DM.polvereRulesHTML();
+  assert.equal(DM.mode, 'normale');
+  for (const re of [/Moschettiere/, /Granatiere/, /Mongolfiera/, /quadrato/, /arrembaggio/, /tesori/, /5 cm di diametro/, /istantaneamente/, /Reggia/, /Razzi/, /Polveriera/, /P\.1/, /2\.500 a edifici/, /piombo/])
+    assert.match(h, re);
+  assert.doesNotMatch(h, /Carrarmato<|Elicottero</);
+  assert.doesNotMatch(h, /teletrasport/i);
+});
+
+test('bot nella Polvere da sparo: va all’arrembaggio; una partita di bot va avanti senza errori', () => {
+  const G = pgame();
+  G.bots = ['normale', 'normale'];
+  const fr = DM.addUnit(G, 'N', 0, 55, 10), v = DM.addUnit(G, 'V', 1, 55.4, 10); v.hp = 1000;
+  G.p = 0;
+  const steps = [...DM.botTurn(G)];
+  assert.ok(steps.some(s => s.kind === 'board'), 'il bot va all’arrembaggio');
+  assert.equal(v.o, 0);
+  void fr;
+  DM.setMode('normale');
+  const R = DM.newGame({ mode: 'polvere', isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+  DM.setPlayers(R, 2); DM.setBot(R, 0, 'difficile'); DM.setBot(R, 1, 'normale');
+  let n = 0; while (R.phase !== 'play' && n++ < 60) DM.botSetup(R);
+  assert.equal(R.treasures.length, 5);
+  for (let i = 0; i < 30 && R.phase === 'play'; i++) { [...DM.botTurn(R)]; DM.endTurn(R); }
+  assert.ok(R.units.every(u => DM.TROOP_KEYS.includes(u.t)), 'solo truppe dell’epoca');
+  DM.setMode('normale');
+});

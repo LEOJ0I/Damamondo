@@ -833,6 +833,35 @@
     if (melee.length) jobs.push(meleeHits(R, melee, x1, y1));
     return Promise.all(jobs);
   }
+  // Polvere da sparo: moschetti e Fregate sparano come sempre; granate e palle di cannone volano ad arco; gli Ussari a sciabolate
+  function polShots(R, from, x1, y1) {
+    const melee = from.filter(s => s.t === 'K'), fire = from.filter(s => s.t !== 'K').map(s => s.t === 'R' || s.t === 'P' ? Object.assign({}, s, { t: 'N' }) : s);
+    const jobs = [];
+    if (fire.length) jobs.push(shots(R, fire, x1, y1));
+    if (melee.length) jobs.push(meleeHits(R, melee, x1, y1));
+    return Promise.all(jobs);
+  }
+  // l'arrembaggio: i rampini volano dalla Fregata alla nave nemica, poi sulla nave sventola la bandiera nuova
+  function boardFx(R, from, to, col) {
+    R.sfx('board'); R.sfx('sword', { i: 0 }, .45); R.sfx('sword', { i: 1 }, .6);
+    return R.anim(1.2, (c, p, F) => {
+      const K = Math.max(.15, minCm(F, 4));
+      from.forEach(s => {
+        const q = clamp(p / .4, 0, 1), x = lerp(s.x, to.x, q), y = lerp(s.y, to.y, q) - Math.sin(q * Math.PI) * K * 4;
+        c.strokeStyle = '#6b4a2a'; c.lineWidth = K * .25; c.beginPath(); c.moveTo(s.x, s.y); c.quadraticCurveTo((s.x + x) / 2, (s.y + y) / 2 - K * 2, x, y); c.stroke();
+        c.fillStyle = '#555'; c.beginPath(); c.arc(x, y, K * .5, 0, TAU); c.fill();
+      });
+      if (p > .4) {
+        const t = clamp((p - .4) / .6, 0, 1), h = K * 6;
+        c.save(); c.globalAlpha = Math.min(1, (1 - t) * 3);
+        c.strokeStyle = '#3b2a1a'; c.lineWidth = K * .3; c.beginPath(); c.moveTo(to.x, to.y); c.lineTo(to.x, to.y - h); c.stroke();
+        const w = Math.sin(p * 20) * K * .4;
+        c.fillStyle = col; c.beginPath(); c.moveTo(to.x, to.y - h); c.lineTo(to.x + K * 3, to.y - h + K * .8 + w); c.lineTo(to.x, to.y - h + K * 1.8); c.closePath(); c.fill();
+        c.font = `bold ${K * 3}px sans-serif`; c.textAlign = 'center'; c.fillText('⚓', to.x, to.y - h - K * 1.5 - t * K * 2);
+        c.restore();
+      }
+    });
+  }
   // palle di fuoco (Mago) e fiammata (Drago, più grossa): una sfera arancione con la scia di scintille
   function fireballShots(R, from, x1, y1) {
     let longest = 0;
@@ -1040,20 +1069,23 @@
     if (!changed) { FX.finish(); commit(); return Promise.resolve(); }
     return FX.play(async R => {
       const pc = DM.PLAYER_COLORS;
-      const ant = !!(DM.isOld && DM.isOld());   // Antichità e Medioevo: frecce, massi, spade; Frecce infuocate (Pioggia di fuoco) e Fulmine di Giove
+      const pol = !!(DM.isPolvere && DM.isPolvere());   // Polvere da sparo: moschetti, cannoni, Razzi e Polveriera (come il gioco normale)
+      const ant = !!(DM.isOld && DM.isOld()) && !pol;   // Antichità e Medioevo: frecce, massi, spade; Frecce infuocate (Pioggia di fuoco) e Fulmine di Giove
       const med = !!(DM.isMedioevo && DM.isMedioevo());   // Medioevo: palle di fuoco, il Drago, la Pioggia di meteore
       const sty = DM.troopStyle ? DM.troopStyle(G, G.p) : '', magic = sty === 'maghi', dyn = sty === 'miniera', merc = sty === 'mercanti', tribe = sty === 'tribu';   // stile di chi sta giocando
       // ---- fase "prima": la mappa mostra ancora com'era ----
       if (kind === 'shoot' && x.from && x.from.length) {
-        await (med ? medShots : ant ? antShots : magic ? magicShots : merc ? coinShots : tribe ? arrowShots : sty === 'vichingo' ? axeShots : shots)(R, x.from, x.tx, x.ty);
+        await (pol ? polShots : med ? medShots : ant ? antShots : magic ? magicShots : merc ? coinShots : tribe ? arrowShots : sty === 'vichingo' ? axeShots : shots)(R, x.from, x.tx, x.ty);
       } else if (kind === 'bomb') {
         const big = x.k === 'superbomba';
         // il volo: diverso per stile (e per Bomba / Superbomba)
         // (il fulmine e la pioggia di stelle cadono dal cielo: sono loro il "volo")
-        const fly = med && big ? (R2, a, b, tx, ty) => starRain(R2, tx, ty) : ant ? (big ? (R2, a, b, tx, ty) => boltStrike(R2, tx, ty, true) : fireArrowRain) : sty === 'vichingo' ? (big ? (R2, a, b, tx, ty) => boltStrike(R2, tx, ty) : barrelFlight)
+        const fly = pol ? (big ? tntFlight : bombFlight) : med && big ? (R2, a, b, tx, ty) => starRain(R2, tx, ty) : ant ? (big ? (R2, a, b, tx, ty) => boltStrike(R2, tx, ty, true) : fireArrowRain) : sty === 'vichingo' ? (big ? (R2, a, b, tx, ty) => boltStrike(R2, tx, ty) : barrelFlight)
           : big && magic ? (R2, a, b, tx, ty) => starRain(R2, tx, ty) : big && dyn ? tntFlight : big && merc ? ingotFlight : big && tribe ? bigRockFlight
           : magic ? spellFlight : merc ? chestFlight : tribe ? rockFlight : bombFlight;
         await fly(R, x.sx, x.sy, x.tx, x.ty, big, dyn);
+      } else if (kind === 'board' && x.to) {
+        await boardFx(R, x.from || [], x.to, pc[G.p]);
       } else if (kind === 'heal' && x.pts && x.pts.length) {
         await healFx(R, x.from || [], x.pts);
       } else if (kind === 'berry') {
@@ -1102,7 +1134,7 @@
         if (dyn || tribe) R.sfx('rocks', { big });
         R.buzz(big ? 'super' : 'bomb'); R.shake(big ? 18 : ant ? 4 : 9, big ? 1.1 : .5);
         // lo scoppio: diverso per stile (la Superbomba ha il suo)
-        const boom = med && big ? crater : vik ? (big ? boltScar : pitchFire) : big && magic ? spellBurst : big && dyn ? crater : big && merc ? coinFountain : big && tribe ? fireRain
+        const boom = (med || pol) && big ? crater : vik ? (big ? boltScar : pitchFire) : big && magic ? spellBurst : big && dyn ? crater : big && merc ? coinFountain : big && tribe ? fireRain
           : magic ? spellBurst : merc ? chestBurst : explosion;
         jobs.push(boom(R, x.tx, x.ty, big, dyn || tribe));
       }

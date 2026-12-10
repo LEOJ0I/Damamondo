@@ -184,6 +184,8 @@
     if (DM.isAntica && DM.isAntica()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'F'], 4: ['S', 'F', 'L', 'K', 'T', 'P', 'bomba'] }[L.wants.length] || ['T', 'K', 'L', 'F', 'S', 'P', 'bomba', 'superbomba'] });
     // Medioevo: Fanti, Balestrieri, Cavalieri, Maghi, Trabucchi, Arieti; il Difficile anche il Drago
     if (DM.isMedioevo && DM.isMedioevo()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'F'], 4: ['S', 'F', 'K', 'M', 'P', 'Q', 'bomba'] }[L.wants.length] || ['K', 'F', 'M', 'S', 'P', 'Q', 'E', 'bomba', 'superbomba'] });
+    // Polvere da sparo: Moschettieri, Granatieri, Ussari, Cannoni, una Mongolfiera (per i tesori e la gittata); il Difficile anche i Vascelli
+    if (DM.isPolvere && DM.isPolvere()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'R'], 4: ['S', 'R', 'K', 'B', 'P', 'bomba'] }[L.wants.length] || ['B', 'K', 'S', 'R', 'P', 'V', 'bomba', 'superbomba'] });
     if (classic) L = Object.assign({}, L, { keep: Math.min(L.keep, 3000), wants: L.wants.includes('T') ? ['S', 'T', 'E', 'bomba', 'superbomba'].filter(k => L.wants.includes(k) || k === 'S') : L.wants });
     const saveR = G.tapR; G.tapR = .6;
     const mine = s => s.o === o, foe = enemyOf(G, o);
@@ -289,10 +291,11 @@
         if ((k === 'bomba' || k === 'superbomba') && (s.inv.mat[k] || 0) >= 1) continue;
         if ((k === 'acc' || k === 'min') && (q.res[k] || 0) >= 2) continue;
         if (k === 'U' && G.units.filter(u => u.o === o && u.t === 'U').length >= L.subs) break;
+        if (k === 'B' && G.units.filter(u => u.o === o && u.t === 'B').length + (q.res.B || 0) >= 1) break;   // una Mongolfiera basta
         const ok = DM.COST[k] && DM.COST[k].some(c => s.inv.mon - c.m >= (k === 'min' || k === 'acc' ? 0 : L.keep) && DM.canPay([s.inv], c));
         if (!ok) continue;
         // le truppe: più volte nello stesso turno, finché ci sono soldi e materiali
-        for (let k2 = 0; k2 < (T[k] ? (k === 'S' && L.armies ? 10 : k === 'U' ? L.subs - G.units.filter(u => u.o === o && u.t === 'U').length : 3) : k === 'muro' ? L.walls : 1) && n < L.buys + (k === 'S' && L.armies ? 8 : 0); k2++) {
+        for (let k2 = 0; k2 < (T[k] ? (k === 'S' && L.armies ? 10 : k === 'B' ? 1 : k === 'U' ? L.subs - G.units.filter(u => u.o === o && u.t === 'U').length : 3) : k === 'muro' ? L.walls : 1) && n < L.buys + (k === 'S' && L.armies ? 8 : 0); k2++) {
           if (!DM.COST[k].some(c => s.inv.mon - c.m >= (T[k] ? L.keep : 0) && DM.canPay([s.inv], c))) break;
           if ((r = attempt(G, () => DM.buy(G, s, k)))) { n++; yield say(r, 'act', [s.x, s.y]); } else break;
         }
@@ -419,7 +422,7 @@
     }
 
     // 4) schierare le truppe della riserva vicino alle basi (dal lato libero), le navi nei Porti
-    for (const t of ['T', 'P', 'Q', 'K', 'L', 'E', 'M', 'F', 'S', 'C', 'N', 'X']) {
+    for (const t of ['T', 'P', 'Q', 'K', 'L', 'E', 'M', 'F', 'R', 'S', 'B', 'C', 'N', 'V', 'X']) {
       for (let i = 0; i < 20 && q.res[t] > 0; i++) {
         let done = false;
         if (T[t].kind === 'sea') {
@@ -479,8 +482,9 @@
     if (L.potions) yield* potions();
     if (L.mines) yield* mines();
 
-    // 7) cure (Medioevo: il Mago), spari e bombe (prima di muoversi, con chi è già in portata)
+    // 7) cure (Medioevo: il Mago), arrembaggi (Polvere da sparo: la Fregata), spari e bombe (prima di muoversi, con chi è già in portata)
     yield* heals();
+    yield* boards();
     yield* shootAll();
     if (L.bombs) yield* bombs();
 
@@ -493,6 +497,17 @@
     };
     const enemies = () => G.units.filter(u => foe(u) && !u.carried && visible(u)).concat(G.sites.filter(s => foe(s) && !s.par));
     const skip = new Set();   // chi non è riuscito a muoversi: non si riprova in questo turno
+    // Polvere da sparo: per ogni forziere che si vede, chi ci va (la truppa di terra o l'esercito di terra più vicino, ancora fermo)
+    const goldFor = u => {
+      if (!DM.treasuresSeenBy) return null;
+      const ok = v => { const B = DM.armyOf(G, v); return !v.m && !v.carried && !skip.has(v.id) && v.t !== 'C' && B.every(w => T[w.t].kind === 'land' && w.t !== 'C'); };
+      if (!ok(u)) return null;
+      return DM.treasuresSeenBy(G, o).find(t => {
+        const lim = v => (v.g ? 6 : 15);
+        const best = own().filter(v => ok(v) && dist(t, v) < lim(v)).sort((a, b) => dist(t, a) - dist(t, b))[0];
+        return best && DM.armyOf(G, best).includes(u);
+      }) || null;
+    };
     let marches = 0, cartMoves = 0;   // mosse degli eserciti all'attacco e dei Carri: metà per uno, se ci sono tutti e due
     for (let step = 0, tries = 0; step < limit && G.moved < DM.moveLimit(G.round) && tries < 12; tries++) {
       const c = cap(), E = enemies();
@@ -502,8 +517,18 @@
         if (u.t === 'C' && !u.g && armiesWait && cartMoves >= Math.ceil(limit / 2)) continue;
         const A = DM.armyOf(G, u), kind = T[u.t].kind, st = DM.stat(G, u), strong = A.reduce((t, v) => t + v.hp, 0);
         let goal = null, score = 0, isMarch = false;
+        // Polvere da sparo: i tesori. Un forziere che si vede (la Mongolfiera l'ha trovato): ci va la truppa di terra libera più vicina
+        const gold = goldFor(u);
         const onlyCarts = !own().some(v => T[v.t].kind === 'land' && v.t !== 'C');
-        if (u.t === 'C' && A.length === 1 && onlyCarts && mission && !mission.taken && Math.hypot(u.x - mission[0], u.y - mission[1]) > 1.2 && !(u.cg && DM.cargoPts(u.cg) > 0)) {
+        if (gold) {
+          goal = [gold.x, gold.y]; score = 31;   // un forziere vale più di quasi tutto
+        } else if (T[u.t].spotter && A.length === 1) {
+          // la Mongolfiera: prima va a guardare nei cerchi dei tesori non ancora trovati, poi accompagna l'esercito più grande
+          const t = (G.treasures || []).filter(z => !z.seen.includes(o)).sort((a, b) => Math.hypot(a.cx - u.x, a.cy - u.y) - Math.hypot(b.cx - u.x, b.cy - u.y))[0];
+          const big = own().filter(v => v.g).sort((a, b) => DM.armyOf(G, b).length - DM.armyOf(G, a).length)[0];
+          if (t) { goal = [t.cx, t.cy]; score = 24; }
+          else if (big && dist(big, u) > 1) { goal = [big.x, big.y]; score = 15; }
+        } else if (u.t === 'C' && A.length === 1 && onlyCarts && mission && !mission.taken && Math.hypot(u.x - mission[0], u.y - mission[1]) > 1.2 && !(u.cg && DM.cargoPts(u.cg) > 0)) {
           goal = mission; score = 25;   // senza soldati, è il Carro ad aprire la strada alle miniere
         } else if (u.t === 'C' && A.length === 1 && yard && c && !own().some(v => v !== u && v.t === 'C' && dist(v, c) <= 1 && dist(v, yard) <= 1) &&
           !(dist(u, c) <= 1 && dist(u, yard) <= 1) && !(u.cg && DM.cargoPts(u.cg) > 0)) {
@@ -590,8 +615,9 @@
       for (const g of alt) if ((r = attempt(G, () => DM.moveUnit(G, u, g[0], g[1])))) { step++; moved = true; if (u.t === 'C') cartMoves++; yield say(r, 'act', g); break; }
       if (!moved) DM.armyOf(G, u).forEach(v => skip.add(v.id));
     }
-    // 9) di nuovo cure e spari, con chi si è avvicinato
+    // 9) di nuovo cure, arrembaggi e spari, con chi si è avvicinato
     yield* heals();
+    yield* boards();
     yield* shootAll();
 
     G.tapR = saveR;
@@ -755,6 +781,19 @@
         if (tot < 300 && G.units.some(e => foe(e) && !e.carried && visible(e) && dist(e, u) <= R)) continue;
         const from = A.filter(v => T[v.t].heal && !v.carried).map(v => ({ x: v.x, y: v.y, t: v.t })), pts = plan.map(p => ({ x: p.u.x, y: p.u.y, add: p.add }));
         if ((r = attempt(G, () => DM.heal(G, u)))) yield say(r, 'heal', [u.x, u.y], { from, pts });
+      }
+    }
+    // Polvere da sparo: la Fregata va all'arrembaggio quando può (una nave nemica ferita vicina vale più di uno sparo)
+    function* boards() {
+      if (!DM.canRaid) return;
+      const seen = new Set();
+      for (const u of own()) {
+        if (G.shots >= DM.shotLimit(G.round)) return;
+        const key = u.g ? 'g' + u.g : 'u' + u.id;
+        if (seen.has(key)) continue; seen.add(key);
+        if (!DM.canRaid(G, u) || DM.raidError(G, u)) continue;
+        const v = DM.raidTarget(G, u), from = DM.armyOf(G, u).filter(w => T[w.t].board && !w.carried).map(w => ({ x: w.x, y: w.y }));
+        if ((r = attempt(G, () => DM.raid(G, u)))) yield say(r, 'board', [v.x, v.y], { from, to: { x: v.x, y: v.y } });
       }
     }
     function* bombs() {

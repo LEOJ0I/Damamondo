@@ -604,6 +604,21 @@
       cx.fillStyle = '#1b1b1b'; cx.beginPath(); cx.arc(m.x, m.y, .2, 0, 7); cx.fill();
       cx.fillStyle = m.air ? '#8fdcff' : '#e0372b'; cx.beginPath(); cx.arc(m.x, m.y, .08, 0, 7); cx.fill();
     });
+    // Polvere da sparo: i tesori. Tutti vedono il cerchio tratteggiato; chi l'ha scoperto con la Mongolfiera (o un alleato) vede il forziere
+    if (G.treasures && G.treasures.length) {
+      const seen = DM.treasuresSeenBy ? DM.treasuresSeenBy(G, me) : [], R0 = (DM.TREASURE && DM.TREASURE.circle) || 2.5;
+      G.treasures.forEach(t => {
+        cx.fillStyle = 'rgba(255,214,90,.12)'; cx.beginPath(); cx.arc(t.cx, t.cy, R0, 0, 7); cx.fill();
+        cx.setLineDash([.35, .25]); cx.strokeStyle = 'rgba(150,100,10,.9)'; cx.lineWidth = Math.max(.06, 2 * px); cx.beginPath(); cx.arc(t.cx, t.cy, R0, 0, 7); cx.stroke(); cx.setLineDash([]);
+        if (!seen.includes(t)) { cx.font = 'bold ' + Math.max(.8, 18 * px) + 'px sans-serif'; cx.fillStyle = 'rgba(120,80,0,.75)'; cx.fillText('?', t.cx, t.cy); }
+      });
+      seen.forEach(t => {
+        const r = Math.max(.35, 9 * px);
+        cx.fillStyle = 'rgba(255,240,170,.9)'; cx.strokeStyle = '#8a5a00'; cx.lineWidth = Math.max(.05, 1.5 * px);
+        cx.beginPath(); cx.arc(t.x, t.y, r, 0, 7); cx.fill(); cx.stroke();
+        cx.font = (r * 1.4) + 'px sans-serif'; cx.fillText('💰', t.x, t.y + r * .05);
+      });
+    }
     // edifici (prima quelli normali, poi quelli dentro le città, sopra); quelli che stanno nascendo li disegna l'animazione
     const hid = DM.FX ? DM.FX.hidden : { u: new Set(), s: new Set() };
     G.sites.filter(s => !s.par).forEach(s => {

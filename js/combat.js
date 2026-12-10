@@ -102,32 +102,44 @@
         .sort((a, b) => b.st[0] - a.st[0]).slice(0, maxShooters);
       if (!able.length) return A.every(v => !T[v.t].dmg || T[v.t].siegeOnly) && A.some(v => T[v.t].siegeOnly) ? DM.trName(A.find(v => T[v.t].siegeOnly).t) + ': colpisce solo edifici, mura e ponti.' : 'Bersaglio fuori portata o non colpibile da queste truppe.';
       // Chi subisce: ogni colpo va su una truppa a caso del gruppo (esercito o truppe dentro l'edificio), solo tra quelle ancora vive.
-      let hit = 0, dmg = 0;
+      let hit = 0, dmg = 0, fired = 0;
       const got = {};
+      // Polvere da sparo: il quadrato (almeno 3 Moschettieri vivi nel gruppo) dimezza i colpi della cavalleria
+      const square = TG.filter(t => t.hp > 0 && T[t.t].square).length >= 3;
       for (const q of able) {
         const live = TG.filter(t => t.hp > 0 && DM.canHit(q.v, t));
         if (!live.length) break;
-        const t = live[Math.min(live.length - 1, Math.floor(DM.rand() * live.length))];
-        const ta = T[t.t], sa = T[q.v.t];
-        let d = q.st[0];
-        if (ta.shield && sa.arrow) d = Math.round(d * ta.shield);   // Antichità: lo scudo del Legionario dimezza le frecce
-        if (ta.armor && !sa.bolt) d = Math.round(d * ta.armor);     // Medioevo: l'armatura del Cavaliere (i dardi della balestra la passano)
-        if (sa.vsAir && ta.kind === 'air') d = d * sa.vsAir;        // Medioevo: il Balestriere contro il Drago
-        t.hp -= d; dmg += d; hit++;
-        if (sa.burnHit && t.hp > 0 && DM.BURN[t.t]) t.bn = Math.max(t.bn || 0, sa.burnHit);   // Medioevo: il fuoco del Drago
-        got[T[t.t].name] = (got[T[t.t].name] || 0) + 1;
+        const sa = T[q.v.t], picks = [];
+        fired++;
+        // Polvere da sparo: la granata colpisce più truppe diverse del gruppo (splash)
+        for (let i = 0; i < (sa.splash || 1) && picks.length < live.length; i++) {
+          const rest = live.filter(t => !picks.includes(t));
+          picks.push(rest[Math.min(rest.length - 1, Math.floor(DM.rand() * rest.length))]);
+        }
+        picks.forEach(t => {
+          const ta = T[t.t];
+          let d = q.st[0];
+          if (ta.shield && sa.arrow) d = Math.round(d * ta.shield);   // Antichità: lo scudo del Legionario dimezza le frecce
+          if (ta.armor && !sa.bolt) d = Math.round(d * ta.armor);     // Medioevo: l'armatura del Cavaliere (i dardi della balestra la passano)
+          if (sa.vsAir && ta.kind === 'air') d = d * sa.vsAir;        // Medioevo: il Balestriere contro il Drago
+          if (sa.vsSea && ta.kind === 'sea') d = d * sa.vsSea;        // Polvere da sparo: il Vascello di linea contro le navi
+          if (sa.cav && square) d = Math.round(d / 2);                // Polvere da sparo: il quadrato contro gli Ussari
+          t.hp -= d; dmg += d; hit++;
+          if (sa.burnHit && t.hp > 0 && DM.BURN[t.t]) t.bn = Math.max(t.bn || 0, sa.burnHit);   // Medioevo: il fuoco del Drago
+          got[T[t.t].name] = (got[T[t.t].name] || 0) + 1;
+        });
       }
       A.forEach(v => { v.s = true; if (v.t === 'U') v.rv = true; });   // il sottomarino che spara si vede fino al suo turno dopo
       G.shots++;
       if (tg.site && G.sites.includes(tg.site)) tg.site.atk = G.round;   // sparare alle truppe dentro un edificio è attaccarlo
       const dead = DM.cleanupDead(G);
       const spread = TG.length > 1 ? ' Colpi: ' + Object.entries(got).map(e => e[1] + ' su ' + e[0]).join(', ') + '.' : '';
-      return hit + (hit > 1 ? ' truppe hanno sparato: ' : ' truppa ha sparato: ') + DM.fmtN(dmg) + ' danni.' + spread +
-        (dead.length ? ' Distrutte: ' + dead.length + '.' : '') + (TG.length === 1 && lead.hp > 0 ? ' Il bersaglio ha ' + lead.hp + ' di vita.' : '') + DM.vehicleNote(dead) + war();
+      return fired + (fired > 1 ? ' truppe hanno sparato: ' : ' truppa ha sparato: ') + DM.fmtN(dmg) + ' danni.' + spread +
+        (square && able.some(q => T[q.v.t].cav) ? ' Il quadrato dei Moschettieri dimezza i colpi degli Ussari.' : '') + (dead.length ? ' Distrutte: ' + dead.length + '.' : '') + (TG.length === 1 && lead.hp > 0 ? ' Il bersaglio ha ' + lead.hp + ' di vita.' : '') + DM.vehicleNote(dead) + war();
     }
     const br = tg.type === 'bridge', wl = tg.type === 'wall';
     const able = A.map(v => ({ v, st: DM.stat(G, v) }))
-      .filter(q => q.st[0] > 0 && inRange(q, br ? DM.segD(q.v.x, q.v.y, tg.b) : wl ? DM.segD(q.v.x, q.v.y, tg.w) : Math.hypot(q.v.x - tg.x, q.v.y - tg.y)) && (!br || q.v.t === 'N' || T[q.v.t].siege))
+      .filter(q => q.st[0] > 0 && inRange(q, br ? DM.segD(q.v.x, q.v.y, tg.b) : wl ? DM.segD(q.v.x, q.v.y, tg.w) : Math.hypot(q.v.x - tg.x, q.v.y - tg.y)) && (!br || q.v.t === 'N' || T[q.v.t].siege || T[q.v.t].bridgeHit))
       .sort((a, b) => b.st[0] - a.st[0]).slice(0, maxShooters);
     if (!able.length) return br ? 'I ponti si colpiscono solo con Navi, Bombe e Superbombe (o il ponte è fuori portata).' : wl ? 'Muro fuori portata.' : 'Edificio fuori portata.';
     const dmg = Math.round(able.reduce((t, q) => t + q.st[0] * (T[q.v.t].siege || 1), 0));   // la Catapulta (Antichità) fa più danni a edifici, ponti e muri
