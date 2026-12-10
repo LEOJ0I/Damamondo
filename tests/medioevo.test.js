@@ -165,3 +165,25 @@ test('bot nel Medioevo: il Mago cura i feriti; una partita di bot va avanti senz
   assert.ok(R.units.every(u => DM.TROOP_KEYS.includes(u.t)), 'solo truppe del Medioevo');
   DM.setMode('normale');
 });
+
+test('bot nel Medioevo: il Mago entra nell’esercito vicino che non ne ha; quello lontano lo raggiunge', () => {
+  const G = mgame();
+  G.bots = ['normale', 'normale'];
+  const A = [0, 1, 2, 3, 4].map(() => DM.addUnit(G, 'S', 0, 25, 30));
+  G.gid++; A.forEach(u => { u.g = G.gid; u.an = 1; });
+  const m = DM.addUnit(G, 'M', 0, 25.5, 30);
+  G.p = 0;
+  const steps = [...DM.botTurn(G)];
+  assert.ok(m.g && A.every(u => u.g === m.g), 'il Mago è nell’esercito');
+  assert.ok(steps.some(s => /un Mago entra nell’esercito/.test(s.msg)));
+  // un Mago lontano (5 cm) va verso l'esercito
+  const G2 = mgame();
+  G2.bots = ['normale', 'normale'];
+  const B = [0, 1, 2, 3, 4].map(() => DM.addUnit(G2, 'S', 0, 25, 30));
+  G2.gid++; B.forEach(u => { u.g = G2.gid; u.an = 1; });
+  const m2 = DM.addUnit(G2, 'M', 0, 20, 30);
+  G2.p = 0;
+  B.forEach(u => { u.m = true; });   // l'esercito resta fermo: si guarda solo il Mago
+  [...DM.botTurn(G2)];
+  assert.ok(Math.hypot(m2.x - 25, m2.y - 30) < 4.5, 'il Mago si avvicina all’esercito: ' + m2.x.toFixed(1));
+});

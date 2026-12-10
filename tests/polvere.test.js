@@ -203,3 +203,21 @@ test('bot nella Polvere da sparo: va all’arrembaggio; una partita di bot va av
   assert.ok(R.units.every(u => DM.TROOP_KEYS.includes(u.t)), 'solo truppe dell’epoca');
   DM.setMode('normale');
 });
+
+test('bot e tesori: senza Mongolfiera l’argento non si vende; un forziere visto, la truppa ci va lungo il percorso e lo prende', () => {
+  const G = pgame();
+  G.bots = ['normale', 'normale'];
+  G.units = G.units.filter(u => u.o !== 0);
+  G.treasures = [{ id: 1, x: 24, y: 12, cx: 25, cy: 13, mon: 30000, mat: 'oro', q: 150, seen: [0] }];
+  const cap = DM.capitalOf(G, 0); cap.inv.mat.argento = 5000;
+  const k = DM.addUnit(G, 'K', 0, 20, 30);
+  let t;
+  for (t = 0; t < 10 && G.treasures.length; t++) {
+    G.p = 0; [...DM.botTurn(G)];
+    G.units.forEach(u => { u.m = false; u.mc = 0; u.s = false; }); G.moved = 0; G.shots = 0;
+  }
+  assert.equal(G.treasures.length, 0, 'il forziere è stato preso');
+  assert.ok(t <= 6, 'in pochi turni: ' + t);
+  assert.ok(G.units.includes(k));
+  assert.ok(Object.values(G.sites).filter(s => s.o === 0).reduce((n, s) => n + (s.inv.mat.argento || 0), 0) >= 50 || G.units.some(u => u.o === 0 && u.t === 'B'), 'l’argento è servito per la Mongolfiera, non è stato venduto');
+});
