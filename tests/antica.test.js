@@ -247,3 +247,33 @@ test('Macchina del tempo nell’Antichità: Grecia, 480 a.C. (Serse, il ponte su
   for (let k = 0; k < 12; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
   assert.match(DM.anticaRulesHTML(), /480 a\.C\./);
 });
+
+test('Macchina del tempo nell’Antichità: Grecia, 431 a.C. (Atene contro Sparta, Corinto e Tebe; Argo e Macedonia neutrali)', () => {
+  const S = DM.scenarioById('grecia431');
+  assert.ok(S && !S.lab && S.era === 'antica');
+  assert.equal(DM.scenarioList(false)[1], S, 'viene dopo il 480 a.C.');
+  const G = DM.newScenario('grecia431', 0, 'normale', { goals: true });
+  assert.equal(DM.mode, 'antica'); assert.equal(DM.moveLimit(1), 8);
+  assert.equal(G.names.join(','), 'Atene,Sparta,Corinto,Tebe,Argo,Macedonia');
+  assert.deepEqual(G.neutral, [4, 5]);
+  S.sides.forEach(sd => sd.cities.forEach(c => assert.ok(G.sites.some(s => s.name === c[0]), c[0])));
+  S.goals.flat().forEach(gl => (gl.c || []).forEach(n => assert.ok(G.sites.some(s => s.name === n && !s.par), 'obiettivo: ' + n)));
+  S.sides.forEach((sd, o) => assert.equal(G.units.filter(u => u.o === o).length, sd.units.reduce((t, x) => t + x[1], 0), 'tutte le truppe di ' + sd.name));
+  assert.ok(G.units.every(u => DM.TROOPS[u.t]) && !G.units.some(u => u.t === 'T'), 'truppe antiche, niente Elefanti');
+  // Atene ha la flotta più grande, Sparta l'esercito più grande
+  const cnt = (o, f) => G.units.filter(u => u.o === o && f(u.t)).length, sea = t => t === 'N';
+  assert.ok([1, 2, 3, 4, 5].every(o => cnt(0, sea) > cnt(o, sea)), 'la flotta di Atene');
+  assert.ok(cnt(1, t => t === 'L') > cnt(0, t => t === 'L'), 'i Legionari di Sparta');
+  const port = n => { const c = G.sites.find(s => s.name === n && !s.par); return G.sites.find(s => s.k === 'porto' && s.par === c.id); };
+  ['Corinto', 'Naupatto', 'Corcira', 'Potidea', 'Anfipoli', 'Samo'].forEach(n => assert.ok(port(n), 'porto dentro ' + n));
+  assert.ok(!port('Atene') && G.sites.some(s => s.name === 'Pireo' && s.k === 'porto' && !s.par), 'il Pireo è fuori da Atene');
+  // gli accampamenti: gli Ateniesi sotto Potidea, gli Spartani all'Istmo
+  assert.deepEqual(G.sites.filter(s => s.k === 'acc').map(s => s.name + ':' + G.names[s.o]), ['Potidea (assedio):Atene', 'Istmo:Sparta']);
+  assert.equal(G.bridges.length, 0);
+  assert.equal(DM.dateText(DM.gameMonths(G)), 'marzo 431 a.C.');
+  G.round = 2; assert.match(DM.inventNews(G), /Maggio 431 a\.C\.: .*Archidamo/);
+  G.round = 1;
+  const H = DM.deserialize(DM.serialize(G));
+  for (let k = 0; k < 12; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
+  assert.match(DM.anticaRulesHTML(), /431 a\.C\./);
+});

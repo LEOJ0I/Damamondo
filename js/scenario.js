@@ -723,7 +723,82 @@
     ]
   };
 
-  DM.SCENARIOS = [GRECIA_480, ROMA_218, EUROPA_1812, ITALIA_1860, SECESSIONE_1861, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
+  // la guerra del Peloponneso: Atene (la Lega di Delo) contro Sparta, Corinto e Tebe (la Lega del Peloponneso).
+  // Atene è forte sul mare, Sparta sulla terra. La Sicilia e la Persia non ci sono: arrivano solo nelle notizie.
+  const GRECIA_431 = {
+    id: 'grecia431', name: 'Grecia, primavera 431 a.C.', short: 'Grecia 431', emoji: '🏺', seed: 431, era: 'antica',
+    intro: 'Cinquant’anni dopo Salamina, Atene è diventata ricchissima: le città delle isole le pagano il tributo e la sua flotta comanda tutto l’Egeo. Sparta e i suoi alleati hanno paura di lei. Una notte di marzo i Tebani entrano di nascosto a Platea, alleata di Atene: comincia la guerra del Peloponneso. Atene vince sul mare, Sparta sulla terra: chi riuscirà a battere l’altro?',
+    fact: 'La guerra del Peloponneso durò 27 anni. La conosciamo così bene perché un ateniese che ci combatté, Tucidide, ne scrisse la storia: fu mandato in esilio per aver perso Anfipoli, e così ebbe il tempo di scriverla.',
+    teams: [1, 2, 2, 2, 0, 0],
+    neutral: [4, 5],
+    goals: [
+      [{ c: ['Potidea', 'Megara'] }, { c: ['Corinto'] }, { c: ['Potidea', 'Leucade'] }, { hold: 25 }, { kill: 60 }, { elim: 2 }],
+      [{ c: ['Atene'] }, { c: ['Naupatto'] }, { c: ['Platea'] }, { kill: 50 }, { elim: 0 }],
+      [{ c: ['Corcira'] }, { c: ['Naupatto'] }, { hold: 25 }, { kill: 30 }],
+      [{ c: ['Platea'] }, { c: ['Calcide'] }, { hold: 30 }, { kill: 30 }],
+      [{ c: ['Sparta'] }, { c: ['Corinto'] }, { hold: 30 }, { kill: 25 }],
+      [{ c: ['Anfipoli'] }, { c: ['Potidea'] }, { hold: 30 }, { kill: 30 }]
+    ],
+    news: [
+      [-431, 3, '🌙', 'nella storia vera, di notte 300 Tebani entrano a Platea, alleata di Atene, ma i Plateesi li catturano: è l’inizio della guerra del Peloponneso.'],
+      [-431, 5, '🔥', 'nella storia vera, il re spartano Archidamo invade l’Attica. Pericle fa entrare tutti gli Ateniesi dentro le Lunghe Mura, e da lì guardano bruciare i loro campi.'],
+      [-430, 6, '🦠', 'nella storia vera, ad Atene, piena di gente chiusa dentro le mura, scoppia una terribile peste: muore un ateniese su quattro.'],
+      [-429, 9, '⚓', 'nella storia vera, muore Pericle. Davanti a Naupatto l’ammiraglio ateniese Formione, con 20 navi, batte una flotta del Peloponneso molto più grande.'],
+      [-427, 8, '🏳️', 'nella storia vera, Platea si arrende dopo due anni di assedio.'],
+      [-425, 8, '🛡️', 'nella storia vera, sull’isola di Sfacteria, vicino a Pilo, 120 Spartani si arrendono agli Ateniesi: tutta la Grecia ne è stupita.'],
+      [-424, 12, '🌨️', 'nella storia vera, in pieno inverno lo spartano Brasida conquista Anfipoli; Tucidide, che doveva difenderla, viene mandato in esilio.'],
+      [-422, 9, '⚔️', 'nella storia vera, sotto Anfipoli muoiono sia Brasida sia Cleone, il capo ateniese che voleva la guerra.'],
+      [-421, 3, '🕊️', 'nella storia vera, Atene e Sparta firmano la pace di Nicia: doveva durare 50 anni, ne dura pochissimi.'],
+      [-415, 6, '⛵', 'nella storia vera, Atene manda una grande flotta in Sicilia per conquistare Siracusa.'],
+      [-413, 9, '💀', 'nella storia vera, la spedizione in Sicilia finisce in un disastro: la flotta è distrutta e i prigionieri ateniesi finiscono nelle cave di pietra di Siracusa. In Attica, gli Spartani si fortificano a Decelea.'],
+      [-412, 6, '🪙', 'nella storia vera, il Gran Re di Persia dà oro a Sparta per costruire una flotta contro Atene.'],
+      [-405, 9, '⚓', 'nella storia vera, a Egospotami lo spartano Lisandro sorprende la flotta ateniese tirata in secco sulla spiaggia e la distrugge.'],
+      [-404, 3, '🧱', 'nella storia vera, Atene si arrende: le Lunghe Mura vengono abbattute al suono dei flauti.']
+    ],
+    sides: [
+      {
+        name: 'Atene', col: '#1e6fd0', money: 300000, mat: { rame: 30, ferro: 3000, legno: 50000, pietra: 50, oro: 100, argento: 1500 }, res: { N: 3 },
+        desc: 'La città di Pericle, a capo della Lega di Delo: le isole le pagano il tributo e la sua flotta è la più forte di tutte. Sulla terra è più debole di Sparta: il piano di Pericle è chiudersi dentro le mura e colpire dal mare.',
+        cities: [['Atene', 23.73, 37.98, 'cap'], ['Pireo', 23.62, 37.93, 'porto'], ['Platea', 23.27, 38.21], ['Calcide', 23.6, 38.46, 'citta+porto'], ['Naupatto', 21.83, 38.39, 'citta+porto'],
+          ['Anfipoli', 23.85, 40.82, 'citta+porto'], ['Corcira', 19.92, 39.62, 'citta+porto'], ['Mitilene', 26.55, 39.1, 'citta+porto'], ['Samo', 26.94, 37.69, 'citta+porto'],
+          ['Potidea (assedio)', 23.2, 40.45, 'acc'], ['Laurio', 24.05, 37.72, 'min:argento']],
+        units: [['L', 4, 23.75, 38.05], ['F', 2, 23.75, 38.05], ['K', 2, 23.75, 38.05], ['L', 3, 23.2, 40.45], ['L', 1, 23.27, 38.2], ['N', 12, 23.55, 37.88], ['X', 2, 23.55, 37.88],
+          ['N', 3, 19.95, 39.55], ['N', 2, 21.83, 38.35], ['N', 2, 26.95, 37.65]]
+      },
+      {
+        name: 'Sparta', col: '#c4302b', money: 300000, mat: { rame: 20, ferro: 4000, legno: 20000, pietra: 40, oro: 40, argento: 200 }, res: { L: 3 },
+        desc: 'Il re Archidamo e gli Spartani, i soldati migliori della Grecia, a capo della Lega del Peloponneso. Non hanno quasi flotta: il loro piano è invadere l’Attica ogni estate e bruciare i campi finché Atene non esce a combattere.',
+        cities: [['Sparta', 22.43, 37.07, 'cap'], ['Gizio', 22.57, 36.76, 'citta+porto'], ['Olimpia', 21.63, 37.64], ['Istmo', 23.03, 37.93, 'acc'], ['Ferro della Laconia', 22.3, 37.3, 'min:ferro']],
+        units: [['L', 5, 22.5, 37.15], ['F', 2, 22.5, 37.15], ['L', 8, 23.03, 37.93], ['K', 2, 23.03, 37.93], ['N', 1, 22.6, 36.72]]
+      },
+      {
+        name: 'Corinto', col: '#d08a12', money: 180000, mat: { rame: 20, ferro: 2000, legno: 30000, pietra: 30, oro: 30 }, res: { N: 2 },
+        desc: 'La città dei due mari, con la seconda flotta della Grecia. È lei che ha spinto Sparta alla guerra: Atene le ha preso Corcira come alleata e ora assedia Potidea, la sua colonia nel nord.',
+        cities: [['Corinto', 22.88, 37.92, 'cap+porto'], ['Megara', 23.35, 38.0], ['Leucade', 20.7, 38.83, 'citta+porto'], ['Potidea', 23.33, 40.2, 'citta+porto']],
+        units: [['L', 3, 22.88, 37.9], ['N', 6, 22.85, 37.98], ['L', 2, 23.35, 38.0], ['L', 6, 23.33, 40.2], ['F', 2, 23.33, 40.2], ['N', 2, 20.68, 38.78]]
+      },
+      {
+        name: 'Tebe', col: '#3f8f3a', money: 120000, mat: { rame: 10, ferro: 1500, legno: 10000, pietra: 20, oro: 30 }, res: { K: 1 },
+        desc: 'La città più forte della Beozia, alleata di Sparta, con i cavalieri migliori della Grecia. Vuole Platea, la piccola città che da sempre sta con Atene.',
+        cities: [['Tebe', 23.32, 38.32, 'cap'], ['Tespie', 23.12, 38.3]],
+        units: [['L', 5, 23.3, 38.35], ['K', 3, 23.3, 38.35], ['L', 1, 23.12, 38.3]]
+      },
+      {
+        name: 'Argo', col: '#7a3fc4', money: 100000, mat: { rame: 10, ferro: 1200, legno: 10000, pietra: 20, oro: 20 }, res: { L: 1 },
+        desc: 'L’antica rivale di Sparta. Ha firmato con lei una tregua di trent’anni e resta neutrale, ma non vede l’ora che finisca.',
+        cities: [['Argo', 22.73, 37.63, 'cap'], ['Nauplia', 22.8, 37.57, 'citta+porto']],
+        units: [['L', 3, 22.7, 37.6], ['F', 1, 22.7, 37.6], ['N', 1, 22.75, 37.45]]
+      },
+      {
+        name: 'Macedonia', col: '#8a5a2b', money: 150000, mat: { rame: 10, ferro: 1500, legno: 20000, pietra: 15, oro: 150 }, res: { K: 2 },
+        desc: 'Il re Perdicca II cambia parte di continuo: un anno sta con Atene, l’anno dopo con Sparta. Ha i cavalieri migliori del nord e l’oro del monte Pangeo, proprio accanto ad Anfipoli.',
+        cities: [['Ege', 22.32, 40.48, 'cap'], ['Pidna', 22.55, 40.37, 'citta+porto'], ['Pangeo', 24.05, 40.92, 'min:oro']],
+        units: [['K', 6, 22.4, 40.45], ['S', 4, 22.4, 40.45], ['S', 2, 22.5, 40.35], ['K', 1, 22.5, 40.35], ['N', 1, 22.65, 40.35]]
+      }
+    ]
+  };
+
+  DM.SCENARIOS = [GRECIA_480, GRECIA_431, ROMA_218, EUROPA_1812, ITALIA_1860, SECESSIONE_1861, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
   // Macchina del tempo: le regole di Damamondo, ma la guerra è già cominciata: 8 mosse e 8 spari fin dal primo giro
   if (DM.MODE_TABLES) DM.MODE_TABLES.tempo = { T: DM.MODE_TABLES.normale.T, S: { moveLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.moveLimit(r)), shotLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.shotLimit(r)) } };
   DM.scenarioById = id => DM.SCENARIOS.find(s => s.id === id) || null;
@@ -732,7 +807,7 @@
 
   // ---- le invenzioni: nella macchina del tempo si compra solo quello che era già stato inventato ----
   // Ogni giro sono 3 mesi: le invenzioni arrivano da sole quando arriva la loro data (con la notizia).
-  DM.SCEN_DATES = { grecia480: [-480, 4], roma218: [-218, 4], europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
+  DM.SCEN_DATES = { grecia480: [-480, 4], grecia431: [-431, 3], roma218: [-218, 4], europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
   // [anno, mese, cose che arrivano, emoji, notizia]
   DM.INVENTIONS = [
