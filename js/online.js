@@ -523,7 +523,7 @@
         const ps = people();
         if (R.mode === 'scenario' && ps.some(i => i >= 6)) { this.status = 'Ci sono più di 6 persone: questa modalità ne vuole al massimo 6.'; this.changed(); return; }
         if (R.mode === 'scenario') { R.np = Math.max(2, ...ps.map(i => i + 1)); R.seats.forEach(z => { delete z.side; }); R.seats.length = Math.max(R.np, 2); }
-        R.mode = m === 'classico' && DM.Secrets && DM.Secrets.hasOrig() ? 'classico' : m === 'antica' && labOn() ? 'antica' : 'normale';
+        R.mode = m === 'classico' && DM.Secrets && DM.Secrets.hasOrig() ? 'classico' : (m === 'antica' || m === 'medioevo' || m === 'polvere') && labOn() ? m : 'normale';
       }
       this.share();
     },
@@ -574,7 +574,7 @@
     // ---- i suggerimenti: chi è entrato propone, il capo dice sì o no ----
     // k: 'mode' | 'np' | 'opt:isl'… | 'bot:2' (v = livello o 'open')
     tipOk(k, v) {
-      if (k === 'mode') return v === 'normale' || v === 'classico' || v === 'scenario' || v === 'antica';
+      if (k === 'mode') return v === 'normale' || v === 'classico' || v === 'scenario' || v === 'antica' || v === 'medioevo' || v === 'polvere';
       if (k === 'np') return +v >= 2 && +v <= 6;
       if (k === 'seed') return typeof v === 'string' && cleanSeed(v) === v;
       if (/^opt:/.test(k)) { const o = OPTS[k.slice(4)]; return !!o && +v >= o[0] && +v <= o[1]; }
@@ -582,7 +582,7 @@
       return false;
     },
     tipLabel(k, v) {
-      if (k === 'mode') return 'modalità ' + (v === 'classico' ? 'Classico' : v === 'scenario' ? 'Macchina del tempo' : v === 'antica' ? 'Antichità 🧪' : 'Damamondo');
+      if (k === 'mode') return 'modalità ' + (v === 'classico' ? 'Classico' : v === 'scenario' ? 'Macchina del tempo' : v === 'antica' ? 'Antichità 🧪' : v === 'medioevo' ? 'Medioevo 🧪' : v === 'polvere' ? 'Polvere da sparo 🧪' : 'Damamondo');
       if (k === 'np') return v + ' giocatori';
       if (k === 'seed') return v === '' ? 'mappa a caso' : 'mappa numero ' + v;
       if (/^opt:/.test(k)) { const [n, L] = OPT_NAMES[k.slice(4)]; return n + ': ' + L[+v]; }
@@ -599,7 +599,7 @@
     addTip(from, k, v) {   // capo
       if (!this.tipOk(k, v) || this.inGame) return;
       if (k === 'mode' && v === 'classico' && !(DM.Secrets && DM.Secrets.hasOrig())) return;
-      if (k === 'mode' && v === 'antica' && !labOn()) return;   // l'Antichità solo se il capo ha acceso il Laboratorio
+      if (k === 'mode' && (v === 'antica' || v === 'medioevo' || v === 'polvere') && !labOn()) return;   // l'Antichità solo se il capo ha acceso il Laboratorio
       this.tips = this.tips.filter(t => !(t.from === from && t.k === k)).concat([{ id: ++this.tipId, from, k, v }]).slice(-6);
       if (DM.Sfx) DM.Sfx.play('select');
       const t = this.tips[this.tips.length - 1], who = this.room.seats[from] ? this.room.seats[from].name : 'Un amico';
@@ -677,7 +677,7 @@
       const o = R.opts, cl = R.mode === 'classico';
       const opts = cl ? { isl: o.isl, mode: 'classico' } : { isl: o.isl, hum: o.hum, temp: o.temp, comp: o.comp };
       if (!cl && o.evt) opts.events = 1;
-      if (R.mode === 'antica') opts.mode = 'antica';   // 🧪 l'Antichità: chi entra non ha bisogno del Laboratorio
+      if (R.mode === 'antica' || R.mode === 'medioevo' || R.mode === 'polvere') opts.mode = R.mode;   // 🧪 l'Antichità: chi entra non ha bisogno del Laboratorio
       let G = null, special = false;
       // il numero scelto nella stanza; le mappe segrete (e quella del simbolo) però si trovano da soli, in Locale:
       // con quei numeri si gioca su una mappa a caso
@@ -787,7 +787,7 @@
       if (!ok) { this.role = ''; this.status = 'Non riesco a riaprire la stanza, riprova.'; this.changed(); return false; }
       const kinds = N.seats || [];
       const hs = N.hs || 0;   // il mio posto (negli scenari: il mio stato)
-      this.room = { code, mode: G.scen ? 'scenario' : G.map.opts.mode === 'classico' || G.map.opts.mode === 'antica' ? G.map.opts.mode : 'normale', scen: G.scen || '', lvl: 'normale', np: G.np, opts: N.opts || {}, chat: [], seats: Array.from({ length: G.np }, (_, i) => {
+      this.room = { code, mode: G.scen ? 'scenario' : ['classico', 'antica', 'medioevo', 'polvere'].includes(G.map.opts.mode) ? G.map.opts.mode : 'normale', scen: G.scen || '', lvl: 'normale', np: G.np, opts: N.opts || {}, chat: [], seats: Array.from({ length: G.np }, (_, i) => {
         if (i === hs) return { kind: 'host', name: (kinds[i] && kinds[i].n) || G.names[i], look: G.looks && G.looks[i] };
         const k = kinds[i] || {};
         if (k.h && toks[i]) {   // era una persona: aspetta che rientri (intanto, se è il suo turno, il capo può far giocare un bot)

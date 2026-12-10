@@ -199,7 +199,7 @@ body.ingame { overflow: hidden; padding: 0; overscroll-behavior: none; }
 #info .msg { margin: 0 0 6px; font-weight: 600; }
 #info button { min-height: 40px; padding: 7px 11px; border-radius: 11px; }
 #info .r { margin: 6px 0; }
-.bar { border-radius: 20px; padding: 5px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+.bar { border-radius: 20px; padding: 5px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
 .tool { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 54px; padding: 5px 2px 4px;
   border: 0; border-radius: 14px; background: transparent; color: var(--fg); font-size: 11.5px; font-weight: 600; line-height: 1.1; text-align: center; cursor: pointer; }
 .tool span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -511,3 +511,7 @@ details.mute button { margin: 4px 6px 0 0; min-height: 38px; }
 .bubble .ba button.on { background: color-mix(in srgb, var(--ac) 35%, transparent); }
 /* riquadro in basso con niente da dire: si fa da parte */
 .sheet.quiet { display: none; }
+.bubble .ba button.dim { opacity: .45; }
+.bubble .bs { display: flex; flex-wrap: wrap; }
+.bubble .bs .chip.gold { grid-column: auto; }
+.bubble .bw { margin-top: 5px; font-size: 12px; opacity: .85; }

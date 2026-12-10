@@ -63,15 +63,17 @@ const pick = async k => {
   await page.click(`#resSheet [data-res="${k}"]`);
 };
 // le azioni che stanno nel fumetto dell'edificio (Strada, Bomba, Superbomba, Banco)
-const BUBBLE = { 'Collega con strada': '[data-act=roadmode]', 'Lancia Bomba': '[data-act=bombmode][data-arg=bomba]', 'Lancia Superbomba': '[data-act=bombmode][data-arg=superbomba]', 'Banco e acquisti': '[data-act=bank]' };
+const BUBBLE = { 'Collega con strada': '[data-act=roadmode]', 'Lancia Bomba': '[data-act=bombmode][data-arg=bomba]', 'Lancia Superbomba': '[data-act=bombmode][data-arg=superbomba]', 'Banco e acquisti': '[data-act=bank]', 'Deseleziona': '[data-act=deselect]' };
 const act = async (text) => {
-  if (BUBBLE[text] && await page.locator('#bubble ' + BUBBLE[text]).count()) {
+  const inInfo = page.locator('#info button', { hasText: text });
+  if (await inInfo.count()) { await inInfo.first().click(); return; }
+  if (BUBBLE[text] && await page.locator('#bubble:not([hidden]) ' + BUBBLE[text]).count()) {
     const on = page.locator('#bubble [data-act=more].on');
     if (!(await page.locator('#bubble ' + BUBBLE[text]).first().isVisible()) && await on.count()) await ev(() => { DM.ui.more = false; DM.redraw(); });   // con "Altro" aperto il riquadro può coprire l'edificio
     await page.locator('#bubble ' + BUBBLE[text]).first().click(); return;
   }
-  if (!(await page.locator('#info button', { hasText: text }).count())) await more();
-  await page.locator('#info button', { hasText: text }).first().click();
+  await more();
+  await inInfo.first().click();
 };
 
 // Punto di Pianura con tanta Pianura intorno, lontano da "lontano"
@@ -179,7 +181,8 @@ test('partita completa sul telefono', async (t) => {
     assert.equal(await ev(() => DM.ui.spawn), '');
     assert.equal(await page.locator('#spT.on').count(), 0, 'la Riserva non è più accesa');
     await tapCm(A[0] + 1.5, A[1]);
-    assert.match(await info(), /Tocca la destinazione.*Soldato su/s);
+    assert.match(await info(), /Tocca la destinazione/);
+    assert.match(await page.locator('#bubble').innerText(), /Soldato[\s\S]*danno[\s\S]*Muovi[\s\S]*Spara[\s\S]*Esercito[\s\S]*Lascia/, 'il fumetto della truppa');
     const before = await ev(() => { const u = DM.ui.sel; return [u.id, u.x, u.y]; });
     // direzione con 1,8 cm di Pianura davanti (lontano dagli altri pezzi)
     const dir = await ev(([x, y]) => { for (let a = 0; a < 16; a++) { const dx = Math.cos(a * Math.PI / 8), dy = Math.sin(a * Math.PI / 8);
@@ -196,12 +199,15 @@ test('partita completa sul telefono', async (t) => {
   });
 
   await t.test('esercito: formazione e uscita', async () => {
-    await page.click('#army');
+    await ev(() => { DM.ui.sel = null; DM.ui.selB = null; DM.redraw(); });   // nessuna truppa scelta: il tocco sceglie il Soldato
     await tapCm(A[0] + 1.5, A[1]);
+    await page.click('#bubble [data-act=armyu]');   // dal fumetto della truppa
     await tapCm(A[0] + 1.5, A[1] + .6);
     assert.match(await info(), /2 scelte \(2\/100 punti\)/);
-    await page.click('#army');
+    await page.click('#info [data-act=armyok]');
     assert.match(await info(), /Esercito 1 formato/);
+    assert.match(await page.locator('#bubble').innerText(), /Esercito 1[\s\S]*2\/100 punti[\s\S]*2× Soldato[\s\S]*Aggiungi[\s\S]*Fai uscire/);
+    await page.click('#bubble [data-act=more]');
     assert.match(await info(), /Fai uscire una truppa/);
     await act('Soldato 100');
     assert.match(await info(), /Esercito 1 sciolto/);
@@ -291,12 +297,12 @@ test('partita completa sul telefono', async (t) => {
 
   await t.test('sparo singolo e sparo con esercito', async () => {
     await tapCm(A[0] + 1.5, A[1]);
-    await page.click('#shoot');
+    await page.click('#bubble [data-act=shootu]');
     assert.match(await info(), /Tocca il bersaglio/);
     await ev(([x, y]) => { DM.addUnit(DM.game, 'S', 1, x, y); }, [A[0] + 1.5, A[1] - .8]);
     await tapCm(A[0] + 1.5, A[1] - .8);
     assert.match(await info(), /1 truppa ha sparato: 70 danni/);
-    await page.click('#shoot');
+    await page.click('#bubble [data-act=shootu]');
     assert.match(await info(), /Limite di spari/);
   });
 
@@ -330,7 +336,7 @@ test('partita completa sul telefono', async (t) => {
     await page.click('#end'); await page.click('#end');
     const P = [A[0] + 1.5, A[1] - .9];
     await ev(([x, y]) => { const G = DM.game; DM.addSite(G, 1, 'acc', x, y); DM.addUnit(G, 'S', 1, x, y); DM.ui.sel = G.units.find(u => u.o === 0 && u.t === 'S' && Math.hypot(u.x - x, u.y - y) <= 1); DM.ui.selB = null; DM.redraw(); }, P);
-    await page.click('#shoot');
+    await page.click('#bubble [data-act=shootu]');
     await tapCm(P[0], P[1]);
     assert.match(await info(), /A cosa spari\?/);
     assert.match(await info(), /Truppe dentro Accampamento di Giocatore 2/);
@@ -1087,7 +1093,7 @@ test('profilo: crea, codice, secondo profilo, ospite in Nuova partita', async ()
 
 test('tutorial: il Generale guida una partita intera, dal kit alla vittoria (trofeo Allievo)', async () => {
   const step = () => ev(() => DM.Tutorial.step);
-  const want = async (id) => { for (let i = 0; i < 100; i++) { if (await step() === id) return; await page.waitForTimeout(100); } throw new Error('atteso ' + id + ', sono a ' + await step() + ' msg=' + await ev(() => DM.ui.msg)); };
+  const want = async (id) => { for (let i = 0; i < 100; i++) { if (await step() === id) return; await page.waitForTimeout(100); } throw new Error('atteso ' + id + ', sono a ' + await step() + ' msg=' + await ev(() => DM.ui.msg + ' choice=' + (DM.ui.choice && DM.ui.choice.title) + ' mode=' + DM.ui.mode + ' tap=' + (() => { const r = document.getElementById('c').getBoundingClientRect(), e = DM.game.units.find(u => u.tutShoot); if (!e) return 'nemico morto'; const el = document.elementFromPoint(r.left + e.x / DM.W * r.width, r.top + e.y / DM.H * r.height); return el ? (el.id || el.className) : '-'; })())); };
   const tapCm = async (x, y) => { const box = await page.locator('#c').boundingBox(), Z = await ev(() => DM.ui.Z); await page.touchscreen.tap(box.x + x * Z, box.y + y * Z); await page.waitForTimeout(350); };
   const settle = async () => { for (let i = 0; i < 80; i++) { if (!(await ev(() => DM.FX.busy || DM.botRunning()))) break; await page.waitForTimeout(100); } };
   if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
@@ -1119,18 +1125,22 @@ test('tutorial: il Generale guida una partita intera, dal kit alla vittoria (tro
   u = await ev(() => { const s = DM.game.units.filter(u => u.o === 0 && u.t === 'S').sort((a, b) => b.x - a.x)[0]; return [s.x, s.y]; });
   await tapCm(u[0], u[1]);
   await want('shoot2'); 
-  await page.click('#shoot');
+  await page.click('#bubble [data-act=shootu]');
   await want('shoot3'); 
   const e = await ev(() => { const e = DM.game.units.find(u => u.tutShoot); return [e.x, e.y]; });
-  await tapCm(e[0], e[1]); await settle();
+  for (let i = 0; i < 3 && await step() === 'shoot3'; i++) { await tapCm(e[0], e[1]); await settle(); }   // se il tocco arriva mentre finisce un'animazione, si ritocca
+  if (await ev(() => !!DM.ui.choice)) { await page.locator('#info [data-act=choose]').first().click(); await settle(); }
   await want('army1'); 
-  await page.click('#army');
+  const P0 = await ev(() => { const c = DM.capitalOf(DM.game, 0); return DM.game.units.filter(u => u.o === 0 && u.t === 'S').sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)).slice(0, 2).map(u => [u.x, u.y]); });
+  await tapCm(P0[0][0], P0[0][1]);
+  await want('army1b');
+  await page.click('#bubble [data-act=armyu]');
   await want('army2'); 
   const pair = await ev(() => DM.game.units.filter(u => u.o === 0 && u.t === 'S' && !u.m).sort((a, b) => a.x - b.x).map(u => [u.x, u.y]));
   const P = await ev(() => { const c = DM.capitalOf(DM.game, 0); return DM.game.units.filter(u => u.o === 0 && u.t === 'S').sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)).slice(0, 2).map(u => [u.x, u.y]); });
-  for (const p of P) await tapCm(p[0], p[1]);
-  
-  await page.click('#army'); await settle();
+  for (let i = 0; i < 3 && await ev(() => DM.ui.mode === 'army' && DM.ui.pick.length < 2); i++) { await tapCm(P0[1][0], P0[1][1]); await settle(); }   // un tocco durante un'animazione la salta soltanto: si ritocca
+  void P; void pair;
+  await page.click('#info [data-act=armyok]'); await settle();
   await want('mine1'); 
   await pick('min');
   await want('mine2'); 
@@ -1298,6 +1308,59 @@ test('consegna: toccando l’edificio di un altro con un tuo Carro carico vicino
   assert.deepEqual(errors, []);
 });
 
+test('Medioevo (🧪): il Mago nel fumetto, 🔥 Fuoco e ✨ Cura; il fumetto si fa da parte e le truppe vicine guariscono', async () => {
+  if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
+  const at = await ev(() => {
+    const G = DM.newGame({ mode: 'medioevo' }, 7); DM.setPlayers(G, 2);
+    let p = null; for (let y = 6; y < 36 && !p; y++) for (let x = 6; x < 50 && !p; x++) if (!DM.capitalSpotError(G, x, y, 2) && DM.bAt(G, x, y) === 'P' && DM.bAt(G, x + 2, y) === 'P') p = [x, y];
+    DM.chooseKit(G, 0); DM.placeCapital(G, p[0], p[1]); DM.chooseKit(G, 0);
+    for (let y = 4; y < 38 && G.phase !== 'play'; y++) for (let x = 4; x < 56 && G.phase !== 'play'; x++) if (!DM.capitalSpotError(G, x, y, 2)) DM.placeCapital(G, x, y);
+    G.round = 12;
+    const m = DM.addUnit(G, 'M', 0, p[0] + 2, p[1]), f = DM.addUnit(G, 'S', 0, p[0] + 2.5, p[1]); f.hp = 30;
+    DM.playGame(G, null); DM.ui.Z = 30; DM.redraw(); DM.focusMap(p[0] + 2, p[1]);
+    return [m.x, m.y];
+  });
+  assert.equal(await ev(() => DM.mode), 'medioevo');
+  await tapCm(at[0], at[1]);
+  const bub = page.locator('#bubble');
+  assert.match(await bub.innerText(), /Mago/);
+  assert.equal(await bub.locator('[data-act=shootu]', { hasText: 'Fuoco' }).count(), 1);
+  await bub.locator('[data-act=healu]').click();
+  for (let i = 0; i < 40 && await ev(() => DM.FX.busy); i++) await page.waitForTimeout(100);
+  assert.match(await info(), /Cura: Fante \+120 di vita \(ora 150\)/);
+  assert.equal(await ev(() => DM.game.units.find(u => u.t === 'S' && u.o === 0 && u.hp === 150) ? 1 : 0), 1);
+  assert.ok(await ev(() => document.getElementById('bubble').hidden), 'dopo la Cura il fumetto si fa da parte');
+  await page.click('#toMenu');
+  assert.deepEqual(errors, []);
+});
+
+test('Polvere da sparo (🧪): ⚓ Arrembaggio nel fumetto della Fregata; i tesori sulla mappa', async () => {
+  if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
+  const at = await ev(() => {
+    const G = DM.newGame({ mode: 'polvere' }, 7); DM.setPlayers(G, 2);
+    DM.chooseKit(G, 0);
+    for (let y = 4; y < 38 && G.p === 0; y++) for (let x = 4; x < 56 && G.p === 0; x++) if (!DM.capitalSpotError(G, x, y, 2)) DM.placeCapital(G, x, y);
+    DM.chooseKit(G, 0);
+    for (let y = 38; y > 4 && G.phase !== 'play'; y--) for (let x = 56; x > 4 && G.phase !== 'play'; x--) if (!DM.capitalSpotError(G, x, y, 2)) DM.placeCapital(G, x, y);
+    G.round = 12;
+    let p = null; for (let y = 4; y < 38 && !p; y += .5) for (let x = 4; x < 56 && !p; x += .5) if ([0, .4, 1, -1].every(d => DM.bAt(G, x + d, y) === 'S') && DM.bAt(G, x, y - 1) === 'S' && DM.bAt(G, x, y + 1) === 'S') p = [x, y];
+    const f = DM.addUnit(G, 'N', 0, p[0], p[1]), v = DM.addUnit(G, 'X', 1, p[0] + .4, p[1]); v.hp = 1000;
+    DM.playGame(G, null); DM.ui.Z = 30; DM.redraw(); DM.focusMap(p[0], p[1] + 1);
+    return [f.x, f.y, G.treasures.length];
+  });
+  assert.equal(await ev(() => DM.mode), 'polvere');
+  assert.equal(at[2], 5, '5 tesori sulla mappa');
+  await tapCm(at[0] - .15, at[1]);
+  const bub = page.locator('#bubble');
+  assert.match(await bub.innerText(), /Fregata/);
+  await bub.locator('[data-act=boardu]').click();
+  for (let i = 0; i < 40 && await ev(() => DM.FX.busy); i++) await page.waitForTimeout(100);
+  assert.match(await info(), /All’arrembaggio! Galeone da carico di .* ora è tuo/);
+  assert.equal(await ev(() => DM.game.units.filter(u => u.t === 'X' && u.o === 0).length), 1);
+  await page.click('#toMenu');
+  assert.deepEqual(errors, []);
+});
+
 test('alleanze in locale: chiedi dalla Capitale, l’altro accetta sullo schermo, niente spari, Bomba con conferma, uscita', async () => {
   if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
   const P = await ev(() => {
@@ -1322,7 +1385,7 @@ test('alleanze in locale: chiedi dalla Capitale, l’altro accetta sullo schermo
   assert.ok(await ev(() => DM.allied(DM.game, 0, 1)));
   // sparare all'alleato: no
   await tapCm(P[0] + 1, P[1]);
-  await page.click('#shoot');
+  await page.click('#bubble [data-act=shootu]');
   await tapCm(P[0] + 2.5, P[1]);
   assert.match(await info(), /È un tuo alleato/);
   // la Bomba chiede conferma

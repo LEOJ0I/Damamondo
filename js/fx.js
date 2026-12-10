@@ -822,6 +822,87 @@
     if (melee.length) jobs.push(meleeHits(R, melee, x1, y1));
     return Promise.all(jobs);
   }
+  // Medioevo: dardi delle balestre e dei Drakkar, massi dei Trabucchi, palle di fuoco dei Maghi, il fuoco del Drago, spade
+  function medShots(R, from, x1, y1) {
+    const far = from.filter(s => s.t === 'F' || s.t === 'N'), cat = from.filter(s => s.t === 'P'), fire = from.filter(s => s.t === 'M' || s.t === 'E');
+    const melee = from.filter(s => !far.includes(s) && !cat.includes(s) && !fire.includes(s));
+    const jobs = [];
+    if (far.length) jobs.push(arrowShots(R, far, x1, y1));
+    cat.slice(0, 6).forEach((s, i) => jobs.push(stoneFlight(R, s.x, s.y, x1, y1, i * .15)));
+    if (fire.length) jobs.push(fireballShots(R, fire, x1, y1));
+    if (melee.length) jobs.push(meleeHits(R, melee, x1, y1));
+    return Promise.all(jobs);
+  }
+  // Polvere da sparo: moschetti e Fregate sparano come sempre; granate e palle di cannone volano ad arco; gli Ussari a sciabolate
+  function polShots(R, from, x1, y1) {
+    const melee = from.filter(s => s.t === 'K'), fire = from.filter(s => s.t !== 'K').map(s => s.t === 'R' || s.t === 'P' ? Object.assign({}, s, { t: 'N' }) : s);
+    const jobs = [];
+    if (fire.length) jobs.push(shots(R, fire, x1, y1));
+    if (melee.length) jobs.push(meleeHits(R, melee, x1, y1));
+    return Promise.all(jobs);
+  }
+  // l'arrembaggio: i rampini volano dalla Fregata alla nave nemica, poi sulla nave sventola la bandiera nuova
+  function boardFx(R, from, to, col) {
+    R.sfx('board'); R.sfx('sword', { i: 0 }, .45); R.sfx('sword', { i: 1 }, .6);
+    return R.anim(1.2, (c, p, F) => {
+      const K = Math.max(.15, minCm(F, 4));
+      from.forEach(s => {
+        const q = clamp(p / .4, 0, 1), x = lerp(s.x, to.x, q), y = lerp(s.y, to.y, q) - Math.sin(q * Math.PI) * K * 4;
+        c.strokeStyle = '#6b4a2a'; c.lineWidth = K * .25; c.beginPath(); c.moveTo(s.x, s.y); c.quadraticCurveTo((s.x + x) / 2, (s.y + y) / 2 - K * 2, x, y); c.stroke();
+        c.fillStyle = '#555'; c.beginPath(); c.arc(x, y, K * .5, 0, TAU); c.fill();
+      });
+      if (p > .4) {
+        const t = clamp((p - .4) / .6, 0, 1), h = K * 6;
+        c.save(); c.globalAlpha = Math.min(1, (1 - t) * 3);
+        c.strokeStyle = '#3b2a1a'; c.lineWidth = K * .3; c.beginPath(); c.moveTo(to.x, to.y); c.lineTo(to.x, to.y - h); c.stroke();
+        const w = Math.sin(p * 20) * K * .4;
+        c.fillStyle = col; c.beginPath(); c.moveTo(to.x, to.y - h); c.lineTo(to.x + K * 3, to.y - h + K * .8 + w); c.lineTo(to.x, to.y - h + K * 1.8); c.closePath(); c.fill();
+        c.font = `bold ${K * 3}px sans-serif`; c.textAlign = 'center'; c.fillText('⚓', to.x, to.y - h - K * 1.5 - t * K * 2);
+        c.restore();
+      }
+    });
+  }
+  // palle di fuoco (Mago) e fiammata (Drago, più grossa): una sfera arancione con la scia di scintille
+  function fireballShots(R, from, x1, y1) {
+    let longest = 0;
+    from.forEach(s => { longest = Math.max(longest, Math.hypot(x1 - s.x, y1 - s.y)); });
+    const dur = clamp(.35 + longest * .06, .35, .7), tot = dur + from.length * .08;
+    R.sfx('fire', { big: from.some(s => s.t === 'E') });
+    return R.anim(tot + .3, (c, p, F) => {
+      const K = Math.max(.15, minCm(F, 4));
+      from.forEach((s, i) => {
+        const q = clamp((p * (tot + .3) - i * .08) / dur, 0, 1.4), big = s.t === 'E' ? 1.8 : 1;
+        if (q <= 0) return;
+        if (q >= 1) { const b = (q - 1) / .4; puff(c, x1, y1, K * 3 * big * (.5 + b), '#ff9a3c', .7 * (1 - b)); puff(c, x1, y1, K * 1.6 * big * (.5 + b), '#ffe08a', .8 * (1 - b)); return; }
+        for (let k = 1; k < 7; k++) { const t = q - k * .045; if (t < 0) continue; puff(c, lerp(s.x, x1, t), lerp(s.y, y1, t), K * big * (1.1 - k * .13), k % 2 ? '#ff6a1f' : '#ffb347', .7 - k * .09); }
+        const hx = lerp(s.x, x1, q), hy = lerp(s.y, y1, q), r = K * 1.6 * big, g = c.createRadialGradient(hx, hy, 0, hx, hy, r);
+        g.addColorStop(0, '#fff6c8'); g.addColorStop(.4, '#ffb347'); g.addColorStop(.8, '#ff5a1f'); g.addColorStop(1, 'rgba(255,60,0,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(hx, hy, r, 0, TAU); c.fill();
+      });
+    });
+  }
+  // la Cura del Mago: un anello dorato attorno a chi cura, scintille verdi che salgono dalle truppe curate e il "+vita"
+  function healFx(R, from, pts) {
+    R.sfx('heal');
+    const sp = pts.slice(0, 12).map(q => ({ q, s: parts(6, () => ({ dx: rnd(-.25, .25), d: rnd(0, .35), v: rnd(.6, 1.2) })) }));
+    return R.anim(1.3, (c, p, F) => {
+      const K = Math.max(.15, minCm(F, 4));
+      from.forEach(h => {
+        c.save(); c.translate(h.x, h.y); c.scale(1, .55); c.globalAlpha = Math.sin(p * Math.PI);
+        c.strokeStyle = '#ffd966'; c.lineWidth = K * .4; c.beginPath(); c.arc(0, 0, K * 3 + p * K * 3, 0, TAU); c.stroke();
+        c.restore(); c.globalAlpha = 1;
+        star4(c, h.x, h.y - K * 2.5, K * 1.6 * Math.sin(p * Math.PI), '#fff7c2', .9);
+      });
+      sp.forEach(({ q, s }, i) => {
+        s.forEach(z => { const t = clamp((p - z.d) / .7, 0, 1); if (t <= 0 || t >= 1) return; star4(c, q.x + z.dx, q.y - t * K * 6 * z.v, K * .9 * (1 - t * .5), t < .5 ? '#9dffb0' : '#e6ffe9', 1 - t); });
+        const t = clamp((p - .1 - (i % 4) * .12) / .7, 0, 1);   // i numeri escono uno dopo l'altro (le truppe sono vicine: così non si sovrappongono)
+        if (t > 0 && t < 1) {
+          c.save(); c.globalAlpha = 1 - t; c.font = `bold ${K * 3.2}px sans-serif`; c.textAlign = 'center'; c.lineWidth = K * .6; c.strokeStyle = '#1d5b2a'; c.fillStyle = '#b8ffc4';
+          const ty = q.y - K * 3 - t * K * 4, txt = '+' + DM.fmtN(q.add); c.strokeText(txt, q.x, ty); c.fillText(txt, q.x, ty); c.restore();
+        }
+      });
+    });
+  }
   // Frecce infuocate: una pioggia di frecce che si accendono in volo e cadono su tutta l'area
   function fireArrowRain(R, x0, y0, x1, y1) {
     const area = (DM.BOMB.bomba && DM.BOMB.bomba.area) || .5, n = 16, L = Math.hypot(x1 - x0, y1 - y0), fly = clamp(.6 + L * .04, .7, 1.2);
@@ -988,19 +1069,25 @@
     if (!changed) { FX.finish(); commit(); return Promise.resolve(); }
     return FX.play(async R => {
       const pc = DM.PLAYER_COLORS;
-      const ant = !!(DM.isAntica && DM.isAntica());   // Antichità: frecce, massi, spade; Frecce infuocate e Fulmine di Giove
+      const pol = !!(DM.isPolvere && DM.isPolvere());   // Polvere da sparo: moschetti, cannoni, Razzi e Polveriera (come il gioco normale)
+      const ant = !!(DM.isOld && DM.isOld()) && !pol;   // Antichità e Medioevo: frecce, massi, spade; Frecce infuocate (Pioggia di fuoco) e Fulmine di Giove
+      const med = !!(DM.isMedioevo && DM.isMedioevo());   // Medioevo: palle di fuoco, il Drago, la Pioggia di meteore
       const sty = DM.troopStyle ? DM.troopStyle(G, G.p) : '', magic = sty === 'maghi', dyn = sty === 'miniera', merc = sty === 'mercanti', tribe = sty === 'tribu';   // stile di chi sta giocando
       // ---- fase "prima": la mappa mostra ancora com'era ----
       if (kind === 'shoot' && x.from && x.from.length) {
-        await (ant ? antShots : magic ? magicShots : merc ? coinShots : tribe ? arrowShots : sty === 'vichingo' ? axeShots : shots)(R, x.from, x.tx, x.ty);
+        await (pol ? polShots : med ? medShots : ant ? antShots : magic ? magicShots : merc ? coinShots : tribe ? arrowShots : sty === 'vichingo' ? axeShots : shots)(R, x.from, x.tx, x.ty);
       } else if (kind === 'bomb') {
         const big = x.k === 'superbomba';
         // il volo: diverso per stile (e per Bomba / Superbomba)
         // (il fulmine e la pioggia di stelle cadono dal cielo: sono loro il "volo")
-        const fly = ant ? (big ? (R2, a, b, tx, ty) => boltStrike(R2, tx, ty, true) : fireArrowRain) : sty === 'vichingo' ? (big ? (R2, a, b, tx, ty) => boltStrike(R2, tx, ty) : barrelFlight)
+        const fly = pol ? (big ? tntFlight : bombFlight) : med && big ? (R2, a, b, tx, ty) => starRain(R2, tx, ty) : ant ? (big ? (R2, a, b, tx, ty) => boltStrike(R2, tx, ty, true) : fireArrowRain) : sty === 'vichingo' ? (big ? (R2, a, b, tx, ty) => boltStrike(R2, tx, ty) : barrelFlight)
           : big && magic ? (R2, a, b, tx, ty) => starRain(R2, tx, ty) : big && dyn ? tntFlight : big && merc ? ingotFlight : big && tribe ? bigRockFlight
           : magic ? spellFlight : merc ? chestFlight : tribe ? rockFlight : bombFlight;
         await fly(R, x.sx, x.sy, x.tx, x.ty, big, dyn);
+      } else if (kind === 'board' && x.to) {
+        await boardFx(R, x.from || [], x.to, pc[G.p]);
+      } else if (kind === 'heal' && x.pts && x.pts.length) {
+        await healFx(R, x.from || [], x.pts);
       } else if (kind === 'berry') {
         await berryFlight(R, x.sx, x.sy, x.tx, x.ty, x.col);
       } else if (kind === 'mine' && x.die) {
@@ -1047,7 +1134,7 @@
         if (dyn || tribe) R.sfx('rocks', { big });
         R.buzz(big ? 'super' : 'bomb'); R.shake(big ? 18 : ant ? 4 : 9, big ? 1.1 : .5);
         // lo scoppio: diverso per stile (la Superbomba ha il suo)
-        const boom = vik ? (big ? boltScar : pitchFire) : big && magic ? spellBurst : big && dyn ? crater : big && merc ? coinFountain : big && tribe ? fireRain
+        const boom = (med || pol) && big ? crater : vik ? (big ? boltScar : pitchFire) : big && magic ? spellBurst : big && dyn ? crater : big && merc ? coinFountain : big && tribe ? fireRain
           : magic ? spellBurst : merc ? chestBurst : explosion;
         jobs.push(boom(R, x.tx, x.ty, big, dyn || tribe));
       }

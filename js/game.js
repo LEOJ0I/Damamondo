@@ -203,12 +203,12 @@
       kit: kitIdx, sold: '', out: false, noCap: false, dice: k.diceChoice || 0,
       res: { S: k.S, C: k.C === undefined ? 1 : k.C, N: k.N, E: k.E, acc: k.acc, citta: k.citta, min: k.min, porto: k.porto, aer: k.aer, col: 0, ponte1: k.ponte1 || 0, ponte2: 0 }
     };
-    if (DM.isAntica && DM.isAntica()) DM.TROOP_KEYS.split('').forEach(t => { if (k[t] && !G.players[o].res[t]) G.players[o].res[t] = k[t]; });   // Antichità: le altre truppe del kit (Arcieri, Cavalieri…)
+    if (DM.isOld && DM.isOld()) DM.TROOP_KEYS.split('').forEach(t => { if (k[t] && !G.players[o].res[t]) G.players[o].res[t] = k[t]; });   // Antichità: le altre truppe del kit (Arcieri, Cavalieri…)
     const cap = DM.addSite(G, o, 'cap', x, y);
     cap.inv.mon = k.money;
     if (k.materials) DM.MATERIALS.forEach(m => { if (m !== 'ossidiana' && m !== 'criolite') cap.inv.mat[m] = DM.QTY[m]; });
     if (k.potions) Object.keys(DM.POTIONS).forEach(pz => { cap.inv.mat[pz] = 2; });   // Maghi: 2 pozioni di ogni tipo
-    if (!(DM.isClassic && DM.isClassic()) && !(DM.isAntica && DM.isAntica())) DM.addSite(G, o, 'aer', x, y, { par: cap.id });   // Aeroporto gratis nella prima città (correzione); nel Classico gli Aeroporti non ci sono
+    if (!(DM.isClassic && DM.isClassic()) && !(DM.isOld && DM.isOld())) DM.addSite(G, o, 'aer', x, y, { par: cap.id });   // Aeroporto gratis nella prima città (correzione); nel Classico gli Aeroporti non ci sono
     DM.claim(G, o, x, y);
     return cap;
   };
@@ -220,6 +220,7 @@
     if (DM.isZombie && DM.isZombie() && DM.zombieStart) return DM.zombieStart(G);   // modalità Zombie: poi nascono le tane
     if (G.p < G.np - 1) { G.p++; G.phase = 'kit'; return ''; }
     G.p = 0; G.phase = 'play';
+    if (DM.isPolvere && DM.isPolvere() && DM.placeTreasures) DM.placeTreasures(G);   // Polvere da sparo: i forzieri nascosti
     return 'Schiera le tue truppe dalla riserva, vicino alla Capitale.';
   };
 })(globalThis.DM = globalThis.DM || {});

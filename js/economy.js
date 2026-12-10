@@ -43,6 +43,13 @@
 
   // ---- Acquisti dall'edificio selezionato ----
   DM.BUYABLE = Object.keys(DM.COST);
+  // truppe che si possono avere solo in pochi (Medioevo: un Drago a testa), contando anche la riserva
+  DM.maxError = function (G, k) {
+    const t = T[k];
+    if (!t || !t.max) return '';
+    const n = G.units.filter(u => u.o === G.p && u.t === k).length + (DM.cur(G).res[k] || 0);
+    return n >= t.max ? (t.max === 1 ? 'Puoi avere un solo ' + DM.trName(k) + '.' : 'Puoi avere al massimo ' + t.max + ' ' + DM.trName(k) + '.') : '';
+  };
   DM.buy = function (G, site, k) {
     const q = DM.cur(G);
     if (!site || site.o !== G.p) return 'Seleziona prima l’edificio in cui compri (servono i soldi e i materiali lì).';
@@ -55,7 +62,8 @@
     } else if (k === 'N' && (site.k === 'cap' || site.k === 'citta')) {
       at = DM.riverSpot(G, site);
       if (!at) return 'Le Navi nascono nei Porti, oppure sul fiume entro 1 cm da una Città.';
-    } else if (T[k] && !DM.SPAWNS[site.k].includes(k)) return 'Qui non si può creare ' + DM.nameOf(k) + '.';
+    } else if (T[k] && !DM.SPAWNS[site.k].includes(k)) return 'Qui non si può creare ' + DM.nameOf(k) + (T[k].capOnly ? ': si compra solo in ' + DM.nameOf('cap') + '.' : '.');
+    if (DM.maxError(G, k)) return DM.maxError(G, k);
     if (T[k] && !DM.canStand(G, k, at[0], at[1])) return DM.nameOf(k) + ' non può stare qui.';
     if (k === 'bomba' && !DM.BOMB.bomba.from.includes(site.k)) return 'Le Bombe si creano in Capitale, Città o Accampamento.';
     if (k === 'superbomba' && !DM.BOMB.superbomba.from.includes(site.k)) return 'Le Superbombe si creano in Capitale o Città.';
@@ -84,7 +92,7 @@
     }
     if (k === 'bomba' || k === 'superbomba' || DM.POTIONS[k]) {
       site.inv.mat[k] = (site.inv.mat[k] || 0) + 1;
-      return DM.nameOf(k) + (k === 'bomba' && DM.isAntica && DM.isAntica() ? ' create in ' : ' creata in ') + DM.nameOf(site.k) + '.';   // le Frecce infuocate (Antichità)
+      return DM.nameOf(k) + (k === 'bomba' && DM.isAntica && DM.isAntica() ? ' create in ' : k === 'bomba' && DM.isPolvere && DM.isPolvere() ? ' creati in ' : ' creata in ') + DM.nameOf(site.k) + '.';   // le Frecce infuocate (Antichità)
     }
     q.res[k] = (q.res[k] || 0) + 1;
     return DM.nameOf(k) + (['mina', 'min', 'citta', 'col'].includes(k) ? ' comprata: la trovi' : ' comprato: lo trovi') + ' nella riserva.';   // Miniera, Città, Coltivazione: femminile

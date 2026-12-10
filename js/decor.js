@@ -671,7 +671,109 @@
     }
   };
   const ANTICA_FROM = { F: ['tribu', 'S'], T: ['mercanti', 'T'], P: ['vichingo', 'T'], C: ['vichingo', 'C'], N: ['vichingo', 'N'], X: ['vichingo', 'X'] };
+  // Medioevo: disegni nuovi (Fante, Balestriere, Ariete, Carro coi cavalli); gli altri presi dagli stili e dall'Antichità
+  const MEDIOEVO_ICONS = {
+    S(c, col) {   // fante: elmo a punta con il nasale, scudo a mandorla con la croce, spada
+      c.beginPath(); c.moveTo(-.2, -.3); c.quadraticCurveTo(-.2, -.62, 0, -.7); c.quadraticCurveTo(.2, -.62, .2, -.3); c.closePath(); c.fill();
+      c.fillRect(-.03, -.34, .06, .16);
+      c.beginPath(); c.moveTo(-.2, -.16); c.lineTo(.2, -.16); c.lineTo(.17, .3); c.lineTo(-.17, .3); c.closePath(); c.fill();
+      c.lineWidth = .1; c.beginPath(); c.moveTo(-.09, .3); c.lineTo(-.13, .62); c.moveTo(.09, .3); c.lineTo(.13, .62); c.stroke();
+      c.beginPath(); c.moveTo(-.62, -.2); c.lineTo(-.18, -.2); c.quadraticCurveTo(-.18, .3, -.4, .52); c.quadraticCurveTo(-.62, .3, -.62, -.2); c.closePath(); c.fill();
+      c.fillStyle = col; c.fillRect(-.43, -.14, .06, .5); c.fillRect(-.56, 0, .32, .06); c.fillStyle = '#fff';
+      c.lineWidth = .08; c.beginPath(); c.moveTo(.3, .12); c.lineTo(.48, -.6); c.stroke();
+      c.lineWidth = .07; c.beginPath(); c.moveTo(.18, .02); c.lineTo(.44, .1); c.stroke();
+    },
+    F(c, col) {   // balestriere: cappello di ferro a tesa larga e la balestra puntata in avanti
+      c.beginPath(); c.arc(-.1, -.4, .15, 0, 7); c.fill();
+      c.beginPath(); c.ellipse(-.1, -.5, .3, .07, 0, 0, 7); c.fill(); c.beginPath(); c.arc(-.1, -.52, .17, Math.PI, 0); c.fill();
+      c.beginPath(); c.moveTo(-.3, -.22); c.lineTo(.1, -.22); c.lineTo(.08, .3); c.lineTo(-.28, .3); c.closePath(); c.fill();
+      c.lineWidth = .1; c.beginPath(); c.moveTo(-.2, .3); c.lineTo(-.24, .62); c.moveTo(-.02, .3); c.lineTo(.02, .62); c.stroke();
+      c.lineWidth = .09; c.beginPath(); c.moveTo(-.05, -.08); c.lineTo(.66, -.08); c.stroke();   // il fusto
+      c.lineWidth = .07; c.beginPath(); c.moveTo(.52, -.4); c.quadraticCurveTo(.42, -.08, .52, .24); c.stroke();   // l'arco
+      c.strokeStyle = col; c.lineWidth = .03; c.beginPath(); c.moveTo(.52, -.4); c.lineTo(.12, -.08); c.lineTo(.52, .24); c.stroke(); c.strokeStyle = '#fff';
+    },
+    Q(c, col) {   // ariete: tettoia di legno sulle ruote, il tronco con la testa di montone
+      c.beginPath(); c.moveTo(-.6, .1); c.lineTo(-.4, -.38); c.lineTo(.3, -.38); c.lineTo(.46, .1); c.closePath(); c.fill();
+      c.fillStyle = col; c.fillRect(-.42, -.24, .72, .06); c.fillStyle = '#fff';
+      c.lineWidth = .14; c.beginPath(); c.moveTo(-.66, .2); c.lineTo(.56, .2); c.stroke();
+      c.beginPath(); c.arc(.62, .2, .13, 0, 7); c.fill();
+      c.lineWidth = .06; c.beginPath(); c.arc(.6, .12, .12, -2.4, .9); c.stroke();
+      [-.42, .24].forEach(px => { c.beginPath(); c.arc(px, .46, .14, 0, 7); c.fill(); });
+    },
+    C(c, col) {   // carro coi cavalli: il cavallo davanti e il carro con le ruote
+      c.beginPath(); c.ellipse(.34, .02, .24, .12, 0, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(.5, -.02); c.lineTo(.62, -.28); c.lineTo(.74, -.24); c.lineTo(.62, .06); c.closePath(); c.fill();
+      c.lineWidth = .06; c.beginPath(); [.18, .28, .42, .52].forEach(px => { c.moveTo(px, .1); c.lineTo(px, .38); }); c.stroke();
+      c.beginPath(); c.moveTo(.1, 0); c.lineTo(-.08, .06); c.stroke();
+      c.fillRect(-.72, -.24, .66, .36);
+      c.fillStyle = col; c.fillRect(-.72, -.08, .66, .06); c.fillStyle = '#fff';
+      c.beginPath(); c.arc(-.52, .3, .14, 0, 7); c.arc(-.24, .3, .14, 0, 7); c.fill();
+    }
+  };
+  const MEDIOEVO_FROM = { K: ['antica', 'K'], M: ['maghi', 'S'], E: ['vichingo', 'E'], P: ['vichingo', 'T'], N: ['vichingo', 'N'], X: ['vichingo', 'X'] };
+  // Polvere da sparo: disegni nuovi (Moschettiere, Granatiere, Cannone, Fregata, Vascello); gli altri presi dagli stili e dalle altre epoche
+  const POLVERE_ICONS = {
+    S(c, col) {   // moschettiere: tricorno, giubba, moschetto con la baionetta
+      c.beginPath(); c.arc(-.08, -.4, .15, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(-.36, -.5); c.lineTo(-.08, -.7); c.lineTo(.2, -.5); c.lineTo(-.08, -.56); c.closePath(); c.fill();   // il tricorno
+      c.beginPath(); c.moveTo(-.3, -.22); c.lineTo(.14, -.22); c.lineTo(.2, .32); c.lineTo(-.36, .32); c.closePath(); c.fill();
+      c.fillStyle = col; c.beginPath(); c.moveTo(-.2, -.22); c.lineTo(.04, .3); c.lineTo(-.04, .3); c.lineTo(-.28, -.22); c.closePath(); c.fill(); c.fillStyle = '#fff';   // la bandoliera
+      c.lineWidth = .1; c.beginPath(); c.moveTo(-.2, .32); c.lineTo(-.24, .62); c.moveTo(.04, .32); c.lineTo(.08, .62); c.stroke();
+      c.lineWidth = .08; c.beginPath(); c.moveTo(.3, .3); c.lineTo(.42, -.5); c.stroke();   // il moschetto
+      c.lineWidth = .035; c.beginPath(); c.moveTo(.42, -.5); c.lineTo(.45, -.74); c.stroke();   // la baionetta
+    },
+    R(c, col) {   // granatiere: il berrettone a mitra e la granata con la miccia accesa in mano
+      c.beginPath(); c.arc(-.12, -.34, .15, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(-.3, -.42); c.lineTo(-.12, -.84); c.lineTo(.06, -.42); c.closePath(); c.fill();
+      c.fillStyle = col; c.fillRect(-.24, -.5, .24, .06); c.fillStyle = '#fff';
+      c.beginPath(); c.moveTo(-.34, -.18); c.lineTo(.1, -.18); c.lineTo(.14, .32); c.lineTo(-.38, .32); c.closePath(); c.fill();
+      c.lineWidth = .1; c.beginPath(); c.moveTo(-.24, .32); c.lineTo(-.28, .62); c.moveTo(0, .32); c.lineTo(.04, .62); c.stroke();
+      c.lineWidth = .08; c.beginPath(); c.moveTo(.08, -.12); c.lineTo(.36, -.36); c.stroke();
+      c.beginPath(); c.arc(.46, -.44, .17, 0, 7); c.fill();
+      c.strokeStyle = col; c.lineWidth = .04; c.beginPath(); c.moveTo(.54, -.58); c.quadraticCurveTo(.6, -.7, .7, -.68); c.stroke(); c.strokeStyle = '#fff';
+      c.fillStyle = '#ffd24a'; c.beginPath(); c.arc(.72, -.68, .05, 0, 7); c.fill(); c.fillStyle = '#fff';
+    },
+    P(c, col) {   // cannone: la canna lunga sull'affusto, la ruota grande, le palle impilate
+      c.save(); c.translate(-.1, .02); c.rotate(-.32);
+      c.beginPath(); c.moveTo(-.4, -.14); c.lineTo(.56, -.08); c.lineTo(.56, .08); c.lineTo(-.4, .14); c.closePath(); c.fill();
+      c.beginPath(); c.arc(-.42, 0, .16, 0, 7); c.fill();
+      c.fillStyle = col; c.fillRect(.4, -.1, .05, .2); c.fillStyle = '#fff';
+      c.restore();
+      c.beginPath(); c.moveTo(-.5, .16); c.lineTo(.08, .1); c.lineTo(.04, .24); c.lineTo(-.56, .3); c.closePath(); c.fill();
+      c.lineWidth = .07; c.beginPath(); c.arc(-.16, .34, .22, 0, 7); c.stroke();
+      c.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4; c.moveTo(-.16 + Math.cos(a) * .22, .34 + Math.sin(a) * .22); c.lineTo(-.16 - Math.cos(a) * .22, .34 - Math.sin(a) * .22); } c.stroke();
+      [[.38, .5], [.56, .5], [.47, .36]].forEach(([px, py]) => { c.beginPath(); c.arc(px, py, .09, 0, 7); c.fill(); });
+    },
+    N(c, col) {   // fregata: scafo slanciato, due alberi con le vele quadre, la bandiera
+      c.beginPath(); c.moveTo(-.7, .14); c.lineTo(.7, .1); c.lineTo(.5, .4); c.lineTo(-.5, .4); c.closePath(); c.fill();
+      c.fillStyle = col; [-.36, -.1, .16].forEach(px => c.fillRect(px, .2, .1, .07)); c.fillStyle = '#fff';
+      c.lineWidth = .06; c.beginPath(); c.moveTo(-.22, .12); c.lineTo(-.22, -.68); c.moveTo(.26, .1); c.lineTo(.26, -.58); c.moveTo(.7, .1); c.lineTo(.86, -.06); c.stroke();
+      [[-.22, -.6, .44, .26], [-.22, -.28, .5, .3], [.26, -.5, .38, .22], [.26, -.22, .44, .26]].forEach(([mx, my, w, h]) => {
+        c.beginPath(); c.moveTo(mx - w / 2, my); c.lineTo(mx + w / 2, my); c.quadraticCurveTo(mx + w / 2 + .04, my + h / 2, mx + w / 2, my + h); c.lineTo(mx - w / 2, my + h); c.quadraticCurveTo(mx - w / 2 + .04, my + h / 2, mx - w / 2, my); c.closePath(); c.fill();
+      });
+      c.fillStyle = col; c.beginPath(); c.moveTo(-.22, -.68); c.lineTo(-.02, -.62); c.lineTo(-.22, -.56); c.closePath(); c.fill();
+    },
+    V(c, col) {   // vascello di linea: scafo alto con due file di cannoni, tre alberi
+      c.beginPath(); c.moveTo(-.76, .02); c.lineTo(.72, .02); c.lineTo(.56, .46); c.lineTo(-.6, .46); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(-.76, .02); c.lineTo(-.78, -.14); c.lineTo(-.5, -.1); c.lineTo(-.5, .02); c.closePath(); c.fill();
+      c.fillStyle = col; for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) c.fillRect(-.5 + i * .19, .1 + r * .15, .08, .06); c.fillStyle = '#fff';
+      c.lineWidth = .06; c.beginPath(); [-.42, .04, .44].forEach((px, i) => { c.moveTo(px, .02); c.lineTo(px, i === 1 ? -.78 : -.62); }); c.stroke();
+      [[-.42, -.56, .36], [-.42, -.3, .42], [.04, -.72, .4], [.04, -.44, .46], [.04, -.16, .5], [.44, -.56, .36], [.44, -.3, .4]].forEach(([mx, my, w]) => {
+        c.beginPath(); c.moveTo(mx - w / 2, my); c.lineTo(mx + w / 2, my); c.lineTo(mx + w / 2 - .02, my + .22); c.lineTo(mx - w / 2 + .02, my + .22); c.closePath(); c.fill();
+      });
+      c.fillStyle = col; c.beginPath(); c.moveTo(.04, -.78); c.lineTo(.26, -.72); c.lineTo(.04, -.66); c.closePath(); c.fill();
+    }
+  };
+  const POLVERE_FROM = { K: ['antica', 'K'], C: ['medioevo', 'C'], B: ['vichingo', 'A'], X: ['mercanti', 'X'] };
   DM.drawTroopIcon = function (c, t, x, y, r, style, col) {
+    if (DM.isPolvere && DM.isPolvere()) {
+      const w = POLVERE_FROM[t], f = POLVERE_ICONS[t] || (w && (w[0] === 'antica' ? ANTICA_ICONS[w[1]] : w[0] === 'medioevo' ? MEDIOEVO_ICONS[w[1]] : STYLE_ICONS[w[0]][w[1]]));
+      if (f) { c.save(); c.translate(x, y); c.scale(r, r); c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; f(c, col || '#888'); c.restore(); return; }
+    }
+    if (DM.isMedioevo && DM.isMedioevo()) {
+      const w = MEDIOEVO_FROM[t], f = MEDIOEVO_ICONS[t] || (w && (w[0] === 'antica' ? ANTICA_ICONS[w[1]] : STYLE_ICONS[w[0]][w[1]]));
+      if (f) { c.save(); c.translate(x, y); c.scale(r, r); c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; f(c, col || '#888'); c.restore(); return; }
+    }
     if (DM.isAntica && DM.isAntica()) {
       const f = ANTICA_ICONS[t] || (ANTICA_FROM[t] && STYLE_ICONS[ANTICA_FROM[t][0]][ANTICA_FROM[t][1]]);
       if (f) { c.save(); c.translate(x, y); c.scale(r, r); c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; f(c, col || '#888'); c.restore(); return; }
