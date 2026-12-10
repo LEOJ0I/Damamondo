@@ -30,7 +30,7 @@
   // burnHit: chi viene colpito brucia per 2 turni; max: quanti se ne possono avere; capOnly: si compra solo nella Capitale
   const TROOPS = {
     S: { name: 'Fante', label: 'Fa', kind: 'land', range: .5, dmg: 100, hp: 150, land: SPD.S, melee: true },
-    F: { name: 'Balestriere', label: 'Ba', kind: 'land', range: 2, dmg: 90, hp: 90, land: SPD.F, solo: true, bolt: true, vsAir: 2 },
+    F: { name: 'Balestriere', label: 'Ba', kind: 'land', range: 2.5, dmg: 90, hp: 90, land: SPD.F, solo: true, bolt: true, vsAir: 2 },
     K: { name: 'Cavaliere in armatura', label: 'Cv', kind: 'land', range: .5, dmg: 200, hp: 300, land: SPD.K, melee: true, solo: true, armor: .7 },
     P: { name: 'Trabucco', label: 'Tb', kind: 'land', range: 5, dmg: 150, hp: 600, land: SPD.P, siege: 2000 / 150, mech: true },   // 150 alle truppe, 2.000 agli edifici
     Q: { name: 'Ariete', label: 'At', kind: 'land', range: .5, dmg: 3000, hp: 2000, land: SPD.Q, melee: true, siege: 1, siegeOnly: true, mech: true },
@@ -48,8 +48,8 @@
   const cost = (m, r) => [{ m, r: r || {} }];
   M.COST = Object.assign({}, clone(N.COST), {
     S: cost(5000, { ferro: 100 }),
-    F: cost(6000, { legno: 400, ferro: 100 }),
-    K: cost(20000, { ferro: 400 }),
+    F: cost(5000, { legno: 400, ferro: 100 }),
+    K: cost(15000, { ferro: 400 }),
     P: cost(40000, { legno: 3000, pietra: 3 }),
     Q: cost(25000, { legno: 2000, ferro: 200 }),
     M: cost(20000, { argento: 50 }),
@@ -79,7 +79,8 @@
     { name: 'Navigatori', money: 20000, S: 10, F: 5, K: 2, N: 4, acc: 10, citta: 0, porto: 12, min: 0, aer: 0 },
     { name: 'Maghi', money: 30000, S: 3, F: 2, M: 2, N: 1, acc: 1, citta: 0, porto: 2, min: 2, aer: 0, potions: true, diceChoice: 2 }
   ];
-  DM.MODE_TABLES.medioevo = { T: M, S: Object.assign({}, DM.MODE_TABLES.normale.S) };
+  const N0 = DM.MODE_TABLES.normale.S;   // negli scenari (Macchina del tempo) mosse e spari a 8 dal primo giro
+  DM.MODE_TABLES.medioevo = { T: M, S: Object.assign({}, N0, { moveLimit: r => DM.scenOn ? Math.max(8, N0.moveLimit(r)) : N0.moveLimit(r), shotLimit: r => DM.scenOn ? Math.max(8, N0.shotLimit(r)) : N0.shotLimit(r) }) };
   DM.isMedioevo = () => DM.mode === 'medioevo';
 
   // ---- le altre tabelle (come nell'Antichità) ----
@@ -174,7 +175,7 @@
         '<h4>Edifici, ponti, mura e strade</h4>' +
         art('La Capitale si chiama <b>Castello del Re</b>; le regole degli edifici sono quelle di sempre.', 'Il Castello') +
         table(['Cosa', 'Costo'], [['Porto', cost('porto')], [DM.NAMES.ponte1, cost('ponte1')], ['Miglioramento ponte (diventa di pietra)', cost('upg_ponte')], ['Mura di pietra (1 cm)', cost('muro')],
-          ['Strada lastricata (1 cm)', n(DM.ROAD_COST.m) + ' soldi + ' + Object.keys(DM.ROAD_COST.r).map(m => qty(m, DM.ROAD_COST.r[m])).join(' oppure ')]]) +
+          ['Strada lastricata (1 cm)', n(DM.ROAD_COST.m) + ' soldi + ' + Object.keys(DM.ROAD_COST.r).map(m => qty(m, DM.ROAD_COST.r[m])).join(' + ')]]) +
         '<h4>Kit di partenza</h4>' +
         table(['', ...DM.KITS.map(k => k.name)], [['Soldi', ...DM.KITS.map(k => n(k.money))], ...['S', 'F', 'K', 'M', 'N'].map(t => [T[t].name, ...DM.KITS.map(k => k[t] || '–')]),
           ['Accampamenti', ...DM.KITS.map(k => k.acc || '–')], ['Città', ...DM.KITS.map(k => k.citta || '–')], ['Porti', ...DM.KITS.map(k => k.porto || '–')], ['Miniere', ...DM.KITS.map(k => k.min || '–')]]) +

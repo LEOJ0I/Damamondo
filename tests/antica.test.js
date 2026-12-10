@@ -26,7 +26,7 @@ test('Antichità: tabelle, legno, miniere; tornando al normale tutto torna com�
   // la pietra: in Montagna, Alta montagna, Deserto e Vulcanico; 5 t per miniera, il legno 2 t
   assert.equal(Object.values(DM.MINE_TABLE).join(' ').split(' ').filter(m => m === 'pietra').length, 5);
   assert.deepEqual([DM.QTY.legno, DM.QTY.pietra, DM.unitOf('pietra'), DM.BANK.pietra[1]], [2000, 5, 't', 4000]);
-  assert.deepEqual([DM.COST.F[0], DM.COST.P[0].r, DM.COST.muro[0].r, DM.ROAD_COST.r], [{ m: 4000, r: { legno: 400 } }, { legno: 2000, pietra: 2 }, { pietra: 5 }, { pietra: 10, oro: 100 }]);
+  assert.deepEqual([DM.COST.F[0], DM.COST.P[0].r, DM.COST.muro[0].r, DM.ROAD_COST.r], [{ m: 4000, r: { legno: 400 } }, { legno: 2000, pietra: 2 }, { pietra: 5 }, { pietra: 3, oro: 100 }]);
   assert.ok(Object.values(DM.MINE_TABLE).every(t => t.split(' ').every(m => DM.MATERIALS.includes(m))), 'nelle miniere solo materiali antichi');
   assert.ok(Object.values(DM.COST).every(c => c.every(o => Object.keys(o.r).every(m => DM.MATERIALS.includes(m) || m === 'legno'))), 'nei costi solo materiali antichi');
   assert.deepEqual([DM.nameOf('bomba'), DM.nameOf('superbomba')], ['Frecce infuocate', 'Fulmine di Giove']);
@@ -156,7 +156,7 @@ test('il capitolo delle Regole: tabelle antiche, e poi la modalità torna com’
 test('il Legionario: 120 di danno, 250 di vita, 2 punti; lo scudo dimezza le frecce degli Arcieri ma non le spade', () => {
   const G = agame();
   assert.deepEqual([DM.TROOPS.L.dmg, DM.TROOPS.L.hp, DM.LAND_PTS.L, DM.TROOP_VALUE.L, DM.TROOPS.K.dmg], [120, 250, 2, 2, 150]);
-  assert.deepEqual(DM.COST.L, [{ m: 9000, r: { rame: 2, ferro: 200 } }]);
+  assert.deepEqual(DM.COST.L, [{ m: 7000, r: { rame: 2, ferro: 200 } }]);
   assert.deepEqual([DM.BIOME_DMG.L, DM.BIOME_DMG.K, DM.BIOME_DMG.S], [{ D: 80, G: 170 }, { D: 110, G: 210 }, { D: 60, G: 130 }]);
   G.round = 21;
   const leg = DM.addUnit(G, 'L', 1, 40, 25), arc = DM.addUnit(G, 'F', 0, 38, 25);
@@ -170,4 +170,49 @@ test('il Legionario: 120 di danno, 250 di vita, 2 punti; lo scudo dimezza le fre
   DM.shoot(G, k, 40, 25);
   assert.ok(!G.units.includes(leg) && !G.units.some(u => u.o === 1 && u.t === 'S'));
   DM.setMode('normale');
+});
+
+test('epoche antiche: sulla strada raddoppiano tutte le truppe di terra tranne il Carro', () => {
+  for (const mode of ['antica', 'medioevo', 'polvere']) {
+    DM.setMode(mode);
+    const map = DM.mapFromFn(testBiome);
+    map.opts.mode = mode;
+    const G = DM.newGame(map.opts, 1, map);
+    for (const k of DM.TROOP_KEYS) {
+      if (DM.TROOPS[k].kind !== 'land') continue;
+      const u = { t: k, o: 0, x: 20, y: 20 }, v = DM.speedAt(G, u, 20, 20, false), w = DM.speedAt(G, u, 20, 20, true);
+      assert.equal(w, k === 'C' ? v : v * 2, mode + ' ' + DM.TROOPS[k].name);
+    }
+  }
+  DM.setMode('normale');
+});
+
+test('Macchina del tempo nell’Antichità: Roma contro Cartagine, 218 a.C. (solo col Laboratorio, sempre con le regole antiche)', () => {
+  const S = DM.scenarioById('roma218');
+  assert.ok(S && S.lab && S.era === 'antica');
+  assert.ok(!DM.scenarioList(false).includes(S), 'senza Laboratorio non si vede');
+  assert.equal(DM.scenarioList(true)[0], S, 'col Laboratorio è il primo (il più antico)');
+  const G = DM.newScenario('roma218', 0, 'normale', { goals: true });   // anche senza opts.era: è sempre nell'Antichità
+  assert.equal(G.map.opts.mode, 'antica');
+  assert.equal(DM.mode, 'antica');
+  assert.equal(DM.moveLimit(1), 8); assert.equal(DM.shotLimit(1), 8);
+  assert.equal(G.names.join(','), 'Annibale,Cartagine,Roma,Siracusa,Galli,Numidi');
+  S.sides.forEach(sd => sd.cities.forEach(c => assert.ok(G.sites.some(s => s.name === c[0]), c[0])));   // tutte le città sulla mappa
+  S.goals.flat().forEach(gl => (gl.c || []).forEach(n => assert.ok(G.sites.some(s => s.name === n), 'obiettivo: ' + n)));
+  assert.equal(G.units.filter(u => u.o === 0 && u.t === 'T').length, 4, 'gli Elefanti di Annibale');
+  assert.ok(G.units.every(u => DM.TROOPS[u.t]), 'solo truppe antiche');
+  assert.equal(G.treasures ? G.treasures.length : 0, 0, 'niente tesori');
+  // gli anni avanti Cristo scendono; le notizie della storia vera arrivano con la loro data
+  assert.equal(DM.dateText(DM.gameMonths(G)), 'aprile 218 a.C.');
+  assert.equal(DM.dateText(DM.gameMonths(G, 5)), 'aprile 217 a.C.');
+  G.round = 3; assert.match(DM.inventNews(G), /Ottobre 218 a\.C\.: .*Alpi/);
+  G.round = 2; assert.equal(DM.inventNews(G), '');
+  // salvata e riaperta: ancora nell'Antichità
+  G.round = 1;
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(H.map.opts.mode, 'antica'); assert.equal(DM.mode, 'antica'); assert.equal(DM.moveLimit(1), 8);
+  // i bot giocano qualche turno senza errori
+  for (let k = 0; k < 12; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
+  // le regole lo raccontano
+  assert.match(DM.anticaRulesHTML(), /218 a\.C\./);
 });

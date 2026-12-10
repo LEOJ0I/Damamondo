@@ -4,6 +4,8 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const path = require('path');
 const { chromium, devices } = require('playwright');
 const { serve } = require('./server');
+// gli id delle lettere della 📬 Posta (dal file del gioco: valgono anche per le lettere future)
+const MAIL_IDS = (() => { const D = globalThis.DM; globalThis.DM = {}; require('../js/mail.js'); const ids = globalThis.DM.MAIL.map(m => m.id); globalThis.DM = D; return ids; })();
 let URL, srv;
 const SHOTS = process.env.SHOTS;
 
@@ -93,6 +95,14 @@ const findSpot = (far, minD) => ev(([far, minD]) => {
 test.before(async () => {
   srv = await serve(); URL = srv.url;
   browser = await chromium.launch();
+  // i telefoni di prova hanno già impostazioni salvate: per la 📬 Posta "giocavano già" e l'avviso delle novità coprirebbe il menu.
+  // Qui gli avvisi sono già stati visti (le lettere restano da leggere); { freshMail: true } = telefono nuovo (prova della Posta)
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (o = {}) => {
+    const { freshMail, ...rest } = o, c = await newContext(rest);
+    if (!freshMail) await c.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-posta')) localStorage.setItem('damamondo-posta', JSON.stringify({ read: [], pop: ids })); } catch (e) {} }, MAIL_IDS);
+    return c;
+  };
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   // in queste prove le animazioni sono spente (tutto subito); le animazioni hanno la loro prova (fx.test.js)
   await ctx.addInitScript(() => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false}'); } catch (e) {} });
@@ -646,6 +656,42 @@ test('impostazioni: ingranaggio nel menu e in partita, musica sì/no e volume ri
   await page.keyboard.press('Escape');
   assert.equal(await page.isHidden('#settings'), true);
   assert.deepEqual(errors, []);
+});
+
+test('posta: pallino delle lettere, Privacy in cima, avviso a comparsa una volta sola e mai in partita', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], freshMail: true });   // telefono nuovo: chi arriva adesso
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  assert.equal(await p.locator('#mailBadge').innerText(), '2');
+  await p.click('#mailBtn');
+  assert.deepEqual((await p.locator('#mail [data-mail]').evaluateAll(l => l.map(b => b.dataset.mail))).slice(0, 2), ['privacy', 'benvenuto']);
+  assert.deepEqual(await p.locator('#mail .mitem.new').evaluateAll(l => l.map(b => b.dataset.mail)), ['privacy', 'benvenuto'], 'da leggere solo queste due');
+  await p.click('[data-mail=privacy]');
+  assert.match(await p.locator('#mailBody').innerText(), /damamondo\.2@gmail\.com/);
+  await p.click('[data-mailback]');
+  assert.equal(await p.locator('#mail .mitem.new').count(), 1);
+  await p.keyboard.press('Escape');
+  assert.equal(await p.isHidden('#mail'), true);
+  assert.equal(await p.locator('#mailBadge').innerText(), '1');
+  await p.reload(); await p.waitForSelector('[data-m=gioca]');
+  assert.equal(await p.locator('#mailBadge').innerText(), '1', 'ricordato dopo la ricarica');
+  // una lettera grande nuova: si apre da sola nel menu; "Leggi dopo" la lascia da leggere e non si riapre
+  await p.evaluate(() => { DM.MAIL.push({ id: 'prova', date: '2026-12-11', icon: '⏳', title: 'Prova', body: '<p>Novità</p>', big: true }); DM.showMenu('home'); });
+  assert.equal(await p.isVisible('#mail'), true);
+  assert.match(await p.locator('#mailBody').innerText(), /Novità/);
+  await p.click('#mailBtns >> text=Leggi dopo');
+  assert.equal(await p.locator('#mailBadge').innerText(), '2');
+  await p.evaluate(() => DM.showMenu('home'));
+  assert.equal(await p.isHidden('#mail'), true, 'una volta sola');
+  // in partita no
+  await p.evaluate(() => { DM.MAIL.push({ id: 'prova2', date: '2026-12-12', icon: '🌐', title: 'Prova 2', body: '', big: true }); document.getElementById('game').hidden = false; DM.Mail.menuShown(); });
+  assert.equal(await p.isHidden('#mail'), true, 'mai durante una partita');
+  await p.evaluate(() => { document.getElementById('game').hidden = true; DM.showMenu('home'); });
+  await p.click('#mailBtns >> text=Bello!');
+  assert.equal(await p.locator('#mailBadge').innerText(), '2');   // letta la 2, restano Benvenuto e Prova
+  assert.deepEqual(errs, []);
+  await ctx.close();
 });
 
 test('schermata di gioco: mappa a tutto schermo, tendina, riquadro, zoom con due dita', async () => {
@@ -1743,6 +1789,26 @@ test('multiplayer: chi si scollega rientra al suo posto; il capo riapre la parti
   await A.click('#end'); await until(B, /Tocca a te/);
   assert.deepEqual(errs, []);
   await ctx2.close();
+});
+
+test('macchina del tempo nell’Antichità 🧪: Roma contro Cartagine si vede solo col Laboratorio e si gioca con Legionari ed Elefanti', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  const toScen = async () => { await p.click('[data-m=gioca]'); await p.click('[data-m=locale]'); await p.click('[data-m=nuova]'); await p.click('[data-m=mode][data-arg=scenario]'); };
+  await toScen();
+  assert.equal(await p.locator('[data-m=scen][data-arg=roma218]').count(), 0, 'senza Laboratorio non c’è');
+  await p.evaluate(() => { DM.Prefs.set({ lab: true }); DM.showMenu('nuova'); });
+  await p.click('[data-m=scen][data-arg=roma218]');
+  assert.match(await p.locator('#menuBody').innerText(), /Annibale[\s\S]*Antichità[\s\S]*Siracusa[\s\S]*Numidi/);
+  await p.click('[data-m=sside][data-arg="2"]');   // Roma
+  await p.click('[data-m=iniziaScen]');
+  await p.waitForFunction(() => DM.game && DM.game.scen === 'roma218' && !document.getElementById('game').hidden, null, { timeout: 60000 });
+  assert.deepEqual(await p.evaluate(() => [DM.mode, DM.isBot(DM.game, 2), DM.moveLimit(1), DM.game.units.some(u => u.o === 0 && u.t === 'T')]), ['antica', false, 8, true]);
+  assert.deepEqual(errs, []);
+  await ctx.close();
 });
 
 test('macchina del tempo: Nuova partita → Macchina del tempo → Europa 1941 col Regno Unito: la mappa vera, i bot giocano, poi tocca a te', async () => {

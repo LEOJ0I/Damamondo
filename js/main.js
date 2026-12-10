@@ -4,6 +4,7 @@
   DM.Music.init();
   DM.Sfx.init();
   DM.startSettings();
+  DM.startMail();
   DM.startUI();
   DM.startMenu();
   // app installabile: il gioco funziona anche senza internet (solo sul sito vero, in https o in prova su localhost)

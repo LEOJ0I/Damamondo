@@ -41,7 +41,7 @@
   A.COST = Object.assign({}, clone(N.COST), {
     S: cost(4000, { rame: 1 }),
     F: cost(4000, { legno: 400 }),
-    L: cost(9000, { rame: 2, ferro: 200 }),   // il bronzo di scudo ed elmo, il ferro della spada
+    L: cost(7000, { rame: 2, ferro: 200 }),   // il bronzo di scudo ed elmo, il ferro della spada
     K: cost(15000, { ferro: 200 }),
     T: cost(80000, { oro: 50 }),
     P: cost(30000, { legno: 2000, pietra: 2 }),   // i massi da lanciare
@@ -70,7 +70,8 @@
     { name: 'Navigatori', money: 20000, S: 10, F: 5, L: 2, K: 2, N: 4, acc: 10, citta: 0, porto: 12, min: 0, aer: 0 },
     { name: 'Maghi', money: 30000, S: 3, F: 2, N: 1, acc: 1, citta: 0, porto: 2, min: 2, aer: 0, potions: true, diceChoice: 2 }
   ];
-  DM.MODE_TABLES.antica = { T: A, S: Object.assign({}, DM.MODE_TABLES.normale.S) };
+  const N0 = DM.MODE_TABLES.normale.S;   // negli scenari (Macchina del tempo) mosse e spari a 8 dal primo giro
+  DM.MODE_TABLES.antica = { T: A, S: Object.assign({}, N0, { moveLimit: r => DM.scenOn ? Math.max(8, N0.moveLimit(r)) : N0.moveLimit(r), shotLimit: r => DM.scenOn ? Math.max(8, N0.shotLimit(r)) : N0.shotLimit(r) }) };
   DM.isAntica = () => DM.mode === 'antica';
 
   // ---- le altre tabelle (le altre modalità non le cambiano: qui si mettono e si tolgono) ----
@@ -83,7 +84,7 @@
     TUNDRA_RANGE: 'FP',   // chi tira da lontano
     RANGE_BIOMES: 'TMA',  // Tundra, Montagna, Alta montagna: gittata doppia…
     RANGE_MULT: { A: 2.5 },   // …e in Alta montagna ×2,5
-    ROAD_COST: { m: 1e4, r: { pietra: 10, oro: 100 } },   // le strade lastricate
+    ROAD_COST: { m: 1e4, r: { pietra: 3, oro: 100 } },   // le strade lastricate
     // danno in Deserto e Giungla (circa ×0,7 e ×1,4, alla decina)
     BIOME_DMG: { S: { D: 60, G: 130 }, F: { D: 40, G: 80 }, L: { D: 80, G: 170 }, K: { D: 110, G: 210 }, T: { D: 550, G: 1150 }, P: { D: 140, G: 280 } },
     // effetto dal secondo in poi: [deserto danno, giungla danno, tundra gittata, palude velocità]
@@ -194,13 +195,15 @@
         table(['Materiale', 'Prodotto da una miniera', 'Al Banco'], ['legno', 'pietra'].map(m => [cap(m), qty(m, DM.QTY[m]), qty(m, DM.BANK[m][0]) + ' = ' + n(DM.BANK[m][1]) + ' soldi'])) +
         '<h4>Edifici, ponti, mura e strade</h4>' +
         table(['Cosa', 'Costo'], [['Porto', cost('porto')], [DM.NAMES.ponte1, cost('ponte1')], ['Miglioramento ponte (diventa di pietra)', cost('upg_ponte')], ['Muro di pietra (1 cm)', cost('muro')],
-          ['Strada lastricata (1 cm)', n(DM.ROAD_COST.m) + ' soldi + ' + Object.keys(DM.ROAD_COST.r).map(m => qty(m, DM.ROAD_COST.r[m])).join(' oppure ')]]) +
+          ['Strada lastricata (1 cm)', n(DM.ROAD_COST.m) + ' soldi + ' + Object.keys(DM.ROAD_COST.r).map(m => qty(m, DM.ROAD_COST.r[m])).join(' + ')]]) +
         '<h4>Kit di partenza</h4>' +
         table(['', ...DM.KITS.map(k => k.name)], [['Soldi', ...DM.KITS.map(k => n(k.money))], ...['S', 'F', 'L', 'K', 'N'].map(t => [T[t].name, ...DM.KITS.map(k => k[t] || '–')]),
           ['Accampamenti', ...DM.KITS.map(k => k.acc || '–')], ['Città', ...DM.KITS.map(k => k.citta || '–')], ['Porti', ...DM.KITS.map(k => k.porto || '–')], ['Miniere', ...DM.KITS.map(k => k.min || '–')]]) +
         art('Ogni kit ha anche la Capitale e un Carro coi buoi; non c’è l’Aeroporto gratis.', 'Dotazione comune') +
         (DM.CARDS_ANTICA ? '<h4>Eventi</h4>' + art('Le carte sono quelle del gioco normale; cinque parlano delle cose antiche:', 'Carte cambiate') +
           ul(['giri5', 'giri10'].flatMap(d => DM.CARDS_ANTICA[d].filter(c => c !== DM.CARDS_NORMAL[d][DM.CARDS_ANTICA[d].indexOf(c)]).map(c => c.text.replace(/^…/, ''))).map(cap)) : '') +
+        '<h4>Macchina del tempo</h4>' +
+        art('Con il Laboratorio acceso, nella Macchina del tempo c’è lo scenario <b>Mediterraneo, primavera 218 a.C.</b>: Annibale e Cartagine contro Roma e Siracusa, con i Galli e i Numidi neutrali. Si gioca sempre con le regole dell’Antichità e con quelle della Macchina del tempo: <b>8 mosse e 8 spari</b> dal primo giro, ogni giro sono 3 mesi, gli obiettivi segreti. Gli anni sono avanti Cristo e quindi scendono (218, 217, 216 a.C.…); arrivano le notizie della storia vera (Annibale sulle Alpi, il Trasimeno, Canne…), ma non cambiano niente. Non ci sono i tesori nascosti e le invenzioni.', 'Roma contro Cartagine') +
         box('imp', 'Gli stili delle truppe (trofei) nell’Antichità non si vedono: ogni truppa ha il suo disegno.') + '</section>';
     } finally { DM.setMode(was); }
   };

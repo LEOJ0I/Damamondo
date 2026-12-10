@@ -48,8 +48,8 @@
   M.COST = Object.assign({}, clone(N.COST), {
     S: cost(7000, { ferro: 100, piombo: 1 }),
     R: cost(9000, { piombo: 1, carbone: 1 }),
-    K: cost(18000, { ferro: 300 }),
-    P: cost(45000, { ferro: 2000, carbone: 2 }),
+    K: cost(12000, { ferro: 300 }),
+    P: cost(45000, { ferro: 1000, carbone: 2 }),
     B: cost(30000, { argento: 50 }),
     C: cost(25000, { legno: 1200 }),
     N: cost(20000, { legno: 3000, piombo: 1 }),
@@ -77,7 +77,9 @@
     { name: 'Navigatori', money: 20000, S: 10, R: 5, K: 2, N: 4, acc: 10, citta: 0, porto: 12, min: 0, aer: 0 },
     { name: 'Maghi', money: 30000, S: 3, R: 2, N: 1, acc: 1, citta: 0, porto: 2, min: 2, aer: 0, potions: true, diceChoice: 2 }
   ];
-  DM.MODE_TABLES.polvere = { T: M, S: Object.assign({}, DM.MODE_TABLES.normale.S) };
+  // negli scenari della Macchina del tempo (🧪: 1812, 1860, 1861) la guerra è già cominciata: mosse e spari a 8 dal primo giro
+  const N0 = DM.MODE_TABLES.normale.S;
+  DM.MODE_TABLES.polvere = { T: M, S: Object.assign({}, N0, { moveLimit: r => DM.scenOn ? Math.max(8, N0.moveLimit(r)) : N0.moveLimit(r), shotLimit: r => DM.scenOn ? Math.max(8, N0.shotLimit(r)) : N0.shotLimit(r) }) };
   DM.isPolvere = () => DM.mode === 'polvere';
 
   // ---- le altre tabelle (come nell'Antichità, più il piombo) ----
@@ -272,13 +274,15 @@
         '<h4>Edifici, ponti, mura e strade</h4>' +
         art('La Capitale si chiama <b>Reggia</b>; le regole degli edifici sono quelle di sempre.', 'La Reggia') +
         table(['Cosa', 'Costo'], [['Porto', cost('porto')], [DM.NAMES.ponte1, cost('ponte1')], ['Miglioramento ponte (diventa di pietra)', cost('upg_ponte')], ['Mura di pietra (1 cm)', cost('muro')],
-          ['Strada lastricata (1 cm)', n(DM.ROAD_COST.m) + ' soldi + ' + Object.keys(DM.ROAD_COST.r).map(m => qty(m, DM.ROAD_COST.r[m])).join(' oppure ')]]) +
+          ['Strada lastricata (1 cm)', n(DM.ROAD_COST.m) + ' soldi + ' + Object.keys(DM.ROAD_COST.r).map(m => qty(m, DM.ROAD_COST.r[m])).join(' + ')]]) +
         '<h4>Kit di partenza</h4>' +
         table(['', ...DM.KITS.map(k => k.name)], [['Soldi', ...DM.KITS.map(k => n(k.money))], ...['S', 'R', 'K', 'N'].map(t => [T[t].name, ...DM.KITS.map(k => k[t] || '–')]),
           ['Accampamenti', ...DM.KITS.map(k => k.acc || '–')], ['Città', ...DM.KITS.map(k => k.citta || '–')], ['Porti', ...DM.KITS.map(k => k.porto || '–')], ['Miniere', ...DM.KITS.map(k => k.min || '–')]]) +
         art('Ogni kit ha anche la Reggia e un Carro coi cavalli; non c’è l’Aeroporto gratis.', 'Dotazione comune') +
         '<h4>Eventi</h4>' + art('Le carte sono quelle del gioco normale; sei parlano delle cose della Polvere da sparo:', 'Carte cambiate') +
         '<ul>' + ['giri5', 'giri10'].flatMap(d => DM.CARDS_POLVERE[d].filter((c, i) => c !== DM.CARDS_NORMAL[d][i]).map(c => c.text.replace(/^…/, ''))).map(t => `<li>${cap(t)}</li>`).join('') + '</ul>' +
+        '<h4>Macchina del tempo</h4>' +
+        art('Con il Laboratorio acceso, gli scenari <b>Europa 1812</b>, <b>Italia 1860</b> e <b>Secessione 1861</b> si giocano con le regole della Polvere da sparo: gli eserciti di partenza hanno anche Ussari, Cannoni, Granatieri e Vascelli (gli Inglesi nel 1812 hanno i Razzi, l’Unione nel 1861 la Mongolfiera). Restano le regole della Macchina del tempo: <b>8 mosse e 8 spari</b> dal primo giro, ogni giro sono 3 mesi, gli obiettivi segreti. Non ci sono i tesori nascosti e non arrivano le invenzioni moderne (mine, Sottomarini, aerei).', 'Scenari nella Polvere da sparo') +
         box('imp', 'Gli stili delle truppe (trofei) nella Polvere da sparo non si vedono: ogni truppa ha il suo disegno.') + '</section>';
     } finally { DM.setMode(was); }
   };

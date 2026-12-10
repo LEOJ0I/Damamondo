@@ -47,7 +47,9 @@
     const d = T[u.t], b = DM.bAt(G, x, y);
     let v = DM.baseSpeed(G, u.t, x, y, u.o);
     if (v <= 0) return 0;
-    if (road && (u.t === 'S' || u.t === 'T') && !(DM.eventOn && DM.eventOn(G, 'strade'))) v *= 2;   // carta "strade allagate"
+    // sulla strada raddoppia chi va a terra, tranne il Carro (nelle epoche antiche tutte le truppe di terra: Arcieri, Cavalieri, Catapulte...)
+    const onRoad = u.t === 'S' || u.t === 'T' || (DM.isOld && DM.isOld() && d.kind === 'land' && u.t !== 'C');
+    if (road && onRoad && !(DM.eventOn && DM.eventOn(G, 'strade'))) v *= 2;   // carta "strade allagate"
     if (u.vp === G.round && u.o === G.p) {
       // Pozione Velocità: +1 cm, oppure x2 se il bioma ha un malus (calcolato dopo il malus)
       v = d.kind === 'land' && v < d.land.P ? v * 2 : v + 1;

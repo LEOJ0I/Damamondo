@@ -125,7 +125,8 @@ const OFFLINE = ['./', 'index.html', 'regole.html', 'manifest.webmanifest', 'css
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 function offlineFiles() {
   const js = fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js')).sort().map(f => 'js/' + f);
-  return OFFLINE.concat(js);
+  const posta = fs.readdirSync(path.join(ROOT, 'img', 'posta')).filter(f => f.endsWith('.jpg')).sort().map(f => 'img/posta/' + f);   // copertine della 📬 Posta
+  return OFFLINE.concat(js, posta);
 }
 // Il service worker: prima prova internet (così gli aggiornamenti arrivano subito), senza internet usa la copia salvata.
 // La versione è un'impronta dei file: cambia da sola quando cambia il gioco.
