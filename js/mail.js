@@ -28,6 +28,15 @@
         '<p>⚔️ Puoi giocare sullo stesso telefono con gli amici o contro i bot, oppure in <b>Multiplayer</b>, ognuno dal suo telefono.</p>' +
         `<p>💡 Hai un’idea per il gioco? Scrivila a <a href="mailto:${EMAIL}">${EMAIL}</a>!</p>` +
         '<p>Buona conquista! 🌍</p>' },
+    { id: 'roma218', date: '2026-12-10', icon: '🐘', big: true, lab: true, img: 'img/posta/roma.jpg', title: 'Roma contro Cartagine!',
+      body: '<p>Nella ⏳ <b>Macchina del tempo</b> c’è il primo scenario antico 🧪: il <b>Mediterraneo nella primavera del 218 a.C.</b></p><ul>' +
+        '<li>🐘 <b>Annibale</b> parte dalla Spagna con gli <b>Elefanti</b>;</li>' +
+        '<li>⛵ <b>Cartagine</b> ha la flotta più forte del mare;</li>' +
+        '<li>🛡️ <b>Roma</b> ha le Legioni, e <b>Siracusa</b> ha Archimede;</li>' +
+        '<li>🪓 i <b>Galli</b> odiano Roma, i <b>Numidi</b> sono i migliori cavalieri.</li></ul>' +
+        '<p>⏪ Gli anni vanno <b>all’indietro</b>, verso Cristo, e arrivano le notizie della storia vera: le Alpi, il Trasimeno, Canne…</p>' +
+        '<p>Si gioca con le regole dell’<b>Antichità</b>. La trovi in <b>Gioca → Locale → Nuova partita → Macchina del tempo</b> (con il Laboratorio acceso).</p>' +
+        `<p>Scrivici cosa ne pensi a <a href="mailto:${EMAIL}">${EMAIL}</a>!</p>` },
     { id: 'epoche', date: '2026-12-10', icon: '🏛️', big: true, lab: true, img: 'img/posta/epoche.jpg', title: '3 epoche nuove nel Laboratorio!',
       body: '<p>Nel 🧪 <b>Laboratorio</b> ci sono tre epoche da provare, ognuna con le sue truppe e le sue regole:</p>' +
         '<p>🏛️ <b>Antichità</b>: Legionari con lo scudo, Arcieri, Catapulte, Elefanti da guerra… e il Fulmine di Giove ⚡</p>' +

@@ -59,8 +59,8 @@ test('Posta: le lettere vere: chi arriva adesso ne ha 2, chi giocava già tutte,
   assert.equal(DM.Mail.unread(), 7);
   assert.equal(DM.Mail.nextPop().id, 'tempo');
   for (const k in mem) delete mem[k]; mem['damamondo-partite'] = '[]'; labOn = true;
-  assert.equal(DM.Mail.unread(), 8);
-  assert.equal(DM.Mail.nextPop().id, 'epoche');
+  assert.equal(DM.Mail.unread(), 9);
+  assert.equal(DM.Mail.nextPop().id, 'roma218');
   REAL.forEach(m => {
     if (m.img) assert.ok(fs.existsSync(path.join(__dirname, '..', m.img)), m.img);
     assert.doesNotMatch(m.title + m.body, /teletrasport/i);
