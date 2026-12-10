@@ -7,7 +7,7 @@ const DM = globalThis.DM = globalThis.DM || {};
 let labOn = false;
 DM.Prefs = { get: k => (k === 'lab' ? labOn : undefined) };
 require('../js/mail.js');
-const BASE = DM.MAIL.slice();
+const REAL = DM.MAIL.slice(), BASE = REAL.filter(m => m.id === 'privacy' || m.id === 'benvenuto');
 const reset = (extra, keys) => { for (const k in mem) delete mem[k]; Object.assign(mem, keys || {}); DM.MAIL.length = 0; DM.MAIL.push(...BASE, ...(extra || [])); labOn = false; };
 const NEWS = [
   { id: 'a', date: '2026-11-01', icon: '⏳', title: 'A', body: '', big: true },
@@ -46,4 +46,26 @@ test('Posta: le lettere del Laboratorio si vedono solo col Laboratorio acceso', 
   assert.deepEqual(DM.Mail.list().map(m => m.id), ['privacy', 'benvenuto', 'l', 'c', 'b', 'a']);
   assert.equal(DM.Mail.unread(), 6);
   assert.equal(DM.Mail.nextPop().id, 'l');
+});
+
+test('Posta: le lettere vere: chi arriva adesso ne ha 2, chi giocava già tutte, con l’avviso della novità grande più nuova', () => {
+  const fs = require('fs'), path = require('path');
+  const restore = () => { DM.MAIL.length = 0; DM.MAIL.push(...REAL); };
+  for (const k in mem) delete mem[k]; restore(); labOn = false;
+  assert.equal(DM.Mail.unread(), 2);
+  assert.equal(DM.Mail.nextPop(), null);
+  for (const k in mem) delete mem[k]; mem['damamondo-partite'] = '[]';
+  assert.deepEqual(DM.Mail.list().map(m => m.id), ['privacy', 'benvenuto', 'comandi', 'regole', 'tempo', 'online', 'zombie']);
+  assert.equal(DM.Mail.unread(), 7);
+  assert.equal(DM.Mail.nextPop().id, 'tempo');
+  for (const k in mem) delete mem[k]; mem['damamondo-partite'] = '[]'; labOn = true;
+  assert.equal(DM.Mail.unread(), 8);
+  assert.equal(DM.Mail.nextPop().id, 'epoche');
+  REAL.forEach(m => {
+    if (m.img) assert.ok(fs.existsSync(path.join(__dirname, '..', m.img)), m.img);
+    assert.doesNotMatch(m.title + m.body, /teletrasport/i);
+    assert.match(m.date, /^\d{4}-\d{2}-\d{2}$/);
+  });
+  assert.equal(new Set(REAL.map(m => m.id)).size, REAL.length, 'id tutti diversi');
+  labOn = false;
 });
