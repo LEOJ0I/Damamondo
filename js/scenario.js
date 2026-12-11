@@ -530,7 +530,7 @@
   // Una mappa nuova, dal Kansas all'Atlantico, con gli stati veri del 1861 (il Missouri e la Virginia Occidentale restano
   // all'Unione), i Grandi Laghi e i grandi fiumi. Il Kentucky si dichiara neutrale; il Canada britannico sta a guardare.
   const SECESSIONE_1861 = {
-    id: 'secessione1861', name: 'Stati Uniti, 12 aprile 1861', short: 'Secessione 1861', emoji: '🦅', seed: 1861,
+    id: 'secessione1861', name: 'Stati Uniti, 12 aprile 1861', short: 'Secessione 1861', emoji: '⭐', seed: 1861,
     era: 'polvere',   // Moschettieri, Ussari, Cannoni, Fregate e Vascelli (le regole della Polvere da sparo)
     intro: 'All’alba del 12 aprile 1861 i cannoni del Sud sparano su Fort Sumter, un forte dell’Unione nel porto di Charleston. Gli stati del Sud, che vogliono tenere la schiavitù, si sono staccati dagli Stati Uniti e hanno fatto un paese tutto loro, la Confederazione. Il presidente Abraham Lincoln chiama i volontari per riunire il paese: comincia la guerra di Secessione.',
     fact: 'Fu la guerra più sanguinosa della storia americana. Finì nel 1865 con la vittoria dell’Unione, e la schiavitù fu abolita in tutti gli Stati Uniti. Pochi giorni dopo la fine della guerra Lincoln fu ucciso a teatro, a Washington.',
@@ -802,6 +802,84 @@
     ]
   };
 
+  // la Lega Lombarda contro Federico Barbarossa nella primavera del 1176, poco prima di Legnano. Si gioca nel Medioevo, senza fantasia.
+  // I confini seguono i fiumi (tools/mappe-storiche/legnano1176.js); Milano, Alessandria e Pavia hanno le mura.
+  const LEGNANO_1176 = {
+    id: 'legnano1176', name: 'Lombardia, primavera 1176', short: 'Legnano 1176', emoji: '🔔', seed: 1176, era: 'medioevo',
+    intro: 'L’imperatore Federico I, che gli Italiani chiamano Barbarossa, vuole comandare le ricche città del nord. Nel 1162 ha distrutto Milano, ma i Milanesi l’hanno ricostruita e si sono uniti alle altre città nella Lega Lombarda; hanno perfino fondato una città nuova, Alessandria, che l’anno scorso ha resistito sei mesi al suo assedio. Ora Federico è a Pavia e aspetta i cavalieri che scendono dalla Germania. Suo cugino Enrico il Leone, però, questa volta gli ha detto di no…',
+    fact: 'Il Carroccio era un grande carro con lo stendardo e l’altare della città, tirato dai buoi, con sopra la campana chiamata Martinella: finché restava in piedi l’esercito non scappava. A Legnano i fanti milanesi lo difesero dalle cariche dei cavalieri tedeschi, e vinsero.',
+    teams: [1, 1, 2, 2, 0, 0],
+    neutral: [4, 5],
+    goals: [
+      [{ c: ['Milano'] }, { c: ['Alessandria'] }, { c: ['Lodi', 'Piacenza'] }, { c: ['Brescia', 'Bergamo'] }, { kill: 70 }, { elim: 2 }],
+      [{ c: ['Alessandria'] }, { c: ['Vercelli', 'Novara'] }, { c: ['Tortona'] }, { hold: 30 }, { kill: 30 }],
+      [{ c: ['Pavia'] }, { c: ['Como'] }, { c: ['Chivasso', 'Moncalvo'] }, { kill: 50 }],
+      [{ c: ['Trento'] }, { c: ['Como'] }, { c: ['Cremona'] }, { hold: 30 }, { kill: 40 }],
+      [{ c: ['Ferrara'] }, { c: ['Padova', 'Treviso'] }, { hold: 35 }, { kill: 25 }],
+      [{ c: ['Lodi'] }, { c: ['Piacenza'] }, { c: ['Brescia'] }, { hold: 30 }, { kill: 25 }]
+    ],
+    news: [
+      [1176, 5, '🛡️', 'nella storia vera, a Legnano i fanti della Lega difendono il Carroccio e i cavalieri di Brescia e Milano mettono in fuga i Tedeschi. L’imperatore sparisce nella battaglia: per giorni lo credono morto.'],
+      [1176, 11, '✉️', 'nella storia vera, ad Anagni Federico tratta la pace con il papa Alessandro III, l’amico della Lega.'],
+      [1177, 7, '⛪', 'nella storia vera, a Venezia Federico si inginocchia davanti al papa nella chiesa di San Marco: è la pace.'],
+      [1183, 6, '📜', 'nella storia vera, con la pace di Costanza le città si tengono le loro leggi e i loro consoli, e l’imperatore resta il loro signore solo di nome.'],
+      [1190, 6, '🌊', 'nella storia vera, Federico Barbarossa annega nel fiume Saleph, in Turchia, mentre va alla crociata.']
+    ],
+    sides: [
+      {
+        name: 'Impero', col: '#d4a017', money: 400000, mat: { rame: 20, ferro: 3500, legno: 30000, pietra: 40, oro: 50, argento: 120, carbone: 10 }, res: { K: 3 },
+        desc: 'Federico Barbarossa ha pochi Italiani con sé, ma i cavalieri tedeschi sono i più forti d’Europa. Altri stanno scendendo dalle Alpi e aspettano a Bellinzona. Pavia e Como sono con lui da sempre: odiano Milano.',
+        cities: [['Pavia', 9.16, 45.2, 'cap'], ['Como', 9.08, 45.81], ['Trento', 11.12, 46.07], ['Bellinzona', 9.02, 46.19, 'acc'], ['Argento del Calisio', 11.2, 46.13, 'min:argento']],
+        units: [['K', 8, 9.02, 46.19], ['S', 4, 9.02, 46.19], ['F', 2, 9.02, 46.19], ['S', 5, 9.16, 45.2], ['F', 4, 9.16, 45.2], ['K', 3, 9.16, 45.2], ['P', 1, 9.16, 45.2], ['Q', 1, 9.16, 45.2],
+          ['S', 3, 9.08, 45.81], ['F', 2, 9.08, 45.81], ['S', 4, 11.12, 46.07], ['F', 2, 11.12, 46.07], ['K', 2, 11.12, 46.07]],
+        bridges: [[9.2, 45.17, 9.2, 45.125], [11.07, 46.06, 11.12, 46.06]],
+        // le mura di Pavia, tra la città e il Ticino
+        walls: [[9.24, 45.2, 9.22, 45.235, 9.16, 45.25, 9.1, 45.235, 9.08, 45.2, 9.1, 45.178, 9.16, 45.175, 9.22, 45.178, 9.24, 45.2]]
+      },
+      {
+        name: 'Monferrato', col: '#7a3fc4', money: 200000, mat: { rame: 10, ferro: 1500, legno: 15000, pietra: 20, oro: 20, argento: 50 }, res: { K: 1 },
+        desc: 'Il marchese Guglielmo il Vecchio è cugino dell’imperatore e gli resta fedele. Il suo marchesato è piccolo, ma è proprio accanto ad Alessandria, la città costruita apposta per fermarlo.',
+        cities: [['Chivasso', 7.89, 45.19, 'cap'], ['Moncalvo', 8.26, 45.05]],
+        units: [['S', 3, 7.89, 45.19], ['F', 2, 7.89, 45.19], ['K', 2, 7.89, 45.19], ['S', 2, 8.26, 45.05], ['F', 1, 8.26, 45.05], ['K', 1, 8.26, 45.05]],
+        bridges: [[8.45, 45.15, 8.45, 45.09]]
+      },
+      {
+        name: 'Lega Lombarda', col: '#c4302b', money: 300000, mat: { rame: 20, ferro: 3000, legno: 30000, pietra: 50, oro: 40, argento: 100, carbone: 10 }, res: { S: 3 },
+        desc: 'Milano, Brescia, Bergamo, Lodi, Piacenza, Novara, Vercelli, Tortona e Alessandria hanno giurato di difendersi insieme. Hanno tanti fanti e poche truppe a cavallo; il loro orgoglio è il Carroccio, il carro con lo stendardo di Milano.',
+        cities: [['Milano', 9.19, 45.46, 'cap'], ['Brescia', 10.22, 45.54], ['Bergamo', 9.67, 45.7], ['Lodi', 9.5, 45.31], ['Piacenza', 9.69, 45.05], ['Novara', 8.62, 45.45], ['Vercelli', 8.42, 45.32],
+          ['Tortona', 8.86, 44.9], ['Alessandria', 8.615, 44.905], ['Ferro della Val Trompia', 10.2, 45.7, 'min:ferro']],
+        units: [['S', 8, 9.19, 45.46], ['F', 4, 9.19, 45.46], ['K', 2, 9.19, 45.46], ['C', 1, 9.19, 45.46], ['O', 1, 9.19, 45.46], ['S', 3, 10.22, 45.54], ['F', 2, 10.22, 45.54], ['K', 1, 10.22, 45.54],
+          ['S', 2, 9.67, 45.7], ['F', 1, 9.67, 45.7], ['S', 2, 9.5, 45.31], ['F', 1, 9.5, 45.31], ['S', 3, 9.69, 45.05], ['F', 2, 9.69, 45.05], ['K', 1, 9.69, 45.05], ['S', 2, 8.62, 45.45], ['F', 1, 8.62, 45.45],
+          ['S', 2, 8.42, 45.32], ['F', 1, 8.42, 45.32], ['S', 2, 8.86, 44.9], ['F', 1, 8.86, 44.9], ['S', 4, 8.615, 44.905], ['F', 3, 8.615, 44.905]],
+        bridges: [[8.77, 45.47, 8.83, 45.47], [9.49, 45.53, 9.55, 45.53], [9.51, 45.305, 9.56, 45.305], [9.69, 45.06, 9.69, 45.1], [8.5, 44.96, 8.5, 44.91]],
+        // le mura di Milano (ricostruite dal 1171 con il fossato) e di Alessandria
+        walls: [[9.29, 45.46, 9.26, 45.506, 9.19, 45.525, 9.12, 45.506, 9.09, 45.46, 9.12, 45.414, 9.19, 45.395, 9.26, 45.414, 9.29, 45.46],
+          [8.685, 44.905, 8.665, 44.937, 8.615, 44.95, 8.565, 44.937, 8.545, 44.905, 8.565, 44.873, 8.615, 44.86, 8.665, 44.873, 8.685, 44.905]]
+      },
+      {
+        name: 'Lega Veronese', col: '#1e6fd0', money: 220000, mat: { rame: 10, ferro: 2000, legno: 20000, pietra: 30, oro: 30, argento: 80 }, res: { F: 2 },
+        desc: 'Verona, Vicenza, Padova, Treviso, Mantova e Ferrara: nel 1167 sono entrate nella Lega insieme ai Lombardi. Tengono la valle dell’Adige, la strada da cui i Tedeschi scendono dal Brennero.',
+        cities: [['Verona', 10.99, 45.44, 'cap'], ['Vicenza', 11.55, 45.55], ['Padova', 11.88, 45.41], ['Treviso', 12.24, 45.67], ['Mantova', 10.79, 45.155], ['Ferrara', 11.62, 44.84]],
+        units: [['S', 4, 10.99, 45.44], ['F', 3, 10.99, 45.44], ['K', 2, 10.99, 45.44], ['S', 2, 11.55, 45.55], ['F', 1, 11.55, 45.55], ['S', 3, 11.88, 45.41], ['F', 1, 11.88, 45.41],
+          ['S', 2, 12.24, 45.67], ['F', 1, 12.24, 45.67], ['S', 2, 10.79, 45.155], ['F', 2, 10.79, 45.155], ['S', 2, 11.62, 44.84], ['F', 1, 11.62, 44.84]],
+        bridges: [[10.97, 45.42, 11.02, 45.46], [10.78, 45.205, 10.78, 45.16], [11.62, 44.94, 11.62, 44.89]]
+      },
+      {
+        name: 'Venezia', col: '#3f8f3a', money: 450000, mat: { rame: 20, ferro: 2000, legno: 40000, pietra: 30, oro: 60, argento: 150 }, res: { N: 1 },
+        desc: 'Il doge Sebastiano Ziani governa la città più ricca d’Italia, con le sue navi e i suoi mercanti. Venezia è nella Lega, ma aspetta: nella storia vera, l’anno dopo ospiterà la pace tra il papa e l’imperatore.',
+        cities: [['Venezia', 12.33, 45.44, 'cap+porto'], ['Chioggia', 12.28, 45.22, 'citta+porto']],
+        units: [['S', 3, 12.33, 45.44], ['F', 3, 12.33, 45.44], ['S', 1, 12.28, 45.22], ['F', 1, 12.28, 45.22], ['N', 3, 12.45, 45.3], ['X', 2, 12.45, 45.3], ['N', 1, 12.4, 45.12]]
+      },
+      {
+        name: 'Cremona', col: '#e0569e', money: 150000, mat: { rame: 10, ferro: 1500, legno: 15000, pietra: 20, oro: 30, argento: 60 }, res: { S: 1 },
+        desc: 'Cremona è nella Lega, ma odia Milano e Crema (che nel 1160 aiutò l’imperatore a distruggere). Ora tratta di nascosto con Federico: nella storia vera, l’anno dopo passerà dalla sua parte.',
+        cities: [['Cremona', 10.02, 45.13, 'cap']],
+        units: [['S', 4, 10.02, 45.13], ['F', 3, 10.02, 45.13], ['K', 1, 10.02, 45.13]],
+        bridges: [[10.0, 45.125, 10.0, 45.08], [9.78, 45.21, 9.78, 45.17]]
+      }
+    ]
+  };
+
   // la guerra dei Cent'anni nel 1429: gli Inglesi assediano Orléans. Si gioca nel Medioevo, senza fantasia (al posto del Mago il Frate).
   // Giovanna d'Arco c'è solo nei testi e nelle notizie, come Napoleone nel 1812.
   const FRANCIA_1429 = {
@@ -878,7 +956,7 @@
     ]
   };
 
-  DM.SCENARIOS = [GRECIA_480, GRECIA_431, ROMA_218, FRANCIA_1429, EUROPA_1812, ITALIA_1860, SECESSIONE_1861, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
+  DM.SCENARIOS = [GRECIA_480, GRECIA_431, ROMA_218, LEGNANO_1176, FRANCIA_1429, EUROPA_1812, ITALIA_1860, SECESSIONE_1861, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
   // Macchina del tempo: le regole di Damamondo, ma la guerra è già cominciata: 8 mosse e 8 spari fin dal primo giro
   if (DM.MODE_TABLES) DM.MODE_TABLES.tempo = { T: DM.MODE_TABLES.normale.T, S: { moveLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.moveLimit(r)), shotLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.shotLimit(r)) } };
   DM.scenarioById = id => DM.SCENARIOS.find(s => s.id === id) || null;
@@ -887,7 +965,7 @@
 
   // ---- le invenzioni: nella macchina del tempo si compra solo quello che era già stato inventato ----
   // Ogni giro sono 3 mesi: le invenzioni arrivano da sole quando arriva la loro data (con la notizia).
-  DM.SCEN_DATES = { grecia480: [-480, 4], grecia431: [-431, 3], roma218: [-218, 4], francia1429: [1429, 3], europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
+  DM.SCEN_DATES = { grecia480: [-480, 4], grecia431: [-431, 3], roma218: [-218, 4], legnano1176: [1176, 4], francia1429: [1429, 3], europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
   // [anno, mese, cose che arrivano, emoji, notizia]
   DM.INVENTIONS = [

@@ -271,6 +271,49 @@ test('Macchina del tempo nel Medioevo: Francia, primavera 1429 (Inglesi e Borgog
   DM.setMode('normale');
 });
 
+test('Macchina del tempo nel Medioevo: Lombardia, primavera 1176 (Barbarossa contro la Lega Lombarda; Venezia e Cremona neutrali)', () => {
+  const S = DM.scenarioById('legnano1176');
+  assert.ok(S && !S.lab && S.era === 'medioevo');
+  assert.ok(DM.SCENARIOS.indexOf(S) === DM.SCENARIOS.indexOf(DM.scenarioById('roma218')) + 1, 'in ordine di data');
+  const G = DM.newScenario('legnano1176', 2, 'normale', { goals: true });
+  assert.equal(DM.mode, 'medioevo');
+  assert.equal(G.names.join(','), 'Impero,Monferrato,Lega Lombarda,Lega Veronese,Venezia,Cremona');
+  assert.deepEqual(G.neutral, [4, 5]);
+  assert.ok(DM.allied(G, 0, 1) && DM.allied(G, 2, 3) && !DM.allied(G, 0, 2) && !DM.allied(G, 2, 5));
+  S.sides.forEach(sd => sd.cities.forEach(c => assert.ok(G.sites.some(s => s.name === c[0]), c[0])));
+  S.goals.flat().forEach(gl => (gl.c || []).forEach(n => assert.ok(G.sites.some(s => s.name === n && !s.par), 'obiettivo: ' + n)));
+  S.sides.forEach((sd, o) => assert.equal(G.units.filter(u => u.o === o).length, sd.units.reduce((t, x) => t + x[1], 0), 'tutte le truppe di ' + sd.name));
+  assert.ok(G.units.some(u => u.o === 2 && u.t === 'C'), 'il Carroccio a Milano');
+  assert.deepEqual(G.sites.filter(s => s.k === 'acc').map(s => s.name + ':' + G.names[s.o]), ['Bellinzona:Impero']);
+  // la mappa: la pianura, le Alpi, il lago di Garda, i fiumi con i loro ponti
+  const at = (lo, la) => { const v = DM.SCEN_DATA.legnano1176.view; return [(lo - v[0]) / (v[1] - v[0]) * DM.W, (la - v[2]) / (v[3] - v[2]) * DM.H]; };
+  assert.equal(DM.bAt(G, ...at(9.4, 45.4)), 'P');                         // la pianura tra Milano e Lodi
+  assert.ok('MA'.includes(DM.bAt(G, ...at(9.9, 46.35))), 'le Alpi');
+  assert.equal(DM.bAt(G, ...at(10.64, 45.5)), 'F');                       // il lago di Garda
+  assert.equal(DM.bAt(G, ...at(12.6, 44.5)), 'S');                        // l'Adriatico
+  assert.equal(G.bridges.length, 13);
+  assert.ok(G.bridges.some(b => b.o === 0) && G.bridges.some(b => b.o === 2) && G.bridges.some(b => b.o === 5));
+  assert.equal(DM.terrAt(G, ...at(9.3, 45.5)), 2);                         // il contado di Milano
+  assert.equal(DM.terrAt(G, ...at(9.05, 45.1)), 0);                        // l'Oltrepò di Pavia
+  assert.equal(DM.terrAt(G, ...at(11.12, 46.2)), 0);                       // la valle dell'Adige sopra Trento
+  // i cavalieri tedeschi scendono da Bellinzona fino a Como a piedi (senza ponti)
+  const B = G.sites.find(s => s.name === 'Bellinzona'), Co = G.sites.find(s => s.name === 'Como');
+  const walk = (a, b) => { const st = .1, seen = new Set(), q = [[a.x, a.y]]; while (q.length) { const [x, y] = q.pop(); if (Math.hypot(x - b.x, y - b.y) < .4) return true;
+    for (const [dx, dy] of [[st, 0], [-st, 0], [0, st], [0, -st]]) { const nx = x + dx, ny = y + dy, k = Math.round(nx / st) + ',' + Math.round(ny / st); if (seen.has(k) || !DM.canStand(G, 'K', nx, ny, 0)) continue; seen.add(k); q.push([nx, ny]); } } return false; };
+  assert.ok(walk(B, Co), 'da Bellinzona a Como');
+  // le mura: Milano e Alessandria (della Lega) e Pavia (dell'imperatore)
+  const near = (n, o) => { const c = G.sites.find(s => s.name === n); return G.walls.filter(w => w.o === o && Math.hypot(w.x - c.x, w.y - c.y) < 1.6).length; };
+  assert.ok(near('Milano', 2) >= 6 && near('Alessandria', 2) >= 4 && near('Pavia', 0) >= 4);
+  assert.ok(G.walls.every(w => Math.hypot(w.x2 - w.x1, w.y2 - w.y1) <= 1 + 1e-9));
+  assert.equal(DM.dateText(DM.gameMonths(G)), 'aprile 1176');
+  G.round = 2; assert.match(DM.inventNews(G), /Legnano/);
+  G.round = 1;
+  const H = DM.deserialize(DM.serialize(G));
+  for (let k = 0; k < 12; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
+  assert.ok(!H.units.some(u => u.t === 'M' || u.t === 'E'), 'i bot non comprano Maghi e Draghi');
+  DM.setMode('normale');
+});
+
 test('dietro le mura: il corpo a corpo non arriva, chi tira da lontano fa metà danno, le macchine da assedio danno pieno', () => {
   const G = mgame(2);
   G.p = 0;
