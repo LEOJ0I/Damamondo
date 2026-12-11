@@ -733,9 +733,9 @@
     neutral: [4, 5],
     goals: [
       [{ c: ['Potidea', 'Megara'] }, { c: ['Corinto'] }, { c: ['Potidea', 'Leucade'] }, { hold: 25 }, { kill: 60 }, { elim: 2 }],
-      [{ c: ['Atene'] }, { c: ['Naupatto', 'Platea'] }, { c: ['Platea'] }, { kill: 50 }, { elim: 0 }],
+      [{ c: ['Atene'] }, { c: ['Naupatto', 'Platea'] }, { c: ['Platea', 'Calcide'] }, { kill: 50 }, { elim: 0 }],
       [{ c: ['Corcira'] }, { c: ['Naupatto', 'Calcide'] }, { hold: 30 }, { kill: 40 }],
-      [{ c: ['Platea'] }, { c: ['Calcide'] }, { hold: 35 }, { kill: 30 }],
+      [{ c: ['Platea', 'Calcide'] }, { c: ['Platea', 'Pireo'] }, { hold: 35 }, { kill: 30 }],
       [{ c: ['Sparta'] }, { c: ['Corinto'] }, { hold: 30 }, { kill: 25 }],
       [{ c: ['Anfipoli'] }, { c: ['Potidea'] }, { hold: 30 }, { kill: 30 }]
     ],

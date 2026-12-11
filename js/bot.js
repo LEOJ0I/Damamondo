@@ -810,13 +810,26 @@
         const A = DM.armyOf(G, u), R = Math.max(...A.map(v => DM.stat(G, v)[1])), dmg = A.reduce((t, v) => t + DM.stat(G, v)[0], 0);
         const E = G.units.filter(e => foe(e) && !e.carried && visible(e) && dist(e, u) <= R).sort((a, b) => ((a.hp <= dmg ? 0 : 1) - (b.hp <= dmg ? 0 : 1)) || a.hp - b.hp)
           .concat(G.sites.filter(s => foe(s) && !s.par && dist(s, u) <= R).sort((a, b) => a.hp - b.hp));
+        // le mura: chi combatte corpo a corpo e le macchine da assedio prima aprono un varco nel muro tra loro e la città nemica più vicina
+        const breach = wallToBreach(u, A, R);
+        if (breach) E.unshift(breach);
         for (const e of E) {
-          const tg = DM.shootTargets(G, e.x, e.y).find(t => (t.type === 'units' && t.units.includes(e)) || t.s === e);
+          const tg = e.x1 !== undefined ? DM.shootTargets(G, e.x, e.y).find(t => t.type === 'wall' && t.w === e) : DM.shootTargets(G, e.x, e.y).find(t => (t.type === 'units' && t.units.includes(e)) || t.s === e);
           if (!tg) continue;
           const from = A.filter(v => DM.stat(G, v)[0] > 0).map(v => ({ id: v.id, t: v.t, x: v.x, y: v.y }));
           if ((r = attempt(G, () => DM.shootAt(G, u, tg)))) { yield say(r, 'shoot', [tg.x, tg.y], { from: from.slice(0, 6), tx: tg.x, ty: tg.y }); break; }
         }
       }
+    }
+    // il muro nemico da abbattere: sta tra l'esercito e la città nemica più vicina (entro 8 cm), è a tiro,
+    // e nell'esercito c'è chi combatte corpo a corpo o una macchina da assedio (chi tira da lontano spara comunque oltre il muro)
+    function wallToBreach(u, A, R) {
+      if (!DM.wallBetween || !A.some(v => T[v.t].kind === 'land' && (T[v.t].melee || T[v.t].siege))) return null;
+      const city = G.sites.filter(s => foe(s) && !s.par && dist(s, u) <= 8).sort((a, b) => dist(a, u) - dist(b, u))[0];
+      if (!city) return null;
+      const w = DM.wallBetween(G, o, u.x, u.y, city.x, city.y);
+      if (!w || !foe(w) || DM.segD(u.x, u.y, w) > R) return null;
+      return w;
     }
     // il Mago cura (conta come uno sparo) se c'è parecchia vita da ridare: almeno 80;
     // con un nemico a tiro si preferisce sparare, a meno che i feriti siano tanti (almeno 200 di vita da ridare)

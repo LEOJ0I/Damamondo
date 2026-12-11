@@ -304,3 +304,19 @@ test('dietro le mura: il corpo a corpo non arriva, chi tira da lontano fa metà 
   assert.equal(hp0 - acc.hp, 50);
   DM.setMode('normale');
 });
+
+test('i bot e le mura: un esercito corpo a corpo davanti a una città con le mura prima apre un varco nel muro', () => {
+  const G = mgame(2);
+  const C = DM.capitalOf(G, 1);
+  for (let k = 0; k < 12; k++) {
+    const a = k / 12 * Math.PI * 2, b = (k + 1) / 12 * Math.PI * 2, r = 1.5;
+    const w = { id: k + 1, o: 1, x1: C.x + r * Math.cos(a), y1: C.y + r * Math.sin(a), x2: C.x + r * Math.cos(b), y2: C.y + r * Math.sin(b), hp: DM.WALL.hp, mx: DM.WALL.hp, up: false };
+    w.x = (w.x1 + w.x2) / 2; w.y = (w.y1 + w.y2) / 2; G.walls.push(w);
+  }
+  for (let i = 0; i < 6; i++) DM.addUnit(G, 'S', 0, C.x - 1.9, C.y).g = 99;
+  DM.setBot(G, 0, 'normale'); G.p = 0; G.shots = 0; G.moved = 0;
+  const msgs = [...DM.botTurn(G)].map(a => a.msg);
+  assert.ok(msgs.some(m => /danni a un muro/.test(m)), msgs.join(' | '));
+  assert.ok(G.walls.some(w => w.hp < DM.WALL.hp));
+  DM.setMode('normale');
+});

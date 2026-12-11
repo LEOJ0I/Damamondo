@@ -1759,7 +1759,7 @@ test('multiplayer: chi si scollega rientra al suo posto; il capo riapre la parti
   await A.waitForFunction(() => DM.game.phase === 'play');
   const state = P => P.evaluate(() => DM.serialize(DM.game).replace(/"saved":\d+,/, ''));
   // l'amico chiude l'app: il suo posto lo aspetta; al suo turno il capo può far giocare un bot
-  await B.close();
+  await B.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide'))); await B.close(); // pagehide a mano: alla chiusura il messaggio può perdersi
   await until(A, /si è scollegato\. Può rientrare/);
   await A.click('#end');
   await until(A, /Tocca a Giocatore 2 · 📡 scollegato/);
