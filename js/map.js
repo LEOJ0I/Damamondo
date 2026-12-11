@@ -1,7 +1,10 @@
 // Damamondo – generazione della mappa (biomi, fiumi, vulcani). Nessun DOM qui.
 (function (DM) {
   'use strict';
-  const { W, H, MR } = DM;
+  const { MR } = DM;
+  const W = 60, H = 42;   // le mappe normali sono sempre 60 × 42 cm; gli scenari possono essere più grandi (map.W × map.H)
+  // la misura della mappa: 60 × 42 cm, oppure opts.sz × (opts.sz × 0,7) negli scenari grandi (90 × 63, 120 × 84)
+  DM.mapSize = o => o && o.sz ? [o.sz, Math.round(o.sz * 7 / 10)] : [60, 42];
 
   // Parametri delle opzioni (scelte provvisorie, l'utente le può correggere)
   const ISF = [[.07, .2, .5, .5], [.12, .28, .6, .53], [.17, .38, .8, .56]]; // isole: frequenze + livello del mare
@@ -93,8 +96,9 @@
     // gen 2 (25/11/2026): più vulcani nelle mappe calde. gen 3: Banchisa lontana dai bordi, nessun minimo nelle mappe fredde.
     // gen 4: niente vulcani con varietà semplice; minimo 1/2/3 con media/estrema/estremissima; lava più estesa.
     // gen 5 (27/11/2026): con "Poche isole" un grande continente e circa il 40% di terra (prima poteva essere dal 15% al 47%).
-    const map = { opts: Object.assign({ isl: 1, hum: 2, temp: 2, comp: 2, gen: 5 }, opts), seed, n: noise(seed),
-      volc: [], erupt: [], cells: new Uint8Array(W * MR * H * MR), version: 0 };
+    const [mw, mh] = DM.mapSize(opts);
+    const map = { opts: Object.assign({ isl: 1, hum: 2, temp: 2, comp: 2, gen: 5 }, opts), seed, n: noise(seed), W: mw, H: mh,
+      volc: [], erupt: [], cells: new Uint8Array(mw * MR * mh * MR), version: 0 };
     const { h } = map.n, { comp, temp, gen } = map.opts;
     // mappe segrete (numero 0 con certe opzioni, oppure numeri speciali): la Terra vera, la Pangea, l'Italia…
     const classic = map.opts.mode === 'classico';
@@ -140,11 +144,11 @@
 
   // Ricalcola la griglia dei biomi (all'inizio e quando un'eruzione inizia o finisce).
   DM.rebuildMap = function (map, round) {
-    const w = W * MR, codes = DM.BIOMES;
+    const w = map.W * MR, codes = DM.BIOMES;
     const base = map.custom ? (x, y) => customBiome(map, x, y, round) : (x, y) => biome(map, x, y, round);
     // Classico: solo Pianura, Mare, Fiumi/laghi, Montagna e Alta montagna
     const fn = map.opts && map.opts.mode === 'classico' ? (x, y) => { const b = base(x, y); return DM.CLASSIC_BIOME[b] || b; } : base;
-    for (let j = 0; j < H * MR; j++) {
+    for (let j = 0; j < map.H * MR; j++) {
       for (let i = 0; i < w; i++) map.cells[j * w + i] = codes.indexOf(fn((i + .5) / MR, (j + .5) / MR));
     }
     if (!map.custom && (map.opts.gen || 1) >= 3) removeIceCrumbs(map);
@@ -153,7 +157,7 @@
 
   // gen 3: i pezzetti di Banchisa più piccoli di 0,6 cm² diventano mare (niente briciole di ghiaccio)
   function removeIceCrumbs(map) {
-    const w = W * MR, I = DM.BIOMES.indexOf('I'), S = DM.BIOMES.indexOf('S'), c = map.cells;
+    const w = map.W * MR, I = DM.BIOMES.indexOf('I'), S = DM.BIOMES.indexOf('S'), c = map.cells;
     const seen = new Uint8Array(c.length), stack = [];
     for (let k = 0; k < c.length; k++) {
       if (c[k] !== I || seen[k]) continue;
@@ -182,14 +186,15 @@
   // Mappa riempita da una funzione (serve ai test e a mappe disegnate a mano).
   // volc: [[x, y], ...] vulcani (il bioma Vulcanico lo disegna la funzione).
   DM.mapFromFn = function (fn, volc) {
-    const map = { opts: { isl: 1, hum: 2, temp: 2, comp: 2 }, seed: 0, n: noise(0), volc: volc || [], erupt: [],
+    const map = { opts: { isl: 1, hum: 2, temp: 2, comp: 2 }, seed: 0, n: noise(0), volc: volc || [], erupt: [], W, H,
       cells: new Uint8Array(W * MR * H * MR), version: 0, custom: fn };
     DM.rebuildMap(map, 1);
     return map;
   };
 
   DM.mapAt = function (map, x, y) {
-    if (!(x >= 0 && y >= 0 && x < W && y < H)) return null;
-    return DM.BIOMES[map.cells[Math.floor(y * MR) * W * MR + Math.floor(x * MR)]];
+    const mw = map.W || W;
+    if (!(x >= 0 && y >= 0 && x < mw && y < (map.H || H))) return null;
+    return DM.BIOMES[map.cells[Math.floor(y * MR) * mw * MR + Math.floor(x * MR)]];
   };
 })(globalThis.DM = globalThis.DM || {});

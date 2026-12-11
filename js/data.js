@@ -3,7 +3,7 @@
 (function (DM) {
   'use strict';
 
-  DM.W = 60;       // larghezza mappa in cm (2 fogli A4)
+  DM.W = 60;       // larghezza mappa in cm (2 fogli A4); negli scenari grandi cambia con la partita (DM.useSize)
   DM.H = 42;       // altezza mappa in cm
   DM.TR = 4;       // celle di territorio per cm (0,25 cm)
   DM.MR = 10;      // celle di bioma per cm (1 mm)

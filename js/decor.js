@@ -2,7 +2,6 @@
 // Sono solo decorazioni: non cambiano le regole. Scelte provvisorie, l'utente le corregge.
 (function (DM) {
   'use strict';
-  const { W, H } = DM;
   const R = 32;                     // pixel per cm dello strato dei dettagli
   const cache = { map: null, ver: -1, canvas: null };
 
@@ -65,7 +64,7 @@
   // Strato dei dettagli del terreno, rifatto solo quando la mappa cambia (eruzioni)
   DM.detailLayer = function (map) {
     if (cache.map === map && cache.ver === map.version) return cache.canvas;
-    const cv = cache.canvas || document.createElement('canvas');
+    const cv = cache.canvas || document.createElement('canvas'), W = map.W || 60, H = map.H || 42;
     cv.width = W * R; cv.height = H * R;
     const c = cv.getContext('2d');
     c.setTransform(R, 0, 0, R, 0, 0);

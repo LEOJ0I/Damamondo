@@ -1,7 +1,6 @@
 // Damamondo – interfaccia: tocchi sulla mappa, pannelli, pulsanti.
 (function (DM) {
   'use strict';
-  const { W, H } = DM;
   const $ = id => document.getElementById(id);
   const T = DM.TROOPS;
   const DICE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
@@ -1219,10 +1218,14 @@
   const free = () => { const v = $('vp'), st = getComputedStyle($('vpin')), px = k => parseFloat(st[k]) || 0;
     return [v.clientWidth - px('paddingLeft') - px('paddingRight'), v.clientHeight - px('paddingTop') - px('paddingBottom')]; };
   const MAXZ = 96;    // ingrandimento massimo (pixel per cm)
-  const fitZoom = () => { const [w, h] = free(); return Math.max(3, Math.min(w / W, h / H, MAXZ)); };
-  const coverZoom = () => { const v = $('vp'); return Math.max(fitZoom(), Math.min(MAXZ, Math.max(v.clientWidth / W, v.clientHeight / H))); };
-  // il massimo che si può rimpicciolire: tutta la mappa grande quanto lo schermo (larga quanto il telefono), non più piccola
-  const minZoom = () => { const v = $('vp'); return Math.max(fitZoom(), Math.min(MAXZ, v.clientWidth / W, v.clientHeight / H)); };
+  // sullo schermo al massimo 4 fogli A4 di mappa (60 × 42 cm = 2520 cm²): le mappe più grandi degli scenari si guardano scorrendo
+  const VW = () => Math.min(DM.W, 60), VH = () => Math.min(DM.H, 42), SHEETS4 = 60 * 42;
+  const shown = Z => { const v = $('vp'); return Math.min(v.clientWidth / Z, DM.W) * Math.min(v.clientHeight / Z, DM.H); };   // cm² di mappa sullo schermo
+  const fourSheets = Z => { if (shown(Z) <= SHEETS4 + 1e-6) return Z; let a = Z, b = MAXZ; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (shown(m) > SHEETS4) a = m; else b = m; } return b; };
+  const fitZoom = () => { const [w, h] = free(); return Math.max(3, Math.min(w / VW(), h / VH(), MAXZ)); };
+  // il massimo che si può rimpicciolire: tutta la mappa grande quanto lo schermo, non più piccola (e mai più di 4 fogli)
+  const minZoom = () => { const v = $('vp'); return fourSheets(Math.max(fitZoom(), Math.min(MAXZ, v.clientWidth / VW(), v.clientHeight / VH()))); };
+  const coverZoom = () => { const v = $('vp'); return Math.max(minZoom(), Math.min(MAXZ, Math.max(v.clientWidth / VW(), v.clientHeight / VH()))); };
   // porta la Capitale (o il punto x, y) un po' sopra il centro, dove non c'è il riquadro in basso
   function focus(x, y) {
     const c = x === undefined ? G.phase === 'play' && DM.capitalOf(G, G.p) : { x, y }, v = $('vp');
@@ -1234,7 +1237,7 @@
   // la "telecamera" per le animazioni delle carte: si sposta sull'evento (o mostra tutta la mappa) e poi torna dov'era
   DM.camera = {
     save: () => { const v = $('vp'); return { Z: ui.Z, l: v.scrollLeft, t: v.scrollTop }; },
-    all() { ui.Z = minZoom(); render(); focus(W / 2, H / 2); },
+    all() { ui.Z = minZoom(); render(); focus(DM.W / 2, DM.H / 2); },
     at(x, y, Z) { ui.Z = Math.min(MAXZ, Math.max(ui.Z, Z || ui.Z)); render(); focus(x, y); },
     restore(s) { ui.Z = s.Z; render(); const v = $('vp'); v.scrollLeft = s.l; v.scrollTop = s.t; }
   };
@@ -1331,6 +1334,7 @@
     botSeq++; botBusy = false; DM.FX.quick = false;
     DM.FX.stopAll();
     G = DM.game = H;
+    DM.useSize(G.map);   // la misura della mappa di questa partita
     if (DM.announce) DM.announce.clear();   // gli avvisi della partita di prima non servono più
     DM.applyLook(G);   // colore scelto in Personalizza
     Object.assign(ui, { sel: null, selB: null, msg: '', slot: slot || null, autoOk: undefined, paused: false, wonShown: H.phase === 'over' });
@@ -1358,6 +1362,7 @@
     H.units.forEach(u => { if (DM.hiddenFrom && DM.hiddenFrom(H, u, me)) { const b = before.units.get(u.id); if (b) Object.assign(b, { x: u.x, y: u.y, hp: u.hp, carried: u.carried }); else before.units.set(u.id, { ref: u, x: u.x, y: u.y, hp: u.hp, carried: u.carried, g: u.g, o: u.o, s: u.s }); } });
     const sel = ui.sel && ui.sel.id, selB = ui.selB && ui.selB.id;
     G = DM.game = H;
+    DM.useSize(G.map);
     G.cardsShown = shown;
     DM.applyLook(G);
     if (turn) { resetModes(); ui.sel = null; ui.selB = null; } else { ui.sel = sel ? DM.unitById(G, sel) || null : null; ui.selB = selB ? DM.siteById(G, selB) || null : null; }
@@ -1406,7 +1411,7 @@
       if (ui.dragged && Date.now() - ui.dragged < 300) return;   // era un trascinamento della mappa
       if (!$('resSheet').hidden) { openRes(false); return; }   // un tocco sulla mappa chiude la Riserva
       const r = $('c').getBoundingClientRect();
-      tap((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H);
+      tap((e.clientX - r.left) / r.width * DM.W, (e.clientY - r.top) / r.height * DM.H);
     });
     // durante un'animazione che blocca (la bomba in volo, il dado…), un tocco la salta e basta
     document.addEventListener('click', e => {

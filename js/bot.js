@@ -67,10 +67,11 @@
   const enemyOf = (G, o) => x => x.o !== o && x.o >= 0 && !(G.players[x.o] && G.players[x.o].out) && !(DM.allied && DM.allied(G, o, x.o)) && !(DM.atPeace && DM.atPeace(G, o, x.o));   // (un bot che gioca al posto di un amico non attacca i suoi alleati)
 
   // ---------- percorsi: griglia di 0,5 cm, tempo per attraversare ogni casella (Dijkstra) ----------
-  const CELL = .5, GW = Math.round(DM.W / CELL), GH = Math.round(DM.H / CELL);
+  const CELL = .5;
   const fieldCache = new WeakMap();
   // dal punto (sx, sy): tempo minimo per arrivare a ogni casella con il tipo di truppa t (Infinity = non si arriva)
   function field(G, t, o, sx, sy) {
+    const GW = Math.round(DM.W / CELL), GH = Math.round(DM.H / CELL);   // la griglia: grande quanto la mappa di questa partita
     let C = fieldCache.get(G);
     const turn = G.round + ':' + G.p;
     if (!C || C.turn !== turn) { C = { turn, m: new Map(), pass: new Map() }; fieldCache.set(G, C); }

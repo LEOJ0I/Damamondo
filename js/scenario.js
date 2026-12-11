@@ -964,8 +964,8 @@
     fact: 'Federico suonava il flauto e scriveva musica: la sera, anche in guerra, faceva concerti nella sua tenda. I soldati lo chiamavano «il vecchio Fritz».',
     teams: [1, 1, 2, 2, 2, 2, 2],
     goals: [
-      [{ c: ['Dresda', 'Lipsia'] }, { c: ['Praga'] }, { c: ['Olmütz'] }, { hold: 30 }, { kill: 60 }, { elim: 6 }],
-      [{ c: ['Stralsund'] }, { c: ['Lipsia'] }, { hold: 30 }, { kill: 40 }],
+      [{ c: ['Dresda', 'Praga'] }, { c: ['Praga'] }, { c: ['Olmütz'] }, { hold: 30 }, { kill: 70 }, { c: ['Olmütz', 'Presburgo'] }],
+      [{ c: ['Stralsund'] }, { c: ['Lipsia'] }, { c: ['Le Havre'] }, { hold: 30 }, { kill: 40 }],
       [{ c: ['Breslavia', 'Schweidnitz'] }, { c: ['Berlino'] }, { c: ['Magdeburgo'] }, { kill: 60 }],
       [{ c: ['Hannover'] }, { c: ['Magdeburgo'] }, { c: ['Brunswick', 'Kassel'] }, { kill: 40 }],
       [{ c: ['Königsberg', 'Colberg'] }, { c: ['Berlino'] }, { c: ['Stettino'] }, { kill: 50 }],
@@ -993,7 +993,7 @@
         units: [['S', 8, 13.4, 52.52], ['R', 3, 13.4, 52.52], ['K', 3, 13.4, 52.52], ['P', 3, 13.4, 52.52], ['S', 4, 11.6, 52.13], ['R', 1, 11.6, 52.13], ['K', 1, 11.6, 52.13], ['P', 1, 11.6, 52.13],
           ['S', 5, 17.03, 51.09], ['K', 2, 17.03, 51.09], ['P', 2, 17.03, 51.09], ['S', 4, 16.48, 50.84], ['R', 1, 16.48, 50.84], ['P', 2, 16.48, 50.84], ['S', 2, 14.53, 53.43], ['S', 2, 15.57, 54.18],
           ['S', 6, 20.51, 54.71], ['K', 2, 20.51, 54.71], ['P', 2, 20.51, 54.71]],
-        bridges: [[11.6, 52.13, 11.76, 52.13], [17.03, 51.09, 17.03, 51.18], [14.48, 52.35, 14.66, 52.35], [14.53, 53.43, 14.72, 53.43]],
+        bridges: [[11.6, 52.13, 11.76, 52.13], [17.03, 51.05, 17.03, 51.2], [14.48, 52.35, 14.66, 52.35], [14.53, 53.43, 14.72, 53.43]],
         // Magdeburgo (con l'Elba davanti), Schweidnitz, Colberg (con il mare davanti), Königsberg
         walls: [[11.74, 52.27, 11.6, 52.27, 11.45, 52.22, 11.39, 52.13, 11.45, 52.04, 11.6, 51.99, 11.81, 51.99],
           [16.68, 50.84, 16.62, 50.93, 16.48, 50.97, 16.34, 50.93, 16.28, 50.84, 16.34, 50.75, 16.48, 50.71, 16.62, 50.75, 16.68, 50.84],
@@ -1001,19 +1001,21 @@
           [20.71, 54.71, 20.65, 54.8, 20.51, 54.84, 20.37, 54.8, 20.31, 54.71, 20.37, 54.62, 20.51, 54.58, 20.65, 54.62, 20.71, 54.71]]
       },
       {
-        name: 'Hannover', col: '#c0392b', money: 350000, mat: { rame: 20, ferro: 2500, legno: 25000, pietra: 30, oro: 60, argento: 120, carbone: 10 }, res: { S: 2 },
-        desc: 'Il re d’Inghilterra, Giorgio II, è anche principe elettore di Hannover. Con lui ci sono Brunswick e l’Assia: pochi soldati, ma tanto oro inglese e qualche nave della flotta più forte del mondo.',
-        cities: [['Hannover', 9.73, 52.37, 'cap'], ['Brunswick', 10.52, 52.27], ['Kassel', 9.49, 51.31], ['Stade', 9.48, 53.6]],
-        units: [['S', 5, 9.73, 52.37], ['K', 2, 9.73, 52.37], ['P', 1, 9.73, 52.37], ['S', 3, 9.49, 51.31], ['S', 2, 10.52, 52.27], ['S', 1, 9.48, 53.6], ['V', 2, 7.9, 54.1], ['N', 1, 7.9, 54.1]],
-        bridges: [[9.2, 52.22, 9.2, 52.11]]
+        name: 'Gran Bretagna e Hannover', col: '#c0392b', money: 350000, mat: { rame: 20, ferro: 2500, legno: 25000, pietra: 30, oro: 60, argento: 120, carbone: 10 }, res: { S: 2 },
+        desc: 'Il re Giorgio II regna sulla Gran Bretagna ed è anche principe elettore di Hannover. Ha pochi soldati, ma tanto oro e la flotta più forte del mondo. Con lui ci sono Brunswick e l’Assia.',
+        cities: [['Londra', -0.12, 51.51, 'cap+porto'], ['Portsmouth', -1.09, 50.8, 'citta+porto'], ['Hannover', 9.73, 52.37], ['Brunswick', 10.52, 52.27], ['Kassel', 9.49, 51.31], ['Stade', 9.48, 53.6]],
+        units: [['S', 3, -0.12, 51.51], ['V', 2, 1.3, 51.6], ['N', 2, 1.3, 51.6], ['X', 1, 1.3, 51.6], ['S', 1, -1.09, 50.8], ['V', 2, -0.9, 50.5],
+          ['S', 5, 9.73, 52.37], ['K', 2, 9.73, 52.37], ['P', 1, 9.73, 52.37], ['S', 3, 9.49, 51.31], ['S', 2, 10.52, 52.27], ['S', 1, 9.48, 53.6], ['V', 2, 7.9, 54.1], ['N', 1, 7.9, 54.1]],
+        bridges: [[9.2, 52.22, 9.2, 52.11], [-0.12, 51.44, -0.12, 51.56]]
       },
       {
         name: 'Austria', col: '#e0b030', money: 400000, mat: { rame: 30, ferro: 3500, legno: 30000, pietra: 50, oro: 60, argento: 150, carbone: 10 }, res: { K: 2 },
-        desc: 'Maria Teresa governa un impero grande e ricco, dalla Boemia all’Ungheria, con i suoi Ussari ungheresi. Vuole una cosa sola: riprendersi la Slesia.',
-        cities: [['Vienna', 16.37, 48.2, 'cap'], ['Praga', 14.42, 50.08], ['Olmütz', 17.25, 49.59], ['Presburgo', 17.11, 48.15], ['Buda', 19.03, 47.5], ['Linz', 14.29, 48.3], ['Argento di Kutná Hora', 15.27, 49.95, 'min:argento']],
+        desc: 'Maria Teresa governa un impero grande e ricco, dalla Boemia all’Ungheria, da Milano a Bruxelles, con i suoi Ussari ungheresi. Vuole una cosa sola: riprendersi la Slesia.',
+        cities: [['Vienna', 16.37, 48.2, 'cap'], ['Praga', 14.42, 50.08], ['Olmütz', 17.25, 49.59], ['Presburgo', 17.11, 48.15], ['Buda', 19.03, 47.5], ['Linz', 14.29, 48.3], ['Milano', 9.19, 45.46], ['Bruxelles', 4.35, 50.85],
+          ['Argento di Kutná Hora', 15.27, 49.95, 'min:argento']],
         units: [['S', 5, 16.37, 48.2], ['K', 3, 16.37, 48.2], ['P', 2, 16.37, 48.2], ['R', 1, 16.37, 48.2], ['S', 5, 14.42, 50.08], ['K', 2, 14.42, 50.08], ['P', 2, 14.42, 50.08], ['S', 3, 17.25, 49.59], ['P', 1, 17.25, 49.59],
-          ['K', 3, 19.03, 47.5], ['S', 1, 19.03, 47.5], ['S', 1, 17.11, 48.15], ['K', 1, 17.11, 48.15], ['S', 1, 14.29, 48.3]],
-        bridges: [[16.37, 48.17, 16.37, 48.31], [14.29, 48.3, 14.29, 48.37], [18.95, 47.5, 19.18, 47.5], [17.11, 48.2, 17.11, 48.04]],
+          ['K', 3, 19.03, 47.5], ['S', 1, 19.03, 47.5], ['S', 1, 17.11, 48.15], ['K', 1, 17.11, 48.15], ['S', 1, 14.29, 48.3], ['S', 2, 9.19, 45.46], ['S', 2, 4.35, 50.85]],
+        bridges: [[16.37, 48.17, 16.37, 48.31], [14.29, 48.26, 14.29, 48.41], [18.95, 47.5, 19.18, 47.5], [17.11, 48.2, 17.11, 48.04]],
         // Praga e Olmütz
         walls: [[14.63, 50.08, 14.57, 50.17, 14.42, 50.21, 14.27, 50.17, 14.21, 50.08, 14.27, 49.99, 14.42, 49.95, 14.57, 49.99, 14.63, 50.08],
           [17.45, 49.59, 17.39, 49.68, 17.25, 49.72, 17.11, 49.68, 17.05, 49.59, 17.11, 49.5, 17.25, 49.46, 17.39, 49.5, 17.45, 49.59]]
@@ -1021,22 +1023,24 @@
       {
         name: 'Francia', col: '#1e6fd0', money: 350000, mat: { rame: 20, ferro: 3000, legno: 30000, pietra: 40, oro: 50, argento: 120, carbone: 10 }, res: { S: 3 },
         desc: 'Il re Luigi XV ha l’esercito più numeroso d’Europa. Per la prima volta combatte insieme all’Austria, la vecchia nemica: vuole prendere l’Hannover al re d’Inghilterra.',
-        cities: [['Strasburgo', 7.72, 48.58, 'cap'], ['Metz', 6.18, 49.12], ['Lille', 3.06, 50.63], ['Colonia', 6.92, 50.94, 'acc']],
-        units: [['S', 4, 7.72, 48.58], ['P', 1, 7.72, 48.58], ['S', 3, 6.18, 49.12], ['S', 2, 3.06, 50.63], ['S', 6, 6.92, 50.94], ['K', 2, 6.92, 50.94], ['P', 2, 6.92, 50.94], ['R', 1, 6.92, 50.94]],
-        bridges: [[7.74, 48.58, 7.92, 48.58], [6.9, 50.94, 7.08, 50.94]]
+        cities: [['Parigi', 2.35, 48.86, 'cap'], ['Strasburgo', 7.72, 48.58], ['Metz', 6.18, 49.12], ['Lille', 3.06, 50.63], ['Lione', 4.84, 45.76], ['Le Havre', 0.11, 49.49, 'citta+porto'], ['Colonia', 6.92, 50.94, 'acc']],
+        units: [['S', 4, 2.35, 48.86], ['R', 1, 2.35, 48.86], ['K', 1, 2.35, 48.86], ['P', 1, 2.35, 48.86], ['S', 4, 7.72, 48.58], ['P', 1, 7.72, 48.58], ['S', 3, 6.18, 49.12], ['S', 2, 3.06, 50.63], ['S', 1, 4.84, 45.76], ['S', 1, 0.11, 49.49], ['V', 1, -0.3, 49.8], ['N', 2, -0.3, 49.8],
+          ['S', 6, 6.92, 50.94], ['K', 2, 6.92, 50.94], ['P', 2, 6.92, 50.94], ['R', 1, 6.92, 50.94]],
+        bridges: [[7.74, 48.58, 7.92, 48.58], [6.9, 50.94, 7.08, 50.94], [2.35, 48.81, 2.35, 48.92]]
       },
       {
         name: 'Russia', col: '#3f8f3a', money: 250000, mat: { rame: 20, ferro: 3000, legno: 40000, pietra: 30, oro: 30, argento: 80, carbone: 10 }, res: { S: 4 },
-        desc: 'La zarina Elisabetta odia Federico, che la prende in giro. Il suo esercito è enorme e testardo, ma lento: parte da Kaunas, in Lituania, e deve attraversare la Polonia.',
-        cities: [['Riga', 24.1, 56.95, 'cap+porto'], ['Kaunas', 23.9, 54.9, 'acc']],
-        units: [['S', 3, 24.1, 56.95], ['N', 2, 20.3, 56.0], ['S', 8, 23.9, 54.9], ['K', 3, 23.9, 54.9], ['P', 3, 23.9, 54.9]],
+        desc: 'La zarina Elisabetta odia Federico, che la prende in giro. Il suo esercito è enorme e testardo, ma lento: da San Pietroburgo è arrivato a Kaunas, in Lituania, e deve attraversare la Polonia.',
+        cities: [['San Pietroburgo', 30.31, 59.94, 'cap+porto'], ['Reval', 24.75, 59.44, 'citta+porto'], ['Riga', 24.1, 56.95, 'citta+porto'], ['Pskov', 28.33, 57.82], ['Kiev', 30.52, 50.45], ['Kaunas', 23.9, 54.9, 'acc']],
+        units: [['S', 3, 30.31, 59.94], ['K', 1, 30.31, 59.94], ['N', 2, 29.0, 59.95], ['S', 1, 24.75, 59.44], ['S', 3, 24.1, 56.95], ['N', 2, 20.3, 56.0], ['S', 1, 30.52, 50.45], ['K', 1, 30.52, 50.45],
+          ['S', 8, 23.9, 54.9], ['K', 3, 23.9, 54.9], ['P', 3, 23.9, 54.9]],
         bridges: [[18.6, 53.06, 18.6, 52.96]]
       },
       {
         name: 'Svezia', col: '#16a2b8', money: 150000, mat: { rame: 40, ferro: 3000, legno: 25000, pietra: 20, oro: 20, argento: 50, carbone: 10 }, res: { N: 1 },
-        desc: 'La Svezia non è più la grande potenza di un tempo, ma tiene ancora la Pomerania svedese, con Stralsund e Wismar, e ha le sue navi nel Baltico. Spera di prendersi Stettino.',
-        cities: [['Stralsund', 13.08, 54.31, 'cap+porto'], ['Wismar', 11.47, 53.89, 'citta+porto']],
-        units: [['S', 4, 13.08, 54.31], ['P', 1, 13.08, 54.31], ['S', 1, 11.47, 53.89], ['N', 2, 13.3, 54.6], ['V', 1, 13.3, 54.6]]
+        desc: 'La Svezia non è più la grande potenza di un tempo, ma ha ancora la Finlandia e la Pomerania svedese, con Stralsund e Wismar, e le sue navi nel Baltico. Spera di prendersi Stettino.',
+        cities: [['Stoccolma', 18.07, 59.33, 'cap+porto'], ['Göteborg', 11.97, 57.71, 'citta+porto'], ['Helsingfors', 24.94, 60.17, 'citta+porto'], ['Stralsund', 13.08, 54.31, 'citta+porto'], ['Wismar', 11.47, 53.89, 'citta+porto']],
+        units: [['S', 2, 18.07, 59.33], ['N', 1, 19.2, 59.2], ['S', 1, 11.97, 57.71], ['S', 1, 24.94, 60.17], ['S', 4, 13.08, 54.31], ['P', 1, 13.08, 54.31], ['S', 1, 11.47, 53.89], ['N', 2, 13.3, 54.6], ['V', 1, 13.3, 54.6]]
       },
       {
         name: 'Sassonia', col: '#7a3fc4', money: 150000, mat: { rame: 20, ferro: 2000, legno: 20000, pietra: 30, oro: 30, argento: 100, carbone: 20 }, res: { S: 1 },
@@ -1138,7 +1142,7 @@
     const S = DM.scenarioById(id), D = DM.SCEN_DATA[id];
     if (!S || !D) throw new Error('Scenario sconosciuto.');
     const era = S.era || '';   // gli scenari con un'epoca si giocano sempre con le sue truppe
-    const G = DM.newGame(Object.assign({ scen: id, gen: 5 }, era ? { mode: era } : {}), S.seed), P = proj(D.view), n = S.sides.length;
+    const G = DM.newGame(Object.assign({ scen: id, gen: 5 }, era ? { mode: era } : {}, D.sz ? { sz: D.sz } : {}), S.seed), P = proj(D.view), n = S.sides.length;   // sz: la mappa più grande (90 × 63…)
     DM.setPlayers(G, n);
     G.scen = id;
     G.cols = S.sides.map(s => s.col);

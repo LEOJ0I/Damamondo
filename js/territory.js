@@ -1,14 +1,14 @@
 // Damamondo – territori: terre mai conquistate, conquista (11) e cessione.
 (function (DM) {
   'use strict';
-  const { W, H, TR } = DM;
+  const { TR } = DM;
 
-  const cellCenter = i => [(i % (W * TR) + .5) / TR, (Math.floor(i / (W * TR)) + .5) / TR];
+  const cellCenter = i => [(i % (DM.W * TR) + .5) / TR, (Math.floor(i / (DM.W * TR)) + .5) / TR];
   DM.cellCenter = cellCenter;
 
   // 11.1: le terre di nessuno entro 2 cm diventano del giocatore. Restituisce le celle prese.
   DM.claim = function (G, o, x, y) {
-    const out = [], w = W * TR, h = H * TR, r = 2 * TR, a = Math.floor(x * TR), b = Math.floor(y * TR);
+    const out = [], w = DM.W * TR, h = DM.H * TR, r = 2 * TR, a = Math.floor(x * TR), b = Math.floor(y * TR);
     for (let j = Math.max(0, b - r); j <= Math.min(h - 1, b + r); j++) {
       for (let i = Math.max(0, a - r); i <= Math.min(w - 1, a + r); i++) {
         const k = j * w + i;
@@ -24,9 +24,9 @@
   // Senza "of": di tutti gli avversari (partite e prove di prima). Il territorio degli alleati non si prende mai.
   DM.conquer = function (G, u, of) {
     const mine = c => c >= 0 && c !== u.o && (of === undefined ? !(DM.allied && DM.allied(G, u.o, c)) : c === of);
-    const w = W * TR, r = 2 * TR, a = Math.floor(u.x * TR), b = Math.floor(u.y * TR);
+    const w = DM.W * TR, r = 2 * TR, a = Math.floor(u.x * TR), b = Math.floor(u.y * TR);
     let n = 0, msg = '';
-    for (let j = Math.max(0, b - r); j <= Math.min(H * TR - 1, b + r); j++) {
+    for (let j = Math.max(0, b - r); j <= Math.min(DM.H * TR - 1, b + r); j++) {
       for (let i = Math.max(0, a - r); i <= Math.min(w - 1, a + r); i++) {
         const c = G.terr[j * w + i];
         if (mine(c) && (i + .5 - u.x * TR) ** 2 + (j + .5 - u.y * TR) ** 2 <= r * r) { G.terr[j * w + i] = u.o; n++; }
@@ -81,7 +81,7 @@
 
   // pts: punti della linea; (sx, sy): punto del lato da cedere. Restituisce {cells, auto, snap} oppure {err}.
   DM.cedeCompute = function (G, pts, sx, sy, noSnap) {
-    const w = W * TR, h = H * TR, i0 = DM.terrIdx(sx, sy), o = G.p;
+    const w = DM.W * TR, h = DM.H * TR, i0 = DM.terrIdx(sx, sy), o = G.p;
     if (pts.length < 2) return { err: 'Servono almeno 2 punti.' };
     if (i0 < 0 || G.terr[i0] !== o) return { err: 'Tocca un punto del TUO territorio.' };
     const segs = pts.slice(1).map((q, k) => ({ x1: pts[k][0], y1: pts[k][1], x2: q[0], y2: q[1] }));

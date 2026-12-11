@@ -2,7 +2,9 @@
 // Tutte le funzioni delle regole restituiscono un messaggio (stringa) per il giocatore.
 (function (DM) {
   'use strict';
-  const { W, H, TR } = DM;
+  const { TR } = DM;
+  // DM.W × DM.H: la misura della mappa della partita in corso (60 × 42, o più grande in certi scenari)
+  DM.useSize = map => { DM.W = (map && map.W) || 60; DM.H = (map && map.H) || 42; };
 
   DM.rand = Math.random;                     // sostituibile nei test
   DM.d6 = () => 1 + Math.floor(DM.rand() * 6);
@@ -22,12 +24,13 @@
       uid: 0, gid: 0, sid: 0, tapR: .7
     };
     if (map) G.map = map; else { G.map = DM.makeMap(opts || {}, G.seed); DM.rebuildMap(G.map, 1); }
-    G.terr = new Int8Array(W * TR * H * TR).fill(-1);
+    DM.useSize(G.map);
+    G.terr = new Int8Array(DM.W * TR * DM.H * TR).fill(-1);
     return G;
   };
 
   DM.bAt = (G, x, y) => DM.mapAt(G.map, x, y);
-  DM.terrIdx = (x, y) => (x >= 0 && y >= 0 && x < W && y < H) ? Math.floor(y * TR) * W * TR + Math.floor(x * TR) : -1;
+  DM.terrIdx = (x, y) => (x >= 0 && y >= 0 && x < DM.W && y < DM.H) ? Math.floor(y * TR) * DM.W * TR + Math.floor(x * TR) : -1;
   DM.terrAt = (G, x, y) => { const i = DM.terrIdx(x, y); return i < 0 ? -1 : G.terr[i]; };
   DM.cur = G => G.players[G.p];
 
