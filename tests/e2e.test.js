@@ -1825,7 +1825,10 @@ test('macchina del tempo: Nuova partita → Macchina del tempo → Europa 1941 c
   await page.click('[data-m=iniziaScen]');
   await page.waitForFunction(() => DM.game && DM.game.scen === 'europa1941' && !document.getElementById('game').hidden);
   assert.deepEqual(await ev(() => [DM.game.np, DM.isBot(DM.game, 2), DM.isBot(DM.game, 0), DM.PLAYER_COLORS[2], DM.PLAYER_COLORS[0]]), [8, false, true, '#c0392b', '#6b6f78']);
-  // la carta dell'obiettivo segreto (solo la mia), poi la ritrovo in Partita con quanto manca
+  // la carta dell'obiettivo segreto (solo la mia, quando tocca a me: prima giocano i bot), poi la ritrovo in Partita con quanto manca
+  await page.evaluate(() => { DM.ui.botFast = true; });
+  await page.waitForFunction(() => DM.game.p === 2 && !DM.botRunning(), null, { timeout: 120000 });
+  await page.evaluate(() => { DM.ui.botFast = false; });
   await page.waitForSelector('#cardPop:not([hidden]) .goal');
   const goal = await ev(() => DM.goalText(DM.game, 2));
   assert.match(await page.locator('#cardPop').innerText(), /Obiettivo segreto/i);
@@ -1965,20 +1968,25 @@ test('multiplayer, scenari: ognuno sceglie il suo stato, gli altri sono bot del 
   // i posti sono diventati gli stati: Germania (capo, posto 0), Regno Unito (amico, posto 2), il resto bot Facili
   assert.deepEqual(await B.evaluate(() => [DM.Online.seat, DM.game.scen, DM.game.np, DM.isBot(DM.game, 2), DM.isBot(DM.game, 0), DM.game.bots[1], DM.game.names[2]]), [2, 'europa1941', 8, false, false, 'facile', 'Regno Unito']);
   assert.equal(await A.evaluate(() => DM.Online.seat), 0);
-  // ognuno vede solo il suo obiettivo
-  for (const [P, o] of [[A, 0], [B, 2]]) {
+  // ognuno vede solo il suo obiettivo, e la carta salta fuori solo quando è il suo turno (con l'OK che chiude sempre)
+  const goalSeen = async (P, o) => {
     await P.waitForSelector('#cardPop:not([hidden]) .goal');
     const g = await P.evaluate(o => DM.goalText(DM.game, o), o);
     assert.ok((await P.locator('#cardPop').innerText()).includes(g));
     await P.click('[data-act=goalok]');
+    assert.equal(await P.locator('#cardPop').isHidden(), true);
     assert.equal(await P.locator('#saveT .goalbox').count(), 1);
     assert.ok((await P.locator('#saveT .goalbox').innerText()).includes(g));
-  }
+  };
+  await goalSeen(A, 0);
+  await B.waitForTimeout(800);
+  assert.equal(await B.locator('#cardPop').isHidden(), true, 'non è il turno dell’amico: niente carta');
   // la Germania (capo) finisce il turno; l'Italia (bot) gioca sul telefono del capo; poi tocca all'amico
   await A.evaluate(() => { DM.ui.botFast = true; });
   await A.click('#end');
   await B.waitForFunction(() => DM.game.p === 2, null, { timeout: 120000 });
   await until(B, /Tocca a te/, 30000);
+  await goalSeen(B, 2);
   const state = P => P.evaluate(() => DM.serialize(DM.game).replace(/"saved":\d+,/, ''));
   assert.equal(await state(A), await state(B));
   // Vichy è neutrale anche online

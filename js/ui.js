@@ -113,9 +113,11 @@
   const goalKey = o => (G.nid || G.seed) + ':' + o + ':' + G.goals[o].i;
   // più persone sullo stesso telefono: l'obiettivo di ognuno si vede solo nel suo turno (gli altri non guardano)
   const goalOwners = () => { const h = localHumans(); return h.length > 1 ? h.filter(i => i === G.p) : h; };
+  // la carta che salta fuori: solo quando è il tuo turno (online e da soli; prima giocano gli altri)
+  const goalPopOwners = () => goalOwners().filter(i => i === G.p);
   function goalPop(el) {
     if (!G || !G.goals || G.phase !== 'play' || ui.cardAnim || (DM.FX && DM.FX.busy)) return false;
-    const o = goalOwners().find(i => G.goals[i] && !goalSeen.has(goalKey(i)) && !G.players[i].out);
+    const o = goalPopOwners().find(i => G.goals[i] && !goalSeen.has(goalKey(i)) && !G.players[i].out);
     if (o === undefined) return false;
     const k = 'goal' + goalKey(o);
     if (el.dataset.k === k) return true;
@@ -1051,7 +1053,7 @@
     shopopen: () => { if (ui.selB) ui.bubbleOff = 's' + ui.selB.id; openSide('ecoP'); setTimeout(() => { const e = $('shop'); if (e) e.previousElementSibling.scrollIntoView({ block: 'start' }); }, 0); },
     resopen: () => { openRes(true); return true; },
     more: () => { ui.more = !ui.more; ui.moreFor = ui.sel ? 'u' + ui.sel.id : ui.selB ? ui.selB.id : null; if (ui.more) $('sheet').classList.remove('min'); $('bubble').dataset.sid = ''; },   // il riquadro cambia altezza: la mappa si sposta se serve
-    goalok: o => { if (G.goals && G.goals[+o]) goalSeen.add(goalKey(+o)); },
+    goalok: o => { if (G.goals && G.goals[+o]) goalSeen.add(goalKey(+o)); const el = $('cardPop'); el.hidden = true; el.dataset.k = ''; },   // si chiude subito, sempre
     cardok: () => { const c = G.cardsShown && G.cardsShown.shift(); if (c) ui.cardFx = c; },   // dopo l'OK: l'animazione della carta
     upg: k => { resetModes(); ui.mode = 'upg'; ui.upgK = k; ui.msg = k === 'upg_ponte' ? 'Tocca il tuo ponte da portare al liv. 2 (serve un miglioramento per ogni cm).' : k === 'upg_mina' ? 'Tocca la tua mina da migliorare.' : 'Tocca il pezzo di muro da migliorare.'; },
     walltrig: () => { ui.msg = DM.triggerWall(G, ui.selW); ui.selW = null; },
@@ -1072,7 +1074,7 @@
     if (!b || b.disabled) return;
     const a = b.dataset.act, f = ACT[a];
     if (!f) return;
-    if (waitNet() && !['tomenu', 'netquit', 'netbot', 'cardok', 'deselect', 'done', 'cancel', 'download'].includes(a)) return;   // online: non è il mio turno
+    if (waitNet() && !['tomenu', 'netquit', 'netbot', 'cardok', 'goalok', 'deselect', 'done', 'cancel', 'download'].includes(a)) return;   // online: non è il mio turno
     if (G && FXK[a]) {
       begin(FXK[a]);
       if (a === 'potion') pend.x = { potion: true, at: ui.selB ? [ui.selB.x, ui.selB.y] : null };
