@@ -270,6 +270,13 @@ test('Macchina del tempo nell’Antichità: Grecia, 431 a.C. (Atene contro Spart
   // gli accampamenti: gli Ateniesi sotto Potidea, gli Spartani all'Istmo
   assert.deepEqual(G.sites.filter(s => s.k === 'acc').map(s => s.name + ':' + G.names[s.o]), ['Potidea (assedio):Atene', 'Istmo:Sparta']);
   assert.equal(G.bridges.length, 0);
+  // le Lunghe Mura: chiudono Atene e il Pireo dalla parte della terra (a piedi, da Megara, non si arriva)
+  assert.ok(G.walls.length >= 4 && G.walls.every(w => w.o === 0 && w.hp === DM.WALL.hp && Math.hypot(w.x2 - w.x1, w.y2 - w.y1) <= 1 + 1e-9));
+  const A = G.sites.find(s => s.name === 'Atene'), land = (x, y) => { const b = DM.bAt(G, x, y); return b && !DM.WATER.includes(b); };
+  const walk = blocked => { const st = .05, seen = new Set(), q = [[28.3, 28.0]]; while (q.length) { const [x, y] = q.pop(); if (Math.hypot(x - A.x, y - A.y) < .3) return true;
+    for (const [dx, dy] of [[st, 0], [-st, 0], [0, st], [0, -st]]) { const nx = x + dx, ny = y + dy, k = Math.round(nx / st) + ',' + Math.round(ny / st); if (nx < 26 || nx > 34 || ny < 25 || ny > 31 || seen.has(k) || !land(nx, ny) || (blocked && DM.wallBlocks(G, 1, x, y, nx, ny))) continue; seen.add(k); q.push([nx, ny]); } } return false; };
+  assert.ok(walk(false) && !walk(true), 'le mura fermano chi arriva da Megara');
+  assert.equal(DM.deserialize(DM.serialize(G)).walls.length, G.walls.length);
   assert.equal(DM.dateText(DM.gameMonths(G)), 'marzo 431 a.C.');
   G.round = 2; assert.match(DM.inventNews(G), /Maggio 431 a\.C\.: .*Archidamo/);
   G.round = 1;

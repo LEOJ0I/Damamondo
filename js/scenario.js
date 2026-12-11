@@ -762,6 +762,8 @@
         cities: [['Atene', 23.73, 37.98, 'cap'], ['Pireo', 23.62, 37.93, 'porto'], ['Platea', 23.27, 38.21], ['Calcide', 23.6, 38.46, 'citta+porto'], ['Naupatto', 21.83, 38.39, 'citta+porto'],
           ['Anfipoli', 23.85, 40.82, 'citta+porto'], ['Corcira', 19.92, 39.62, 'citta+porto'], ['Mitilene', 26.55, 39.1, 'citta+porto'], ['Samo', 26.94, 37.69, 'citta+porto'],
           ['Potidea (assedio)', 23.2, 40.45, 'acc'], ['Laurio', 24.05, 37.72, 'min:argento']],
+        // le mura di Atene e le Lunghe Mura fino al mare: chiudono la città e il Pireo dalla parte della terra
+        walls: [[23.571, 38.014, 23.703, 38.08, 23.805, 38.063, 23.827, 37.982, 23.729, 37.882]],
         units: [['L', 4, 23.75, 38.05], ['F', 2, 23.75, 38.05], ['K', 2, 23.75, 38.05], ['L', 3, 23.2, 40.45], ['L', 1, 23.27, 38.2], ['N', 12, 23.55, 37.88], ['X', 2, 23.55, 37.88],
           ['N', 3, 19.95, 39.55], ['N', 2, 21.83, 38.35], ['N', 2, 26.95, 37.65]]
       },
@@ -967,6 +969,18 @@
       if (pl.err) return;
       const br = { o, x: (pl.a[0] + pl.b[0]) / 2, y: (pl.a[1] + pl.b[1]) / 2, x1: pl.a[0], y1: pl.a[1], x2: pl.b[0], y2: pl.b[1], lv: 2, hp: DM.BRIDGE_HP[2] };
       DM.bridgeId(G, br); G.bridges.push(br);
+    }));
+    // mura già costruite (le Lunghe Mura di Atene): una linea di punti [lon, lat, lon, lat, …], a pezzi da 1 cm al massimo
+    G.walls = G.walls || [];
+    S.sides.forEach((sd, o) => (sd.walls || []).forEach(line => {
+      for (let k = 0; k + 3 < line.length; k += 2) {
+        const x1 = P.x(line[k]), y1 = P.y(line[k + 1]), x2 = P.x(line[k + 2]), y2 = P.y(line[k + 3]), n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) - 1e-9));
+        for (let i = 0; i < n; i++) {
+          const w = { id: G.walls.length + 1, o, x1: x1 + (x2 - x1) * i / n, y1: y1 + (y2 - y1) * i / n, x2: x1 + (x2 - x1) * (i + 1) / n, y2: y1 + (y2 - y1) * (i + 1) / n, hp: DM.WALL.hp, mx: DM.WALL.hp, up: false };
+          w.x = (w.x1 + w.x2) / 2; w.y = (w.y1 + w.y2) / 2;
+          G.walls.push(w);
+        }
+      }
     }));
     // strade: le città di ogni stato collegate tra loro (le più vicine, se tra le due non c'è il mare; i fiumi hanno già i loro ponti)
     const landPath = (a, b) => { const L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.ceil(L / .05); for (let i = 1; i < n; i++) { const k = DM.bAt(G, a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n); if (!k || 'SIZ'.includes(k)) return false; } return true; };
