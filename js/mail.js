@@ -28,14 +28,15 @@
         '<p>⚔️ Puoi giocare sullo stesso telefono con gli amici o contro i bot, oppure in <b>Multiplayer</b>, ognuno dal suo telefono.</p>' +
         `<p>💡 Hai un’idea per il gioco? Scrivila a <a href="mailto:${EMAIL}">${EMAIL}</a>!</p>` +
         '<p>Buona conquista! 🌍</p>' },
-    { id: 'epoche', date: '2026-12-10', icon: '🏛️', big: true, lab: true, img: 'img/posta/epoche.jpg', title: '3 epoche nuove nel Laboratorio!',
-      body: '<p>Nel 🧪 <b>Laboratorio</b> ci sono tre epoche da provare, ognuna con le sue truppe e le sue regole:</p>' +
-        '<p>🏛️ <b>Antichità</b>: Legionari con lo scudo, Arcieri, Catapulte, Elefanti da guerra… e il Fulmine di Giove ⚡</p>' +
-        '<p>🏰 <b>Medioevo</b>: Cavalieri in armatura, Balestrieri, Trabucchi, la magia del Mago e il <b>Drago</b> 🐉</p>' +
-        '<p>💥 <b>Polvere da sparo</b>: Moschettieri, Ussari, Cannoni, Fregate e Vascelli, l’arrembaggio e la Mongolfiera 🎈</p>' +
-        '<p>🛤️ Nelle epoche antiche le <b>strade</b> fanno andare al doppio della velocità tutte le truppe di terra, tranne il Carro.</p>' +
-        '<p>⏳ E con la <b>Macchina del tempo</b>, 1812, 1860 e 1861 si giocano con le truppe della Polvere da sparo!</p>' +
-        `<p>Sono <b>esperimenti</b>: possono ancora cambiare. Scrivici cosa ne pensi a <a href="mailto:${EMAIL}">${EMAIL}</a>!</p>` },
+    { id: 'epoche2', date: '2026-12-10', icon: '🏛️', big: true, img: 'img/posta/epoche.jpg', title: 'Le epoche arrivano in Damamondo!',
+      body: '<p>Adesso puoi giocare in tre epoche nuove, ognuna con le sue truppe e le sue regole:</p><ul>' +
+        '<li>🏛️ <b>Antichità</b>: Legionari con lo scudo, Arcieri, Catapulte, Elefanti da guerra… e il Fulmine di Giove ⚡</li>' +
+        '<li>🏰 <b>Medioevo</b>: Cavalieri in armatura, Balestrieri, Trabucchi, la magia del Mago e il <b>Drago</b> 🐉</li>' +
+        '<li>💥 <b>Polvere da sparo</b>: Moschettieri, Ussari, Cannoni, Fregate e Vascelli, l’arrembaggio, la Mongolfiera 🎈 e 5 tesori nascosti</li></ul>' +
+        '<p>⏳ E nella <b>Macchina del tempo</b>:</p><ul>' +
+        '<li>🐘 <b>Roma contro Cartagine, 218 a.C.</b>: Annibale parte dalla Spagna con gli Elefanti. Riuscirai a cambiare la storia del Trasimeno e di Canne?</li>' +
+        '<li>🇫🇷 <b>1812</b>, 🇮🇹 <b>1860</b> e 🇺🇸 <b>1861</b> adesso si giocano con le truppe della Polvere da sparo, come nella storia vera.</li></ul>' +
+        '<p>Le trovi in <b>Gioca → Locale → Nuova partita</b>, e anche online.</p>' },
     { id: 'comandi', date: '2026-12-09', icon: '💬', img: 'img/posta/comandi.jpg', title: 'Tutto in un tocco: il fumetto della truppa',
       body: '<p>Adesso quando tocchi una truppa si apre un <b>fumetto</b> con tutto quello che ti serve:</p><ul>' +
         '<li>❤️ vita, ⚔️ danno, 🎯 gittata e quante mosse le restano;</li>' +

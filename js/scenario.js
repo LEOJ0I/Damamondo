@@ -242,7 +242,7 @@
   // Solo fanteria e navi all'inizio (niente carri armati, elicotteri o sottomarini). Tocca prima alla Francia.
   const EUROPA_1812 = {
     id: 'europa1812', name: 'Europa, 24 giugno 1812', short: 'Europa 1812', emoji: '🦅', seed: 1812,
-    era: 'polvere',   // 🧪 con il Laboratorio: Moschettieri, Ussari, Cannoni, Fregate e Vascelli (le regole della Polvere da sparo)
+    era: 'polvere',   // Moschettieri, Ussari, Cannoni, Fregate e Vascelli (le regole della Polvere da sparo)
     intro: 'All’alba del 24 giugno 1812 la Grande Armata di Napoleone, più di mezzo milione di soldati da tutta Europa, attraversa il fiume Niemen ed entra in Russia. Lo Zar ritira i suoi eserciti verso Mosca. Intanto in Spagna gli Inglesi di Wellington avanzano dal Portogallo.',
     fact: 'Napoleone arrivò a Mosca a settembre, ma la trovò vuota e in fiamme. Durante la ritirata, nel freddo dell’inverno russo, la Grande Armata perse quasi tutti i suoi soldati.',
     teams: [1, 1, 1, 1, 2, 2, 2, 2],
@@ -259,7 +259,7 @@
     sides: [
       {
         name: 'Impero francese', col: '#3a6fd8', money: 500000, mat: { ferro: 5000, carbone: 30, rame: 30, piombo: 30 }, res: { S: 20, N: 2 },
-        era: { mat: { legno: 20000, pietra: 60, carbone: 30 }, res: { P: 1, K: 2 }, units: [['P', 3, 22.5, 54.3], ['K', 6, 22.5, 54.3], ['R', 4, 22.4, 53.2], ['K', 2, -3.7, 40.6], ['P', 1, -3.7, 40.6]] },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 20000, pietra: 60, carbone: 30 }, res: { P: 1, K: 2 }, units: [['P', 3, 22.5, 54.3], ['K', 6, 22.5, 54.3], ['R', 4, 22.4, 53.2], ['K', 2, -3.7, 40.6], ['P', 1, -3.7, 40.6]] },   // Polvere da sparo
         desc: 'Napoleone comanda mezza Europa, dall’Olanda a Roma e Napoli. Ha appena passato il Niemen con la Grande Armata: vuole Mosca. Ma in Spagna la guerra non finisce mai.',
         cities: [['Parigi', 2.35, 48.86, 'cap'], ['Lione', 4.84, 45.76], ['Marsiglia', 5.37, 43.3], ['Bordeaux', -.58, 44.84], ['Brest', -4.49, 48.39, 'porto'], ['Tolone', 5.93, 43.12, 'porto'],
           ['Anversa', 4.4, 51.22, 'porto'], ['Amsterdam', 4.9, 52.37], ['Amburgo', 10, 53.55], ['Lubecca', 10.69, 53.87], ['Colonia', 6.96, 50.94], ['Dresda', 13.74, 51.05], ['Monaco di Baviera', 11.58, 48.14],
@@ -269,28 +269,28 @@
       },
       {
         name: 'Ducato di Varsavia', col: '#c0457a', money: 120000, mat: { ferro: 1000, rame: 10, piombo: 10 }, res: { S: 6 },
-        era: { mat: { legno: 3000, pietra: 10 }, units: [['K', 4, 22.5, 52.3]] },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 3000, pietra: 10 }, units: [['K', 4, 22.5, 52.3]] },   // Polvere da sparo
         desc: 'La Polonia rinata grazie a Napoleone. I suoi soldati marciano con la Grande Armata, sperando di riprendersi le terre polacche dalla Russia.',
         cities: [['Varsavia', 21, 52.23, 'cap'], ['Posen', 16.93, 52.41], ['Cracovia', 19.94, 50.06], ['Lublino', 22.57, 51.25], ['Thorn', 18.6, 53.01]],
         units: [['S', 8, 22.5, 52.3], ['S', 3, 20.8, 52.4]]
       },
       {
         name: 'Austria', col: '#e0b030', money: 250000, mat: { ferro: 2500, carbone: 20, rame: 20, piombo: 20 }, res: { S: 8 },
-        era: { mat: { legno: 8000, pietra: 30 }, units: [['K', 2, 23.8, 50.2], ['P', 1, 16.6, 48.0]] },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 8000, pietra: 30 }, units: [['K', 2, 23.8, 50.2], ['P', 1, 16.6, 48.0]] },   // Polvere da sparo
         desc: 'Sconfitta tre volte da Napoleone, ora è sua alleata per forza: l’imperatore d’Austria è il suocero di Napoleone. Manda un esercito in Galizia, ma senza troppa voglia.',
         cities: [['Vienna', 16.37, 48.21, 'cap'], ['Praga', 14.42, 50.08], ['Budapest', 19.04, 47.5], ['Leopoli', 24.03, 49.84], ['Zagabria', 15.98, 45.81], ['Cluj', 23.6, 46.77], ['Brno', 16.61, 49.2]],
         units: [['S', 6, 23.8, 50.2], ['S', 6, 16.6, 48.0]]
       },
       {
         name: 'Prussia', col: '#4a4f5c', money: 150000, mat: { ferro: 1500, carbone: 10, rame: 10, piombo: 10 }, res: { S: 6 },
-        era: { mat: { legno: 5000, pietra: 20 }, units: [['K', 2, 21.6, 54.9], ['P', 1, 21.6, 54.9]] },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 5000, pietra: 20 }, units: [['K', 2, 21.6, 54.9], ['P', 1, 21.6, 54.9]] },   // Polvere da sparo
         desc: 'Ha perso metà delle sue terre contro Napoleone e deve dargli soldati. Il suo esercito marcia verso Riga, ma in segreto spera nella rivincita.',
         cities: [['Berlino', 13.4, 52.5, 'cap'], ['Königsberg', 20.5, 54.7], ['Danzica', 18.65, 54.35, 'porto'], ['Stettino', 14.55, 53.43, 'porto'], ['Breslavia', 17.04, 51.11], ['Memel', 21.13, 55.7]],
         units: [['S', 8, 21.6, 54.9], ['S', 3, 13.6, 52.4], ['N', 2, 19.2, 55.0]]
       },
       {
         name: 'Impero russo', col: '#d98c1f', money: 400000, mat: { ferro: 5000, carbone: 30, rame: 30, piombo: 30 }, res: { S: 20, N: 1 },
-        era: { mat: { legno: 20000, pietra: 40, carbone: 20 }, res: { K: 4 }, units: [['K', 8, 25.3, 54.8], ['P', 2, 25.3, 54.8], ['K', 4, 36.5, 55.6], ['P', 2, 36.5, 55.6]] },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 20000, pietra: 40, carbone: 20 }, res: { K: 4 }, units: [['K', 8, 25.3, 54.8], ['P', 2, 25.3, 54.8], ['K', 4, 36.5, 55.6], ['P', 2, 36.5, 55.6]] },   // Polvere da sparo
         desc: 'Lo Zar Alessandro ha tre eserciti sul confine, più piccoli della Grande Armata. Il suo piano: ritirarsi, bruciare tutto e aspettare l’inverno.',
         cities: [['San Pietroburgo', 30.3, 59.94, 'cap'], ['Mosca', 37.62, 55.75], ['Vilna', 25.28, 54.69], ['Minsk', 27.56, 53.9], ['Smolensk', 32.05, 54.78], ['Riga', 24.1, 56.95], ['Helsinki', 24.94, 60.17, 'porto'],
           ['Kiev', 30.52, 50.45], ['Odessa', 30.73, 46.48], ['Sebastopoli', 33.52, 44.6, 'porto'], ['Borodino', 35.82, 55.52], ['Tula', 37.62, 54.2, 'min:ferro']],
@@ -298,7 +298,7 @@
       },
       {
         name: 'Regno Unito', col: '#c0392b', money: 450000, mat: { ferro: 4000, carbone: 50, rame: 30, piombo: 30 }, res: { S: 6, N: 4 },
-        era: { mat: { legno: 30000, pietra: 30, carbone: 30, bomba: 1 }, res: { V: 1 }, units: [['V', 2, -3.2, 49.8], ['R', 3, -6.9, 40.7], ['K', 2, -6.9, 40.7]] },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 30000, pietra: 30, carbone: 30, bomba: 1 }, res: { V: 1 }, units: [['V', 2, -3.2, 49.8], ['R', 3, -6.9, 40.7], ['K', 2, -6.9, 40.7]] },   // Polvere da sparo
         desc: 'Padrona dei mari dopo Trafalgar. Il suo esercito, guidato da Wellington, combatte in Spagna insieme a Spagnoli e Portoghesi.',
         cities: [['Londra', -.13, 51.5, 'cap'], ['Portsmouth', -1.09, 50.8, 'porto'], ['Plymouth', -4.14, 50.37, 'porto'], ['Manchester', -2.24, 53.48], ['Glasgow', -4.25, 55.86], ['Dublino', -6.26, 53.35],
           ['Gibilterra', -5.35, 36.14, 'porto'], ['Malta', 14.45, 35.9, 'porto'], ['Palermo', 13.36, 38.12], ['Galles', -3.4, 51.75, 'min:carbone']],
@@ -306,14 +306,14 @@
       },
       {
         name: 'Spagna e Portogallo', col: '#d4b106', money: 120000, mat: { ferro: 1000, rame: 20, piombo: 10 }, res: { S: 6 },
-        era: { mat: { legno: 4000, pietra: 10 }, units: [['K', 2, -8.0, 42.6]] },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 4000, pietra: 10 }, units: [['K', 2, -8.0, 42.6]] },   // Polvere da sparo
         desc: 'Mezza Spagna è occupata dai Francesi, ma il governo resiste a Cadice e i guerriglieri non danno tregua. Il Portogallo è libero, con gli Inglesi.',
         cities: [['Cadice', -6.29, 36.53, 'cap'], ['Lisbona', -9.14, 38.72, 'porto'], ['Oporto', -8.61, 41.15], ['La Coruña', -8.41, 43.36, 'porto'], ['Ciudad Rodrigo', -6.53, 40.6], ['Badajoz', -6.97, 38.88], ['Palma', 2.65, 39.57]],
         units: [['S', 6, -8.0, 42.6], ['S', 4, -6.0, 36.7], ['S', 4, -8.4, 40.2]]
       },
       {
         name: 'Svezia', col: '#16a2b8', money: 120000, mat: { ferro: 2000, rame: 20, piombo: 10 }, res: { S: 5, N: 1 },
-        era: { mat: { legno: 8000, pietra: 20 }, units: [['P', 1, 13.6, 56.0]] },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 8000, pietra: 20 }, units: [['P', 1, 13.6, 56.0]] },   // Polvere da sparo
         desc: 'Il suo nuovo principe è un ex generale di Napoleone, ma ha scelto lo Zar: aiuterà la Russia in cambio della Norvegia.',
         cities: [['Stoccolma', 18.07, 59.33, 'cap'], ['Göteborg', 11.97, 57.71, 'porto'], ['Malmö', 13.0, 55.6], ['Uppsala', 17.64, 59.86], ['Luleå', 22.15, 65.58], ['Falun', 15.63, 60.6, 'min:rame']],
         units: [['S', 6, 13.6, 56.0], ['S', 4, 17.6, 59.5], ['N', 3, 19.6, 58.6]]
@@ -325,7 +325,7 @@
   // a Roma a difesa del Papa) sono neutrali: chi le attacca se le trova contro. Sulla terra della mappa segreta dell'Italia.
   const ITALIA_1860 = {
     id: 'italia1860', name: 'Italia, 11 maggio 1860', short: 'Italia 1860', emoji: '🇮🇹', seed: 1860,
-    era: 'polvere',   // 🧪 con il Laboratorio: Moschettieri, Ussari, Cannoni, Fregate e Vascelli (le regole della Polvere da sparo)
+    era: 'polvere',   // Moschettieri, Ussari, Cannoni, Fregate e Vascelli (le regole della Polvere da sparo)
     intro: 'L’11 maggio 1860 due vecchi piroscafi, il Piemonte e il Lombardo, arrivano a Marsala: a bordo ci sono Giuseppe Garibaldi e mille volontari con la camicia rossa. Vogliono liberare la Sicilia e il Sud dai Borbone e fare l’Italia unita.',
     fact: 'I Mille erano in realtà 1.089 (più una donna, Rosalie Montmasson). Partirono da Quarto, vicino a Genova, e in pochi mesi conquistarono tutto il Regno delle Due Sicilie.',
     teams: [1, 1, 2, 2, 0, 0],
@@ -341,14 +341,14 @@
     sides: [
       {
         name: 'Garibaldini', col: '#d63a2f', money: 60000, mat: { ferro: 500, rame: 5, piombo: 10 }, res: { S: 4 },
-        era: { mat: { legno: 1000 } },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 1000 } },   // Polvere da sparo
         desc: 'Mille volontari con la camicia rossa e due navi. Sono pochi, ma Garibaldi è il generale più amato d’Europa: devono prendersi la Sicilia città per città.',
         cities: [['Marsala', 12.44, 37.8, 'cap'], ['Porto di Marsala', 12.42, 37.78, 'porto']],
         units: [['S', 10, 12.55, 37.85], ['N', 2, 12.25, 37.85]]
       },
       {
         name: 'Regno di Sardegna', col: '#2f6fc4', money: 300000, mat: { ferro: 3000, carbone: 20, rame: 20, piombo: 20 }, res: { S: 10, N: 2 },
-        era: { mat: { legno: 12000, pietra: 30, carbone: 10 }, res: { P: 1 }, units: [['K', 3, 12.3, 43.95], ['P', 2, 12.3, 43.95], ['R', 2, 7.9, 45.0]] },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 12000, pietra: 30, carbone: 10 }, res: { P: 1 }, units: [['K', 3, 12.3, 43.95], ['P', 2, 12.3, 43.95], ['R', 2, 7.9, 45.0]] },   // Polvere da sparo
         desc: 'Il re Vittorio Emanuele II e il conte di Cavour si sono appena presi la Lombardia, l’Emilia, la Romagna e la Toscana. È il più forte, ma deve stare attento all’Austria.',
         cities: [['Torino', 7.69, 45.07, 'cap'], ['Genova', 8.93, 44.41, 'porto'], ['Milano', 9.19, 45.46], ['Brescia', 10.22, 45.54], ['Parma', 10.33, 44.8], ['Modena', 10.93, 44.65],
           ['Bologna', 11.34, 44.49], ['Ferrara', 11.62, 44.84], ['Rimini', 12.57, 44.06], ['Firenze', 11.25, 43.77], ['Livorno', 10.31, 43.55, 'porto'], ['Siena', 11.33, 43.32],
@@ -357,7 +357,7 @@
       },
       {
         name: 'Regno delle Due Sicilie', col: '#b5651d', money: 280000, mat: { ferro: 2500, carbone: 10, rame: 20, piombo: 20 }, res: { S: 12, N: 2 },
-        era: { mat: { legno: 12000, pietra: 30 }, units: [['K', 3, 14.4, 41.0], ['P', 2, 14.4, 41.0], ['P', 1, 13.3, 37.95]] },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 12000, pietra: 30 }, units: [['K', 3, 14.4, 41.0], ['P', 2, 14.4, 41.0], ['P', 1, 13.3, 37.95]] },   // Polvere da sparo
         desc: 'Il regno più grande d’Italia, da Napoli alla Sicilia, con tanti soldati e una bella flotta. Ma il re Francesco II è giovane e i suoi generali sono lenti.',
         cities: [['Napoli', 14.27, 40.85, 'cap'], ['Palermo', 13.36, 38.12], ['Messina', 15.55, 38.19, 'porto'], ['Catania', 15.09, 37.5], ['Siracusa', 15.29, 37.07, 'porto'],
           ['Calatafimi', 12.86, 37.92], ['Reggio Calabria', 15.65, 38.11], ['Salerno', 14.77, 40.68], ['Gaeta', 13.57, 41.21, 'porto'], ['Bari', 16.87, 41.12], ['Taranto', 17.24, 40.47, 'porto'],
@@ -366,14 +366,14 @@
       },
       {
         name: 'Stato Pontificio', col: '#e9c440', money: 120000, mat: { ferro: 1000, rame: 10, piombo: 10 }, res: { S: 5 },
-        era: { mat: { legno: 2000, pietra: 20 }, units: [['P', 1, 12.6, 41.95]] },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 2000, pietra: 20 }, units: [['P', 1, 12.6, 41.95]] },   // Polvere da sparo
         desc: 'Il Papa Pio IX regna ancora su Lazio, Umbria e Marche. È piccolo e stretto tra tutti, ma a Roma lo proteggono i soldati francesi.',
         cities: [['Roma', 12.5, 41.9, 'cap'], ['Civitavecchia', 11.8, 42.09, 'porto'], ['Ancona', 13.52, 43.62, 'porto'], ['Perugia', 12.39, 43.11], ['Viterbo', 12.1, 42.42], ['Spoleto', 12.74, 42.73], ['Macerata', 13.45, 43.3]],
         units: [['S', 6, 12.6, 41.95], ['S', 4, 13.35, 43.5], ['S', 3, 12.45, 43.05]]
       },
       {
         name: 'Impero d’Austria', col: '#5b6170', money: 300000, mat: { ferro: 3000, carbone: 30, rame: 20, piombo: 20 }, res: { S: 10, N: 2 },
-        era: { mat: { legno: 12000, pietra: 40 }, units: [['K', 3, 11.1, 45.35], ['P', 2, 11.1, 45.35]] },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 12000, pietra: 40 }, units: [['K', 3, 11.1, 45.35], ['P', 2, 11.1, 45.35]] },   // Polvere da sparo
         desc: 'Ha perso la Lombardia l’anno scorso, ma tiene il Veneto con le fortezze del Quadrilatero. Per ora non si muove: chi la attacca se la trova contro.',
         cities: [['Venezia', 12.33, 45.44, 'cap'], ['Verona', 10.99, 45.44], ['Mantova', 10.79, 45.16], ['Padova', 11.88, 45.41], ['Vicenza', 11.55, 45.55], ['Treviso', 12.24, 45.67], ['Udine', 13.23, 46.06], ['Trento', 11.12, 46.07],
           ['Trieste', 13.77, 45.65, 'porto'], ['Pola', 13.85, 44.87, 'porto'], ['Lubiana', 14.5, 46.05], ['Zagabria', 15.98, 45.81], ['Graz', 15.44, 47.07], ['Spalato', 16.44, 43.51, 'porto'], ['Stiria', 15.1, 47.2, 'min:carbone']],
@@ -381,7 +381,7 @@
       },
       {
         name: 'Francia', col: '#7a5cc4', money: 300000, mat: { ferro: 3000, carbone: 20, rame: 20, piombo: 20 }, res: { S: 8, N: 2 },
-        era: { mat: { legno: 12000, pietra: 30 }, units: [['K', 2, 7.0, 43.9], ['P', 1, 7.0, 43.9]] },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 12000, pietra: 30 }, units: [['K', 2, 7.0, 43.9], ['P', 1, 7.0, 43.9]] },   // Polvere da sparo
         desc: 'L’imperatore Napoleone III ha appena avuto Nizza e la Savoia per aver aiutato il Piemonte, e i suoi soldati stanno a Roma a difesa del Papa. È neutrale.',
         cities: [['Nizza', 7.27, 43.7, 'cap'], ['Chambéry', 5.92, 45.57], ['Marsiglia', 5.37, 43.3], ['Tolone', 5.93, 43.12, 'porto'], ['Lione', 4.84, 45.76], ['Grenoble', 5.72, 45.19], ['Ajaccio', 8.74, 41.92, 'porto'], ['Bastia', 9.45, 42.7], ['Algeri', 3.06, 36.75]],
         units: [['S', 6, 7.0, 43.9], ['S', 4, 12.4, 41.85], ['S', 4, 5.9, 45.4], ['N', 4, 6.1, 42.9]]
@@ -531,7 +531,7 @@
   // all'Unione), i Grandi Laghi e i grandi fiumi. Il Kentucky si dichiara neutrale; il Canada britannico sta a guardare.
   const SECESSIONE_1861 = {
     id: 'secessione1861', name: 'Stati Uniti, 12 aprile 1861', short: 'Secessione 1861', emoji: '🦅', seed: 1861,
-    era: 'polvere',   // 🧪 con il Laboratorio: Moschettieri, Ussari, Cannoni, Fregate e Vascelli (le regole della Polvere da sparo)
+    era: 'polvere',   // Moschettieri, Ussari, Cannoni, Fregate e Vascelli (le regole della Polvere da sparo)
     intro: 'All’alba del 12 aprile 1861 i cannoni del Sud sparano su Fort Sumter, un forte dell’Unione nel porto di Charleston. Gli stati del Sud, che vogliono tenere la schiavitù, si sono staccati dagli Stati Uniti e hanno fatto un paese tutto loro, la Confederazione. Il presidente Abraham Lincoln chiama i volontari per riunire il paese: comincia la guerra di Secessione.',
     fact: 'Fu la guerra più sanguinosa della storia americana. Finì nel 1865 con la vittoria dell’Unione, e la schiavitù fu abolita in tutti gli Stati Uniti. Pochi giorni dopo la fine della guerra Lincoln fu ucciso a teatro, a Washington.',
     teams: [1, 2, 0, 0],
@@ -545,7 +545,7 @@
     sides: [
       {
         name: 'Unione', col: '#2f5fb3', money: 450000, mat: { ferro: 5000, carbone: 40, rame: 30, piombo: 30 }, res: { S: 12, N: 4 },
-        era: { mat: { legno: 25000, pietra: 40, argento: 50 }, res: { B: 1 }, units: [['P', 3, -77.55, 39.4], ['K', 3, -77.55, 39.4], ['V', 1, -76.3, 37.0]] },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 25000, pietra: 40, argento: 50 }, res: { B: 1 }, units: [['P', 3, -77.55, 39.4], ['K', 3, -77.55, 39.4], ['V', 1, -76.3, 37.0]] },   // Polvere da sparo
         desc: 'Il presidente Abraham Lincoln vuole riunire il paese. L’Unione ha più soldati, più fabbriche, più ferrovie e quasi tutta la flotta: può chiudere i porti del Sud (il «piano Anaconda»). Ma all’inizio i suoi generali sono lenti.',
         cities: [['Washington', -77.04, 38.9, 'cap'], ['New York', -74.0, 40.71, 'porto'], ['Filadelfia', -75.16, 39.95], ['Boston', -71.06, 42.36, 'porto'], ['Baltimora', -76.3, 39.45, 'porto'],
           ['Portland', -70.26, 43.66, 'porto'], ['Harrisburg', -76.88, 40.27], ['Pittsburgh', -79.99, 40.44, 'min:carbone'], ['Buffalo', -78.88, 42.89], ['Cleveland', -81.69, 41.5],
@@ -556,7 +556,7 @@
       },
       {
         name: 'Confederazione', col: '#8b8f99', money: 300000, mat: { ferro: 2500, carbone: 20, rame: 20, piombo: 20 }, res: { S: 12, N: 1 },
-        era: { mat: { legno: 12000, pietra: 30 }, units: [['K', 4, -77.75, 38.45], ['P', 2, -77.75, 38.45], ['P', 1, -80.4, 33.2]] },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 12000, pietra: 30 }, units: [['K', 4, -77.75, 38.45], ['P', 2, -77.75, 38.45], ['P', 1, -80.4, 33.2]] },   // Polvere da sparo
         desc: 'Il presidente Jefferson Davis ha la capitale a Richmond, a poche ore di marcia da Washington. Ha meno soldati, meno fabbriche e quasi niente navi, ma generali bravissimi come Robert E. Lee: deve resistere finché il Nord si stanca.',
         cities: [['Richmond', -77.44, 37.54, 'cap'], ['Norfolk', -76.29, 36.85, 'porto'], ['Raleigh', -78.64, 35.78], ['Wilmington', -77.94, 34.23, 'porto'], ['Charleston', -79.93, 32.78, 'porto'],
           ['Savannah', -81.1, 32.08, 'porto'], ['Atlanta', -84.39, 33.75], ['Chattanooga', -85.31, 35.05], ['Nashville', -86.78, 36.16], ['Memphis', -90.05, 35.15], ['Vicksburg', -90.88, 32.35],
@@ -567,14 +567,14 @@
       },
       {
         name: 'Kentucky', col: '#c98a2b', money: 90000, mat: { ferro: 800, carbone: 20, rame: 5, piombo: 10 }, res: { S: 4 },
-        era: { mat: { legno: 2000, pietra: 10 }, units: [['K', 2, -84.2, 37.45]] },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 2000, pietra: 10 }, units: [['K', 2, -84.2, 37.45]] },   // Polvere da sparo
         desc: 'È uno stato di confine, diviso a metà tra Nord e Sud: il governatore vuole che resti neutrale. Ha il fiume Ohio e la strada verso Nashville, e fa gola a tutti e due. Chi lo attacca se lo trova contro.',
         cities: [['Frankfort', -84.87, 38.2, 'cap'], ['Louisville', -85.76, 38.25], ['Owensboro', -87.11, 37.77], ['Bowling Green', -86.44, 36.99], ['Harlan', -83.32, 36.84, 'min:carbone']],
         units: [['S', 4, -84.2, 37.45], ['S', 5, -86.1, 37.5]]
       },
       {
         name: 'Regno Unito', col: '#c0392b', money: 350000, mat: { ferro: 4000, carbone: 40, rame: 30, piombo: 30 }, res: { S: 6, N: 3 },
-        era: { mat: { legno: 25000, pietra: 30 }, res: { V: 1 }, units: [['V', 1, -63.2, 44.2]] },   // 🧪 Polvere da sparo
+        era: { mat: { legno: 25000, pietra: 30 }, res: { V: 1 }, units: [['V', 1, -63.2, 44.2]] },   // Polvere da sparo
         desc: 'Il Canada è una colonia britannica, con la capitale a Québec. Le fabbriche inglesi hanno bisogno del cotone del Sud, ma la regina Vittoria resta neutrale. Chi la attacca se la trova contro.',
         cities: [['Québec', -71.21, 46.81, 'cap'], ['Montréal', -73.57, 45.5], ['Ottawa', -75.7, 45.42], ['Kingston', -76.48, 44.23], ['Toronto', -79.38, 43.65], ['Hamilton', -79.87, 43.26],
           ['London', -81.25, 42.98], ['Windsor', -83.03, 42.3], ['Halifax', -63.57, 44.65, 'porto'], ['Saint John', -66.06, 45.27, 'porto'], ['Nassau', -77.35, 25.06, 'porto']],
@@ -582,9 +582,9 @@
       }
     ]
   };
-  // 🧪 solo con il Laboratorio (lab): si gioca sempre nell'Antichità (era), con le sue truppe; gli anni sono avanti Cristo (negativi)
+  // si gioca nell'Antichità (era), con le sue truppe; gli anni sono avanti Cristo (negativi)
   const ROMA_218 = {
-    id: 'roma218', name: 'Mediterraneo, primavera 218 a.C.', short: 'Roma e Cartagine', emoji: '🐘', seed: 218, era: 'antica', lab: true,
+    id: 'roma218', name: 'Mediterraneo, primavera 218 a.C.', short: 'Roma e Cartagine', emoji: '🐘', seed: 218, era: 'antica',
     intro: 'Cartagine ha perso la prima guerra contro Roma, ma in Spagna è cresciuto un giovane generale: Annibale. Ha appena preso Sagunto, alleata di Roma, ed è di nuovo guerra! Roma vuole portarla in Spagna e in Africa; Annibale ha un piano folle: passare i Pirenei e le Alpi con gli Elefanti e attaccare l’Italia da nord.',
     fact: 'Annibale partì con 37 Elefanti. Dopo le Alpi e il primo inverno in Italia ne restava vivo solo uno, Surus.',
     teams: [1, 1, 2, 2, 0, 0],
@@ -654,7 +654,231 @@
     ]
   };
 
-  DM.SCENARIOS = [ROMA_218, EUROPA_1812, ITALIA_1860, SECESSIONE_1861, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
+  // la seconda guerra persiana: si gioca nell'Antichità (era), con le sue truppe; gli anni sono avanti Cristo (negativi).
+  // 'citta+porto' / 'cap+porto': la città con il suo Porto dentro (sull'acqua accanto); bridges: ponti già fatti [lon1, lat1, lon2, lat2]
+  const GRECIA_480 = {
+    id: 'grecia480', name: 'Grecia, primavera 480 a.C.', short: 'Grecia 480', emoji: '🛡️', seed: 480, era: 'antica',
+    intro: 'Dieci anni fa, a Maratona, Atene ha respinto i Persiani. Ora il Gran Re Serse torna con l’esercito più grande mai visto: ha fatto costruire un ponte di barche sull’Ellesponto per passare dall’Asia all’Europa. Atene ha la flotta, Sparta i soldati migliori: riusciranno i Greci, sempre divisi, a fermarlo?',
+    fact: 'Atene costruì le sue 200 triremi con l’argento del Laurio, trovato appena tre anni prima: fu Temistocle a convincere gli Ateniesi a spenderlo per le navi invece di dividerlo tra loro.',
+    teams: [1, 1, 2, 2, 0, 0],
+    neutral: [4, 5],
+    goals: [
+      [{ c: ['Atene', 'Corinto'] }, { c: ['Sparta'] }, { c: ['Atene', 'Egina'] }, { kill: 60 }, { elim: 2 }],
+      [{ hold: 25 }, { c: ['Tebe'] }, { kill: 30 }, { c: ['Calcide'] }],
+      [{ c: ['Abido'] }, { hold: 25 }, { c: ['Mileto'] }, { kill: 50 }, { elim: 0 }],
+      [{ hold: 25 }, { c: ['Argo'] }, { c: ['Terme', 'Larissa'] }, { kill: 50 }],
+      [{ c: ['Platea'] }, { c: ['Calcide'] }, { hold: 35 }, { kill: 25 }],
+      [{ c: ['Sparta'] }, { c: ['Corinto'] }, { hold: 30 }, { kill: 25 }]
+    ],
+    // le notizie della storia vera, quando arriva la loro data: [anno (negativo = a.C.), mese, emoji, testo]
+    news: [
+      [-480, 5, '🌉', 'nella storia vera, Serse attraversa l’Ellesponto su due ponti di barche: il suo esercito ci mette sette giorni a passare.'],
+      [-480, 8, '🛡️', 'nella storia vera, alle Termopili Leonida, con 300 Spartani e qualche migliaio di Greci, ferma Serse per tre giorni; sul mare, all’Artemisio, la flotta greca resiste.'],
+      [-480, 9, '🔥', 'nella storia vera, i Persiani entrano ad Atene e la bruciano; ma a Salamina Temistocle attira la flotta di Serse nello stretto e la distrugge.'],
+      [-479, 8, '⚔️', 'nella storia vera, a Platea Spartani e Ateniesi battono l’esercito persiano; lo stesso giorno, a Micale, la flotta greca vince anche in Asia.'],
+      [-478, 6, '🏛️', 'nella storia vera, Atene fonda la Lega di Delo con le città delle isole: comincia il suo secolo d’oro.']
+    ],
+    sides: [
+      {
+        name: 'Persia', col: '#d08a12', money: 500000, mat: { rame: 30, ferro: 5000, legno: 30000, pietra: 30, oro: 300, argento: 600 }, res: { S: 6, N: 2 },
+        desc: 'Il Gran Re Serse e l’impero più grande del mondo: Immortali, arcieri, cavalieri e la flotta dei Fenici. È fortissimo ma lontano da casa: tutto deve passare dall’Ellesponto o dal mare.',
+        cities: [['Sardi', 28.04, 38.48, 'cap'], ['Abido', 26.5, 40.12, 'citta+porto'], ['Mileto', 27.28, 37.53, 'citta+porto'], ['Efeso', 27.34, 37.94, 'citta+porto'],
+          ['Dorisco', 26.1, 40.87, 'acc'], ['Oro di Sardi', 28.05, 38.62, 'min:oro']],
+        units: [['S', 14, 26.55, 40.05], ['F', 8, 26.55, 40.05], ['K', 6, 26.6, 39.95], ['S', 6, 27.9, 38.45], ['F', 4, 27.9, 38.45], ['K', 2, 27.9, 38.45],
+          ['S', 4, 26.15, 40.9], ['K', 2, 26.15, 40.9], ['N', 10, 26.1, 39.9], ['N', 4, 27.1, 37.45], ['X', 3, 26.3, 40.1]],
+        bridges: [[26.43, 40.275, 26.77, 40.275]]
+      },
+      {
+        name: 'Macedonia', col: '#8a5a2b', money: 150000, mat: { rame: 10, ferro: 1500, legno: 20000, pietra: 15, oro: 120 }, res: { K: 2 },
+        desc: 'Il re Alessandro I deve obbedire a Serse, ma di nascosto aiuta i Greci. Ha i cavalieri migliori del nord e l’oro del monte Pangeo; con lui sta la Tessaglia, che ha aperto le porte ai Persiani.',
+        cities: [['Ege', 22.32, 40.48, 'cap'], ['Terme', 22.94, 40.64, 'citta+porto'], ['Larissa', 22.42, 39.64], ['Pangeo', 24.0, 40.9, 'min:oro']],
+        units: [['K', 6, 22.4, 40.4], ['S', 4, 22.4, 40.4], ['S', 3, 22.45, 39.55], ['K', 2, 22.45, 39.55], ['N', 2, 23.0, 40.45]]
+      },
+      {
+        name: 'Atene', col: '#1e6fd0', money: 300000, mat: { rame: 20, ferro: 2500, legno: 40000, pietra: 40, oro: 60, argento: 1500 }, res: { N: 3 },
+        desc: 'La città di Temistocle: con l’argento del Laurio ha appena costruito 200 triremi, la flotta più forte dei Greci. Sulla terra è più debole: se Serse arriva, gli Ateniesi possono salvarsi solo sulle navi.',
+        cities: [['Atene', 23.73, 37.98, 'cap'], ['Pireo', 23.62, 37.93, 'porto'], ['Egina', 23.43, 37.75, 'citta+porto'], ['Platea', 23.27, 38.21], ['Calcide', 23.6, 38.46, 'citta+porto'],
+          ['Laurio', 24.05, 37.72, 'min:argento']],
+        units: [['L', 5, 23.75, 38.05], ['F', 2, 23.75, 38.05], ['L', 2, 23.3, 38.2], ['N', 12, 23.5, 37.85], ['N', 3, 23.85, 38.6]]
+      },
+      {
+        name: 'Sparta', col: '#c4302b', money: 250000, mat: { rame: 20, ferro: 3500, legno: 20000, pietra: 40, oro: 40, argento: 200 }, res: { L: 3 },
+        desc: 'Il re Leonida e gli Spartani, i soldati migliori della Grecia, alla guida dei Greci del Peloponneso con Corinto. Sono pochi e non vogliono allontanarsi troppo da casa: il loro muro è l’Istmo di Corinto.',
+        cities: [['Sparta', 22.43, 37.07, 'cap'], ['Corinto', 22.93, 37.94, 'citta+porto'], ['Gizio', 22.57, 36.76, 'citta+porto'], ['Olimpia', 21.63, 37.64],
+          ['Termopili', 22.53, 38.8, 'acc'], ['Ferro della Laconia', 22.3, 37.3, 'min:ferro']],
+        units: [['L', 6, 22.5, 37.15], ['F', 2, 22.5, 37.15], ['L', 2, 22.85, 37.9], ['L', 2, 22.55, 38.75], ['N', 3, 23.05, 37.85]]
+      },
+      {
+        name: 'Tebe', col: '#3f8f3a', money: 120000, mat: { rame: 10, ferro: 1500, legno: 10000, pietra: 20, oro: 30 }, res: { L: 2 },
+        desc: 'La città più forte della Beozia. Odia Atene e la sua alleata Platea: quando Serse arriverà, nella storia vera Tebe passerà dalla sua parte.',
+        cities: [['Tebe', 23.32, 38.32, 'cap'], ['Tespie', 23.12, 38.3]],
+        units: [['L', 4, 23.25, 38.35], ['K', 2, 23.25, 38.35]]
+      },
+      {
+        name: 'Argo', col: '#7a3fc4', money: 100000, mat: { rame: 10, ferro: 1200, legno: 10000, pietra: 20, oro: 20 }, res: { L: 1 },
+        desc: 'L’antica rivale di Sparta. Pochi anni fa gli Spartani l’hanno sconfitta duramente: per questo Argo resta neutrale e spera che i Persiani le facciano un favore.',
+        cities: [['Argo', 22.73, 37.63, 'cap'], ['Nauplia', 22.8, 37.57, 'citta+porto']],
+        units: [['L', 3, 22.7, 37.6], ['F', 1, 22.7, 37.6], ['N', 1, 22.75, 37.45]]
+      }
+    ]
+  };
+
+  // la guerra del Peloponneso: Atene (la Lega di Delo) contro Sparta, Corinto e Tebe (la Lega del Peloponneso).
+  // Atene è forte sul mare, Sparta sulla terra. La Sicilia e la Persia non ci sono: arrivano solo nelle notizie.
+  const GRECIA_431 = {
+    id: 'grecia431', name: 'Grecia, primavera 431 a.C.', short: 'Grecia 431', emoji: '🏺', seed: 431, era: 'antica',
+    intro: 'Cinquant’anni dopo Salamina, Atene è diventata ricchissima: le città delle isole le pagano il tributo e la sua flotta comanda tutto l’Egeo. Sparta e i suoi alleati hanno paura di lei. Una notte di marzo i Tebani entrano di nascosto a Platea, alleata di Atene: comincia la guerra del Peloponneso. Atene vince sul mare, Sparta sulla terra: chi riuscirà a battere l’altro?',
+    fact: 'La guerra del Peloponneso durò 27 anni. La conosciamo così bene perché un ateniese che ci combatté, Tucidide, ne scrisse la storia: fu mandato in esilio per aver perso Anfipoli, e così ebbe il tempo di scriverla.',
+    teams: [1, 2, 2, 2, 0, 0],
+    neutral: [4, 5],
+    goals: [
+      [{ c: ['Potidea', 'Megara'] }, { c: ['Corinto'] }, { c: ['Potidea', 'Leucade'] }, { hold: 25 }, { kill: 60 }, { elim: 2 }],
+      [{ c: ['Atene'] }, { c: ['Naupatto', 'Platea'] }, { c: ['Platea'] }, { kill: 50 }, { elim: 0 }],
+      [{ c: ['Corcira'] }, { c: ['Naupatto', 'Calcide'] }, { hold: 30 }, { kill: 40 }],
+      [{ c: ['Platea'] }, { c: ['Calcide'] }, { hold: 35 }, { kill: 30 }],
+      [{ c: ['Sparta'] }, { c: ['Corinto'] }, { hold: 30 }, { kill: 25 }],
+      [{ c: ['Anfipoli'] }, { c: ['Potidea'] }, { hold: 30 }, { kill: 30 }]
+    ],
+    news: [
+      [-431, 3, '🌙', 'nella storia vera, di notte 300 Tebani entrano a Platea, alleata di Atene, ma i Plateesi li catturano: è l’inizio della guerra del Peloponneso.'],
+      [-431, 5, '🔥', 'nella storia vera, il re spartano Archidamo invade l’Attica. Pericle fa entrare tutti gli Ateniesi dentro le Lunghe Mura, e da lì guardano bruciare i loro campi.'],
+      [-430, 6, '🦠', 'nella storia vera, ad Atene, piena di gente chiusa dentro le mura, scoppia una terribile peste: muore un ateniese su quattro.'],
+      [-429, 9, '⚓', 'nella storia vera, muore Pericle. Davanti a Naupatto l’ammiraglio ateniese Formione, con 20 navi, batte una flotta del Peloponneso molto più grande.'],
+      [-427, 8, '🏳️', 'nella storia vera, Platea si arrende dopo due anni di assedio.'],
+      [-425, 8, '🛡️', 'nella storia vera, sull’isola di Sfacteria, vicino a Pilo, 120 Spartani si arrendono agli Ateniesi: tutta la Grecia ne è stupita.'],
+      [-424, 12, '🌨️', 'nella storia vera, in pieno inverno lo spartano Brasida conquista Anfipoli; Tucidide, che doveva difenderla, viene mandato in esilio.'],
+      [-422, 9, '⚔️', 'nella storia vera, sotto Anfipoli muoiono sia Brasida sia Cleone, il capo ateniese che voleva la guerra.'],
+      [-421, 3, '🕊️', 'nella storia vera, Atene e Sparta firmano la pace di Nicia: doveva durare 50 anni, ne dura pochissimi.'],
+      [-415, 6, '⛵', 'nella storia vera, Atene manda una grande flotta in Sicilia per conquistare Siracusa.'],
+      [-413, 9, '💀', 'nella storia vera, la spedizione in Sicilia finisce in un disastro: la flotta è distrutta e i prigionieri ateniesi finiscono nelle cave di pietra di Siracusa. In Attica, gli Spartani si fortificano a Decelea.'],
+      [-412, 6, '🪙', 'nella storia vera, il Gran Re di Persia dà oro a Sparta per costruire una flotta contro Atene.'],
+      [-405, 9, '⚓', 'nella storia vera, a Egospotami lo spartano Lisandro sorprende la flotta ateniese tirata in secco sulla spiaggia e la distrugge.'],
+      [-404, 3, '🧱', 'nella storia vera, Atene si arrende: le Lunghe Mura vengono abbattute al suono dei flauti.']
+    ],
+    sides: [
+      {
+        name: 'Atene', col: '#1e6fd0', money: 300000, mat: { rame: 30, ferro: 3000, legno: 50000, pietra: 50, oro: 100, argento: 1500 }, res: { N: 3 },
+        desc: 'La città di Pericle, a capo della Lega di Delo: le isole le pagano il tributo e la sua flotta è la più forte di tutte. Sulla terra è più debole di Sparta: il piano di Pericle è chiudersi dentro le mura e colpire dal mare.',
+        cities: [['Atene', 23.73, 37.98, 'cap'], ['Pireo', 23.62, 37.93, 'porto'], ['Platea', 23.27, 38.21], ['Calcide', 23.6, 38.46, 'citta+porto'], ['Naupatto', 21.83, 38.39, 'citta+porto'],
+          ['Anfipoli', 23.85, 40.82, 'citta+porto'], ['Corcira', 19.92, 39.62, 'citta+porto'], ['Mitilene', 26.55, 39.1, 'citta+porto'], ['Samo', 26.94, 37.69, 'citta+porto'],
+          ['Potidea (assedio)', 23.2, 40.45, 'acc'], ['Laurio', 24.05, 37.72, 'min:argento']],
+        // le mura di Atene e le Lunghe Mura fino al mare: chiudono la città e il Pireo dalla parte della terra
+        walls: [[23.571, 38.014, 23.703, 38.08, 23.805, 38.063, 23.827, 37.982, 23.729, 37.882],
+          [23.336, 38.21, 23.317, 38.247, 23.27, 38.262, 23.223, 38.247, 23.204, 38.21, 23.223, 38.173, 23.27, 38.158, 23.317, 38.173, 23.336, 38.21],   // Platea
+          [21.896, 38.39, 21.877, 38.427, 21.83, 38.442, 21.783, 38.427, 21.764, 38.39, 21.783, 38.353, 21.83, 38.338, 21.877, 38.353, 21.896, 38.39]],   // Naupatto
+        units: [['L', 4, 23.75, 38.05], ['F', 2, 23.75, 38.05], ['K', 2, 23.75, 38.05], ['L', 3, 23.2, 40.45], ['L', 3, 23.27, 38.2], ['F', 1, 23.27, 38.2], ['N', 12, 23.55, 37.88], ['X', 2, 23.55, 37.88],
+          ['N', 3, 19.95, 39.55], ['N', 2, 21.83, 38.35], ['L', 3, 21.83, 38.39], ['F', 1, 21.83, 38.39], ['N', 2, 26.95, 37.65]]
+      },
+      {
+        name: 'Sparta', col: '#c4302b', money: 300000, mat: { rame: 20, ferro: 4000, legno: 20000, pietra: 40, oro: 40, argento: 200 }, res: { L: 3 },
+        desc: 'Il re Archidamo e gli Spartani, i soldati migliori della Grecia, a capo della Lega del Peloponneso. Non hanno quasi flotta: il loro piano è invadere l’Attica ogni estate e bruciare i campi finché Atene non esce a combattere.',
+        cities: [['Sparta', 22.43, 37.07, 'cap'], ['Gizio', 22.57, 36.76, 'citta+porto'], ['Olimpia', 21.63, 37.64], ['Istmo', 23.03, 37.93, 'acc'], ['Ferro della Laconia', 22.3, 37.3, 'min:ferro']],
+        units: [['L', 5, 22.5, 37.15], ['F', 2, 22.5, 37.15], ['L', 10, 23.03, 37.93], ['K', 2, 23.03, 37.93], ['N', 1, 22.6, 36.72]]
+      },
+      {
+        name: 'Corinto', col: '#d08a12', money: 180000, mat: { rame: 20, ferro: 2000, legno: 30000, pietra: 30, oro: 30 }, res: { N: 2 },
+        desc: 'La città dei due mari, con la seconda flotta della Grecia. È lei che ha spinto Sparta alla guerra: Atene le ha preso Corcira come alleata e ora assedia Potidea, la sua colonia nel nord.',
+        cities: [['Corinto', 22.88, 37.92, 'cap+porto'], ['Megara', 23.35, 38.0], ['Leucade', 20.7, 38.83, 'citta+porto'], ['Potidea', 23.33, 40.2, 'citta+porto']],
+        units: [['L', 3, 22.88, 37.9], ['N', 6, 22.85, 37.98], ['L', 2, 23.35, 38.0], ['L', 6, 23.33, 40.2], ['F', 2, 23.33, 40.2], ['N', 2, 20.68, 38.78]]
+      },
+      {
+        name: 'Tebe', col: '#3f8f3a', money: 120000, mat: { rame: 10, ferro: 1500, legno: 10000, pietra: 20, oro: 30 }, res: { K: 1 },
+        desc: 'La città più forte della Beozia, alleata di Sparta, con i cavalieri migliori della Grecia. Vuole Platea, la piccola città che da sempre sta con Atene.',
+        cities: [['Tebe', 23.32, 38.32, 'cap'], ['Tespie', 23.12, 38.3]],
+        units: [['L', 5, 23.3, 38.35], ['K', 3, 23.3, 38.35], ['L', 1, 23.12, 38.3]]
+      },
+      {
+        name: 'Argo', col: '#7a3fc4', money: 100000, mat: { rame: 10, ferro: 1200, legno: 10000, pietra: 20, oro: 20 }, res: { L: 1 },
+        desc: 'L’antica rivale di Sparta. Ha firmato con lei una tregua di trent’anni e resta neutrale, ma non vede l’ora che finisca.',
+        cities: [['Argo', 22.73, 37.63, 'cap'], ['Nauplia', 22.8, 37.57, 'citta+porto']],
+        units: [['L', 3, 22.7, 37.6], ['F', 1, 22.7, 37.6], ['N', 1, 22.75, 37.45]]
+      },
+      {
+        name: 'Macedonia', col: '#8a5a2b', money: 150000, mat: { rame: 10, ferro: 1500, legno: 20000, pietra: 15, oro: 150 }, res: { K: 2 },
+        desc: 'Il re Perdicca II cambia parte di continuo: un anno sta con Atene, l’anno dopo con Sparta. Ha i cavalieri migliori del nord e l’oro del monte Pangeo, proprio accanto ad Anfipoli.',
+        cities: [['Ege', 22.32, 40.48, 'cap'], ['Pidna', 22.55, 40.37, 'citta+porto'], ['Pangeo', 24.05, 40.92, 'min:oro']],
+        units: [['K', 6, 22.4, 40.45], ['S', 4, 22.4, 40.45], ['S', 2, 22.5, 40.35], ['K', 1, 22.5, 40.35], ['N', 1, 22.65, 40.35]]
+      }
+    ]
+  };
+
+  // la guerra dei Cent'anni nel 1429: gli Inglesi assediano Orléans. Si gioca nel Medioevo, senza fantasia (al posto del Mago il Frate).
+  // Giovanna d'Arco c'è solo nei testi e nelle notizie, come Napoleone nel 1812.
+  const FRANCIA_1429 = {
+    id: 'francia1429', name: 'Francia, primavera 1429', short: 'Francia 1429', emoji: '⚜️', seed: 1429, era: 'medioevo',
+    intro: 'Da novant’anni Inglesi e Francesi si fanno la guerra per la corona di Francia. Gli Inglesi, alleati del potente duca di Borgogna, hanno già preso Parigi e il nord; da ottobre assediano Orléans, l’ultima grande città prima delle terre di Carlo VII, che non è ancora stato incoronato e che tutti chiamano «il re di Bourges». Ma a marzo una ragazza di 17 anni, Giovanna, arriva a Chinon e gli dice che salverà Orléans…',
+    fact: 'La guerra dei Cent’anni in realtà durò 116 anni, dal 1337 al 1453. Gli arcieri inglesi tiravano fino a dieci frecce al minuto con i loro archi lunghi: a Crécy e ad Azincourt fermarono la cavalleria francese.',
+    teams: [1, 1, 2, 2, 0, 0],
+    neutral: [4, 5],
+    goals: [
+      [{ c: ['Orléans', 'Tours'] }, { c: ['Bourges'] }, { c: ['Orléans', 'Chinon'] }, { hold: 25 }, { kill: 50 }, { elim: 2 }],
+      [{ c: ['Lione', 'Nancy'] }, { c: ['Bourges'] }, { c: ['Nancy', 'Bar'] }, { hold: 30 }, { kill: 30 }],
+      [{ c: ['Reims'] }, { c: ['Parigi'] }, { c: ['Rouen'] }, { c: ['Bordeaux', 'Le Mans'] }, { kill: 50 }],
+      [{ c: ['Rouen', 'Caen'] }, { c: ['Le Mans', 'Parigi'] }, { c: ['Bordeaux', 'Le Mans'] }, { kill: 30 }],
+      [{ c: ['Angers'] }, { c: ['Le Mans'] }, { hold: 35 }, { kill: 25 }],
+      [{ c: ['Digione'] }, { c: ['Reims'] }, { hold: 30 }, { kill: 25 }]
+    ],
+    news: [
+      [1429, 3, '⚜️', 'nella storia vera, Giovanna arriva a Chinon: il re si è nascosto tra i suoi cortigiani, ma lei lo riconosce subito.'],
+      [1429, 5, '🏰', 'nella storia vera, Giovanna entra a Orléans e in nove giorni gli Inglesi devono togliere l’assedio.'],
+      [1429, 6, '🐎', 'nella storia vera, a Patay i cavalieri francesi sorprendono gli arcieri inglesi prima che possano piantare i pali davanti a sé.'],
+      [1429, 7, '👑', 'nella storia vera, Carlo VII viene incoronato re nella cattedrale di Reims, con Giovanna accanto.'],
+      [1429, 9, '🏹', 'nella storia vera, l’attacco a Parigi fallisce: Giovanna viene ferita da una freccia di balestra.'],
+      [1430, 5, '⛓️', 'nella storia vera, i Borgognoni catturano Giovanna a Compiègne e la vendono agli Inglesi.'],
+      [1431, 5, '🕯️', 'nella storia vera, Giovanna viene processata e condannata a Rouen. Venticinque anni dopo un nuovo processo dirà che era innocente.'],
+      [1431, 12, '👶', 'nella storia vera, il piccolo Enrico VI d’Inghilterra, che ha 10 anni, viene incoronato re di Francia a Parigi.'],
+      [1435, 9, '🤝', 'nella storia vera, con la pace di Arras il duca di Borgogna lascia gli Inglesi e passa dalla parte di Carlo VII.'],
+      [1436, 4, '🗼', 'nella storia vera, Parigi torna francese.'],
+      [1450, 4, '⚔️', 'nella storia vera, a Formigny i Francesi vincono e si riprendono tutta la Normandia.'],
+      [1453, 7, '💥', 'nella storia vera, a Castillon i cannoni francesi vincono l’ultima battaglia: agli Inglesi resta solo Calais, e la guerra dei Cent’anni finisce.']
+    ],
+    sides: [
+      {
+        name: 'Inghilterra', col: '#c4302b', money: 250000, mat: { rame: 20, ferro: 3500, legno: 30000, pietra: 40, oro: 40, argento: 100, carbone: 10 }, res: { F: 3 },
+        desc: 'Il re Enrico VI ha solo 7 anni: governa per lui lo zio, il duca di Bedford. Gli Inglesi hanno Parigi, la Normandia, la Guienna e i loro famosi arcieri; ma la Francia è grande, e tutto deve passare dalla Manica.',
+        cities: [['Londra', -.12, 51.5, 'cap'], ['Dover', 1.31, 51.13, 'porto'], ['Calais', 1.86, 50.95, 'citta+porto'], ['Rouen', 1.1, 49.44], ['Caen', -.37, 49.18], ['Parigi', 2.35, 48.86],
+          ['Reims', 4.03, 49.26], ['Le Mans', .2, 48.0], ['Bordeaux', -.58, 44.84, 'citta+porto'], ['Assedio di Orléans', 1.35, 48.28, 'acc'], ['Ferro del Weald', .3, 51.0, 'min:ferro']],
+        units: [['S', 6, 1.35, 48.28], ['F', 8, 1.35, 48.28], ['K', 2, 1.35, 48.28], ['P', 1, 1.35, 48.28], ['S', 3, 2.35, 48.86], ['F', 2, 2.35, 48.86], ['S', 3, 1.1, 49.44], ['F', 3, 1.1, 49.44], ['S', 2, -.37, 49.18], ['F', 2, -.37, 49.18],
+          ['S', 2, 1.86, 50.95], ['F', 1, 1.86, 50.95], ['S', 3, -.12, 51.5], ['F', 3, -.12, 51.5], ['K', 2, -.12, 51.5], ['S', 4, -.58, 44.84], ['F', 3, -.58, 44.84], ['K', 1, -.58, 44.84], ['S', 3, .2, 48.0], ['F', 2, .2, 48.0],
+          ['N', 3, 1.4, 51.0], ['X', 2, 1.4, 51.0]]
+      },
+      {
+        name: 'Borgogna', col: '#7a3fc4', money: 350000, mat: { rame: 20, ferro: 3000, legno: 25000, pietra: 40, oro: 60, argento: 150, carbone: 10 }, res: { K: 2 },
+        desc: 'Il duca Filippo il Buono è il signore più ricco d’Europa, grazie alle città dei tessuti delle Fiandre. Sta con gli Inglesi perché i Francesi hanno ucciso suo padre; ma pensa soprattutto alla Borgogna.',
+        cities: [['Digione', 5.04, 47.32, 'cap'], ['Bruges', 3.22, 51.21, 'citta+porto'], ['Gand', 3.72, 51.05], ['Arras', 2.78, 50.29], ['Lilla', 3.06, 50.63], ['Auxerre', 3.57, 47.8]],
+        units: [['K', 4, 5.04, 47.32], ['S', 3, 5.04, 47.32], ['F', 2, 5.04, 47.32], ['K', 2, 2.78, 50.29], ['S', 3, 2.78, 50.29], ['F', 2, 2.78, 50.29], ['S', 2, 3.57, 47.8], ['N', 2, 3.1, 51.4]]
+      },
+      {
+        name: 'Francia', col: '#1e6fd0', money: 200000, mat: { rame: 20, ferro: 3000, legno: 25000, pietra: 40, oro: 30, argento: 80, carbone: 10 }, res: { K: 2 },
+        desc: 'Carlo VII ha perso Parigi e non è ancora stato incoronato. Ha tanti cavalieri e qualche soldato scozzese, ma pochi soldi; Orléans, sulla Loira, è assediata e resiste dietro le sue mura.',
+        cities: [['Bourges', 2.4, 47.08, 'cap'], ['Orléans', 1.91, 47.9], ['Chinon', .24, 47.17], ['Tours', .69, 47.39], ['Poitiers', .34, 46.58], ['Lione', 4.83, 45.76], ['La Rochelle', -1.15, 46.16, 'citta+porto']],
+        units: [['S', 4, 1.91, 47.9], ['F', 4, 1.91, 47.9], ['K', 1, 1.91, 47.9], ['K', 4, 2.4, 47.08], ['S', 3, 2.4, 47.08], ['F', 2, 2.4, 47.08], ['K', 2, .24, 47.17], ['S', 2, .24, 47.17], ['F', 2, .24, 47.17], ['O', 1, .24, 47.17],
+          ['S', 2, .69, 47.39], ['S', 3, 4.83, 45.76], ['F', 3, 4.83, 45.76], ['N', 2, -1.3, 46.1]],
+        // le mura di Orléans: gli Inglesi le devono sfondare (o aspettare)
+        walls: [[2.21, 47.9, 2.122, 48.041, 1.91, 48.1, 1.698, 48.041, 1.61, 47.9, 1.698, 47.759, 1.91, 47.7, 2.122, 47.759, 2.21, 47.9]]
+      },
+      {
+        name: 'Angiò', col: '#3f8f3a', money: 200000, mat: { rame: 10, ferro: 1500, legno: 15000, pietra: 20, oro: 40, argento: 100 }, res: { O: 1 },
+        desc: 'La duchessa Iolanda d’Aragona, la suocera di Carlo VII: è una donna furba e ricca. Nella storia vera è lei a pagare l’esercito con cui Giovanna va a liberare Orléans.',
+        cities: [['Angers', -.55, 47.47, 'cap'], ['Saumur', -.08, 47.26]],
+        units: [['S', 3, -.55, 47.47], ['F', 2, -.55, 47.47], ['K', 1, -.55, 47.47], ['S', 1, -.08, 47.26]]
+      },
+      {
+        name: 'Bretagna', col: '#d08a12', money: 150000, mat: { rame: 10, ferro: 1500, legno: 20000, pietra: 20, oro: 20, argento: 40 }, res: { S: 2 },
+        desc: 'Il duca Giovanni V cambia parte a seconda di chi vince: un anno sta con gli Inglesi, l’anno dopo con il re di Francia. Ha porti, navi e un paese difficile da conquistare.',
+        cities: [['Rennes', -1.68, 48.11, 'cap'], ['Nantes', -1.55, 47.22, 'citta+porto'], ['Brest', -4.49, 48.39, 'citta+porto']],
+        units: [['S', 3, -1.68, 48.11], ['F', 2, -1.68, 48.11], ['K', 2, -1.68, 48.11], ['S', 1, -1.55, 47.22], ['N', 2, -1.9, 47.15], ['N', 1, -4.6, 48.3]]
+      },
+      {
+        name: 'Lorena', col: '#8a5a2b', money: 100000, mat: { rame: 10, ferro: 1500, legno: 15000, pietra: 20, oro: 20 }, res: { K: 1 },
+        desc: 'Un ducato dell’Impero tra la Francia e la Germania. Vicino c’è Domrémy, il villaggio dove è nata Giovanna. Per ora resta fuori dalla guerra.',
+        cities: [['Nancy', 6.18, 48.69, 'cap'], ['Bar', 5.16, 48.77]],
+        units: [['S', 3, 6.18, 48.69], ['F', 1, 6.18, 48.69], ['K', 2, 6.18, 48.69], ['S', 1, 5.16, 48.77]]
+      }
+    ]
+  };
+
+  DM.SCENARIOS = [GRECIA_480, GRECIA_431, ROMA_218, FRANCIA_1429, EUROPA_1812, ITALIA_1860, SECESSIONE_1861, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
   // Macchina del tempo: le regole di Damamondo, ma la guerra è già cominciata: 8 mosse e 8 spari fin dal primo giro
   if (DM.MODE_TABLES) DM.MODE_TABLES.tempo = { T: DM.MODE_TABLES.normale.T, S: { moveLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.moveLimit(r)), shotLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.shotLimit(r)) } };
   DM.scenarioById = id => DM.SCENARIOS.find(s => s.id === id) || null;
@@ -663,7 +887,7 @@
 
   // ---- le invenzioni: nella macchina del tempo si compra solo quello che era già stato inventato ----
   // Ogni giro sono 3 mesi: le invenzioni arrivano da sole quando arriva la loro data (con la notizia).
-  DM.SCEN_DATES = { roma218: [-218, 4], europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
+  DM.SCEN_DATES = { grecia480: [-480, 4], grecia431: [-431, 3], roma218: [-218, 4], francia1429: [1429, 3], europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
   // [anno, mese, cose che arrivano, emoji, notizia]
   DM.INVENTIONS = [
@@ -680,6 +904,14 @@
   DM.gameMonths = (G, round) => { const d = G && G.scen && DM.SCEN_DATES[G.scen]; return d ? monthsOf(d[0], d[1]) + ((round === undefined ? G.round : round) - 1) * 3 : null; };
   DM.dateText = mo => { const y = Math.floor(mo / 12); return MESI[(mo % 12 + 12) % 12] + ' ' + (y < 0 ? -y + ' a.C.' : y); };   // gli anni avanti Cristo sono negativi
   const invOf = k => DM.INVENTIONS.find(v => v[2].includes(k));
+  // negli scenari storici niente cose di fantasia: niente Drago, Mago (c'è il Frate), Fulmine di Giove e Pioggia di meteore;
+  // il Frate invece c'è solo negli scenari storici
+  DM.FANTASY = { antica: ['superbomba'], medioevo: ['M', 'E', 'superbomba'] };
+  DM.SCEN_ONLY = { medioevo: ['O'] };
+  DM.banned = (G, k) => ((G && G.scen ? DM.FANTASY : DM.SCEN_ONLY)[DM.mode] || []).includes(k);
+  DM.bannedText = k => k === 'O' ? 'Il Frate c’è solo negli scenari storici della Macchina del tempo (lì prende il posto del Mago).'
+    : ({ M: 'Il Mago', E: 'Il Drago' }[k] || (k === 'superbomba' ? (DM.isMedioevo && DM.isMedioevo() ? 'La ' : 'Il ') + DM.nameOf(k) : DM.nameOf(k))) +
+      ' è una cosa di fantasia: negli scenari storici non c’è' + (k === 'M' ? ' (al suo posto c’è il Frate, che cura i feriti).' : '.');
   // si può già comprare? (fuori dalla macchina del tempo: sempre)
   DM.invented = (G, k) => { const now = DM.gameMonths(G), v = invOf(k); return now === null || !v || now >= monthsOf(v[0], v[1]); };
   // il giro in cui arriva (e la data), per il negozio
@@ -697,7 +929,7 @@
     if (now === null || G.round < 2) return '';
     const before = now - 3;
     let msg = '';
-    DM.INVENTIONS.forEach(v => { const at = monthsOf(v[0], v[1]); if (DM.isOld && DM.isOld() && !v[2].some(k => DM.COST[k])) return;   // nelle epoche (🧪) mine, aerei e Carrarmati non esistono
+    DM.INVENTIONS.forEach(v => { const at = monthsOf(v[0], v[1]); if (DM.isOld && DM.isOld() && !v[2].some(k => DM.COST[k])) return;   // nelle epoche mine, aerei e Carrarmati non esistono
       if (at > before && at <= now) msg += ' ' + DM.addNews(G, v[3], DM.dateText(at).replace(/^./, c => c.toUpperCase()) + ': ' + v[4]); });
     const S = DM.scenarioById(G.scen);   // le notizie della storia vera dello scenario (Annibale sulle Alpi…)
     if (S && S.news) S.news.forEach(v => { const at = monthsOf(v[0], v[1]); if (at > before && at <= now) msg += ' ' + DM.addNews(G, v[2], DM.dateText(at).replace(/^./, c => c.toUpperCase()) + ': ' + v[3]); });
@@ -732,8 +964,7 @@
     const people = Array.isArray(human) ? human : [human];
     const S = DM.scenarioById(id), D = DM.SCEN_DATA[id];
     if (!S || !D) throw new Error('Scenario sconosciuto.');
-    // 🧪 con il Laboratorio (opts.era): gli scenari che hanno un'epoca (S.era) si giocano con le sue regole e le sue truppe
-    const era = S.era && (opts.era || S.lab) ? S.era : '';   // gli scenari del Laboratorio (lab): sempre nella loro epoca
+    const era = S.era || '';   // gli scenari con un'epoca si giocano sempre con le sue truppe
     const G = DM.newGame(Object.assign({ scen: id, gen: 5 }, era ? { mode: era } : {}), S.seed), P = proj(D.view), n = S.sides.length;
     DM.setPlayers(G, n);
     G.scen = id;
@@ -776,13 +1007,16 @@
       return seaArea.get(key);
     };
     const waterOk = (x, y) => DM.bAt(G, x, y) === 'S';
+    // l'acqua entro 0,2 cm (come per costruire un Porto dentro una città)
+    const shore = (x, y) => { for (const r of [.05, .1, .15, .2]) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (DM.bAt(G, px, py) === 'S') return [px, py]; } return null; };
     S.sides.forEach((sd, o) => {
       // edifici
       sd.cities.forEach(([name, lo, la, k0]) => {
-        const k = (k0 || 'citta').split(':')[0], mt = (k0 || '').split(':')[1];
-        const p = near(P.x(lo), P.y(la), k === 'porto' ? waterOk : landOk, 2.5);
+        const k = (k0 || 'citta').split(':')[0].split('+')[0], mt = (k0 || '').split(':')[1], inPort = /\+porto$/.test(k0 || '');
+        const p = near(P.x(lo), P.y(la), k === 'porto' ? waterOk : inPort ? (x, y) => landOk(x, y) && !!shore(x, y) : landOk, 2.5);
         if (!p) return;
         const s = DM.addSite(G, o, k, p[0], p[1], Object.assign({ name, pre: 1 }, mt ? { mt } : {}));   // pre: c'era già (non conta per i trofei)
+        if (inPort) { const w = shore(p[0], p[1]); DM.addSite(G, o, 'porto', w[0], w[1], { par: s.id, pre: 1 }); }   // il Porto dentro la città
         if (k === 'cap') {
           s.inv.mon = sd.money; Object.assign(s.inv.mat, sd.mat, era && sd.era ? sd.era.mat : {});
           if (DM.invented(G, 'aer')) DM.addSite(G, o, 'aer', p[0], p[1], { par: s.id });   // l'Aeroporto nella Capitale (come all'inizio delle altre partite), se c'erano già gli aerei
@@ -815,6 +1049,25 @@
         }
       });
     });
+    // ponti già fatti (il ponte di barche di Serse): di livello 2, come i ponti sul mare
+    S.sides.forEach((sd, o) => (sd.bridges || []).forEach(([lo1, la1, lo2, la2]) => {
+      const pl = DM.bridgePlan(G, P.x(lo1), P.y(la1), P.x(lo2), P.y(la2), 2);
+      if (pl.err) return;
+      const br = { o, x: (pl.a[0] + pl.b[0]) / 2, y: (pl.a[1] + pl.b[1]) / 2, x1: pl.a[0], y1: pl.a[1], x2: pl.b[0], y2: pl.b[1], lv: 2, hp: DM.BRIDGE_HP[2] };
+      DM.bridgeId(G, br); G.bridges.push(br);
+    }));
+    // mura già costruite (le Lunghe Mura di Atene): una linea di punti [lon, lat, lon, lat, …], a pezzi da 1 cm al massimo
+    G.walls = G.walls || [];
+    S.sides.forEach((sd, o) => (sd.walls || []).forEach(line => {
+      for (let k = 0; k + 3 < line.length; k += 2) {
+        const x1 = P.x(line[k]), y1 = P.y(line[k + 1]), x2 = P.x(line[k + 2]), y2 = P.y(line[k + 3]), n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) - 1e-9));
+        for (let i = 0; i < n; i++) {
+          const w = { id: G.walls.length + 1, o, x1: x1 + (x2 - x1) * i / n, y1: y1 + (y2 - y1) * i / n, x2: x1 + (x2 - x1) * (i + 1) / n, y2: y1 + (y2 - y1) * (i + 1) / n, hp: DM.WALL.hp, mx: DM.WALL.hp, up: false };
+          w.x = (w.x1 + w.x2) / 2; w.y = (w.y1 + w.y2) / 2;
+          G.walls.push(w);
+        }
+      }
+    }));
     // strade: le città di ogni stato collegate tra loro (le più vicine, se tra le due non c'è il mare; i fiumi hanno già i loro ponti)
     const landPath = (a, b) => { const L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.ceil(L / .05); for (let i = 1; i < n; i++) { const k = DM.bAt(G, a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n); if (!k || 'SIZ'.includes(k)) return false; } return true; };
     S.sides.forEach((sd, o) => {

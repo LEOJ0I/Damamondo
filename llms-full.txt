@@ -325,17 +325,19 @@ Strada | 5.000 | 10.000 soldi + 2 t ferro + 100 kg oro per tratto (massimo 5 cm)
 
 8.17 Costruzione. Le mura si comprano a pezzi da 1 cm e si posano dalla riserva toccando l’inizio e la fine (al massimo 5 cm alla volta), nel proprio territorio, con una propria truppa entro 2 cm, e mai sull’acqua.
 
-8.18 Effetto. Bloccano le truppe di terra avversarie; le proprie truppe, le truppe aeree e quelle di mare passano. Si spara oltre le mura. Ogni pezzo si colpisce come un edificio e, quando crolla, apre un varco.
+8.18 Effetto. Bloccano le truppe di terra avversarie; le proprie truppe, le truppe aeree e quelle di mare passano. Ogni pezzo si colpisce come un edificio e, quando crolla, apre un varco.
 
-8.19 Mura migliorate. Il Miglioramento muro si compra (a 5 per volta, solo con la criolite), si tiene in un edificio come le pozioni e si usa toccando un proprio pezzo di muro: 500 di vita in più e un congelamento dentro. Il pezzo migliorato libera il congelamento quando crolla, oppure quando il proprietario lo fa scattare con un pulsante: il pezzo crolla e tutte le truppe entro 2 cm restano congelate per 2 giri.
+8.19 Dietro le mura. Si spara oltre le mura, ma chi ci sta dietro è al riparo. Una cosa (truppa o edificio) è dietro le mura se la linea tra chi spara e il bersaglio passa su un pezzo di muro nemico ancora in piedi. Lì le truppe che combattono corpo a corpo (Spadaccini, Legionari, Cavalieri, Elefanti, Fanti, Ussari) non arrivano: prima bisogna abbattere il muro. Chi tira da lontano fa metà danno, arrotondato per eccesso alla decina (90 diventa 50, non 45). Fanno danno pieno le macchine da assedio (Catapulta, Trabucco, Ariete e Cannone), le truppe che volano, le Bombe e le Superbombe. Il muro stesso si può sempre colpire.
+
+8.20 Mura migliorate. Il Miglioramento muro si compra (a 5 per volta, solo con la criolite), si tiene in un edificio come le pozioni e si usa toccando un proprio pezzo di muro: 500 di vita in più e un congelamento dentro. Il pezzo migliorato libera il congelamento quando crolla, oppure quando il proprietario lo fa scattare con un pulsante: il pezzo crolla e tutte le truppe entro 2 cm restano congelate per 2 giri.
 
 ### Mine
 
-8.20 Posa. La mina si compra in un proprio edificio e va nella riserva. Si posa entro 1 cm da una propria truppa, sulla terra o in acqua, ed è nascosta agli avversari (sul tavolo la sua posizione si scrive su un foglietto).
+8.21 Posa. La mina si compra in un proprio edificio e va nella riserva. Si posa entro 1 cm da una propria truppa, sulla terra o in acqua, ed è nascosta agli avversari (sul tavolo la sua posizione si scrive su un foglietto).
 
-8.21 Esplosione. Quando un esercito avversario passa o si ferma entro 0,75 cm dalla mina (un cerchio di 1,5 cm), si ferma lì e ogni sua truppa subisce 1.000 danni, come le altre truppe avversarie nel cerchio; poi la mina sparisce. Le truppe del proprietario e quelle dei suoi alleati non la fanno esplodere.
+8.22 Esplosione. Quando un esercito avversario passa o si ferma entro 0,75 cm dalla mina (un cerchio di 1,5 cm), si ferma lì e ogni sua truppa subisce 1.000 danni, come le altre truppe avversarie nel cerchio; poi la mina sparisce. Le truppe del proprietario e quelle dei suoi alleati non la fanno esplodere.
 
-8.22 Truppe aeree. Le truppe aeree passano sopra le mine. Il Miglioramento mina si tiene in un edificio come le pozioni e si usa toccando una propria mina già posata: da quel momento la mina colpisce anche le truppe aeree.
+8.23 Truppe aeree. Le truppe aeree passano sopra le mine. Il Miglioramento mina si tiene in un edificio come le pozioni e si usa toccando una propria mina già posata: da quel momento la mina colpisce anche le truppe aeree.
 
 ### Bombe e Superbombe
 
@@ -343,13 +345,13 @@ Arma | Danno | Gittata | Costo
 Bomba | 5.000 | 15 cm da Capitale o Città, 10 cm da un Accampamento | 200.000 soldi + 30 kg uranio
 Superbomba | 20.000 | 30 cm da Capitale o Città | 500.000 soldi + 50 kg uranio
 
-8.23 Lancio. La gittata si misura dall'edificio in cui si trova l'arma. Le Superbombe si lanciano soltanto da Capitale e Città.
+8.24 Lancio. La gittata si misura dall'edificio in cui si trova l'arma. Le Superbombe si lanciano soltanto da Capitale e Città.
 
-8.24 Bersaglio. Chi lancia sceglie il bersaglio, anche tra i propri edifici (per esempio per distruggere una propria Città prima che venga conquistata).
+8.25 Bersaglio. Chi lancia sceglie il bersaglio, anche tra i propri edifici (per esempio per distruggere una propria Città prima che venga conquistata).
 
-8.25 Effetto della Bomba. Danno ad area: colpisce tutte le truppe dell'esercito bersaglio; se colpisce un edificio, colpisce anche tutto ciò che contiene, truppe comprese.
+8.26 Effetto della Bomba. Danno ad area: colpisce tutte le truppe dell'esercito bersaglio; se colpisce un edificio, colpisce anche tutto ciò che contiene, truppe comprese.
 
-8.26 Effetto della Superbomba. Colpisce tutto ciò che si trova entro 0,75 cm dal punto d'impatto, cioè tutta l'area radioattiva che lascia: 1,5 cm di diametro per 5 giri (cap. 12, «Area radioattiva»).
+8.27 Effetto della Superbomba. Colpisce tutto ciò che si trova entro 0,75 cm dal punto d'impatto, cioè tutta l'area radioattiva che lascia: 1,5 cm di diametro per 5 giri (cap. 12, «Area radioattiva»).
 
 ## 9. Miniere
 

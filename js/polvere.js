@@ -1,4 +1,4 @@
-// Damamondo – la modalità Polvere da sparo (1600–1850; sperimentale: si vede solo nel 🧪 Laboratorio).
+// Damamondo – la modalità Polvere da sparo (1600–1850).
 // Moschettieri, Granatieri, Ussari, Cannoni e la Mongolfiera (l'unica che vola: non spara, ma fa tirare più lontano chi le sta vicino);
 // sul mare Fregate (vanno anche nei fiumi e possono andare all'arrembaggio), Vascelli di linea e Galeoni da carico.
 // La Capitale si chiama Reggia. Materiali come nell'Antichità, più il piombo (per le palle dei moschetti).
@@ -77,7 +77,7 @@
     { name: 'Navigatori', money: 20000, S: 10, R: 5, K: 2, N: 4, acc: 10, citta: 0, porto: 12, min: 0, aer: 0 },
     { name: 'Maghi', money: 30000, S: 3, R: 2, N: 1, acc: 1, citta: 0, porto: 2, min: 2, aer: 0, potions: true, diceChoice: 2 }
   ];
-  // negli scenari della Macchina del tempo (🧪: 1812, 1860, 1861) la guerra è già cominciata: mosse e spari a 8 dal primo giro
+  // negli scenari della Macchina del tempo (1812, 1860, 1861) la guerra è già cominciata: mosse e spari a 8 dal primo giro
   const N0 = DM.MODE_TABLES.normale.S;
   DM.MODE_TABLES.polvere = { T: M, S: Object.assign({}, N0, { moveLimit: r => DM.scenOn ? Math.max(8, N0.moveLimit(r)) : N0.moveLimit(r), shotLimit: r => DM.scenOn ? Math.max(8, N0.shotLimit(r)) : N0.shotLimit(r) }) };
   DM.isPolvere = () => DM.mode === 'polvere';
@@ -218,7 +218,7 @@
   // i forzieri che il giocatore o vede (la sua Mongolfiera ci è passata vicino, o quella di un alleato)
   DM.treasuresSeenBy = (G, o) => (G.treasures || []).filter(t => t.seen.some(p => p === o || (DM.allied && DM.allied(G, o, p))));
 
-  // ---- il capitolo delle Regole (nel menu solo con il Laboratorio acceso): le tabelle si leggono con la modalità accesa ----
+  // ---- il capitolo delle Regole: le tabelle si leggono con la modalità accesa ----
   DM.polvereRulesHTML = function () {
     const was = DM.mode, T = DM.TROOPS, n = DM.fmtN;
     const table = (head, rows) => '<div class="tw"><table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
@@ -239,7 +239,7 @@
       const vel = t => t.kind === 'sea' ? dec(t.sea) + ' in mare' + (t.river ? ', ' + dec(t.river) + ' sui fiumi' : '') : t.kind === 'air' ? dec(t.air) + ' dappertutto' : dec(t.land.P);
       const landK = K.filter(k => T[k].kind === 'land');
       const where = k => T[k].kind === 'sea' ? 'Porto' : ['cap', 'citta', 'acc'].filter(s => DM.SPAWNS[s].includes(k)).map(s => ({ cap: 'Reggia', citta: 'Città', acc: 'Accampamento' })[s]).join(', ');
-      return '<section class="rule" id="regP"><h3>💥 Modalità Polvere da sparo 🧪 (sperimentale)</h3>' + art('La Polvere da sparo (dal 1600 al 1850 circa) è una modalità sperimentale: si sceglie in «Nuova partita» (o nella stanza online) dopo aver acceso il 🧪 Laboratorio nelle Impostazioni. Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
+      return '<section class="rule" id="regP"><h3>💥 Modalità Polvere da sparo</h3>' + art('La Polvere da sparo (dal 1600 al 1850 circa) si sceglie in «Nuova partita» (o nella stanza online). Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
         art('Non ci sono le cose moderne: niente Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine. Al loro posto ci sono le truppe della tabella; l’unica che vola è la Mongolfiera. Sul mare navigano Fregate, Vascelli di linea e Galeoni da carico e il Carro è tirato dai cavalli. La Capitale si chiama <b>Reggia</b>.', 'Niente cose moderne') +
         table(['Truppa', 'Gittata (cm)', 'Danno', 'Vita', 'Velocità (cm)', 'Note'], K.map(k => { const t = T[k]; return [t.name, t.range ? dec(t.range) : '–', t.dmg ? n(t.dmg) : '–', n(t.hp), vel(t), note[k]]; })) +
         '<h4>Costi</h4>' + table(['Truppa', 'Costo', 'Dove si compra'], K.map(k => [T[k].name, cost(k), where(k)])) +
@@ -282,7 +282,7 @@
         '<h4>Eventi</h4>' + art('Le carte sono quelle del gioco normale; sei parlano delle cose della Polvere da sparo:', 'Carte cambiate') +
         '<ul>' + ['giri5', 'giri10'].flatMap(d => DM.CARDS_POLVERE[d].filter((c, i) => c !== DM.CARDS_NORMAL[d][i]).map(c => c.text.replace(/^…/, ''))).map(t => `<li>${cap(t)}</li>`).join('') + '</ul>' +
         '<h4>Macchina del tempo</h4>' +
-        art('Con il Laboratorio acceso, gli scenari <b>Europa 1812</b>, <b>Italia 1860</b> e <b>Secessione 1861</b> si giocano con le regole della Polvere da sparo: gli eserciti di partenza hanno anche Ussari, Cannoni, Granatieri e Vascelli (gli Inglesi nel 1812 hanno i Razzi, l’Unione nel 1861 la Mongolfiera). Restano le regole della Macchina del tempo: <b>8 mosse e 8 spari</b> dal primo giro, ogni giro sono 3 mesi, gli obiettivi segreti. Non ci sono i tesori nascosti e non arrivano le invenzioni moderne (mine, Sottomarini, aerei).', 'Scenari nella Polvere da sparo') +
+        art('Gli scenari <b>Europa 1812</b>, <b>Italia 1860</b> e <b>Secessione 1861</b> si giocano con le regole della Polvere da sparo: gli eserciti di partenza hanno anche Ussari, Cannoni, Granatieri e Vascelli (gli Inglesi nel 1812 hanno i Razzi, l’Unione nel 1861 la Mongolfiera). Restano le regole della Macchina del tempo: <b>8 mosse e 8 spari</b> dal primo giro, ogni giro sono 3 mesi, gli obiettivi segreti. Non ci sono i tesori nascosti e non arrivano le invenzioni moderne (mine, Sottomarini, aerei).', 'Scenari nella Polvere da sparo') +
         box('imp', 'Gli stili delle truppe (trofei) nella Polvere da sparo non si vedono: ogni truppa ha il suo disegno.') + '</section>';
     } finally { DM.setMode(was); }
   };

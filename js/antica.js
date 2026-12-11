@@ -1,4 +1,4 @@
-// Damamondo – la modalità Antichità (sperimentale: si vede solo nel 🧪 Laboratorio).
+// Damamondo – la modalità Antichità.
 // Niente cose moderne: al posto di Soldati, Elicotteri e Carrarmati ci sono Spadaccini, Arcieri, Legionari, Cavalieri, Elefanti e Catapulte;
 // sul mare Triremi e Navi da carico; il Carro è tirato dai buoi. Niente Sottomarini, Aerei, Aeroporti e Mine.
 // C'è il legno (al posto del piombo); titanio, uranio e petrolio non si trovano. La Bomba diventa Frecce infuocate,
@@ -153,7 +153,7 @@
   };
   DM.cloneTables = clone;
 
-  // ---- il capitolo delle Regole (nel menu solo con il Laboratorio acceso): le tabelle si leggono con la modalità accesa ----
+  // ---- il capitolo delle Regole: le tabelle si leggono con la modalità accesa ----
   DM.anticaRulesHTML = function () {
     const was = DM.mode, T = DM.TROOPS, n = DM.fmtN;
     const table = (head, rows) => '<div class="tw"><table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
@@ -172,7 +172,7 @@
       const note = { S: 'corpo a corpo', F: 'tira da lontano', L: 'corpo a corpo; lo scudo dimezza i colpi degli Arcieri', K: 'corpo a corpo; veloce in Pianura', T: 'corpo a corpo', P: 'tira da lontano; ' + n(T.P.dmg * T.P.siege) + ' di danno a edifici, ponti e mura', C: 'trasporta', N: 'può colpire i ponti', X: 'trasporta' };
       const vel = t => t.kind === 'sea' ? dec(t.sea) + ' in mare' + (t.river ? ', ' + dec(t.river) + ' sui fiumi' : '') : dec(t.land.P);
       const land = K.filter(k => T[k].kind === 'land');
-      return '<section class="rule" id="regA"><h3>🏛️ Modalità Antichità 🧪 (sperimentale)</h3>' + art('L’Antichità è una modalità sperimentale: si sceglie in «Nuova partita» (o nella stanza online) dopo aver acceso il 🧪 Laboratorio nelle Impostazioni. Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
+      return '<section class="rule" id="regA"><h3>🏛️ Modalità Antichità</h3>' + art('L’Antichità si sceglie in «Nuova partita» (o nella stanza online). Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
         art('Non ci sono le cose moderne: niente Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine. Al loro posto ci sono le truppe della tabella; sul mare navigano Triremi e Navi da carico e il Carro è tirato dai buoi.', 'Niente cose moderne') +
         table(['Truppa', 'Gittata (cm)', 'Danno', 'Vita', 'Velocità (cm)', 'Note'], K.map(k => { const t = T[k]; return [t.name, t.range ? dec(t.range) : '–', t.dmg ? n(t.dmg) : '–', n(t.hp), vel(t), note[k]]; })) +
         '<h4>Costi</h4>' + table(['Truppa', 'Costo'], K.map(k => [T[k].name, cost(k)])) +
@@ -203,7 +203,7 @@
         (DM.CARDS_ANTICA ? '<h4>Eventi</h4>' + art('Le carte sono quelle del gioco normale; cinque parlano delle cose antiche:', 'Carte cambiate') +
           ul(['giri5', 'giri10'].flatMap(d => DM.CARDS_ANTICA[d].filter(c => c !== DM.CARDS_NORMAL[d][DM.CARDS_ANTICA[d].indexOf(c)]).map(c => c.text.replace(/^…/, ''))).map(cap)) : '') +
         '<h4>Macchina del tempo</h4>' +
-        art('Con il Laboratorio acceso, nella Macchina del tempo c’è lo scenario <b>Mediterraneo, primavera 218 a.C.</b>: Annibale e Cartagine contro Roma e Siracusa, con i Galli e i Numidi neutrali. Si gioca sempre con le regole dell’Antichità e con quelle della Macchina del tempo: <b>8 mosse e 8 spari</b> dal primo giro, ogni giro sono 3 mesi, gli obiettivi segreti. Gli anni sono avanti Cristo e quindi scendono (218, 217, 216 a.C.…); arrivano le notizie della storia vera (Annibale sulle Alpi, il Trasimeno, Canne…), ma non cambiano niente. Non ci sono i tesori nascosti e le invenzioni.', 'Roma contro Cartagine') +
+        art('Nella Macchina del tempo ci sono tre scenari antichi: <b>Grecia, primavera 480 a.C.</b> (Serse e la Macedonia contro Atene e Sparta, con Tebe e Argo neutrali; la Persia ha già il suo ponte di barche sull’Ellesponto), <b>Grecia, primavera 431 a.C.</b> (la guerra del Peloponneso: Atene, con la flotta più forte, contro Sparta, Corinto e Tebe, con Argo e la Macedonia neutrali; Atene parte con le sue mura e le Lunghe Mura fino al Pireo già costruite) e <b>Mediterraneo, primavera 218 a.C.</b> (Annibale e Cartagine contro Roma e Siracusa, con i Galli e i Numidi neutrali). Si giocano sempre con le regole dell’Antichità e con quelle della Macchina del tempo: <b>8 mosse e 8 spari</b> dal primo giro, ogni giro sono 3 mesi, gli obiettivi segreti. Gli anni sono avanti Cristo e quindi scendono (218, 217, 216 a.C.…); arrivano le notizie della storia vera (le Termopili e Salamina, Annibale sulle Alpi, Canne…), ma non cambiano niente. Non ci sono i tesori nascosti e le invenzioni. Sono scenari storici, quindi niente cose di fantasia: <b>non c’è il Fulmine di Giove</b> (le Frecce infuocate sì, si usavano davvero negli assedi).', 'Scenari antichi') +
         box('imp', 'Gli stili delle truppe (trofei) nell’Antichità non si vedono: ogni truppa ha il suo disegno.') + '</section>';
     } finally { DM.setMode(was); }
   };

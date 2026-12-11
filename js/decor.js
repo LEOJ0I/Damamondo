@@ -710,6 +710,15 @@
       c.beginPath(); c.arc(-.52, .3, .14, 0, 7); c.arc(-.24, .3, .14, 0, 7); c.fill();
     }
   };
+  // il Frate (solo negli scenari storici): il saio con il cappuccio, il cordone colorato e il bastone con la croce
+  MEDIOEVO_ICONS.O = function (c, col) {
+    c.beginPath(); c.moveTo(-.24, -.36); c.quadraticCurveTo(-.24, -.7, -.04, -.74); c.quadraticCurveTo(.2, -.7, .2, -.36); c.closePath(); c.fill();   // il cappuccio
+    c.fillStyle = col; c.beginPath(); c.ellipse(-.01, -.44, .09, .12, 0, 0, 7); c.fill(); c.fillStyle = '#fff';   // il viso nel cappuccio
+    c.beginPath(); c.moveTo(-.24, -.3); c.lineTo(.2, -.3); c.lineTo(.34, .62); c.lineTo(-.38, .62); c.closePath(); c.fill();   // il saio
+    c.strokeStyle = col; c.lineWidth = .06; c.beginPath(); c.moveTo(-.27, .02); c.lineTo(.24, .02); c.moveTo(.08, .02); c.lineTo(.12, .36); c.stroke(); c.strokeStyle = '#fff';   // il cordone
+    c.lineWidth = .08; c.beginPath(); c.moveTo(.14, -.16); c.lineTo(.46, -.08); c.stroke();   // il braccio
+    c.lineWidth = .07; c.beginPath(); c.moveTo(.5, .64); c.lineTo(.5, -.56); c.moveTo(.38, -.4); c.lineTo(.62, -.4); c.stroke();   // il bastone con la croce
+  };
   const MEDIOEVO_FROM = { K: ['antica', 'K'], M: ['maghi', 'S'], E: ['vichingo', 'E'], P: ['vichingo', 'T'], N: ['vichingo', 'N'], X: ['vichingo', 'X'] };
   // Polvere da sparo: disegni nuovi (Moschettiere, Granatiere, Cannone, Fregata, Vascello); gli altri presi dagli stili e dalle altre epoche
   const POLVERE_ICONS = {

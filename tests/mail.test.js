@@ -55,12 +55,12 @@ test('Posta: le lettere vere: chi arriva adesso ne ha 2, chi giocava già tutte,
   assert.equal(DM.Mail.unread(), 2);
   assert.equal(DM.Mail.nextPop(), null);
   for (const k in mem) delete mem[k]; mem['damamondo-partite'] = '[]';
-  assert.deepEqual(DM.Mail.list().map(m => m.id), ['privacy', 'benvenuto', 'comandi', 'regole', 'tempo', 'online', 'zombie']);
-  assert.equal(DM.Mail.unread(), 7);
-  assert.equal(DM.Mail.nextPop().id, 'tempo');
-  for (const k in mem) delete mem[k]; mem['damamondo-partite'] = '[]'; labOn = true;
+  assert.deepEqual(DM.Mail.list().map(m => m.id), ['privacy', 'benvenuto', 'epoche2', 'comandi', 'regole', 'tempo', 'online', 'zombie']);
   assert.equal(DM.Mail.unread(), 8);
-  assert.equal(DM.Mail.nextPop().id, 'epoche');
+  assert.equal(DM.Mail.nextPop().id, 'epoche2');
+  for (const k in mem) delete mem[k]; mem['damamondo-partite'] = '[]'; labOn = true;
+  assert.equal(DM.Mail.unread(), 8);   // per ora nessuna lettera del Laboratorio
+  assert.equal(DM.Mail.nextPop().id, 'epoche2');
   REAL.forEach(m => {
     if (m.img) assert.ok(fs.existsSync(path.join(__dirname, '..', m.img)), m.img);
     assert.doesNotMatch(m.title + m.body, /teletrasport/i);

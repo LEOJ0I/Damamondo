@@ -74,7 +74,7 @@
     if (A.some(v => v.s)) return 'Ha già sparato in questo turno.';
     if (DM.frozenError && DM.frozenError(G, A)) return DM.frozenError(G, A);
     if (DM.eventOn && DM.eventOn(G, 'sabbia') && A.every(v => DM.bAt(G, v.x, v.y) === 'D')) return 'C’è una tempesta di sabbia: dal Deserto non si spara.';
-    if (!A.some(v => T[v.t].dmg > 0)) return 'Nessuna truppa qui può sparare (il Carro non ha attacco).';
+    if (!A.some(v => T[v.t].dmg > 0)) return A.some(v => v.t === 'O') ? 'Il Frate non combatte: cura i feriti (✨ Cura).' : 'Nessuna truppa qui può sparare (il Carro non ha attacco).';
     return '';
   };
 
@@ -95,14 +95,22 @@
     const war = () => DM.breakPeace ? DM.breakPeace(G, G.p, tgo) : '';   // sparare a un neutrale: entra in guerra
     const A = DM.armyOf(G, u), lim = DM.shotLimit(G.round), maxShooters = A.length > 1 ? 2 * lim : 1;
     const inRange = (q, d) => d <= q.st[1] + 1e-9;
+    // dietro le mura: il corpo a corpo non arriva, chi tira da lontano fa metà danno; macchine da assedio e truppe aeree come sempre
+    const wallTo = (v, x, y) => DM.wallBetween ? DM.wallBetween(G, v.o, v.x, v.y, x, y) : null;
+    const behind = (v, x, y) => !T[v.t].siege && T[v.t].kind !== 'air' && !!wallTo(v, x, y);
+    const meleeBlocked = (v, x, y) => T[v.t].melee && behind(v, x, y);
+    const halfWall = d => Math.ceil(d / 20) * 10;   // metà danno, arrotondato per eccesso alla decina (45 → 50)
+    const WALL_NOTE = ' Dietro le mura: metà danno.', MELEE_MSG = 'Dietro le mura il corpo a corpo non arriva: prima abbattete il muro (o usate chi tira da lontano).';
     if (tg.type === 'units') {
       const TG = tg.units, lead = tg.lead;
       const able = A.map(v => ({ v, st: DM.stat(G, v) }))
         .filter(q => q.st[0] > 0 && !T[q.v.t].siegeOnly && inRange(q, Math.hypot(q.v.x - lead.x, q.v.y - lead.y)) && TG.some(t => DM.canHit(q.v, t)))
+        .filter(q => !meleeBlocked(q.v, lead.x, lead.y))
         .sort((a, b) => b.st[0] - a.st[0]).slice(0, maxShooters);
+      if (!able.length && A.some(v => meleeBlocked(v, lead.x, lead.y) && Math.hypot(v.x - lead.x, v.y - lead.y) <= DM.stat(G, v)[1] + 1e-9)) return MELEE_MSG;
       if (!able.length) return A.every(v => !T[v.t].dmg || T[v.t].siegeOnly) && A.some(v => T[v.t].siegeOnly) ? DM.trName(A.find(v => T[v.t].siegeOnly).t) + ': colpisce solo edifici, mura e ponti.' : 'Bersaglio fuori portata o non colpibile da queste truppe.';
       // Chi subisce: ogni colpo va su una truppa a caso del gruppo (esercito o truppe dentro l'edificio), solo tra quelle ancora vive.
-      let hit = 0, dmg = 0, fired = 0;
+      let hit = 0, dmg = 0, fired = 0, walled = false;
       const got = {};
       // Polvere da sparo: il quadrato (almeno 3 Moschettieri vivi nel gruppo) dimezza i colpi della cavalleria
       const square = TG.filter(t => t.hp > 0 && T[t.t].square).length >= 3;
@@ -124,6 +132,7 @@
           if (sa.vsAir && ta.kind === 'air') d = d * sa.vsAir;        // Medioevo: il Balestriere contro il Drago
           if (sa.vsSea && ta.kind === 'sea') d = d * sa.vsSea;        // Polvere da sparo: il Vascello di linea contro le navi
           if (sa.cav && square) d = Math.round(d / 2);                // Polvere da sparo: il quadrato contro gli Ussari
+          if (behind(q.v, lead.x, lead.y)) { d = halfWall(d); walled = true; }   // al riparo dietro le mura
           t.hp -= d; dmg += d; hit++;
           if (sa.burnHit && t.hp > 0 && DM.BURN[t.t]) t.bn = Math.max(t.bn || 0, sa.burnHit);   // Medioevo: il fuoco del Drago
           got[T[t.t].name] = (got[T[t.t].name] || 0) + 1;
@@ -135,17 +144,20 @@
       const dead = DM.cleanupDead(G);
       const spread = TG.length > 1 ? ' Colpi: ' + Object.entries(got).map(e => e[1] + ' su ' + e[0]).join(', ') + '.' : '';
       return fired + (fired > 1 ? ' truppe hanno sparato: ' : ' truppa ha sparato: ') + DM.fmtN(dmg) + ' danni.' + spread +
-        (square && able.some(q => T[q.v.t].cav) ? ' Il quadrato dei Moschettieri dimezza i colpi degli Ussari.' : '') + (dead.length ? ' Distrutte: ' + dead.length + '.' : '') + (TG.length === 1 && lead.hp > 0 ? ' Il bersaglio ha ' + lead.hp + ' di vita.' : '') + DM.vehicleNote(dead) + war();
+        (square && able.some(q => T[q.v.t].cav) ? ' Il quadrato dei Moschettieri dimezza i colpi degli Ussari.' : '') + (walled ? WALL_NOTE : '') + (dead.length ? ' Distrutte: ' + dead.length + '.' : '') + (TG.length === 1 && lead.hp > 0 ? ' Il bersaglio ha ' + lead.hp + ' di vita.' : '') + DM.vehicleNote(dead) + war();
     }
     const br = tg.type === 'bridge', wl = tg.type === 'wall';
     const able = A.map(v => ({ v, st: DM.stat(G, v) }))
       .filter(q => q.st[0] > 0 && inRange(q, br ? DM.segD(q.v.x, q.v.y, tg.b) : wl ? DM.segD(q.v.x, q.v.y, tg.w) : Math.hypot(q.v.x - tg.x, q.v.y - tg.y)) && (!br || q.v.t === 'N' || T[q.v.t].siege || T[q.v.t].bridgeHit))
+      .filter(q => br || wl || !meleeBlocked(q.v, tg.x, tg.y))
       .sort((a, b) => b.st[0] - a.st[0]).slice(0, maxShooters);
+    if (!able.length && !br && !wl && A.some(v => meleeBlocked(v, tg.x, tg.y) && Math.hypot(v.x - tg.x, v.y - tg.y) <= DM.stat(G, v)[1] + 1e-9)) return MELEE_MSG;
     if (!able.length) return br ? 'I ponti si colpiscono solo con Navi, Bombe e Superbombe (o il ponte è fuori portata).' : wl ? 'Muro fuori portata.' : 'Edificio fuori portata.';
-    const dmg = Math.round(able.reduce((t, q) => t + q.st[0] * (T[q.v.t].siege || 1), 0));   // la Catapulta (Antichità) fa più danni a edifici, ponti e muri
+    const half = q => !br && !wl && behind(q.v, tg.x, tg.y);
+    const dmg = Math.round(able.reduce((t, q) => t + (half(q) ? halfWall(q.st[0] * (T[q.v.t].siege || 1)) : q.st[0] * (T[q.v.t].siege || 1)), 0));   // la Catapulta (Antichità) fa più danni a edifici, ponti e muri
     A.forEach(v => { v.s = true; if (v.t === 'U') v.rv = true; });
     G.shots++;
-    return able.length + (able.length > 1 ? ' truppe hanno sparato: ' : ' truppa ha sparato: ') + DM.fmtN(dmg) + ' danni a ' + (br ? 'un ponte' : wl ? 'un muro' : DM.nameOf(tg.s.k)) + '.' + hitStructure(G, tg, dmg, false) + war();
+    return able.length + (able.length > 1 ? ' truppe hanno sparato: ' : ' truppa ha sparato: ') + DM.fmtN(dmg) + ' danni a ' + (br ? 'un ponte' : wl ? 'un muro' : DM.nameOf(tg.s.k)) + '.' + (able.some(half) ? WALL_NOTE : '') + hitStructure(G, tg, dmg, false) + war();
   };
   // ---- La cura (Medioevo: il Mago) ----
   // Una truppa con "heal" (o un esercito che ne ha) usa lo sparo del turno per curare: ogni curatore dà T.heal di vita

@@ -260,7 +260,7 @@ test('Europa 1914: la Grande Guerra; comincia la Germania; l’Italia è neutral
   assert.equal(H.round, 2);
 });
 
-test('Europa 1812: Napoleone passa il Niemen; comincia la Francia; confini del 1812; solo fanteria e navi; i bot giocano', () => {
+test('Europa 1812: Napoleone passa il Niemen; comincia la Francia; confini del 1812; nella Polvere da sparo; i bot giocano', () => {
   const G = DM.newScenario('europa1812', 4, 'normale', { goals: true });
   assert.equal(G.np, 8);
   assert.deepEqual(G.names, ['Impero francese', 'Ducato di Varsavia', 'Austria', 'Prussia', 'Impero russo', 'Regno Unito', 'Spagna e Portogallo', 'Svezia']);
@@ -284,7 +284,8 @@ test('Europa 1812: Napoleone passa il Niemen; comincia la Francia; confini del 1
   // la Grande Armata è sul Niemen, davanti all'esercito russo
   const big = G.units.filter(u => u.o === 0 && Math.hypot(u.x - at(22.5, 54.3)[0], u.y - at(22.5, 54.3)[1]) < .8);
   assert.ok(big.length >= 20);
-  assert.ok(G.units.every(u => ['S', 'N'].includes(u.t)));
+  assert.equal(DM.mode, 'polvere');
+  assert.ok(G.units.every(u => DM.TROOPS[u.t]));
   const H = DM.deserialize(DM.serialize(G));
   assert.equal(H.scen, 'europa1812');
   for (let k = 0; k < 8; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
@@ -322,7 +323,8 @@ test('Italia 1860: i Mille a Marsala; sulla mappa segreta dell’Italia; Austria
   // i Mille: 10 soldati a Marsala e 2 navi davanti
   assert.equal(G.units.filter(u => u.o === 0 && u.t === 'S').length, 10);
   assert.equal(G.units.filter(u => u.o === 0 && u.t === 'N').length, 2);
-  assert.ok(G.units.every(u => ['S', 'N'].includes(u.t)));
+  assert.equal(DM.mode, 'polvere');
+  assert.ok(G.units.every(u => DM.TROOPS[u.t]));
   // i soldati francesi sono a Roma, sulla terra del Papa
   assert.ok(G.units.some(u => u.o === 5 && DM.terrAt(G, u.x, u.y) === 3));
   const H = DM.deserialize(DM.serialize(G));
@@ -438,7 +440,6 @@ test('invenzioni: nella macchina del tempo si compra solo quello che era già st
   for (const k of ['mina', 'U', 'E', 'aer', 'T', 'A', 'bomba', 'superbomba']) assert.equal(DM.invented(A, k), false, k);
   for (const k of ['S', 'N', 'C', 'X', 'citta', 'porto', 'muro', 'ponte1', 'poz_velocita']) assert.equal(DM.invented(A, k), true, k);
   const cap = DM.capitalOf(A, 0); cap.inv.mon = 1e7; Object.assign(cap.inv.mat, { petrolio: 1e5, ferro: 1e5, piombo: 1e5, titanio: 1e5, uranio: 1e3 });
-  assert.match(DM.buy(A, cap, 'E'), /non è ancora stato inventato\. Arriva solo nel 1\.?911/);
   assert.match(DM.buy(A, cap, 'S'), /creato/);
   // 1914: l'Aereo c'è già (si chiama Aereo, non Elicottero); il Carrarmato arriva al giro 10, settembre 1916, con la notizia
   const G = DM.newScenario('europa1914', 0, 'normale', {});

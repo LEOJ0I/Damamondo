@@ -1,4 +1,4 @@
-// Damamondo – la modalità Medioevo (sperimentale: si vede solo nel 🧪 Laboratorio), con la magia.
+// Damamondo – la modalità Medioevo, con la magia.
 // Niente cose moderne: Fanti, Balestrieri, Cavalieri in armatura, Trabucchi, Arieti, Maghi e il Drago (l'unica truppa che vola);
 // sul mare Drakkar (vanno anche nei fiumi) e Cocche; il Carro è tirato dai cavalli. Niente Sottomarini, Aeroporti e mine.
 // Materiali come nell'Antichità (legno e pietra; niente titanio, uranio, piombo e petrolio).
@@ -22,6 +22,7 @@
     P: land(.5, .2, .1, .1, .2, .2, .1),      // il trabucco: lentissimo
     Q: land(.8, .3, .2, .2, .4, .3, .1),      // l'ariete
     M: land(1.5, .5, .5, .5, .8, .8, .6),     // il mago
+    O: land(1.2, .4, .4, .4, .7, .7, .5),     // il frate: a piedi con il saio
     C: land(3, .8, .8, .6, 1.5, 1.5, 1)       // il carro coi cavalli
   };
   // melee: corpo a corpo; solo: quando muore non lascia nessuno; siege: moltiplica il danno su edifici, ponti e muri;
@@ -35,6 +36,8 @@
     P: { name: 'Trabucco', label: 'Tb', kind: 'land', range: 5, dmg: 150, hp: 600, land: SPD.P, siege: 2000 / 150, mech: true },   // 150 alle truppe, 2.000 agli edifici
     Q: { name: 'Ariete', label: 'At', kind: 'land', range: .5, dmg: 3000, hp: 2000, land: SPD.Q, melee: true, siege: 1, siegeOnly: true, mech: true },
     M: { name: 'Mago', label: 'Mg', kind: 'land', range: 2.5, dmg: 120, hp: 80, land: SPD.M, solo: true, magic: true, heal: 150, plural: 'Maghi' },
+    // il Frate: solo negli scenari storici, al posto del Mago; non combatte, cura i feriti
+    O: { name: 'Frate', label: 'Fr', kind: 'land', range: 0, dmg: 0, hp: 80, land: SPD.O, solo: true, heal: 150, plural: 'Frati' },
     E: { name: 'Drago', label: 'Dr', kind: 'air', range: 2, dmg: 600, hp: 4000, air: 4.5, solo: true, burnHit: 2, max: 1, capOnly: true },
     C: { name: 'Carro coi cavalli', label: 'C', kind: 'land', range: 0, dmg: 0, hp: 3000, land: SPD.C, mech: true },
     N: { name: 'Drakkar', label: 'Dk', kind: 'sea', range: 1, dmg: 400, hp: 2000, sea: 3, river: 3, ice: 1, mech: true },
@@ -53,6 +56,7 @@
     P: cost(40000, { legno: 3000, pietra: 3 }),
     Q: cost(25000, { legno: 2000, ferro: 200 }),
     M: cost(20000, { argento: 50 }),
+    O: cost(15000),
     E: cost(150000, { oro: 200, ossidiana: 50 }),   // l'ossidiana si trova solo nei vulcani: il Drago arriva dal vulcano
     C: cost(25000, { legno: 1200 }),
     N: cost(15000, { legno: 2500, ferro: 100 }),
@@ -65,7 +69,7 @@
     superbomba: cost(400000, { oro: 300, diamanti: 100 })   // Pioggia di meteore
   });
   ['T', 'U', 'A', 'aer', 'mina', 'upg_mina'].forEach(k => { delete M.COST[k]; });
-  M.SPAWNS = { cap: 'SFKPQMEC', citta: 'SFKPQMC', acc: 'SFKPQC', porto: 'NX', aer: '', col: '', min: '' };
+  M.SPAWNS = { cap: 'SFKPQMOEC', citta: 'SFKPQMOC', acc: 'SFKPQC', porto: 'NX', aer: '', col: '', min: '' };
   M.UPGRADES = { upg_ponte: 'Miglioramento ponte', upg_muro: 'Miglioramento muro' };
   // Pioggia di fuoco: colpisce tutto entro 0,5 cm; Pioggia di meteore: come la Superbomba, ma senza radioattività
   M.BOMB = {
@@ -86,19 +90,19 @@
   // ---- le altre tabelle (come nell'Antichità) ----
   const NX = DM.EXTRA_NORMAL, AX = DM.EXTRA_TABLES.antica, MX = clone(AX);
   Object.assign(MX, {
-    TROOP_KEYS: 'SFKPQMECNX',
+    TROOP_KEYS: 'SFKPQMOECNX',
     TUNDRA_RANGE: 'FP',   // chi tira da lontano: gittata doppia in Tundra e Montagna, ×2,5 in Alta montagna
     // danno in Deserto e Giungla (circa ×0,7 e ×1,4, alla decina); Mago, Drago e Ariete non cambiano
     BIOME_DMG: { S: { D: 70, G: 140 }, F: { D: 60, G: 130 }, K: { D: 140, G: 280 }, P: { D: 100, G: 210 } },
     // effetto dal secondo in poi: [deserto danno, giungla danno, tundra gittata, palude velocità]
-    BERRY_STACK: { S: [-20, 40, 0, -.1], F: [-20, 30, 1, -.1], K: [-40, 60, 0, -.2], P: [-30, 60, 2, -.05], Q: [0, 0, 0, -.05], M: [0, 0, 0, -.1],
+    BERRY_STACK: { S: [-20, 40, 0, -.1], F: [-20, 30, 1, -.1], K: [-40, 60, 0, -.2], P: [-30, 60, 2, -.05], Q: [0, 0, 0, -.05], M: [0, 0, 0, -.1], O: [0, 0, 0, -.1],
       E: [0, 0, 0, 0], C: [0, 0, 0, -.3], N: [-100, 150, 0, -.4], X: [0, 0, 0, -1] },
-    BURN: { S: 20, F: 15, K: 30, M: 15, E: 300, P: 300, Q: 300, C: 300 },
+    BURN: { S: 20, F: 15, K: 30, M: 15, O: 15, E: 300, P: 300, Q: 300, C: 300 },
     FLEET_PTS: { N: 20, X: 35 },
-    LAND_PTS: { S: 1, F: 1, K: 2, M: 1, E: 20, P: 10, Q: 10, C: 10 },
+    LAND_PTS: { S: 1, F: 1, K: 2, M: 1, O: 1, E: 20, P: 10, Q: 10, C: 10 },
     CARGO_CAP: { C: 20, X: 50, N: 10 },
     TROOP_CAP: { N: 10, C: 4, X: 50 },
-    TROOP_VALUE: { S: 1, F: 1, K: 2, M: 1, P: 10, Q: 10, C: 10 },   // il Drago non si trasporta
+    TROOP_VALUE: { S: 1, F: 1, K: 2, M: 1, O: 1, P: 10, Q: 10, C: 10 },   // il Drago non si trasporta
     MOVES_PER_TURN: { C: 3, X: 2 },
     FEM: { X: true }
   });
@@ -121,10 +125,10 @@
   DM.CARDS_MEDIOEVO = {};
   Object.keys(DM.CARDS_NORMAL).forEach(d => { DM.CARDS_MEDIOEVO[d] = DM.CARDS_NORMAL[d].map(c => NEW[c.fx] || c); });
   DM.MODE_CARDS.medioevo = DM.CARDS_MEDIOEVO;
-  DM.PLAGUE_KEYS.medioevo = 'SFKM';        // chi muore con la peste
+  DM.PLAGUE_KEYS.medioevo = 'SFKMO';        // chi muore con la peste
   DM.METEOR_KEYS.medioevo = 'PQCNX';       // chi costa la metà con i meteoriti
 
-  // ---- il capitolo delle Regole (nel menu solo con il Laboratorio acceso): le tabelle si leggono con la modalità accesa ----
+  // ---- il capitolo delle Regole: le tabelle si leggono con la modalità accesa ----
   DM.medioevoRulesHTML = function () {
     const was = DM.mode, T = DM.TROOPS, n = DM.fmtN;
     const table = (head, rows) => '<div class="tw"><table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
@@ -141,11 +145,11 @@
       const K = DM.TROOP_KEYS.split(''), B = DM.BOMB, mm = v => dec(Math.floor(v * 10 + 1e-9) / 10);
       const sd = k => n(Math.round(T[k].dmg * T[k].siege));
       const note = { S: 'corpo a corpo', F: 'tira da lontano; danno doppio al Drago; passa l’armatura', K: 'corpo a corpo; armatura', P: 'tira da lontano; ' + sd('P') + ' di danno a edifici, ponti e mura',
-        Q: 'colpisce solo edifici, ponti e mura', M: 'palla di fuoco oppure cura', E: 'vola; incendia; uno per giocatore', C: 'trasporta', N: 'va anche nei fiumi; può colpire i ponti', X: 'trasporta' };
+        Q: 'colpisce solo edifici, ponti e mura', M: 'palla di fuoco oppure cura', O: 'solo cura; solo negli scenari storici', E: 'vola; incendia; uno per giocatore', C: 'trasporta', N: 'va anche nei fiumi; può colpire i ponti', X: 'trasporta' };
       const vel = t => t.kind === 'sea' ? dec(t.sea) + ' in mare' + (t.river ? ', ' + dec(t.river) + ' sui fiumi' : '') : t.kind === 'air' ? dec(t.air) + ' dappertutto' : dec(t.land.P);
       const landK = K.filter(k => T[k].kind === 'land');
       const where = k => k === 'E' ? 'solo Castello del Re' : T[k].kind === 'sea' ? 'Porto' : ['cap', 'citta', 'acc'].filter(s => DM.SPAWNS[s].includes(k)).map(s => ({ cap: 'Castello', citta: 'Città', acc: 'Accampamento' })[s]).join(', ');
-      return '<section class="rule" id="regM"><h3>🏰 Modalità Medioevo 🧪 (sperimentale)</h3>' + art('Il Medioevo è una modalità sperimentale: si sceglie in «Nuova partita» (o nella stanza online) dopo aver acceso il 🧪 Laboratorio nelle Impostazioni. Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
+      return '<section class="rule" id="regM"><h3>🏰 Modalità Medioevo</h3>' + art('Il Medioevo si sceglie in «Nuova partita» (o nella stanza online). Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
         art('Non ci sono le cose moderne: niente Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine. Al loro posto ci sono le truppe della tabella, con la magia del Mago e il Drago; sul mare navigano Drakkar e Cocche e il Carro è tirato dai cavalli.', 'Niente cose moderne') +
         table(['Truppa', 'Gittata (cm)', 'Danno', 'Vita', 'Velocità (cm)', 'Note'], K.map(k => { const t = T[k]; return [t.name, t.range ? dec(t.range) : '–', t.dmg ? n(t.dmg) : '–', n(t.hp), vel(t), note[k]]; })) +
         '<h4>Costi</h4>' + table(['Truppa', 'Costo', 'Dove si compra'], K.map(k => [T[k].name, cost(k), where(k)])) +
@@ -160,6 +164,7 @@
         art('La Cura dà <b>+' + n(T.M.heal) + '</b> di vita a ogni truppa entro <b>' + dec(DM.HEAL_R) + ' cm</b> dal Mago (lui compreso), tua o di un alleato, senza superare la vita massima. Nella <b>Giungla</b> la cura è doppia (+' + n(T.M.heal * 2) + '). Il Mago cura persone e animali, non le macchine: Trabucchi, Arieti, Carri e navi si curano solo con la pozione Curatruppe. Un Mago a bordo di un Carro o di una nave non cura.', 'La Cura') +
         art('In un esercito con dei Maghi si sceglie per tutto l’esercito: 🔥 <b>Spara</b> (spara come sempre, i Maghi tirano le palle di fuoco insieme agli altri) oppure ✨ <b>Cura</b> (nessuno spara e cura ogni Mago, fino a 2 × il limite degli spari). <b>Le cure di più Maghi si sommano</b>: con 2 Maghi ogni truppa prende +' + n(T.M.heal * 2) + '.', 'Il Mago nell’esercito') +
         box('ex', 'Un esercito di 4 Fanti feriti (vita 50 su ' + n(T.S.hp) + ') e 1 Mago sceglie ✨ Cura: ogni Fante torna a ' + n(T.S.hp) + '. Se sceglie 🔥 Spara, sparano tutti e 5 e nessuno guarisce.') +
+        art('Negli scenari storici della Macchina del tempo non ci sono le cose di fantasia: niente Mago, Drago e Pioggia di meteore. Al posto del Mago c’è il <b>Frate</b> (nel Medioevo i feriti li curavano frati e monaci): costa ' + cost('O') + ', ha ' + n(T.O.hp) + ' di vita, <b>non combatte</b> ma cura come il Mago (+' + n(T.O.heal) + ' di vita a chi è entro ' + dec(DM.HEAL_R) + ' cm). Si crea nel Castello del Re e nelle Città. Fuori dagli scenari storici il Frate non c’è.', 'Il Frate') +
         '<h4>Regole particolari</h4>' +
         art('Il Cavaliere in armatura prende il 30% di danno in meno dai colpi delle truppe (' + n(Math.round(T.S.dmg * T.K.armor)) + ' invece di ' + n(T.S.dmg) + ' da un Fante), <b>tranne dal Balestriere</b>: i dardi della balestra passano l’armatura. Pioggia di fuoco e Pioggia di meteore lo colpiscono in pieno.', 'L’armatura') +
         art('Il Balestriere fa <b>danno doppio al Drago</b> (' + n(T.F.dmg * T.F.vsAir) + '). Quello che il Drago colpisce prende fuoco e brucia per 2 turni, come sul Lavico. Si compra solo nel Castello del Re e <b>se ne può avere uno solo</b>.', 'Il Drago') +
@@ -182,6 +187,8 @@
         art('Ogni kit ha anche il Castello del Re e un Carro coi cavalli; non c’è l’Aeroporto gratis.', 'Dotazione comune') +
         '<h4>Eventi</h4>' + art('Le carte sono quelle del gioco normale; cinque parlano delle cose del Medioevo:', 'Carte cambiate') +
         '<ul>' + ['giri5', 'giri10'].flatMap(d => DM.CARDS_MEDIOEVO[d].filter((c, i) => c !== DM.CARDS_NORMAL[d][i]).map(c => c.text.replace(/^…/, ''))).map(t => `<li>${cap(t)}</li>`).join('') + '</ul>' +
+        '<h4>Macchina del tempo</h4>' +
+        art('Nella Macchina del tempo c’è lo scenario medievale <b>Francia, primavera 1429</b> (la guerra dei Cent’anni: l’Inghilterra e la Borgogna contro il re di Francia e l’Angiò, con la Bretagna e la Lorena neutrali). Gli Inglesi assediano Orléans, che parte con le sue mura già costruite. Si gioca con le regole del Medioevo e con quelle della Macchina del tempo: <b>8 mosse e 8 spari</b> dal primo giro, ogni giro sono 3 mesi, gli obiettivi segreti, le notizie della storia vera (Giovanna d’Arco a Orléans, l’incoronazione a Reims…) che non cambiano niente. È uno scenario storico: niente Mago, Drago e Pioggia di meteore, ma ci sono i Frati.', 'Scenario medievale') +
         box('imp', 'Gli stili delle truppe (trofei) nel Medioevo non si vedono: ogni truppa ha il suo disegno.') + '</section>';
     } finally { DM.setMode(was); }
   };

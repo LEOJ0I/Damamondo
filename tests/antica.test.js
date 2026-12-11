@@ -187,11 +187,10 @@ test('epoche antiche: sulla strada raddoppiano tutte le truppe di terra tranne i
   DM.setMode('normale');
 });
 
-test('Macchina del tempo nell’Antichità: Roma contro Cartagine, 218 a.C. (solo col Laboratorio, sempre con le regole antiche)', () => {
+test('Macchina del tempo nell’Antichità: Roma contro Cartagine, 218 a.C. (per tutti, sempre con le regole antiche)', () => {
   const S = DM.scenarioById('roma218');
-  assert.ok(S && S.lab && S.era === 'antica');
-  assert.ok(!DM.scenarioList(false).includes(S), 'senza Laboratorio non si vede');
-  assert.equal(DM.scenarioList(true)[0], S, 'col Laboratorio è il primo (il più antico)');
+  assert.ok(S && !S.lab && S.era === 'antica');
+  assert.ok(DM.scenarioList(false).includes(S), 'si vede anche senza Laboratorio');
   const G = DM.newScenario('roma218', 0, 'normale', { goals: true });   // anche senza opts.era: è sempre nell'Antichità
   assert.equal(G.map.opts.mode, 'antica');
   assert.equal(DM.mode, 'antica');
@@ -215,4 +214,73 @@ test('Macchina del tempo nell’Antichità: Roma contro Cartagine, 218 a.C. (sol
   for (let k = 0; k < 12; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
   // le regole lo raccontano
   assert.match(DM.anticaRulesHTML(), /218 a\.C\./);
+});
+
+test('Macchina del tempo nell’Antichità: Grecia, 480 a.C. (Serse, il ponte sull’Ellesponto, i porti dentro le città, gli accampamenti)', () => {
+  const S = DM.scenarioById('grecia480');
+  assert.ok(S && !S.lab && S.era === 'antica');
+  assert.equal(DM.scenarioList(false)[0], S, 'è il primo (il più antico)');
+  const G = DM.newScenario('grecia480', 0, 'normale', { goals: true });
+  assert.equal(DM.mode, 'antica'); assert.equal(DM.moveLimit(1), 8); assert.equal(DM.shotLimit(1), 8);
+  assert.equal(G.names.join(','), 'Persia,Macedonia,Atene,Sparta,Tebe,Argo');
+  assert.deepEqual(G.neutral, [4, 5]);
+  S.sides.forEach(sd => sd.cities.forEach(c => assert.ok(G.sites.some(s => s.name === c[0]), c[0])));
+  S.goals.flat().forEach(gl => (gl.c || []).forEach(n => assert.ok(G.sites.some(s => s.name === n && !s.par), 'obiettivo: ' + n)));
+  S.sides.forEach((sd, o) => assert.equal(G.units.filter(u => u.o === o).length, sd.units.reduce((t, x) => t + x[1], 0), 'tutte le truppe di ' + sd.name));
+  assert.ok(G.units.every(u => DM.TROOPS[u.t]) && !G.units.some(u => u.t === 'T'), 'truppe antiche, niente Elefanti');
+  // le città con il Porto dentro
+  const port = n => { const c = G.sites.find(s => s.name === n && !s.par); return G.sites.find(s => s.k === 'porto' && s.par === c.id); };
+  ['Abido', 'Mileto', 'Corinto', 'Egina', 'Terme', 'Nauplia'].forEach(n => assert.ok(port(n), 'porto dentro ' + n));
+  assert.ok(!port('Atene') && G.sites.some(s => s.name === 'Pireo' && s.k === 'porto' && !s.par), 'il Pireo è fuori da Atene');
+  // gli accampamenti: Serse a Dorisco, Leonida alle Termopili
+  assert.deepEqual(G.sites.filter(s => s.k === 'acc').map(s => s.name + ':' + G.names[s.o]), ['Dorisco:Persia', 'Termopili:Sparta']);
+  // il ponte di barche di Serse sull'Ellesponto
+  assert.equal(G.bridges.length, 1); assert.equal(G.bridges[0].o, 0); assert.equal(G.bridges[0].lv, 2);
+  // date e notizie
+  assert.equal(DM.dateText(DM.gameMonths(G)), 'aprile 480 a.C.');
+  G.round = 2; assert.match(DM.inventNews(G), /Maggio 480 a\.C\.: .*Ellesponto/);
+  G.round = 3; assert.match(DM.inventNews(G), /Termopili/);
+  G.round = 1;
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(DM.mode, 'antica'); assert.equal(H.bridges.length, 1);
+  assert.equal(H.sites.filter(s => s.k === 'porto' && s.par).length, G.sites.filter(s => s.k === 'porto' && s.par).length);
+  for (let k = 0; k < 12; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
+  assert.match(DM.anticaRulesHTML(), /480 a\.C\./);
+});
+
+test('Macchina del tempo nell’Antichità: Grecia, 431 a.C. (Atene contro Sparta, Corinto e Tebe; Argo e Macedonia neutrali)', () => {
+  const S = DM.scenarioById('grecia431');
+  assert.ok(S && !S.lab && S.era === 'antica');
+  assert.equal(DM.scenarioList(false)[1], S, 'viene dopo il 480 a.C.');
+  const G = DM.newScenario('grecia431', 0, 'normale', { goals: true });
+  assert.equal(DM.mode, 'antica'); assert.equal(DM.moveLimit(1), 8);
+  assert.equal(G.names.join(','), 'Atene,Sparta,Corinto,Tebe,Argo,Macedonia');
+  assert.deepEqual(G.neutral, [4, 5]);
+  S.sides.forEach(sd => sd.cities.forEach(c => assert.ok(G.sites.some(s => s.name === c[0]), c[0])));
+  S.goals.flat().forEach(gl => (gl.c || []).forEach(n => assert.ok(G.sites.some(s => s.name === n && !s.par), 'obiettivo: ' + n)));
+  S.sides.forEach((sd, o) => assert.equal(G.units.filter(u => u.o === o).length, sd.units.reduce((t, x) => t + x[1], 0), 'tutte le truppe di ' + sd.name));
+  assert.ok(G.units.every(u => DM.TROOPS[u.t]) && !G.units.some(u => u.t === 'T'), 'truppe antiche, niente Elefanti');
+  // Atene ha la flotta più grande, Sparta l'esercito più grande
+  const cnt = (o, f) => G.units.filter(u => u.o === o && f(u.t)).length, sea = t => t === 'N';
+  assert.ok([1, 2, 3, 4, 5].every(o => cnt(0, sea) > cnt(o, sea)), 'la flotta di Atene');
+  assert.ok(cnt(1, t => t === 'L') > cnt(0, t => t === 'L'), 'i Legionari di Sparta');
+  const port = n => { const c = G.sites.find(s => s.name === n && !s.par); return G.sites.find(s => s.k === 'porto' && s.par === c.id); };
+  ['Corinto', 'Naupatto', 'Corcira', 'Potidea', 'Anfipoli', 'Samo'].forEach(n => assert.ok(port(n), 'porto dentro ' + n));
+  assert.ok(!port('Atene') && G.sites.some(s => s.name === 'Pireo' && s.k === 'porto' && !s.par), 'il Pireo è fuori da Atene');
+  // gli accampamenti: gli Ateniesi sotto Potidea, gli Spartani all'Istmo
+  assert.deepEqual(G.sites.filter(s => s.k === 'acc').map(s => s.name + ':' + G.names[s.o]), ['Potidea (assedio):Atene', 'Istmo:Sparta']);
+  assert.equal(G.bridges.length, 0);
+  // le Lunghe Mura: chiudono Atene e il Pireo dalla parte della terra (a piedi, da Megara, non si arriva)
+  assert.ok(G.walls.length >= 4 && G.walls.every(w => w.o === 0 && w.hp === DM.WALL.hp && Math.hypot(w.x2 - w.x1, w.y2 - w.y1) <= 1 + 1e-9));
+  const A = G.sites.find(s => s.name === 'Atene'), land = (x, y) => { const b = DM.bAt(G, x, y); return b && !DM.WATER.includes(b); };
+  const walk = blocked => { const st = .05, seen = new Set(), q = [[28.3, 28.0]]; while (q.length) { const [x, y] = q.pop(); if (Math.hypot(x - A.x, y - A.y) < .3) return true;
+    for (const [dx, dy] of [[st, 0], [-st, 0], [0, st], [0, -st]]) { const nx = x + dx, ny = y + dy, k = Math.round(nx / st) + ',' + Math.round(ny / st); if (nx < 26 || nx > 34 || ny < 25 || ny > 31 || seen.has(k) || !land(nx, ny) || (blocked && DM.wallBlocks(G, 1, x, y, nx, ny))) continue; seen.add(k); q.push([nx, ny]); } } return false; };
+  assert.ok(walk(false) && !walk(true), 'le mura fermano chi arriva da Megara');
+  assert.equal(DM.deserialize(DM.serialize(G)).walls.length, G.walls.length);
+  assert.equal(DM.dateText(DM.gameMonths(G)), 'marzo 431 a.C.');
+  G.round = 2; assert.match(DM.inventNews(G), /Maggio 431 a\.C\.: .*Archidamo/);
+  G.round = 1;
+  const H = DM.deserialize(DM.serialize(G));
+  for (let k = 0; k < 12; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
+  assert.match(DM.anticaRulesHTML(), /431 a\.C\./);
 });

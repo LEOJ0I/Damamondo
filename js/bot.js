@@ -183,7 +183,7 @@
     // Antichità: al posto di Soldati, Carrarmati ed Elicotteri, Spadaccini, Arcieri, Cavalieri, Elefanti e Catapulte
     if (DM.isAntica && DM.isAntica()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'F'], 4: ['S', 'F', 'L', 'K', 'T', 'P', 'bomba'] }[L.wants.length] || ['T', 'K', 'L', 'F', 'S', 'P', 'bomba', 'superbomba'] });
     // Medioevo: Fanti, Balestrieri, Cavalieri, Maghi, Trabucchi, Arieti; il Difficile anche il Drago
-    if (DM.isMedioevo && DM.isMedioevo()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'F'], 4: ['S', 'F', 'K', 'M', 'P', 'Q', 'bomba'] }[L.wants.length] || ['K', 'F', 'M', 'S', 'P', 'Q', 'E', 'bomba', 'superbomba'] });
+    if (DM.isMedioevo && DM.isMedioevo()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'F'], 4: ['S', 'F', 'K', 'M', 'O', 'P', 'Q', 'bomba'] }[L.wants.length] || ['K', 'F', 'M', 'O', 'S', 'P', 'Q', 'E', 'bomba', 'superbomba'] });
     // Polvere da sparo: Moschettieri, Granatieri, Ussari, Cannoni, una Mongolfiera (per i tesori e la gittata); il Difficile anche i Vascelli
     if (DM.isPolvere && DM.isPolvere()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'R'], 4: ['S', 'R', 'K', 'B', 'P', 'bomba'] }[L.wants.length] || ['B', 'K', 'S', 'R', 'P', 'V', 'bomba', 'superbomba'] });
     if (classic) L = Object.assign({}, L, { keep: Math.min(L.keep, 3000), wants: L.wants.includes('T') ? ['S', 'T', 'E', 'bomba', 'superbomba'].filter(k => L.wants.includes(k) || k === 'S') : L.wants });
@@ -300,6 +300,7 @@
       for (const k of list) for (const s of shops) {
         if (n >= L.buys) break;
         if (DM.invented && !DM.invented(G, k)) continue;   // macchina del tempo: non ancora inventato
+        if (DM.banned && DM.banned(G, k)) continue;   // scenari storici: niente cose di fantasia (al posto del Mago c'è il Frate)
         if ((k === 'bomba' || k === 'superbomba') && !(k === 'bomba' ? L.bombs : L.superbomb)) continue;
         if ((k === 'bomba' || k === 'superbomba') && (s.inv.mat[k] || 0) >= 1) continue;
         if ((k === 'acc' || k === 'min') && (q.res[k] || 0) >= 2) continue;

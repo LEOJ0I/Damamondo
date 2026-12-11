@@ -37,7 +37,7 @@
   function lab(on) {
     P.set({ lab: on }); show();
     DM.Sfx.play(on ? 'capNew' : 'select');
-    $('setLabNote').textContent = on ? '🧪 Laboratorio acceso: le modalità sperimentali sono in Nuova partita.' : '🧪 Laboratorio spento.';
+    $('setLabNote').textContent = on ? '🧪 Laboratorio acceso: qui arriveranno le prossime prove.' : '🧪 Laboratorio spento.';
     if (DM.showMenu && $('game').hidden && !$('menu').hidden && DM.menuPage) DM.showMenu(DM.menuPage());
   }
   function open(from) { back = from || null; $('setLabNote').textContent = ''; show(); $('settings').hidden = false; $('setClose').focus(); }
