@@ -99,6 +99,7 @@
     const wallTo = (v, x, y) => DM.wallBetween ? DM.wallBetween(G, v.o, v.x, v.y, x, y) : null;
     const behind = (v, x, y) => !T[v.t].siege && T[v.t].kind !== 'air' && !!wallTo(v, x, y);
     const meleeBlocked = (v, x, y) => T[v.t].melee && behind(v, x, y);
+    const halfWall = d => Math.ceil(d / 20) * 10;   // metà danno, arrotondato per eccesso alla decina (45 → 50)
     const WALL_NOTE = ' Dietro le mura: metà danno.', MELEE_MSG = 'Dietro le mura il corpo a corpo non arriva: prima abbattete il muro (o usate chi tira da lontano).';
     if (tg.type === 'units') {
       const TG = tg.units, lead = tg.lead;
@@ -131,7 +132,7 @@
           if (sa.vsAir && ta.kind === 'air') d = d * sa.vsAir;        // Medioevo: il Balestriere contro il Drago
           if (sa.vsSea && ta.kind === 'sea') d = d * sa.vsSea;        // Polvere da sparo: il Vascello di linea contro le navi
           if (sa.cav && square) d = Math.round(d / 2);                // Polvere da sparo: il quadrato contro gli Ussari
-          if (behind(q.v, lead.x, lead.y)) { d = Math.round(d / 2); walled = true; }   // al riparo dietro le mura
+          if (behind(q.v, lead.x, lead.y)) { d = halfWall(d); walled = true; }   // al riparo dietro le mura
           t.hp -= d; dmg += d; hit++;
           if (sa.burnHit && t.hp > 0 && DM.BURN[t.t]) t.bn = Math.max(t.bn || 0, sa.burnHit);   // Medioevo: il fuoco del Drago
           got[T[t.t].name] = (got[T[t.t].name] || 0) + 1;
@@ -153,7 +154,7 @@
     if (!able.length && !br && !wl && A.some(v => meleeBlocked(v, tg.x, tg.y) && Math.hypot(v.x - tg.x, v.y - tg.y) <= DM.stat(G, v)[1] + 1e-9)) return MELEE_MSG;
     if (!able.length) return br ? 'I ponti si colpiscono solo con Navi, Bombe e Superbombe (o il ponte è fuori portata).' : wl ? 'Muro fuori portata.' : 'Edificio fuori portata.';
     const half = q => !br && !wl && behind(q.v, tg.x, tg.y);
-    const dmg = Math.round(able.reduce((t, q) => t + q.st[0] * (T[q.v.t].siege || 1) / (half(q) ? 2 : 1), 0));   // la Catapulta (Antichità) fa più danni a edifici, ponti e muri
+    const dmg = Math.round(able.reduce((t, q) => t + (half(q) ? halfWall(q.st[0] * (T[q.v.t].siege || 1)) : q.st[0] * (T[q.v.t].siege || 1)), 0));   // la Catapulta (Antichità) fa più danni a edifici, ponti e muri
     A.forEach(v => { v.s = true; if (v.t === 'U') v.rv = true; });
     G.shots++;
     return able.length + (able.length > 1 ? ' truppe hanno sparato: ' : ' truppa ha sparato: ') + DM.fmtN(dmg) + ' danni a ' + (br ? 'un ponte' : wl ? 'un muro' : DM.nameOf(tg.s.k)) + '.' + (able.some(half) ? WALL_NOTE : '') + hitStructure(G, tg, dmg, false) + war();
