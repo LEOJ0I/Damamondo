@@ -511,7 +511,7 @@
       const R = this.room, people = () => R.seats.map((z, i) => z.kind === 'host' || z.kind === 'peer' ? i : -1).filter(i => i >= 0);
       if (m === 'scenario' && DM.SCENARIOS && DM.SCENARIOS.length) {
         // scenari: ci sono tanti posti quanti stati; ogni persona sceglie il suo stato, gli altri sono bot
-        R.scen = DM.scenarioById(R.scen) && (!DM.scenarioById(R.scen).lab || labOn()) ? R.scen : 'europa1941';   // 🧪 gli scenari del Laboratorio solo col Laboratorio del capo
+        R.scen = DM.scenarioById(R.scen) && (!DM.scenarioById(R.scen).lab || labOn()) ? R.scen : DM.scenarioList(labOn())[0].id;   // all'inizio: la data più antica   // 🧪 gli scenari del Laboratorio solo col Laboratorio del capo
         R.lvl = R.lvl || 'normale';
         if (R.opts.goal === undefined) R.opts.goal = 1;
         R.mode = 'scenario';

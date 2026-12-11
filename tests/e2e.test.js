@@ -1816,6 +1816,8 @@ test('macchina del tempo: Nuova partita → Macchina del tempo → Europa 1941 c
   await page.click('[data-m=nuova]');
   assert.equal(await page.locator('[data-m=mode][data-arg=scenario]').innerText(), '⏳ Macchina del tempo');
   await page.click('[data-m=mode][data-arg=scenario]');
+  assert.match(await page.locator('#menuBody').innerText(), /Grecia, primavera 480 a\.C\.[\s\S]*Persia[\s\S]*Argo/, 'all’inizio è scelta la data più antica');
+  await page.click('[data-m=scen][data-arg=europa1941]');
   await shot('macchina-del-tempo');
   assert.match(await page.locator('#menuBody').innerText(), /Europa, 22 giugno 1\.?941[\s\S]*Regno Unito[\s\S]*Francia di Vichy/);
   await page.click('[data-m=sside][data-arg="2"]');

@@ -587,15 +587,16 @@
     id: 'roma218', name: 'Mediterraneo, primavera 218 a.C.', short: 'Roma e Cartagine', emoji: '🐘', seed: 218, era: 'antica',
     intro: 'Cartagine ha perso la prima guerra contro Roma, ma in Spagna è cresciuto un giovane generale: Annibale. Ha appena preso Sagunto, alleata di Roma, ed è di nuovo guerra! Roma vuole portarla in Spagna e in Africa; Annibale ha un piano folle: passare i Pirenei e le Alpi con gli Elefanti e attaccare l’Italia da nord.',
     fact: 'Annibale partì con 37 Elefanti. Dopo le Alpi e il primo inverno in Italia ne restava vivo solo uno, Surus.',
-    teams: [1, 1, 2, 2, 0, 0],
-    neutral: [4, 5],
+    teams: [1, 1, 2, 2, 0, 0, 0],
+    neutral: [4, 5, 6],
     goals: [
       [{ c: ['Roma'] }, { c: ['Capua', 'Taranto'] }, { c: ['Massalia', 'Pisa'] }, { kill: 60 }, { elim: 2 }],
       [{ c: ['Messana', 'Panormo', 'Lilibeo'] }, { c: ['Caralis'] }, { c: ['Siracusa'] }, { kill: 40 }, { hold: 25 }],
       [{ c: ['Nuova Cartagine'] }, { c: ['Cartagine'] }, { c: ['Sagunto', 'Gades'] }, { hold: 30 }, { kill: 60 }, { elim: 0 }],
       [{ hold: 25 }, { c: ['Malta'] }, { c: ['Leptis', 'Adrumeto'] }, { kill: 20 }],
       [{ c: ['Rimini', 'Pisa'] }, { c: ['Roma'] }, { hold: 20 }, { kill: 30 }],
-      [{ c: ['Cartagine'] }, { c: ['Utica', 'Zama'] }, { hold: 20 }, { kill: 25 }]
+      [{ c: ['Cartagine'] }, { c: ['Utica', 'Zama'] }, { hold: 20 }, { kill: 25 }],
+      [{ c: ['Apollonia', 'Epidamno'] }, { c: ['Brindisi'] }, { hold: 25 }, { kill: 30 }]
     ],
     // le notizie della storia vera, quando arriva la loro data: [anno (negativo = a.C.), mese, emoji, testo]
     news: [
@@ -603,7 +604,9 @@
       [-218, 12, '🌊', 'nella storia vera, Annibale batte i Romani sul fiume Trebbia, vicino a Piacenza. I Galli si uniscono a lui.'],
       [-217, 6, '🌫️', 'nella storia vera, nella nebbia del lago Trasimeno Annibale tende un’imboscata ai Romani.'],
       [-216, 8, '⚔️', 'nella storia vera, a Canne, in Puglia, Annibale circonda e distrugge l’esercito romano più grande mai visto.'],
+      [-215, 7, '🤝', 'nella storia vera, Filippo V di Macedonia si allea con Annibale: Roma manda una flotta nell’Adriatico a fermarlo.'],
       [-212, 9, '🔥', 'nella storia vera, i Romani assediano Siracusa: le macchine di Archimede li tengono lontani per due anni.'],
+      [-205, 6, '🕊️', 'nella storia vera, con la pace di Fenice, in Epiro, Roma e la Macedonia smettono di combattere.'],
       [-202, 10, '🐘', 'nella storia vera, a Zama, in Africa, Scipione batte Annibale: la guerra è finita.']
     ],
     sides: [
@@ -626,11 +629,11 @@
         name: 'Roma', col: '#c4302b', money: 350000, mat: { rame: 30, ferro: 4000, legno: 25000, pietra: 40, oro: 60, argento: 300 }, res: { L: 6, N: 2 },
         desc: 'La Repubblica romana: Italia, Sicilia, Sardegna e Corsica, con le Legioni migliori del mondo e una flotta grande. Il console Scipione va in Spagna, Sempronio prepara lo sbarco in Africa.',
         cities: [['Roma', 12.5, 41.9, 'cap'], ['Ostia', 12.29, 41.74, 'porto'], ['Capua', 14.25, 41.08], ['Neapolis', 14.25, 40.84, 'porto'], ['Taranto', 17.24, 40.47, 'porto'],
-          ['Brindisi', 17.94, 40.64, 'porto'], ['Rimini', 12.57, 44.0], ['Pisa', 10.4, 43.72, 'porto'], ['Arezzo', 11.88, 43.46], ['Messana', 15.55, 38.19, 'porto'],
+          ['Brindisi', 17.94, 40.64, 'porto'], ['Rimini', 12.57, 44.0], ['Pisa', 10.4, 43.72, 'porto'], ['Arezzo', 11.88, 43.46], ['Messana', 15.55, 38.19, 'porto'], ['Apollonia', 19.47, 40.72, 'porto'], ['Epidamno', 19.45, 41.32, 'porto'],
           ['Panormo', 13.36, 38.12], ['Lilibeo', 12.44, 37.8, 'porto'], ['Caralis', 9.11, 39.22, 'porto'], ['Aleria', 9.51, 42.1, 'porto'], ['Massalia', 5.37, 43.3, 'porto'],
           ['Elba', 10.3, 42.78, 'min:ferro'], ['Metalla', 8.54, 39.31, 'min:argento']],
         units: [['L', 14, 12.7, 41.85], ['K', 2, 12.7, 41.85], ['P', 1, 12.7, 41.85], ['L', 10, 12.65, 37.9], ['K', 2, 12.65, 37.9], ['L', 8, 10.6, 43.6], ['K', 2, 10.6, 43.6],
-          ['L', 6, 12.45, 43.85], ['N', 6, 12.0, 41.45], ['N', 4, 12.2, 37.55], ['N', 2, 5.3, 43.1]]
+          ['L', 6, 12.45, 43.85], ['L', 2, 19.55, 40.75], ['L', 2, 19.5, 41.3], ['N', 6, 12.0, 41.45], ['N', 4, 12.2, 37.55], ['N', 2, 5.3, 43.1]]
       },
       {
         name: 'Siracusa', col: '#d9a520', money: 200000, mat: { rame: 10, ferro: 1500, legno: 15000, pietra: 30, oro: 80, argento: 300 }, res: { S: 3 },
@@ -642,7 +645,7 @@
         name: 'Galli', col: '#3f8f3a', money: 120000, mat: { rame: 10, ferro: 2000, legno: 15000, pietra: 10, oro: 100 }, res: { S: 6 },
         desc: 'Insubri e Boi nella pianura del Po, e tante tribù in Gallia. Odiano Roma, che ha appena fondato le colonie di Piacenza e Cremona nelle loro terre: Annibale può allearsi con loro.',
         cities: [['Mediolano', 9.19, 45.46, 'cap'], ['Felsina', 11.34, 44.49], ['Tolosa', 1.44, 43.6], ['Narbona', 3.0, 43.18], ['Genua', 8.93, 44.41, 'porto'],
-          ['Vienna', 4.87, 45.52], ['Avarico', 2.4, 47.0], ['Oro di Tolosa', 1.75, 43.35, 'min:oro']],
+          ['Vienna', 4.87, 45.52], ['Avarico', 2.4, 47.0], ['Lutezia', 2.35, 48.86], ['Oro di Tolosa', 1.75, 43.35, 'min:oro']],
         units: [['S', 12, 9.3, 45.3], ['K', 4, 9.3, 45.3], ['S', 10, 11.2, 44.6], ['K', 3, 11.2, 44.6], ['S', 8, 1.6, 43.7], ['S', 6, 4.9, 45.4]]
       },
       {
@@ -650,6 +653,12 @@
         desc: 'I re dei Numidi, i migliori cavalieri del mondo: velocissimi, senza sella e senza briglie. Oggi stanno con Cartagine, ma chi li paga di più se li porta via.',
         cities: [['Cirta', 6.61, 36.37, 'cap'], ['Ippona', 7.77, 36.9, 'porto'], ['Siga', -1.47, 35.26], ['Icosium', 3.06, 36.75, 'porto'], ['Teveste', 8.12, 35.4]],
         units: [['K', 10, 6.5, 36.2], ['K', 6, -1.3, 35.1], ['S', 4, 6.5, 36.2]]
+      },
+      {
+        name: 'Macedonia', col: '#1f7a8c', money: 150000, mat: { rame: 10, ferro: 2000, legno: 20000, pietra: 20, oro: 120, argento: 200 }, res: { S: 4, K: 1 },
+        desc: 'Il giovane re Filippo V, che ha 21 anni, comanda la falange, l’esercito che fu di Alessandro Magno. Vuole cacciare i Romani dall’Illiria, al di là dell’Adriatico: se Annibale vince in Italia, può diventare suo alleato.',
+        cities: [['Pella', 22.52, 40.76, 'cap'], ['Demetriade', 22.95, 39.35, 'citta+porto'], ['Calcide', 23.6, 38.46, 'citta+porto'], ['Corinto', 22.88, 37.91]],
+        units: [['S', 10, 22.45, 40.7], ['K', 3, 22.45, 40.7], ['S', 4, 22.9, 39.4], ['S', 3, 22.88, 37.95], ['N', 2, 23.1, 39.2]]
       }
     ]
   };

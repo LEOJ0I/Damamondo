@@ -195,7 +195,16 @@ test('Macchina del tempo nell’Antichità: Roma contro Cartagine, 218 a.C. (per
   assert.equal(G.map.opts.mode, 'antica');
   assert.equal(DM.mode, 'antica');
   assert.equal(DM.moveLimit(1), 8); assert.equal(DM.shotLimit(1), 8);
-  assert.equal(G.names.join(','), 'Annibale,Cartagine,Roma,Siracusa,Galli,Numidi');
+  assert.equal(G.names.join(','), 'Annibale,Cartagine,Roma,Siracusa,Galli,Numidi,Macedonia');
+  assert.deepEqual(G.neutral, [4, 5, 6]);
+  // la mappa grande (90 × 63): fino alla Grecia, ad Alessandria e alla Manica
+  assert.deepEqual([DM.W, DM.H, G.map.W, G.terr.length], [90, 63, 90, 90 * 4 * 63 * 4]);
+  const v = DM.SCEN_DATA.roma218.view, at = (lo, la) => [(lo - v[0]) / (v[1] - v[0]) * DM.W, (la - v[2]) / (v[3] - v[2]) * DM.H];
+  assert.equal(DM.terrAt(G, ...at(22.4, 39.6)), 6, 'la Tessaglia è macedone');
+  assert.equal(DM.terrAt(G, ...at(2.5, 48.5)), 4, 'la Gallia del nord è dei Galli');
+  assert.equal(DM.terrAt(G, ...at(23.7, 38.05)), -1, 'Atene non è di nessuno');
+  assert.deepEqual(['Apollonia', 'Epidamno', 'Pella', 'Corinto', 'Lutezia'].map(n => G.names[G.sites.find(s => s.name === n).o]), ['Roma', 'Roma', 'Macedonia', 'Macedonia', 'Galli']);
+  S.sides.forEach((sd, o) => assert.equal(G.units.filter(u => u.o === o).length, sd.units.reduce((t, x) => t + x[1], 0), 'tutte le truppe di ' + sd.name));
   S.sides.forEach(sd => sd.cities.forEach(c => assert.ok(G.sites.some(s => s.name === c[0]), c[0])));   // tutte le città sulla mappa
   S.goals.flat().forEach(gl => (gl.c || []).forEach(n => assert.ok(G.sites.some(s => s.name === n), 'obiettivo: ' + n)));
   assert.equal(G.units.filter(u => u.o === 0 && u.t === 'T').length, 4, 'gli Elefanti di Annibale');
@@ -214,6 +223,9 @@ test('Macchina del tempo nell’Antichità: Roma contro Cartagine, 218 a.C. (per
   for (let k = 0; k < 12; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
   // le regole lo raccontano
   assert.match(DM.anticaRulesHTML(), /218 a\.C\./);
+  // le partite salvate prima: la mappa di prima, 60 × 42
+  DM.newGame({ scen: 'roma218', gen: 5, mode: 'antica' }, 218);
+  assert.deepEqual([DM.W, DM.H], [60, 42]);
 });
 
 test('Macchina del tempo nell’Antichità: Grecia, 480 a.C. (Serse, il ponte sull’Ellesponto, i porti dentro le città, gli accampamenti)', () => {

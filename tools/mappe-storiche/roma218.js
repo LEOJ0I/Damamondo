@@ -1,10 +1,12 @@
 // Aggiunge a js/scenario-data.js la terra e i confini del Mediterraneo occidentale nella primavera del 218 a.C. (Natural Earth 50m, pubblico dominio)
 const t = require('world-atlas/countries-50m.json'), tc = require('topojson-client');
 const feats = tc.feature(t, t.objects.countries).features;
-const V = [-9.8, 21.5, 47.5, 30.5], CW = 240, CH = 168;
+// Mappa grande (dicembre 2026): 90 × 63 cm alla stessa scala di prima (circa 60 km per cm), dal Portogallo ad Alessandria
+// e dal Sahara alla Manica. La mappa di prima (60 × 42) resta in "old", per le partite salvate prima.
+const V = [-9.8, 37.15, 55.5, 30.0], SZ = 90, CW = SZ * 4, CH = Math.round(SZ * 7 / 10) * 4;
 const lonOf = i => V[0] + (i + .5) / CW * (V[1] - V[0]), latOf = j => V[2] + (j + .5) / CH * (V[3] - V[2]);
 function inR(r, x, y) { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
-// A Annibale (Spagna cartaginese), B Cartagine, C Roma, D Siracusa, E Galli, F Numidi
+// A Annibale (Spagna cartaginese), B Cartagine, C Roma, D Siracusa, E Galli, F Numidi, G Macedonia
 // I confini (più o meno) come negli atlanti storici della primavera del 218 a.C.
 const { inP, wob, lineAt } = require('./hist.js');
 // la Spagna dei Barca: a sud di questa linea (la valle del Guadiana, il Tago vicino a Toledo, la costa fino all'Ebro)
@@ -19,6 +21,11 @@ const GERONE = [[15.35, 37.92], [15.05, 37.8], [14.78, 37.45], [14.62, 37.0], [1
 const MASSALIA = [[4.55, 43.55], [5.0, 43.62], [5.6, 43.52], [6.2, 43.35], [6.9, 43.62], [7.25, 43.78], [7.45, 43.6], [7.45, 42.9], [4.55, 42.9]];
 // Cartagine e i Numidi: a est di questa linea, Cartagine
 const NUMIDIA = [[8.75, 37.2], [8.85, 36.5], [8.95, 36.0], [8.8, 35.4], [9.3, 34.8], [10.0, 34.2], [10.5, 33.5]];
+// la Macedonia di Filippo V: la Macedonia, la Tessaglia fino alle Termopili (a est del Pindo) e l'Eubea; più la rocca di Corinto
+const MACEDONIA = [[19.9, 42.3], [21.0, 42.35], [22.4, 42.35], [23.1, 41.75], [23.8, 41.3], [24.35, 41.0], [24.4, 40.6], [23.8, 39.9], [23.3, 39.1], [22.6, 38.75], [22.2, 38.85], [21.6, 39.3], [21.15, 39.9], [20.7, 40.5], [20.5, 41.1], [20.4, 41.75]];
+const EUBEA = [[22.8, 39.1], [23.5, 39.1], [24.7, 38.15], [24.5, 37.9], [23.9, 38.25], [23.2, 38.75]];
+// il protettorato romano in Illiria (dal 229 a.C.): la costa da Epidamno ad Apollonia, fino ai monti
+const ILLIRIA = [[19.3, 41.6], [19.85, 41.6], [19.95, 41.0], [19.95, 40.45], [19.3, 40.45]];
 const lonOn = (L, la) => { for (let i = 1; i < L.length; i++) { const [a, b] = L[i - 1], [c, d] = L[i]; if (la <= b && la >= d) return a + (c - a) * (la - b) / (d - b); } return la > L[0][1] ? L[0][0] : L[L.length - 1][0]; };
 // i monti dell'Atlante: a nord i Numidi, a sud il deserto
 const ATLANTE = [[-2.5, 34.6], [0, 35.0], [2, 35.3], [4, 35.4], [6, 35.15], [8.3, 34.95], [9, 34.7]];
@@ -40,7 +47,12 @@ function who(n, lo0, la0) {
       if (lo0 > 8 && la0 < 43.1) return 'C';                    // la Corsica
       if (inP(MASSALIA, lo, la)) return 'C';
       return 'E';
-    case 'Switzerland': case 'Liechtenstein': case 'Monaco': return 'E';
+    case 'Switzerland': case 'Liechtenstein': case 'Monaco': case 'Belgium': case 'Luxembourg': return 'E';   // tutta la Gallia
+    case 'Germany': return la < 48.6 || (lo < 7.6 + (la - 47.5) * .1 && la < 51.0) ? 'E' : 'N';   // fino al Reno e a Colonia (e a sud del Danubio, i Celti delle Alpi)
+    case 'Albania': case 'Montenegro': return inP(ILLIRIA, lo, la) ? 'C' : 'N';
+    case 'Greece': case 'Macedonia': case 'North Macedonia': case 'Bulgaria':
+      if (inP(EUBEA, lo, la) || Math.hypot(lo0 - 22.88, la0 - 37.9) < .22) return 'G';
+      return inP(MACEDONIA, lo, la) ? 'G' : 'N';
     case 'Slovenia': case 'Croatia': return 'N';
     case 'Tunisia': return la > 33.6 ? (lo > lonOn(NUMIDIA, la) ? 'B' : 'F') : 'N';
     case 'Libya': return la > lineAt(SIRTE, lo) && lo0 < 19 ? 'B' : 'N';
@@ -55,7 +67,10 @@ feats.forEach(f => {
   const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
   polys.forEach(p => {
     let a = 1e9, b = -1e9, c = 1e9, d = -1e9; p[0].forEach(([x, y]) => { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); });
-    if (b - a > 300) return;
+    if (b - a > 300) {   // la Russia passa il meridiano 180
+      p = p.map(r => r.map(([x, y]) => [x < 0 ? x + 360 : x, y]));
+      a = 1e9; b = -1e9; p[0].forEach(([x]) => { a = Math.min(a, x); b = Math.max(b, x); });
+    }
     if (b < V[0] - 1 || a > V[1] + 1 || d < V[3] - 1 || c > V[2] + 1) return; rings.push({ n: f.properties.name, p, bb: [a, b, c, d] });
   });
 });
@@ -71,9 +86,12 @@ for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) {
 const rle = []; for (let j = 0; j < CH; j++) { const row = []; let cur = 0, n = 0; for (let i = 0; i < CW; i++) { const v = pol[j * CW + i] === 'S' ? 0 : 1; if (v === cur) n++; else { row.push(n.toString(36)); cur = v; n = 1; } } row.push(n.toString(36)); rle.push(row.join(',')); }
 const prow = []; for (let j = 0; j < CH; j++) { let s = '', cur = pol[j * CW], n = 0; for (let i = 0; i < CW; i++) { const v = pol[j * CW + i]; if (v === cur) n++; else { s += cur + n.toString(36); cur = v; n = 1; } } s += cur + n.toString(36); prow.push(s); }
 let out = require('fs').readFileSync(process.argv[2], 'utf8');
+// la mappa di prima (60 × 42): si tiene per le partite salvate prima
+const prev = out.match(/\n    roma218: (\{[^\n]*\})/), pv = prev && prev[1].match(/^\{ view: (\[[^\]]*\]), (?:sz: \d+, )?rle: ("[^"]*")/);
+const oldPart = prev && prev[1].includes('old: {') ? prev[1].match(/, old: (\{[^}]*\})/)[1] : pv ? `{ view: ${pv[1]}, rle: ${pv[2]} }` : null;
 out = out.replace(/,\n    roma218: \{[^\n]*\}/, '');
-out = out.replace(/(    secessione1861: \{[^\n]*\})/, `$1,\n    roma218: { view: ${JSON.stringify(V)}, rle: ${JSON.stringify(rle.join(';'))}, terr: ${JSON.stringify(prow.join(';'))} }`);
-if (!out.includes('// roma218')) out = out.replace("(function (DM) {", "// roma218 (primavera del 218 a.C.): A Annibale (Spagna cartaginese), B Cartagine, C Roma, D Siracusa, E Galli, F Numidi.\n(function (DM) {");
+out = out.replace(/(    secessione1861: \{[^\n]*\})/, `$1,\n    roma218: { view: ${JSON.stringify(V)}, sz: ${SZ}, rle: ${JSON.stringify(rle.join(';'))}, terr: ${JSON.stringify(prow.join(';'))}${oldPart ? ', old: ' + oldPart : ''} }`);
+out = out.replace('// roma218 (primavera del 218 a.C.): A Annibale (Spagna cartaginese), B Cartagine, C Roma, D Siracusa, E Galli, F Numidi.\n', '// roma218 (primavera del 218 a.C.): A Annibale (Spagna cartaginese), B Cartagine, C Roma, D Siracusa, E Galli, F Numidi, G Macedonia.\n');
 require('fs').writeFileSync(process.argv[2], out);
 const c = {}; pol.forEach(v => c[v] = (c[v] || 0) + 1); console.log(c);
 let s = ''; for (let j = 0; j < CH; j += 3) { for (let i = 0; i < CW; i += 2) { const v = pol[j * CW + i]; s += v === 'S' ? '.' : v; } s += '\n'; } require('fs').writeFileSync(require('path').join(require('os').tmpdir(), 'rom.txt'), s);

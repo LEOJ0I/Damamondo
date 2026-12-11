@@ -493,15 +493,23 @@
         [[2.3, 47.1], [1, 47.4], [-.5, 47.4], [-2.1, 47.25]],                                              // Loira
         [[4.9, 48.9], [3.5, 48.5], [2.35, 48.85], [1, 49.3], [.2, 49.45]]                                  // Senna
       ];
-      // la Francia 1429 grande (90 × 63): anche la Garonna, la Loira fino alla sorgente e la Saona
-      const MORE = id === 'francia1429' && D.sz ? [
+      // la Francia 1429 e il Mediterraneo del 218 a.C. grandi (90 × 63): anche la Garonna, la Loira fino alla sorgente e la Saona
+      const big = !!D.sz && (id === 'francia1429' || id === 'roma218'), GREECE = big && id === 'roma218';
+      const MORE = big ? [
         [[0.7, 42.85], [1.0, 43.1], [1.44, 43.6], [1.1, 44.0], [0.62, 44.2], [0.15, 44.45], [-0.3, 44.65], [-0.57, 44.84], [-0.65, 45.1], [-1.0, 45.5]],   // Garonna
         [[4.0, 44.9], [4.05, 45.5], [4.05, 46.0], [3.5, 46.5], [3.1, 47.0], [2.3, 47.1]],   // la Loira alta
         [[5.6, 47.45], [5.2, 47.15], [4.85, 46.78], [4.85, 46.3], [4.83, 45.76]]   // Saona
-      ] : [];
+      ].concat(GREECE ? [
+        [[21.4, 42.0], [21.8, 41.7], [22.1, 41.3], [22.5, 40.95], [22.75, 40.6]],   // Assio
+        [[21.0, 40.45], [21.6, 40.25], [22.0, 40.3], [22.4, 40.45], [22.65, 40.5]]   // Aliacmone
+      ] : []) : [];
       return {
         view: v, mask: decode(rle), jit: .4, riverW: .1, rivers: RIVERS.concat(EU_RIVERS, MORE),
-        rules: today((MORE.length ? [
+        rules: today((GREECE ? [
+          { b: 'A', e: [22.35, 40.08, .15, .1] }, { b: 'M', l: [[20.2, 41.6], [20.8, 40.5], [21.2, 39.7], [21.7, 39.0], [22.0, 38.6]], w: .3 },   // l'Olimpo, il Pindo
+          { b: 'M', e: [22.2, 37.45, .45, .35] }, { b: 'M', e: [24.4, 41.6, .8, .3] }, { b: 'M', l: [[22.6, 43.5], [24.0, 42.8], [25.5, 42.75], [27.2, 42.75]], w: .3 },   // il Peloponneso, i Rodopi, i Balcani
+          { b: 'M', l: [[19.0, 42.7], [19.6, 42.0], [20.2, 41.6]], w: .3 }, { b: 'M', e: [24.9, 35.25, .5, .08] }   // i monti dell'Illiria, Creta
+        ] : []).concat(MORE.length ? [
           { b: 'M', e: [3.0, 45.3, .9, .75] }, { b: 'M', e: [3.6, 44.2, .5, .25] },   // il Massiccio centrale e le Cevenne
           { b: 'M', e: [7.05, 48.3, .25, .5] }, { b: 'M', e: [8.2, 48.25, .25, .55] }, { b: 'M', l: [[5.9, 46.3], [6.4, 46.8], [6.9, 47.3], [7.5, 47.45]], w: .2 },   // Vosgi, Foresta Nera, Giura
           { b: 'M', l: [[-3.8, 51.8], [-3.7, 52.6], [-3.6, 53.1]], w: .3 }, { b: 'M', l: [[-2.1, 53.0], [-2.2, 53.6]], w: .2 }   // il Galles, i Pennini
