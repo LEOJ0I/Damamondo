@@ -667,8 +667,8 @@
       [{ hold: 25 }, { c: ['Tebe'] }, { kill: 30 }, { c: ['Calcide'] }],
       [{ c: ['Abido'] }, { hold: 25 }, { c: ['Mileto'] }, { kill: 50 }, { elim: 0 }],
       [{ hold: 25 }, { c: ['Argo'] }, { c: ['Terme', 'Larissa'] }, { kill: 50 }],
-      [{ c: ['Platea'] }, { c: ['Calcide'] }, { hold: 20 }, { kill: 25 }],
-      [{ c: ['Sparta'] }, { c: ['Corinto'] }, { hold: 20 }, { kill: 25 }]
+      [{ c: ['Platea'] }, { c: ['Calcide'] }, { hold: 35 }, { kill: 25 }],
+      [{ c: ['Sparta'] }, { c: ['Corinto'] }, { hold: 30 }, { kill: 25 }]
     ],
     // le notizie della storia vera, quando arriva la loro data: [anno (negativo = a.C.), mese, emoji, testo]
     news: [
@@ -733,8 +733,8 @@
     neutral: [4, 5],
     goals: [
       [{ c: ['Potidea', 'Megara'] }, { c: ['Corinto'] }, { c: ['Potidea', 'Leucade'] }, { hold: 25 }, { kill: 60 }, { elim: 2 }],
-      [{ c: ['Atene'] }, { c: ['Naupatto'] }, { c: ['Platea'] }, { kill: 50 }, { elim: 0 }],
-      [{ c: ['Corcira'] }, { c: ['Naupatto'] }, { hold: 25 }, { kill: 30 }],
+      [{ c: ['Atene'] }, { c: ['Naupatto', 'Platea'] }, { c: ['Platea'] }, { kill: 50 }, { elim: 0 }],
+      [{ c: ['Corcira'] }, { c: ['Naupatto', 'Calcide'] }, { hold: 30 }, { kill: 40 }],
       [{ c: ['Platea'] }, { c: ['Calcide'] }, { hold: 35 }, { kill: 30 }],
       [{ c: ['Sparta'] }, { c: ['Corinto'] }, { hold: 30 }, { kill: 25 }],
       [{ c: ['Anfipoli'] }, { c: ['Potidea'] }, { hold: 30 }, { kill: 30 }]
@@ -763,15 +763,17 @@
           ['Anfipoli', 23.85, 40.82, 'citta+porto'], ['Corcira', 19.92, 39.62, 'citta+porto'], ['Mitilene', 26.55, 39.1, 'citta+porto'], ['Samo', 26.94, 37.69, 'citta+porto'],
           ['Potidea (assedio)', 23.2, 40.45, 'acc'], ['Laurio', 24.05, 37.72, 'min:argento']],
         // le mura di Atene e le Lunghe Mura fino al mare: chiudono la città e il Pireo dalla parte della terra
-        walls: [[23.571, 38.014, 23.703, 38.08, 23.805, 38.063, 23.827, 37.982, 23.729, 37.882]],
-        units: [['L', 4, 23.75, 38.05], ['F', 2, 23.75, 38.05], ['K', 2, 23.75, 38.05], ['L', 3, 23.2, 40.45], ['L', 1, 23.27, 38.2], ['N', 12, 23.55, 37.88], ['X', 2, 23.55, 37.88],
+        walls: [[23.571, 38.014, 23.703, 38.08, 23.805, 38.063, 23.827, 37.982, 23.729, 37.882],
+          [23.336, 38.21, 23.317, 38.247, 23.27, 38.262, 23.223, 38.247, 23.204, 38.21, 23.223, 38.173, 23.27, 38.158, 23.317, 38.173, 23.336, 38.21],   // Platea
+          [21.896, 38.39, 21.877, 38.427, 21.83, 38.442, 21.783, 38.427, 21.764, 38.39, 21.783, 38.353, 21.83, 38.338, 21.877, 38.353, 21.896, 38.39]],   // Naupatto
+        units: [['L', 4, 23.75, 38.05], ['F', 2, 23.75, 38.05], ['K', 2, 23.75, 38.05], ['L', 3, 23.2, 40.45], ['L', 3, 23.27, 38.2], ['F', 1, 23.27, 38.2], ['N', 12, 23.55, 37.88], ['X', 2, 23.55, 37.88],
           ['N', 3, 19.95, 39.55], ['N', 2, 21.83, 38.35], ['L', 3, 21.83, 38.39], ['F', 1, 21.83, 38.39], ['N', 2, 26.95, 37.65]]
       },
       {
         name: 'Sparta', col: '#c4302b', money: 300000, mat: { rame: 20, ferro: 4000, legno: 20000, pietra: 40, oro: 40, argento: 200 }, res: { L: 3 },
         desc: 'Il re Archidamo e gli Spartani, i soldati migliori della Grecia, a capo della Lega del Peloponneso. Non hanno quasi flotta: il loro piano è invadere l’Attica ogni estate e bruciare i campi finché Atene non esce a combattere.',
         cities: [['Sparta', 22.43, 37.07, 'cap'], ['Gizio', 22.57, 36.76, 'citta+porto'], ['Olimpia', 21.63, 37.64], ['Istmo', 23.03, 37.93, 'acc'], ['Ferro della Laconia', 22.3, 37.3, 'min:ferro']],
-        units: [['L', 5, 22.5, 37.15], ['F', 2, 22.5, 37.15], ['L', 8, 23.03, 37.93], ['K', 2, 23.03, 37.93], ['N', 1, 22.6, 36.72]]
+        units: [['L', 5, 22.5, 37.15], ['F', 2, 22.5, 37.15], ['L', 10, 23.03, 37.93], ['K', 2, 23.03, 37.93], ['N', 1, 22.6, 36.72]]
       },
       {
         name: 'Corinto', col: '#d08a12', money: 180000, mat: { rame: 20, ferro: 2000, legno: 30000, pietra: 30, oro: 30 }, res: { N: 2 },

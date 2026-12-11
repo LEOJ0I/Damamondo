@@ -270,3 +270,37 @@ test('Macchina del tempo nel Medioevo: Francia, primavera 1429 (Inglesi e Borgog
   assert.match(DM.medioevoRulesHTML(), /1429/);
   DM.setMode('normale');
 });
+
+test('dietro le mura: il corpo a corpo non arriva, chi tira da lontano fa metà danno, le macchine da assedio danno pieno', () => {
+  const G = mgame(2);
+  G.p = 0;
+  // un muro del giocatore 1 da (30, 24) a (30, 26), e dietro un suo Fante
+  [[24, 25], [25, 26]].forEach(([a, b], i) => G.walls.push({ id: i + 1, o: 1, x1: 30, y1: a, x2: 30, y2: b, x: 30, y: (a + b) / 2, hp: DM.WALL.hp, mx: DM.WALL.hp, up: false }));
+  const foe = DM.addUnit(G, 'K', 1, 30.3, 25); foe.hp = 5000;
+  const tg = () => DM.shootTargets(G, foe.x, foe.y).find(t => t.type === 'units');
+  const fresh = u => { G.shots = 0; G.units.forEach(v => { v.s = false; }); return u; };
+  // il Fante, corpo a corpo, non arriva dietro il muro (ma il muro lo colpisce)
+  const f = fresh(DM.addUnit(G, 'S', 0, 29.8, 25));
+  assert.match(DM.shootAt(G, f, tg()), /Dietro le mura il corpo a corpo non arriva/);
+  assert.equal(foe.hp, 5000);
+  assert.match(DM.shootAt(G, f, DM.shootTargets(G, 30, 24.5).find(t => t.type === 'wall')), /danni a un muro/);
+  // il Balestriere fa metà danno (i suoi dardi passano l'armatura: 90 → 45)
+  const b = fresh(DM.addUnit(G, 'F', 0, 28.5, 25));
+  assert.match(DM.shootAt(G, b, tg()), /45 danni\..*Dietro le mura: metà danno/);
+  assert.equal(foe.hp, 4955);
+  // il Trabucco dà il colpo pieno (150 × armatura 0,7 = 105)
+  const p = fresh(DM.addUnit(G, 'P', 0, 27, 25));
+  const r = DM.shootAt(G, p, tg());
+  assert.ok(!/metà danno/.test(r), r);
+  assert.equal(foe.hp, 4955 - 105);
+  // senza muro in mezzo (da sopra il muro) il Fante colpisce come sempre
+  const f2 = fresh(DM.addUnit(G, 'S', 0, 30.3, 25.45));
+  assert.match(DM.shootAt(G, f2, tg()), /danni/);
+  assert.ok(foe.hp < 4850);
+  // anche un edificio dietro le mura: metà danno da chi tira da lontano
+  const acc = DM.addSite(G, 1, 'acc', 30.6, 25);
+  const b2 = fresh(DM.addUnit(G, 'F', 0, 28.4, 25.2)), hp0 = acc.hp;
+  assert.match(DM.shootAt(G, b2, DM.shootTargets(G, acc.x, acc.y).find(t => t.type === 'site')), /metà danno/);
+  assert.equal(hp0 - acc.hp, 45);
+  DM.setMode('normale');
+});

@@ -348,13 +348,16 @@
     return ' 💥 Una mina nemica! L’esercito si ferma: ' + DM.fmtN(C.MINE_DMG) + ' danni a ' + hit.size + (hit.size === 1 ? ' truppa' : ' truppe') + (dead.length ? ' (' + dead.length + (dead.length === 1 ? ' distrutta)' : ' distrutte)') : '') + '.' + DM.vehicleNote(dead);
   };
 
-  // ---- mura: pezzi da 1 cm che bloccano le truppe di terra nemiche; si spara oltre ----
+  // ---- mura: pezzi da 1 cm che bloccano le truppe di terra nemiche; si spara oltre, ma chi sta dietro è al riparo ----
   const cross = (ax, ay, bx, by, cx, cy, dx, dy) => {
     const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx);
     if (Math.abs(d) < 1e-12) return false;
     const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d;
     return t >= 0 && t <= 1 && u >= 0 && u <= 1;
   };
+  DM.segCross = cross;
+  // il muro (di un nemico di o) che sta tra (ax, ay) e (bx, by): chi ci sta dietro è al riparo
+  DM.wallBetween = (G, o, ax, ay, bx, by) => (G.walls || []).find(w => w.o !== o && !(DM.allied && DM.allied(G, o, w.o)) && cross(ax, ay, bx, by, w.x1, w.y1, w.x2, w.y2)) || null;
   DM.wallBlocker = (G, o, ax, ay, bx, by) => (G.walls || []).find(w => w.o !== o && cross(ax, ay, bx, by, w.x1, w.y1, w.x2, w.y2)) || null;
   DM.wallBlocks = (G, o, ax, ay, bx, by) => !!DM.wallBlocker(G, o, ax, ay, bx, by);
   DM.buildWall = function (G, x1, y1, x2, y2) {
