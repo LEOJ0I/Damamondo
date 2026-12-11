@@ -493,9 +493,19 @@
         [[2.3, 47.1], [1, 47.4], [-.5, 47.4], [-2.1, 47.25]],                                              // Loira
         [[4.9, 48.9], [3.5, 48.5], [2.35, 48.85], [1, 49.3], [.2, 49.45]]                                  // Senna
       ];
+      // la Francia 1429 grande (90 × 63): anche la Garonna, la Loira fino alla sorgente e la Saona
+      const MORE = id === 'francia1429' && D.sz ? [
+        [[0.7, 42.85], [1.0, 43.1], [1.44, 43.6], [1.1, 44.0], [0.62, 44.2], [0.15, 44.45], [-0.3, 44.65], [-0.57, 44.84], [-0.65, 45.1], [-1.0, 45.5]],   // Garonna
+        [[4.0, 44.9], [4.05, 45.5], [4.05, 46.0], [3.5, 46.5], [3.1, 47.0], [2.3, 47.1]],   // la Loira alta
+        [[5.6, 47.45], [5.2, 47.15], [4.85, 46.78], [4.85, 46.3], [4.83, 45.76]]   // Saona
+      ] : [];
       return {
-        view: v, mask: decode(rle), jit: .4, riverW: .1, rivers: RIVERS.concat(EU_RIVERS),
-        rules: today([{ b: 'L', e: [27, 52, 3, .7] }, { b: 'L', e: [13, 41.4, .3, .15] }, { b: 'L', e: [31, 31, 1, .5] }])   // paludi del Pripjat, Pontine, delta del Nilo
+        view: v, mask: decode(rle), jit: .4, riverW: .1, rivers: RIVERS.concat(EU_RIVERS, MORE),
+        rules: today((MORE.length ? [
+          { b: 'M', e: [3.0, 45.3, .9, .75] }, { b: 'M', e: [3.6, 44.2, .5, .25] },   // il Massiccio centrale e le Cevenne
+          { b: 'M', e: [7.05, 48.3, .25, .5] }, { b: 'M', e: [8.2, 48.25, .25, .55] }, { b: 'M', l: [[5.9, 46.3], [6.4, 46.8], [6.9, 47.3], [7.5, 47.45]], w: .2 },   // Vosgi, Foresta Nera, Giura
+          { b: 'M', l: [[-3.8, 51.8], [-3.7, 52.6], [-3.6, 53.1]], w: .3 }, { b: 'M', l: [[-2.1, 53.0], [-2.2, 53.6]], w: .2 }   // il Galles, i Pennini
+        ] : []).concat([{ b: 'L', e: [27, 52, 3, .7] }, { b: 'L', e: [13, 41.4, .3, .15] }, { b: 'L', e: [31, 31, 1, .5] }]))   // paludi del Pripjat, Pontine, delta del Nilo
       };
     },
     // scenario del Pacifico (7 dicembre 1941): dall'India alle Hawaii (oltre 180° le longitudini continuano: le Hawaii sono a 202°)
