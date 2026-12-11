@@ -254,6 +254,10 @@ test('Macchina del tempo nel Medioevo: Francia, primavera 1429 (Inglesi e Borgog
   assert.equal(DM.terrAt(G, ...at(2.0, 44.2)), 2, 'il Quercy è del re di Bourges');
   assert.equal(DM.terrAt(G, ...at(6.0, 43.7)), 3, 'la Provenza è degli Angiò');
   assert.equal(DM.terrAt(G, ...at(-3.5, 40.0 + 2.2)), -1, 'la Castiglia non è di nessuno');
+  // i ponti sulla Loira (Orléans, Blois, Tours), e la Loira passa davvero da Orléans
+  assert.equal(G.bridges.filter(b => b.o === 2).length, 3);
+  const orl = G.sites.find(s => s.name === 'Orléans');
+  assert.ok(G.bridges.some(b => Math.hypot(b.x - orl.x, b.y - orl.y) < 1), 'il ponte di Orléans');
   assert.deepEqual(['Bayonne', 'Tolosa', 'Marsiglia', 'Besançon'].map(n => G.names[G.sites.find(s => s.name === n).o]), ['Inghilterra', 'Francia', 'Angiò', 'Borgogna']);
   assert.ok(S.goals[0].some(g => g.c && g.c.join() === 'Tolosa') && S.goals[2].some(g => g.c && g.c.join() === 'Bordeaux,Bayonne'), 'le carte del Sud');
   S.sides.forEach(sd => sd.cities.forEach(c => assert.ok(G.sites.some(s => s.name === c[0]), c[0])));

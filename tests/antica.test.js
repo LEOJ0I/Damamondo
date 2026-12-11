@@ -203,6 +203,8 @@ test('Macchina del tempo nell’Antichità: Roma contro Cartagine, 218 a.C. (per
   assert.equal(DM.terrAt(G, ...at(22.4, 39.6)), 6, 'la Tessaglia è macedone');
   assert.equal(DM.terrAt(G, ...at(2.5, 48.5)), 4, 'la Gallia del nord è dei Galli');
   assert.equal(DM.terrAt(G, ...at(23.7, 38.05)), -1, 'Atene non è di nessuno');
+  // i ponti già fatti: l'Ebro, il Tevere, il Rodano, il Po, la Garonna, la Senna (il bot non costruisce ponti)
+  assert.deepEqual(G.bridges.map(b => G.names[b.o]), ['Annibale', 'Roma', 'Galli', 'Galli', 'Galli', 'Galli']);
   assert.deepEqual(['Apollonia', 'Epidamno', 'Pella', 'Corinto', 'Lutezia'].map(n => G.names[G.sites.find(s => s.name === n).o]), ['Roma', 'Roma', 'Macedonia', 'Macedonia', 'Galli']);
   S.sides.forEach((sd, o) => assert.equal(G.units.filter(u => u.o === o).length, sd.units.reduce((t, x) => t + x[1], 0), 'tutte le truppe di ' + sd.name));
   S.sides.forEach(sd => sd.cities.forEach(c => assert.ok(G.sites.some(s => s.name === c[0]), c[0])));   // tutte le città sulla mappa

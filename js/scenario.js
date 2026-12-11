@@ -616,7 +616,8 @@
         cities: [['Nuova Cartagine', -0.98, 37.6, 'cap'], ['Porto di Nuova Cartagine', -0.98, 37.56, 'porto'], ['Sagunto', -0.27, 39.68], ['Akra Leuke', -0.48, 38.35, 'porto'],
           ['Gades', -6.29, 36.53, 'porto'], ['Malaca', -4.42, 36.72, 'porto'], ['Ispali', -5.98, 37.39], ['Castulo', -3.63, 38.03, 'min:argento'], ['Rio Tinto', -6.6, 37.7, 'min:rame']],
         units: [['T', 3, -0.9, 37.75], ['K', 6, -0.9, 37.75], ['S', 4, -0.9, 37.75], ['S', 14, -0.35, 39.55], ['F', 4, -0.35, 39.55], ['K', 3, -0.35, 39.55],
-          ['T', 1, -5.9, 37.3], ['S', 8, -5.9, 37.3], ['N', 3, -0.7, 37.35]]
+          ['T', 1, -5.9, 37.3], ['S', 8, -5.9, 37.3], ['N', 3, -0.7, 37.35]],
+        bridges: [[0.687, 40.85, 0.513, 40.699]]   // l'Ebro vicino alla foce, dove Annibale lo passò nella primavera del 218
       },
       {
         name: 'Cartagine', col: '#6b3fc4', money: 400000, mat: { rame: 20, ferro: 3000, legno: 30000, pietra: 30, oro: 150, argento: 1000 }, res: { S: 6, N: 2 },
@@ -633,7 +634,8 @@
           ['Panormo', 13.36, 38.12], ['Lilibeo', 12.44, 37.8, 'porto'], ['Caralis', 9.11, 39.22, 'porto'], ['Aleria', 9.51, 42.1, 'porto'], ['Massalia', 5.37, 43.3, 'porto'],
           ['Elba', 10.3, 42.78, 'min:ferro'], ['Metalla', 8.54, 39.31, 'min:argento']],
         units: [['L', 14, 12.7, 41.85], ['K', 2, 12.7, 41.85], ['P', 1, 12.7, 41.85], ['L', 10, 12.65, 37.9], ['K', 2, 12.65, 37.9], ['L', 8, 10.6, 43.6], ['K', 2, 10.6, 43.6],
-          ['L', 6, 12.45, 43.85], ['L', 2, 19.55, 40.75], ['L', 2, 19.5, 41.3], ['N', 6, 12.0, 41.45], ['N', 4, 12.2, 37.55], ['N', 2, 5.3, 43.1]]
+          ['L', 6, 12.45, 43.85], ['L', 2, 19.55, 40.75], ['L', 2, 19.5, 41.3], ['N', 6, 12.0, 41.45], ['N', 4, 12.2, 37.55], ['N', 2, 5.3, 43.1]],
+        bridges: [[12.359, 41.96, 12.58, 41.852]]   // il ponte Sublicio sul Tevere, il più antico di Roma
       },
       {
         name: 'Siracusa', col: '#d9a520', money: 200000, mat: { rame: 10, ferro: 1500, legno: 15000, pietra: 30, oro: 80, argento: 300 }, res: { S: 3 },
@@ -646,7 +648,9 @@
         desc: 'Insubri e Boi nella pianura del Po, e tante tribù in Gallia. Odiano Roma, che ha appena fondato le colonie di Piacenza e Cremona nelle loro terre: Annibale può allearsi con loro.',
         cities: [['Mediolano', 9.19, 45.46, 'cap'], ['Felsina', 11.34, 44.49], ['Tolosa', 1.44, 43.6], ['Narbona', 3.0, 43.18], ['Genua', 8.93, 44.41, 'porto'],
           ['Vienna', 4.87, 45.52], ['Avarico', 2.4, 47.0], ['Lutezia', 2.35, 48.86], ['Oro di Tolosa', 1.75, 43.35, 'min:oro']],
-        units: [['S', 12, 9.3, 45.3], ['K', 4, 9.3, 45.3], ['S', 10, 11.2, 44.6], ['K', 3, 11.2, 44.6], ['S', 8, 1.6, 43.7], ['S', 6, 4.9, 45.4]]
+        units: [['S', 12, 9.3, 45.3], ['K', 4, 9.3, 45.3], ['S', 10, 11.2, 44.6], ['K', 3, 11.2, 44.6], ['S', 8, 1.6, 43.7], ['S', 6, 4.9, 45.4]],
+        // il Rodano vicino ad Avignone (Annibale lo passò con le zattere), il Po a Piacenza, la Garonna a Tolosa, la Senna a Lutezia
+        bridges: [[4.671, 43.964, 4.929, 43.936], [9.702, 45.159, 9.698, 44.957], [1.56, 43.64, 1.32, 43.56], [2.407, 48.951, 2.293, 48.769]]
       },
       {
         name: 'Numidi', col: '#8a5a2b', money: 80000, mat: { rame: 5, ferro: 800, legno: 6000, pietra: 5 }, res: { K: 3 },
@@ -943,7 +947,9 @@
         units: [['S', 4, 1.91, 47.9], ['F', 4, 1.91, 47.9], ['K', 1, 1.91, 47.9], ['K', 4, 2.4, 47.08], ['S', 3, 2.4, 47.08], ['F', 2, 2.4, 47.08], ['K', 2, .24, 47.17], ['S', 2, .24, 47.17], ['F', 2, .24, 47.17], ['O', 1, .24, 47.17],
           ['S', 2, .69, 47.39], ['S', 3, 4.83, 45.76], ['F', 3, 4.83, 45.76], ['N', 2, -1.3, 46.1], ['S', 2, 1.44, 43.6], ['F', 1, 1.44, 43.6], ['K', 1, 1.44, 43.6], ['S', 1, 2.35, 43.21], ['S', 1, 3.88, 43.61]],
         // le mura di Orléans: gli Inglesi le devono sfondare (o aspettare)
-        walls: [[2.21, 47.9, 2.122, 48.041, 1.91, 48.1, 1.698, 48.041, 1.61, 47.9, 1.698, 47.759, 1.91, 47.7, 2.122, 47.759, 2.21, 47.9]]
+        walls: [[2.21, 47.9, 2.122, 48.041, 1.91, 48.1, 1.698, 48.041, 1.61, 47.9, 1.698, 47.759, 1.91, 47.7, 2.122, 47.759, 2.21, 47.9]],
+        // i ponti sulla Loira: Orléans (con la fortezza delle Tourelles), Blois e Tours
+        bridges: [[1.893, 47.894, 1.927, 47.806], [1.289, 47.597, 1.371, 47.523], [0.664, 47.412, 0.716, 47.328]]
       },
       {
         name: 'Angiò', col: '#3f8f3a', money: 200000, mat: { rame: 10, ferro: 1500, legno: 15000, pietra: 20, oro: 40, argento: 100 }, res: { O: 1 },
