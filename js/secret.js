@@ -5,9 +5,10 @@
 // scritti con le coordinate vere (longitudine, latitudine) e approssimati alla scala della mappa.
 (function (DM) {
   'use strict';
-  const { W, H, MR } = DM;
-  const CW = 240, CH = 168, CR = 4;                 // griglia delle maschere: 0,25 cm
-  const FW = W * MR, FH = H * MR;                    // griglia dei biomi: 1 mm
+  const { MR } = DM, CR = 4;
+  // la misura della mappa che si sta preparando (60 × 42, o più grande negli scenari grandi): la mette DM.secretSetup
+  let W = 60, H = 42, CW = 240, CH = 168, FW = W * MR, FH = H * MR;   // CW × CH: griglia delle maschere (0,25 cm); FW × FH: griglia dei biomi (1 mm)
+  const sizeOf = map => { W = map.W || 60; H = map.H || 42; CW = W * CR; CH = H * CR; FW = W * MR; FH = H * MR; };
   const MED = o => o.isl == 1 && o.hum == 2 && o.temp == 2 && o.comp == 2;
   const only = (o, k, v) => Object.keys({ isl: 1, hum: 2, temp: 2, comp: 2 }).every(z => z === k ? o[z] == v : o[z] == { isl: 1, hum: 2, temp: 2, comp: 2 }[z]);
 
@@ -37,6 +38,10 @@
   // le mappe degli scenari (opts.scen) non sono segrete da trovare: si scelgono in Nuova partita → Scenari
   DM.secretFor = (opts, seed) => (opts && opts.scen && DM.SCEN_DATA && DM.SCEN_DATA[opts.scen] ? { id: opts.scen, scen: true } : null) || (seed === ORIG.n && ORIG.ok(opts) ? ORIG : null) || LIST.find(s => s.n === seed && (!s.ok || s.ok(opts))) || null;
   DM.secretInfo = id => DM.SECRETS.concat(DM.SECRET_ORIGINAL).find(s => s.id === id) || null;
+
+  // i dati di uno scenario per queste opzioni: quando uno scenario diventa più grande (D.sz), le partite salvate prima
+  // (senza opts.sz) tengono la mappa di com'era (D.old: la vista e la terra della mappa 60 × 42)
+  DM.scenData = (opts, id) => { const D = DM.SCEN_DATA[id]; return D && D.sz && !(opts && opts.sz) && D.old ? Object.assign({}, D, D.old, { sz: 0 }) : D; };
 
   // ---------- attrezzi ----------
   const decode = rle => {
@@ -345,6 +350,91 @@
         ]
       };
     },
+    // scenario di Legnano (primavera 1176): la pianura del Po con i suoi fiumi (gli stessi di tools/mappe-storiche/legnano1176.js), i laghi, le Alpi e l'Appennino
+    lombardia: map => {
+      const D = DM.scenData(map.opts, 'legnano1176'), v = D.view;
+      map.volc = [];
+      const lineAt = (L, lo) => { if (lo <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (lo <= L[i][0]) { const [a, b] = L[i - 1], [c, d] = L[i]; return b + (d - b) * (lo - a) / (c - a); } return L[L.length - 1][1]; };
+      // dove cominciano le montagne: a nord le Alpi, a sud l'Appennino
+      const ALP = [[6.9, 44.3], [7.35, 44.45], [7.45, 44.9], [7.5, 45.15], [7.65, 45.4], [7.9, 45.55], [8.2, 45.68], [8.55, 45.8], [8.85, 45.85], [9.1, 45.86], [9.35, 45.88], [9.6, 45.78], [9.9, 45.75],
+        [10.15, 45.64], [10.45, 45.62], [10.8, 45.6], [11.15, 45.62], [11.5, 45.72], [11.8, 45.82], [12.1, 45.92], [12.5, 46.03], [12.9, 46.15], [13.1, 46.2]];
+      const APP = [[6.9, 44.0], [7.4, 44.2], [7.75, 44.4], [8.0, 44.6], [8.3, 44.7], [8.7, 44.75], [8.95, 44.83], [9.3, 44.88], [9.6, 44.88], [10.0, 44.72], [10.4, 44.65], [10.8, 44.55],
+        [11.1, 44.47], [11.4, 44.42], [11.7, 44.32], [12.1, 44.15], [12.5, 43.95], [13.1, 43.6]];
+      return {
+        view: v, mask: decode(D.rle), jit: .04, riverW: .1,
+        rivers: [
+          [[7.3, 44.75], [7.6, 45.02], [7.89, 45.155], [8.2, 45.14], [8.45, 45.12], [8.64, 45.03], [8.73, 45.0], [9.0, 45.08], [9.27, 45.12], [9.5, 45.1], [9.69, 45.08], [9.88, 45.1], [10.02, 45.105], [10.25, 45.04], [10.45, 44.99], [10.8, 45.0], [11.13, 45.06], [11.4, 44.98], [11.62, 44.92], [12.0, 44.93], [12.25, 44.95], [12.45, 44.96]],   // Po
+          [[8.63, 45.73], [8.72, 45.55], [8.8, 45.47], [8.9, 45.37], [9.02, 45.25], [9.16, 45.165], [9.27, 45.12]],   // Ticino
+          [[9.4, 45.84], [9.45, 45.74], [9.52, 45.6], [9.52, 45.52], [9.535, 45.31], [9.65, 45.24], [9.79, 45.19], [9.88, 45.1]],   // Adda
+          [[10.69, 45.44], [10.67, 45.3], [10.71, 45.2], [10.76, 45.19], [10.84, 45.17], [10.95, 45.05], [11.0, 45.04]],   // Mincio
+          [[11.35, 46.5], [11.2, 46.25], [11.1, 46.07], [11.03, 45.89], [10.95, 45.72], [10.88, 45.56], [11.0, 45.435], [11.1, 45.38], [11.31, 45.19], [11.7, 45.1], [12.08, 45.14], [12.31, 45.15]],   // Adige
+          [[7.9, 44.55], [8.05, 44.75], [8.2, 44.885], [8.45, 44.92], [8.6, 44.97], [8.73, 45.0]]   // Tanaro
+        ],
+        rules: [
+          { b: 'F', l: [[8.62, 45.73], [8.58, 45.85], [8.55, 45.93], [8.68, 46.05], [8.82, 46.16]], w: .035 }, { b: 'F', l: [[8.85, 45.9], [8.95, 45.97], [9.05, 46.0], [9.1, 46.03]], w: .015 },   // Maggiore, Lugano
+          { b: 'F', l: [[9.08, 45.82], [9.17, 45.92], [9.25, 46.0], [9.27, 46.15]], w: .022 }, { b: 'F', l: [[9.26, 45.98], [9.38, 45.86]], w: .015 }, { b: 'F', l: [[10.07, 45.66], [10.08, 45.75], [10.1, 45.82]], w: .025 },   // Como, Lecco, Iseo
+          { b: 'F', p: [[10.54, 45.47], [10.72, 45.43], [10.73, 45.55], [10.7, 45.66], [10.86, 45.86], [10.83, 45.89], [10.6, 45.62]] },   // Garda
+          { b: 'P', l: [[11.35, 46.5], [11.2, 46.25], [11.1, 46.07], [11.03, 45.89], [10.95, 45.72], [10.88, 45.56]], w: .05 },   // la valle dell'Adige: la strada del Brennero
+          { b: 'P', l: [[8.95, 46.45], [9.02, 46.19], [8.93, 46.12], [8.85, 46.08]], w: .03 }, { b: 'P', l: [[9.4, 46.17], [9.87, 46.17], [10.25, 46.3]], w: .03 }, { b: 'P', l: [[7.0, 45.8], [7.32, 45.74], [7.6, 45.6], [7.85, 45.5]], w: .03 },   // Ticino, Valtellina, Val d'Aosta
+          { b: 'A', e: [7.27, 45.52, .15, .08] }, { b: 'A', l: [[7.6, 45.93], [7.87, 45.93], [8.1, 46.15]], w: .06 }, { b: 'A', l: [[8.3, 46.42], [8.6, 46.55], [9.0, 46.6]], w: .06 }, { b: 'A', e: [7.9, 46.55, .35, .08] },   // Gran Paradiso, Monte Rosa, Lepontine, Oberland
+          { b: 'A', e: [9.9, 46.38, .15, .07] }, { b: 'A', e: [10.55, 46.15, .1, .07] }, { b: 'A', e: [10.55, 46.5, .12, .06] }, { b: 'A', e: [11.85, 46.45, .15, .08] }, { b: 'A', e: [12.3, 46.55, .15, .07] },   // Bernina, Adamello, Ortles, Dolomiti
+          { b: 'M', f: (lo, la) => la > lineAt(ALP, lo) || la < lineAt(APP, lo) },
+          { b: 'M', e: [11.7, 45.33, .08, .06] }, { b: 'M', e: [11.53, 45.45, .07, .05] },   // Colli Euganei e Berici
+          { b: 'L', e: [12.3, 44.92, .17, .1] }, { b: 'L', e: [12.1, 44.62, .15, .07] },   // il delta del Po e le valli di Comacchio
+          { b: 'S', sea: true, f: () => true }
+        ]
+      };
+    },
+    // scenario della guerra dei Sette anni (agosto 1756): l'Europa centrale con i fiumi di tools/mappe-storiche/europa1756.js,
+    // le montagne intorno alla Boemia, i Carpazi e le Alpi
+    europa1756: map => {
+      const D = DM.scenData(map.opts, 'europa1756'), v = D.view, big = !!D.sz;   // big: la mappa grande (90 × 63), dalla Manica a San Pietroburgo
+      map.volc = [];
+      const ALPS = [[5.9, 46.4], [6.0, 46.8], [7.0, 47.05], [8.5, 47.35], [9.6, 47.5], [10.5, 47.55], [11.5, 47.6], [12.5, 47.75], [13.3, 47.85], [14.5, 47.75], [15.6, 47.8], [16.1, 47.55], [16.3, 46.9], [16.6, 46.4]]
+        .concat(big ? [[15.5, 46.2], [14.5, 46.15], [13.5, 46.2], [12.5, 46.1], [11.5, 45.85], [10.5, 45.8], [9.5, 45.85], [8.6, 45.85], [7.8, 45.6], [7.3, 45.35], [7.35, 44.9], [7.2, 44.5], [7.6, 44.25], [6.8, 44.2], [6.1, 44.4], [5.8, 45.0], [5.85, 45.8]] : []);
+      return {
+        view: v, mask: decode(D.rle), jit: .12, riverW: .1,
+        rivers: (big ? [
+          [[18.95, 46.4], [18.85, 45.9], [19.1, 45.5], [20.3, 45.2], [20.5, 44.82], [21.4, 44.75], [22.0, 44.6], [22.6, 44.6], [22.7, 44.2]],   // Danubio fino alle Porte di Ferro
+          [[4.9, 47.9], [4.06, 48.3], [3.3, 48.4], [2.9, 48.55], [2.45, 48.8], [2.35, 48.86], [2.1, 48.95], [1.75, 49.07], [1.3, 49.3], [0.75, 49.42], [0.3, 49.46]],   // Senna
+          [[4.05, 46.0], [4.1, 46.6], [3.1, 47.0], [2.85, 47.5], [2.4, 47.85], [1.9, 47.9], [1.33, 47.4], [0.7, 47.39], [-0.55, 47.47], [-1.55, 47.21], [-2.15, 47.28]],   // Loira
+          [[-2.0, 51.7], [-1.25, 51.75], [-0.9, 51.55], [-0.5, 51.45], [-0.12, 51.5], [0.3, 51.47], [0.7, 51.5]],   // Tamigi
+          [[7.3, 44.75], [7.6, 45.02], [7.89, 45.155], [8.2, 45.14], [8.45, 45.12], [8.64, 45.03], [8.73, 45.0], [9.0, 45.08], [9.27, 45.12], [9.5, 45.1], [9.69, 45.08], [9.88, 45.1], [10.02, 45.105], [10.25, 45.04], [10.45, 44.99], [10.8, 45.0], [11.13, 45.06], [11.4, 44.98], [11.62, 44.92], [12.0, 44.93], [12.25, 44.95], [12.45, 44.96]],   // Po
+          [[30.2, 55.6], [28.8, 55.85], [27.5, 55.95], [26.5, 55.9], [25.9, 56.3], [25.0, 56.6], [24.1, 56.95], [24.0, 57.05]],   // Dvina
+          [[26.6, 53.6], [25.4, 53.6], [24.4, 53.9], [24.0, 54.3], [23.95, 54.85], [23.6, 55.0], [22.8, 55.07], [22.0, 55.07], [21.5, 55.25], [21.25, 55.3]],   // Niemen
+          [[30.4, 54.55], [30.33, 53.9], [30.1, 53.0], [30.4, 52.35], [30.55, 51.3], [30.55, 50.45], [31.2, 49.9]],   // Dnepr
+          [[31.2, 59.9], [30.5, 59.85], [30.25, 59.93]]   // Neva
+        ] : []).concat([
+          [[8.6, 47.6], [7.6, 47.57], [7.55, 47.8], [7.83, 48.58], [8.2, 49.0], [8.45, 49.5], [8.27, 50.0], [7.6, 50.35], [7.1, 50.73], [6.99, 50.94], [6.78, 51.23], [6.58, 51.66], [6.15, 51.85], [5.2, 51.95], [4.5, 51.9]],   // Reno
+          [[9.65, 51.42], [9.45, 51.75], [9.36, 52.1], [9.0, 52.25], [8.92, 52.3], [9.15, 52.8], [8.8, 53.08], [8.55, 53.55], [8.4, 53.9]],   // Weser
+          [[15.83, 50.25], [15.0, 50.15], [14.47, 50.35], [14.1, 50.55], [13.95, 50.95], [13.74, 51.065], [13.4, 51.18], [13.0, 51.56], [12.65, 51.86], [12.2, 51.9], [11.85, 51.95], [11.68, 52.13], [11.85, 52.5], [11.75, 53.0], [11.3, 53.15], [10.6, 53.38], [9.99, 53.54], [9.3, 53.75], [8.7, 53.88]],   // Elba
+          [[17.6, 49.6], [18.2, 50.09], [17.92, 50.67], [17.47, 50.86], [17.03, 51.135], [16.08, 51.66], [15.1, 52.05], [14.58, 52.35], [14.62, 52.58], [14.28, 53.06], [14.64, 53.42], [14.6, 53.7]],   // Oder
+          [[19.0, 50.0], [19.94, 50.04], [21.75, 50.68], [21.97, 51.42], [21.03, 52.24], [19.7, 52.55], [19.07, 52.65], [18.6, 53.01], [18.1, 53.12], [18.75, 53.48], [18.85, 53.73], [18.95, 54.3], [18.95, 54.36]],   // Vistola
+          [[8.5, 47.95], [9.99, 48.4], [11.42, 48.76], [12.1, 49.02], [13.47, 48.57], [14.29, 48.33], [15.3, 48.2], [16.4, 48.25], [17.11, 48.12], [18.1, 47.76], [18.75, 47.8], [19.07, 47.75], [19.07, 47.5], [18.95, 46.4]]   // Danubio
+        ]),
+        rules: (big ? [
+          { b: 'F', e: [13.3, 58.9, .9, .3] }, { b: 'F', e: [14.55, 58.3, .2, .45] }, { b: 'F', e: [17.0, 59.4, .45, .08] }, { b: 'F', e: [27.5, 58.6, .3, .45] },   // Vänern, Vättern, Mälaren, il lago dei Ciudi
+          { b: 'F', e: [6.55, 46.43, .35, .07] }, { b: 'F', l: [[10.7, 45.45], [10.65, 45.85]], w: .06 }, { b: 'F', l: [[8.55, 45.75], [8.75, 46.15]], w: .04 },   // lago di Ginevra, di Garda, Maggiore
+          { b: 'A', l: [[6.85, 45.85], [7.05, 45.4], [6.9, 45.0], [7.0, 44.6]], w: .14 },   // le Alpi occidentali (Monte Bianco, Monviso)
+          { b: 'M', l: [[8.5, 44.45], [9.3, 44.55], [10.0, 44.4], [10.6, 44.3]], w: .22 }, { b: 'M', l: [[14.5, 45.6], [15.5, 44.8], [16.5, 44.3]], w: .35 },   // l'Appennino, le Alpi Dinariche
+          { b: 'M', l: [[25.6, 46.5], [25.9, 45.8], [25.3, 45.45], [24.0, 45.4], [22.8, 45.3], [22.4, 44.9]], w: .35 },   // i Carpazi del sud
+          { b: 'M', e: [3.0, 45.4, .9, .8] }, { b: 'M', e: [-4.4, 57.1, 1.0, .65] }, { b: 'M', l: [[-2.1, 53.3], [-2.3, 54.5], [-2.6, 55.0]], w: .25 }, { b: 'M', l: [[-3.8, 51.8], [-3.7, 52.6], [-3.6, 53.1]], w: .3 },   // Massiccio centrale, Highlands, Pennini, Galles
+          { b: 'M', p: [[5.6, 58.9], [6.8, 58.3], [8.3, 58.9], [9.2, 59.8], [10.0, 60.6], [5.0, 60.6], [5.3, 59.5]] }   // i monti della Norvegia
+        ] : []).concat([
+          { b: 'F', e: [9.4, 47.6, .25, .07] }, { b: 'F', e: [17.7, 46.88, .3, .06] }, { b: 'F', e: [21.65, 53.95, .2, .12] },   // lago di Costanza, Balaton, laghi della Masuria
+          { b: 'L', e: [25.4, 52.0, 1.1, .45] }, { b: 'L', e: [14.0, 51.85, .2, .08] }, { b: 'L', e: [20.6, 47.2, .3, .15] },   // le paludi del Pripjat, la Sprea, il Tibisco
+          { b: 'A', l: [[7.0, 46.5], [8.0, 46.55], [9.0, 46.6], [10.0, 46.7], [11.0, 46.95], [12.3, 47.1], [13.3, 47.1]], w: .18 }, { b: 'A', e: [20.1, 49.2, .25, .08] },   // le Alpi alte, i Tatra
+          { b: 'M', p: ALPS },
+          { b: 'M', l: [[12.2, 50.3], [13.0, 50.55], [13.8, 50.75]], w: .14 }, { b: 'M', l: [[14.6, 50.85], [15.5, 50.8], [16.3, 50.5], [17.2, 50.2]], w: .17 },   // Monti Metalliferi, Sudeti
+          { b: 'M', l: [[12.4, 49.9], [12.9, 49.3], [13.6, 48.85], [14.3, 48.65]], w: .18 }, { b: 'M', e: [15.6, 49.45, .5, .2] },   // Selva Boema, l'altopiano di Boemia e Moravia
+          { b: 'M', l: [[17.6, 49.5], [18.5, 49.4], [19.8, 49.25], [21.0, 49.3], [22.3, 49.0], [23.5, 48.4], [24.5, 47.8], [25.3, 47.2], [25.6, 46.5]], w: .38 },   // Carpazi
+          { b: 'M', e: [22.8, 46.6, .5, .22] }, { b: 'M', e: [10.6, 51.75, .3, .1] }, { b: 'M', l: [[10.0, 50.8], [11.2, 50.45]], w: .12 },   // Apuseni, Harz, Selva di Turingia
+          { b: 'M', e: [7.05, 48.3, .25, .5] }, { b: 'M', e: [8.2, 48.25, .25, .55] }, { b: 'M', l: [[6.0, 46.6], [6.9, 47.3], [7.5, 47.45]], w: .2 },   // Vosgi, Foresta Nera, Giura
+          { b: 'M', e: [6.5, 50.3, .5, .2] }, { b: 'M', e: [8.3, 50.6, .45, .2] },   // Eifel, Taunus e Westerwald
+          { b: 'S', sea: true, f: () => true }
+        ])
+      };
+    },
     italia: map => {
       const v = VIEW('italia'), P = proj(v);
       map.volc = vToMap(P, [[14.99, 37.75, 1], [14.43, 40.82, 1], [15.21, 38.79, 1]]);
@@ -393,7 +483,7 @@
     // scenari (js/scenario.js): l'Europa del 22 giugno 1941, con i fiumi che contavano (Dnepr, Don, Vistola, Elba) e le paludi del Pripjat
     europa1941: map => {
       const id = map.opts && map.opts.scen && DM.SCEN_DATA[map.opts.scen] ? map.opts.scen : 'europa1941';
-      const D = DM.SCEN_DATA[id], v = D.view, P = proj(v), rle = D.rle || DM.SCEN_DATA[D.same].rle;
+      const D = DM.scenData(map.opts, id), v = D.view, P = proj(v), rle = D.rle || DM.SCEN_DATA[D.same].rle;
       map.volc = vToMap(P, [[14.43, 40.82, 1], [14.99, 37.75, 1], [25.4, 36.4, 1], [15.21, 38.79, 1]]);
       const EU_RIVERS = [
         [[33, 55.5], [31, 54], [30.5, 51.5], [31, 49.5], [33, 48.2], [35, 47.8], [34.2, 47], [32.5, 46.6]],   // Dnepr
@@ -410,13 +500,13 @@
     },
     // scenario del Pacifico (7 dicembre 1941): dall'India alle Hawaii (oltre 180° le longitudini continuano: le Hawaii sono a 202°)
     pacifico: map => {
-      const D = DM.SCEN_DATA.pacifico1941, v = D.view, P = proj(v);
+      const D = DM.scenData(map.opts, 'pacifico1941'), v = D.view, P = proj(v);
       map.volc = vToMap(P, [[138.73, 35.36, 0], [130.66, 31.58, 1], [120.35, 15.13, 0], [123.69, 13.26, 1], [110.45, -7.54, 1], [204.4, 19.48, 1]]);   // Fuji, Sakurajima, Pinatubo, Mayon, Merapi, Mauna Loa
       return { view: v, mask: decode(D.rle), jit: .4, riverW: .1, rivers: RIVERS, rules: today() };
     },
     // scenario della Corea (25 giugno 1950): la penisola, la Manciuria del sud e il Giappone fino a Tokyo
     corea: map => {
-      const D = DM.SCEN_DATA.corea1950, v = D.view, P = proj(v);
+      const D = DM.scenData(map.opts, 'corea1950'), v = D.view, P = proj(v);
       map.volc = vToMap(P, [[128.06, 42.0, 0], [126.53, 33.36, 0], [131.1, 32.88, 1], [130.66, 31.58, 1], [138.73, 35.36, 0]]);   // Paektu, Halla, Aso, Sakurajima, Fuji
       const KR = [
         [[128.2, 41.45], [127.3, 41.5], [126.5, 41.15], [125.5, 40.65], [124.9, 40.45], [124.35, 39.95]],    // Yalu
@@ -430,7 +520,7 @@
       return { view: v, mask: decode(D.rle), jit: .3, riverW: .12, rivers: RIVERS.concat(KR), rules: today() };
     },
     secessione: map => {
-      const D = DM.SCEN_DATA.secessione1861, v = D.view, P = proj(v), lk = decode(D.lakes);
+      const D = DM.scenData(map.opts, 'secessione1861'), v = D.view, P = proj(v), lk = decode(D.lakes);
       map.volc = [];
       const lake = (lo, la) => { const i = Math.floor(P.x(lo) * CR), j = Math.floor(P.y(la) * CR); return i >= 0 && j >= 0 && i < CW && j < CH && !!lk[j * CW + i]; };
       const US = [
@@ -550,8 +640,9 @@
 
   // Prepara la mappa segreta (una volta sola): griglia dei biomi e vulcani
   DM.secretSetup = function (map) {
+    sizeOf(map);
     const o = (MAKERS[map.secret] || (DM.SCEN_DATA && DM.SCEN_DATA[map.secret] ? MAKERS[DM.SCEN_DATA[map.secret].mask || DM.SCEN_DATA[map.secret].maker || 'europa1941'] : null))(map);   // gli scenari: la terra dell'Europa, o quella di una mappa segreta (mask)
-    map.sec = { cells: o.cells || build(map, o), vr: o.vr || .6, crater: o.crater || .22 };
+    map.sec = { cells: o.cells || build(map, o), vr: o.vr || .6, crater: o.crater || .22, fw: FW, fh: FH };
   };
   // Bioma nel punto (x, y) al giro "round": la griglia preparata, più i vulcani (e le eruzioni in corso)
   DM.secretBiome = function (map, x, y, round) {
@@ -562,7 +653,7 @@
       if (d < map.sec.crater && v[2]) return 'Z';
       if (d < map.sec.vr) return 'V';
     }
-    const c = map.sec.cells[Math.min(FH - 1, Math.floor(y * MR)) * FW + Math.min(FW - 1, Math.floor(x * MR))];
+    const fw = map.sec.fw, c = map.sec.cells[Math.min(map.sec.fh - 1, Math.floor(y * MR)) * fw + Math.min(fw - 1, Math.floor(x * MR))];
     return DM.BIOMES[c];
   };
 })(globalThis.DM = globalThis.DM || {});

@@ -1,7 +1,7 @@
 // Damamondo – disegno della mappa sul canvas.
 (function (DM) {
   'use strict';
-  const { W, H, MR, TR } = DM;
+  const { MR, TR } = DM;
   // i telefoni non reggono canvas troppo grandi (iPhone ~16 milioni di pixel); i computer (mouse) sì
   const MAX_PIXELS = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches ? 24e6 : 8e6;
   const cache = { ver: -1, map: null, bio: null, plain: null };
@@ -11,7 +11,7 @@
   // Immagini di sfondo (con biomi / solo terra e acqua), ricalcolate solo se la mappa cambia
   function baseImages(map) {
     if (cache.map === map && cache.ver === map.version) return cache;
-    const w = W * MR, h = H * MR;
+    const w = (map.W || 60) * MR, h = (map.H || 42) * MR;
     const make = plain => {
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
@@ -53,7 +53,7 @@
     const w = src.width, h = src.height, c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d'); g.drawImage(src, 0, 0);
     const im = g.getImageData(0, 0, w, h), d = im.data;
-    const cw = Math.round(DM.W * DM.MR), water = (x, y) => { const cx = Math.min(cw - 1, Math.floor(x * cw / w)), cy = Math.floor(y * cw / w); const k = map.cells[cy * cw + cx]; return DM.WATER.includes(DM.BIOMES[k]); },
+    const cw = Math.round((map.W || 60) * DM.MR), water = (x, y) => { const cx = Math.min(cw - 1, Math.floor(x * cw / w)), cy = Math.floor(y * cw / w); const k = map.cells[cy * cw + cx]; return DM.WATER.includes(DM.BIOMES[k]); },
       isSea = (x, y) => { const cx = Math.min(cw - 1, Math.floor(x * cw / w)), cy = Math.floor(y * cw / w); return DM.BIOMES[map.cells[cy * cw + cx]] === 'S'; };
     const rnd = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -101,7 +101,7 @@
   }
 
   function territoryImage(G, alpha) {
-    const w = W * TR, h = H * TR, c = document.createElement('canvas');
+    const w = DM.W * TR, h = DM.H * TR, c = document.createElement('canvas');
     c.width = w; c.height = h;
     const g = c.getContext('2d'), im = g.createImageData(w, h), cols = DM.PLAYER_COLORS.map(rgb);
     for (let i = 0; i < G.terr.length; i++) {
@@ -115,13 +115,13 @@
 
   // Ridimensiona il canvas per lo zoom Z (pixel per cm) e restituisce il contesto pronto in cm.
   DM.sizeCanvas = function (cv, Z) {
-    const cssW = W * Z, cssH = H * Z;
+    const cssW = DM.W * Z, cssH = DM.H * Z;
     let d = Math.min(window.devicePixelRatio || 1, 2);
     d = Math.min(d, Math.sqrt(MAX_PIXELS / (cssW * cssH)));
     cv.style.width = cssW + 'px'; cv.style.height = cssH + 'px';
     cv.width = Math.round(cssW * d); cv.height = Math.round(cssH * d);
     const cx = cv.getContext('2d');
-    cx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+    cx.setTransform(cv.width / DM.W, 0, 0, cv.height / DM.H, 0, 0);
     return cx;
   };
 
@@ -498,38 +498,42 @@
     const cx = DM.sizeCanvas(cv, Z), pc = DM.PLAYER_COLORS, px = 1 / Z;   // px = un pixel in cm
     const imgs = baseImages(G.map), theme = view.biomes ? DM.mapTheme() : '', th = theme ? themedImages(G.map, theme) : null;
     cx.imageSmoothingEnabled = true;
-    cx.drawImage(th ? th.bio : view.biomes ? imgs.bio : imgs.plain, 0, 0, W, H);
+    cx.drawImage(th ? th.bio : view.biomes ? imgs.bio : imgs.plain, 0, 0, DM.W, DM.H);
     // dettagli del terreno quando si ingrandisce (compaiono piano piano da 10 a 18 pixel per cm)
     const detail = view.detail !== false;   // opzione "Dettagli quando ingrandisci"
     if (detail && view.biomes && Z >= 10) {
       cx.globalAlpha = Math.min(1, (Z - 10) / 8);
-      cx.drawImage(th ? th.det : DM.detailLayer(G.map), 0, 0, W, H);
+      cx.drawImage(th ? th.det : DM.detailLayer(G.map), 0, 0, DM.W, DM.H);
       cx.globalAlpha = 1;
     }
-    if (view.terr || G.scen) cx.drawImage(territoryImage(G, view.terr ? 110 : 70), 0, 0, W, H);   // negli scenari gli stati si vedono sempre (più leggeri)
+    if (view.terr || G.scen) cx.drawImage(territoryImage(G, view.terr ? 110 : 70), 0, 0, DM.W, DM.H);   // negli scenari gli stati si vedono sempre (più leggeri)
     if (view.sheets) {
       cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.lineWidth = .08; cx.setLineDash([.4, .3]);
-      cx.beginPath(); cx.moveTo(W / 2, 0); cx.lineTo(W / 2, H); cx.moveTo(0, H / 2); cx.lineTo(W, H / 2); cx.stroke();
+      const nx = Math.round(DM.W / 30), ny = Math.round(DM.H / 21), sw = DM.W / nx, sh = DM.H / ny;   // fogli A4 da 30 × 21 cm: 4 nella mappa normale, 9 nella 90 × 63, 16 nella 120 × 84
+      cx.beginPath();
+      for (let i = 1; i < nx; i++) { cx.moveTo(i * sw, 0); cx.lineTo(i * sw, DM.H); }
+      for (let j = 1; j < ny; j++) { cx.moveTo(0, j * sh); cx.lineTo(DM.W, j * sh); }
+      cx.stroke();
       cx.setLineDash([]);
       cx.fillStyle = 'rgba(255,255,255,.9)'; cx.font = 'bold .9px sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'top';
-      [[0, 0], [W / 2, 0], [0, H / 2], [W / 2, H / 2]].forEach((q, i) => cx.fillText('Foglio ' + (i + 1), q[0] + .4, q[1] + .4));
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) cx.fillText('Foglio ' + (j * nx + i + 1), i * sw + .4, j * sh + .4);
     }
     if (view.grid) {
       // quadretti da 1 cm, più marcati ogni 5 cm, con i numeri ai bordi
-      for (let i = 1; i < Math.max(W, H); i++) {
+      for (let i = 1; i < Math.max(DM.W, DM.H); i++) {
         const strong = i % 5 === 0;
         cx.strokeStyle = strong ? 'rgba(0,0,0,.45)' : 'rgba(0,0,0,.2)';
         cx.lineWidth = (strong ? 1.5 : 1) * px;
         cx.beginPath();
-        if (i < W) { cx.moveTo(i, 0); cx.lineTo(i, H); }
-        if (i < H) { cx.moveTo(0, i); cx.lineTo(W, i); }
+        if (i < DM.W) { cx.moveTo(i, 0); cx.lineTo(i, DM.H); }
+        if (i < DM.H) { cx.moveTo(0, i); cx.lineTo(DM.W, i); }
         cx.stroke();
       }
       cx.fillStyle = 'rgba(0,0,0,.7)'; cx.font = 'bold ' + Math.max(.35, 10 * px) + 'px sans-serif';
       cx.textAlign = 'center'; cx.textBaseline = 'top';
-      for (let i = 5; i < W; i += 5) cx.fillText(String(i), i, .1);
+      for (let i = 5; i < DM.W; i += 5) cx.fillText(String(i), i, .1);
       cx.textAlign = 'left'; cx.textBaseline = 'middle';
-      for (let i = 5; i < H; i += 5) cx.fillText(String(i), .1, i);
+      for (let i = 5; i < DM.H; i += 5) cx.fillText(String(i), .1, i);
     }
     cx.textAlign = 'center'; cx.textBaseline = 'middle';
 

@@ -16,7 +16,7 @@ Fonte: https://leoj0i.github.io/Damamondo/regole.html
 
 1.3 Sconfitta. Un giocatore è eliminato quando perde la Capitale e non dispone di alcuna Città in cui trasferirla (art. 7.5).
 
-1.4 Mappa. La mappa misura 60 × 42 cm ed è composta da quattro fogli A4: i fogli 1 e 2 in alto, i fogli 3 e 4 in basso. Il bordo esterno della mappa è sempre mare. Le distanze si misurano in centimetri; le velocità si esprimono in centimetri per turno. Durante la partita si possono aggiungere altri fogli per nuove terre da conquistare.
+1.4 Mappa. La mappa misura 60 × 42 cm ed è composta da quattro fogli A4: i fogli 1 e 2 in alto, i fogli 3 e 4 in basso. Il bordo esterno della mappa è sempre mare. Le distanze si misurano in centimetri; le velocità si esprimono in centimetri per turno. Durante la partita si possono aggiungere altri fogli per nuove terre da conquistare. Alcuni scenari della Macchina del tempo hanno una mappa più grande, alla stessa scala: 90 × 63 cm (9 fogli) o 120 × 84 cm (16 fogli). Lo schermo ne mostra al massimo 60 × 42 cm alla volta: il resto si vede scorrendo.
 
 1.5 Materiale. Per giocare su carta servono i fogli della mappa, un righello, dadi a sei facce (per le miniere e le eruzioni) e un segnalino per ogni elemento del gioco, come indicato nella tabella.
 Elemento | Segnalino consigliato

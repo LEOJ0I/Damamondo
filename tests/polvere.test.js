@@ -242,7 +242,7 @@ test('bot nella Polvere da sparo: con un Porto vicino alla Reggia compra il Vasc
 });
 
 test('Macchina del tempo nella Polvere da sparo: 1812, 1860 e 1861 con Ussari e Cannoni, 8 mosse e spari, niente tesori, sempre', () => {
-  assert.deepEqual(DM.SCENARIOS.filter(z => z.era === 'polvere').map(z => z.id), ['europa1812', 'italia1860', 'secessione1861']);
+  assert.deepEqual(DM.SCENARIOS.filter(z => z.era === 'polvere').map(z => z.id), ['europa1756', 'europa1812', 'italia1860', 'secessione1861']);
   const rules = DM.polvereRulesHTML();
   DM.SCENARIOS.filter(z => z.era === 'polvere').forEach(z => assert.ok(rules.includes('<b>' + z.short + '</b>'), 'le regole nominano ' + z.short));
   const G = DM.newScenario('europa1812', 0, 'normale', { era: true });
@@ -269,5 +269,62 @@ test('Macchina del tempo nella Polvere da sparo: 1812, 1860 e 1861 con Ussari e 
   // nella Polvere da sparo le partite normali hanno le mosse di sempre
   DM.newGame({ mode: 'polvere' }, 3);
   assert.equal(DM.moveLimit(1), 1);
+  DM.setMode('normale');
+});
+
+test('Macchina del tempo nella Polvere da sparo: Europa, agosto 1756 (Federico il Grande contro tutti)', () => {
+  const S = DM.scenarioById('europa1756');
+  assert.ok(S && !S.lab && S.era === 'polvere');
+  assert.equal(DM.SCENARIOS.indexOf(S), DM.SCENARIOS.indexOf(DM.scenarioById('francia1429')) + 1, 'in ordine di data');
+  const G = DM.newScenario('europa1756', 0, 'normale', { goals: true });
+  assert.equal(DM.mode, 'polvere'); assert.equal(DM.moveLimit(1), 8);
+  assert.equal(G.names.join(','), 'Prussia,Gran Bretagna e Hannover,Austria,Francia,Russia,Svezia,Sassonia');
+  // la mappa grande: 90 × 63 cm alla stessa scala di prima, con le capitali vere
+  assert.deepEqual([DM.W, DM.H, G.map.W, G.map.H, G.map.opts.sz], [90, 63, 90, 63, 90]);
+  assert.equal(G.terr.length, 90 * 4 * 63 * 4);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(o => DM.capitalOf(G, o).name), ['Berlino', 'Londra', 'Vienna', 'Parigi', 'San Pietroburgo', 'Stoccolma', 'Dresda']);
+  assert.ok(DM.allied(G, 0, 1) && [3, 4, 5, 6].every(o => DM.allied(G, 2, o) && !DM.allied(G, 0, o)));
+  S.sides.forEach(sd => sd.cities.forEach(c => assert.ok(G.sites.some(s => s.name === c[0]), c[0])));
+  S.goals.flat().forEach(gl => (gl.c || []).forEach(n => assert.ok(G.sites.some(s => s.name === n && !s.par), 'obiettivo: ' + n)));
+  S.sides.forEach((sd, o) => assert.equal(G.units.filter(u => u.o === o).length, sd.units.reduce((t, x) => t + x[1], 0), 'tutte le truppe di ' + sd.name));
+  assert.deepEqual(G.sites.filter(s => s.k === 'acc').map(s => s.name + ':' + G.names[s.o]).sort(), ['Colonia:Francia', 'Kaunas:Russia', 'Pirna:Sassonia']);
+  assert.equal(G.bridges.length, 15);
+  // le fortezze con le mura
+  const near = (n, o) => { const c = G.sites.find(s => s.name === n); return G.walls.filter(w => w.o === o && Math.hypot(w.x - c.x, w.y - c.y) < 1.2).length; };
+  [['Magdeburgo', 0], ['Schweidnitz', 0], ['Colberg', 0], ['Königsberg', 0], ['Praga', 2], ['Olmütz', 2], ['Dresda', 6]].forEach(([n, o]) => assert.ok(near(n, o) >= 2, 'le mura di ' + n));
+  assert.ok(!G.walls.some(w => w.o === 2 && Math.hypot(w.x - G.sites.find(s => s.name === 'Vienna').x, w.y - G.sites.find(s => s.name === 'Vienna').y) < 2), 'Vienna senza mura');
+  // la mappa: le terre del 1756
+  const v = DM.SCEN_DATA.europa1756.view, at = (lo, la) => [(lo - v[0]) / (v[1] - v[0]) * DM.W, (la - v[2]) / (v[3] - v[2]) * DM.H];
+  assert.equal(DM.terrAt(G, ...at(16.65, 50.43)), 0);   // Glatz è prussiana
+  assert.equal(DM.terrAt(G, ...at(20.5, 54.65)), 0);    // Königsberg
+  assert.equal(DM.terrAt(G, ...at(14.5, 49.5)), 2);     // la Boemia
+  assert.equal(DM.terrAt(G, ...at(21.0, 52.23)), -1);   // Varsavia: la Polonia non è di nessuno
+  assert.equal(DM.terrAt(G, ...at(14.0, 56.5)), 5);     // la Svezia
+  assert.equal(DM.terrAt(G, ...at(25.3, 60.4)), 5);     // la Finlandia è svedese
+  assert.equal(DM.terrAt(G, ...at(-1.5, 52.5)), 1);     // l'Inghilterra
+  assert.equal(DM.terrAt(G, ...at(2.0, 47.5)), 3);      // la Francia
+  assert.equal(DM.terrAt(G, ...at(29.5, 58.5)), 4);     // la Russia
+  assert.equal(DM.terrAt(G, ...at(9.19, 45.6)), 2);     // il ducato di Milano è austriaco
+  assert.equal(DM.terrAt(G, ...at(10.0, 60.0)), -1);    // la Norvegia (danese) non è di nessuno
+  assert.ok('MA'.includes(DM.bAt(G, ...at(20.0, 49.2))), 'i Carpazi');
+  // la Mongolfiera non c'è ancora (1783)
+  const cap = DM.capitalOf(G, 0); cap.inv.mon = 1e7; DM.MATERIALS.forEach(m => { cap.inv.mat[m] = 1e5; });
+  assert.ok(!DM.invented(G, 'B'));
+  assert.match(DM.buy(G, cap, 'B'), /1783/);
+  assert.equal(DM.dateText(DM.gameMonths(G)), 'agosto 1756');
+  G.round = 2; assert.match(DM.inventNews(G), /Pirna/);
+  G.round = 1;
+  const H = DM.deserialize(DM.serialize(G));
+  assert.deepEqual([H.map.W, H.map.H, H.terr.length], [90, 63, G.terr.length], 'si salva e si riprende grande');
+  for (let k = 0; k < 14; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
+  assert.ok(!H.units.some(u => u.t === 'B'), 'i bot non comprano Mongolfiere');
+  // le partite salvate prima (senza opts.sz) tengono la mappa di com'era: 60 × 42, con la sua terra
+  const O = DM.newGame({ scen: 'europa1756', gen: 5, mode: 'polvere' }, 1756), ov = DM.SCEN_DATA.europa1756.old.view;
+  assert.deepEqual([O.map.W, O.map.H, DM.W, DM.H, O.terr.length], [60, 42, 60, 42, 60 * 4 * 42 * 4]);
+  const oat = (lo, la) => [(lo - ov[0]) / (ov[1] - ov[0]) * 60, (la - ov[2]) / (ov[3] - ov[2]) * 42];
+  assert.equal(DM.bAt(O, ...oat(13.4, 52.6)), 'P', 'Berlino è sulla terra anche nella mappa piccola');
+  assert.equal(DM.bAt(O, ...oat(17.5, 55.5)), 'S', 'il Baltico');
+  DM.newGame({}, 3);
+  assert.deepEqual([DM.W, DM.H], [60, 42], 'le partite normali restano 60 × 42');
   DM.setMode('normale');
 });
