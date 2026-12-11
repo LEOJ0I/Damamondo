@@ -956,7 +956,101 @@
     ]
   };
 
-  DM.SCENARIOS = [GRECIA_480, GRECIA_431, ROMA_218, LEGNANO_1176, FRANCIA_1429, EUROPA_1812, ITALIA_1860, SECESSIONE_1861, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
+  // la guerra dei Sette anni: Federico il Grande entra in Sassonia (29 agosto 1756). Si gioca nella Polvere da sparo.
+  // I confini seguono i fiumi e i monti (tools/mappe-storiche/europa1756.js); le fortezze famose hanno le mura.
+  const EUROPA_1756 = {
+    id: 'europa1756', name: 'Europa, agosto 1756', short: 'Europa 1756', emoji: '👑', seed: 1756, era: 'polvere',
+    intro: 'Sedici anni fa il giovane re di Prussia, Federico II, ha preso la Slesia all’Austria. Ora l’imperatrice Maria Teresa la rivuole, e ha convinto ad aiutarla perfino la Francia, la nemica di sempre, e poi la Russia, la Svezia e la Sassonia. Federico è circondato, ma ha l’esercito meglio addestrato d’Europa. Decide di non aspettare: il 29 agosto entra in Sassonia senza dichiarare guerra…',
+    fact: 'Federico suonava il flauto e scriveva musica: la sera, anche in guerra, faceva concerti nella sua tenda. I soldati lo chiamavano «il vecchio Fritz».',
+    teams: [1, 1, 2, 2, 2, 2, 2],
+    goals: [
+      [{ c: ['Dresda', 'Lipsia'] }, { c: ['Praga'] }, { c: ['Olmütz'] }, { hold: 30 }, { kill: 60 }, { elim: 6 }],
+      [{ c: ['Stralsund'] }, { c: ['Lipsia'] }, { hold: 30 }, { kill: 40 }],
+      [{ c: ['Breslavia', 'Schweidnitz'] }, { c: ['Berlino'] }, { c: ['Magdeburgo'] }, { kill: 60 }],
+      [{ c: ['Hannover'] }, { c: ['Magdeburgo'] }, { c: ['Brunswick', 'Kassel'] }, { kill: 40 }],
+      [{ c: ['Königsberg', 'Colberg'] }, { c: ['Berlino'] }, { c: ['Stettino'] }, { kill: 50 }],
+      [{ c: ['Stettino'] }, { c: ['Colberg'] }, { hold: 30 }, { kill: 25 }],
+      [{ c: ['Berlino'] }, { c: ['Magdeburgo'] }, { hold: 30 }, { kill: 30 }]
+    ],
+    news: [
+      [1756, 10, '🏳️', 'nella storia vera, a Pirna l’esercito sassone, chiuso nel suo campo, si arrende. Federico mette i soldati sassoni nel suo esercito, ma molti scappano alla prima occasione.'],
+      [1757, 6, '⚔️', 'nella storia vera, a Kolín gli Austriaci battono Federico per la prima volta.'],
+      [1757, 11, '🏃', 'nella storia vera, a Rossbach in un’ora e mezza i Prussiani mettono in fuga i Francesi e gli Imperiali.'],
+      [1757, 12, '🎖️', 'nella storia vera, a Leuthen Federico batte gli Austriaci, che erano il doppio: è il suo capolavoro.'],
+      [1758, 1, '🐻', 'nella storia vera, i Russi entrano a Königsberg: la Prussia orientale resterà loro fino alla fine della guerra.'],
+      [1759, 8, '💔', 'nella storia vera, a Kunersdorf Russi e Austriaci distruggono l’esercito prussiano. Federico scrive che tutto è perduto.'],
+      [1760, 10, '🏙️', 'nella storia vera, Russi e Austriaci entrano per qualche giorno a Berlino.'],
+      [1761, 12, '⚓', 'nella storia vera, dopo quattro mesi di assedio i Russi prendono Colberg.'],
+      [1762, 1, '✨', 'nella storia vera, muore la zarina Elisabetta. Il nuovo zar Pietro III ammira Federico e fa la pace: è il «miracolo della casa di Brandeburgo».'],
+      [1763, 2, '🕊️', 'nella storia vera, con la pace di Hubertusburg la Slesia resta alla Prussia.']
+    ],
+    sides: [
+      {
+        name: 'Prussia', col: '#4a4f5c', money: 400000, mat: { rame: 30, ferro: 4000, legno: 30000, pietra: 50, oro: 40, argento: 100, carbone: 40 }, res: { R: 2 },
+        desc: 'Federico II ha l’esercito meglio addestrato d’Europa e marcia più veloce di tutti, ma i suoi nemici lo circondano da ogni parte. Deve vincere in fretta, prima che arrivino tutti.',
+        cities: [['Berlino', 13.4, 52.52, 'cap'], ['Magdeburgo', 11.6, 52.13], ['Breslavia', 17.03, 51.09], ['Schweidnitz', 16.48, 50.84], ['Stettino', 14.53, 53.43], ['Colberg', 15.57, 54.18, 'citta+porto'],
+          ['Königsberg', 20.51, 54.71, 'citta+porto'], ['Carbone della Slesia', 16.12, 50.7, 'min:carbone']],
+        units: [['S', 8, 13.4, 52.52], ['R', 3, 13.4, 52.52], ['K', 3, 13.4, 52.52], ['P', 3, 13.4, 52.52], ['S', 4, 11.6, 52.13], ['R', 1, 11.6, 52.13], ['K', 1, 11.6, 52.13], ['P', 1, 11.6, 52.13],
+          ['S', 5, 17.03, 51.09], ['K', 2, 17.03, 51.09], ['P', 2, 17.03, 51.09], ['S', 4, 16.48, 50.84], ['R', 1, 16.48, 50.84], ['P', 2, 16.48, 50.84], ['S', 2, 14.53, 53.43], ['S', 2, 15.57, 54.18],
+          ['S', 6, 20.51, 54.71], ['K', 2, 20.51, 54.71], ['P', 2, 20.51, 54.71]],
+        bridges: [[11.6, 52.13, 11.76, 52.13], [17.03, 51.09, 17.03, 51.18], [14.48, 52.35, 14.66, 52.35], [14.53, 53.43, 14.72, 53.43]],
+        // Magdeburgo (con l'Elba davanti), Schweidnitz, Colberg (con il mare davanti), Königsberg
+        walls: [[11.74, 52.27, 11.6, 52.27, 11.45, 52.22, 11.39, 52.13, 11.45, 52.04, 11.6, 51.99, 11.81, 51.99],
+          [16.68, 50.84, 16.62, 50.93, 16.48, 50.97, 16.34, 50.93, 16.28, 50.84, 16.34, 50.75, 16.48, 50.71, 16.62, 50.75, 16.68, 50.84],
+          [15.36, 54.2, 15.4, 54.1, 15.57, 54.05, 15.74, 54.1, 15.78, 54.2],
+          [20.71, 54.71, 20.65, 54.8, 20.51, 54.84, 20.37, 54.8, 20.31, 54.71, 20.37, 54.62, 20.51, 54.58, 20.65, 54.62, 20.71, 54.71]]
+      },
+      {
+        name: 'Hannover', col: '#c0392b', money: 350000, mat: { rame: 20, ferro: 2500, legno: 25000, pietra: 30, oro: 60, argento: 120, carbone: 10 }, res: { S: 2 },
+        desc: 'Il re d’Inghilterra, Giorgio II, è anche principe elettore di Hannover. Con lui ci sono Brunswick e l’Assia: pochi soldati, ma tanto oro inglese e qualche nave della flotta più forte del mondo.',
+        cities: [['Hannover', 9.73, 52.37, 'cap'], ['Brunswick', 10.52, 52.27], ['Kassel', 9.49, 51.31], ['Stade', 9.48, 53.6]],
+        units: [['S', 5, 9.73, 52.37], ['K', 2, 9.73, 52.37], ['P', 1, 9.73, 52.37], ['S', 3, 9.49, 51.31], ['S', 2, 10.52, 52.27], ['S', 1, 9.48, 53.6], ['V', 2, 7.9, 54.1], ['N', 1, 7.9, 54.1]],
+        bridges: [[9.2, 52.22, 9.2, 52.11]]
+      },
+      {
+        name: 'Austria', col: '#e0b030', money: 400000, mat: { rame: 30, ferro: 3500, legno: 30000, pietra: 50, oro: 60, argento: 150, carbone: 10 }, res: { K: 2 },
+        desc: 'Maria Teresa governa un impero grande e ricco, dalla Boemia all’Ungheria, con i suoi Ussari ungheresi. Vuole una cosa sola: riprendersi la Slesia.',
+        cities: [['Vienna', 16.37, 48.2, 'cap'], ['Praga', 14.42, 50.08], ['Olmütz', 17.25, 49.59], ['Presburgo', 17.11, 48.15], ['Buda', 19.03, 47.5], ['Linz', 14.29, 48.3], ['Argento di Kutná Hora', 15.27, 49.95, 'min:argento']],
+        units: [['S', 5, 16.37, 48.2], ['K', 3, 16.37, 48.2], ['P', 2, 16.37, 48.2], ['R', 1, 16.37, 48.2], ['S', 5, 14.42, 50.08], ['K', 2, 14.42, 50.08], ['P', 2, 14.42, 50.08], ['S', 3, 17.25, 49.59], ['P', 1, 17.25, 49.59],
+          ['K', 3, 19.03, 47.5], ['S', 1, 19.03, 47.5], ['S', 1, 17.11, 48.15], ['K', 1, 17.11, 48.15], ['S', 1, 14.29, 48.3]],
+        bridges: [[16.37, 48.17, 16.37, 48.31], [14.29, 48.3, 14.29, 48.37], [18.95, 47.5, 19.18, 47.5], [17.11, 48.2, 17.11, 48.04]],
+        // Praga e Olmütz
+        walls: [[14.63, 50.08, 14.57, 50.17, 14.42, 50.21, 14.27, 50.17, 14.21, 50.08, 14.27, 49.99, 14.42, 49.95, 14.57, 49.99, 14.63, 50.08],
+          [17.45, 49.59, 17.39, 49.68, 17.25, 49.72, 17.11, 49.68, 17.05, 49.59, 17.11, 49.5, 17.25, 49.46, 17.39, 49.5, 17.45, 49.59]]
+      },
+      {
+        name: 'Francia', col: '#1e6fd0', money: 350000, mat: { rame: 20, ferro: 3000, legno: 30000, pietra: 40, oro: 50, argento: 120, carbone: 10 }, res: { S: 3 },
+        desc: 'Il re Luigi XV ha l’esercito più numeroso d’Europa. Per la prima volta combatte insieme all’Austria, la vecchia nemica: vuole prendere l’Hannover al re d’Inghilterra.',
+        cities: [['Strasburgo', 7.72, 48.58, 'cap'], ['Metz', 6.18, 49.12], ['Lille', 3.06, 50.63], ['Colonia', 6.92, 50.94, 'acc']],
+        units: [['S', 4, 7.72, 48.58], ['P', 1, 7.72, 48.58], ['S', 3, 6.18, 49.12], ['S', 2, 3.06, 50.63], ['S', 6, 6.92, 50.94], ['K', 2, 6.92, 50.94], ['P', 2, 6.92, 50.94], ['R', 1, 6.92, 50.94]],
+        bridges: [[7.74, 48.58, 7.92, 48.58], [6.9, 50.94, 7.08, 50.94]]
+      },
+      {
+        name: 'Russia', col: '#3f8f3a', money: 250000, mat: { rame: 20, ferro: 3000, legno: 40000, pietra: 30, oro: 30, argento: 80, carbone: 10 }, res: { S: 4 },
+        desc: 'La zarina Elisabetta odia Federico, che la prende in giro. Il suo esercito è enorme e testardo, ma lento: parte da Kaunas, in Lituania, e deve attraversare la Polonia.',
+        cities: [['Riga', 24.1, 56.95, 'cap+porto'], ['Kaunas', 23.9, 54.9, 'acc']],
+        units: [['S', 3, 24.1, 56.95], ['N', 2, 20.3, 56.0], ['S', 8, 23.9, 54.9], ['K', 3, 23.9, 54.9], ['P', 3, 23.9, 54.9]],
+        bridges: [[18.6, 53.06, 18.6, 52.96]]
+      },
+      {
+        name: 'Svezia', col: '#16a2b8', money: 150000, mat: { rame: 40, ferro: 3000, legno: 25000, pietra: 20, oro: 20, argento: 50, carbone: 10 }, res: { N: 1 },
+        desc: 'La Svezia non è più la grande potenza di un tempo, ma tiene ancora la Pomerania svedese, con Stralsund e Wismar, e ha le sue navi nel Baltico. Spera di prendersi Stettino.',
+        cities: [['Stralsund', 13.08, 54.31, 'cap+porto'], ['Wismar', 11.47, 53.89, 'citta+porto']],
+        units: [['S', 4, 13.08, 54.31], ['P', 1, 13.08, 54.31], ['S', 1, 11.47, 53.89], ['N', 2, 13.3, 54.6], ['V', 1, 13.3, 54.6]]
+      },
+      {
+        name: 'Sassonia', col: '#7a3fc4', money: 150000, mat: { rame: 20, ferro: 2000, legno: 20000, pietra: 30, oro: 30, argento: 100, carbone: 20 }, res: { S: 1 },
+        desc: 'Augusto III è principe di Sassonia e anche re di Polonia, ma il suo esercito è piccolo. Ha appena radunato i soldati nel campo di Pirna: sarà la prima a essere attaccata.',
+        cities: [['Dresda', 13.74, 51.03, 'cap'], ['Lipsia', 12.37, 51.34], ['Pirna', 14.05, 50.92, 'acc']],
+        units: [['S', 3, 13.74, 51.03], ['K', 1, 13.74, 51.03], ['S', 6, 14.05, 50.92], ['P', 2, 14.05, 50.92], ['S', 2, 12.37, 51.34]],
+        bridges: [[13.74, 51.0, 13.74, 51.13]],
+        // Dresda, con l'Elba davanti
+        walls: [[13.95, 50.95, 13.92, 50.9, 13.74, 50.88, 13.56, 50.92, 13.52, 51.139]]
+      }
+    ]
+  };
+
+  DM.SCENARIOS = [GRECIA_480, GRECIA_431, ROMA_218, LEGNANO_1176, FRANCIA_1429, EUROPA_1756, EUROPA_1812, ITALIA_1860, SECESSIONE_1861, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
   // Macchina del tempo: le regole di Damamondo, ma la guerra è già cominciata: 8 mosse e 8 spari fin dal primo giro
   if (DM.MODE_TABLES) DM.MODE_TABLES.tempo = { T: DM.MODE_TABLES.normale.T, S: { moveLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.moveLimit(r)), shotLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.shotLimit(r)) } };
   DM.scenarioById = id => DM.SCENARIOS.find(s => s.id === id) || null;
@@ -965,10 +1059,11 @@
 
   // ---- le invenzioni: nella macchina del tempo si compra solo quello che era già stato inventato ----
   // Ogni giro sono 3 mesi: le invenzioni arrivano da sole quando arriva la loro data (con la notizia).
-  DM.SCEN_DATES = { grecia480: [-480, 4], grecia431: [-431, 3], roma218: [-218, 4], legnano1176: [1176, 4], francia1429: [1429, 3], europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
+  DM.SCEN_DATES = { grecia480: [-480, 4], grecia431: [-431, 3], roma218: [-218, 4], legnano1176: [1176, 4], francia1429: [1429, 3], europa1756: [1756, 8], europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
   // [anno, mese, cose che arrivano, emoji, notizia]
   DM.INVENTIONS = [
+    [1783, 11, ['B'], '🎈', 'a Parigi due uomini volano per la prima volta su una mongolfiera dei fratelli Montgolfier: adesso si possono comprare le Mongolfiere.'],
     [1862, 5, ['mina'], '💥', 'a Yorktown, in Virginia, compaiono le prime mine: adesso si possono comprare.'],
     [1900, 4, ['U'], '🌊', 'la Marina americana compra il suo primo sottomarino, l’Holland: adesso si possono comprare i Sottomarini.'],
     [1911, 11, ['E', 'aer', 'bomba'], '✈️', 'in Libia l’aviatore italiano Giulio Gavotti lancia le prime bombe da un aereo: arrivano l’Aereo, l’Aeroporto e la Bomba.'],

@@ -77,7 +77,7 @@
     { name: 'Navigatori', money: 20000, S: 10, R: 5, K: 2, N: 4, acc: 10, citta: 0, porto: 12, min: 0, aer: 0 },
     { name: 'Maghi', money: 30000, S: 3, R: 2, N: 1, acc: 1, citta: 0, porto: 2, min: 2, aer: 0, potions: true, diceChoice: 2 }
   ];
-  // negli scenari della Macchina del tempo (1812, 1860, 1861) la guerra è già cominciata: mosse e spari a 8 dal primo giro
+  // negli scenari della Macchina del tempo (1756, 1812, 1860, 1861) la guerra è già cominciata: mosse e spari a 8 dal primo giro
   const N0 = DM.MODE_TABLES.normale.S;
   DM.MODE_TABLES.polvere = { T: M, S: Object.assign({}, N0, { moveLimit: r => DM.scenOn ? Math.max(8, N0.moveLimit(r)) : N0.moveLimit(r), shotLimit: r => DM.scenOn ? Math.max(8, N0.shotLimit(r)) : N0.shotLimit(r) }) };
   DM.isPolvere = () => DM.mode === 'polvere';
@@ -282,7 +282,7 @@
         '<h4>Eventi</h4>' + art('Le carte sono quelle del gioco normale; sei parlano delle cose della Polvere da sparo:', 'Carte cambiate') +
         '<ul>' + ['giri5', 'giri10'].flatMap(d => DM.CARDS_POLVERE[d].filter((c, i) => c !== DM.CARDS_NORMAL[d][i]).map(c => c.text.replace(/^…/, ''))).map(t => `<li>${cap(t)}</li>`).join('') + '</ul>' +
         '<h4>Macchina del tempo</h4>' +
-        art('Gli scenari <b>Europa 1812</b>, <b>Italia 1860</b> e <b>Secessione 1861</b> si giocano con le regole della Polvere da sparo: gli eserciti di partenza hanno anche Ussari, Cannoni, Granatieri e Vascelli (gli Inglesi nel 1812 hanno i Razzi, l’Unione nel 1861 la Mongolfiera). Restano le regole della Macchina del tempo: <b>8 mosse e 8 spari</b> dal primo giro, ogni giro sono 3 mesi, gli obiettivi segreti. Non ci sono i tesori nascosti e non arrivano le invenzioni moderne (mine, Sottomarini, aerei).', 'Scenari nella Polvere da sparo') +
+        art('Gli scenari <b>Europa 1756</b>, <b>Europa 1812</b>, <b>Italia 1860</b> e <b>Secessione 1861</b> si giocano con le regole della Polvere da sparo: gli eserciti di partenza hanno anche Ussari, Cannoni, Granatieri e Vascelli (gli Inglesi nel 1812 hanno i Razzi, l’Unione nel 1861 la Mongolfiera). Nel 1756 la Mongolfiera non c’è ancora: il primo volo è del 1783. Le fortezze famose (Magdeburgo, Schweidnitz, Colberg, Königsberg, Praga, Olmütz e Dresda) partono con le loro mura. Restano le regole della Macchina del tempo: <b>8 mosse e 8 spari</b> dal primo giro, ogni giro sono 3 mesi, gli obiettivi segreti. Non ci sono i tesori nascosti e non arrivano le invenzioni moderne (mine, Sottomarini, aerei).', 'Scenari nella Polvere da sparo') +
         box('imp', 'Gli stili delle truppe (trofei) nella Polvere da sparo non si vedono: ogni truppa ha il suo disegno.') + '</section>';
     } finally { DM.setMode(was); }
   };
