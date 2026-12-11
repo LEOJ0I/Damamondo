@@ -73,7 +73,10 @@
     let d = t.dmg, g = t.range;
     if (D && b === 'D') d = D.D;
     if (D && b === 'G') d = D.G;
-    if (DM.TUNDRA_RANGE.includes(u.t) && DM.RANGE_BIOMES.includes(b)) g = Math.floor(g * (DM.RANGE_MULT[b] || 2) * 10 + 1e-9) / 10;   // al millimetro, per difetto
+    // Damamondo (non nel Classico; le epoche hanno già la loro regola): Soldato e Carrarmato tirano più lontano in Montagna (×2) e Alta montagna (×2,5)
+    const high = !DM.RANGE_BIOMES.includes(b) && (b === 'M' || b === 'A') && DM.HIGH_RANGE.includes(u.t) && !(DM.isClassic && DM.isClassic());
+    const inRange = (DM.TUNDRA_RANGE.includes(u.t) && DM.RANGE_BIOMES.includes(b)) || high;
+    if (inRange) g = Math.floor(g * (high ? (b === 'A' ? 2.5 : 2) : DM.RANGE_MULT[b] || 2) * 10 + 1e-9) / 10;   // al millimetro, per difetto
     const f = u.bf && u.bf.until > G.round ? u.bf.k : null, F = DM.BERRY_STACK[u.t] || [0, 0, 0, 0];
     const feels = !!D;   // truppa che subisce i biomi
     if (f === 'D' || f === 'G') {
@@ -81,7 +84,7 @@
       else if (feels && (b === 'D' || b === 'G')) d = t.dmg;   // deserto + giungla si annullano
       else d = Math.round((f === 'D' ? t.dmg / 1.5 : t.dmg * 1.5) / 10) * 10;
     }
-    if (f === 'T' && !t.melee) g = DM.TUNDRA_RANGE.includes(u.t) && DM.RANGE_BIOMES.includes(b) ? g + F[2] : t.range * 2;   // il corpo a corpo (Antichità) non cambia
+    if (f === 'T' && !t.melee) g = inRange ? g + F[2] : t.range * 2;   // il corpo a corpo (Antichità) non cambia
     if (DM.eventOn && DM.eventOn(G, 'pioggia')) g = g / 2;
     if (DM.eventOn && DM.isOld && DM.isOld() && !(DM.isPolvere && DM.isPolvere()) && !t.melee && !t.magic && t.kind === 'land' && DM.eventOn(G, 'vento')) g = g / 2;   // Antichità, carta del vento: frecce e massi volano via   // Classico, carta della grande pioggia: gittata dimezzata
     // Polvere da sparo: la polvere bagnata dimezza il danno delle armi da fuoco; la Mongolfiera vicina fa tirare 1 cm più lontano

@@ -19,6 +19,19 @@ test('danno e gittata nei biomi (tabelle 12.3 corretta e 12.4)', () => {
   assert.deepEqual(at('S', 22, 37), [70, 1.5]);     // Glaciale: niente
 });
 
+test('dall’alto si tira più lontano: Soldato e Carrarmato ×2 in Montagna e ×2,5 in Alta montagna (non l’Elicottero, non nel Classico)', () => {
+  const G = testGame(), find = (H, b) => { for (let y = .25; y < 42; y += .5) for (let x = .25; x < 60; x += .5) if (DM.bAt(H, x, y) === b) return [x, y]; };
+  const M = find(G, 'M'), A = find(G, 'A');
+  const g = (H, t, p) => DM.stat(H, DM.addUnit(H, t, 0, ...p))[1];
+  assert.deepEqual([g(G, 'S', M), g(G, 'T', M), g(G, 'E', M)], [3, 4, 4]);
+  assert.deepEqual([g(G, 'S', A), g(G, 'T', A), g(G, 'E', A)], [3.7, 5, 4]);   // 1,5 × 2,5 = 3,75 → 3,7 (per difetto al millimetro)
+  const S = DM.addUnit(G, 'S', 0, ...M); S.bf = { k: 'T', until: G.round + 3 };
+  assert.equal(DM.stat(G, S)[1], 4.5, 'con la bacca della tundra: come in Tundra (3 + 1,5)');
+  const C = DM.newGame({ mode: 'classico' }, 12), CM = find(C, 'M');
+  assert.equal(g(C, 'S', CM), DM.TROOPS.S.range, 'nel Classico la montagna non cambia la gittata');
+  DM.setMode('normale');
+});
+
 test('bacche: primo effetto normale, dal secondo valore fisso, deserto+giungla si annullano', () => {
   const G = testGame();
   const b = (t, x, y, k) => { const u = DM.addUnit(G, t, 0, x, y); u.bf = { k, until: G.round + 3 }; return DM.stat(G, u); };

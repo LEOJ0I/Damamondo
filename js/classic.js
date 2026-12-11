@@ -440,7 +440,7 @@
         const t = T[k];
         return [t.name, t.range, n(t.dmg), n(t.hp), t.kind === 'land' ? t.land.P : t.kind === 'sea' ? t.sea : t.air, n(C.COST[k][0].m)];
       })) +
-      art(`A terra la velocità si divide per 2 in Montagna e per 4 in Alta montagna. Fiumi e laghi si attraversano anche a guado, a velocità dimezzata (Soldato ${sp(T.S.land.F)} cm, Carrarmato ${sp(T.T.land.F)} cm); sui ponti si va a velocità piena.`, 'Biomi') +
+      art(`A terra la velocità si divide per 2 in Montagna e per 4 in Alta montagna. Fiumi e laghi si attraversano anche a guado, a velocità dimezzata (Soldato ${sp(T.S.land.F)} cm, Carrarmato ${sp(T.T.land.F)} cm); sui ponti si va a velocità piena. In Montagna e in Alta montagna la gittata non cambia.`, 'Biomi') +
       table(['Edificio o arma', 'Costo', 'Note'], [
         ['Città', n(C.COST.citta[0].m), 'vita ' + n(C.BUILDING_HP.citta)], ['Accampamento', n(C.COST.acc[0].m), 'serve a schierare truppe'], ['Porto', n(C.COST.porto[0].m), ''],
         ['Pezzo di ponte liv. 1', n(C.COST.ponte1[0].m), '1 cm'], ['Miglioramento ponte', n(C.COST.upg_ponte[0].m), 'porta al liv. 2 un pezzo (1 cm) di un ponte già costruito: sopra passano i Carrarmati, sotto le Navi'],

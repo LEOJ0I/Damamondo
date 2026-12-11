@@ -442,8 +442,8 @@ Deserto | danno :1,5
 Giungla | danno x1,5; niente città
 Palude | niente città; il livello di umidità più alto
 Tundra | gittata x2, velocità :2
-Montagna | velocità :2; niente bacche
-Alta montagna | niente città, niente bacche; confina soltanto con la Montagna
+Montagna | velocità :2; gittata x2 per Soldato e Carrarmato; niente bacche
+Alta montagna | gittata x2,5 per Soldato e Carrarmato; niente città, niente bacche; confina soltanto con la Montagna
 Fiume / lago | Soldati e Carrarmati lo attraversano con i ponti
 
 ### Velocità nei biomi (cm per turno)
@@ -470,7 +470,7 @@ Giungla | 100 | 800 | 2.200
 
 Importante: Il Soldato va a 1,5 cm in Pianura; nei biomi la sua velocità è arrotondata al millimetro: per eccesso in Deserto, Giungla e Palude (0,5 cm), Tundra e Montagna (0,8 cm); per difetto su Lavico e Banchisa (0,7 cm).
 
-Importante: Nella Tundra la gittata raddoppia per Soldato, Elicottero e Carrarmato. Le truppe marine e aeree non subiscono le riduzioni di velocità del terreno. Nave Carro e Aereo Carro modificano le proprie caratteristiche soltanto per effetto delle bacche.
+Importante: Nella Tundra la gittata raddoppia per Soldato, Elicottero e Carrarmato. Dall’alto si tira più lontano: in Montagna la gittata di Soldato e Carrarmato raddoppia, in Alta montagna si moltiplica per 2,5 (arrotondata per difetto al millimetro); l’Elicottero, che vola già, no. Le truppe marine e aeree non subiscono le riduzioni di velocità del terreno. Nave Carro e Aereo Carro modificano le proprie caratteristiche soltanto per effetto delle bacche.
 
 ### Vulcanico e Lavico
 

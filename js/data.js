@@ -56,6 +56,8 @@
   // 12.4 gittata x2 in Tundra (per le truppe che subiscono i biomi).
   DM.TUNDRA_RANGE = 'SET';
   DM.RANGE_BIOMES = 'T';
+  // dicembre 2026: anche in Damamondo (non nel Classico) dall'alto si tira più lontano: Soldato e Carrarmato ×2 in Montagna, ×2,5 in Alta montagna
+  DM.HIGH_RANGE = 'ST';
   DM.RANGE_MULT = {};      // in quei biomi la gittata si moltiplica per 2, o per questo numero (Antichità: Alta montagna ×2,5)   // dove vale la gittata doppia (nell'Antichità anche Montagna e Alta montagna)
   // 13.1 effetto dal secondo in poi: [deserto danno, giungla danno, tundra gittata, palude velocità]
   DM.BERRY_STACK = {
