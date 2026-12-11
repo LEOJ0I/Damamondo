@@ -34,7 +34,7 @@ test('Polvere da sparo: tabelle, nomi e materiali; tornando al normale tutto tor
   assert.ok(Object.values(DM.COST).every(c => c.every(o => Object.keys(o.r).every(m => DM.MATERIALS.includes(m)))), 'nei costi solo materiali dell’epoca');
   assert.deepEqual([DM.nameOf('bomba'), DM.nameOf('superbomba'), DM.nameOf('cap')], ['Razzi', 'Polveriera', 'Reggia']);
   DM.setMode('medioevo');
-  assert.deepEqual([DM.TROOP_KEYS, DM.nameOf('cap')], ['SFKPQMECNX', 'Castello del Re']);
+  assert.deepEqual([DM.TROOP_KEYS, DM.nameOf('cap')], ['SFKPQMOECNX', 'Castello del Re']);
   DM.setMode('normale');
   assert.equal(DM.TROOP_KEYS, 'SNETUCXA');
   assert.deepEqual([DM.TROOPS.S.name, DM.TROOPS.R, DM.nameOf('cap'), DM.nameOf('bomba')], ['Soldato', undefined, 'Capitale', 'Bomba']);

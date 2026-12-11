@@ -800,7 +800,83 @@
     ]
   };
 
-  DM.SCENARIOS = [GRECIA_480, GRECIA_431, ROMA_218, EUROPA_1812, ITALIA_1860, SECESSIONE_1861, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
+  // la guerra dei Cent'anni nel 1429: gli Inglesi assediano Orléans. Si gioca nel Medioevo, senza fantasia (al posto del Mago il Frate).
+  // Giovanna d'Arco c'è solo nei testi e nelle notizie, come Napoleone nel 1812.
+  const FRANCIA_1429 = {
+    id: 'francia1429', name: 'Francia, primavera 1429', short: 'Francia 1429', emoji: '⚜️', seed: 1429, era: 'medioevo',
+    intro: 'Da novant’anni Inglesi e Francesi si fanno la guerra per la corona di Francia. Gli Inglesi, alleati del potente duca di Borgogna, hanno già preso Parigi e il nord; da ottobre assediano Orléans, l’ultima grande città prima delle terre di Carlo VII, che non è ancora stato incoronato e che tutti chiamano «il re di Bourges». Ma a marzo una ragazza di 17 anni, Giovanna, arriva a Chinon e gli dice che salverà Orléans…',
+    fact: 'La guerra dei Cent’anni in realtà durò 116 anni, dal 1337 al 1453. Gli arcieri inglesi tiravano fino a dieci frecce al minuto con i loro archi lunghi: a Crécy e ad Azincourt fermarono la cavalleria francese.',
+    teams: [1, 1, 2, 2, 0, 0],
+    neutral: [4, 5],
+    goals: [
+      [{ c: ['Orléans'] }, { c: ['Bourges'] }, { c: ['Orléans', 'Chinon'] }, { hold: 25 }, { kill: 50 }, { elim: 2 }],
+      [{ c: ['Lione', 'Nancy'] }, { c: ['Bourges'] }, { c: ['Nancy', 'Bar'] }, { hold: 30 }, { kill: 30 }],
+      [{ c: ['Reims'] }, { c: ['Parigi'] }, { c: ['Rouen'] }, { c: ['Bordeaux', 'Le Mans'] }, { kill: 50 }],
+      [{ c: ['Rouen', 'Caen'] }, { c: ['Le Mans', 'Parigi'] }, { c: ['Bordeaux', 'Le Mans'] }, { kill: 30 }],
+      [{ c: ['Angers'] }, { c: ['Le Mans'] }, { hold: 30 }, { kill: 25 }],
+      [{ c: ['Digione'] }, { c: ['Reims'] }, { hold: 30 }, { kill: 25 }]
+    ],
+    news: [
+      [1429, 3, '⚜️', 'nella storia vera, Giovanna arriva a Chinon: il re si è nascosto tra i suoi cortigiani, ma lei lo riconosce subito.'],
+      [1429, 5, '🏰', 'nella storia vera, Giovanna entra a Orléans e in nove giorni gli Inglesi devono togliere l’assedio.'],
+      [1429, 6, '🐎', 'nella storia vera, a Patay i cavalieri francesi sorprendono gli arcieri inglesi prima che possano piantare i pali davanti a sé.'],
+      [1429, 7, '👑', 'nella storia vera, Carlo VII viene incoronato re nella cattedrale di Reims, con Giovanna accanto.'],
+      [1429, 9, '🏹', 'nella storia vera, l’attacco a Parigi fallisce: Giovanna viene ferita da una freccia di balestra.'],
+      [1430, 5, '⛓️', 'nella storia vera, i Borgognoni catturano Giovanna a Compiègne e la vendono agli Inglesi.'],
+      [1431, 5, '🕯️', 'nella storia vera, Giovanna viene processata e condannata a Rouen. Venticinque anni dopo un nuovo processo dirà che era innocente.'],
+      [1431, 12, '👶', 'nella storia vera, il piccolo Enrico VI d’Inghilterra, che ha 10 anni, viene incoronato re di Francia a Parigi.'],
+      [1435, 9, '🤝', 'nella storia vera, con la pace di Arras il duca di Borgogna lascia gli Inglesi e passa dalla parte di Carlo VII.'],
+      [1436, 4, '🗼', 'nella storia vera, Parigi torna francese.'],
+      [1450, 4, '⚔️', 'nella storia vera, a Formigny i Francesi vincono e si riprendono tutta la Normandia.'],
+      [1453, 7, '💥', 'nella storia vera, a Castillon i cannoni francesi vincono l’ultima battaglia: agli Inglesi resta solo Calais, e la guerra dei Cent’anni finisce.']
+    ],
+    sides: [
+      {
+        name: 'Inghilterra', col: '#c4302b', money: 250000, mat: { rame: 20, ferro: 3500, legno: 30000, pietra: 40, oro: 40, argento: 100, carbone: 10 }, res: { F: 3 },
+        desc: 'Il re Enrico VI ha solo 7 anni: governa per lui lo zio, il duca di Bedford. Gli Inglesi hanno Parigi, la Normandia, la Guienna e i loro famosi arcieri; ma la Francia è grande, e tutto deve passare dalla Manica.',
+        cities: [['Londra', -.12, 51.5, 'cap'], ['Dover', 1.31, 51.13, 'porto'], ['Calais', 1.86, 50.95, 'citta+porto'], ['Rouen', 1.1, 49.44], ['Caen', -.37, 49.18], ['Parigi', 2.35, 48.86],
+          ['Reims', 4.03, 49.26], ['Le Mans', .2, 48.0], ['Bordeaux', -.58, 44.84, 'citta+porto'], ['Assedio di Orléans', 1.45, 48.15, 'acc'], ['Ferro del Weald', .3, 51.0, 'min:ferro']],
+        units: [['S', 6, 1.45, 48.15], ['F', 8, 1.45, 48.15], ['K', 2, 1.45, 48.15], ['P', 2, 1.45, 48.15], ['S', 3, 2.35, 48.86], ['F', 2, 2.35, 48.86], ['S', 3, 1.1, 49.44], ['F', 3, 1.1, 49.44], ['S', 2, -.37, 49.18], ['F', 2, -.37, 49.18],
+          ['S', 2, 1.86, 50.95], ['F', 1, 1.86, 50.95], ['S', 3, -.12, 51.5], ['F', 3, -.12, 51.5], ['K', 2, -.12, 51.5], ['S', 4, -.58, 44.84], ['F', 3, -.58, 44.84], ['K', 1, -.58, 44.84], ['S', 3, .2, 48.0], ['F', 2, .2, 48.0],
+          ['N', 3, 1.4, 51.0], ['X', 2, 1.4, 51.0]]
+      },
+      {
+        name: 'Borgogna', col: '#7a3fc4', money: 350000, mat: { rame: 20, ferro: 3000, legno: 25000, pietra: 40, oro: 60, argento: 150, carbone: 10 }, res: { K: 2 },
+        desc: 'Il duca Filippo il Buono è il signore più ricco d’Europa, grazie alle città dei tessuti delle Fiandre. Sta con gli Inglesi perché i Francesi hanno ucciso suo padre; ma pensa soprattutto alla Borgogna.',
+        cities: [['Digione', 5.04, 47.32, 'cap'], ['Bruges', 3.22, 51.21, 'citta+porto'], ['Gand', 3.72, 51.05], ['Arras', 2.78, 50.29], ['Lilla', 3.06, 50.63], ['Auxerre', 3.57, 47.8]],
+        units: [['K', 4, 5.04, 47.32], ['S', 3, 5.04, 47.32], ['F', 2, 5.04, 47.32], ['K', 2, 2.78, 50.29], ['S', 3, 2.78, 50.29], ['F', 2, 2.78, 50.29], ['S', 2, 3.57, 47.8], ['N', 2, 3.1, 51.4]]
+      },
+      {
+        name: 'Francia', col: '#1e6fd0', money: 200000, mat: { rame: 20, ferro: 3000, legno: 25000, pietra: 40, oro: 30, argento: 80, carbone: 10 }, res: { K: 2 },
+        desc: 'Carlo VII ha perso Parigi e non è ancora stato incoronato. Ha tanti cavalieri e qualche soldato scozzese, ma pochi soldi; Orléans, sulla Loira, è assediata e resiste dietro le sue mura.',
+        cities: [['Bourges', 2.4, 47.08, 'cap'], ['Orléans', 1.91, 47.9], ['Chinon', .24, 47.17], ['Tours', .69, 47.39], ['Poitiers', .34, 46.58], ['Lione', 4.83, 45.76], ['La Rochelle', -1.15, 46.16, 'citta+porto']],
+        units: [['S', 3, 1.91, 47.9], ['F', 2, 1.91, 47.9], ['K', 4, 2.4, 47.08], ['S', 3, 2.4, 47.08], ['F', 2, 2.4, 47.08], ['K', 2, .24, 47.17], ['S', 2, .24, 47.17], ['F', 2, .24, 47.17], ['O', 1, .24, 47.17],
+          ['S', 2, .69, 47.39], ['S', 3, 4.83, 45.76], ['F', 3, 4.83, 45.76], ['N', 2, -1.3, 46.1]],
+        // le mura di Orléans: gli Inglesi le devono sfondare (o aspettare)
+        walls: [[2.21, 47.9, 2.122, 48.041, 1.91, 48.1, 1.698, 48.041, 1.61, 47.9, 1.698, 47.759, 1.91, 47.7, 2.122, 47.759, 2.21, 47.9]]
+      },
+      {
+        name: 'Angiò', col: '#3f8f3a', money: 200000, mat: { rame: 10, ferro: 1500, legno: 15000, pietra: 20, oro: 40, argento: 100 }, res: { O: 1 },
+        desc: 'La duchessa Iolanda d’Aragona, la suocera di Carlo VII: è una donna furba e ricca. Nella storia vera è lei a pagare l’esercito con cui Giovanna va a liberare Orléans.',
+        cities: [['Angers', -.55, 47.47, 'cap'], ['Saumur', -.08, 47.26]],
+        units: [['S', 3, -.55, 47.47], ['F', 2, -.55, 47.47], ['K', 1, -.55, 47.47], ['S', 1, -.08, 47.26]]
+      },
+      {
+        name: 'Bretagna', col: '#d08a12', money: 150000, mat: { rame: 10, ferro: 1500, legno: 20000, pietra: 20, oro: 20, argento: 40 }, res: { S: 2 },
+        desc: 'Il duca Giovanni V cambia parte a seconda di chi vince: un anno sta con gli Inglesi, l’anno dopo con il re di Francia. Ha porti, navi e un paese difficile da conquistare.',
+        cities: [['Rennes', -1.68, 48.11, 'cap'], ['Nantes', -1.55, 47.22, 'citta+porto'], ['Brest', -4.49, 48.39, 'citta+porto']],
+        units: [['S', 3, -1.68, 48.11], ['F', 2, -1.68, 48.11], ['K', 2, -1.68, 48.11], ['S', 1, -1.55, 47.22], ['N', 2, -1.9, 47.15], ['N', 1, -4.6, 48.3]]
+      },
+      {
+        name: 'Lorena', col: '#8a5a2b', money: 100000, mat: { rame: 10, ferro: 1500, legno: 15000, pietra: 20, oro: 20 }, res: { K: 1 },
+        desc: 'Un ducato dell’Impero tra la Francia e la Germania. Vicino c’è Domrémy, il villaggio dove è nata Giovanna. Per ora resta fuori dalla guerra.',
+        cities: [['Nancy', 6.18, 48.69, 'cap'], ['Bar', 5.16, 48.77]],
+        units: [['S', 3, 6.18, 48.69], ['F', 1, 6.18, 48.69], ['K', 2, 6.18, 48.69], ['S', 1, 5.16, 48.77]]
+      }
+    ]
+  };
+
+  DM.SCENARIOS = [GRECIA_480, GRECIA_431, ROMA_218, FRANCIA_1429, EUROPA_1812, ITALIA_1860, SECESSIONE_1861, EUROPA_1914, EUROPA_1941, PACIFICO_1941, EUROPA_1944, COREA_1950];   // in ordine di data
   // Macchina del tempo: le regole di Damamondo, ma la guerra è già cominciata: 8 mosse e 8 spari fin dal primo giro
   if (DM.MODE_TABLES) DM.MODE_TABLES.tempo = { T: DM.MODE_TABLES.normale.T, S: { moveLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.moveLimit(r)), shotLimit: r => Math.max(8, DM.MODE_TABLES.normale.S.shotLimit(r)) } };
   DM.scenarioById = id => DM.SCENARIOS.find(s => s.id === id) || null;
@@ -809,7 +885,7 @@
 
   // ---- le invenzioni: nella macchina del tempo si compra solo quello che era già stato inventato ----
   // Ogni giro sono 3 mesi: le invenzioni arrivano da sole quando arriva la loro data (con la notizia).
-  DM.SCEN_DATES = { grecia480: [-480, 4], grecia431: [-431, 3], roma218: [-218, 4], europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
+  DM.SCEN_DATES = { grecia480: [-480, 4], grecia431: [-431, 3], roma218: [-218, 4], francia1429: [1429, 3], europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
   // [anno, mese, cose che arrivano, emoji, notizia]
   DM.INVENTIONS = [
@@ -826,6 +902,14 @@
   DM.gameMonths = (G, round) => { const d = G && G.scen && DM.SCEN_DATES[G.scen]; return d ? monthsOf(d[0], d[1]) + ((round === undefined ? G.round : round) - 1) * 3 : null; };
   DM.dateText = mo => { const y = Math.floor(mo / 12); return MESI[(mo % 12 + 12) % 12] + ' ' + (y < 0 ? -y + ' a.C.' : y); };   // gli anni avanti Cristo sono negativi
   const invOf = k => DM.INVENTIONS.find(v => v[2].includes(k));
+  // negli scenari storici niente cose di fantasia: niente Drago, Mago (c'è il Frate), Fulmine di Giove e Pioggia di meteore;
+  // il Frate invece c'è solo negli scenari storici
+  DM.FANTASY = { antica: ['superbomba'], medioevo: ['M', 'E', 'superbomba'] };
+  DM.SCEN_ONLY = { medioevo: ['O'] };
+  DM.banned = (G, k) => ((G && G.scen ? DM.FANTASY : DM.SCEN_ONLY)[DM.mode] || []).includes(k);
+  DM.bannedText = k => k === 'O' ? 'Il Frate c’è solo negli scenari storici della Macchina del tempo (lì prende il posto del Mago).'
+    : ({ M: 'Il Mago', E: 'Il Drago' }[k] || (k === 'superbomba' ? (DM.isMedioevo && DM.isMedioevo() ? 'La ' : 'Il ') + DM.nameOf(k) : DM.nameOf(k))) +
+      ' è una cosa di fantasia: negli scenari storici non c’è' + (k === 'M' ? ' (al suo posto c’è il Frate, che cura i feriti).' : '.');
   // si può già comprare? (fuori dalla macchina del tempo: sempre)
   DM.invented = (G, k) => { const now = DM.gameMonths(G), v = invOf(k); return now === null || !v || now >= monthsOf(v[0], v[1]); };
   // il giro in cui arriva (e la data), per il negozio

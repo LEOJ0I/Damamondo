@@ -74,7 +74,7 @@
     if (A.some(v => v.s)) return 'Ha già sparato in questo turno.';
     if (DM.frozenError && DM.frozenError(G, A)) return DM.frozenError(G, A);
     if (DM.eventOn && DM.eventOn(G, 'sabbia') && A.every(v => DM.bAt(G, v.x, v.y) === 'D')) return 'C’è una tempesta di sabbia: dal Deserto non si spara.';
-    if (!A.some(v => T[v.t].dmg > 0)) return 'Nessuna truppa qui può sparare (il Carro non ha attacco).';
+    if (!A.some(v => T[v.t].dmg > 0)) return A.some(v => v.t === 'O') ? 'Il Frate non combatte: cura i feriti (✨ Cura).' : 'Nessuna truppa qui può sparare (il Carro non ha attacco).';
     return '';
   };
 

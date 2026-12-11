@@ -68,6 +68,7 @@
     if (k === 'bomba' && !DM.BOMB.bomba.from.includes(site.k)) return 'Le Bombe si creano in Capitale, Città o Accampamento.';
     if (k === 'superbomba' && !DM.BOMB.superbomba.from.includes(site.k)) return 'Le Superbombe si creano in Capitale o Città.';
     if (!DM.COST[k]) return DM.nameOf(k) + ' non si può comprare in questa modalità.';
+    if (DM.banned && DM.banned(G, k)) return DM.bannedText(k);
     if (DM.invented && !DM.invented(G, k)) { const w = DM.inventRound(G, k); return DM.nameOf(k) + ': non è ancora stato inventato. ' + (w.far ? 'Arriva solo nel ' + w.year + '.' : 'Arriva al giro ' + w.r + ' (' + w.date + ').'); }
     // Classico: il ponte di liv. 2 è un miglioramento di un pezzo di liv. 1 della riserva
     const invs = DM.payInvs ? DM.payInvs(G, site) : [site.inv];

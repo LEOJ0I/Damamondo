@@ -18,8 +18,8 @@ const rich = s => { s.inv.mon = 1e7; DM.MATERIALS.forEach(m => { s.inv.mat[m] = 
 test('Medioevo: tabelle, nomi e materiali; tornando al normale e all’Antichità tutto torna com’era', () => {
   DM.setMode('medioevo');
   assert.ok(DM.isMedioevo() && DM.isOld());
-  assert.equal(DM.TROOP_KEYS, 'SFKPQMECNX');
-  assert.deepEqual(DM.TROOP_KEYS.split('').map(k => DM.TROOPS[k].name), ['Fante', 'Balestriere', 'Cavaliere in armatura', 'Trabucco', 'Ariete', 'Mago', 'Drago', 'Carro coi cavalli', 'Drakkar', 'Cocca']);
+  assert.equal(DM.TROOP_KEYS, 'SFKPQMOECNX');
+  assert.deepEqual(DM.TROOP_KEYS.split('').map(k => DM.TROOPS[k].name), ['Fante', 'Balestriere', 'Cavaliere in armatura', 'Trabucco', 'Ariete', 'Mago', 'Frate', 'Drago', 'Carro coi cavalli', 'Drakkar', 'Cocca']);
   assert.deepEqual(['S', 'F', 'K', 'P', 'Q', 'M', 'E'].map(k => [DM.TROOPS[k].dmg, DM.TROOPS[k].hp, DM.TROOPS[k].range]),
     [[100, 150, .5], [90, 90, 2.5], [200, 300, .5], [150, 600, 5], [3000, 2000, .5], [120, 80, 2.5], [600, 4000, 2]]);
   assert.equal(DM.TROOPS.E.air, 4.5);
@@ -33,7 +33,7 @@ test('Medioevo: tabelle, nomi e materiali; tornando al normale e all’Antichit�
   assert.equal(DM.TROOP_KEYS, 'SFLKTPNCX');
   assert.deepEqual([DM.nameOf('bomba'), DM.nameOf('cap')], ['Frecce infuocate', 'Capitale']);
   DM.setMode('medioevo');
-  assert.equal(DM.TROOP_KEYS, 'SFKPQMECNX');
+  assert.equal(DM.TROOP_KEYS, 'SFKPQMOECNX');
   DM.setMode('normale');
   assert.equal(DM.TROOP_KEYS, 'SNETUCXA');
   assert.deepEqual([DM.TROOPS.S.name, DM.TROOPS.M, DM.nameOf('cap'), DM.nameOf('bomba')], ['Soldato', undefined, 'Capitale', 'Bomba']);
@@ -209,4 +209,64 @@ test('bot nel Medioevo: i Trabucchi fanno un esercito a parte (sono lenti); chi 
   const steps = [...DM.botTurn(G2)];
   assert.ok(lone.g && lone.g === B[0].g, 'il Fante è entrato nell’esercito');
   assert.ok(steps.some(s => /Fante entra nell’esercito/.test(s.msg)));
+});
+
+test('negli scenari storici niente fantasia: niente Mago, Drago, Pioggia di meteore e Fulmine di Giove; il Frate cura e non combatte', () => {
+  // Medioevo normale: il Mago e il Drago ci sono, il Frate no
+  const N = mgame(2);
+  const cap = DM.capitalOf(N, 0); rich(cap);
+  assert.ok(!DM.banned(N, 'M') && !DM.banned(N, 'E') && DM.banned(N, 'O'));
+  assert.match(DM.buy(N, cap, 'O'), /Frate c’è solo negli scenari storici/);
+  // nello scenario del 1429: il Frate sì, il Mago, il Drago e la Pioggia di meteore no
+  const G = DM.newScenario('francia1429', 0, 'normale', { goals: true });
+  assert.equal(DM.mode, 'medioevo');
+  ['M', 'E', 'superbomba'].forEach(k => assert.ok(DM.banned(G, k), k));
+  assert.ok(!DM.banned(G, 'O') && !DM.banned(G, 'bomba'));
+  const bg = G.sites.find(s => s.name === 'Bourges'); bg.inv.mon = 1e7; DM.MATERIALS.forEach(m => { bg.inv.mat[m] = 1e5; });
+  G.p = 2;
+  assert.match(DM.buy(G, bg, 'M'), /Il Mago è una cosa di fantasia.*Frate/);
+  assert.match(DM.buy(G, bg, 'E'), /Il Drago è una cosa di fantasia/);
+  assert.match(DM.buy(G, bg, 'superbomba'), /La Pioggia di meteore è una cosa di fantasia/);
+  assert.match(DM.buy(G, bg, 'O'), /Frate creato/);
+  // il Frate: non spara, cura
+  const fr = G.units.filter(u => u.o === 2 && u.t === 'O').pop(), ferito = DM.addUnit(G, 'S', 2, fr.x + .5, fr.y); ferito.hp = 40;
+  G.shots = 0;
+  assert.match(DM.shootError(G, fr), /Il Frate non combatte/);
+  assert.match(DM.heal(G, fr), /\+150|\+1\d\d/);
+  assert.ok(ferito.hp > 40);
+  // nell'Antichità: niente Fulmine di Giove, le Frecce infuocate sì
+  const A = DM.newScenario('grecia480', 0, 'normale', { goals: true });
+  assert.ok(DM.banned(A, 'superbomba') && !DM.banned(A, 'bomba') && !DM.banned(A, 'M'));
+  DM.setMode('normale');
+});
+
+test('Macchina del tempo nel Medioevo: Francia, primavera 1429 (Inglesi e Borgognoni contro Francesi e Angioini; Bretagna e Lorena neutrali)', () => {
+  const S = DM.scenarioById('francia1429');
+  assert.ok(S && !S.lab && S.era === 'medioevo');
+  const G = DM.newScenario('francia1429', 0, 'normale', { goals: true });
+  assert.equal(DM.mode, 'medioevo'); assert.equal(DM.moveLimit(1), 8);
+  assert.equal(G.names.join(','), 'Inghilterra,Borgogna,Francia,Angiò,Bretagna,Lorena');
+  assert.deepEqual(G.neutral, [4, 5]);
+  S.sides.forEach(sd => sd.cities.forEach(c => assert.ok(G.sites.some(s => s.name === c[0]), c[0])));
+  S.goals.flat().forEach(gl => (gl.c || []).forEach(n => assert.ok(G.sites.some(s => s.name === n && !s.par), 'obiettivo: ' + n)));
+  S.sides.forEach((sd, o) => assert.equal(G.units.filter(u => u.o === o).length, sd.units.reduce((t, x) => t + x[1], 0), 'tutte le truppe di ' + sd.name));
+  assert.ok(!G.units.some(u => u.t === 'M' || u.t === 'E'), 'niente Maghi e Draghi');
+  assert.ok(G.units.some(u => u.o === 2 && u.t === 'O'), 'un Frate a Chinon');
+  assert.deepEqual(G.sites.filter(s => s.k === 'acc').map(s => s.name + ':' + G.names[s.o]), ['Assedio di Orléans:Inghilterra']);
+  // le mura di Orléans: dall'accampamento inglese a piedi non si entra
+  assert.ok(G.walls.length >= 6 && G.walls.every(w => w.o === 2 && Math.hypot(w.x2 - w.x1, w.y2 - w.y1) <= 1 + 1e-9));
+  const O = G.sites.find(s => s.name === 'Orléans'), C = G.sites.find(s => s.name === 'Assedio di Orléans');
+  const land = (x, y) => { const b = DM.bAt(G, x, y); return b && !DM.WATER.includes(b); };
+  const walk = blocked => { const st = .05, seen = new Set(), q = [[C.x, C.y]]; while (q.length) { const [x, y] = q.pop(); if (Math.hypot(x - O.x, y - O.y) < .3) return true;
+    for (const [dx, dy] of [[st, 0], [-st, 0], [0, st], [0, -st]]) { const nx = x + dx, ny = y + dy, k = Math.round(nx / st) + ',' + Math.round(ny / st); if (Math.hypot(nx - O.x, ny - O.y) > 4 || seen.has(k) || !land(nx, ny) || (blocked && DM.wallBlocks(G, 0, x, y, nx, ny))) continue; seen.add(k); q.push([nx, ny]); } } return false; };
+  assert.ok(walk(false) && !walk(true), 'le mura fermano gli Inglesi');
+  assert.equal(DM.deserialize(DM.serialize(G)).walls.length, G.walls.length);
+  assert.equal(DM.dateText(DM.gameMonths(G)), 'marzo 1429');
+  G.round = 2; assert.match(DM.inventNews(G), /Orléans/);
+  G.round = 1;
+  const H = DM.deserialize(DM.serialize(G));
+  for (let k = 0; k < 12; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
+  assert.ok(!H.units.some(u => u.t === 'M' || u.t === 'E'), 'i bot non comprano Maghi e Draghi');
+  assert.match(DM.medioevoRulesHTML(), /1429/);
+  DM.setMode('normale');
 });
