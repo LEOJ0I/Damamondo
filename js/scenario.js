@@ -923,8 +923,8 @@
       {
         name: 'Borgogna', col: '#7a3fc4', money: 350000, mat: { rame: 20, ferro: 3000, legno: 25000, pietra: 40, oro: 60, argento: 150, carbone: 10 }, res: { K: 2 },
         desc: 'Il duca Filippo il Buono è il signore più ricco d’Europa, grazie alle città dei tessuti delle Fiandre. Sta con gli Inglesi perché i Francesi hanno ucciso suo padre; ma pensa soprattutto alla Borgogna.',
-        cities: [['Digione', 5.04, 47.32, 'cap'], ['Bruges', 3.22, 51.21, 'citta+porto'], ['Gand', 3.72, 51.05], ['Arras', 2.78, 50.29], ['Lilla', 3.06, 50.63], ['Auxerre', 3.57, 47.8]],
-        units: [['K', 4, 5.04, 47.32], ['S', 3, 5.04, 47.32], ['F', 2, 5.04, 47.32], ['K', 2, 2.78, 50.29], ['S', 3, 2.78, 50.29], ['F', 2, 2.78, 50.29], ['S', 2, 3.57, 47.8], ['N', 2, 3.1, 51.4]]
+        cities: [['Digione', 5.04, 47.32, 'cap'], ['Bruges', 3.22, 51.21, 'citta+porto'], ['Gand', 3.72, 51.05], ['Arras', 2.78, 50.29], ['Lilla', 3.06, 50.63], ['Auxerre', 3.57, 47.8], ['Besançon', 6.02, 47.24]],
+        units: [['K', 4, 5.04, 47.32], ['S', 3, 5.04, 47.32], ['F', 2, 5.04, 47.32], ['K', 2, 2.78, 50.29], ['S', 3, 2.78, 50.29], ['F', 2, 2.78, 50.29], ['S', 2, 3.57, 47.8], ['S', 2, 6.02, 47.24], ['N', 2, 3.1, 51.4]]
       },
       {
         name: 'Francia', col: '#1e6fd0', money: 200000, mat: { rame: 20, ferro: 3000, legno: 25000, pietra: 40, oro: 30, argento: 80, carbone: 10 }, res: { K: 2 },

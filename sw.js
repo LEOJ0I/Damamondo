@@ -1,5 +1,5 @@
 // Damamondo – funzionamento senza internet. File creato da tools/build-pages.js: non modificarlo a mano.
-const CACHE = 'damamondo-f12469e69763';
+const CACHE = 'damamondo-ef4144fa7fb4';
 const FILES = ["./","index.html","regole.html","manifest.webmanifest","css/style.css","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png","icons/favicon-32.png","js/alliance.js","js/announce.js","js/antica.js","js/bot.js","js/buildings.js","js/cardfx.js","js/chat.js","js/classic.js","js/combat.js","js/data.js","js/decor.js","js/economy.js","js/fx.js","js/game.js","js/mail.js","js/main.js","js/map.js","js/medioevo.js","js/menu.js","js/music.js","js/online.js","js/polvere.js","js/prefs.js","js/profile.js","js/render.js","js/rules.js","js/save.js","js/scenario-data.js","js/scenario.js","js/secret-data.js","js/secret.js","js/settings.js","js/sfx.js","js/territory.js","js/transport.js","js/troops.js","js/trophies.js","js/turn.js","js/tutorial.js","js/ui.js","js/version.js","js/zombie.js","img/posta/comandi.jpg","img/posta/epoche.jpg","img/posta/online.jpg","img/posta/tempo.jpg","img/posta/zombie.jpg"];
 
 self.addEventListener('install', e => {
