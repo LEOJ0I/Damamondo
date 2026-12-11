@@ -735,7 +735,7 @@
       [{ c: ['Potidea', 'Megara'] }, { c: ['Corinto'] }, { c: ['Potidea', 'Leucade'] }, { hold: 25 }, { kill: 60 }, { elim: 2 }],
       [{ c: ['Atene'] }, { c: ['Naupatto'] }, { c: ['Platea'] }, { kill: 50 }, { elim: 0 }],
       [{ c: ['Corcira'] }, { c: ['Naupatto'] }, { hold: 25 }, { kill: 30 }],
-      [{ c: ['Platea'] }, { c: ['Calcide'] }, { hold: 30 }, { kill: 30 }],
+      [{ c: ['Platea'] }, { c: ['Calcide'] }, { hold: 35 }, { kill: 30 }],
       [{ c: ['Sparta'] }, { c: ['Corinto'] }, { hold: 30 }, { kill: 25 }],
       [{ c: ['Anfipoli'] }, { c: ['Potidea'] }, { hold: 30 }, { kill: 30 }]
     ],
@@ -765,7 +765,7 @@
         // le mura di Atene e le Lunghe Mura fino al mare: chiudono la città e il Pireo dalla parte della terra
         walls: [[23.571, 38.014, 23.703, 38.08, 23.805, 38.063, 23.827, 37.982, 23.729, 37.882]],
         units: [['L', 4, 23.75, 38.05], ['F', 2, 23.75, 38.05], ['K', 2, 23.75, 38.05], ['L', 3, 23.2, 40.45], ['L', 1, 23.27, 38.2], ['N', 12, 23.55, 37.88], ['X', 2, 23.55, 37.88],
-          ['N', 3, 19.95, 39.55], ['N', 2, 21.83, 38.35], ['N', 2, 26.95, 37.65]]
+          ['N', 3, 19.95, 39.55], ['N', 2, 21.83, 38.35], ['L', 3, 21.83, 38.39], ['F', 1, 21.83, 38.39], ['N', 2, 26.95, 37.65]]
       },
       {
         name: 'Sparta', col: '#c4302b', money: 300000, mat: { rame: 20, ferro: 4000, legno: 20000, pietra: 40, oro: 40, argento: 200 }, res: { L: 3 },
@@ -809,11 +809,11 @@
     teams: [1, 1, 2, 2, 0, 0],
     neutral: [4, 5],
     goals: [
-      [{ c: ['Orléans'] }, { c: ['Bourges'] }, { c: ['Orléans', 'Chinon'] }, { hold: 25 }, { kill: 50 }, { elim: 2 }],
+      [{ c: ['Orléans', 'Tours'] }, { c: ['Bourges'] }, { c: ['Orléans', 'Chinon'] }, { hold: 25 }, { kill: 50 }, { elim: 2 }],
       [{ c: ['Lione', 'Nancy'] }, { c: ['Bourges'] }, { c: ['Nancy', 'Bar'] }, { hold: 30 }, { kill: 30 }],
       [{ c: ['Reims'] }, { c: ['Parigi'] }, { c: ['Rouen'] }, { c: ['Bordeaux', 'Le Mans'] }, { kill: 50 }],
       [{ c: ['Rouen', 'Caen'] }, { c: ['Le Mans', 'Parigi'] }, { c: ['Bordeaux', 'Le Mans'] }, { kill: 30 }],
-      [{ c: ['Angers'] }, { c: ['Le Mans'] }, { hold: 30 }, { kill: 25 }],
+      [{ c: ['Angers'] }, { c: ['Le Mans'] }, { hold: 35 }, { kill: 25 }],
       [{ c: ['Digione'] }, { c: ['Reims'] }, { hold: 30 }, { kill: 25 }]
     ],
     news: [
@@ -835,8 +835,8 @@
         name: 'Inghilterra', col: '#c4302b', money: 250000, mat: { rame: 20, ferro: 3500, legno: 30000, pietra: 40, oro: 40, argento: 100, carbone: 10 }, res: { F: 3 },
         desc: 'Il re Enrico VI ha solo 7 anni: governa per lui lo zio, il duca di Bedford. Gli Inglesi hanno Parigi, la Normandia, la Guienna e i loro famosi arcieri; ma la Francia è grande, e tutto deve passare dalla Manica.',
         cities: [['Londra', -.12, 51.5, 'cap'], ['Dover', 1.31, 51.13, 'porto'], ['Calais', 1.86, 50.95, 'citta+porto'], ['Rouen', 1.1, 49.44], ['Caen', -.37, 49.18], ['Parigi', 2.35, 48.86],
-          ['Reims', 4.03, 49.26], ['Le Mans', .2, 48.0], ['Bordeaux', -.58, 44.84, 'citta+porto'], ['Assedio di Orléans', 1.45, 48.15, 'acc'], ['Ferro del Weald', .3, 51.0, 'min:ferro']],
-        units: [['S', 6, 1.45, 48.15], ['F', 8, 1.45, 48.15], ['K', 2, 1.45, 48.15], ['P', 2, 1.45, 48.15], ['S', 3, 2.35, 48.86], ['F', 2, 2.35, 48.86], ['S', 3, 1.1, 49.44], ['F', 3, 1.1, 49.44], ['S', 2, -.37, 49.18], ['F', 2, -.37, 49.18],
+          ['Reims', 4.03, 49.26], ['Le Mans', .2, 48.0], ['Bordeaux', -.58, 44.84, 'citta+porto'], ['Assedio di Orléans', 1.35, 48.28, 'acc'], ['Ferro del Weald', .3, 51.0, 'min:ferro']],
+        units: [['S', 6, 1.35, 48.28], ['F', 8, 1.35, 48.28], ['K', 2, 1.35, 48.28], ['P', 1, 1.35, 48.28], ['S', 3, 2.35, 48.86], ['F', 2, 2.35, 48.86], ['S', 3, 1.1, 49.44], ['F', 3, 1.1, 49.44], ['S', 2, -.37, 49.18], ['F', 2, -.37, 49.18],
           ['S', 2, 1.86, 50.95], ['F', 1, 1.86, 50.95], ['S', 3, -.12, 51.5], ['F', 3, -.12, 51.5], ['K', 2, -.12, 51.5], ['S', 4, -.58, 44.84], ['F', 3, -.58, 44.84], ['K', 1, -.58, 44.84], ['S', 3, .2, 48.0], ['F', 2, .2, 48.0],
           ['N', 3, 1.4, 51.0], ['X', 2, 1.4, 51.0]]
       },
@@ -850,7 +850,7 @@
         name: 'Francia', col: '#1e6fd0', money: 200000, mat: { rame: 20, ferro: 3000, legno: 25000, pietra: 40, oro: 30, argento: 80, carbone: 10 }, res: { K: 2 },
         desc: 'Carlo VII ha perso Parigi e non è ancora stato incoronato. Ha tanti cavalieri e qualche soldato scozzese, ma pochi soldi; Orléans, sulla Loira, è assediata e resiste dietro le sue mura.',
         cities: [['Bourges', 2.4, 47.08, 'cap'], ['Orléans', 1.91, 47.9], ['Chinon', .24, 47.17], ['Tours', .69, 47.39], ['Poitiers', .34, 46.58], ['Lione', 4.83, 45.76], ['La Rochelle', -1.15, 46.16, 'citta+porto']],
-        units: [['S', 3, 1.91, 47.9], ['F', 2, 1.91, 47.9], ['K', 4, 2.4, 47.08], ['S', 3, 2.4, 47.08], ['F', 2, 2.4, 47.08], ['K', 2, .24, 47.17], ['S', 2, .24, 47.17], ['F', 2, .24, 47.17], ['O', 1, .24, 47.17],
+        units: [['S', 4, 1.91, 47.9], ['F', 4, 1.91, 47.9], ['K', 1, 1.91, 47.9], ['K', 4, 2.4, 47.08], ['S', 3, 2.4, 47.08], ['F', 2, 2.4, 47.08], ['K', 2, .24, 47.17], ['S', 2, .24, 47.17], ['F', 2, .24, 47.17], ['O', 1, .24, 47.17],
           ['S', 2, .69, 47.39], ['S', 3, 4.83, 45.76], ['F', 3, 4.83, 45.76], ['N', 2, -1.3, 46.1]],
         // le mura di Orléans: gli Inglesi le devono sfondare (o aspettare)
         walls: [[2.21, 47.9, 2.122, 48.041, 1.91, 48.1, 1.698, 48.041, 1.61, 47.9, 1.698, 47.759, 1.91, 47.7, 2.122, 47.759, 2.21, 47.9]]
