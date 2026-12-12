@@ -390,11 +390,12 @@
   };
   // capitale dorata: solo per le persone (non per i bot), se il premio è stato sbloccato e acceso nelle Impostazioni
   DM.goldCap = (G, o) => { const L = DM.lookOf && DM.lookOf(G, o); return !!(L && L.gold); };
-  DM.siteSize = (s, Z) => { const sz = Math.max(1, 6 / Z); return s.k === 'tana' ? .9 * sz : s.k === 'cap' ? .75 * sz : s.k === 'min' ? .4 * sz : ICON[s.k] ? .38 * sz : (s.k === 'citta' ? .55 : .35) * sz; };
+  DM.siteSize = (s, Z) => { const sz = Math.max(1, 6 / Z); return s.k === 'tana' ? .9 * sz : s.k === 'grotta' ? .55 * sz : s.k === 'cap' ? .75 * sz : s.k === 'min' ? .4 * sz : ICON[s.k] ? .38 * sz : (s.k === 'citta' ? .55 : .35) * sz; };
   DM.drawSite = function (cx, G, s, Z, detail) {
     const px = 1 / Z, sz = Math.max(1, 6 * px), col = DM.PLAYER_COLORS[s.o];
     cx.lineWidth = .12; cx.textAlign = 'center'; cx.textBaseline = 'middle';
     if (s.k === 'tana') { DM.drawNest(cx, s.x, s.y, .9 * sz); return; }   // modalità Zombie: la tana
+    if (s.k === 'grotta') { DM.drawLair(cx, G, s, .55 * sz, col, detail && Z >= 10); return; }   // Medioevo: la Tana del Drago
     if (s.k === 'cap') {
       if (detail && Z >= 14) DM.drawBuildingDetail(cx, s, sz, col);
       const cs = DM.capStyle ? DM.capStyle(G, s.o) : '';
@@ -441,6 +442,34 @@
     }
   };
 
+  // ---- la Tana del Drago (Medioevo): una collina di roccia col colore del giocatore e la bocca della grotta ----
+  DM.drawLair = function (cx, G, s, z, col, detail) {
+    const x = s.x, y = s.y, base = y + z * .75;
+    const rock = () => {
+      cx.beginPath(); cx.moveTo(x - z, base);
+      cx.lineTo(x - z * .85, y - z * .1); cx.lineTo(x - z * .5, y - z * .55); cx.lineTo(x - z * .2, y - z * .4);
+      cx.lineTo(x + z * .1, y - z * .85); cx.lineTo(x + z * .45, y - z * .5); cx.lineTo(x + z * .8, y - z * .3); cx.lineTo(x + z, base); cx.closePath();
+    };
+    DM.paintFill(cx, G, s.o, x, y, z, rock, s.id, true);
+    cx.strokeStyle = '#fff'; cx.lineWidth = Math.max(.06, z * .1); cx.lineJoin = 'round'; rock(); cx.stroke();
+    // le crepe nella roccia
+    cx.strokeStyle = 'rgba(0,0,0,.35)'; cx.lineWidth = z * .06; cx.beginPath();
+    cx.moveTo(x - z * .5, y - z * .55); cx.lineTo(x - z * .55, y - z * .2); cx.moveTo(x + z * .45, y - z * .5); cx.lineTo(x + z * .55, y - z * .15); cx.stroke();
+    // la bocca della grotta
+    cx.fillStyle = '#17110c'; cx.beginPath();
+    cx.moveTo(x - z * .48, base); cx.quadraticCurveTo(x - z * .5, y - z * .25, x, y - z * .3); cx.quadraticCurveTo(x + z * .5, y - z * .25, x + z * .48, base); cx.closePath(); cx.fill();
+    if (detail) {   // ingrandendo: due occhi gialli nel buio (se dentro dorme il Drago, sono chiusi)
+      const sleep = G.units.some(u => u.o === s.o && u.zz && Math.hypot(u.x - x, u.y - y) <= (DM.LAIR_R || .3));
+      cx.fillStyle = '#ffd23f'; cx.strokeStyle = '#ffd23f'; cx.lineWidth = z * .05;
+      [-1, 1].forEach(k => {
+        const ex = x + k * z * .14, ey = y + z * .15;
+        if (sleep) { cx.beginPath(); cx.moveTo(ex - z * .07, ey); cx.quadraticCurveTo(ex, ey + z * .05, ex + z * .07, ey); cx.stroke(); }
+        else { cx.beginPath(); cx.ellipse(ex, ey, z * .07, z * .04, 0, 0, 7); cx.fill(); }
+      });
+    }
+    DM.metalGlint(cx, G, s.o, x, y, z, s.id);
+  };
+
   // ---- una truppa o un esercito (usato anche dalle animazioni) ----
   DM.unitRadius = (u, Z) => { const ur = Math.max(.42, 7 / Z); return u.g ? ur * 1.3 : ur; };
   DM.drawUnit = function (cx, G, u, Z, detail, o) {
@@ -484,7 +513,21 @@
     if (u.t === 'U' && !u.rv) {   // il sottomarino nascosto agli avversari: bordo tratteggiato
       cx.setLineDash([ur * .3, ur * .25]); cx.strokeStyle = '#111'; cx.lineWidth = ur * .18; cx.beginPath(); cx.arc(u.x, u.y, ur * 1.15, 0, 7); cx.stroke(); cx.setLineDash([]);
     }
-    const on = G.units.filter(v => v.carried && DM.armyOf(G, u).some(w => w.id === v.carried)).length;
+    // Medioevo: i Maghi in groppa al Drago si vedono, piccoli, sopra il Drago (si possono colpire)
+    const riders = DM.TROOPS[u.t].riders ? G.units.filter(v => v.carried === u.id) : [];
+    riders.forEach((v, i) => {
+      const a = -Math.PI / 2 + (i - (riders.length - 1) / 2) * .75, rr = ur * .48, rx = u.x + Math.cos(a) * ur * 1.05, ry = u.y + Math.sin(a) * ur * 1.05;
+      cx.fillStyle = pc[v.o]; cx.strokeStyle = '#fff'; cx.lineWidth = ur * .1;
+      cx.beginPath(); cx.arc(rx, ry, rr, 0, 7); cx.fill(); cx.stroke();
+      if (detail && Z >= 14) DM.drawTroopIcon(cx, v.t, rx, ry, rr * .9, sty, pc[v.o]);
+      else { cx.fillStyle = '#fff'; cx.font = 'bold ' + (rr * .9) + 'px sans-serif'; cx.fillText(DM.TROOPS[v.t].label, rx, ry + .01); }
+    });
+    if (u.zz) {   // il Drago dorme nella Tana
+      cx.save(); cx.font = 'bold ' + (ur * .7) + 'px sans-serif'; cx.lineWidth = ur * .14; cx.strokeStyle = '#111'; cx.fillStyle = '#fff';
+      [['z', 1, -.9, .7], ['Z', 1.45, -1.45, 1]].forEach(([c, dx, dy, k]) => { cx.font = 'bold ' + (ur * .7 * k) + 'px sans-serif'; cx.strokeText(c, u.x + ur * dx, u.y + ur * dy); cx.fillText(c, u.x + ur * dx, u.y + ur * dy); });
+      cx.restore();
+    }
+    const on = riders.length ? 0 : G.units.filter(v => v.carried && DM.armyOf(G, u).some(w => w.id === v.carried)).length;
     if (on) {   // quante truppe a bordo
       const bx = u.x + ur * .95, by = u.y - ur * .95;
       cx.fillStyle = '#111'; cx.beginPath(); cx.arc(bx, by, ur * .55, 0, 7); cx.fill();

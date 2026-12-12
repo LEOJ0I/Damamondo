@@ -60,7 +60,7 @@ test('Accampamento → Città pagando la differenza; costruzione di edifici dall
   DM.addUnit(G, 'S', 0, 10, 4); DM.claim(G, 0, 10, 4);
   assert.match(DM.buildSite(G, 'citta', 10, 4), /Niente città in Giungla/);
   assert.match(DM.buildSite(G, 'col', 15.5, 21), /solo in Deserto/);
-  assert.match(DM.buildSite(G, 'col', 4, 4), /costruito/);
+  assert.match(DM.buildSite(G, 'col', 4, 4), /Coltivazione costruita/);
   G.players[0].res.acc = 0;
   assert.match(DM.buildSite(G, 'acc', 12, 22), /Non hai/);
   assert.match(DM.buildSite(G, 'citta', 18, 20), /dentro il tuo territorio|truppa/);

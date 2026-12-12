@@ -22,10 +22,11 @@
       if (DM.terrAt(G, x, y) !== G.p) return 'Devi costruire dentro il tuo territorio.';
       if (k === 'citta' && DM.NO_CITY.includes(b)) return 'Niente città in Giungla, Palude o Alta montagna.';
       if (k === 'col' && !DM.BERRY_OF_BIOME[b]) return 'Le bacche crescono solo in Deserto, Giungla, Palude e Tundra.';
+      if (DM.SITE_BIOMES && DM.SITE_BIOMES[k] && !DM.SITE_BIOMES[k].includes(b)) return DM.nameOf(k) + ': si costruisce solo in ' + DM.SITE_BIOMES[k].split('').map(z => DM.BIOME_NAME[z]).join(', ').replace(/, ([^,]*)$/, ' o $1') + '.';
     }
     DM.addSite(G, G.p, k, x, y);
     q.res[k]--;
-    return DM.nameOf(k) + ' costruito.';
+    return DM.nameOf(k) + (DM.FEM_SITES && DM.FEM_SITES.includes(k) ? ' costruita.' : ' costruito.');
   };
 
   // Aeroporto o Porto dentro una Città/Capitale (Porto solo se la città è entro 0,2 cm dall'acqua)

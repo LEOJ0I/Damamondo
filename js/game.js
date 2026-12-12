@@ -93,6 +93,7 @@
     G.roads = G.roads.filter(r => r.a !== s.id && r.b !== s.id && !inner.some(z => z.id === r.a || z.id === r.b));
     let msg = '';
     if (s.k === 'tana' && DM.nestDestroyed) msg += DM.nestDestroyed(G, s);
+    if (s.k === 'grotta' && DM.lairDestroyed) msg += DM.lairDestroyed(G, s);   // Medioevo: la Tana del Drago
     if (s.k === 'cap') msg += DM.capitalLost(G, s.o);
     else if (s.k === 'citta' && G.players[s.o] && G.players[s.o].noCap) msg += DM.checkEliminated(G, s.o);
     return msg;

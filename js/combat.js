@@ -16,9 +16,9 @@
   // unitOk / structOk: quali proprietari si possono colpire. Prima le truppe, poi edifici e ponti, dal più vicino.
   DM.targetsAt = function (G, x, y, unitOk, structOk) {
     const out = [], seen = new Set();
-    G.units.filter(u => !u.carried && unitOk(u.o) && Math.hypot(u.x - x, u.y - y) < G.tapR && !(DM.hiddenFrom && DM.hiddenFrom(G, u, G.p)))
+    G.units.filter(u => (!u.carried || DM.riding(G, u)) && unitOk(u.o) && Math.hypot(u.x - x, u.y - y) < G.tapR && !(DM.hiddenFrom && DM.hiddenFrom(G, u, G.p)))
       .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).forEach(u => {
-        const s = siteOf(G, u);
+        const s = u.carried ? null : siteOf(G, u), on = DM.riding(G, u);   // Medioevo: i Maghi in groppa al Drago si colpiscono uno per uno
         let key, units, label;
         if (s) {
           key = 'in' + s.id + ':' + u.o;
@@ -28,7 +28,7 @@
         } else if (u.g) {
           key = 'g' + u.g; units = DM.armyOf(G, u);
           label = 'Esercito ' + u.an + ' di ' + owner(G, u.o) + ': ' + DM.composition(units);
-        } else { key = 'u' + u.id; units = [u]; label = DM.trName(u.t, u.o) + ' di ' + owner(G, u.o) + ' (vita ' + u.hp + ')'; }
+        } else { key = 'u' + u.id; units = [u]; label = DM.trName(u.t, u.o) + (on ? ' in groppa al ' + DM.trName(on.t, on.o) : '') + ' di ' + owner(G, u.o) + ' (vita ' + u.hp + ')'; }
         if (seen.has(key)) return;
         seen.add(key);
         out.push({ type: 'units', units, lead: u, x: u.x, y: u.y, label, site: s || null });
@@ -73,8 +73,9 @@
     if (u.carried) return 'Le truppe a bordo non possono sparare.';
     if (A.some(v => v.s)) return 'Ha già sparato in questo turno.';
     if (DM.frozenError && DM.frozenError(G, A)) return DM.frozenError(G, A);
+    if (DM.sleepError && DM.sleepError(A)) return DM.sleepError(A);   // Medioevo: il Drago che dorme nella Tana
     if (DM.eventOn && DM.eventOn(G, 'sabbia') && A.every(v => DM.bAt(G, v.x, v.y) === 'D')) return 'C’è una tempesta di sabbia: dal Deserto non si spara.';
-    if (!A.some(v => T[v.t].dmg > 0)) return A.some(v => v.t === 'O') ? 'Il Frate non combatte: cura i feriti (✨ Cura).' : 'Nessuna truppa qui può sparare (il Carro non ha attacco).';
+    if (!A.some(v => T[v.t].dmg > 0)) return A.some(v => v.t === 'O') ? 'Il Frate non combatte: cura i feriti (✨ Cura).' : A.some(v => T[v.t].heal) ? 'Il ' + DM.trName(A.find(v => T[v.t].heal).t, u.o) + ' non combatte: cura i feriti (✨ Cura).' : 'Nessuna truppa qui può sparare (il Carro non ha attacco).';
     return '';
   };
 

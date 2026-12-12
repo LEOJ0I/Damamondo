@@ -321,7 +321,8 @@
     if (!DM.TROOP_CAP[v.t]) return '';
     const on = DM.aboard(G, v);
     const can = G.units.filter(u => u !== v && !DM.boardError(G, v, u));
-    let h = `<br>A bordo: ${on.length ? DM.composition(on) : 'nessuno'} (${DM.aboardPts(G, v)}/${DM.TROOP_CAP[v.t]} punti truppa)`;
+    let h = T[v.t].riders ? `<br>In groppa: ${on.length ? DM.composition(on) : 'nessuno'} (${on.length} su ${DM.TROOP_CAP[v.t]})` + (v.zz ? ' · 💤 dorme nella Tana' : '')   // Medioevo: i Maghi in groppa al Drago
+      : `<br>A bordo: ${on.length ? DM.composition(on) : 'nessuno'} (${DM.aboardPts(G, v)}/${DM.TROOP_CAP[v.t]} punti truppa)`;
     h += row(on.map(u => btn('unboard', 'Fai scendere ' + DM.trName(u.t, u.o), v.id + ':' + u.id)).join(''));
     h += row(can.map(u => btn('board', 'Fai salire ' + DM.trName(u.t, u.o) + (u.cg || DM.aboard(G, u).length ? ' (carico)' : ''), v.id + ':' + u.id)).join(''));
     return h;
@@ -528,7 +529,7 @@
   }
 
   // Negozio: tutto quello che si compra, con il costo; più chiaro quello che qui non si può comprare
-  const SHOP = [['Truppe', ['S', 'N', 'E', 'T', 'U', 'C', 'X', 'A']], ['Edifici (vanno nella riserva)', ['acc', 'citta', 'porto', 'aer', 'col', 'min']],
+  const SHOP = [['Truppe', ['S', 'N', 'E', 'T', 'U', 'C', 'X', 'A']], ['Edifici (vanno nella riserva)', ['acc', 'citta', 'porto', 'aer', 'col', 'min', 'grotta']],
     ['Difese (vanno nella riserva)', ['mina', 'muro']],
     ['Ponti (a pezzi da 1 cm)', ['ponte1']], ['Miglioramenti (restano nell’edificio, come le pozioni)', ['upg_ponte', 'upg_muro', 'upg_mina']], ['Armi', ['bomba', 'superbomba']], ['Pozioni', Object.keys(DM.POTIONS)]];
   // l'icona della Bomba e della Superbomba (Antichità: Frecce infuocate e Fulmine; Medioevo: Pioggia di fuoco e di meteore)
@@ -579,7 +580,7 @@
   function bubbleActs(s) {
     if (s.o !== G.p || botNow() || waitNet()) return '';
     const I = s.inv, r = DM.cur(G).res, cl = DM.isClassic(), zm = DM.isZombie && DM.isZombie(), md = DM.isMedioevo && DM.isMedioevo(), an = DM.isAntica && DM.isAntica(), pv = DM.isPolvere && DM.isPolvere();
-    const shopHere = DM.isCityLike(s) || s.k === 'porto' || s.k === 'aer' || s.k === 'min';
+    const shopHere = DM.isCityLike(s) || s.k === 'porto' || s.k === 'aer' || s.k === 'min' || s.k === 'grotta';   // nella Tana del Drago si compra il Drago
     const a = (act, ico, label, arg, cls) => `<button type="button" class="${cls || ''}" data-act="${act}"${arg !== undefined ? ` data-arg="${arg}"` : ''}><b>${ico}</b>${label}</button>`;
     const b = [];
     if (Object.keys(r).some(k => r[k] > 0)) b.push(a('resopen', '📦', 'Schiera', undefined, (DM.SPAWNS[s.k] || '').split('').some(t => r[t] > 0) ? 'go' : ''));
@@ -625,7 +626,9 @@
     if (u.g) DM.composition(A).split(', ').forEach(x => c.push(chip(x)));
     else { c.push(chip('⚔️ danno ' + DM.fmtN(st[0]))); c.push(chip('🎯 gittata ' + cm(st[1]) + ' cm')); }
     c.push(chip('🦶 ' + cm(spd) + ' cm qui (' + DM.BIOME_NAME[b] + ')'));
-    if (u.o === G.p) c.push(left > 0 ? chip(left + '/' + tot + (tot > 1 ? ' mosse' : ' mossa'), 'gold') : chip('già mossa'));
+    if (u.zz) c.push(chip('💤 dorme nella Tana'));   // Medioevo: il Drago addormentato
+    else if (u.o === G.p) c.push(left > 0 ? chip(left + '/' + tot + (tot > 1 ? ' mosse' : ' mossa'), 'gold') : chip('già mossa'));
+    if (t.riders) { const on = DM.aboard(G, u).length; c.push(chip('🧙 in groppa ' + on + ' su ' + DM.TROOP_CAP[u.t], on ? '' : 'empty')); }   // Medioevo: i Maghi sul Drago
     if (A.some(v => v.s)) c.push(chip(A.every(v => v.s || !(T[v.t].dmg > 0)) ? 'ha sparato' : 'qualcuno ha sparato'));
     if (u.bf && u.bf.until > G.round) c.push(chip('🫐 bacca ' + DM.BIOME_NAME[u.bf.k] + ' fino al giro ' + (u.bf.until - 1)));
     if (u.bn > 0) c.push(chip('🔥 brucia ancora ' + u.bn + ' turni'));
@@ -637,8 +640,9 @@
     if (!mine) return h + (u.o === G.p ? '' : `<div class="bw">${DM.allied && DM.allied(G, viewer(), u.o) ? '🤝 Truppa di un tuo alleato.' : 'Truppa avversaria · tocca una tua truppa e poi 🎯 Spara per colpirla.'}</div>`);
     const a = (act, ico, label, cls, arg) => `<button type="button" class="${cls || ''}" data-act="${act}"${arg !== undefined ? ` data-arg="${arg}"` : ''}><b>${ico}</b>${label}</button>`;
     const why = DM.shootError(G, u), bt = [], heals = DM.canHeal && DM.canHeal(G, u), hwhy = heals ? DM.healError(G, u) : '';
-    bt.push(a('movehint', '🦶', 'Muovi', left > 0 ? 'go' : 'dim'));
-    bt.push(heals && !u.g && T[u.t].magic ? a('shootu', '🔥', 'Fuoco', why ? 'dim' : '') : a('shootu', '🎯', 'Spara', why ? 'dim' : ''));
+    bt.push(a('movehint', '🦶', 'Muovi', left > 0 && !u.zz ? 'go' : 'dim'));
+    const noGun = heals && !u.g && !(t.dmg > 0);   // il Mago (Medioevo) e il Frate non combattono: niente Spara
+    if (!noGun) bt.push(heals && !u.g && T[u.t].magic ? a('shootu', '🔥', 'Fuoco', why ? 'dim' : '') : a('shootu', '🎯', 'Spara', why ? 'dim' : ''));
     if (heals) bt.push(a('healu', '✨', 'Cura', hwhy ? 'dim' : 'go'));   // il Mago (Medioevo): cura invece di sparare
     const boards = DM.canRaid && DM.canRaid(G, u), bwhy = boards ? DM.raidError(G, u) : '';
     if (boards) bt.push(a('boardu', '⚓', 'Abborda', bwhy ? 'dim' : 'go'));   // la Fregata (Polvere da sparo): prende una nave nemica ferita
@@ -646,7 +650,7 @@
     else bt.push(a('armyu', '🛡️', 'Esercito'));
     bt.push(a('deselect', '✕', 'Lascia'));
     const low = s => s.charAt(0).toLowerCase() + s.slice(1);
-    return h + `<div class="ba">${bt.join('')}</div>` + (why && !ui.more ? `<div class="bw">Spara: ${low(why)}</div>` : '') + (heals && hwhy && !ui.more && !A.some(v => v.s) ? `<div class="bw">Cura: ${low(hwhy)}</div>` : '') +
+    return h + `<div class="ba">${bt.join('')}</div>` + (why && !ui.more && !noGun ? `<div class="bw">${u.zz ? '💤 ' + why : 'Spara: ' + low(why)}</div>` : '') + (heals && hwhy && !ui.more && !A.some(v => v.s) ? `<div class="bw">Cura: ${low(hwhy)}</div>` : '') +
       (boards && bwhy && !ui.more && !A.some(v => v.s) && !why ? `<div class="bw">Arrembaggio: ${low(bwhy)}</div>` : '');
   }
   // edificio appena scelto: se sopra non c'è posto per il fumetto, la mappa scende un po'
@@ -680,7 +684,7 @@
   }
 
   // Riserva: un pannello a tessere (truppe col colore del giocatore, edifici, ponti e mura). Si tocca una tessera, poi la mappa.
-  const RES_ICON = { acc: '⛺', citta: '🏘️', porto: '⚓', aer: '🛫', col: '🌾', min: '⛏️', mina: '💥', muro: '🧱', cap: '🏰' };
+  const RES_ICON = { acc: '⛺', citta: '🏘️', porto: '⚓', aer: '🛫', col: '🌾', min: '⛏️', mina: '💥', muro: '🧱', cap: '🏰', grotta: '🐉' };
   const resIcon = k => k.startsWith('ponte') ? (DM.isOld && DM.isOld() ? '🪵' : '🌉') : RES_ICON[k] || '🏗️';
   function resWhy(k) {   // perché per ora non si può mettere (la tessera è più chiara, ma si può scegliere lo stesso)
     const own = kk => G.sites.some(z => z.o === G.p && z.k === kk);
@@ -844,7 +848,7 @@
     // Classico: un pezzo di muro (proprio o avversario)
     const wall = !hit && !ui.sel ? DM.wallAt(G, x, y) : null;
     if (wall) { DM.Sfx.play('select'); ui.selW = wall; ui.selB = null; ui.msg = ''; draw(); return; }
-    if (hit) { DM.Sfx.play('select'); ui.sel = hit; ui.selB = null; ui.msg = !hit.m ? 'Tocca la destinazione.' : DM.movesLeft(G, hit) ? 'Tocca la destinazione: può muoversi ancora in questo turno.' : 'Questa truppa ha già mosso.'; draw(); return; }
+    if (hit) { DM.Sfx.play('select'); ui.sel = hit; ui.selB = null; ui.msg = hit.zz ? '💤 Il Drago dorme nella Tana.' : !hit.m ? 'Tocca la destinazione.' : DM.movesLeft(G, hit) ? 'Tocca la destinazione: può muoversi ancora in questo turno.' : 'Questa truppa ha già mosso.'; draw(); return; }
     if (!ui.sel) {
       const enemyU = DM.unitNear(G, x, y, u => !DM.hiddenFrom(G, u, G.p)), enemyS = DM.siteNear(G, x, y)[0];
       // l'edificio di un altro con un tuo Carro carico vicino: si sceglie, così si può consegnare (regali e scambi)
@@ -1103,7 +1107,7 @@
   function allBots() { return !!G && !!G.bots && Array.from({ length: G.np }, (_, i) => i).every(i => G.bots[i]); }
   // in pausa: tocco su una truppa o un edificio di chiunque (ripetendo il tocco si passa al prossimo nello stesso punto)
   function look(x, y) {
-    const us = G.units.filter(u => !u.carried && Math.hypot(u.x - x, u.y - y) < G.tapR && !(DM.hiddenFrom && DM.hiddenFrom(G, u, viewer()))).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+    const us = G.units.filter(u => (!u.carried || DM.riding(G, u)) && Math.hypot(u.x - x, u.y - y) < G.tapR && !(DM.hiddenFrom && DM.hiddenFrom(G, u, viewer()))).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
     const ss = DM.siteNear(G, x, y);
     const all = us.map(u => ['u', u]).concat(ss.map(z => ['s', z]));
     if (!all.length) { ui.sel = null; ui.selB = null; render(); return; }

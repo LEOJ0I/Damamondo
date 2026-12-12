@@ -313,7 +313,7 @@
   DM.movesOf = A => Math.min(...A.map(v => DM.MOVES_PER_TURN[v.t] || 1));
   DM.movesLeft = (G, u) => { const A = DM.armyOf(G, u); return Math.max(0, DM.movesOf(A) - Math.max(...A.map(v => v.mc || 0))); };
   // 1 se può ancora muoversi (ogni mossa ha tutta la velocità), altrimenti 0
-  DM.moveLeft = (G, u) => DM.movesLeft(G, u) > 0 || DM.armyOf(G, u).every(v => v.free) ? 1 : 0;
+  DM.moveLeft = (G, u) => DM.armyOf(G, u).some(v => v.zz) ? 0 : DM.movesLeft(G, u) > 0 || DM.armyOf(G, u).every(v => v.free) ? 1 : 0;   // il Drago che dorme non si muove
 
   // Muove la truppa o l'esercito di u verso (tx, ty). Restituisce un messaggio.
   DM.moveUnit = function (G, u, tx, ty) {
@@ -325,6 +325,7 @@
     if (again && !bonus && DM.movesOf(A) === 1) return 'Questa truppa ha già mosso in questo turno.';
     if (again && !bonus && !DM.movesLeft(G, u)) return 'Ha già fatto tutte le sue ' + DM.movesOf(A) + ' mosse di questo turno.';
     if (DM.frozenError && DM.frozenError(G, A)) return DM.frozenError(G, A);
+    if (DM.sleepError && DM.sleepError(A)) return DM.sleepError(A);   // Medioevo: il Drago che dorme nella Tana
     // ogni mossa conta nel limite, anche la 2ª e la 3ª del Carro (tranne quella del "sentiero nascosto")
     if (!bonus && G.moved >= DM.moveLimit(G.round)) return 'Limite di movimento raggiunto: puoi muovere al massimo ' + DM.moveLimit(G.round) + ' truppe o eserciti.';
     const [mx, my] = centroid(A);
@@ -376,7 +377,8 @@
     const said = plan.around ? (plan.partial ? 'Gira intorno agli ostacoli: si ferma qui (velocità esaurita), il prossimo turno continua.' : plan.short ? 'Gira intorno agli ostacoli e si ferma il più vicino possibile al punto scelto.' : 'Mossa completata, girando intorno agli ostacoli.')
       : plan.path ? (plan.partial ? 'In viaggio sulla strada: si ferma qui, il prossimo turno continua.' : 'Viaggio sulla strada completato (' + (plan.path.length - 1) + ' tratti).') : plan.left > .01 ? 'Mossa completata.' : 'Mossa completata: velocità esaurita.';
     const gold = DM.checkTreasures ? DM.checkTreasures(G) : '';   // Polvere da sparo: i tesori
-    return said + more + boom + cards + gold;
+    const wake = DM.dragonWake ? DM.dragonWake(G, G.p) : '';   // Medioevo: un Mago entra nella Tana del Drago
+    return said + more + boom + cards + gold + wake;
   };
 
   DM.undoMove = function (G, u) {
@@ -384,6 +386,7 @@
     const A = DM.armyOf(G, u);
     if (A.some(v => v.s)) return 'Ha già sparato dopo la mossa: non si può annullare.';
     if (A.some(v => v.card)) return 'Hai pescato una carta: questa mossa non si può annullare.';
+    if (A.some(v => v.woke)) return 'Il Drago si è svegliato: questa mossa non si può annullare.';
     A.forEach(v => {
       (v.cl || []).forEach(i => { G.terr[i] = -1; });
       const p = (v.prev || []).pop() || [v.px, v.py, []];
@@ -410,6 +413,7 @@
     if (u.g) return 'Questa truppa è già in un esercito: scioglilo prima.';
     if (u.m) return 'Questa truppa ha già mosso.';
     if (u.carried) return 'È a bordo di un veicolo.';
+    if (u.zz) return 'Il Drago dorme nella Tana.';
     if (pick.includes(u)) return 'Già scelta.';
     if (pick.length && Math.hypot(u.x - pick[0].x, u.y - pick[0].y) > 1) return 'Troppo lontana: serve entro 1 cm dalla prima.';
     if (pick.some(q => !DM.compatible(u.t, q.t))) return DM.trName(u.t, u.o) + ' non può stare con queste truppe.';
@@ -449,7 +453,7 @@
   DM.deploy = function (G, t, x, y) {
     const q = DM.cur(G);
     if (!(q.res[t] > 0)) return 'Non hai ' + DM.trName(t) + ' in riserva.';
-    const kinds = T[t].kind === 'sea' ? ['porto'] : t === 'A' ? ['aer'] : T[t].capOnly ? ['cap'] : t === 'E' ? ['cap', 'citta', 'acc', 'aer'] : ['cap', 'citta', 'acc'];
+    const kinds = T[t].kind === 'sea' ? ['porto'] : t === 'A' ? ['aer'] : T[t].lair ? [T[t].lair] : t === 'E' ? ['cap', 'citta', 'acc', 'aer'] : ['cap', 'citta', 'acc'];
     const inside = T[t].kind === 'sea' || t === 'A';
     // distanza: dentro Porto/Aeroporto per navi e Aereo Carro; 2 cm dalla Capitale; 1 cm da Città, Accampamenti (e Aeroporti per l'Elicottero)
     const use = z => DM.canUseSite ? DM.canUseSite(G, G.p, z) : z.o === G.p;   // anche negli edifici degli alleati (e col permesso)
