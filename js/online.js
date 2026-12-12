@@ -557,6 +557,7 @@
         R.seats.forEach(z => { if (z.kind === 'host' || z.kind === 'peer') z.side = this.freeSide(); });
       }
       if (k === 'goal') this.room.opts.goal = +v ? 1 : 0;
+      if (k === 'mcard') this.room.opts.mcard = +v ? 1 : 0;   // carte della montagna (se manca: sì)
       this.share();
     },
     // numero della mappa: '' = a caso (solo cifre, al massimo 15)
@@ -703,7 +704,7 @@
       const people = R.seats.map((z, i) => ({ z, i })).filter(q => q.z.kind === 'host' || q.z.kind === 'peer');
       people.forEach(q => { if (!(q.z.side >= 0 && q.z.side < S.sides.length) || people.some(p => p !== q && p.z.side === q.z.side && p.i < q.i)) q.z.side = undefined; });
       people.forEach(q => { if (q.z.side === undefined) { const used = people.map(p => p.z.side); q.z.side = S.sides.findIndex((sd, k) => !used.includes(k)); } });
-      const G = DM.newScenario(R.scen, people.map(q => q.z.side), R.lvl || 'normale', { goals: !!R.opts.goal });
+      const G = DM.newScenario(R.scen, people.map(q => q.z.side), R.lvl || 'normale', { goals: !!R.opts.goal, mcards: R.opts.mcard !== 0 });
       const seats = S.sides.map(sd => ({ kind: 'bot', name: sd.name, lvl: R.lvl || 'normale' }));
       people.forEach(q => {
         seats[q.z.side] = q.z;

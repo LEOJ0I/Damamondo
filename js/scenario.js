@@ -1079,6 +1079,9 @@
 
   // ---- le invenzioni: nella macchina del tempo si compra solo quello che era già stato inventato ----
   // Ogni giro sono 3 mesi: le invenzioni arrivano da sole quando arriva la loro data (con la notizia).
+  // gli scenari con le Alpi (la cresta di Alta montagna, js/secret.js): lì si possono avere le carte della montagna
+  const ALP_SCEN = ['roma218', 'legnano1176', 'francia1429', 'europa1756', 'europa1812', 'italia1860', 'europa1914', 'europa1941', 'europa1944'];
+  DM.scenAlps = id => ALP_SCEN.includes(id);
   DM.SCEN_DATES = { grecia480: [-480, 4], grecia431: [-431, 3], roma218: [-218, 4], legnano1176: [1176, 4], francia1429: [1429, 3], europa1756: [1756, 8], europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
   // [anno, mese, cose che arrivano, emoji, notizia]
@@ -1151,7 +1154,7 @@
     }
   }
   // Crea la partita dello scenario id. human: lo stato scelto (-1 = tutti bot; o un elenco: gli stati delle persone);
-  // lvl: il livello dei bot; opts.goals: con gli obiettivi segreti; opts.pick(o, n): quale carta (per le prove).
+  // lvl: il livello dei bot; opts.goals: con gli obiettivi segreti; opts.mcards: con le carte della montagna; opts.pick(o, n): quale carta (per le prove).
   DM.newScenario = function (id, human, lvl, opts) {
     opts = opts || {};
     const people = Array.isArray(human) ? human : [human];
@@ -1291,6 +1294,7 @@
       });
       G.kills = S.sides.map(() => 0);
     }
+    if (opts.mcards && DM.scenAlps(id)) G.mcards = true;   // carte della montagna: chi entra in Alta montagna pesca una carta (js/classic.js)
     G.phase = 'play';
     return G;
   };

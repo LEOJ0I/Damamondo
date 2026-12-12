@@ -64,7 +64,8 @@
       art('Il lancio di una bacca non conta come sparo. Si può lanciare al massimo una bacca per turno.', 'Bacche') +
       (DM.CARDS_NORMAL ? '<h4>Eventi (facoltativi)</h4>' +
         art('Se all’inizio della partita si scelgono gli Eventi, all’inizio di ogni 5° giro si pesca una carta dal mazzo «5 giri» e di ogni 10° giro dal mazzo «10 giri» (al 10°, 20°… tutte e due). Valgono per tutti; le carte tornano nel mazzo e ogni volta se ne pesca una a caso.', 'Carte dei giri') +
-        table(['Mazzo', 'Carta'], [['5 giri', 'giri5'], ['10 giri', 'giri10']].flatMap(([name, k]) => DM.CARDS_NORMAL[k].map(c => [name, c.text.replace(/^…/, '')]))) : ''));
+        table(['Mazzo', 'Carta'], [['5 giri', 'giri5'], ['10 giri', 'giri10']].flatMap(([name, k]) => DM.CARDS_NORMAL[k].map(c => [name, c.text.replace(/^…/, '')]))) : '') +
+      (DM.mountainRules ? '<h4>Macchina del tempo: le Alpi</h4>' + DM.mountainRules('normale', art) : ''));
 
     add('Le truppe', () =>
       art('Le truppe si acquistano negli edifici del giocatore e si schierano secondo l\'art. 2.5. Le loro caratteristiche sono riportate nelle tabelle seguenti; la velocità indicata è quella in Pianura.', 'Caratteristiche') +

@@ -127,6 +127,11 @@
   // montagne (le alte prima), deserti, giungle, paludi; le larghezze sono in gradi
   const ANDES = [[-78.5, 1], [-77.5, -6], [-75.5, -11], [-71, -15], [-68.5, -19], [-68.2, -24], [-69.8, -30], [-70.3, -33], [-71, -39], [-72, -46], [-73.3, -50]];
   const ALPS = [[7.2, 44.2], [7, 45], [6.9, 45.85], [7.8, 45.95], [8.5, 46.4], [9.8, 46.4], [10.5, 46.5], [11.8, 46.7], [12.7, 47.05], [13.8, 47.1], [15.5, 47.6]];
+  // la cresta delle Alpi negli scenari: dalle Alpi Marittime (sopra il Col di Tenda) alle Alpi Giulie, senza buchi.
+  // Restano aperte la costa ligure (verso Massalia) e la porta di Lubiana (dalla Carniola al Friuli), come nella storia.
+  const ALP_CREST = [[[7.5, 44.2], [7.2, 44.22], [6.95, 44.4], [7.05, 44.7], [6.95, 45.0], [6.9, 45.25], [7.0, 45.5], [6.86, 45.83], [7.17, 45.87], [7.55, 45.98],
+    [7.87, 45.94], [8.03, 46.25], [8.4, 46.45], [8.6, 46.55], [9.0, 46.5], [9.33, 46.5], [9.65, 46.4], [9.9, 46.38], [10.2, 46.4], [10.55, 46.5], [11.0, 46.8], [11.5, 47.0], [12.0, 47.05],
+    [12.5, 47.08], [13.0, 47.0], [13.5, 46.55], [13.8, 46.38], [14.05, 46.3]], .1];
   const APENNINES = [[8.6, 44.45], [10, 44.3], [11.2, 44.05], [12.1, 43.6], [13, 42.9], [13.55, 42.45], [14.1, 42], [14.8, 41.3], [15.4, 40.6], [16.2, 39.9], [16.3, 39], [15.9, 38.3]];
   const HIGH = [
     { b: 'A', p: [[73, 37], [77, 36.5], [80, 35.8], [86, 35.2], [92, 35], [98, 33.5], [99, 30], [97, 28], [92, 27.5], [88, 27.5], [84, 28.2], [80.5, 29.5], [77, 31.2], [74.5, 34]] },  // Himalaya e Tibet
@@ -260,6 +265,20 @@
         }
       }
     });
+    // creste (sulla terra, sopra i fiumi): linee continue di Alta montagna larghe almeno 3 mm, che non si saltano a 1 mm per volta
+    const A = code('A');
+    (P ? o.ridges || [] : []).forEach(([line, w]) => {
+      const pts = line.map(([lo, la]) => [P.x(lo), P.y(la)]), wr = Math.max(.15, w * P.cm);
+      for (let k = 1; k < pts.length; k++) {
+        const [ax, ay] = pts[k - 1], [bx, by] = pts[k];
+        for (let y = Math.min(ay, by) - wr; y <= Math.max(ay, by) + wr; y += 1 / MR) for (let x = Math.min(ax, bx) - wr; x <= Math.max(ax, bx) + wr; x += 1 / MR) {
+          if (x < 0 || y < 0 || x >= W || y >= H) continue;
+          const idx = Math.floor(y * MR) * FW + Math.floor(x * MR);
+          if (cells[idx] === code('S') || cells[idx] === code('I')) continue;
+          if (segDist(x, y, [ax, ay], [bx, by]) <= wr) cells[idx] = A;
+        }
+      }
+    });
     if (o.post) o.post(cells, P);
     return cells;
   }
@@ -361,7 +380,7 @@
       const APP = [[6.9, 44.0], [7.4, 44.2], [7.75, 44.4], [8.0, 44.6], [8.3, 44.7], [8.7, 44.75], [8.95, 44.83], [9.3, 44.88], [9.6, 44.88], [10.0, 44.72], [10.4, 44.65], [10.8, 44.55],
         [11.1, 44.47], [11.4, 44.42], [11.7, 44.32], [12.1, 44.15], [12.5, 43.95], [13.1, 43.6]];
       return {
-        view: v, mask: decode(D.rle), jit: .04, riverW: .1,
+        view: v, mask: decode(D.rle), jit: .04, riverW: .1, ridges: [ALP_CREST],
         rivers: [
           [[7.3, 44.75], [7.6, 45.02], [7.89, 45.155], [8.2, 45.14], [8.45, 45.12], [8.64, 45.03], [8.73, 45.0], [9.0, 45.08], [9.27, 45.12], [9.5, 45.1], [9.69, 45.08], [9.88, 45.1], [10.02, 45.105], [10.25, 45.04], [10.45, 44.99], [10.8, 45.0], [11.13, 45.06], [11.4, 44.98], [11.62, 44.92], [12.0, 44.93], [12.25, 44.95], [12.45, 44.96]],   // Po
           [[8.63, 45.73], [8.72, 45.55], [8.8, 45.47], [8.9, 45.37], [9.02, 45.25], [9.16, 45.165], [9.27, 45.12]],   // Ticino
@@ -393,7 +412,7 @@
       const ALPS = [[5.9, 46.4], [6.0, 46.8], [7.0, 47.05], [8.5, 47.35], [9.6, 47.5], [10.5, 47.55], [11.5, 47.6], [12.5, 47.75], [13.3, 47.85], [14.5, 47.75], [15.6, 47.8], [16.1, 47.55], [16.3, 46.9], [16.6, 46.4]]
         .concat(big ? [[15.5, 46.2], [14.5, 46.15], [13.5, 46.2], [12.5, 46.1], [11.5, 45.85], [10.5, 45.8], [9.5, 45.85], [8.6, 45.85], [7.8, 45.6], [7.3, 45.35], [7.35, 44.9], [7.2, 44.5], [7.6, 44.25], [6.8, 44.2], [6.1, 44.4], [5.8, 45.0], [5.85, 45.8]] : []);
       return {
-        view: v, mask: decode(D.rle), jit: .12, riverW: .1,
+        view: v, mask: decode(D.rle), jit: .12, riverW: .1, ridges: [ALP_CREST],
         rivers: (big ? [
           [[18.95, 46.4], [18.85, 45.9], [19.1, 45.5], [20.3, 45.2], [20.5, 44.82], [21.4, 44.75], [22.0, 44.6], [22.6, 44.6], [22.7, 44.2]],   // Danubio fino alle Porte di Ferro
           [[4.9, 47.9], [4.06, 48.3], [3.3, 48.4], [2.9, 48.55], [2.45, 48.8], [2.35, 48.86], [2.1, 48.95], [1.75, 49.07], [1.3, 49.3], [0.75, 49.42], [0.3, 49.46]],   // Senna
@@ -439,7 +458,7 @@
       const v = VIEW('italia'), P = proj(v);
       map.volc = vToMap(P, [[14.99, 37.75, 1], [14.43, 40.82, 1], [15.21, 38.79, 1]]);
       return {
-        view: v, mask: MASK('italia'), jit: .15, riverW: .12,
+        view: v, mask: MASK('italia'), jit: .15, riverW: .12, ridges: map.opts && map.opts.scen ? [ALP_CREST] : [],   // la cresta solo nello scenario (la mappa segreta resta com'era)
         rivers: [[[7.3, 44.9], [7.7, 45.05], [8.6, 45.1], [9.7, 45.05], [10.6, 45.05], [11.6, 45], [12.3, 44.95], [12.55, 44.95]], [[12, 43.8], [12.3, 43.3], [12.45, 42.7], [12.5, 42], [12.25, 41.73]],
           [[11.8, 43.8], [11.25, 43.77], [10.3, 43.68]], [[10.5, 46.7], [11.1, 46.2], [11.2, 45.4], [12.3, 45.15]], [[6.2, 46.2], [5.1, 45.8], [4.8, 45.2], [4.8, 44], [4.7, 43.4]],
           [[14.5, 46.1], [16, 45.7], [18, 45.1], [20.4, 44.8]], [[8.6, 46.3], [8.8, 45.7], [9.15, 45.15]], [[15.4, 41.2], [16.3, 41.3]], [[14.6, 41.4], [14.2, 41.1], [13.93, 41.02]]],
@@ -447,7 +466,7 @@
           { b: 'F', l: [[10.7, 45.45], [10.65, 45.85]], w: .1 }, { b: 'F', l: [[8.55, 45.75], [8.75, 46.15]], w: .05 }, { b: 'F', l: [[9.3, 45.85], [9.35, 46.15]], w: .04 },  // Garda, Maggiore, Como
           { b: 'F', e: [12.1, 43.13, .12, .08] }, { b: 'F', e: [11.93, 42.6, .1, .1] }, { b: 'F', e: [6.55, 46.45, .35, .09] }, { b: 'F', e: [17.75, 46.85, .4, .1] }, { b: 'F', e: [12.32, 45.42, .1, .12] },
           { b: 'H', e: [6.86, 45.83, .2, .14] }, { b: 'H', e: [7.87, 45.94, .2, .12] }, { b: 'H', e: [9.9, 46.38, .18, .12] }, { b: 'H', e: [12.69, 47.07, .18, .1] },  // ghiacciai
-          { b: 'A', l: ALPS, w: .28 }, { b: 'A', e: [13.57, 42.47, .2, .15] },                                                    // Alpi, Gran Sasso
+          { b: 'A', l: ALPS, w: .28 }, { b: 'A', e: map.opts && map.opts.scen ? [13.6, 42.47, .12, .08] : [13.57, 42.47, .2, .15] },   // (nello scenario il Gran Sasso più piccolo: L'Aquila resta fuori)                                                    // Alpi, Gran Sasso
           { b: 'M', l: ALPS, w: .75 }, { b: 'M', l: APENNINES, w: .35 }, { b: 'M', e: [9.3, 40.1, .4, .5] }, { b: 'M', e: [9, 42.2, .2, .4] },  // Appennini, Sardegna, Corsica
           { b: 'M', l: [[13.3, 37.9], [14.3, 37.9], [15.3, 38.1]], w: .15 }, { b: 'M', l: [[14.5, 45.8], [15.5, 44.8], [17, 43.8], [18.5, 42.8], [19.8, 42.2], [20.5, 41.2], [21.2, 39.5]], w: .45 },
           { b: 'M', l: [[3, 44.2], [4, 45], [3.2, 45.8]], w: .4 }, { b: 'M', l: [[22.5, 44.5], [23.3, 42.5]], w: .4 },          // Massiccio centrale, Balcani
@@ -505,7 +524,7 @@
         [[21.0, 40.45], [21.6, 40.25], [22.0, 40.3], [22.4, 40.45], [22.65, 40.5]]   // Aliacmone
       ] : []) : [];
       return {
-        view: v, mask: decode(rle), jit: .4, riverW: .1, rivers: RIVERS.concat(EU_RIVERS.filter((r, i) => !(big && i === 4)), MORE),   // le mappe grandi: la Loira vera al posto di quella semplice
+        view: v, mask: decode(rle), jit: .4, riverW: .1, ridges: [ALP_CREST], rivers: RIVERS.concat(EU_RIVERS.filter((r, i) => !(big && i === 4)), MORE),   // le mappe grandi: la Loira vera al posto di quella semplice
         rules: today((GREECE ? [
           { b: 'A', e: [22.35, 40.08, .15, .1] }, { b: 'M', l: [[20.2, 41.6], [20.8, 40.5], [21.2, 39.7], [21.7, 39.0], [22.0, 38.6]], w: .3 },   // l'Olimpo, il Pindo
           { b: 'M', e: [22.2, 37.45, .45, .35] }, { b: 'M', e: [24.4, 41.6, .8, .3] }, { b: 'M', l: [[22.6, 43.5], [24.0, 42.8], [25.5, 42.75], [27.2, 42.75]], w: .3 },   // il Peloponneso, i Rodopi, i Balcani
@@ -514,7 +533,8 @@
           { b: 'M', e: [3.0, 45.3, .9, .75] }, { b: 'M', e: [3.6, 44.2, .5, .25] },   // il Massiccio centrale e le Cevenne
           { b: 'M', e: [7.05, 48.3, .25, .5] }, { b: 'M', e: [8.2, 48.25, .25, .55] }, { b: 'M', l: [[5.9, 46.3], [6.4, 46.8], [6.9, 47.3], [7.5, 47.45]], w: .2 },   // Vosgi, Foresta Nera, Giura
           { b: 'M', l: [[-3.8, 51.8], [-3.7, 52.6], [-3.6, 53.1]], w: .3 }, { b: 'M', l: [[-2.1, 53.0], [-2.2, 53.6]], w: .2 }   // il Galles, i Pennini
-        ] : []).concat([{ b: 'L', e: [27, 52, 3, .7] }, { b: 'L', e: [13, 41.4, .3, .15] }, { b: 'L', e: [31, 31, 1, .5] }]))   // paludi del Pripjat, Pontine, delta del Nilo
+        ] : []).concat([{ b: 'M', l: [[6.9, 43.6], [7.6, 43.8], [8.2, 44.05], [8.9, 44.4]], w: .4 },   // la costa ligure resta passabile (senza Alta montagna), come per Annibale
+          { b: 'L', e: [27, 52, 3, .7] }, { b: 'L', e: [13, 41.4, .3, .15] }, { b: 'L', e: [31, 31, 1, .5] }]))   // paludi del Pripjat, Pontine, delta del Nilo
       };
     },
     // scenario del Pacifico (7 dicembre 1941): dall'India alle Hawaii (oltre 180° le longitudini continuano: le Hawaii sono a 202°)

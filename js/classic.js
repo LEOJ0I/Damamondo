@@ -213,7 +213,41 @@
   };
   // gli Eventi valgono nel Classico (sempre) e nel Damamondo di oggi se scelti in Nuova partita
   DM.eventsOn = G => !!G && (DM.isClassic() || !!(G.map && G.map.opts && G.map.opts.events));
-  const deckOf = (G, deck) => DM.isClassic() ? DM.CARDS[deck] : DM.MODE_CARDS && DM.MODE_CARDS[DM.mode] ? DM.MODE_CARDS[DM.mode][deck] : DM.CARDS_NORMAL[deck];
+  // ---- le carte della montagna degli scenari (facoltative: "Carte della montagna" in Nuova partita → Scenari) ----
+  // Chi entra in Alta montagna (la cresta delle Alpi) pesca una carta: più leggere di quelle del Classico, con il sapore dell'epoca.
+  const mount = (cold, extra) => [
+    { title: TA, text: '…oh no, una valanga! Il 20% delle truppe dell’esercito che ti ha fatto pescare questa carta muore (almeno 1 truppa).', play: deathCard(20, 1, 'muore') },
+    cold,
+    { title: TA, text: '…i pastori del posto vi mostrano un sentiero: l’esercito può muoversi ancora una volta in questo turno.',
+      play: G => { (G.cardArmy || []).forEach(v => { v.free = true; }); return 'L’esercito può muoversi ancora una volta (non conta nel limite).'; } },
+    { title: TA, text: '…una frana blocca il passo: l’esercito non può muoversi nel prossimo turno.',
+      play: G => { (G.cardArmy || []).forEach(v => { v.stopR = G.round + 1; }); return 'L’esercito resta fermo nel prossimo turno.'; } },
+    { title: TA, text: '…dalla cima vedi tutta la pianura: per 2 giri chi tira da lontano in questo esercito ha la gittata doppia anche quando scende (non si somma a quella della montagna).',
+      play: G => { (G.cardArmy || []).forEach(v => { v.vista = G.round + 2; }); return 'Per 2 giri gittata doppia per chi tira da lontano.'; } },
+    { title: TA, text: '…il passo è libero e il tempo è bello: non succede niente.', play: () => 'Per fortuna non succede niente.' },
+    extra
+  ];
+  const coldCard = text => ({ title: TA, text, play: deathCard(10, 1, 'muore') });
+  DM.MOUNTAIN_CARDS = {
+    antica: mount({ title: TA, text: '…fa un freddo terribile: muore il 10% delle truppe dell’esercito che ti ha fatto pescare questa carta (almeno 1 truppa); se ci sono Elefanti, ne muore anche uno.',
+      play: (G, A) => { const El = ground(A).filter(u => u.t === 'T'), e = killSome(G, El, Math.min(1, El.length)); return deathCard(10, 1, 'muore')(G, A.filter(u => G.units.includes(u) && !u.lost)) + (e ? ' Muore anche un Elefante.' : ''); } },
+      { title: TA, text: '…i montanari vi tendono un’imboscata dall’alto e fanno rotolare i massi: muore il 10% delle truppe dell’esercito (almeno 1 truppa).', play: deathCard(10, 1, 'muore') }),
+    medioevo: mount(coldCard('…una tormenta di neve: il 10% delle truppe dell’esercito che ti ha fatto pescare questa carta muore di freddo (almeno 1 truppa).'),
+      { title: TA, text: '…i signori del passo chiedono il pedaggio: paga 2.000 soldi.', play: (G, A, p) => lose(G, p, 2000) }),
+    polvere: mount(coldCard('…una bufera di neve: il 10% delle truppe dell’esercito che ti ha fatto pescare questa carta muore assiderato (almeno 1 truppa).'),
+      { title: TA, text: '…i muli con le provviste cadono in un burrone: paga 2.000 soldi per ricomprarle.', play: (G, A, p) => lose(G, p, 2000) }),
+    normale: mount(coldCard('…una bufera di neve: il 10% delle truppe dell’esercito che ti ha fatto pescare questa carta muore assiderato (almeno 1 truppa).'),
+      { title: TA, text: '…la nebbia scende sul ghiacciaio: il 10% delle truppe dell’esercito si perde e scompare (almeno 1 truppa).', play: deathCard(10, 1, 'scompare') })
+  };
+  // il testo delle regole: art(testo, titolo) è quello del regolamento che lo usa
+  DM.mountainRules = (mode, art) => {
+    const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+    return art('Negli scenari con le Alpi una cresta di Alta montagna va dalle Alpi Marittime alle Alpi Giulie: per passare dalla Gallia (o dalla Francia, dalla Svizzera, dalla Germania) alla pianura del Po bisogna attraversarla. Restano aperte solo la costa ligure e la porta di Lubiana. Se in Nuova partita si sceglie «Carte della montagna: Sì» (è già scelto), ogni volta che un esercito di terra entra in Alta montagna (o ci si muove dentro) pesca una carta da questo mazzo; le carte tornano nel mazzo.', 'Carte della montagna') +
+      '<ul>' + (DM.MOUNTAIN_CARDS[mode] || DM.MOUNTAIN_CARDS.normale).map(c => '<li>' + cap(c.text.replace(/^…/, '')) + '</li>').join('') + '</ul>';
+  };
+  // le carte della montagna valgono solo negli scenari che le hanno (G.mcards), fuori dal Classico, per l'Alta montagna
+  DM.mountainCards = G => !!(G && G.mcards) && !DM.isClassic();
+  const deckOf = (G, deck) => DM.isClassic() ? DM.CARDS[deck] : deck === 'A' && DM.mountainCards(G) ? DM.MOUNTAIN_CARDS[DM.mode] || DM.MOUNTAIN_CARDS.normale : DM.MODE_CARDS && DM.MODE_CARDS[DM.mode] ? DM.MODE_CARDS[DM.mode][deck] : DM.CARDS_NORMAL[deck];
   // quanto paga il Banco adesso (corsa all'oro ×3, meteoriti: metalli a metà, crollo del Banco a metà)
   DM.bankPrice = (G, m) => {
     let p = DM.BANK[m][1];

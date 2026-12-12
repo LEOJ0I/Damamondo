@@ -471,3 +471,76 @@ test('invenzioni: nella macchina del tempo si compra solo quello che era già st
   assert.equal(DM.invented(N, 'superbomba'), true);
   DM.game = null;
 });
+
+// ---- la cresta delle Alpi e le carte della montagna ----
+const viewOf = (G, id) => DM.scenData(G.map.opts, id).view;
+const geo = (G, id) => { const v = viewOf(G, id); return { x: lo => (lo - v[0]) / (v[1] - v[0]) * DM.W, y: la => (la - v[2]) / (v[3] - v[2]) * DM.H }; };
+// da nord a sud lungo un meridiano: dove comincia e dove finisce l'Alta montagna
+const crestAt = (G, P, lo, la1, la2) => { let first = null, last = null; for (let y = P.y(la1); y <= P.y(la2); y += .05) if (DM.bAt(G, P.x(lo), y) === 'A') { if (first === null) first = y; last = y; } return first === null ? null : [first, last]; };
+
+test('Alpi: una cresta continua di Alta montagna dalle Alpi Marittime alle Giulie; la costa ligure resta aperta', () => {
+  for (const id of ['roma218', 'europa1941']) {
+    const G = DM.newScenario(id, 0, 'normale'), P = geo(G, id);
+    // ogni meridiano dalle Alpi Marittime alle Giulie attraversa la cresta
+    for (let lo = 7.0; lo <= 13.8; lo += .1) assert.ok(crestAt(G, P, lo, 48.0, 44.0), id + ': cresta a ' + lo.toFixed(1));
+    // la costa ligure, da Nizza a Genova, senza Alta montagna: una visita a caselle di 1 mm
+    const st = .1, ok = (x, y) => { const b = DM.bAt(G, x, y); return b && !'SFA'.includes(b); };
+    const s = [Math.round(P.x(7.0) / st), Math.round(P.y(43.75) / st)], t = [Math.round(P.x(8.8) / st), Math.round(P.y(44.4) / st)];
+    const x0 = Math.round(P.x(6.6) / st), x1 = Math.round(P.x(9.2) / st), y0 = Math.round(P.y(44.6) / st), y1 = Math.round(P.y(43.4) / st);
+    const seen = new Set(), q = [];
+    // si parte dalla prima casella di terra vicino a Nizza
+    for (let d = 0; d < 20 && !q.length; d++) for (let i = -d; i <= d; i++) for (let j = -d; j <= d; j++) if (!q.length && ok((s[0] + i + .5) * st, (s[1] + j + .5) * st)) { q.push([s[0] + i, s[1] + j]); seen.add((s[0] + i) + ',' + (s[1] + j)); }
+    let found = false;
+    for (let k = 0; k < q.length && !found; k++) {
+      const [i, j] = q[k];
+      if (Math.abs(i - t[0]) < 6 && Math.abs(j - t[1]) < 6) found = true;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const a = i + di, b = j + dj, key = a + ',' + b;
+        if (a < x0 || a > x1 || b < y0 || b > y1 || seen.has(key) || !ok((a + .5) * st, (b + .5) * st)) continue;
+        seen.add(key); q.push([a, b]);
+      }
+    }
+    assert.ok(found, id + ': da Nizza a Genova lungo la costa senza Alta montagna');
+    assert.deepEqual(G.sites.filter(z => DM.bAt(G, z.x, z.y) === 'A').map(z => z.name), [], id + ': nessun edificio sulla cresta');
+  }
+});
+
+test('carte della montagna: chi attraversa la cresta pesca una carta del mazzo della sua epoca (solo se scelte, solo negli scenari con le Alpi)', () => {
+  const cross = (G, id) => {
+    const P = geo(G, id), [a, b] = crestAt(G, P, 8.0, 47.2, 45.8);
+    const u = G.units.find(z => z.o === G.p && DM.TROOPS[z.t].kind === 'land' && !z.carried);
+    DM.armyOf(G, u).forEach(z => { z.g = null; });
+    u.x = P.x(8.0); u.y = a - .3; u.m = false; delete u.mc;
+    G.cardsShown = [];
+    DM.moveUnit(G, u, P.x(8.0), b + .3);
+    return G.cardsShown;
+  };
+  const G = DM.newScenario('roma218', 0, 'normale', { mcards: true });
+  assert.equal(G.mcards, true);
+  const c = cross(G, 'roma218');
+  assert.equal(c.length, 1);
+  assert.equal(c[0].deck, 'A');
+  assert.ok(DM.MOUNTAIN_CARDS.antica.some(k => k.text === c[0].text), 'carta dell’Antichità');
+  assert.equal(DM.deserialize(DM.serialize(G)).mcards, true);   // si salva con la partita
+  assert.equal(cross(DM.newScenario('roma218', 0, 'normale', { mcards: false }), 'roma218').length, 0);   // «No»: niente carte
+  const H = DM.newScenario('europa1941', 0, 'normale', { mcards: true }), h = cross(H, 'europa1941');
+  assert.equal(h.length, 1);
+  assert.ok(DM.MOUNTAIN_CARDS.normale.some(k => k.text === h[0].text), 'carta di oggi');
+  assert.equal(DM.newScenario('grecia480', 0, 'normale', { mcards: true }).mcards, undefined);   // in Grecia non ci sono le Alpi
+  // i mazzi: 7 carte, una sola valanga e il passo libero in tutti
+  for (const m of ['antica', 'medioevo', 'polvere', 'normale']) {
+    assert.equal(DM.MOUNTAIN_CARDS[m].length, 7, m);
+    assert.ok(DM.MOUNTAIN_CARDS[m].some(k => /valanga/.test(k.text)) && DM.MOUNTAIN_CARDS[m].some(k => /passo è libero/.test(k.text)), m);
+  }
+});
+
+test('carta «vista dalla cima» negli scenari: gittata doppia solo per chi tira da lontano, senza sommarla all’Alta montagna', () => {
+  const G = DM.newScenario('roma218', 0, 'normale', { mcards: true });
+  let A = null, P = null;
+  for (let y = .25; y < DM.H && !(A && P); y += .25) for (let x = .25; x < DM.W && !(A && P); x += .25) { const b = DM.bAt(G, x, y); if (!A && b === 'A') A = [x, y]; if (!P && b === 'P') P = [x, y]; }
+  const g = (t, p, vista) => { const u = DM.addUnit(G, t, 0, ...p); if (vista) u.vista = G.round + 2; return DM.stat(G, u)[1]; };
+  assert.equal(g('F', A, true), g('F', A, false));   // Arciere in Alta montagna: resta ×2,5 (6,2), non ×5
+  assert.equal(g('F', A, false), 6.2);
+  assert.equal(g('F', P, true), 5);                  // sceso in pianura: 2,5 × 2
+  assert.equal(g('S', P, true), .5);                 // lo Spadaccino (corpo a corpo) non cambia
+});

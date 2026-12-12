@@ -46,7 +46,7 @@
   const b = (m, label, cls, arg) => `<button type="button" class="big${cls ? ' ' + cls : ''}" data-m="${m}"${arg !== undefined ? ` data-arg="${arg}"` : ''}>${label}</button>`;
   const title = '<h1 class="title">DAMAMONDO</h1>';
   let msg = '', np = 2, asking = null, mode = 'normale', zlvl = 'normale';
-  let scen = '', sides = [0], smulti = false, slvl = 'normale', sgoal = true;   // scenari: quale, gli stati guidati da persone (più di uno: più persone sullo stesso telefono), il livello dei bot   // mode: 'normale', 'zombie' o 'classico' (dopo la mappa originale); zlvl: livello degli zombi
+  let scen = '', sides = [0], smulti = false, slvl = 'normale', sgoal = true, smcard = true;   // scenari: quale, gli stati guidati da persone (più di uno: più persone sullo stesso telefono), il livello dei bot   // mode: 'normale', 'zombie' o 'classico' (dopo la mappa originale); zlvl: livello degli zombi
   let who = ['', '', '', '', '', ''];   // per ogni giocatore: '' = persona, oppure il livello del bot
   // per ogni persona: 'me' = il tuo profilo, un numero = un altro profilo del telefono, 'guest' = amico ospite (col suo codice), '' = senza profilo
   const prof = ['me', '', '', '', '', ''], gcode = ['', '', '', '', '', ''];
@@ -339,7 +339,9 @@
       '<div class="card"><b>Livello dei bot</b><span class="seg wide" role="group" aria-label="Livello dei bot">' +
         Object.keys(DM.BOT_LEVELS).map(k => seg('lvl', k, DM.BOT_LEVELS[k], R.lvl === k)).join('') + '</span>' +
       '<b>🎯 Obiettivi segreti</b><span class="seg" role="group" aria-label="Obiettivi segreti">' + seg('goal', 1, 'Sì', !!o.goal) + seg('goal', 0, 'No', !o.goal) + '</span>' +
-      `<small class="sub">${o.goal ? 'Ognuno pesca una carta obiettivo a caso, che vede solo sul suo telefono. Chi la completa fa vincere tutta la sua alleanza.' : 'Si vince solo eliminando i nemici.'}</small></div>`;
+      `<small class="sub">${o.goal ? 'Ognuno pesca una carta obiettivo a caso, che vede solo sul suo telefono. Chi la completa fa vincere tutta la sua alleanza.' : 'Si vince solo eliminando i nemici.'}</small>` +
+      (DM.scenAlps(S.id) ? '<b>🏔️ Carte della montagna</b><span class="seg" role="group" aria-label="Carte della montagna">' + seg('mcard', 1, 'Sì', o.mcard !== 0) + seg('mcard', 0, 'No', o.mcard === 0) + '</span>' +
+        `<small class="sub">${o.mcard !== 0 ? MCARD_ON : MCARD_OFF}</small>` : '') + '</div>';
   }
   // Scenari: quale scenario, quale stato giochi, il livello dei bot
   // "Prova la rete": quali strade funzionano da questo dispositivo (per capire perché due dispositivi non si collegano)
@@ -382,7 +384,14 @@
         `<small>${e(z.desc)}${team(o).length ? ' Alleati: ' + e(team(o).join(', ')) + '.' : ''}</small></button>`).join('') + '</div></div>' +
       '<div class="card"><b>Livello dei bot</b><span class="seg wide" role="group" aria-label="Livello dei bot">' +
         Object.keys(DM.BOT_LEVELS).map(k => `<button type="button" data-m="slvl" data-arg="${k}" aria-pressed="${slvl === k}"${slvl === k ? ' class="on"' : ''}>${DM.BOT_LEVELS[k]}</button>`).join('') + '</span></div>' +
-      (S.goals ? goalCard() : '');
+      (S.goals ? goalCard() : '') + (DM.scenAlps(S.id) ? mcardCard() : '');
+  }
+  // carte della montagna: sì / no (solo negli scenari con le Alpi)
+  const MCARD_ON = 'Chi entra in Alta montagna (la cresta delle Alpi) pesca una carta della montagna: valanghe, bufere, frane, ma anche sentieri e cime da cui si vede lontano.', MCARD_OFF = 'Si attraversano le Alpi senza pescare carte.';
+  function mcardCard() {
+    return '<div class="card"><b>🏔️ Carte della montagna</b><span class="seg" role="group" aria-label="Carte della montagna">' +
+      [[1, 'Sì'], [0, 'No']].map(([k, t]) => `<button type="button" data-m="smcard" data-arg="${k}" aria-pressed="${smcard === !!k}"${smcard === !!k ? ' class="on"' : ''}>${t}</button>`).join('') +
+      '</span><small class="sub">' + (smcard ? MCARD_ON : MCARD_OFF) + '</small></div>';
   }
   // obiettivi segreti: sì / no
   function goalCard() {
@@ -395,7 +404,7 @@
   function startScenario() {
     $('menuBody').innerHTML = title + '<p class="msg center">Preparo la mappa…</p>';
     setTimeout(() => {
-      const S = DM.scenarioById(scen), G = DM.newScenario(scen, sides.slice(), slvl, { goals: sgoal });   // 1812, 1860, 1861 nella Polvere da sparo, Roma nell'Antichità
+      const S = DM.scenarioById(scen), G = DM.newScenario(scen, sides.slice(), slvl, { goals: sgoal, mcards: smcard });   // 1812, 1860, 1861 nella Polvere da sparo, Roma nell'Antichità
       G.looks = G.players.map((q, i) => i === sides[0] ? { self: true } : null);
       const me = DM.Profiles.me(); if (me) G.owner = me.id;
       const slot = DM.Slots.create(DM.serialize(G));
@@ -622,6 +631,7 @@
     smulti: k => { smulti = k === '1' || k === 1; if (!smulti) sides = sides.slice(0, 1); DM.showMenu('nuova'); },
     slvl: k => { slvl = DM.BOT_LEVELS[k] ? k : 'normale'; DM.showMenu('nuova'); },
     sgoal: k => { sgoal = k === '1' || k === 1 || k === true; DM.showMenu('nuova'); },
+    smcard: k => { smcard = k === '1' || k === 1 || k === true; DM.showMenu('nuova'); },
     iniziaScen: startScenario,
     zlvl: k => { zlvl = DM.ZOMBIE_LEVELS[k] ? k : 'normale'; DM.showMenu('nuova'); },
     np: n => { np = +n; document.querySelectorAll('[data-m=np]').forEach(x => { x.classList.toggle('on', +x.dataset.arg === np); x.setAttribute('aria-pressed', +x.dataset.arg === np); }); redrawWho(); },
