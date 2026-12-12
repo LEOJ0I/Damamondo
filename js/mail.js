@@ -28,6 +28,29 @@
         '<p>⚔️ Puoi giocare sullo stesso telefono con gli amici o contro i bot, oppure in <b>Multiplayer</b>, ognuno dal suo telefono.</p>' +
         `<p>💡 Hai un’idea per il gioco? Scrivila a <a href="mailto:${EMAIL}">${EMAIL}</a>!</p>` +
         '<p>Buona conquista! 🌍</p>' },
+    { id: 'storia2', date: '2026-12-12', icon: '⏳', big: true, title: 'Cinque nuovi viaggi nel tempo… e la Tana del Drago!',
+      body: '<p>Nella <b>Macchina del tempo</b> ci sono cinque viaggi nuovi:</p><ul>' +
+        '<li>🛡️ <b>Grecia, 480 a.C.</b>: Serse passa l’Ellesponto su un ponte di barche. Atene e Sparta riusciranno a fermarlo?</li>' +
+        '<li>🏺 <b>Grecia, 431 a.C.</b>: Atene contro Sparta. Atene si chiude nelle sue mura, con le Lunghe Mura fino al porto del Pireo.</li>' +
+        '<li>🔔 <b>Lombardia, 1176</b>: la Lega Lombarda contro il Barbarossa. Milano ha il Carroccio: arriverai fino a Legnano?</li>' +
+        '<li>⚜️ <b>Francia, 1429</b>: la guerra dei Cent’anni. Gli Inglesi assediano Orléans: riuscirai a liberarla?</li>' +
+        '<li>👑 <b>Europa, 1756</b>: la guerra dei Sette anni. La Prussia contro mezza Europa.</li></ul>' +
+        '<p>E poi:</p><ul>' +
+        '<li>🗺️ <b>Mappe più grandi</b>: il 1756, il 1429 e Roma contro Cartagine si giocano su 90 × 63 cm. Per vedere tutto basta scorrere.</li>' +
+        '<li>🌊 I <b>confini</b> seguono i fiumi e le montagne, come negli atlanti di storia.</li>' +
+        '<li>🏔️ Sulle <b>Alpi</b> c’è una cresta di Alta montagna. Chi la attraversa pesca una <b>carta della montagna</b>: valanghe, tormente, sentieri segreti… Se non ti piacciono, puoi toglierle in Nuova partita.</li>' +
+        '<li>📜 Negli scenari storici <b>niente magia</b>: niente Mago e niente Drago. Al posto del Mago c’è il <b>Frate</b>, che cura i feriti.</li></ul>' +
+        '<p>⚖️ <b>Regole nuove</b>, in tutte le epoche:</p><ul>' +
+        '<li>🧱 <b>Dietro le mura</b>: chi combatte corpo a corpo non arriva, chi tira da lontano fa metà danno. Le macchine d’assedio, chi vola e le Bombe fanno danno pieno.</li>' +
+        '<li>⛰️ <b>Dall’alto si tira più lontano</b> anche nella modalità Damamondo: Soldato e Carrarmato hanno la gittata ×2 in Montagna e ×2,5 in Alta montagna (nel Classico no).</li>' +
+        '<li>🤖 I <b>bot</b> sono più furbi: aprono un varco nelle mura prima di entrare e marciano verso le città del loro obiettivo.</li></ul>' +
+        '<p>🐉 <b>Medioevo: la Tana del Drago</b></p><ul>' +
+        '<li>Il Drago si compra solo nella sua <b>Tana</b>, che si costruisce in Montagna, Alta montagna o Vulcanico e costa 30.000 soldi + 5 t di pietra.</li>' +
+        '<li>Il Drago obbedisce solo ai <b>Maghi</b>: ci vuole un Mago in groppa o entro 4 cm. Senza Mago, a fine turno torna istantaneamente nella Tana e dorme per un turno intero. Poi, per svegliarlo, porta un Mago nella Tana.</li>' +
+        '<li>In groppa salgono fino a <b>3 Maghi</b> e volano con lui. Ma attento: i nemici possono colpirli, e se il Drago muore cadono anche loro!</li>' +
+        '<li>Nella Tana il Drago guarisce: +500 di vita a ogni turno.</li>' +
+        '<li>🧙 Il <b>Mago</b> non combatte più: cura i feriti e comanda il Drago.</li></ul>' +
+        '<p>Trovi tutto in <b>Gioca → Locale → Nuova partita</b>, e anche online.</p>' },
     { id: 'epoche2', date: '2026-12-10', icon: '🏛️', big: true, img: 'img/posta/epoche.jpg', title: 'Le epoche arrivano in Damamondo!',
       body: '<p>Adesso puoi giocare in tre epoche nuove, ognuna con le sue truppe e le sue regole:</p><ul>' +
         '<li>🏛️ <b>Antichità</b>: Legionari con lo scudo, Arcieri, Catapulte, Elefanti da guerra… e il Fulmine di Giove ⚡</li>' +

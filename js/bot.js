@@ -196,6 +196,7 @@
   // ---------- il turno ----------
   DM.botTurn = function* (G) {
     if (G.zb && G.p === G.zb.o && DM.zombieTurn) { yield* DM.zombieTurn(G); return; }   // modalità Zombie: il turno degli zombi
+    if (G.bat && DM.battleBotDeploy) { yield* DM.battleBotDeploy(G); if (G.bat.dep) return; }   // Battaglia (🧪): compra e schiera; poi i rinforzi
     const o = G.p, q = G.players[o];
     let L = LEVEL[(G.bots || [])[o]] || LEVEL.normale;
     // Classico: niente miniere né Banco, solo soldi (pochi): si tiene poco da parte, prima Città (rendono subito) e Soldati
@@ -208,6 +209,7 @@
     if (DM.isPolvere && DM.isPolvere()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'R'], 4: ['S', 'R', 'K', 'B', 'P', 'bomba'] }[L.wants.length] || ['B', 'K', 'S', 'R', 'P', 'V', 'bomba', 'superbomba'] });
     if (classic) L = Object.assign({}, L, { keep: Math.min(L.keep, 3000), wants: L.wants.includes('T') ? ['S', 'T', 'E', 'bomba', 'superbomba'].filter(k => L.wants.includes(k) || k === 'S') : L.wants });
     const saveR = G.tapR; G.tapR = .6;
+    const riderOf = new Map();   // Medioevo: il Mago che va in groppa a ogni Drago
     const mine = s => s.o === o, foe = enemyOf(G, o);
     const visible = e => !(e.t && DM.hiddenFrom && DM.hiddenFrom(G, e, o));   // i Sottomarini nascosti: il bot non li vede (come una persona)
     const cap = () => DM.capitalOf(G, o);
@@ -259,7 +261,7 @@
       const m = q.sold || DM.MATERIALS.filter(k => Math.floor(spare(k) / DM.BANK[k][0]) > 0).sort((a, b) => spare(b) * value(b) - spare(a) * value(a))[0];
       let left = m ? spare(m) : 0;
       // si vende prima dalle miniere (lontane), poi dalle città
-      if (m) for (const s of G.sites.filter(mine).sort((a, b) => (SHOPS.includes(a.k) ? 1 : 0) - (SHOPS.includes(b.k) ? 1 : 0))) {
+      if (m) for (const s of G.sites.filter(z => mine(z) && z.k !== 'grotta').sort((a, b) => (SHOPS.includes(a.k) ? 1 : 0) - (SHOPS.includes(b.k) ? 1 : 0))) {
         const n = Math.floor(Math.min(s.inv.mat[m] || 0, left) / DM.BANK[m][0]);
         if (n > 0 && (r = attempt(G, () => DM.sell(G, s, m, n)))) { left -= n * DM.BANK[m][0]; yield say(r, 'act', [s.x, s.y]); }
       }
@@ -269,7 +271,7 @@
     //     poi metà dei soldi e dei materiali delle truppe va nella Città (o nell'Accampamento) collegata più vicina al fronte,
     //     così le truppe nuove nascono più vicino al nemico. Un edificio attaccato per 2 giri non manda e non riceve (ci pensa il Carro).
     if (roadsOn && myCap && !DM.roadBlocked(G, myCap)) {
-      for (const s of netOf(myCap).filter(z => !SHOPS.includes(z.k) && z.k !== 'porto' && !z.par)) {
+      for (const s of netOf(myCap).filter(z => !SHOPS.includes(z.k) && z.k !== 'porto' && z.k !== 'grotta' && !z.par)) {   // la Tana del Drago tiene i soldi del Drago
         const items = { mon: s.inv.mon };
         Object.keys(s.inv.mat).forEach(m => { if (s.inv.mat[m] > 0) items[m] = s.inv.mat[m]; });
         if ((r = roadMove(s, myCap, items))) yield say(r, 'act', [s.x, s.y]);
@@ -329,7 +331,8 @@
         if (k === 'Q' && G.units.filter(u => u.o === o && u.t === 'Q').length + (q.res.Q || 0) >= 2 + Math.floor(G.round / 30)) break;   // pochi Arieti
         if (T[k] && T[k].heal) {   // chi cura (il Mago): circa uno ogni 5 truppe di terra
           const mineU = G.units.filter(u => u.o === o && T[u.t].kind === 'land' && u.t !== 'C');
-          if (mineU.filter(u => T[u.t].heal).length + (q.res[k] || 0) >= Math.max(1, Math.ceil(mineU.filter(u => !T[u.t].heal).length / 5))) break;
+          const nDr = T[k].magic ? G.units.filter(u => u.o === o && T[u.t].riders).length : 0;   // Medioevo: un Mago in più per il Drago
+          if (mineU.filter(u => T[u.t].heal).length + (q.res[k] || 0) >= Math.max(1, Math.ceil(mineU.filter(u => !T[u.t].heal).length / 5)) + nDr) break;
         }
         const ok = DM.COST[k] && DM.COST[k].some(c => s.inv.mon - c.m >= (k === 'min' || k === 'acc' ? 0 : L.keep) && DM.canPay([s.inv], c));
         if (!ok) continue;
@@ -403,6 +406,21 @@
       const [x, y] = ok[0];
       if ((r = attempt(G, () => DM.buildSite(G, k, x, y)))) yield say(r, 'act', [x, y]); else break;
     }
+    // Medioevo: la Tana del Drago (lì si compra il Drago) in Montagna, Alta montagna o Vulcanico, vicino alle truppe e non lontana
+    // dalla Capitale. Si compra solo se c'è già il posto, e solo con le strade: i soldi e i materiali del Drago ci arrivano così
+    if (DM.COST.grotta && roadsOn && myCap && L.wants.includes('E') && !(DM.banned && DM.banned(G, 'E')) && !DM.lairOf(G, o) &&
+      !G.units.some(u => u.o === o && T[u.t].lair) && DM.moneyOf(G, o) > 250000 && (stock('ossidiana') >= 50 || made('ossidiana'))) {   // senza ossidiana il Drago non si compra
+      const ok = [];
+      for (let y = myCap.y - L.roadLen; y <= myCap.y + L.roadLen; y += .5) for (let x = myCap.x - L.roadLen; x <= myCap.x + L.roadLen; x += .5) {
+        if (Math.hypot(x - myCap.x, y - myCap.y) > L.roadLen || !DM.SITE_BIOMES.grotta.includes(DM.bAt(G, x, y) || 'S') || DM.terrAt(G, x, y) !== o) continue;
+        if (!G.sites.some(s => Math.hypot(s.x - x, s.y - y) < 1) && DM.troopNear(G, o, x, y, 2)) ok.push([x, y]);
+      }
+      if (ok.length) {
+        ok.sort((a, b) => Math.hypot(a[0] - myCap.x, a[1] - myCap.y) - Math.hypot(b[0] - myCap.x, b[1] - myCap.y));
+        if (!(q.res.grotta > 0) && (r = attempt(G, () => DM.buy(G, myCap, 'grotta')))) yield say(r, 'act', [myCap.x, myCap.y]);
+        if (q.res.grotta > 0) for (const [x, y] of ok.slice(0, 10)) if ((r = attempt(G, () => DM.buildSite(G, 'grotta', x, y)))) { yield say({ msg: G.names[o] + ': ' + r.msg }, 'act', [x, y]); break; }
+      }
+    }
     if (q.res.porto > 0 && (q.res.N > 0 || q.res.X > 0) && !G.sites.some(s => mine(s) && s.k === 'porto')) {
       const ok = homeSpots(.4, 1.6).filter(([x, y]) => DM.bAt(G, x, y) === 'S' || DM.bAt(G, x, y) === 'F');
       for (const [x, y] of ok.slice(0, 40)) if ((r = attempt(G, () => DM.buildSite(G, 'porto', x, y)))) { yield say(r, 'act', [x, y]); break; }
@@ -454,7 +472,7 @@
     //     e più economico da collegare (prima le miniere, poi Porti, Città e Accampamenti). Niente ponti.
     if (roadsOn && myCap && G.roads.filter(z => z.o === o).length < L.roads) {
       const net = [myCap].concat(netOf(myCap)).filter(z => !z.par);
-      const val = { min: 3, porto: 2, citta: 1.6, acc: 1.3, col: 1, aer: 1 };
+      const val = { min: 3, grotta: 2.5, porto: 2, citta: 1.6, acc: 1.3, col: 1, aer: 1 };
       let best = null;
       for (const z of G.sites.filter(z => mine(z) && !z.par && val[z.k] && !net.includes(z))) for (const a of net) {
         if (dist(a, z) > L.roadLen) continue;
@@ -466,6 +484,19 @@
       // si paga con quello che c'è nei due edifici; restano almeno i soldi da tenere da parte
       if (best && best.a.inv.mon + best.b.site.inv.mon - best.cost.m >= L.keep && DM.canPay([best.a.inv, best.b.site.inv], best.cost) &&
         (r = attempt(G, () => DM.buildRoad(G, best.a, best.b)))) yield say({ msg: G.names[o] + ': ' + r.msg.charAt(0).toLowerCase() + r.msg.slice(1).replace(/\.$/, '') + ' da ' + DM.nameOf(best.a.k) + ' a ' + DM.nameOf(best.b.site.k) + '.' }, 'act', [best.b.x, best.b.y]);
+    }
+
+    // 3d) Medioevo: il Drago si compra nella Tana; soldi, oro e ossidiana ci arrivano lungo la strada dalla Capitale
+    const lair = DM.lairOf ? DM.lairOf(G, o) : null;
+    if (lair && DM.COST.E && L.wants.includes('E') && !DM.maxError(G, 'E') && !(DM.banned && DM.banned(G, 'E'))) {
+      const c = DM.COST.E[0];
+      if (!DM.canPay([lair.inv], c) && myCap && netOf(myCap).includes(lair) && !DM.roadBlocked(G, lair) && !DM.roadBlocked(G, myCap)) {
+        const items = { mon: c.m - lair.inv.mon };
+        Object.keys(c.r).forEach(m => { items[m] = c.r[m] - (lair.inv.mat[m] || 0); });
+        const can = myCap.inv.mon - Math.max(0, items.mon) >= L.keep && Object.keys(c.r).every(m => (myCap.inv.mat[m] || 0) >= items[m]);
+        if (can && (r = roadMove(myCap, lair, items))) yield say(r, 'act', [lair.x, lair.y]);
+      }
+      if ((r = attempt(G, () => DM.buy(G, lair, 'E')))) yield say(r, 'act', [lair.x, lair.y]);
     }
 
     // 4) schierare le truppe della riserva vicino alle basi (dal lato libero), le navi nei Porti
@@ -507,7 +538,7 @@
     // 6) eserciti: truppe di terra vicine, ancora ferme, si uniscono
     if (L.armies) {
       // i Maghi (chi cura) non fanno eserciti a casa: entrano negli eserciti che combattono (1 ogni 5 truppe), qui sotto
-      const free = own().filter(u => !u.g && !u.m && !DM.frozen(G, u) && !T[u.t].heal && ((T[u.t].kind === 'land' && u.t !== 'C') || u.t === 'E' || u.t === 'N' || u.t === 'V'));
+      const free = own().filter(u => !u.g && !u.m && !DM.frozen(G, u) && !T[u.t].heal && ((T[u.t].kind === 'land' && u.t !== 'C') || (u.t === 'E' && !T[u.t].riders) || u.t === 'N' || u.t === 'V'));   // il Drago del Medioevo va da solo, con i Maghi in groppa
       const used = new Set();
       // epoche antiche: le macchine d'assedio (Catapulta, Trabucco, Ariete, Cannone) sono lente: fanno un esercito a parte,
       // così gli eserciti veloci arrivano davvero alle città nemiche
@@ -534,6 +565,8 @@
       }
     }
 
+    // 6a) Medioevo: un Mago sale in groppa al Drago (il Mago libero più vicino al Drago è suo: non entra negli eserciti)
+    yield* mount();
     // 6a) chi cura (Medioevo: il Mago) entra in un esercito vicino (entro 1 cm, ancora fermo) che ha pochi curatori
     if (L.armies) yield* joinHealers();
 
@@ -583,13 +616,16 @@
       const armiesWait = movers().some(v => v.g && !skip.has(v.id) && DM.armyOf(G, v).some(w => T[w.t].kind !== 'air'));
       for (const u of movers().filter(u => !skip.has(u.id))) {
         if (u.t === 'C' && !u.g && armiesWait && cartMoves >= Math.ceil(limit / 2)) continue;
+        if (T[u.t].riders && !DM.aboard(G, u).length && !G.bat) continue;   // Medioevo: il Drago senza Mago aspetta il suo Mago (in Battaglia va da solo)
         const A = DM.armyOf(G, u), kind = T[u.t].kind, st = DM.stat(G, u), strong = A.reduce((t, v) => t + v.hp, 0);
         let goal = null, score = 0, isMarch = false;
         // Polvere da sparo: i tesori. Un forziere che si vede (la Mongolfiera l'ha trovato): ci va la truppa di terra libera più vicina
         const gold = goldFor(u);
         const onlyCarts = !own().some(v => T[v.t].kind === 'land' && v.t !== 'C');
-        const lone = T[u.t].heal && A.length === 1 && healTarget(u);
-        if (lone) {
+        const lone = T[u.t].heal && A.length === 1 && healTarget(u), toDragon = A.length === 1 ? riderOf.get(u) : null;
+        if (toDragon && dist(u, toDragon) > .8) {
+          goal = [toDragon.x, toDragon.y]; score = 34;   // il Mago del Drago va dal suo Drago (nella Tana lo sveglia)
+        } else if (lone) {
           goal = [lone.x, lone.y]; score = 29;   // il Mago raggiunge l'esercito (il prossimo turno ci entra)
         } else if (gold) {
           // lungo il percorso più veloce (gira intorno a paludi e montagne), con il passo della truppa più lenta
@@ -655,6 +691,11 @@
               : E.filter(e => e.k && reach(kind, e)).sort((a, b) => dist(a, u) - dist(b, u))[0];
             if (e) { goal = toward(u, e, st[1] * .8); score = (L.campaign < 10 ? 16 : 12) + (u.g ? 4 : 0) + (big ? 4 : 0); }
           }
+          // Battaglia: non ci sono edifici né territori, si va incontro al nemico più vicino (prima gli eserciti)
+          if (!goal && G.bat && st[0] > 0) {
+            const e = E.filter(e => !e.k && reach(kind, e)).sort((a, b) => dist(a, u) - dist(b, u))[0];
+            if (e) { goal = toward(u, e, st[1] * .8); score = 14 + (u.g ? 4 : 0) - dist(u, e) * .1; }
+          }
           // conquista: terra di nessuno (o, più avanti, del nemico) vicina
           if (!goal && kind !== 'sea') {
             const late = G.round >= 15 && L.defend;
@@ -689,6 +730,7 @@
       if (!moved) DM.armyOf(G, u).forEach(v => skip.add(v.id));
     }
     // 9) di nuovo cure, arrembaggi e spari, con chi si è avvicinato
+    yield* mount();
     yield* heals();
     yield* boards();
     yield* shootAll();
@@ -873,10 +915,23 @@
         if ((r = attempt(G, () => DM.heal(G, u)))) yield say(r, 'heal', [u.x, u.y], { from, pts });
       }
     }
+    // Medioevo: i Draghi senza nessuno in groppa; per ognuno il Mago libero più vicino (riderOf: Mago → Drago)
+    function pickRiders() {
+      riderOf.clear();
+      for (const d of own().filter(u => T[u.t].riders && !DM.aboard(G, u).length)) {
+        const m = own().filter(v => T[d.t].riders.includes(v.t) && !v.g && !riderOf.has(v)).sort((a, b) => dist(a, d) - dist(b, d))[0];
+        if (m) riderOf.set(m, d);
+      }
+    }
+    function* mount() {
+      pickRiders();
+      for (const [m, d] of [...riderOf]) if (dist(m, d) <= 1 && (r = attempt(G, () => DM.board(G, d, m)))) yield say({ msg: G.names[o] + ': ' + r.msg }, 'act', [d.x, d.y]);
+      pickRiders();
+    }
     // un esercito che ha bisogno di un curatore: meno di 1 ogni 5 truppe
     function needsHealer(A) { return A.length > 1 && A.every(v => T[v.t].kind === 'land') && A.filter(v => T[v.t].heal).length < Math.ceil(A.length / 5); }
     function* joinHealers() {
-      for (const h of own().filter(u => T[u.t].heal && !u.g && !u.m && !DM.frozen(G, u))) {
+      for (const h of own().filter(u => T[u.t].heal && !u.g && !u.m && !DM.frozen(G, u) && !riderOf.has(u))) {
         const gs = new Map();
         own().filter(v => v.g && !v.m && dist(v, h) <= 1).forEach(v => gs.set(v.g, v));
         for (const v of gs.values()) {

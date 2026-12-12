@@ -16,6 +16,7 @@
     // modalità: Damamondo (normale) o Classico (js/classic.js); sta nelle opzioni della mappa, così si salva con la partita
     const mo = (map ? map.opts : opts || {});
     if (DM.setMode) DM.setMode(mo.scen && !mo.mode ? 'tempo' : mo.mode);   // la Macchina del tempo (scenari): regole di Damamondo, mosse e spari a 8
+    DM.batLim = mo.bat && DM.BATTLE_SIZES ? (DM.BATTLE_SIZES[mo.bat] || DM.BATTLE_SIZES.piccola).lim : 0;   // Battaglia (🧪): mosse e spari fissi
     DM.scenOn = !!mo.scen;   // scenario in un'epoca (1812, 1860, 1861 nella Polvere da sparo, 218 a.C. nell'Antichità): anche lì mosse e spari a 8
     const G = {
       // il numero mappa 0 vale (mappe segrete)
@@ -93,6 +94,7 @@
     G.roads = G.roads.filter(r => r.a !== s.id && r.b !== s.id && !inner.some(z => z.id === r.a || z.id === r.b));
     let msg = '';
     if (s.k === 'tana' && DM.nestDestroyed) msg += DM.nestDestroyed(G, s);
+    if (s.k === 'grotta' && DM.lairDestroyed) msg += DM.lairDestroyed(G, s);   // Medioevo: la Tana del Drago
     if (s.k === 'cap') msg += DM.capitalLost(G, s.o);
     else if (s.k === 'citta' && G.players[s.o] && G.players[s.o].noCap) msg += DM.checkEliminated(G, s.o);
     return msg;

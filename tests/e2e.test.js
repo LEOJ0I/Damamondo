@@ -665,7 +665,7 @@ test('posta: pallino delle lettere, Privacy in cima, avviso a comparsa una volta
   await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
   assert.equal(await p.locator('#mailBadge').innerText(), '2');
   await p.click('#mailBtn');
-  assert.deepEqual((await p.locator('#mail [data-mail]').evaluateAll(l => l.map(b => b.dataset.mail))).slice(0, 2), ['privacy', 'benvenuto']);
+  assert.equal((await p.locator('#mail [data-mail]').evaluateAll(l => l.map(b => b.dataset.mail)))[0], 'privacy', 'la Privacy sempre in cima');
   assert.deepEqual(await p.locator('#mail .mitem.new').evaluateAll(l => l.map(b => b.dataset.mail)), ['privacy', 'benvenuto'], 'da leggere solo queste due');
   await p.click('[data-mail=privacy]');
   assert.match(await p.locator('#mailBody').innerText(), /damamondo\.2@gmail\.com/);
@@ -1354,7 +1354,7 @@ test('consegna: toccando l’edificio di un altro con un tuo Carro carico vicino
   assert.deepEqual(errors, []);
 });
 
-test('Medioevo: il Mago nel fumetto, 🔥 Fuoco e ✨ Cura; il fumetto si fa da parte e le truppe vicine guariscono', async () => {
+test('Medioevo: il Mago nel fumetto, solo ✨ Cura (non combatte); il fumetto si fa da parte e le truppe vicine guariscono', async () => {
   if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
   const at = await ev(() => {
     const G = DM.newGame({ mode: 'medioevo' }, 7); DM.setPlayers(G, 2);
@@ -1370,12 +1370,42 @@ test('Medioevo: il Mago nel fumetto, 🔥 Fuoco e ✨ Cura; il fumetto si fa da 
   await tapCm(at[0], at[1]);
   const bub = page.locator('#bubble');
   assert.match(await bub.innerText(), /Mago/);
-  assert.equal(await bub.locator('[data-act=shootu]', { hasText: 'Fuoco' }).count(), 1);
+  assert.equal(await bub.locator('[data-act=shootu]').count(), 0, 'il Mago non spara');
   await bub.locator('[data-act=healu]').click();
   for (let i = 0; i < 40 && await ev(() => DM.FX.busy); i++) await page.waitForTimeout(100);
   assert.match(await info(), /Cura: Fante \+120 di vita \(ora 150\)/);
   assert.equal(await ev(() => DM.game.units.find(u => u.t === 'S' && u.o === 0 && u.hp === 150) ? 1 : 0), 1);
   assert.ok(await ev(() => document.getElementById('bubble').hidden), 'dopo la Cura il fumetto si fa da parte');
+  await page.click('#toMenu');
+  assert.deepEqual(errors, []);
+});
+
+test('Medioevo: la Tana del Drago sulla mappa e nel negozio; i Maghi in groppa al Drago si vedono e si scelgono come bersaglio', async () => {
+  if (!(await page.locator('#game').isHidden())) await page.click('#toMenu');
+  const at = await ev(() => {
+    const G = DM.newGame({ mode: 'medioevo' }, 7); DM.setPlayers(G, 2);
+    let p = null; for (let y = 6; y < 36 && !p; y++) for (let x = 6; x < 50 && !p; x++) if (!DM.capitalSpotError(G, x, y, 2) && DM.bAt(G, x, y) === 'P' && DM.bAt(G, x + 3, y) === 'P') p = [x, y];
+    DM.chooseKit(G, 0); DM.placeCapital(G, p[0], p[1]); DM.chooseKit(G, 0);
+    for (let y = 4; y < 38 && G.phase !== 'play'; y++) for (let x = 4; x < 56 && G.phase !== 'play'; x++) if (!DM.capitalSpotError(G, x, y, 2)) DM.placeCapital(G, x, y);
+    G.round = 12;
+    const lair = DM.addSite(G, 0, 'grotta', p[0] + 1, p[1] + 1.5);
+    const d = DM.addUnit(G, 'E', 0, p[0] + 3, p[1]);
+    [0, 1].forEach(() => { const m = DM.addUnit(G, 'M', 0, p[0] + 3, p[1]); m.carried = d.id; });
+    const ba = DM.addUnit(G, 'F', 1, p[0] + 4.5, p[1]);
+    DM.playGame(G, null); DM.ui.Z = 30; DM.redraw(); DM.focusMap(p[0] + 2, p[1]);
+    return { d: [d.x, d.y], ba: [ba.x, ba.y], lair: [lair.x, lair.y] };
+  });
+  // il fumetto della Tana: c'è il Negozio, e nel Negozio il Drago si può comprare solo lì
+  await tapCm(at.lair[0], at.lair[1]);
+  assert.match(await page.locator('#bubble').innerText(), /Tana del Drago/);
+  // il Drago: in groppa 2 Maghi
+  await tapCm(at.d[0], at.d[1]);
+  assert.match(await info(), /In groppa: 2× Mago \(2 su 3\)/);
+  // il turno dell'avversario: il Balestriere spara e può scegliere il Drago o uno dei Maghi in groppa
+  const labels = await ev(([x, y]) => { const G = DM.game; G.p = 1; return DM.shootTargets(G, x, y).map(t => t.label); }, at.d);
+  assert.equal(labels.filter(l => /Mago in groppa al Drago/.test(l)).length, 2);
+  assert.ok(labels.some(l => /^Drago di/.test(l)));
+  await ev(() => { DM.game.p = 0; });
   await page.click('#toMenu');
   assert.deepEqual(errors, []);
 });
@@ -1993,4 +2023,48 @@ test('multiplayer, scenari: ognuno sceglie il suo stato, gli altri sono bot del 
   assert.deepEqual(await B.evaluate(() => [DM.game.neutral, DM.atPeace(DM.game, 2, 7)]), [[7], true]);
   assert.deepEqual(errs, []);
   await ctx2.close();
+});
+
+test('🧪 Battaglia (Laboratorio): Tipo di partita → Battaglia contro un bot; negozio a punti, schieramento nascosto, «Pronto», rinforzi', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); } catch (e) {} });
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  for (const m of ['gioca', 'locale', 'nuova']) await p.click(`[data-m=${m}]`);
+  await p.click('[data-m=mode][data-arg=polvere]');
+  await p.click('[data-m=gtype][data-arg=battaglia]');
+  assert.equal(await p.locator('[data-m=np]').count(), 3, 'da 2 a 4 giocatori');
+  assert.equal(await p.locator('#isl').count(), 0, 'niente opzioni della mappa, solo il numero');
+  await p.click('[data-m=who][data-arg^="1:"]:has-text("Bot")');
+  await p.fill('#seed', '5');
+  await p.click('[data-m=inizia]');
+  await p.waitForFunction(() => DM.game && DM.game.bat && !document.getElementById('game').hidden, null, { timeout: 30000 });
+  assert.match(await p.locator('#hud').innerText(), /Schieramento · 50 punti/);
+  assert.equal(await p.locator('#end span').innerText(), 'Pronto');
+  // il negozio a punti
+  await p.click('#hud [data-side=ecoP]');
+  for (let i = 0; i < 4; i++) await p.click('#shop [data-act=batbuy][data-arg=S]');
+  await p.click('#shop [data-act=batsell][data-arg=S]');
+  assert.deepEqual(await p.evaluate(() => [DM.game.players[0].pts, DM.game.players[0].res.S]), [47, 3]);
+  await p.click('#side .x');
+  // schiera dalla Riserva nella zona di partenza
+  await p.click('#spT'); await p.click('#resSheet [data-res=S]');
+  const tap = async (x, y) => {   // come tapCm: prima la mappa scorre fino al punto
+    await p.evaluate(([x, y]) => { const v = document.getElementById('vp'), Z = DM.ui.Z, c = document.getElementById('c'); v.scrollLeft = c.offsetLeft + x * Z - v.clientWidth / 2; v.scrollTop = c.offsetTop + y * Z - v.clientHeight * .4; }, [x, y]);
+    const Z = await p.evaluate(() => DM.ui.Z), vp = await p.locator('#c').boundingBox(); await p.touchscreen.tap(vp.x + x * Z, vp.y + y * Z);
+  };
+  for (const [x, y] of await p.evaluate(() => DM.battleSpots(DM.game, 0, 'S').slice(0, 2))) await tap(x, y);
+  assert.equal(await p.evaluate(() => DM.game.units.length), 2);
+  await p.click('#end');
+  // il bot compra, schiera, poi la battaglia comincia: tocca di nuovo a te
+  await p.waitForFunction(() => !DM.game.bat.dep && DM.game.p === 0, null, { timeout: 60000 });
+  assert.ok(await p.evaluate(() => DM.game.units.filter(u => u.o === 1).length >= 15), 'il bot ha schierato il suo esercito');
+  assert.match(await p.locator('#hud').innerText(), /Giro 1\/60 · Mosse 0\/8 · Spari 0\/8 · ⚔️ 47 punti/);
+  // il rinforzo: entra dalla zona di partenza, si muove dal turno dopo
+  await p.click('#spT'); await p.click('#resSheet [data-res=S]');
+  await tap(...await p.evaluate(() => DM.battleSpots(DM.game, 0, 'S')[0]));
+  assert.match(await p.locator('#info').innerText(), /rinforzo, si muove e spara dal prossimo turno/);
+  assert.deepEqual(errs, []);
+  await ctx.close();
 });

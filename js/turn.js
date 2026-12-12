@@ -41,11 +41,13 @@
     let msg = '';
     const q0 = G.p;
     if (G.players.every(q => q.out)) return '';
+    // Medioevo: alla fine del turno il Drago senza Mago (in groppa o entro 4 cm) torna nella Tana
+    const tamed = DM.dragonControl ? DM.dragonControl(G, q0) : '';
     do { G.p = (G.p + 1) % G.np; } while (G.players[G.p].out);
     G.players.forEach(q => { q.sold = ''; });
     if (G.p <= q0) { G.round++; msg += DM.tick(G); if (DM.inventNews) msg += DM.inventNews(G); }
     G.berried = false; G.moved = 0; G.shots = 0;
-    G.units.forEach(u => { u.m = false; u.s = false; delete u.mc; delete u.prev; delete u.card; delete u.free; if (u.o === G.p) u.rv = false; });   // il sottomarino torna nascosto al suo turno
+    G.units.forEach(u => { u.m = false; u.s = false; delete u.mc; delete u.prev; delete u.card; delete u.free; delete u.woke; if (u.o === G.p) u.rv = false; });   // il sottomarino torna nascosto al suo turno
     // Bruciature del Lavico (3 turni, non si sommano) per le truppe del giocatore di turno
     G.units.filter(u => u.o === G.p && !u.carried).forEach(u => {
       if (DM.bAt(G, u.x, u.y) === 'Z' && DM.TROOPS[u.t].kind !== 'air') u.bn = 3;
@@ -55,8 +57,9 @@
     });
     const burnt = DM.cleanupDead(G);
     if (burnt.length) msg += ' ' + burnt.length + ' truppe bruciate (Lavico o area radioattiva).' + DM.vehicleNote(burnt);
+    if (DM.dragonTurn) msg += DM.dragonTurn(G, G.p);   // Medioevo: il Drago nella Tana (risveglio e guarigione)
     const q = DM.cur(G);
     if (q.noCap) { DM.takeMoney(G, G.p, 10000); msg += ' Senza Capitale: −10.000 soldi.'; }
-    return 'Turno di ' + G.names[G.p] + '.' + msg;
+    return 'Turno di ' + G.names[G.p] + '.' + tamed + msg;
   };
 })(globalThis.DM = globalThis.DM || {});

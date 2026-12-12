@@ -1102,11 +1102,11 @@
   const invOf = k => DM.INVENTIONS.find(v => v[2].includes(k));
   // negli scenari storici niente cose di fantasia: niente Drago, Mago (c'è il Frate), Fulmine di Giove e Pioggia di meteore;
   // il Frate invece c'è solo negli scenari storici
-  DM.FANTASY = { antica: ['superbomba'], medioevo: ['M', 'E', 'superbomba'] };
+  DM.FANTASY = { antica: ['superbomba'], medioevo: ['M', 'E', 'grotta', 'superbomba'] };   // la Tana del Drago: senza Drago non serve
   DM.SCEN_ONLY = { medioevo: ['O'] };
   DM.banned = (G, k) => ((G && G.scen ? DM.FANTASY : DM.SCEN_ONLY)[DM.mode] || []).includes(k);
   DM.bannedText = k => k === 'O' ? 'Il Frate c’è solo negli scenari storici della Macchina del tempo (lì prende il posto del Mago).'
-    : ({ M: 'Il Mago', E: 'Il Drago' }[k] || (k === 'superbomba' ? (DM.isMedioevo && DM.isMedioevo() ? 'La ' : 'Il ') + DM.nameOf(k) : DM.nameOf(k))) +
+    : ({ M: 'Il Mago', E: 'Il Drago', grotta: 'La Tana del Drago' }[k] || (k === 'superbomba' ? (DM.isMedioevo && DM.isMedioevo() ? 'La ' : 'Il ') + DM.nameOf(k) : DM.nameOf(k))) +
       ' è una cosa di fantasia: negli scenari storici non c’è' + (k === 'M' ? ' (al suo posto c’è il Frate, che cura i feriti).' : '.');
   // si può già comprare? (fuori dalla macchina del tempo: sempre)
   DM.invented = (G, k) => { const now = DM.gameMonths(G), v = invOf(k); return now === null || !v || now >= monthsOf(v[0], v[1]); };

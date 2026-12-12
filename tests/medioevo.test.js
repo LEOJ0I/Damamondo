@@ -21,14 +21,15 @@ test('Medioevo: tabelle, nomi e materiali; tornando al normale e all’Antichit�
   assert.equal(DM.TROOP_KEYS, 'SFKPQMOECNX');
   assert.deepEqual(DM.TROOP_KEYS.split('').map(k => DM.TROOPS[k].name), ['Fante', 'Balestriere', 'Cavaliere in armatura', 'Trabucco', 'Ariete', 'Mago', 'Frate', 'Drago', 'Carro coi cavalli', 'Drakkar', 'Cocca']);
   assert.deepEqual(['S', 'F', 'K', 'P', 'Q', 'M', 'E'].map(k => [DM.TROOPS[k].dmg, DM.TROOPS[k].hp, DM.TROOPS[k].range]),
-    [[100, 150, .5], [90, 90, 2.5], [200, 300, .5], [150, 600, 5], [3000, 2000, .5], [120, 80, 2.5], [600, 4000, 2]]);
+    [[100, 150, .5], [90, 90, 2.5], [200, 300, .5], [150, 600, 5], [3000, 2000, .5], [0, 80, 0], [600, 4000, 2]]);   // il Mago non combatte
   assert.equal(DM.TROOPS.E.air, 4.5);
   assert.deepEqual([DM.TROOPS.N.river, DM.TROOPS.X.river], [3, 0]);
   for (const k of ['T', 'U', 'A', 'aer', 'mina', 'upg_mina']) assert.equal(DM.COST[k], undefined, k);
-  assert.deepEqual([DM.COST.E[0], DM.COST.M[0]], [{ m: 150000, r: { oro: 200, ossidiana: 50 } }, { m: 20000, r: { argento: 50 } }]);
+  assert.deepEqual([DM.COST.E[0], DM.COST.M[0], DM.COST.grotta[0]], [{ m: 150000, r: { oro: 200, ossidiana: 50 } }, { m: 15000, r: { argento: 30 } }, { m: 30000, r: { pietra: 5 } }]);
+  assert.deepEqual([DM.BUILDING_HP.grotta, DM.nameOf('grotta'), DM.TROOP_CAP.E], [8000, 'Tana del Drago', 3]);
   assert.ok(Object.values(DM.COST).every(c => c.every(o => Object.keys(o.r).every(m => DM.MATERIALS.includes(m)))), 'nei costi solo materiali del Medioevo');
   assert.deepEqual([DM.nameOf('bomba'), DM.nameOf('superbomba'), DM.nameOf('cap')], ['Pioggia di fuoco', 'Pioggia di meteore', 'Castello del Re']);
-  assert.equal(DM.SPAWNS.cap.includes('E') && !DM.SPAWNS.citta.includes('E') && !DM.SPAWNS.acc.includes('M'), true);
+  assert.equal(!DM.SPAWNS.cap.includes('E') && DM.SPAWNS.grotta === 'E' && !DM.SPAWNS.citta.includes('E') && !DM.SPAWNS.acc.includes('M'), true);
   DM.setMode('antica');
   assert.equal(DM.TROOP_KEYS, 'SFLKTPNCX');
   assert.deepEqual([DM.nameOf('bomba'), DM.nameOf('cap')], ['Frecce infuocate', 'Capitale']);
@@ -36,22 +37,25 @@ test('Medioevo: tabelle, nomi e materiali; tornando al normale e all’Antichit�
   assert.equal(DM.TROOP_KEYS, 'SFKPQMOECNX');
   DM.setMode('normale');
   assert.equal(DM.TROOP_KEYS, 'SNETUCXA');
-  assert.deepEqual([DM.TROOPS.S.name, DM.TROOPS.M, DM.nameOf('cap'), DM.nameOf('bomba')], ['Soldato', undefined, 'Capitale', 'Bomba']);
+  assert.deepEqual([DM.TROOPS.S.name, DM.TROOPS.M, DM.nameOf('cap'), DM.nameOf('bomba'), DM.COST.grotta, DM.TROOPS.E.lair, DM.TROOP_CAP.E], ['Soldato', undefined, 'Capitale', 'Bomba', undefined, undefined, 4]);   // l'Elicottero porta 4 punti
   assert.ok(!DM.isOld());
 });
 
-test('Medioevo: kit senza Aeroporto; il Drago solo nel Castello e uno a testa; salvata resta medievale', () => {
+test('Medioevo: kit senza Aeroporto; il Drago solo nella Tana e uno a testa; salvata resta medievale', () => {
   const G = mgame(2, 4);   // kit Maghi: anche 2 Maghi
   assert.deepEqual([G.players[0].res.S, G.players[0].res.F, G.players[0].res.M], [3, 2, 2]);
   assert.ok(!G.sites.some(s => s.k === 'aer'));
   const cap = DM.capitalOf(G, 0); rich(cap);
   for (const k of ['S', 'F', 'K', 'P', 'Q', 'M', 'C']) assert.match(DM.buy(G, cap, k), /creat/, k);
-  assert.match(DM.buy(G, cap, 'E'), /Drago creato in Castello del Re/);
-  assert.match(DM.buy(G, cap, 'E'), /un solo Drago/);
+  assert.match(DM.buy(G, cap, 'E'), /si compra solo nella Tana del Drago/);
+  const lair = DM.addSite(G, 0, 'grotta', 23, 5); rich(lair);
+  assert.match(DM.buy(G, lair, 'E'), /Drago creato in Tana del Drago\. Dorme nella Tana/);
+  assert.match(DM.buy(G, lair, 'E'), /un solo Drago/);
+  assert.match(DM.buy(G, lair, 'M'), /Qui non si può creare Mago/);
   assert.equal(G.units.filter(u => u.o === 0 && u.t === 'E').length, 1);
   const acc = DM.addSite(G, 0, 'acc', 20, 20); rich(acc);
   G.units = G.units.filter(u => u.t !== 'E');
-  assert.match(DM.buy(G, acc, 'E'), /solo in Castello del Re/);
+  assert.match(DM.buy(G, acc, 'E'), /solo nella Tana del Drago/);
   assert.match(DM.buy(G, acc, 'M'), /Qui non si può creare Mago/);
   DM.setMode('normale');
   const R = DM.newGame({ mode: 'medioevo', isl: 1, hum: 2, temp: 2, comp: 2 }, 5);
@@ -142,7 +146,9 @@ test('il capitolo delle Regole del Medioevo, e poi la modalità torna com’era'
   DM.setMode('normale');
   const h = DM.medioevoRulesHTML();
   assert.equal(DM.mode, 'normale');
-  for (const re of [/Fante/, /Drago/, /Palla di fuoco/, /La Cura/, /\+150/, /Giungla/, /Pioggia di meteore/, /Castello del Re/, /un Drago|se ne può avere uno solo/, /M\.1/, /2\.000 a edifici/]) assert.match(h, re);
+  for (const re of [/Fante/, /Drago/, /non combatte/, /La Cura/, /\+150/, /Giungla/, /Pioggia di meteore/, /Castello del Re/, /Se ne può avere uno solo/, /M\.1/, /2\.000 a edifici/,
+    /Tana del Drago/, /costa 30\.000 soldi \+ 5 t pietra/, /8\.000/, /Montagna, Alta montagna o nel Vulcanico/, /entro 4 cm/, /istantaneamente nella Tana/, /fino a 3 Maghi/, /cadono e muoiono/, /guarisce di 500/]) assert.match(h, re);
+  assert.doesNotMatch(h, /Palla di fuoco/);
   assert.doesNotMatch(h, /Carrarmato<|Elicottero</);
   assert.doesNotMatch(h, /teletrasport/i);
 });
@@ -379,4 +385,179 @@ test('i bot e le mura: un esercito corpo a corpo davanti a una città con le mur
   assert.ok(msgs.some(m => /danni a un muro/.test(m)), msgs.join(' | '));
   assert.ok(G.walls.some(w => w.hp < DM.WALL.hp));
   DM.setMode('normale');
+});
+
+// ---- la Tana del Drago, il sonno, il controllo dei Maghi, i Maghi in groppa ----
+// sulla mappa di prova: Montagna a x 20–26, y < 8; Pianura al centro
+function lairGame() {
+  const G = mgame();
+  for (let x = 18; x <= 27; x += .5) for (let y = 2.5; y <= 10; y += .5) DM.claim(G, 0, x, y);
+  G.p = 0;
+  return G;
+}
+test('Tana del Drago: si compra (va nella riserva), si costruisce solo in Montagna, Alta montagna o Vulcanico, una sola', () => {
+  const G = lairGame(), cap = DM.capitalOf(G, 0); rich(cap);
+  assert.match(DM.buy(G, cap, 'grotta'), /Tana del Drago comprata: la trovi nella riserva/);
+  assert.match(DM.buy(G, cap, 'grotta'), /Puoi avere una sola Tana del Drago/);
+  DM.addUnit(G, 'S', 0, 22, 9);
+  assert.match(DM.buildSite(G, 'grotta', 22, 9), /si costruisce solo in Montagna, Alta montagna o Vulcanico/);   // Pianura
+  DM.addUnit(G, 'S', 0, 23, 6);
+  assert.match(DM.buildSite(G, 'grotta', 23, 5), /Tana del Drago costruita/);
+  const s = G.sites.find(z => z.k === 'grotta');
+  assert.deepEqual([s.hp, s.o, G.players[0].res.grotta], [8000, 0, 0]);
+  assert.match(DM.buy(G, cap, 'grotta'), /una sola/);
+  // negli scenari storici la Tana non c'è (non c'è il Drago)
+  const H = DM.newScenario('francia1429', 0, 'normale', { goals: true });
+  assert.ok(DM.banned(H, 'grotta'));
+  DM.setMode('normale');
+});
+
+test('il Drago nasce addormentato nella Tana: non si muove e non attacca; un Mago nella Tana lo sveglia (e la mossa non si annulla)', () => {
+  const G = lairGame(), lair = DM.addSite(G, 0, 'grotta', 23, 5); rich(lair);
+  assert.match(DM.buy(G, lair, 'E'), /Dorme nella Tana/);
+  const d = G.units.find(u => u.t === 'E');
+  assert.ok(d.zz);
+  assert.match(DM.moveUnit(G, d, 23, 9), /dorme nella Tana/);
+  DM.addUnit(G, 'S', 1, 24, 5.5);
+  assert.match(DM.shootError(G, d), /dorme nella Tana/);
+  assert.match(DM.pickError(G, [], d), /dorme/);
+  const m = DM.addUnit(G, 'M', 0, 23, 5.6);
+  const r = DM.moveUnit(G, m, lair.x, lair.y);
+  assert.match(r, /si sveglia/);
+  assert.ok(!d.zz);
+  assert.match(DM.undoMove(G, m), /Il Drago si è svegliato/);
+  assert.match(DM.moveUnit(G, d, 23, 9), /Mossa completata/);
+  // comprato con un Mago già nella Tana: nasce sveglio
+  const G2 = lairGame(), l2 = DM.addSite(G2, 0, 'grotta', 23, 5); rich(l2);
+  DM.addUnit(G2, 'M', 0, 23.1, 5);
+  assert.match(DM.buy(G2, l2, 'E'), /si sveglia/);
+  assert.ok(!G2.units.find(u => u.t === 'E').zz);
+});
+
+test('alla fine del turno il Drago senza Mago (in groppa o entro 4 cm) torna istantaneamente nella Tana e dorme; guarisce di 500 nella Tana', () => {
+  const G = lairGame(), lair = DM.addSite(G, 0, 'grotta', 23, 5);
+  const d = DM.addUnit(G, 'E', 0, 35, 20), m = DM.addUnit(G, 'M', 0, 38.5, 20);   // il Mago a 3,5 cm
+  d.hp = 1000;
+  G.p = 0; DM.endTurn(G);
+  assert.ok(!d.zz && d.x === 35, 'con il Mago entro 4 cm resta dov’è');
+  G.p = 0; m.x = 39.5;   // ora a 4,5 cm
+  const r = DM.endTurn(G);
+  assert.match(r, /rimasto senza Mago: torna istantaneamente nella Tana e dorme per un turno intero/);
+  assert.doesNotMatch(r, /teletrasport/i);
+  assert.ok(d.zz && d.x === lair.x && d.y === lair.y);
+  // all'inizio del suo turno guarisce di 500 (resta addormentato: il Mago non è nella Tana)
+  G.p = 1; const r2 = DM.endTurn(G);
+  assert.equal(G.p, 0);
+  assert.match(r2, /guarisce nella Tana: \+500/);
+  assert.equal(d.hp, 1500);
+  assert.ok(d.zz);
+  // non supera la vita massima
+  d.hp = 3800; G.p = 1; DM.endTurn(G);
+  assert.equal(d.hp, 4000);
+});
+
+test('il Drago tornato da solo nella Tana dorme un turno intero: anche con un Mago nella Tana si sveglia solo dal turno dopo', () => {
+  // il trucco da evitare: un Mago fermo nella Tana, il Drago attacca lontano e a fine turno torna a casa al sicuro
+  const G = lairGame(), lair = DM.addSite(G, 0, 'grotta', 23, 5);
+  const d = DM.addUnit(G, 'E', 0, 30, 5), m = DM.addUnit(G, 'M', 0, lair.x, lair.y);   // il Drago a 7 cm dal Mago
+  G.p = 0;
+  assert.match(DM.endTurn(G), /torna istantaneamente nella Tana e dorme per un turno intero/);
+  assert.ok(d.zz && d.x === lair.x && d.y === lair.y);
+  // il tuo turno dopo: dorme ancora, anche se il Mago è nella Tana; guarisce lo stesso
+  d.hp = 3000; G.p = 1;
+  const r = DM.endTurn(G);
+  assert.equal(G.p, 0);
+  assert.doesNotMatch(r, /si sveglia/);
+  assert.match(r, /guarisce nella Tana: \+500/);
+  assert.ok(d.zz);
+  assert.match(DM.moveUnit(G, d, 27, 5), /tornato da solo nella Tana: dorme per tutto questo turno/);
+  assert.match(DM.shootError(G, d), /dorme per tutto questo turno/);
+  m.x = lair.x + .6;
+  assert.match(DM.moveUnit(G, m, lair.x, lair.y), /Mossa completata/);
+  assert.ok(d.zz, 'il Mago che rientra nella Tana non lo sveglia');
+  assert.ok(!m.woke);
+  // a fine turno dorme ancora (non torna e non si conta), dal turno dopo il Mago nella Tana lo sveglia
+  G.p = 0; DM.endTurn(G);
+  assert.equal(G.p, 1);
+  const r2 = DM.endTurn(G);
+  assert.equal(G.p, 0);
+  assert.match(r2, /si sveglia: è di nuovo ai tuoi ordini/);
+  assert.ok(!d.zz && !d.nap);
+  assert.equal(d.hp, 4000);
+  assert.match(DM.moveUnit(G, d, 26, 5), /Mossa completata/);
+  // il Drago appena comprato invece si sveglia subito (vedi sopra): il sonno lungo è solo per chi torna da solo
+});
+
+test('i Maghi in groppa: solo Maghi, al massimo 3; si vedono e si colpiscono uno per uno; se il Drago muore cadono e muoiono', () => {
+  const G = lairGame();
+  DM.addSite(G, 0, 'grotta', 23, 5);
+  const d = DM.addUnit(G, 'E', 0, 35, 20), ms = [0, 1, 2, 3].map(i => DM.addUnit(G, 'M', 0, 35.3 + i * .1, 20)), f = DM.addUnit(G, 'S', 0, 35.5, 20.3);
+  assert.match(DM.boardError(G, d, f), /salgono solo i Maghi/);
+  for (let i = 0; i < 3; i++) assert.match(DM.board(G, d, ms[i]), /in groppa al Drago/);
+  assert.match(DM.boardError(G, d, ms[3]), /Non c’è posto/);
+  assert.equal(DM.aboard(G, d).length, 3);
+  assert.ok(DM.riding(G, ms[0]) === d && !DM.riding(G, f));
+  // in groppa non curano
+  assert.ok(DM.healError(G, ms[0]));
+  // il Drago vola con i Maghi
+  DM.moveUnit(G, d, 38, 20);
+  assert.ok(ms.slice(0, 3).every(m => m.x === d.x && m.y === d.y));
+  // il nemico vede i Maghi in groppa e li può colpire uno per uno
+  G.p = 1;
+  const tg = DM.shootTargets(G, d.x, d.y);
+  assert.equal(tg.filter(t => t.type === 'units').length, 4);
+  const one = tg.find(t => t.lead === ms[0]);
+  assert.match(one.label, /Mago in groppa al Drago/);
+  const ba = DM.addUnit(G, 'F', 1, d.x + 2, d.y);
+  assert.match(DM.shootAt(G, ba, one), /90 danni/);
+  assert.equal(ms[0].hp, 80 - 90 < 0 ? ms[0].hp : 80 - 90);
+  assert.ok(!G.units.includes(ms[0]) && G.units.includes(d) && d.hp === 4000, 'il Mago muore, il Drago no');
+  // il Drago muore: i Maghi in groppa cadono e muoiono con lui
+  d.hp = 100;
+  const ba2 = DM.addUnit(G, 'F', 1, d.x + 2, d.y + .1);
+  const r = DM.shootAt(G, ba2, DM.shootTargets(G, d.x, d.y).find(t => t.lead === d));
+  assert.match(r, /Drago morto: 2 Maghi in groppa cadono e muoiono/);
+  assert.ok(!G.units.some(u => u.o === 0 && (u.t === 'E' || u.t === 'M') && Math.hypot(u.x - 38, u.y - 20) < .1));
+});
+
+test('la Tana distrutta: il Drago che dorme scompare; quello sveglio resta, ma senza Mago vola via per sempre', () => {
+  const G = lairGame(), lair = DM.addSite(G, 0, 'grotta', 23, 5);
+  const d = DM.addUnit(G, 'E', 0, lair.x, lair.y); d.zz = 1;
+  assert.match(DM.destroySite(G, lair), /Drago che dormiva nella Tana scompare/);
+  assert.ok(!G.units.includes(d));
+  const lair2 = DM.addSite(G, 0, 'grotta', 23, 5);
+  const d2 = DM.addUnit(G, 'E', 0, 35, 20), m = DM.addUnit(G, 'M', 0, 35, 20); DM.board(G, d2, m);
+  DM.destroySite(G, lair2);
+  G.p = 0; DM.endTurn(G);
+  assert.ok(G.units.includes(d2), 'con il Mago in groppa resta');
+  m.hp = 0; DM.cleanupDead(G);
+  G.p = 0;
+  assert.match(DM.endTurn(G), /senza Mago e senza Tana: vola via e non torna più/);
+  assert.ok(!G.units.includes(d2));
+  // si può costruire una Tana nuova e comprare un Drago nuovo
+  const cap = DM.capitalOf(G, 0); rich(cap);
+  G.p = 0;
+  assert.match(DM.buy(G, cap, 'grotta'), /comprata/);
+});
+
+test('bot nel Medioevo: compra il Drago nella Tana (soldi lungo la strada) e gli fa salire in groppa un Mago', () => {
+  const G = lairGame();
+  G.bots = ['difficile', 'normale'];
+  const cap = DM.capitalOf(G, 0); rich(cap);
+  const lair = DM.addSite(G, 0, 'grotta', 18.5, 7);
+  G.roads.push({ o: 0, a: cap.id, b: lair.id, pts: [[cap.x, cap.y], [lair.x, lair.y]] });
+  const m = DM.addUnit(G, 'M', 0, 17, 9);
+  G.p = 0;
+  const steps = [...DM.botTurn(G)];
+  const d = G.units.find(u => u.o === 0 && u.t === 'E');
+  assert.ok(d, 'il bot ha comprato il Drago: ' + steps.map(s => s.msg).filter(t => /Drago|Tana/.test(t)).join(' | '));
+  assert.ok(steps.some(s => /lungo le strade.*Tana del Drago/.test(s.msg)), 'soldi, oro e ossidiana lungo la strada');
+  assert.ok(Math.hypot(m.x - d.x, m.y - d.y) < Math.hypot(17 - d.x, 9 - d.y) - .5, 'il Mago va verso il Drago');
+  DM.endTurn(G); DM.endTurn(G);   // il turno dopo
+  assert.equal(G.p, 0);
+  [...DM.botTurn(G)];
+  assert.ok(m.carried === d.id, 'un Mago in groppa');
+  assert.ok(!d.zz, 'il Drago è sveglio');
+  DM.endTurn(G);
+  assert.ok(!d.zz);
 });

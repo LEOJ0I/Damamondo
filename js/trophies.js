@@ -152,7 +152,7 @@
   // Online le regole girano sul telefono di chi muove: per gli altri giocatori l'evento si scrive nella partita
   // (G.tstat.p[o]) e il loro telefono lo conta quando la riceve (trophyCheck).
   DM.trophyEvent = function (G, kind, d) {
-    if (!G || G.tut || G.zb) return;   // modalità Zombie: congelare zombi, fermarli con le mura… non vale per questi trofei
+    if (!G || G.tut || G.zb || G.bat) return;   // modalità Zombie (e la 🧪 Battaglia): congelare zombi, fermarli con le mura… non vale per questi trofei
     const me = DM.trophyMe(G), T = DM.Trophies;
     const who = netGame(G) ? humans(G) : me >= 0 ? [me] : [];
     who.forEach(o => {
@@ -171,6 +171,7 @@
     const me = DM.trophyMe(G);
     if (me < 0 || G.phase === 'num' || G.phase === 'kit') return;
     const T = DM.Trophies, H = hard(G, me), s = tst(G, me), q = G.players[me];
+    if (G.bat) return;   // 🧪 la Battaglia (Laboratorio): per ora niente trofei
     // modalità Zombie: conta solo "Ultimo umano" (100 ondate superate, non a livello Facile)
     if (G.zb) { if (G.phase === 'play' && G.round > 100 && G.zb.lvl !== 'facile' && !G.zb.cheat && q && !q.out) T.unlock('umano'); return; }
     if (G.sites.some(x => x.o === me && x.k === 'min' && !x.pre)) T.unlock('minatore');   // (negli scenari le miniere di partenza non contano)

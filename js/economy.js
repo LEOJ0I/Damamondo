@@ -43,8 +43,13 @@
 
   // ---- Acquisti dall'edificio selezionato ----
   DM.BUYABLE = Object.keys(DM.COST);
+  DM.FEM_SITES = ['mina', 'min', 'citta', 'col', 'grotta'];   // Mina, Miniera, Città, Coltivazione, Tana del Drago
   // truppe che si possono avere solo in pochi (Medioevo: un Drago a testa), contando anche la riserva
   DM.maxError = function (G, k) {
+    if (DM.SITE_MAX && DM.SITE_MAX[k]) {   // Medioevo: una sola Tana del Drago (anche in riserva)
+      const n = G.sites.filter(s => s.o === G.p && s.k === k).length + (DM.cur(G).res[k] || 0);
+      return n >= DM.SITE_MAX[k] ? 'Puoi avere una sola ' + DM.nameOf(k) + '.' : '';
+    }
     const t = T[k];
     if (!t || !t.max) return '';
     const n = G.units.filter(u => u.o === G.p && u.t === k).length + (DM.cur(G).res[k] || 0);
@@ -53,6 +58,7 @@
   DM.buy = function (G, site, k) {
     const q = DM.cur(G);
     if (!site || site.o !== G.p) return 'Seleziona prima l’edificio in cui compri (servono i soldi e i materiali lì).';
+    if (DM.banned && DM.banned(G, k)) return DM.bannedText(k);   // scenari storici: niente cose di fantasia (prima di dire dove si compra)
     // 8.1: una Nave nasce in un Porto, oppure sul fiume entro 1 cm da una Città
     let at = [site.x, site.y];
     if (k === 'U') {   // il sottomarino nasce in acqua entro 1 cm, senza bisogno del Porto
@@ -62,13 +68,12 @@
     } else if (k === 'N' && (site.k === 'cap' || site.k === 'citta')) {
       at = DM.riverSpot(G, site);
       if (!at) return 'Le Navi nascono nei Porti, oppure sul fiume entro 1 cm da una Città.';
-    } else if (T[k] && !DM.SPAWNS[site.k].includes(k)) return 'Qui non si può creare ' + DM.nameOf(k) + (T[k].capOnly ? ': si compra solo in ' + DM.nameOf('cap') + '.' : '.');
+    } else if (T[k] && !DM.SPAWNS[site.k].includes(k)) return 'Qui non si può creare ' + DM.nameOf(k) + (T[k].lair ? ': si compra solo nella ' + DM.nameOf(T[k].lair) + '.' : '.');
     if (DM.maxError(G, k)) return DM.maxError(G, k);
     if (T[k] && !DM.canStand(G, k, at[0], at[1])) return DM.nameOf(k) + ' non può stare qui.';
     if (k === 'bomba' && !DM.BOMB.bomba.from.includes(site.k)) return 'Le Bombe si creano in Capitale, Città o Accampamento.';
     if (k === 'superbomba' && !DM.BOMB.superbomba.from.includes(site.k)) return 'Le Superbombe si creano in Capitale o Città.';
     if (!DM.COST[k]) return DM.nameOf(k) + ' non si può comprare in questa modalità.';
-    if (DM.banned && DM.banned(G, k)) return DM.bannedText(k);
     if (DM.invented && !DM.invented(G, k)) { const w = DM.inventRound(G, k); return DM.nameOf(k) + ': non è ancora stato inventato. ' + (w.far ? 'Arriva solo nel ' + w.year + '.' : 'Arriva al giro ' + w.r + ' (' + w.date + ').'); }
     // Classico: il ponte di liv. 2 è un miglioramento di un pezzo di liv. 1 della riserva
     const invs = DM.payInvs ? DM.payInvs(G, site) : [site.inv];
@@ -81,9 +86,11 @@
       return (n > 1 ? n + ' × ' : '') + DM.nameOf(k) + ' in ' + DM.nameOf(site.k) + ': selezionalo da qui e tocca la cosa da migliorare.';
     }
     if (T[k]) {
-      DM.addUnit(G, k, G.p, at[0], at[1]);
+      const nu = DM.addUnit(G, k, G.p, at[0], at[1]);
       DM.claim(G, G.p, site.x, site.y);
       let extra = '';
+      // Medioevo: il Drago nasce addormentato nella Tana; si sveglia se lì c'è già un tuo Mago
+      if (T[k].lair) { nu.zz = 1; extra = DM.dragonWake(G, G.p) || ' Dorme nella Tana: per svegliarlo porta un tuo Mago nella Tana.'; }
       if (k === 'X' || k === 'A') {   // in regalo un Carro
         const v = G.units[G.units.length - 1];
         DM.addUnit(G, 'C', G.p, at[0], at[1]).carried = v.id;   // parte già a bordo
@@ -96,7 +103,7 @@
       return DM.nameOf(k) + (k === 'bomba' && DM.isAntica && DM.isAntica() ? ' create in ' : k === 'bomba' && DM.isPolvere && DM.isPolvere() ? ' creati in ' : ' creata in ') + DM.nameOf(site.k) + '.';   // le Frecce infuocate (Antichità)
     }
     q.res[k] = (q.res[k] || 0) + 1;
-    return DM.nameOf(k) + (['mina', 'min', 'citta', 'col'].includes(k) ? ' comprata: la trovi' : ' comprato: lo trovi') + ' nella riserva.';   // Miniera, Città, Coltivazione: femminile
+    return DM.nameOf(k) + (DM.FEM_SITES.includes(k) ? ' comprata: la trovi' : ' comprato: lo trovi') + ' nella riserva.';   // Miniera, Città, Coltivazione, Tana: femminile
   };
 
   // 7.2: l'Accampamento diventa Città pagando la differenza

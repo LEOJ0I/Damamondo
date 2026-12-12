@@ -30,6 +30,8 @@
   };
   DM.portAt = (G, o, x, y) => G.sites.find(s => s.o === o && s.k === 'porto' && Math.hypot(s.x - x, s.y - y) <= .35);
   DM.aboard = (G, v) => G.units.filter(u => u.carried === v.id);
+  // Medioevo: chi sta in groppa al Drago (si vede e si può colpire); restituisce il Drago, o null
+  DM.riding = (G, u) => { if (!u.carried) return null; const v = DM.unitById(G, u.carried); return v && T[v.t].riders ? v : null; };
   DM.aboardPts = (G, v) => DM.aboard(G, v).reduce((s, u) => s + DM.TROOP_VALUE[u.t], 0);
   const atAirport = (G, v) => G.sites.some(s => s.o === v.o && s.k === 'aer' && Math.hypot(s.x - v.x, s.y - v.y) <= .3);
 
@@ -52,6 +54,7 @@
     if (u === v || u.carried) return 'Questa truppa è già a bordo.';
     if (v.carried) return 'Il veicolo è a sua volta a bordo di un altro.';
     if (!DM.TROOP_VALUE[u.t]) return DM.trName(u.t, u.o) + ' non si può trasportare.';
+    if (T[v.t].riders && !T[v.t].riders.includes(u.t)) return 'In groppa al ' + DM.trName(v.t, v.o) + ' salgono solo i ' + T[T[v.t].riders].plural + '.';
     if (u.g) return 'La truppa è in un esercito: falla uscire prima.';
     if (Math.hypot(u.x - v.x, u.y - v.y) > 1) return 'La truppa deve essere entro 1 cm dal veicolo.';
     if (v.t === 'A' && !atAirport(G, v)) return 'L’Aereo Carro carica solo in un Aeroporto.';
@@ -66,6 +69,7 @@
     if (err) return err;
     u.carried = v.id;
     DM.syncCarried(G);
+    if (T[v.t].riders) return DM.trName(u.t, u.o) + ' è ' + DM.agr(u.t, u.o, 'salit') + ' in groppa al ' + DM.trName(v.t, v.o) + ' (' + DM.aboard(G, v).length + ' su ' + DM.TROOP_CAP[v.t] + ').' + (DM.dragonWake ? DM.dragonWake(G, v.o) : '');
     return DM.trName(u.t, u.o) + ' è ' + DM.agr(u.t, u.o, 'salit') + ' su ' + DM.trName(v.t, v.o) + ' (' + DM.aboardPts(G, v) + '/' + DM.TROOP_CAP[v.t] + ' punti).';
   };
 
@@ -97,11 +101,17 @@
     u.x = u.px = spot[0]; u.y = u.py = spot[1];
     DM.claim(G, u.o, u.x, u.y);
     DM.syncCarried(G);
-    return DM.trName(u.t, u.o) + ' è ' + DM.agr(u.t, u.o, 'sces') + ' da ' + DM.trName(v.t, v.o) + '.';
+    return DM.trName(u.t, u.o) + ' è ' + DM.agr(u.t, u.o, 'sces') + ' da ' + DM.trName(v.t, v.o) + '.' + (DM.dragonWake ? DM.dragonWake(G, v.o) : '');
   };
 
   // Veicolo distrutto: scendono quelli a bordo (se il terreno lo permette) e in più 1 Soldato, l'autista
   DM.releaseOnDeath = function (G, v) {
+    // Medioevo: se il Drago muore, i Maghi in groppa cadono e muoiono con lui
+    if (T[v.t].riders && !v.lost) {
+      const on = DM.aboard(G, v);
+      on.forEach(u => { u.hp = 0; u.carried = 0; u.x = u.px = v.x; u.y = u.py = v.y; });
+      return on.length ? ' ' + DM.trName(v.t, v.o) + ' ' + DM.agr(v.t, v.o, 'mort') + ': ' + (on.length === 1 ? 'il ' + DM.trName(on[0].t, on[0].o) + ' in groppa cade e muore' : on.length + ' ' + (T[on[0].t].plural || DM.trName(on[0].t, on[0].o)) + ' in groppa cadono e muoiono') + '.' : '';
+    }
     if (v.t === 'S' || v.carried || v.lost || T[v.t].zombie || T[v.t].solo) return '';   // gli zombi non hanno autista; Arcieri, Legionari e Cavalieri (Antichità) nemmeno
     const on = DM.aboard(G, v);
     let saved = 0, lost = 0;
