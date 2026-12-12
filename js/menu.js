@@ -279,7 +279,7 @@
       '<div class="card" id="whoCard">' + whoCard() + '</div>') +
       (isBat() ? `<div class="card"><b>La mappa</b><div class="opts">
         <label>Numero mappa <input type="text" id="seed" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="a caso"></label>
-      </div><small>${isSiege() ? 'La città al centro, con le mura intorno: la forma delle mura, il campo e il fiume (se c’è) vengono dal numero. Lo stesso numero dà la stessa città.' : 'Un campo di battaglia: pianura, colline, boschi, paludi e spesso un fiume con i ponti. Lo stesso numero dà lo stesso campo.'}</small></div>` :
+      </div><small>${isSiege() ? 'La città al centro, con le mura intorno: la forma delle mura e il terreno (in pianura, su una collina, col fiume accanto o con la palude intorno) vengono dal numero. Chi attacca ha più punti sulla collina (+' + Math.round((DM.SIEGE_GROUND_PTS.collina - 1) * 100) + '%) e col fiume (+' + Math.round((DM.SIEGE_GROUND_PTS.fiume - 1) * 100) + '%); col fiume e con la palude ci sono più giri. Lo stesso numero dà la stessa città.' : 'Un campo di battaglia: pianura, colline, boschi, paludi e spesso un fiume con i ponti. Lo stesso numero dà lo stesso campo.'}</small></div>` :
       mode === 'classico' ? `<div class="card"><b>La mappa</b><div class="opts">
         <label>Mappa <select id="clmap"><option value="gen">Generata</option><option value="orig">La mappa originale</option></select></label>
         <label>Isole <select id="isl"><option value="0">Poche</option><option value="1" selected>Medie</option><option value="2">Tante</option></select></label>
@@ -565,6 +565,7 @@
       const me = DM.Profiles.me(); if (me) G.owner = me.id;
       const slot = DM.Slots.create(DM.serialize(G));
       DM.playGame(G, slot);
+      if (opts.siege && DM.siegeGroundText) { DM.ui.msg = DM.siegeGroundText(G); DM.redraw(); }   // 🧪 l'Assedio: com'è il terreno della città
       if (G.map.symbol && opts.mode !== 'classico') {   // la mappa del simbolo (sfondo dell'icona e del menu)
         DM.ui.msg = '⭐ Hai trovato la mappa del simbolo di Damamondo: è quella dietro la stella dell’icona e sullo sfondo del menu!' +
           '<br><small class="fact">💡 Lo sapevi? È la mappa numero 7 con tutte le opzioni medie: in Damamondo ogni numero è come un seme, e dallo stesso seme nasce sempre lo stesso mondo.</small>' +

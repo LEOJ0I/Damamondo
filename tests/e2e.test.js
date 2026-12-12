@@ -2038,7 +2038,7 @@ test('🧪 Assedio (Laboratorio): solo nelle epoche antiche; chi difende (bot) s
   assert.equal(await p.locator('[data-m=np]').count(), 1, 'solo in due');
   assert.match(await p.locator('#menuBody').innerText(), /chi attacca 50 punti, chi difende 35/);
   await p.click('[data-m=who][data-arg^="1:"]:has-text("Bot")');
-  await p.fill('#seed', '4');
+  await p.fill('#seed', '10');   // una città in pianura (50 punti a chi attacca)
   await p.click('[data-m=inizia]');
   // il bot (chi difende) si schiera per primo, poi tocca a te
   await p.waitForFunction(() => DM.game && DM.game.bat && DM.game.bat.siege && DM.game.p === 0 && !document.getElementById('game').hidden, null, { timeout: 60000 });
@@ -2106,6 +2106,53 @@ test('🧪 Battaglia (Laboratorio): Tipo di partita → Battaglia contro un bot;
   await p.click('#spT'); await p.click('#resSheet [data-res=S]');
   await tap(...await p.evaluate(() => DM.battleSpots(DM.game, 0, 'S')[0]));
   assert.match(await p.locator('#info').innerText(), /rinforzo, si muove e spara dal prossimo turno/);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 Battaglia: 👥 Gruppo (aggiungi le vicine, si muovono insieme, «Annulla» le riporta indietro); nel turno del bot si guarda con i propri occhi', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); } catch (e) {} });
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  for (const m of ['gioca', 'locale', 'nuova']) await p.click(`[data-m=${m}]`);
+  await p.click('[data-m=mode][data-arg=medioevo]');
+  await p.click('[data-m=gtype][data-arg=battaglia]');
+  await p.click('[data-m=who][data-arg^="1:"]:has-text("Bot")');
+  await p.fill('#seed', '5');
+  await p.click('[data-m=inizia]');
+  await p.waitForFunction(() => DM.game && DM.game.bat && !document.getElementById('game').hidden, null, { timeout: 30000 });
+  // tre Fanti vicini nella zona di partenza
+  await p.evaluate(() => { const G = DM.game; for (let i = 0; i < 3; i++) { DM.battleBuy(G, 'S'); const s = DM.battleSpots(G, 0, 'S')[0]; DM.deploy(G, 'S', s[0], s[1]); } DM.redraw(); });
+  // durante lo schieramento del bot si guarda con gli occhi del Giocatore 1: le truppe del bot non si vedono
+  assert.equal(await p.evaluate(() => { const G = DM.game; G.p = 1; const v = DM.viewer(G); G.p = 0; return v; }), 0);
+  await p.click('#end');
+  await p.waitForFunction(() => !DM.game.bat.dep && DM.game.p === 0, null, { timeout: 60000 });
+  assert.equal(await p.evaluate(() => { const G = DM.game; G.p = 1; const v = DM.viewer(G); const hid = G.units.filter(u => u.o === 1).every(u => DM.hiddenFrom(G, u, v)); G.p = 0; return v + ':' + hid; }), '0:true');
+  const tap = async (x, y) => {
+    await p.evaluate(([x, y]) => { const v = document.getElementById('vp'), Z = DM.ui.Z, c = document.getElementById('c'); v.scrollLeft = c.offsetLeft + x * Z - v.clientWidth / 2; v.scrollTop = c.offsetTop + y * Z - v.clientHeight * .4; }, [x, y]);
+    const Z = await p.evaluate(() => DM.ui.Z), vp = await p.locator('#c').boundingBox(); await p.touchscreen.tap(vp.x + x * Z, vp.y + y * Z);
+  };
+  const mine = () => p.evaluate(() => DM.game.units.filter(u => u.o === 0).map(u => [u.x, u.y]));
+  const before = await mine();
+  await tap(...before[0]);
+  await p.click('#bubble [data-act=groupu]');
+  assert.match(await p.locator('#info').innerText(), /Gruppo: 1 truppa/);
+  await p.click('#info [data-act=gnear]');
+  assert.match(await p.locator('#info').innerText(), /Gruppo: 3 truppe/);
+  const c = before.reduce((a, q) => [a[0] + q[0] / 3, a[1] + q[1] / 3], [0, 0]);
+  await tap(c[0] + 1, c[1]);
+  assert.match(await p.locator('#info').innerText(), /3 truppe del gruppo si muovono insieme/);
+  assert.equal(await p.evaluate(() => DM.game.moved), 3);
+  const after = await mine();
+  after.forEach((q, i) => assert.ok(Math.abs(q[0] - before[i][0] - 1) < .1 && Math.abs(q[1] - before[i][1]) < .1, 'tutte avanti di 1 cm, in formazione: ' + JSON.stringify([before, after])));
+  await p.click('#undo');
+  assert.match(await p.locator('#info').innerText(), /Mossa del gruppo annullata: 3 truppe tornano/);
+  assert.deepEqual(await mine(), before);
+  assert.equal(await p.evaluate(() => DM.game.moved), 0);
+  await p.click('#info [data-act=gend]');
+  assert.equal(await p.evaluate(() => DM.ui.group), null);
   assert.deepEqual(errs, []);
   await ctx.close();
 });

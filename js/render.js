@@ -745,7 +745,7 @@
         if (u.carried || hid.u.has(u.id)) return;   // a bordo: non si vede, conta il numero sul veicolo
         if (DM.hiddenFrom && DM.hiddenFrom(G, u, me)) return;   // Classico: sottomarino nascosto a chi gioca adesso (online: a chi guarda)
         if (u.g) { if (drawn.has(u.g)) return; drawn.add(u.g); }
-        const picked = (sel && (u === sel || (sel.g && u.g === sel.g))) || ui.pick.includes(u);
+        const picked = (sel && (u === sel || (sel.g && u.g === sel.g))) || ui.pick.includes(u) || !!(ui.group && ui.group.includes(u));   // 🧪 Battaglia: anche il gruppo
         // mentre si muove una truppa le altre diventano quasi trasparenti (e non si possono toccare)
         const ghost = sel && !ui.mode && G.units.includes(sel) && !picked;
         DM.drawUnit(cx, G, u, Z, detail, { picked, moved: u.o === G.p && u.m, alpha: ghost ? .18 : undefined });
