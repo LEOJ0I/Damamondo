@@ -144,8 +144,10 @@
   DM.isOld = () => DM.OLD_MODES.includes(DM.mode);
   let extraOn = '';
   const baseSet = DM.setMode;
+  DM.FOREST_MODES = ['antica', 'medioevo'];   // nell'Antichità e nel Medioevo la Giungla si chiama Foresta (stesse regole)
   DM.setMode = function (mode) {
     baseSet(mode);
+    DM.BIOME_NAME.G = DM.FOREST_MODES.includes(DM.mode) ? 'Foresta' : 'Giungla';
     const X = DM.EXTRA_TABLES[DM.mode], want = X ? DM.mode : '';
     if (want === extraOn) return;
     EXTRA.forEach(k => put(k, X ? X[k] : NX[k]));
@@ -173,6 +175,7 @@
       const vel = t => t.kind === 'sea' ? dec(t.sea) + ' in mare' + (t.river ? ', ' + dec(t.river) + ' sui fiumi' : '') : dec(t.land.P);
       const land = K.filter(k => T[k].kind === 'land');
       return '<section class="rule" id="regA"><h3>🏛️ Modalità Antichità</h3>' + art('L’Antichità si sceglie in «Nuova partita» (o nella stanza online). Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
+        art('La Giungla qui si chiama <b>Foresta</b>: stesse regole (e la sua bacca è la bacca di foresta).', 'La Foresta') +
         art('Non ci sono le cose moderne: niente Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine. Al loro posto ci sono le truppe della tabella; sul mare navigano Triremi e Navi da carico e il Carro è tirato dai buoi.', 'Niente cose moderne') +
         table(['Truppa', 'Gittata (cm)', 'Danno', 'Vita', 'Velocità (cm)', 'Note'], K.map(k => { const t = T[k]; return [t.name, t.range ? dec(t.range) : '–', t.dmg ? n(t.dmg) : '–', n(t.hp), vel(t), note[k]]; })) +
         '<h4>Costi</h4>' + table(['Truppa', 'Costo'], K.map(k => [T[k].name, cost(k)])) +

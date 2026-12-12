@@ -2025,6 +2025,47 @@ test('multiplayer, scenari: ognuno sceglie il suo stato, gli altri sono bot del 
   await ctx2.close();
 });
 
+test('🧪 Assedio (Laboratorio): solo nelle epoche antiche; chi difende (bot) si schiera dentro le mura, chi attacca sceglie il lato', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); } catch (e) {} });
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  for (const m of ['gioca', 'locale', 'nuova']) await p.click(`[data-m=${m}]`);
+  assert.ok(await p.locator('[data-m=gtype][data-arg=assedio]').isDisabled(), 'in Damamondo niente Assedio');
+  await p.click('[data-m=mode][data-arg=medioevo]');
+  await p.click('[data-m=gtype][data-arg=assedio]');
+  assert.equal(await p.locator('[data-m=np]').count(), 1, 'solo in due');
+  assert.match(await p.locator('#menuBody').innerText(), /chi attacca 50 punti, chi difende 35/);
+  await p.click('[data-m=who][data-arg^="1:"]:has-text("Bot")');
+  await p.fill('#seed', '4');
+  await p.click('[data-m=inizia]');
+  // il bot (chi difende) si schiera per primo, poi tocca a te
+  await p.waitForFunction(() => DM.game && DM.game.bat && DM.game.bat.siege && DM.game.p === 0 && !document.getElementById('game').hidden, null, { timeout: 60000 });
+  const S = await p.evaluate(() => DM.game.bat.siege);
+  assert.ok(await p.evaluate(() => DM.game.units.filter(u => u.o === 1).every(u => DM.siegeInside(DM.game.bat.siege, u.x, u.y, 0))), 'tutti dentro le mura');
+  assert.match(await p.locator('#hud').innerText(), /Schieramento · 50 punti/);
+  await p.click('#hud [data-side=ecoP]');
+  await p.click('#shop [data-act=batbuy][data-arg=Q]');   // l'Ariete
+  await p.click('#shop [data-act=batbuy][data-arg=S]');
+  await p.click('#side .x');
+  await p.click('#spT'); await p.click('#resSheet [data-res=Q]');
+  const tap = async (x, y) => {
+    await p.evaluate(([x, y]) => { const v = document.getElementById('vp'), Z = DM.ui.Z, c = document.getElementById('c'); v.scrollLeft = c.offsetLeft + x * Z - v.clientWidth / 2; v.scrollTop = c.offsetTop + y * Z - v.clientHeight * .4; }, [x, y]);
+    const Z = await p.evaluate(() => DM.ui.Z), vp = await p.locator('#c').boundingBox(); await p.touchscreen.tap(vp.x + x * Z, vp.y + y * Z);
+  };
+  const R = await p.evaluate(() => DM.siegeStrips(DM.game)[0]);
+  await tap(R.x0 + 1.5, (R.y0 + R.y1) / 2);
+  assert.match(await p.locator('#info').innerText(), /Attacchi dal lato sinistro/);
+  assert.equal(await p.evaluate(() => DM.game.bat.siege.side), 0);
+  await p.click('#end');
+  await p.waitForFunction(() => !DM.game.bat.dep, null, { timeout: 30000 });
+  assert.match(await p.locator('#hud').innerText(), /Giro 1\/30 .*🏰 30\.000\/30\.000/s);
+  assert.ok(S.r === 4.5);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
 test('🧪 Battaglia (Laboratorio): Tipo di partita → Battaglia contro un bot; negozio a punti, schieramento nascosto, «Pronto», rinforzi', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx.addInitScript(() => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); } catch (e) {} });
@@ -2060,7 +2101,7 @@ test('🧪 Battaglia (Laboratorio): Tipo di partita → Battaglia contro un bot;
   // il bot compra, schiera, poi la battaglia comincia: tocca di nuovo a te
   await p.waitForFunction(() => !DM.game.bat.dep && DM.game.p === 0, null, { timeout: 60000 });
   assert.ok(await p.evaluate(() => DM.game.units.filter(u => u.o === 1).length >= 15), 'il bot ha schierato il suo esercito');
-  assert.match(await p.locator('#hud').innerText(), /Giro 1\/60 · Mosse 0\/8 · Spari 0\/8 · ⚔️ 47 punti/);
+  assert.match(await p.locator('#hud').innerText(), /Giro 1\/60 · Mosse 0\/10 · Spari 0\/10 · ⚔️ 47 punti/);
   // il rinforzo: entra dalla zona di partenza, si muove dal turno dopo
   await p.click('#spT'); await p.click('#resSheet [data-res=S]');
   await tap(...await p.evaluate(() => DM.battleSpots(DM.game, 0, 'S')[0]));

@@ -106,12 +106,24 @@ test('la Cura nell’esercito: ogni Mago cura tutti, le cure si sommano; nella G
   const G2 = mgame();
   const mj = DM.addUnit(G2, 'M', 0, 10, 4), cj = DM.addUnit(G2, 'K', 0, 10.5, 4);
   cj.hp = 1;
-  assert.match(DM.heal(G2, mj), /Nella Giungla la cura è doppia/);
+  assert.match(DM.heal(G2, mj), /Nella Foresta la cura è doppia/);
   assert.equal(cj.hp, 300);   // +299: più dei 150 di una cura normale
   // a bordo non cura
   const G3 = mgame();
   const c = DM.addUnit(G3, 'C', 0, 30.8, 25), mb = DM.addUnit(G3, 'M', 0, 30.8, 25); mb.carried = c.id;
   assert.ok(DM.healError(G3, mb));
+});
+
+test('i Maghi in groppa al Drago curano il Drago (e solo lui)', () => {
+  const G = mgame();
+  const d = DM.addUnit(G, 'E', 0, 30, 30), m1 = DM.addUnit(G, 'M', 0, 30, 30), m2 = DM.addUnit(G, 'M', 0, 30, 30), k = DM.addUnit(G, 'K', 0, 30.5, 30);
+  m1.carried = d.id; m2.carried = d.id; d.hp = 1000; k.hp = 10;
+  assert.match(DM.healError(G, m1), /curano solo il Drago: seleziona il Drago/);
+  assert.ok(DM.canHeal(G, d));
+  assert.match(DM.heal(G, d), /Cura \(2 Maghi\): Drago \+300/);
+  assert.deepEqual([d.hp, k.hp], [1300, 10], 'il Cavaliere lì vicino no');
+  assert.ok(d.s, 'conta come lo sparo del Drago');
+  assert.match(DM.shootError(G, d) || DM.healError(G, d), /./);
 });
 
 test('armatura, Balestriere contro il Drago, fuoco del Drago, Ariete solo contro gli edifici, Trabucco', () => {

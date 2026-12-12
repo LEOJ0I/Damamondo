@@ -20,8 +20,8 @@
     } else {
       if (!b || DM.NO_BUILD.includes(b)) return 'Qui non si costruisce (mare, fiumi, Banchisa e Lavico no).';
       if (DM.terrAt(G, x, y) !== G.p) return 'Devi costruire dentro il tuo territorio.';
-      if (k === 'citta' && DM.NO_CITY.includes(b)) return 'Niente città in Giungla, Palude o Alta montagna.';
-      if (k === 'col' && !DM.BERRY_OF_BIOME[b]) return 'Le bacche crescono solo in Deserto, Giungla, Palude e Tundra.';
+      if (k === 'citta' && DM.NO_CITY.includes(b)) return 'Niente città in ' + DM.BIOME_NAME.G + ', Palude o Alta montagna.';
+      if (k === 'col' && !DM.BERRY_OF_BIOME[b]) return 'Le bacche crescono solo in Deserto, ' + DM.BIOME_NAME.G + ', Palude e Tundra.';
       if (DM.SITE_BIOMES && DM.SITE_BIOMES[k] && !DM.SITE_BIOMES[k].includes(b)) return DM.nameOf(k) + ': si costruisce solo in ' + DM.SITE_BIOMES[k].split('').map(z => DM.BIOME_NAME[z]).join(', ').replace(/, ([^,]*)$/, ' o $1') + '.';
     }
     DM.addSite(G, G.p, k, x, y);

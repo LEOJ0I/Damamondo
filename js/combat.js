@@ -37,7 +37,7 @@
     G.sites.forEach(s => { const d = Math.hypot(s.x - x, s.y - y); if (structOk(s.o) && d < G.tapR) st.push({ type: 'site', s, x: s.x, y: s.y, d, label: DM.nameOf(s.k) + (s.par ? ' (dentro la città)' : '') + ' di ' + owner(G, s.o) + ' (vita ' + s.hp + ')' }); });
     G.bridges.forEach(b => { const d = DM.segD(x, y, b); if (structOk(b.o) && d < G.tapR) st.push({ type: 'bridge', b, x: b.x, y: b.y, d, label: 'Ponte liv. ' + b.lv + ' di ' + owner(G, b.o) + ' (vita ' + b.hp + ')' }); });
     // Classico: i pezzi di muro
-    (G.walls || []).forEach(w => { const d = DM.segD(x, y, w); if (structOk(w.o) && d < G.tapR) st.push({ type: 'wall', w, x: w.x, y: w.y, d, label: 'Muro' + (w.up ? ' migliorato' : '') + ' di ' + owner(G, w.o) + ' (vita ' + w.hp + ')' }); });
+    (G.walls || []).forEach(w => { const d = DM.segD(x, y, w); if (structOk(w.o) && d < G.tapR) st.push({ type: 'wall', w, x: w.x, y: w.y, d, label: (DM.wallName ? DM.wallName(w) : 'Muro') + (w.up ? ' migliorato' : '') + ' di ' + owner(G, w.o) + ' (vita ' + w.hp + ')' }); });
     st.sort((a, b) => (a.d - b.d) || ((a.s && a.s.par ? 1 : 0) - (b.s && b.s.par ? 1 : 0)));
     return out.concat(st);
   };
@@ -164,8 +164,10 @@
   // Una truppa con "heal" (o un esercito che ne ha) usa lo sparo del turno per curare: ogni curatore dà T.heal di vita
   // (doppio in Giungla) a ogni truppa sua o alleata entro DM.HEAL_R cm, lui compreso, senza superare la vita massima.
   // Le macchine (mech) non si curano. In un esercito curano fino a 2 × il limite degli spari; le cure si sommano.
+  // Medioevo: i Maghi in groppa al Drago curano solo il Drago (con il Drago selezionato; conta come il suo sparo).
   DM.HEAL_R = 1;
-  const healers = (G, A) => A.filter(v => T[v.t].heal && !v.carried).slice(0, A.length > 1 ? 2 * DM.shotLimit(G.round) : 1);
+  const riding = (G, A) => [].concat(...A.filter(v => T[v.t].riders).map(v => DM.aboard(G, v).filter(w => T[w.t].heal)));
+  const healers = (G, A) => A.filter(v => T[v.t].heal && !v.carried).slice(0, A.length > 1 ? 2 * DM.shotLimit(G.round) : 1).concat(riding(G, A));
   const healAmt = (G, h) => T[h.t].heal * (DM.bAt(G, h.x, h.y) === 'G' ? 2 : 1);
   const maxHp = u => u.mx || T[u.t].hp;
   // chi verrebbe curato e di quanto: [{u, add}]
@@ -173,6 +175,7 @@
     const A = DM.armyOf(G, u), H = healers(G, A), mine = o => o === G.p || !!(DM.allied && DM.allied(G, G.p, o));
     const add = new Map();
     H.forEach(h => G.units.forEach(v => {
+      if (h.carried && v.id !== h.carried) return;   // in groppa: solo il Drago
       if (v.carried || !mine(v.o) || T[v.t].mech || v.hp >= maxHp(v) || Math.hypot(v.x - h.x, v.y - h.y) > DM.HEAL_R + 1e-9) return;
       add.set(v, (add.get(v) || 0) + healAmt(G, h));
     }));
@@ -182,7 +185,7 @@
   DM.healError = function (G, u) {
     if (!u || u.o !== G.p) return 'Seleziona prima una tua truppa o un tuo esercito.';
     const A = DM.armyOf(G, u);
-    if (u.carried) return 'Chi è a bordo non può curare.';
+    if (u.carried) { const c = G.units.find(v => v.id === u.carried); return c && T[c.t].riders === u.t ? 'In groppa i ' + (T[u.t].plural || DM.trName(u.t, u.o)) + ' curano solo il ' + DM.trName(c.t, c.o) + ': seleziona il ' + DM.trName(c.t, c.o) + ' e premi ✨ Cura.' : 'Chi è a bordo non può curare.'; }
     if (!healers(G, A).length) return 'Qui non c’è nessuno che sa curare.';
     if (G.shots >= DM.shotLimit(G.round)) return 'Limite di spari raggiunto per questo giro (' + DM.shotLimit(G.round) + '): curare conta come uno sparo.';
     if (A.some(v => v.s)) return 'Ha già sparato (o curato) in questo turno.';
@@ -200,7 +203,7 @@
     G.shots++;
     const who = H.length > 1 ? ' (' + H.length + ' ' + (T[H[0].t].plural || DM.trName(H[0].t, H[0].o)) + ')' : '';
     return '✨ Cura' + who + ': ' + (plan.length === 1 ? DM.trName(plan[0].u.t, plan[0].u.o) + ' +' + DM.fmtN(tot) + ' di vita (ora ' + DM.fmtN(plan[0].u.hp) + ').' : plan.length + ' truppe curate, +' + DM.fmtN(tot) + ' di vita in tutto.') +
-      (H.some(h => DM.bAt(G, h.x, h.y) === 'G') ? ' Nella Giungla la cura è doppia.' : '');
+      (H.some(h => DM.bAt(G, h.x, h.y) === 'G') ? ' Nella ' + DM.BIOME_NAME.G + ' la cura è doppia.' : '');
   };
 
   // Sparo verso un punto: se ci sono più bersagli, "pick" dice quale (0 = il primo: truppe prima degli edifici)

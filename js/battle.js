@@ -1,7 +1,12 @@
 // Damamondo – la Battaglia (🧪 Laboratorio): due o più eserciti uno contro l'altro, senza economia.
 // Si sceglie in Nuova partita (Tipo di partita: Battaglia) nelle epoche e in Damamondo, non nel Classico e con gli zombi.
-//  - La grandezza decide i punti, la mappa e il limite di mosse e spari: piccola 50 punti, 1 foglio (30 × 21 cm), 8;
-//    media 100 punti, 4 fogli (60 × 42), 12; grande 200 punti, 9 fogli (90 × 63), 16. I giri massimi sono provvisori.
+//  - La grandezza decide i punti, la mappa e il limite di mosse e spari: piccola 50 punti, 1 foglio (30 × 21 cm), 10;
+//    media 100 punti, 4 fogli (60 × 42), 20; grande 200 punti, 9 fogli (90 × 63), 40 (in scala con i punti). I giri massimi sono provvisori.
+//  - Il movimento (punto 2): niente eserciti, ogni truppa una mossa; ogni truppa occupa un cerchio (fanteria 0,6 cm, cavalleria 0,8,
+//    truppe grandi e navi 1): non ci si sovrappone e non si passa in mezzo ai nemici (in mezzo ai propri sì, senza fermarsi sopra).
+//  - La visuale: boschi e colline bloccano la vista e i tiri dritti; da una collina si vede sopra boschi e colline, dalla cima tutto;
+//    chi vola vede sopra tutto. Chi tira a parabola tira sopra, a danno pieno, se il bersaglio lo vede una qualsiasi tua truppa.
+//    Nei boschi si resta nascosti finché un nemico non arriva a 2 cm (o finché non si spara). Quello che le tue truppe non vedono è in ombra.
 //  - Le truppe si comprano con i punti: il prezzo è il costo della truppa diviso quello della truppa base (il Soldato, il Fante…),
 //    arrotondato, almeno 1. Il Drago del Medioevo vale 35. Niente Carri e navi da carico, niente Arieti (servono contro le mura).
 //  - Schieramento: a turno ognuno compra e mette le truppe nella sua zona di partenza (una striscia di 3 cm lungo il suo bordo);
@@ -13,14 +18,13 @@
   'use strict';
   const T = () => DM.TROOPS;
   DM.BATTLE_SIZES = {
-    piccola: { name: 'Piccola', pts: 50, sz: 30, lim: 8, rounds: 60 },
-    media: { name: 'Media', pts: 100, sz: 60, lim: 12, rounds: 80 },
-    grande: { name: 'Grande', pts: 200, sz: 90, lim: 16, rounds: 100 }
+    piccola: { name: 'Piccola', pts: 50, sz: 30, lim: 10, rounds: 60 },
+    media: { name: 'Media', pts: 100, sz: 60, lim: 20, rounds: 80, gap: 20 },
+    grande: { name: 'Grande', pts: 200, sz: 90, lim: 40, rounds: 100, gap: 26 }
   };
   DM.BATTLE_MODES = ['normale', 'antica', 'medioevo', 'polvere'];   // dove c'è la Battaglia (non nel Classico, con gli zombi e negli scenari)
   DM.BATTLE_MAX_PLAYERS = 4;
   DM.BATTLE_ZONE = 3;          // la zona di partenza: 3 cm dal bordo
-  DM.BATTLE_SPACE = .6;        // due truppe schierate: almeno 0,6 cm tra l'una e l'altra
   const NO_BATTLE = 'CXA';     // Carri, navi da carico e Aereo Carro: senza economia non servono
   const FIXED = { medioevo: { E: 35 } };   // prezzi decisi a mano (il Drago)
   const SIDE_NAME = ['sinistro', 'destro', 'in alto', 'in basso'];
@@ -44,12 +48,19 @@
   DM.battleCheapest = G => Math.min(...DM.battleKeys(G).map(DM.battlePrice));
 
   // ---- la zona di partenza: una striscia lungo il bordo (sinistra, destra, in alto, in basso) ----
-  DM.battleZone = function (G, o) {
-    const z = DM.BATTLE_ZONE, W = DM.W, H = DM.H, s = G.bat.sides[o];
-    return [{ x0: 0, y0: 0, x1: z, y1: H }, { x0: W - z, y0: 0, x1: W, y1: H }, { x0: z, y0: 0, x1: W - z, y1: z }, { x0: z, y0: H - z, x1: W - z, y1: H }][s];
+  // (nella media e nella grande le zone sono più vicine al centro: tra l'una e l'altra restano DM.BATTLE_SIZES[k].gap cm)
+  DM.battleZones = function (G, o) {
+    const z = DM.BATTLE_ZONE, W = DM.W, H = DM.H, s = G.bat.sides[o], gap = (DM.BATTLE_SIZES[G.bat.k] || {}).gap;
+    if (!gap) return [[{ x0: 0, y0: 0, x1: z, y1: H }, { x0: W - z, y0: 0, x1: W, y1: H }, { x0: z, y0: 0, x1: W - z, y1: z }, { x0: z, y0: H - z, x1: W - z, y1: H }][s]];
+    const g = gap / 2, cx = W / 2, cy = H / 2, four = G.np > 2;   // con 3 o 4 giocatori le zone fanno una cornice intorno al centro
+    const ya = four ? Math.max(0, cy - g - z) : 0, yb = four ? Math.min(H, cy + g + z) : H;
+    return [[{ x0: cx - g - z, y0: ya, x1: cx - g, y1: yb }, { x0: cx + g, y0: ya, x1: cx + g + z, y1: yb },
+      { x0: cx - g, y0: Math.max(0, cy - g - z), x1: cx + g, y1: cy - g }, { x0: cx - g, y0: cy + g, x1: cx + g, y1: Math.min(H, cy + g + z) }][s]];
   };
-  DM.inBattleZone = (G, o, x, y) => { const r = DM.battleZone(G, o); return x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1; };
+  DM.battleZone = (G, o) => DM.battleZones(G, o)[0];
+  DM.inBattleZone = (G, o, x, y) => DM.battleZones(G, o).some(r => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1);
   DM.battleSideName = (G, o) => SIDE_NAME[G.bat.sides[o]];
+  DM.battleZoneHint = (G, o) => 'la striscia colorata sul lato ' + DM.battleSideName(G, o);   // (l'Assedio la cambia: js/siege.js)
 
   // ---- la preparazione: punti a tutti, ponti sul fiume, si comincia a schierare ----
   DM.battleSetup = function (G, k) {
@@ -64,7 +75,7 @@
       DM.bridgeId(G, br); G.bridges.push(br);
     });
     // dove possono stare le navi: l'acqua dentro le zone di partenza
-    G.bat.water = G.players.map((q, o) => { const r = DM.battleZone(G, o); for (let y = r.y0 + .25; y < r.y1; y += .5) for (let x = r.x0 + .25; x < r.x1; x += .5) if (DM.WATER.includes(DM.bAt(G, x, y))) return o; return -1; }).filter(o => o >= 0);
+    G.bat.water = G.players.map((q, o) => DM.battleZones(G, o).some(r => { for (let y = r.y0 + .25; y < r.y1; y += .5) for (let x = r.x0 + .25; x < r.x1; x += .5) if (DM.WATER.includes(DM.bAt(G, x, y))) return true; return false; }) ? o : -1).filter(o => o >= 0);
     G.phase = 'play'; G.p = 0; G.round = 1;
     return '';
   };
@@ -100,9 +111,10 @@
   DM.battleTake = function (G, u) {
     if (!G.bat || !G.bat.dep) return 'Le truppe si tolgono dal campo solo durante lo schieramento.';
     if (!u || u.o !== G.p || !G.units.includes(u)) return 'Puoi togliere solo le tue truppe.';
-    G.units = G.units.filter(v => v !== u);
-    const q = DM.cur(G); q.res[u.t] = (q.res[u.t] || 0) + 1;
-    return DM.trName(u.t) + ' ' + DM.agr(u.t, G.p, 'tornat') + ' nella riserva.';
+    const q = DM.cur(G), on = G.units.filter(v => v.carried === u.id);   // chi è a bordo torna nella riserva con lui
+    G.units = G.units.filter(v => v !== u && v.carried !== u.id);
+    [u].concat(on).forEach(v => { q.res[v.t] = (q.res[v.t] || 0) + 1; });
+    return DM.trName(u.t) + ' ' + DM.agr(u.t, G.p, 'tornat') + ' nella riserva' + (on.length ? ', con chi era a bordo (' + DM.composition(on) + ').' : '.');
   };
 
   // ---- schierare: nella tua zona di partenza (prima della battaglia e con i rinforzi) ----
@@ -111,11 +123,11 @@
     if (!G.bat) return deploy0(G, t, x, y);
     const q = DM.cur(G);
     if (!(q.res[t] > 0)) return 'Non hai ' + DM.trName(t) + ' in riserva.';
-    if (!DM.inBattleZone(G, G.p, x, y)) return 'Le truppe si mettono solo nella tua zona di partenza: la striscia colorata sul lato ' + DM.battleSideName(G, G.p) + '.';
+    if (!DM.inBattleZone(G, G.p, x, y)) return 'Le truppe si mettono solo nella tua zona di partenza: ' + DM.battleZoneHint(G, G.p) + '.';
     if (!DM.canStand(G, t, x, y)) return 'Terreno non valido per ' + DM.trName(t) + '.';
     if (T()[t].kind === 'air' && 'ZI'.includes(DM.bAt(G, x, y))) return 'Le truppe aeree non possono atterrare su Lavico o Banchisa.';
-    const near = G.units.find(u => !u.carried && Math.hypot(u.x - x, u.y - y) < DM.BATTLE_SPACE);
-    if (near) return 'Troppo vicino a un’altra truppa: lascia almeno ' + DM.fmtCm(DM.BATTLE_SPACE) + ' cm.';
+    const near = DM.battleCrowd(G, t, G.p, x, y);
+    if (near) return 'Troppo vicino a ' + DM.trName(near.t, near.o) + ': ogni truppa occupa un cerchio (' + DM.trName(t) + ' ' + DM.fmtCm(DM.footprint(t)) + ' cm, ' + DM.trName(near.t, near.o) + ' ' + DM.fmtCm(DM.footprint(near.t)) + ' cm).';
     const u = DM.addUnit(G, t, G.p, x, y);
     q.res[t]--;
     if (!G.bat.dep) { u.m = true; u.s = true; u.rf = true; }   // i rinforzi: in questo turno arrivano e basta
@@ -125,7 +137,7 @@
   // ---- durante lo schieramento niente mosse e niente spari ----
   const DEP = 'Prima si schierano le truppe: la battaglia comincia quando tutti hanno premuto «Pronto».';
   const wrapErr = name => { const f = DM[name]; if (f) DM[name] = function (G) { return G && G.bat && G.bat.dep ? DEP : f.apply(this, arguments); }; };
-  ['moveUnit', 'shootError', 'healError', 'board', 'boardError', 'unboard', 'formArmy', 'pickError'].forEach(wrapErr);
+  ['moveUnit', 'shootError', 'healError', 'pickError'].forEach(wrapErr);   // salire e scendere dai veicoli invece si può già
 
   // ---- in battaglia non ci sono territori da conquistare, e il Drago combatte anche senza Mago (non c'è la Tana) ----
   const noBat = (name, empty) => { const f = DM[name]; if (f) DM[name] = function (G) { return G && G.bat ? empty() : f.apply(this, arguments); }; };
@@ -133,8 +145,199 @@
   noBat('dragonControl', () => ''); noBat('dragonTurn', () => '');
 
   // durante lo schieramento le truppe degli altri non si vedono (e non si toccano)
+  // poi si vede solo quello che vedono le proprie truppe (vedi «la visuale», più giù)
   const hidden0 = DM.hiddenFrom;
-  DM.hiddenFrom = function (G, u, p) { return G && G.bat && G.bat.dep && u.o !== p ? true : hidden0.apply(this, arguments); };
+  DM.hiddenFrom = function (G, u, p) {
+    if (G && G.bat && G.phase === 'play' && u.o !== p) {
+      if (G.bat.dep) return true;
+      if (!(DM.allied && DM.allied(G, u.o, p)) && !DM.battleSees(G, p).has(u.carried || u.id)) return true;
+    }
+    return hidden0.apply(this, arguments);
+  };
+
+  // ======== il movimento in battaglia (punto 2) ========
+  // niente eserciti: ogni truppa si muove da sola
+  const army0 = DM.formArmy;
+  DM.formArmy = function (G) {
+    if (G && G.bat) return { err: G.bat.dep ? DEP : 'In Battaglia non ci sono eserciti: ogni truppa si muove da sola.' };
+    return army0.apply(this, arguments);
+  };
+  // l'ingombro: il cerchio che una truppa occupa sul campo (diametro, in cm)
+  const fpMemo = {};
+  DM.footprint = function (t) {
+    const k = DM.mode + t;
+    if (fpMemo[k] === undefined) {
+      const a = T()[t];
+      fpMemo[k] = !a ? .6 : a.kind !== 'land' || a.hp >= 500 || a.siege || a.mech ? 1 : a.cav || (a.melee && a.land && a.land.P >= 2.5) ? .8 : .6;
+    }
+    return fpMemo[k];
+  };
+  const isAir = t => !!T()[t] && T()[t].kind === 'air';
+  const friend = (G, o, p) => o === p || !!(DM.allied && DM.allied(G, o, p));
+  // chi sta troppo vicino a una truppa t (del giocatore o) messa in (x, y): a terra con chi è a terra, in volo con chi vola
+  DM.battleCrowd = function (G, t, o, x, y, skip, foesOnly) {
+    const f = DM.footprint(t), air = isAir(t);
+    return G.units.find(v => v !== skip && !v.carried && isAir(v.t) === air && (!foesOnly || !friend(G, o, v.o)) &&
+      Math.hypot(v.x - x, v.y - y) < (f + DM.footprint(v.t)) / 2 - .01) || null;
+  };
+  // i nemici bloccano la strada: dentro il loro cerchio la velocità è 0 (così la mossa si ferma o gira intorno)
+  // (durante una mossa i nemici vicini sono già divisi in quadretti da 1 cm: si guardano solo quelli attorno)
+  let block = null;
+  const blockFor = (G, u) => {
+    const B = new Map(), f = DM.footprint(u.t);
+    G.units.forEach(v => {
+      if (v === u || v.carried || isAir(v.t) || friend(G, u.o, v.o)) return;
+      const k = Math.floor(v.x) + Math.floor(v.y) * 1000;
+      if (!B.has(k)) B.set(k, []);
+      B.get(k).push([v.x, v.y, (f + DM.footprint(v.t)) / 2 - .01]);
+    });
+    return { u, B };
+  };
+  const speed0 = DM.speedAt;
+  DM.speedAt = function (G, u, x, y) {
+    const s = speed0.apply(this, arguments);
+    if (s <= 0 || !G || !G.bat || G.bat.dep || G.phase !== 'play' || !u || u.o === undefined || isAir(u.t)) return s;
+    const bk = block && block.u === u ? block : blockFor(G, u), i = Math.floor(x), j = Math.floor(y);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      const l = bk.B.get(i + a + (j + b) * 1000);
+      if (l) for (const [vx, vy, g] of l) if ((vx - x) * (vx - x) + (vy - y) * (vy - y) < g * g) return 0;
+    }
+    return s;
+  };
+  // la mossa: se si ferma sopra un'altra truppa (sua o di un alleato) si ferma un po' prima, lungo la strada fatta
+  const move0 = DM.moveUnit;
+  DM.moveUnit = function (G, u, tx, ty) {
+    if (!G || !G.bat || G.bat.dep || !u) return move0.apply(this, arguments);
+    const m0 = G.moved, x0 = u.x, y0 = u.y;
+    let msg;
+    block = blockFor(G, u);
+    try { msg = move0.apply(this, arguments); } finally { block = null; }
+    if (G.moved === m0 || !G.units.includes(u) || !DM.battleCrowd(G, u.t, u.o, u.x, u.y, u)) return msg;
+    const dx = u.x - x0, dy = u.y - y0, L = Math.hypot(dx, dy), fx = u.x, fy = u.y;
+    for (let back = .05; back < L - .02; back += .05) {
+      const x = fx - dx / L * back, y = fy - dy / L * back;
+      if (DM.canStand(G, u.t, x, y, u.o) && !DM.battleCrowd(G, u.t, u.o, x, y, u)) { u.x = x; u.y = y; DM.syncCarried(G); return msg + ' Si ferma un po’ prima: lì c’è già un’altra truppa.'; }
+    }
+    DM.undoMove(G, u);
+    return 'Lì non c’è posto: ogni truppa occupa un cerchio (' + DM.trName(u.t, u.o) + ' ' + DM.fmtCm(DM.footprint(u.t)) + ' cm). Scegli un punto libero.';
+  };
+
+  // si scende da un veicolo in un posto libero, entro 1 cm (nello schieramento: dentro la zona di partenza)
+  const unboard0 = DM.unboard;
+  DM.unboard = function (G, v, u) {
+    if (!G || !G.bat || !v || !u || u.carried !== v.id) return unboard0.apply(this, arguments);
+    const msg = unboard0.apply(this, arguments);
+    if (u.carried) return msg;
+    const ok = (x, y) => DM.canStand(G, u.t, x, y, u.o) && !DM.battleCrowd(G, u.t, u.o, x, y, u) && (!G.bat.dep || DM.inBattleZone(G, u.o, x, y));
+    if (ok(u.x, u.y)) return msg;
+    for (let r = .3; r <= 1.001; r += .1) for (let k = 0; k < 16; k++) {
+      const x = v.x + Math.cos(k * Math.PI / 8) * r, y = v.y + Math.sin(k * Math.PI / 8) * r;
+      if (ok(x, y)) { u.x = u.px = x; u.y = u.py = y; return msg; }
+    }
+    u.carried = v.id; DM.syncCarried(G);
+    return 'Qui ' + DM.trName(u.t, u.o) + ' non può scendere: entro 1 cm non c’è un posto libero (ogni truppa occupa un cerchio).';
+  };
+
+  // ======== la visuale ========
+  DM.BATTLE_VIEW = 12; DM.BATTLE_VIEW_AIR = 16; DM.BATTLE_VIEW_SPOT = 20;   // quanto lontano si vede (cm): a terra, in volo, la Mongolfiera
+  DM.BATTLE_WOODS = 2;   // nei boschi si vede (e si è visti) solo da vicino
+  const ELEV = { M: 1, A: 2 };   // le colline (Montagna) e le cime (Alta montagna)
+  // nella piccola si vede meno lontano (8 cm a terra): sennò a metà partita si vede quasi tutto il campo
+  DM.battleView = G => G && G.bat && G.bat.k === 'piccola' ? [8, 11, 13] : [DM.BATTLE_VIEW, DM.BATTLE_VIEW_AIR, DM.BATTLE_VIEW_SPOT];
+  const viewR = (G, t) => DM.battleView(G)[T()[t].spotter ? 2 : isAir(t) ? 1 : 0];
+  // si vede da (ax, ay) a (bx, by)? I boschi sono alti come le colline; si guarda sopra a quello che è più basso di chi guarda
+  // o di chi è guardato: dalla collina si vede sopra boschi e colline, dalla cima tutto. Chi vola (o è in volo) si vede sempre.
+  DM.battleLOS = function (G, ax, ay, bx, by, air) {
+    if (air) return true;
+    const top = Math.max(ELEV[DM.bAt(G, ax, ay)] || 0, ELEV[DM.bAt(G, bx, by)] || 0);
+    if (top >= 2) return true;
+    const L = Math.hypot(bx - ax, by - ay);
+    for (let d = .5; d < L - .5; d += .25) {
+      const b = DM.bAt(G, ax + (bx - ax) * d / L, ay + (by - ay) * d / L);
+      // nel bosco si vede per 2 cm (dentro, o da fuori verso dentro): più in là il bosco copre
+      if ((b === 'G' ? (d > DM.BATTLE_WOODS && L - d > DM.BATTLE_WOODS ? 1 : 0) : ELEV[b] || 0) > top) return false;
+    }
+    return true;
+  };
+  // chi tira a parabola: le macchine da guerra (Catapulta, Trabucco, Cannone) e il Granatiere
+  DM.battleArc = t => !!T()[t] && (!!(T()[t].siege && T()[t].range > 1) || !!T()[t].splash);
+  // un'impronta dello stato delle truppe (per non rifare i conti a ogni disegno)
+  const stamp = G => { let h = G.units.length * 7 + G.round * 3 + (G.p || 0); for (const u of G.units) h = (h * 31 + Math.round(u.x * 40) * 3 + Math.round(u.y * 40) * 5 + u.o + (u.rv ? 11 : 0) + (u.carried ? 13 : 0)) % 2147483647; return h; };
+  const cache = new WeakMap();
+  const cached = (G, kind, p, make) => {
+    let c = cache.get(G);
+    const h = stamp(G);
+    if (!c || c.h !== h) { c = { h }; cache.set(G, c); }
+    const k = kind + p;
+    if (!(k in c)) c[k] = make();
+    return c[k];
+  };
+  const eyesOf = (G, p) => G.units.filter(v => !v.carried && v.hp > 0 && friend(G, v.o, p));
+  // le truppe nemiche che il giocatore p vede adesso (gli id)
+  DM.battleSees = (G, p) => cached(G, 's', p, () => {
+    const eyes = eyesOf(G, p), set = new Set();
+    G.units.forEach(e => {
+      if (e.carried || friend(G, e.o, p)) return;
+      const ea = isAir(e.t), woods = !ea && !e.rv && DM.bAt(G, e.x, e.y) === 'G';
+      if (eyes.some(v => {
+        const d = Math.hypot(v.x - e.x, v.y - e.y);
+        return d <= viewR(G, v.t) && (!woods || d <= DM.BATTLE_WOODS) && DM.battleLOS(G, v.x, v.y, e.x, e.y, ea || isAir(v.t));
+      })) set.add(e.id);
+    });
+    return set;
+  });
+  // l'ombra: le caselle da 0,5 cm che il giocatore p non vede (1 = vista). Nei boschi si vede solo entro 2 cm.
+  DM.BATTLE_FOG_CELL = .5;
+  DM.battleFog = (G, p) => cached(G, 'f', p, () => {
+    const C = DM.BATTLE_FOG_CELL, W = Math.ceil(DM.W / C), H = Math.ceil(DM.H / C), vis = new Uint8Array(W * H);
+    eyesOf(G, p).forEach(v => {
+      const R = viewR(G, v.t), air = isAir(v.t);
+      for (let j = Math.max(0, Math.floor((v.y - R) / C)); j <= Math.min(H - 1, Math.floor((v.y + R) / C)); j++) {
+        for (let i = Math.max(0, Math.floor((v.x - R) / C)); i <= Math.min(W - 1, Math.floor((v.x + R) / C)); i++) {
+          const k = j * W + i;
+          if (vis[k]) continue;
+          const x = (i + .5) * C, y = (j + .5) * C, d = Math.hypot(x - v.x, y - v.y);
+          if (d > R) continue;
+          if (DM.bAt(G, x, y) === 'G' ? d <= DM.BATTLE_WOODS && DM.battleLOS(G, v.x, v.y, x, y, air) : DM.battleLOS(G, v.x, v.y, x, y, air)) vis[k] = 1;
+        }
+      }
+    });
+    return { C, W, H, vis };
+  });
+  // si spara: dritto solo se si vede il bersaglio; a parabola sopra boschi e colline (a danno pieno).
+  // La gittata in battaglia si misura da bordo a bordo (ogni truppa occupa il suo cerchio). Chi spara si fa vedere fino al suo turno dopo.
+  const stat0 = DM.stat;
+  let aimAt = null;
+  DM.stat = function (G, u) {
+    const r = stat0.apply(this, arguments);
+    return G && G.bat && aimAt && r[1] > 0 ? [r[0], r[1] + (DM.footprint(u.t) + DM.footprint(aimAt.t)) / 2] : r;
+  };
+  const shoot0 = DM.shootAt;
+  DM.shootAt = function (G, u, tg) {
+    if (!G || !G.bat || G.bat.dep || !u || !tg || tg.type !== 'units') return shoot0.apply(this, arguments);
+    const lead = tg.lead;
+    if (u.o === G.p && T()[u.t].dmg > 0 && !DM.battleArc(u.t) && !DM.battleLOS(G, u.x, u.y, lead.x, lead.y, isAir(u.t) || isAir(lead.t)))
+      return DM.trName(u.t, u.o) + ' non vede il bersaglio: in mezzo c’è un bosco o una collina. Chi tira a parabola (' + arcNames() + ') invece ci tira sopra.';
+    const s0 = G.shots, lx = lead.x, ly = lead.y, lf = DM.footprint(lead.t);
+    let msg;
+    aimAt = lead;
+    try { msg = shoot0.apply(this, arguments); } finally { aimAt = null; }
+    if (G.shots > s0) u.rv = true;
+    if (G.shots > s0 && T()[u.t].splash) msg += battleSplash(G, u, lead, lx, ly, lf);
+    return msg;
+  };
+  // il Granatiere in battaglia (non ci sono eserciti): metà danno anche a ogni altra truppa nemica a terra entro 1 cm dal bersaglio
+  DM.SPLASH_R = 1;
+  function battleSplash(G, u, lead, lx, ly, lf) {
+    const d = Math.ceil(DM.stat(G, u)[0] / 20) * 10, hit = G.units.filter(v => v !== lead && v.hp > 0 && !v.carried && !isAir(v.t) && !friend(G, u.o, v.o) &&
+      Math.hypot(v.x - lx, v.y - ly) - (lf + DM.footprint(v.t)) / 2 <= DM.SPLASH_R + 1e-9);
+    if (!hit.length) return '';
+    let walled = 0;
+    hit.forEach(v => { const w = DM.wallBetween && DM.wallBetween(G, u.o, u.x, u.y, v.x, v.y); v.hp -= w ? Math.ceil(d / 20) * 10 : d; if (w) walled++; });   // dietro le mura: metà
+    const dead = DM.cleanupDead(G);
+    return ' 💥 Schegge: ' + d + ' di danno a ' + hit.length + (hit.length > 1 ? ' altre truppe' : ' altra truppa') + ' lì vicino' + (walled ? ' (' + (walled === hit.length ? 'dietro le mura: metà' : walled + ' dietro le mura: metà') + ')' : '') + (dead.length ? ' (distrutte: ' + dead.length + ')' : '') + '.';
+  }
+  const arcNames = () => DM.TROOP_KEYS.split('').filter(DM.battleArc).map(t => DM.trName(t)).join(', ') || 'macchine da guerra';
 
   // ---- fine del turno: durante lo schieramento tocca al prossimo; poi la battaglia ----
   DM.battleReady = function (G) {
@@ -167,9 +370,11 @@
   // allo scadere dei giri vince chi ha più punti di truppe in campo
   DM.battleTimeUp = function (G) {
     const left = G.players.map((q, i) => i).filter(i => !G.players[i].out);
-    const best = left.slice().sort((a, b) => DM.battleValue(G, b, true) - DM.battleValue(G, a, true) || DM.battleValue(G, b) - DM.battleValue(G, a))[0];
+    const best = left.slice().sort((a, b) => DM.battleValue(G, b, true) - DM.battleValue(G, a, true))[0], top = DM.battleValue(G, best, true);
+    const tied = left.filter(o => DM.battleValue(G, o, true) === top);
     DM.endGame(G, best);
-    return ' ⌛ Tempo scaduto (giro ' + G.bat.rounds + '): vince ' + G.names[best] + ', con ' + DM.battleValue(G, best, true) + ' punti di truppe ancora in campo.';
+    if (tied.length > 1) { G.bat.draw = tied; return ' ⌛ Tempo scaduto (giro ' + G.bat.rounds + '): pareggio tra ' + tied.map(o => G.names[o]).join(' e ') + ', con ' + top + ' punti di truppe in campo a testa.'; }
+    return ' ⌛ Tempo scaduto (giro ' + G.bat.rounds + '): vince ' + G.names[best] + ', con ' + top + ' punti di truppe ancora in campo.';
   };
 
   const cleanup0 = DM.cleanupDead;
@@ -216,12 +421,16 @@
   };
   // i posti liberi nella zona di partenza, dal davanti (verso il centro della mappa) al dietro
   DM.battleSpots = function (G, o, t) {
-    const r = DM.battleZone(G, o), out = [], cx = DM.W / 2, cy = DM.H / 2, st = DM.BATTLE_SPACE + .1;
-    for (let y = r.y0 + .4; y <= r.y1 - .4; y += st) for (let x = r.x0 + .4; x <= r.x1 - .4; x += st) {
-      if (!DM.canStand(G, t, x, y) || ('ZI'.includes(DM.bAt(G, x, y)) && T()[t].kind === 'air')) continue;
-      if (G.units.some(u => !u.carried && Math.hypot(u.x - x, u.y - y) < DM.BATTLE_SPACE)) continue;
-      out.push([x, y]);
-    }
+    const out = [], cx = DM.W / 2, cy = DM.H / 2, st = Math.max(DM.footprint(t), .6) + .1;
+    DM.battleZones(G, o).forEach(r => {
+      for (let y = r.y0 + .4; y <= r.y1 - .4; y += st) for (let x = r.x0 + .4; x <= r.x1 - .4; x += st) {
+        if (!DM.inBattleZone(G, o, x, y) || !DM.canStand(G, t, x, y) || ('ZI'.includes(DM.bAt(G, x, y)) && T()[t].kind === 'air')) continue;
+        if (DM.battleCrowd(G, t, o, x, y)) continue;
+        out.push([x, y]);
+      }
+    });
+    const fr = DM.battleFront && DM.battleFront(G, o);   // l'Assedio: davanti è verso la città o verso le mura (js/siege.js)
+    if (fr) return out.sort((a, b) => fr(a) - fr(b));
     const front = G.bat.sides[o] < 2 ? ([x, y]) => Math.abs(x - cx) * 3 + Math.abs(y - cy) : ([x, y]) => Math.abs(y - cy) * 3 + Math.abs(x - cx);
     return out.sort((a, b) => front(a) - front(b));
   };
@@ -262,16 +471,24 @@
         return [EP[m], DM.battleKeys(G0).map(t => DM.TROOPS[t].name + ' ' + DM.battlePrice(t)).join(' · ')];
       });
       return '<section class="rule" id="regB"><h3>⚔️ La Battaglia 🧪</h3>' +
-        art('Si sceglie in «Nuova partita», alla voce «Tipo di partita» (solo col 🧪 Laboratorio acceso), in Damamondo e nelle epoche (Antichità, Medioevo, Polvere da sparo). Da 2 a ' + DM.BATTLE_MAX_PLAYERS + ' giocatori. Valgono le regole di Damamondo sulle truppe (mosse, spari, eserciti, biomi), ma non ci sono città, miniere, soldi, territori e carte dei giri.', 'Che cos’è') +
+        art('Si sceglie in «Nuova partita», alla voce «Tipo di partita» (solo col 🧪 Laboratorio acceso), in Damamondo e nelle epoche (Antichità, Medioevo, Polvere da sparo). Da 2 a ' + DM.BATTLE_MAX_PLAYERS + ' giocatori. Valgono le regole di Damamondo sulle truppe (mosse, spari, biomi), ma non ci sono città, miniere, soldi, territori e carte dei giri, e nemmeno gli eserciti: ogni truppa si muove da sola.', 'Che cos’è') +
         art('La grandezza decide i punti a testa, la misura del campo e quante mosse e quanti spari si fanno a ogni turno (sempre gli stessi, dal primo all’ultimo giro). I giri massimi sono provvisori: si decidono giocando.', 'Grandezza') +
         table(['Grandezza', 'Punti', 'Campo', 'Mosse e spari', 'Giri max'], Object.keys(S).map(k => [S[k].name, S[k].pts, (S[k].sz === 30 ? '1 foglio' : (S[k].sz / 30) ** 2 + ' fogli') + ' (' + S[k].sz + ' × ' + Math.round(S[k].sz * .7) + ' cm)', S[k].lim, S[k].rounds])) +
         art('Il campo è una pianura con colline, boschi e paludi, e spesso un fiume con due o tre ponti già fatti (di livello 2: ci passano tutti). Lo stesso numero mappa dà sempre lo stesso campo.', 'Il campo di battaglia') +
         art('Le truppe si comprano con i punti. Il prezzo è il costo della truppa diviso quello della truppa base (Soldato, Spadaccino, Fante, Moschettiere), arrotondato, almeno 1 punto; il Drago vale 35. Non si comprano i Carri, le navi da carico e l’Aereo Carro (senza economia non servono) né l’Ariete (serve contro le mura). Le navi solo se nella tua zona di partenza c’è acqua.', 'Il negozio a punti') +
         table(['Epoca', 'Prezzi (punti)'], prices) +
-        art('Ognuno ha una zona di partenza: una striscia di ' + DM.BATTLE_ZONE + ' cm lungo il suo bordo (il primo a sinistra, il secondo a destra, il terzo in alto, il quarto in basso). A turno ognuno compra le truppe e le mette nella sua zona, ad almeno ' + DM.fmtCm(DM.BATTLE_SPACE) + ' cm l’una dall’altra; poi preme «Pronto». Le truppe degli altri non si vedono finché la battaglia non comincia. Prima di «Pronto» una truppa si può togliere (torna nella riserva) e quelle in riserva si possono ridare indietro (tornano i punti).', 'Lo schieramento') +
+        art('Ognuno ha una zona di partenza: una striscia di ' + DM.BATTLE_ZONE + ' cm (il primo a sinistra, il secondo a destra, il terzo in alto, il quarto in basso). Nella piccola sta lungo il bordo; nella media e nella grande è più vicina al centro, perché ci si incontri presto: tra le due zone restano ' + S.media.gap + ' cm nella media e ' + S.grande.gap + ' nella grande (con 3 o 4 giocatori le zone fanno una cornice intorno al centro). A turno ognuno compra le truppe e le mette nella sua zona, senza sovrapporle (vedi «Quanto spazio occupa una truppa»); poi preme «Pronto». Le truppe degli altri non si vedono finché la battaglia non comincia. Prima di «Pronto» una truppa si può togliere (torna nella riserva) e quelle in riserva si possono ridare indietro (tornano i punti). Già nello schieramento le truppe possono salire sui veicoli (e scendere); se togli un veicolo carico, torna nella riserva insieme a chi c’era a bordo.', 'Lo schieramento') +
+        art('Ogni truppa occupa un cerchio sul campo: <b>0,6 cm</b> la fanteria, <b>0,8 cm</b> la cavalleria, <b>1 cm</b> le truppe grandi (macchine, mezzi, navi e chi ha 500 di vita o più). Due cerchi non si sovrappongono: chi vola sta sopra e non dà fastidio a chi è a terra (né viceversa). Se una truppa arriva dove c’è già qualcuno, si ferma un po’ prima.', 'Quanto spazio occupa una truppa') +
+        art('Non si passa attraverso i nemici: per andare oltre bisogna girargli intorno (la strada la trova il gioco). Attraverso le proprie truppe e quelle alleate si passa, ma non ci si ferma sopra. Chi vola passa sopra a tutti.', 'Non si passa') +
+        art('In Battaglia la gittata si misura <b>da bordo a bordo</b> dei due cerchi, non dal centro: le truppe grandi sono un bersaglio più facile.', 'La gittata') +
+        art('Ogni truppa vede fino a <b>' + DM.BATTLE_VIEW + ' cm</b> (chi vola ' + DM.BATTLE_VIEW_AIR + ', la Mongolfiera ' + DM.BATTLE_VIEW_SPOT + '); nella piccola meno: <b>' + DM.battleView({ bat: { k: 'piccola' } })[0] + ' cm</b> (chi vola ' + DM.battleView({ bat: { k: 'piccola' } })[1] + ', la Mongolfiera ' + DM.battleView({ bat: { k: 'piccola' } })[2] + '). I <b>boschi</b> (la Giungla, che nell’Antichità e nel Medioevo si chiama Foresta) e le <b>colline</b> (Montagna) coprono la vista: quello che c’è dietro non si vede. Da una collina si vede sopra i boschi e le altre colline (non sopra una più alta), da una cima (Alta montagna) si vede tutto, e chi vola vede sopra ogni cosa.', 'Che cosa si vede') +
+        art('Chi sta in un bosco è nascosto: lo si vede solo da ' + DM.BATTLE_WOODS + ' cm o meno (o se vola). Chi spara si fa vedere da tutti fino al suo turno seguente, anche dal bosco.', 'Nascosti nei boschi') +
+        art('Le parti del campo che le tue truppe non vedono sono coperte da un’ombra grigia: il terreno si vede, ma le truppe nemiche lì dentro no. A turno, ognuno vede quello che vedono le sue truppe e quelle dei suoi alleati.', 'L’ombra') +
+        art('Chi tira dritto (frecce, fucili, cannoni dei mezzi…) non può colpire un bersaglio che non vede da dove si trova: un bosco o una collina in mezzo lo copre. Chi tira <b>a parabola</b> (le macchine d’assedio che tirano lontano, come Catapulta, Trabucco e Cannone, e il Granatiere) tira sopra boschi e colline, <b>con il danno pieno</b>, purché il bersaglio lo veda almeno una truppa sua o di un alleato.', 'Tiri dritti e tiri a parabola') +
         art('I punti che avanzano restano: durante la battaglia si comprano altre truppe, che entrano dalla tua zona di partenza. In quel turno arrivano e basta: si muovono e sparano dal turno dopo.', 'I rinforzi') +
         art('Il Drago combatte anche senza Mago (non c’è la Tana in cui tornare).', 'Il Drago') +
-        art('Perde chi non ha più truppe, né in campo né in riserva, e non ha abbastanza punti per comprarne. Vince l’ultimo che resta. Allo scadere dei giri vince chi ha più punti di truppe ancora in campo.', 'Chi vince') +
+        art('Perde chi non ha più truppe, né in campo né in riserva, e non ha abbastanza punti per comprarne. Vince l’ultimo che resta. Allo scadere dei giri vince chi ha più punti di truppe ancora in campo; a pari punti è <b>pareggio</b>.', 'Chi vince') +
+        art('Il Granatiere in Battaglia non ha eserciti da colpire due volte: la sua granata fa il danno pieno al bersaglio e <b>metà danno</b> a ogni altra truppa nemica a terra entro ' + DM.SPLASH_R + ' cm dal bersaglio (da bordo a bordo); chi sta dietro le mura ne prende la metà. Le tue truppe e quelle degli alleati non si fanno male.', 'Le schegge del Granatiere') +
         '</section>';
     } finally { DM.setMode(was); }
   };

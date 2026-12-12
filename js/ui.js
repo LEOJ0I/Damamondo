@@ -149,13 +149,14 @@
     const side = `<button type="button" class="hb side" data-side="ecoP" aria-label="Risorse, Banco e opzioni">${ICON('<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>')}</button>`;
     const gear = `<button type="button" class="hb gearbtn" data-settings aria-label="Impostazioni">${GEAR}</button>`;
     let who;
-    if (G.phase === 'over') who = winners() ? `<b>🏆 Vince l’alleanza!</b><small>${winners().map(o => `<span style="color:${pcol(o)}">${G.names[o]}</span>`).join(' · ')} · giro ${G.round}</small>` : `<b style="color:${pcol(G.winner)}">🏆 Vince ${G.names[G.winner]}!</b><small>Partita finita al giro ${G.round}</small>`;
+    if (G.phase === 'over' && G.bat && G.bat.draw) who = `<b>🤝 Pareggio!</b><small>Partita finita al giro ${G.round}</small>`;
+    else if (G.phase === 'over') who = winners() ? `<b>🏆 Vince l’alleanza!</b><small>${winners().map(o => `<span style="color:${pcol(o)}">${G.names[o]}</span>`).join(' · ')} · giro ${G.round}</small>` : `<b style="color:${pcol(G.winner)}">🏆 Vince ${G.names[G.winner]}!</b><small>Partita finita al giro ${G.round}</small>`;
     else if (G.phase !== 'play') who = `<b>Preparazione</b><small>${G.phase === 'num' ? 'Quanti giocatori?' : G.names[G.p]}</small>`;
     else {
       const q = DM.cur(G);
       who = `<b style="color:${pcol(G.p)}"><i style="background:${(R => R && R.metal ? R.sw : pcol(G.p))(DM.lookOf(G, G.p) && DM.REWARDS[DM.lookOf(G, G.p).pcolor])}"></i>${G.names[G.p]}${DM.isBot(G, G.p) ? ' <span class="botmark" title="Bot">🤖</span>' : ''}${allyMark(G.p)}${DM.pioneerOf(G, G.p) ? ' <span class="pioneer" title="Pioniere 2026">🚀</span>' : ''}${DM.medalOf(G, G.p) ? ' ' + DM.medalOf(G, G.p) : ''}${DM.titleOf(G, G.p) ? ` <span class="ptitle">· ${DM.titleOf(G, G.p)}</span>` : ''}</b>` +
         (G.bat && G.bat.dep ? `<small>⚔️ Schieramento · ${pts(q.pts)}</small>` :   // 🧪 la Battaglia: prima si comprano e si schierano le truppe
-        `<small>${G.zb ? '🧟 Ondata' : 'Giro'} ${G.round}${G.bat ? '/' + G.bat.rounds : ''} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` + (G.bat ? ' · ⚔️ ' + pts(q.pts) : '') +
+        `<small>${G.zb ? '🧟 Ondata' : 'Giro'} ${G.round}${G.bat ? '/' + G.bat.rounds : ''} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` + (G.bat ? ' · ⚔️ ' + pts(q.pts) : '') + (G.bat && G.bat.siege && DM.siegeStatus ? ' · ' + DM.siegeStatus(G) : '') +
         (q.noCap ? ' · <span class="warn">Senza Capitale!</span>' : '') + '</small>');
     }
     // online: la chat (con i messaggi non letti)
@@ -231,6 +232,11 @@
         row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
       return;
     }
+    if (G.phase === 'over' && G.bat && G.bat.draw) {   // 🧪 Battaglia: pareggio allo scadere dei giri
+      f.innerHTML = `<p class="msg">${ui.msg || ''}</p><div class="win"><b>🤝 Pareggio!</b><small>${G.bat.draw.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(' e ')} · ${G.round} giri · ${pts(DM.battleValue(G, G.bat.draw[0], true))} in campo a testa</small></div>` +
+        row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
+      return;
+    }
     if (G.phase === 'over') {   // fine partita
       const W = winners();
       f.innerHTML = W ? `<p class="msg">${ui.msg || ''}</p><div class="win"><b>🤝 🏆 Ha vinto l’alleanza!</b><small>${W.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ')} · ${G.round} giri</small></div>` +
@@ -299,7 +305,7 @@
   // look: solo da guardare (partita di soli bot in pausa): niente pulsanti
   function wallInfo(w) {
     const mine = w.o === G.p && !botNow(), q = DM.cur(G);
-    let s = `<b style="color:${pcol(w.o)}">Muro${w.up ? ' migliorato ❄️' : ''}</b> · vita ${DM.fmtN(w.hp)}/${DM.fmtN(w.mx)}`;
+    let s = `<b style="color:${pcol(w.o)}">${DM.wallName ? DM.wallName(w) : 'Muro'}${w.up ? ' migliorato ❄️' : ''}</b> · vita ${DM.fmtN(w.hp)}/${DM.fmtN(w.mx)}`;
     if (!mine) return s + '<br><small>Blocca le truppe di terra; si può colpire con qualsiasi truppa.</small>';
     const b = [];
     if (w.up) b.push(btn('walltrig', '❄️ Fai scattare il congelamento', '', 'go'));
@@ -341,6 +347,7 @@
     let h = `<b style="color:${pcol(s.o)}">${s.name ? '«' + esc(s.name) + '» · ' : ''}${DM.nameOf(s.k)}${s.par ? ' (dentro una città)' : ''}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}` +
       (s.k === 'min' ? ' · ' + s.mt : '') + (s.ign ? ' · ignifuga' : '') + (s.up ? ' · migliorata' : '') +
       (!mine ? `<br>Contiene: ${DM.fmtInv(I)}` + (inside.length ? '<br>Truppe dentro: ' + DM.composition(inside) : '') : '');
+    if (s.siege) return `<b style="color:${pcol(s.o)}">🏰 La città di ${G.names[s.o]}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}<br><small>Se la distruggono, vince chi attacca. Il cerchio giallo è la piazza: chi attacca vince anche se la tiene per ${DM.SIEGE_HOLD} turni di fila.</small>`;   // 🧪 Assedio
     const inner = G.sites.filter(z => z.par === s.id);
     if (inner.length && mine) h += row(inner.map(z => btn('opensite', 'Apri ' + (z.k === 'aer' ? 'l’Aeroporto' : 'il Porto'), z.id)).join(''));
     if (s.par && DM.siteById(G, s.par)) h += row(btn('opensite', '← Torna a ' + DM.nameOf(DM.siteById(G, s.par).k), s.par));
@@ -356,7 +363,7 @@
     if (!DM.isClassic() && look) b.push(btn('roadmode', 'Collega con strada'));
     if (look && I.mat.bomba > 0 && DM.BOMB.bomba.from.includes(s.k)) b.push(btn('bombmode', 'Lancia Bomba (' + I.mat.bomba + ')', 'bomba'));
     if (look && I.mat.superbomba > 0 && DM.BOMB.superbomba.from.includes(s.k)) b.push(btn('bombmode', 'Lancia Superbomba (' + I.mat.superbomba + ')', 'superbomba'));
-    if (DM.BERRY_RANGE[s.k]) Object.keys(DM.BERRIES).filter(k => I.mat['bacca_' + k] > 0).forEach(k => b.push(btn('berrymode', 'Bacca ' + k + ' (' + I.mat['bacca_' + k] + ')', k)));
+    if (DM.BERRY_RANGE[s.k]) Object.keys(DM.BERRIES).filter(k => I.mat['bacca_' + k] > 0).forEach(k => b.push(btn('berrymode', 'Bacca ' + DM.BIOME_NAME[DM.BERRIES[k]].toLowerCase() + ' (' + I.mat['bacca_' + k] + ')', k)));
     Object.keys(DM.POTIONS).filter(k => I.mat[k] > 0).forEach(k => b.push(btn('potion', 'Usa ' + DM.POTIONS[k] + ' (' + I.mat[k] + ')', k)));
     Object.keys(DM.UPGRADES).filter(k => I.mat[k] > 0).forEach(k => b.push(btn('upg', 'Usa ' + DM.UPGRADES[k] + ' (' + I.mat[k] + ')', k)));
     if (s.k !== 'cap') b.push(btn('cedeb', 'Cedi edificio'));
@@ -588,7 +595,7 @@
     if (I.mat.bomba > 0) out.push(chip(bombIco(false) + ' ' + I.mat.bomba + ' × ' + DM.nameOf('bomba')));
     if (I.mat.superbomba > 0) out.push(chip(bombIco(true) + ' ' + I.mat.superbomba + ' × ' + DM.nameOf('superbomba')));
     Object.keys(DM.POTIONS).forEach(k => { if (I.mat[k] > 0) out.push(chip('🧪 ' + I.mat[k] + ' × ' + DM.POTIONS[k])); });
-    Object.keys(DM.BERRIES).forEach(k => { if (I.mat['bacca_' + k] > 0) out.push(chip('🫐 ' + I.mat['bacca_' + k] + ' × bacca ' + k)); });
+    Object.keys(DM.BERRIES).forEach(k => { if (I.mat['bacca_' + k] > 0) out.push(chip('🫐 ' + I.mat['bacca_' + k] + ' × bacca ' + DM.BIOME_NAME[DM.BERRIES[k]].toLowerCase())); });
     return out;
   }
   // Fumetto sopra l'edificio scelto: cosa c'è dentro
@@ -672,7 +679,7 @@
     const boards = DM.canRaid && DM.canRaid(G, u), bwhy = boards ? DM.raidError(G, u) : '';
     if (boards) bt.push(a('boardu', '⚓', 'Abborda', bwhy ? 'dim' : 'go'));   // la Fregata (Polvere da sparo): prende una nave nemica ferita
     if (u.g) { bt.push(a('armyadd', '➕', 'Aggiungi')); bt.push(a('more', '🚪', 'Fai uscire', ui.more ? 'on' : '')); }
-    else bt.push(a('armyu', '🛡️', 'Esercito'));
+    else if (!G.bat) bt.push(a('armyu', '🛡️', 'Esercito'));   // 🧪 Battaglia: niente eserciti
     bt.push(a('deselect', '✕', 'Lascia'));
     const low = s => s.charAt(0).toLowerCase() + s.slice(1);
     return h + `<div class="ba">${bt.join('')}</div>` + (why && !ui.more && !noGun ? `<div class="bw">${u.zz ? '💤 ' + why : 'Spara: ' + low(why)}</div>` : '') + (heals && hwhy && !ui.more && !A.some(v => v.s) ? `<div class="bw">Cura: ${low(hwhy)}</div>` : '') +
@@ -762,7 +769,7 @@
     ui.sel = null; if (k) ui.selB = null;   // il fumetto non copre la mappa dove si schiera
     $('resSheet').hidden = true;
     if (!k) { ui.msg = ''; draw(); return; }   // "Deseleziona"
-    ui.msg = G.bat && T[k] ? 'Tocca la tua zona di partenza (la striscia colorata sul lato ' + DM.battleSideName(G, G.p) + ') per schierare ' + DM.trName(k) + '.' :
+    ui.msg = G.bat && T[k] ? 'Tocca la tua zona di partenza (' + DM.battleZoneHint(G, G.p) + ') per schierare ' + DM.trName(k) + '.' :
       T[k] ? 'Tocca la mappa per schierare ' + DM.trName(k) + (T[k].kind === 'sea' ? ' (dentro un tuo Porto).' : k === 'A' ? ' (dentro un tuo Aeroporto).' : ' (entro 2 cm dalla Capitale, 1 cm da Città e Accampamenti).') :
       k === 'mina' ? 'Tocca dove posare la mina (entro 1 cm da una tua truppa). Gli avversari non la vedranno.' :
       k === 'muro' ? 'Tocca l’inizio del muro, poi la fine (1 pezzo per cm, al massimo 5 cm, nel tuo territorio).' :

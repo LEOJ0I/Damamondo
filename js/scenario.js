@@ -1154,6 +1154,18 @@
     }
   }
   // Crea la partita dello scenario id. human: lo stato scelto (-1 = tutti bot; o un elenco: gli stati delle persone);
+  // le carte obiettivo: ogni stato pesca la sua (pick(o, n): quale carta, per le prove)
+  DM.dealGoals = function (G, S, pick) {
+    G.goals = S.sides.map((sd, o) => {
+      const deck = S.goals[o] || [], i = pick ? pick(o, deck.length) : Math.floor(Math.random() * deck.length);
+      const c = Object.assign({ i }, deck[i]);
+      if (c.c) c.ids = c.c.map(n => (G.sites.find(z => z.name === n && !z.par) || {}).id).filter(Boolean);
+      if (c.hold) c.ids = G.sites.filter(z => z.o === o && (z.k === 'cap' || z.k === 'citta')).map(z => z.id);
+      if (c.ids) c.pts = c.ids.map(k => { const z = DM.siteById(G, k); return [+z.x.toFixed(2), +z.y.toFixed(2)]; });
+      return c;
+    });
+    G.kills = S.sides.map(() => 0);
+  };
   // lvl: il livello dei bot; opts.goals: con gli obiettivi segreti; opts.mcards: con le carte della montagna; opts.pick(o, n): quale carta (per le prove).
   DM.newScenario = function (id, human, lvl, opts) {
     opts = opts || {};
@@ -1283,17 +1295,7 @@
         net.push(best.b); left.splice(left.indexOf(best.b), 1);
       }
     });
-    if (opts.goals && S.goals) {   // ogni stato pesca la sua carta obiettivo
-      G.goals = S.sides.map((sd, o) => {
-        const deck = S.goals[o] || [], i = opts.pick ? opts.pick(o, deck.length) : Math.floor(Math.random() * deck.length);
-        const c = Object.assign({ i }, deck[i]);
-        if (c.c) c.ids = c.c.map(n => (G.sites.find(z => z.name === n && !z.par) || {}).id).filter(Boolean);
-        if (c.hold) c.ids = G.sites.filter(z => z.o === o && (z.k === 'cap' || z.k === 'citta')).map(z => z.id);
-        if (c.ids) c.pts = c.ids.map(k => { const z = DM.siteById(G, k); return [+z.x.toFixed(2), +z.y.toFixed(2)]; });
-        return c;
-      });
-      G.kills = S.sides.map(() => 0);
-    }
+    if (opts.goals && S.goals) DM.dealGoals(G, S, opts.pick);   // ogni stato pesca la sua carta obiettivo
     if (opts.mcards && DM.scenAlps(id)) G.mcards = true;   // carte della montagna: chi entra in Alta montagna pesca una carta (js/classic.js)
     G.phase = 'play';
     return G;
