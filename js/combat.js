@@ -37,7 +37,7 @@
     G.sites.forEach(s => { const d = Math.hypot(s.x - x, s.y - y); if (structOk(s.o) && d < G.tapR) st.push({ type: 'site', s, x: s.x, y: s.y, d, label: DM.nameOf(s.k) + (s.par ? ' (dentro la città)' : '') + ' di ' + owner(G, s.o) + ' (vita ' + s.hp + ')' }); });
     G.bridges.forEach(b => { const d = DM.segD(x, y, b); if (structOk(b.o) && d < G.tapR) st.push({ type: 'bridge', b, x: b.x, y: b.y, d, label: 'Ponte liv. ' + b.lv + ' di ' + owner(G, b.o) + ' (vita ' + b.hp + ')' }); });
     // Classico: i pezzi di muro
-    (G.walls || []).forEach(w => { const d = DM.segD(x, y, w); if (structOk(w.o) && d < G.tapR) st.push({ type: 'wall', w, x: w.x, y: w.y, d, label: 'Muro' + (w.up ? ' migliorato' : '') + ' di ' + owner(G, w.o) + ' (vita ' + w.hp + ')' }); });
+    (G.walls || []).forEach(w => { const d = DM.segD(x, y, w); if (structOk(w.o) && d < G.tapR) st.push({ type: 'wall', w, x: w.x, y: w.y, d, label: (DM.wallName ? DM.wallName(w) : 'Muro') + (w.up ? ' migliorato' : '') + ' di ' + owner(G, w.o) + ' (vita ' + w.hp + ')' }); });
     st.sort((a, b) => (a.d - b.d) || ((a.s && a.s.par ? 1 : 0) - (b.s && b.s.par ? 1 : 0)));
     return out.concat(st);
   };

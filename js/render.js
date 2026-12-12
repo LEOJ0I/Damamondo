@@ -567,11 +567,15 @@
     if (G.bat && G.phase === 'play' && DM.battleZone && (G.bat.dep || ui.spawn)) {
       G.players.forEach((q, o) => {
         if (q.out || (!G.bat.dep && o !== G.p)) return;
-        const r = DM.battleZone(G, o), on = o === G.p;
-        cx.globalAlpha = on ? .28 : .12; cx.fillStyle = pc[o]; cx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
-        cx.globalAlpha = on ? .95 : .5; cx.strokeStyle = pc[o]; cx.lineWidth = on ? .12 : .07; cx.setLineDash(on ? [] : [.35, .25]);
-        cx.strokeRect(r.x0 + .06, r.y0 + .06, r.x1 - r.x0 - .12, r.y1 - r.y0 - .12);
-        cx.setLineDash([]); cx.globalAlpha = 1;
+        const on = o === G.p;
+        (DM.battleZones ? DM.battleZones(G, o) : [DM.battleZone(G, o)]).forEach(r => {
+          cx.globalAlpha = on ? .28 : .12; cx.fillStyle = pc[o];
+          const poly = () => { cx.beginPath(); r.poly.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.closePath(); };   // l'Assedio: dentro le mura
+          if (r.poly) { poly(); cx.fill(); } else if (r.circle) { cx.beginPath(); cx.arc(r.cx, r.cy, r.circle, 0, 7); cx.fill(); } else cx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+          cx.globalAlpha = on ? .95 : .5; cx.strokeStyle = pc[o]; cx.lineWidth = on ? .12 : .07; cx.setLineDash(on ? [] : [.35, .25]);
+          if (r.poly) { poly(); cx.stroke(); } else if (r.circle) { cx.beginPath(); cx.arc(r.cx, r.cy, r.circle - .06, 0, 7); cx.stroke(); } else cx.strokeRect(r.x0 + .06, r.y0 + .06, r.x1 - r.x0 - .12, r.y1 - r.y0 - .12);
+          cx.setLineDash([]); cx.globalAlpha = 1;
+        });
       });
     }
     if (view.sheets) {
@@ -662,11 +666,19 @@
       });
     });
     // Classico: mura (pezzi da 1 cm) e mine (le vede solo chi le ha posate, nel suo turno)
+    // 🧪 Assedio: la piazza della città (entro 2 cm dal centro)
+    if (G.bat && G.bat.siege && DM.SIEGE_PLAZA) {
+      const S = G.bat.siege;
+      cx.setLineDash([.3, .22]); cx.strokeStyle = 'rgba(255,214,90,.9)'; cx.lineWidth = Math.max(.06, 2 * px);
+      cx.beginPath(); cx.arc(S.cx, S.cy, DM.SIEGE_PLAZA, 0, 7); cx.stroke(); cx.setLineDash([]);
+    }
     (G.walls || []).forEach(w => {
       cx.lineCap = 'butt';
-      cx.strokeStyle = '#3d3329'; cx.lineWidth = .32; cx.beginPath(); cx.moveTo(w.x1, w.y1); cx.lineTo(w.x2, w.y2); cx.stroke();
-      cx.strokeStyle = w.up ? '#8fdcff' : '#9a8a78'; cx.lineWidth = .2; cx.stroke();
-      cx.strokeStyle = pc[w.o]; cx.lineWidth = .07; cx.stroke();
+      cx.strokeStyle = '#3d3329'; cx.lineWidth = w.tower ? .46 : .32; cx.beginPath(); cx.moveTo(w.x1, w.y1); cx.lineTo(w.x2, w.y2); cx.stroke();
+      cx.strokeStyle = w.up ? '#8fdcff' : w.gate ? '#9b6a35' : '#9a8a78'; cx.lineWidth = w.tower ? .32 : .2; cx.stroke();
+      if (w.gate) { cx.strokeStyle = '#5a3a1a'; cx.lineWidth = .05; cx.setLineDash([.12, .1]); cx.stroke(); cx.setLineDash([]); }   // le assi della porta
+      if (w.tower) { cx.fillStyle = '#7d6e5e'; cx.strokeStyle = '#3d3329'; cx.lineWidth = .06; cx.fillRect(w.x - .3, w.y - .3, .6, .6); cx.strokeRect(w.x - .3, w.y - .3, .6, .6); }
+      cx.strokeStyle = pc[w.o]; cx.lineWidth = .07; cx.beginPath(); cx.moveTo(w.x1, w.y1); cx.lineTo(w.x2, w.y2); cx.stroke();
       if (ui.selW === w) { cx.strokeStyle = '#ffd54a'; cx.lineWidth = Math.max(.08, 2 * px); cx.beginPath(); cx.arc(w.x, w.y, .7, 0, 7); cx.stroke(); }
     });
     const me = DM.viewer ? DM.viewer(G) : G.p;   // chi guarda (online: il mio posto, anche quando tocca a un altro)

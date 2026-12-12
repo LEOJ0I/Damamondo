@@ -268,3 +268,39 @@ test('Battaglia: si scende dal veicolo in un posto libero', () => {
   assert.match(DM.unboard(G, t, s), /sces/);
   assert.ok(!s.carried && !DM.battleCrowd(G, 'S', 0, s.x, s.y, s) && DM.inBattleZone(G, 0, s.x, s.y));
 });
+
+test('Battaglia: nella media e nella grande le zone di partenza sono più vicine al centro; nella piccola la vista è più corta', () => {
+  for (const [k, gap] of [['media', 20], ['grande', 26]]) {
+    const G = bgame('medioevo', k), a = DM.battleZone(G, 0), b = DM.battleZone(G, 1);
+    assert.ok(Math.abs(b.x0 - a.x1 - gap) < .01, k + ': ' + gap + ' cm tra le zone');
+    assert.ok(a.x0 > 1, k + ': non sul bordo');
+    const G4 = bgame('medioevo', k, 4);
+    for (let o = 0; o < 4; o++) assert.ok(DM.battleSpots(G4, o, 'S').length > 10, k + ' a 4: ' + o + ' ha posto');
+  }
+  const P = bgame('medioevo', 'piccola');
+  assert.equal(DM.battleZone(P, 0).x0, 0, 'piccola: sul bordo');
+  assert.deepEqual(DM.battleView(P), [8, 11, 13]);
+  assert.deepEqual(DM.battleView(bgame('medioevo', 'media')), [12, 16, 20]);
+});
+
+test('Battaglia: allo scadere dei giri a pari punti è pareggio', () => {
+  const G = bgame('medioevo');
+  DM.battleBuy(G, 'S'); DM.deploy(G, 'S', ...spot(G)); DM.endTurn(G);
+  DM.battleBuy(G, 'S'); DM.deploy(G, 'S', ...spot(G)); DM.endTurn(G);
+  G.bat.rounds = 2;
+  let msg = '';
+  for (let i = 0; i < 4 && G.phase === 'play'; i++) msg = DM.endTurn(G) || msg;
+  assert.equal(G.phase, 'over');
+  assert.deepEqual(G.bat.draw, [0, 1]);
+});
+
+test('Battaglia: le schegge del Granatiere fanno metà danno ai nemici a terra vicini, non agli amici', () => {
+  const G = fight('polvere');
+  flat(G, 2, 2, 28, 18);
+  const g = DM.addUnit(G, 'R', 0, 10, 10), t = DM.addUnit(G, 'S', 1, 11.2, 10),
+    n = DM.addUnit(G, 'S', 1, 11.2, 10.9), far = DM.addUnit(G, 'S', 1, 11.2, 13), f = DM.addUnit(G, 'S', 0, 11.9, 10.4);
+  const hp = [n, far, f].map(u => u.hp);
+  const r = DM.shootAt(G, g, DM.shootTargets(G, t.x, t.y).find(x => x.type === 'units' && x.units.includes(t)) || DM.shootTargets(G, t.x, t.y)[0]);
+  assert.match(r, /Schegge: 60 di danno a 1 altra truppa/);
+  assert.equal(n.hp, hp[0] - 60); assert.equal(far.hp, hp[1]); assert.equal(f.hp, hp[2], 'gli amici no');
+});

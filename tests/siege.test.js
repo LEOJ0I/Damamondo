@@ -1,0 +1,147 @@
+// L'Assedio (🧪 Laboratorio): la città con le mura al centro, le zone, i punti, il negozio, chi vince, i bot.
+const test = require('node:test'), assert = require('node:assert/strict');
+const { DM } = require('./helpers');
+
+function sgame(mode = 'medioevo', k = 'piccola', seed = 7, ring = false) {
+  const G = DM.newGame({ mode, bat: k, sz: DM.BATTLE_SIZES[k].sz, siege: true, ring }, seed);
+  DM.setPlayers(G, 2);
+  DM.battleSetup(G, k);
+  return G;
+}
+const spot = (G, o, t) => DM.battleSpots(G, o, t || 'S')[0];
+const seeded = n => { let s = n; DM.rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
+// passa allo scontro: chi difende e chi attacca mettono un Fante a testa
+function fight(G) {
+  const S = G.bat.siege;
+  DM.battleBuy(G, 'S'); DM.deploy(G, 'S', ...spot(G, S.def)); DM.endTurn(G);
+  DM.battleBuy(G, 'S'); DM.deploy(G, 'S', ...spot(G, S.att)); DM.endTurn(G);
+  assert.equal(G.bat.dep, false);
+  return G;
+}
+
+test.after(() => { DM.rand = Math.random; DM.newGame({}, 1); });
+
+test('Assedio: la città al centro con le mura, le porte e le torri; la stessa città con lo stesso numero', () => {
+  for (const [k, r, gates] of [['piccola', 4.5, 2], ['media', 7.5, 3], ['grande', 11.5, 4]]) {
+    const G = sgame('medioevo', k), S = G.bat.siege;
+    assert.equal(S.r, r); assert.equal(S.cx, DM.W / 2); assert.equal(S.cy, DM.H / 2);
+    assert.equal(G.walls.filter(w => w.gate).length, gates, k + ': porte');
+    assert.ok(G.walls.some(w => w.tower), k + ': torri');
+    assert.ok(G.walls.every(w => w.o === S.def));
+    assert.ok(G.walls.every(w => Math.hypot(w.x2 - w.x1, w.y2 - w.y1) < 1.4 && Math.hypot(w.x2 - w.x1, w.y2 - w.y1) > .6), k + ': pezzi da circa 1 cm');
+    const g = G.walls.find(w => w.gate), t = G.walls.find(w => w.tower), m = G.walls.find(w => !w.gate && !w.tower);
+    assert.deepEqual([g.hp, t.hp, m.hp], [DM.SIEGE_GATE, DM.SIEGE_TOWER, DM.WALL.hp]);
+    assert.deepEqual([DM.wallName(g), DM.wallName(t), DM.wallName(m)], ['Porta', 'Torre', 'Muro']);
+    const city = DM.siegeCity(G);
+    assert.ok(city && city.k === 'citta' && city.o === S.def && city.hp === DM.SIEGE[k].hp);
+    // dentro e intorno alle mura: solo pianura
+    for (let a = 0; a < 6.28; a += .3) for (const d of [0, .5, 1]) {
+      const R = DM.siegeRho(S, a) * d + (d === 1 ? 1.5 : 0);
+      assert.equal(DM.bAt(G, S.cx + Math.cos(a) * R, S.cy + Math.sin(a) * R), 'P');
+    }
+  }
+  const A = sgame('antica', 'media', 41), B = sgame('antica', 'media', 41);
+  assert.deepEqual(A.walls.map(w => [w.x1, w.y1, w.gate || 0]), B.walls.map(w => [w.x1, w.y1, w.gate || 0]));
+  const shapes = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => sgame('antica', 'piccola', n).bat.siege.shape));
+  assert.ok(shapes.size >= 3, 'forme diverse con numeri diversi: ' + [...shapes]);
+});
+
+test('Assedio: i punti, chi schiera per primo, il negozio (macchine e Ariete solo a chi attacca)', () => {
+  let G = sgame('medioevo', 'media');
+  const S = G.bat.siege;
+  assert.deepEqual([G.players[S.att].pts, G.players[S.def].pts], [100, Math.round(100 * DM.siegeDef('media'))]);
+  assert.equal(G.p, S.def, 'prima chi difende');
+  assert.deepEqual(G.bat.water, [], 'niente navi');
+  assert.ok(!DM.battleKeys(G, S.def).some(t => DM.TROOPS[t].siege), 'chi difende non ha macchine');
+  assert.ok(DM.battleKeys(G, S.att).includes('P') && DM.battleKeys(G, S.att).includes('Q'), 'Trabucco e Ariete per chi attacca');
+  assert.match(DM.battleBuy(G, 'Q'), /non c’è/);
+  G = sgame('medioevo', 'media', 7, true);
+  assert.equal(G.players[G.bat.siege.att].pts, Math.round(100 * DM.SIEGE_RING), 'città circondata: meno punti');
+  assert.equal(DM.battleZones(G, G.bat.siege.att).length, 4, 'e tutti e quattro i lati');
+});
+
+test('Assedio: chi difende dentro le mura; chi attacca sceglie il lato con la prima truppa', () => {
+  const G = sgame('medioevo', 'media'), S = G.bat.siege;
+  DM.battleBuy(G, 'S');
+  assert.match(DM.deploy(G, 'S', 3, 3), /dentro le mura/);
+  const [x, y] = spot(G, S.def);
+  assert.ok(DM.siegeInside(S, x, y, .4));
+  DM.deploy(G, 'S', x, y); DM.endTurn(G);
+  assert.equal(G.p, S.att);
+  assert.equal(DM.battleZones(G, S.att).length, 4, 'prima di schierare: i quattro lati');
+  for (let i = 0; i < 3; i++) DM.battleBuy(G, 'S');
+  const R = DM.siegeStrips(G)[1];
+  assert.match(DM.deploy(G, 'S', R.x0 + 1, (R.y0 + R.y1) / 2), /lato destro/);
+  assert.equal(S.side, 1);
+  const L = DM.siegeStrips(G)[0];
+  assert.match(DM.deploy(G, 'S', L.x0 + 1, (L.y0 + L.y1) / 2), /zona di partenza/, 'l’altro lato non va più');
+  // tolta l'unica truppa, si sceglie di nuovo
+  DM.battleTake(G, G.units.find(u => u.o === S.att));
+  assert.equal(S.side, -1);
+  // la zona sta a 9 cm dalle mura (media)
+  const B = DM.siegeStrips(G)[0], minX = Math.min(...G.walls.map(w => Math.min(w.x1, w.x2)));
+  assert.ok(Math.abs(minX - B.x1 - 9) < .3, 'a 9 cm: ' + (minX - B.x1).toFixed(2));
+});
+
+test('Assedio: chi attacca non passa le mura; chi difende passa solo dalle porte', () => {
+  const G = fight(sgame('medioevo', 'media')), S = G.bat.siege;
+  const m = G.walls.find(w => !w.gate && !w.tower), g = G.walls.find(w => w.gate);
+  const nx = (w, d) => { const a = Math.atan2(w.y - S.cy, w.x - S.cx); return [w.x + Math.cos(a) * d, w.y + Math.sin(a) * d]; };
+  assert.ok(DM.wallBlocker(G, S.att, ...nx(g, .8), ...nx(g, -.8)), 'chi attacca: la porta è chiusa');
+  assert.ok(DM.wallBlocker(G, S.def, ...nx(m, -.8), ...nx(m, .8)), 'chi difende: il muro non si passa');
+  assert.ok(!DM.wallBlocker(G, S.def, ...nx(g, -.8), ...nx(g, .8)), 'chi difende: dalla porta si esce');
+});
+
+test('Assedio: chi attacca vince tenendo la piazza per 2 turni', () => {
+  const G = fight(sgame('medioevo', 'media')), S = G.bat.siege;
+  G.units.filter(u => u.o === S.def).forEach(u => { u.x = S.cx + 4; u.y = S.cy; });
+  const a = G.units.find(u => u.o === S.att);
+  a.x = S.cx + 1; a.y = S.cy;
+  assert.equal(G.p, S.att);
+  assert.match(DM.endTurn(G), /tiene la piazza/);
+  assert.equal(S.hold, 1);
+  DM.endTurn(G);   // chi difende passa
+  assert.match(DM.endTurn(G), /la città è presa/);
+  assert.equal(G.phase, 'over'); assert.equal(G.winner, S.att);
+  // con un difensore in piazza non vale
+  const H = fight(sgame('medioevo', 'media')), T = H.bat.siege;
+  const b = H.units.find(u => u.o === T.att), d = H.units.find(u => u.o === T.def);
+  b.x = T.cx + 1; b.y = T.cy; d.x = T.cx - 1; d.y = T.cy;
+  DM.endTurn(H); DM.endTurn(H); DM.endTurn(H);
+  assert.equal(H.phase, 'play'); assert.equal(T.hold, 0);
+});
+
+test('Assedio: chi attacca vince distruggendo la città; chi difende vince allo scadere dei giri', () => {
+  const G = fight(sgame('medioevo', 'piccola')), S = G.bat.siege, city = DM.siegeCity(G);
+  const t = DM.addUnit(G, 'P', S.att, S.cx, S.cy + 4.5);
+  city.hp = 100;
+  const r = DM.shootAt(G, t, DM.shootTargets(G, city.x, city.y).find(z => z.type === 'site'));
+  assert.match(r, /città è distrutta/);
+  assert.equal(G.phase, 'over'); assert.equal(G.winner, S.att);
+  const H = fight(sgame('medioevo', 'piccola'));
+  H.bat.rounds = 2;
+  let msg = '';
+  for (let i = 0; i < 6 && H.phase === 'play'; i++) msg = DM.endTurn(H);
+  assert.equal(H.phase, 'over'); assert.equal(H.winner, H.bat.siege.def);
+  assert.match(msg, /la città ha resistito/);
+});
+
+test('Assedio: i bot schierano, abbattono le porte e giocano fino alla fine', () => {
+  seeded(11);
+  const G = sgame('medioevo', 'piccola', 3);
+  DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+  const S = G.bat.siege, gates0 = G.walls.filter(w => w.gate).length;
+  for (let t = 0; t < 200 && G.phase === 'play'; t++) { DM.botPlayTurn(G); if (G.phase === 'play') DM.endTurn(G); }
+  assert.equal(G.phase, 'over');
+  assert.ok(S.side >= 0, 'il bot ha scelto un lato');
+  assert.ok(G.walls.filter(w => w.gate).length < gates0 || G.walls.length < 28 || !DM.siegeCity(G) || G.winner === S.def, 'chi attacca ha colpito le mura (o la città)');
+});
+
+test('Assedio: si salva e si riapre', () => {
+  const G = fight(sgame('polvere', 'media', 5));
+  const H = DM.deserialize(DM.serialize(G));
+  assert.deepEqual(H.bat.siege, G.bat.siege);
+  assert.equal(H.walls.length, G.walls.length);
+  assert.ok(H.walls.some(w => w.gate));
+  assert.equal(DM.saveSummary(DM.serialize(G)).siege, true);
+});

@@ -46,7 +46,7 @@
   const b = (m, label, cls, arg) => `<button type="button" class="big${cls ? ' ' + cls : ''}" data-m="${m}"${arg !== undefined ? ` data-arg="${arg}"` : ''}>${label}</button>`;
   const title = '<h1 class="title">DAMAMONDO</h1>';
   let msg = '', np = 2, asking = null, mode = 'normale', zlvl = 'normale';
-  let gtype = 'guerra', bsize = 'piccola';   // 🧪 Tipo di partita (Guerra o Battaglia) e grandezza della Battaglia
+  let gtype = 'guerra', bsize = 'piccola', ring = false;   // 🧪 Tipo di partita (Guerra, Battaglia o Assedio), grandezza, città già circondata (Assedio)
   let scen = '', sides = [0], smulti = false, slvl = 'normale', sgoal = true, smcard = true;   // scenari: quale, gli stati guidati da persone (più di uno: più persone sullo stesso telefono), il livello dei bot   // mode: 'normale', 'zombie' o 'classico' (dopo la mappa originale); zlvl: livello degli zombi
   let who = ['', '', '', '', '', ''];   // per ogni giocatore: '' = persona, oppure il livello del bot
   // per ogni persona: 'me' = il tuo profilo, un numero = un altro profilo del telefono, 'guest' = amico ospite (col suo codice), '' = senza profilo
@@ -249,7 +249,7 @@
       const cards = l.map((s, i) => {
         const a = DM.saveSummary(s.text) || {};
         const state = a.phase === 'over' ? `🏆 finita al giro ${a.round}` : a.dep ? 'schieramento' : a.phase === 'play' ? `giro ${a.round} · tocca a ${a.turn}` : 'in preparazione';
-        const info = `<div><b>Partita ${i + 1}</b>${a.online ? ' · 🌐 Online' : ''}${a.scen ? ' · ⏳ Macchina del tempo' : ''}${a.classic ? ' · 🏛️ Classico' : ''}${a.antica ? ' · 🏛️ Antichità' : ''}${a.medioevo ? ' · 🏰 Medioevo' : ''}${a.polvere ? ' · 💥 Polvere da sparo' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}${a.bat ? ' · ⚔️ Battaglia ' + a.bat : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
+        const info = `<div><b>Partita ${i + 1}</b>${a.online ? ' · 🌐 Online' : ''}${a.scen ? ' · ⏳ Macchina del tempo' : ''}${a.classic ? ' · 🏛️ Classico' : ''}${a.antica ? ' · 🏛️ Antichità' : ''}${a.medioevo ? ' · 🏰 Medioevo' : ''}${a.polvere ? ' · 💥 Polvere da sparo' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}${a.bat ? (a.siege ? ' · 🏰 Assedio ' : ' · ⚔️ Battaglia ') + a.bat : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
         if (asking === s.id) return `<div class="card slot ask">${info}<p class="warn">Eliminare questa partita? Non si può tornare indietro.</p>` +
           `<div class="r">${b('eliminaSi', 'Sì, elimina', 'small danger', s.id)}${b('eliminaNo', 'No', 'small')}</div></div>`;
         return `<div class="card slot">${info}<div class="r">${b('continua', 'Continua', 'go', s.id)}${b('elimina', 'Elimina', 'small', s.id)}</div></div>`;
@@ -275,11 +275,11 @@
       (mode === 'zombie' ? '<div class="card"><b>Livello</b><span class="seg wide" role="group" aria-label="Livello degli zombi">' +
         [['facile', 'Facile'], ['normale', 'Normale'], ['difficile', 'Difficile']].map(([k, t]) => `<button type="button" data-m="zlvl" data-arg="${k}" aria-pressed="${zlvl === k}"${zlvl === k ? ' class="on"' : ''}>${t}</button>`).join('') +
         `</span><small class="sub">Record: ${['facile', 'normale', 'difficile'].map(k => ({ facile: 'Facile', normale: 'Normale', difficile: 'Difficile' })[k] + ' ' + DM.ZombieRecord.get(k)).join(' · ')} ondate. Il trofeo Ultimo umano (100 ondate) vale da Normale in su.</small></div>` :
-      '<div class="card"><b>Quanti giocatori?</b><div class="r">' + (isBat() ? [2, 3, 4] : [2, 3, 4, 5, 6]).map(n => `<button type="button" class="np${n === np ? ' on' : ''}" data-m="np" data-arg="${n}" aria-pressed="${n === np}">${n}</button>`).join('') + '</div></div>' +
+      '<div class="card"><b>Quanti giocatori?</b><div class="r">' + (isSiege() ? [2] : isBat() ? [2, 3, 4] : [2, 3, 4, 5, 6]).map(n => `<button type="button" class="np${n === np ? ' on' : ''}" data-m="np" data-arg="${n}" aria-pressed="${n === np}">${n}</button>`).join('') + '</div></div>' +
       '<div class="card" id="whoCard">' + whoCard() + '</div>') +
       (isBat() ? `<div class="card"><b>La mappa</b><div class="opts">
         <label>Numero mappa <input type="text" id="seed" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="a caso"></label>
-      </div><small>Un campo di battaglia: pianura, colline, boschi, paludi e spesso un fiume con i ponti. Lo stesso numero dà lo stesso campo.</small></div>` :
+      </div><small>${isSiege() ? 'La città al centro, con le mura intorno: la forma delle mura, il campo e il fiume (se c’è) vengono dal numero. Lo stesso numero dà la stessa città.' : 'Un campo di battaglia: pianura, colline, boschi, paludi e spesso un fiume con i ponti. Lo stesso numero dà lo stesso campo.'}</small></div>` :
       mode === 'classico' ? `<div class="card"><b>La mappa</b><div class="opts">
         <label>Mappa <select id="clmap"><option value="gen">Generata</option><option value="orig">La mappa originale</option></select></label>
         <label>Isole <select id="isl"><option value="0">Poche</option><option value="1" selected>Medie</option><option value="2">Tante</option></select></label>
@@ -296,7 +296,7 @@
       '<div class="stack">' + b('inizia', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>'),
     regole: () => '<div class="stack">' + b('home', '← Menu', 'back') + '</div><h2>Regolamento</h2>' +
       '<p class="center"><a href="regole.html" target="_blank" rel="noopener">Apri le regole in una pagina a parte (da stampare o condividere)</a></p>' +
-      '<div class="rules">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + (DM.anticaRulesHTML ? DM.anticaRulesHTML() : '') + (DM.medioevoRulesHTML ? DM.medioevoRulesHTML() : '') + (DM.polvereRulesHTML ? DM.polvereRulesHTML() : '') + (lab() && DM.battleRulesHTML ? DM.battleRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div>'
+      '<div class="rules">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + (DM.anticaRulesHTML ? DM.anticaRulesHTML() : '') + (DM.medioevoRulesHTML ? DM.medioevoRulesHTML() : '') + (DM.polvereRulesHTML ? DM.polvereRulesHTML() : '') + (lab() && DM.battleRulesHTML ? DM.battleRulesHTML() : '') + (lab() && DM.siegeRulesHTML ? DM.siegeRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div>'
   };
 
   // trofei che si vedono: quelli del Classico solo dopo averlo sbloccato
@@ -430,7 +430,7 @@
     // Classico: per ora solo persone (i bot arriveranno più avanti)
     return '<b>Chi gioca?</b><small class="sub">I bot giocano da soli, con le stesse regole.</small>' + Array.from({ length: np }, (_, i) => {
       const bot = who[i], name = bot ? DM.BOT_NAMES[i] : 'Giocatore ' + (i + 1);
-      return `<div class="who-row"><span class="pname"><i style="background:${DM.PLAYER_COLORS[i]}"></i>${name}</span>` +
+      return `<div class="who-row"><span class="pname"><i style="background:${DM.PLAYER_COLORS[i]}"></i>${name}${isSiege() ? (i ? ' 🛡️' : ' ⚔️') : ''}</span>` +
         `<span class="seg" role="group" aria-label="${name}: persona o bot">` +
         `<button type="button" data-m="who" data-arg="${i}:" aria-pressed="${!bot}"${!bot ? ' class="on"' : ''}>Persona</button>` +
         `<button type="button" data-m="who" data-arg="${i}:${bot || lastLvl[i]}" aria-pressed="${!!bot}"${bot ? ' class="on"' : ''}>Bot</button></span>` +
@@ -469,15 +469,23 @@
   const redrawWho = () => { const c = $('whoCard'); if (c) c.innerHTML = whoCard(); };
 
   // ---- 🧪 la Battaglia: tipo di partita e grandezza (solo col Laboratorio, nelle epoche e in Damamondo) ----
-  const isBat = () => lab() && gtype === 'battaglia' && DM.BATTLE_MODES && DM.BATTLE_MODES.includes(mode);
+  const isSiege = () => lab() && gtype === 'assedio' && !!DM.SIEGE_MODES && DM.SIEGE_MODES.includes(mode);   // 🧪 l'Assedio (js/siege.js): solo nelle epoche antiche
+  const isBat = () => isSiege() || (lab() && gtype === 'battaglia' && DM.BATTLE_MODES && DM.BATTLE_MODES.includes(mode));
   function battleCards() {
     if (!lab() || !DM.BATTLE_MODES || !DM.BATTLE_MODES.includes(mode)) return '';
     const seg = (m, cur, list) => list.map(([k, t, off]) => `<button type="button" data-m="${m}" data-arg="${k}" aria-pressed="${cur === k}"${cur === k ? ' class="on"' : ''}${off ? ' disabled' : ''}>${t}</button>`).join('');
     const S = DM.BATTLE_SIZES, z = S[bsize];
     return '<div class="card"><b>🧪 Tipo di partita</b><span class="seg wide" role="group" aria-label="Tipo di partita">' +
-      seg('gtype', gtype, [['guerra', 'Guerra'], ['battaglia', '⚔️ Battaglia'], ['assedio', '🏰 Assedio (presto)', true]]) + '</span>' +
-      (gtype === 'battaglia' ? '<small class="sub">Niente città, miniere e soldi: ognuno ha dei punti per comprare il suo esercito e lo schiera nella sua zona di partenza, senza vedere quello degli altri. Vince chi distrugge tutte le truppe nemiche (o, allo scadere dei giri, chi ne ha di più in campo).</small>' :
+      seg('gtype', gtype, [['guerra', 'Guerra'], ['battaglia', '⚔️ Battaglia'], ['assedio', '🏰 Assedio', !(DM.SIEGE_MODES && DM.SIEGE_MODES.includes(mode))]]) + '</span>' +
+      (gtype === 'assedio' ? '<small class="sub">' + (isSiege() ? 'In due: il Giocatore 1 attacca, il Giocatore 2 difende una città con le mura. Chi difende ha meno punti e si schiera dentro le mura; chi attacca sceglie da che lato arrivare e ha le macchine da guerra. Chi attacca vince se tiene la piazza della città per 2 turni o se la distrugge; chi difende, se resiste fino all’ultimo giro.' : 'L’Assedio c’è solo nelle epoche antiche: Antichità, Medioevo e Polvere da sparo.') + '</small>' :
+      gtype === 'battaglia' ? '<small class="sub">Niente città, miniere e soldi: ognuno ha dei punti per comprare il suo esercito e lo schiera nella sua zona di partenza, senza vedere quello degli altri. Vince chi distrugge tutte le truppe nemiche (o, allo scadere dei giri, chi ne ha di più in campo).</small>' :
         '<small class="sub">La partita di sempre: città, miniere, soldi e conquiste.</small>') + '</div>' +
+      (isSiege() ? '<div class="card"><b>Grandezza</b><span class="seg wide" role="group" aria-label="Grandezza dell’assedio">' +
+        seg('bsize', bsize, Object.keys(S).map(k => [k, S[k].name])) + '</span>' +
+        `<small class="sub">${z.sz === 30 ? '1 foglio' : (z.sz / 30) ** 2 + ' fogli'} (${z.sz} × ${Math.round(z.sz * .7)} cm) · mura larghe circa ${DM.SIEGE[bsize].r * 2} cm · chi attacca ${Math.round(z.pts * (ring ? DM.SIEGE_RING : 1))} punti, chi difende ${Math.round(z.pts * DM.siegeDef(bsize))} · ${z.lim} mosse e ${z.lim} spari per turno · ${DM.SIEGE[bsize].rounds} giri</small></div>` +
+        '<div class="card"><b>La città è già circondata?</b><span class="seg wide" role="group" aria-label="La città è già circondata">' +
+        seg('ring', ring ? 'si' : 'no', [['no', 'No'], ['si', 'Sì']]) + '</span>' +
+        `<small class="sub">${ring ? 'Chi attacca si schiera su tutti e quattro i lati, ma ha l’' + Math.round(DM.SIEGE_RING * 100) + '% dei punti.' : 'Chi attacca arriva da un lato solo, che sceglie lui mettendo la prima truppa.'}</small></div>` : '') +
       (gtype === 'battaglia' ? '<div class="card"><b>Grandezza</b><span class="seg wide" role="group" aria-label="Grandezza della battaglia">' +
         seg('bsize', bsize, Object.keys(S).map(k => [k, S[k].name])) + '</span>' +
         `<small class="sub">${z.pts} punti a testa · ${z.sz === 30 ? '1 foglio' : (z.sz / 30) ** 2 + ' fogli'} (${z.sz} × ${Math.round(z.sz * .7)} cm) · ${z.lim} mosse e ${z.lim} spari per turno · al massimo ${z.rounds} giri</small></div>` : '');
@@ -510,6 +518,7 @@
     if (isBat()) {   // 🧪 la Battaglia: il campo dipende solo dalla grandezza e dal numero
       const raw = $('seed').value.trim(), seed = raw !== '' && isFinite(+raw) ? Math.max(0, Math.floor(+raw)) : Math.floor(Math.random() * 9999) + 1;
       np = Math.min(np, DM.BATTLE_MAX_PLAYERS);
+      if (isSiege()) { np = 2; return startWith({ bat: bsize, sz: DM.BATTLE_SIZES[bsize].sz, mode, siege: true, ring }, seed); }   // 🧪 l'Assedio
       return startWith({ bat: bsize, sz: DM.BATTLE_SIZES[bsize].sz, mode: mode === 'normale' ? undefined : mode }, seed);
     }
     const cl = mode === 'classico' && DM.Secrets.hasOrig(), zm = mode === 'zombie';
@@ -645,7 +654,7 @@
       const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y);
     },
     nuova: () => { np = 2; DM.showMenu('nuova'); },
-    mode: m => { mode = m === 'classico' && DM.Secrets.hasOrig() ? 'classico' : m === 'zombie' || m === 'scenario' || (m === 'antica' || m === 'medioevo' || m === 'polvere') ? m : 'normale'; if (isBat() && np > DM.BATTLE_MAX_PLAYERS) np = DM.BATTLE_MAX_PLAYERS; DM.showMenu('nuova'); },
+    mode: m => { mode = m === 'classico' && DM.Secrets.hasOrig() ? 'classico' : m === 'zombie' || m === 'scenario' || (m === 'antica' || m === 'medioevo' || m === 'polvere') ? m : 'normale'; if (isSiege()) np = 2; if (isBat() && np > DM.BATTLE_MAX_PLAYERS) np = DM.BATTLE_MAX_PLAYERS; DM.showMenu('nuova'); },
     scen: k => { if (DM.scenarioById(k)) { scen = k; sides = [0]; } DM.showMenu('nuova'); },
     sside: k => {
       const S = DM.scenarioById(scen), o = Math.max(0, Math.min(S.sides.length - 1, +k || 0));
@@ -660,7 +669,8 @@
     smcard: k => { smcard = k === '1' || k === 1 || k === true; DM.showMenu('nuova'); },
     iniziaScen: startScenario,
     zlvl: k => { zlvl = DM.ZOMBIE_LEVELS[k] ? k : 'normale'; DM.showMenu('nuova'); },
-    gtype: k => { gtype = k === 'battaglia' ? k : 'guerra'; if (isBat() && np > DM.BATTLE_MAX_PLAYERS) np = DM.BATTLE_MAX_PLAYERS; DM.showMenu('nuova'); },
+    gtype: k => { gtype = k === 'battaglia' || k === 'assedio' ? k : 'guerra'; if (isSiege()) np = 2; if (isBat() && np > DM.BATTLE_MAX_PLAYERS) np = DM.BATTLE_MAX_PLAYERS; DM.showMenu('nuova'); },
+    ring: k => { ring = k === 'si'; DM.showMenu('nuova'); },
     bsize: k => { bsize = DM.BATTLE_SIZES[k] ? k : 'piccola'; DM.showMenu('nuova'); },
     np: n => { np = +n; document.querySelectorAll('[data-m=np]').forEach(x => { x.classList.toggle('on', +x.dataset.arg === np); x.setAttribute('aria-pressed', +x.dataset.arg === np); }); redrawWho(); },
     who: a => { const [i, lvl] = a.split(':'); who[+i] = lvl; if (lvl) lastLvl[+i] = lvl; redrawWho(); },

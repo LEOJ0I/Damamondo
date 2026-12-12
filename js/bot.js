@@ -86,7 +86,7 @@
   function field(G, t, o, sx, sy) {
     const GW = Math.round(DM.W / CELL), GH = Math.round(DM.H / CELL);   // la griglia: grande quanto la mappa di questa partita
     let C = fieldCache.get(G);
-    const turn = G.round + ':' + G.p;
+    const turn = G.round + ':' + G.p + ':' + (G.walls || []).length;   // (un muro che crolla apre la strada)
     if (!C || C.turn !== turn) { C = { turn, m: new Map(), pass: new Map() }; fieldCache.set(G, C); }
     const i0 = Math.max(0, Math.min(GW - 1, Math.floor(sx / CELL))), j0 = Math.max(0, Math.min(GH - 1, Math.floor(sy / CELL)));
     const key = t + ':' + i0 + ':' + j0;
@@ -100,6 +100,11 @@
       if (T[t].kind === 'land') {
         const R = riversOf(G, GW, GH);
         for (const [c, x, y] of R) if (sp[c] > 0 && !(DM.baseSpeed(G, t, x, y, o) > 0) && !DM.bridgeAt(G, ((c % GW) + .5) * CELL, (Math.floor(c / GW) + .5) * CELL)) sp[c] = 0;
+        // 🧪 Assedio: le mura chiudono le caselle che attraversano (per chi difende tranne le porte)
+        if (G.bat && G.bat.siege) for (const w of G.walls || []) {
+          if (w.o === o && (o !== G.bat.siege.def || w.gate)) continue;
+          for (let f = 0; f <= 1.001; f += .2) { const x = w.x1 + (w.x2 - w.x1) * f, y = w.y1 + (w.y2 - w.y1) * f, i = Math.floor(x / CELL), j = Math.floor(y / CELL); if (i >= 0 && j >= 0 && i < GW && j < GH) sp[j * GW + i] = 0; }
+        }
       }
       C.pass.set(t, sp);
     }
@@ -592,7 +597,8 @@
     };
     const enemies = () => G.units.filter(u => foe(u) && !u.carried && visible(u)).concat(G.sites.filter(s => foe(s) && !s.par));
     // 🧪 Battaglia: dove andare se non si vede nessuno (la zona di partenza dei nemici, all'altezza di chi si muove)
-    const battleGoals = () => G.players.map((q2, o2) => o2).filter(o2 => o2 !== o && !G.players[o2].out && !(DM.allied && DM.allied(G, o, o2)))
+    const SG = G.bat && G.bat.siege;   // 🧪 l'Assedio (js/siege.js)
+    const battleGoals = () => SG ? [{ x: SG.cx, y: SG.cy }] : G.players.map((q2, o2) => o2).filter(o2 => o2 !== o && !G.players[o2].out && !(DM.allied && DM.allied(G, o, o2)))
       .map(o2 => DM.battleZone(G, o2)).map(r2 => ({ x: (r2.x0 + r2.x1) / 2, y: (r2.y0 + r2.y1) / 2 }));
     const skip = new Set();   // chi non è riuscito a muoversi: non si riprova in questo turno
     // Polvere da sparo: per ogni forziere che si vede, chi ci va (la truppa di terra o l'esercito di terra più vicino, ancora fermo)
@@ -668,24 +674,28 @@
               else if (!mid && dist(s, u) > .8) { goal = [s.x, s.y]; score = 22; }
             } else if (s && dist(s, u) > .8) { goal = [s.x, s.y]; score = 22; }
           }
+        } else if (SG && kind === 'land' && st[0] > 0 && !T[u.t].heal && (o === SG.def || T[u.t].siege)) {
+          const g = siegeGoal(u, st);   // 🧪 Assedio: chi difende sta dentro le mura; le macchine e gli Arieti vanno alle mura (o alla città)
+          if (g) { goal = g.goal; score = g.score; }
         } else if (G.bat && kind !== 'sea' && st[0] > 0 && !T[u.t].heal) {
           // 🧪 Battaglia (niente eserciti): chi ha già un nemico a tiro resta e spara; chi può arrivarci presto va all'attacco;
           // gli altri avanzano, prima quelli davanti (fanno posto), ma non più di 3 cm avanti al grosso (così il fronte non arriva da solo davanti al nemico)
           const ok = e => !e.k && reach(kind, e), fp = e => (DM.footprint(u.t) + DM.footprint(e.t)) / 2;
-          const e = E.filter(ok).sort((a, b) => dist(a, u) - dist(b, u))[0];
+          let e = E.filter(ok).sort((a, b) => dist(a, u) - dist(b, u))[0];
+          if (SG && e && T[u.t].melee && !canReach(u, e)) e = null;   // 🧪 Assedio: dietro le mura chiuse il corpo a corpo va prima alla porta
           const sees = e && (DM.battleArc(u.t) || DM.battleLOS(G, u.x, u.y, e.x, e.y, T[u.t].kind === 'air' || T[e.t].kind === 'air'));
           if (e && sees && dist(u, e) <= st[1] + fp(e)) { /* già a tiro: resta */ }
           else if (e && dist(u, e) <= st[1] + fp(e) + DM.baseSpeed(G, u.t, u.x, u.y, u.o) * 1.5) { goal = () => pathTo(u, e, (st[1] + fp(e)) * .9); score = 22 - dist(u, e) * .2; }
           else {
-            const target = e || battleGoals().sort((a, b) => dist(a, u) - dist(b, u))[0];
+            const target = e || (SG ? siegeTarget(u) : battleGoals().sort((a, b) => dist(a, u) - dist(b, u))[0]);
             if (!front) {   // quanto è lontano dal nemico il grosso delle truppe (la metà): una volta per mossa
               const f = E.filter(ok), Z = battleGoals();
               front = { far: v => f.length ? Math.min(...f.map(w => dist(w, v))) : Math.min(...Z.map(z => dist(z, v))) };
-              const all = own().filter(v => !T[v.t].heal && T[v.t].kind !== 'sea').map(front.far).sort((a, b) => a - b);
+              const all = own().filter(v => !T[v.t].heal && T[v.t].kind !== 'sea' && !(SG && T[v.t].siege)).map(front.far).sort((a, b) => a - b);   // (🧪 Assedio: senza le macchine, che sono lente)
               front.mid = all[all.length >> 1];
             }
-            const lead = front.mid - front.far(u), keep = e ? st[1] + fp(e) : 1;
-            if (target && dist(target, u) > 2 && lead < 3) { goal = () => pathTo(u, target, keep); score = 12 + lead * .5; }
+            const lead = front.mid - front.far(u), keep = e ? st[1] + fp(e) : target && target.x1 !== undefined ? st[1] * .8 : 1;
+            if (target && dist(target, u) > Math.max(keep + .3, target.x1 !== undefined ? 0 : 2) && lead < (SG ? 4 : 3)) { goal = () => pathTo(u, target, keep); score = 12 + lead * .5; }
           }
         } else if (G.bat && T[u.t].heal) {
           // chi cura segue la truppa sua più vicina al nemico (restando un po' dietro)
@@ -756,11 +766,13 @@
         continue;
       }
       // se la strada è chiusa (acqua, molo, montagne) si prova verso la Capitale o verso la terra libera più vicina
-      const alt = [goal, [u.x + (goal[0] - u.x) * .5, u.y + (goal[1] - u.y) * .5]].concat(c ? [[c.x, c.y]] : [], ring(u.x, u.y, 1, 2.5, .75, 10).filter(([x, y]) => land(G, x, y) && !'ZI'.includes(DM.bAt(G, x, y))).slice(0, 4));
+      const gd = ([x, y]) => Math.hypot(x - goal[0], y - goal[1]), d0 = gd([u.x, u.y]);
+      const alt = [goal, [u.x + (goal[0] - u.x) * .5, u.y + (goal[1] - u.y) * .5]].concat(c ? [[c.x, c.y]] : [], ring(u.x, u.y, 1, 2.5, .75, 10).filter(([x, y]) => land(G, x, y) && !'ZI'.includes(DM.bAt(G, x, y)))
+        .filter(p => !G.bat || gd(p) < d0 - .3).slice(0, 4));   // 🧪 Battaglia: a lato sì, ma mai all'indietro
       let moved = false;
       const x0 = u.x, y0 = u.y;
       for (const g of alt) if ((r = attempt(G, () => DM.moveUnit(G, u, g[0], g[1])))) {
-        if (G.bat && Math.hypot(u.x - x0, u.y - y0) < .3 && G.units.includes(u)) { DM.undoMove(G, u); continue; }   // 🧪 Battaglia: un passo di pochi millimetri non vale una mossa
+        if (G.bat && Math.hypot(u.x - x0, u.y - y0) < Math.min(.5, DM.baseSpeed(G, u.t, x0, y0, u.o) * .6) && G.units.includes(u)) { DM.undoMove(G, u); continue; }   // 🧪 Battaglia: un passo di pochi millimetri non vale una mossa (le mosse vanno a chi avanza davvero)
         step++; moved = true; if (u.t === 'C') cartMoves++; yield say(r, 'act', g); break;
       }
       if (!moved) DM.armyOf(G, u).forEach(v => skip.add(v.id));
@@ -905,6 +917,55 @@
       }
       return len > .2 ? [x, y] : toward(u, e, keep);
     }
+    // 🧪 Assedio: si arriva a e (la strada non è chiusa dalle mura)?
+    function canReach(u, e) {
+      if (T[u.t].kind !== 'land') return true;
+      const F = field(G, u.t, o, e.x, e.y);
+      return F.dist[F.cellOf(u.x, u.y)] < Infinity;
+    }
+    // 🧪 Assedio: dove va chi attacca se non c'è un nemico da combattere: la città, se la strada è aperta; se no la porta (o il pezzo di muro) più vicina
+    function siegeTarget(u, ram) {
+      const city = DM.siegeCity(G), C = city || { x: SG.cx, y: SG.cy };
+      if (canReach(u, C)) return C;
+      const W = (G.walls || []).filter(w => foe(w));
+      if (ram) return W.sort((a, b) => (DM.segD(u.x, u.y, a) - (a.gate ? 8 : 0)) - (DM.segD(u.x, u.y, b) - (b.gate ? 8 : 0)))[0] || C;
+      // gli altri: il pezzo di mura davanti a sé (così non si fa la coda tutti alla stessa porta); la porta se è lì vicino
+      const an = Math.atan2(u.y - SG.cy, u.x - SG.cx), R = DM.siegeRho(SG, an), p = { x: SG.cx + Math.cos(an) * R, y: SG.cy + Math.sin(an) * R };
+      const g = W.filter(w => w.gate && dist(w, p) < 3).sort((a, b) => dist(a, p) - dist(b, p))[0];
+      return g || W.sort((a, b) => DM.segD(p.x, p.y, a) + (a.tower ? 1 : 0) - DM.segD(p.x, p.y, b) - (b.tower ? 1 : 0))[0] || C;
+    }
+    function siegeGoal(u, st) {
+      const SGc = { x: SG.cx, y: SG.cy }, E = G.units.filter(e => foe(e) && !e.carried && visible(e)), fp = e => (DM.footprint(u.t) + DM.footprint(e.t)) / 2;
+      if (o === SG.def) {   // chi difende: chi è entrato si combatte; gli altri vanno sulle mura dal lato del nemico più vicino, senza uscire
+        const e = E.sort((a, b) => dist(a, u) - dist(b, u))[0];
+        if (!e) return null;
+        const sees = DM.battleArc(u.t) || DM.battleLOS(G, u.x, u.y, e.x, e.y, T[e.t].kind === 'air');
+        if (sees && dist(u, e) <= st[1] + fp(e)) return null;   // già a tiro
+        if (DM.siegeInside(SG, e.x, e.y, 0)) return { goal: () => pathTo(u, e, (st[1] + fp(e)) * .9), score: 24 - dist(u, e) * .2 };
+        const at = (a, m) => { const R = DM.siegeRho(SG, a) - m; return { x: SG.cx + Math.cos(a) * R, y: SG.cy + Math.sin(a) * R }; };
+        const ang = v => Math.atan2(v.y - SG.cy, v.x - SG.cx), out = v => dist(v, SGc) - DM.siegeRho(SG, ang(v));
+        if (T[u.t].melee) {
+          // il corpo a corpo: colpisce da sopra le mura chi ci sta attaccato; se no aspetta dietro la porta più vicina
+          const w = E.filter(v => out(v) < st[1] + fp(v) && T[v.t].kind === 'land').sort((a, b) => dist(a, u) - dist(b, u))[0];
+          if (w) { const p = at(ang(w), .45); return dist(u, p) < .3 ? null : { goal: () => pathTo(u, p, .1), score: 20 - dist(u, p) * .2 }; }
+          const g = (G.walls || []).filter(v => v.gate && v.o === o).sort((a, b) => dist(a, u) - dist(b, u))[0], p = g && at(ang(g), 1.3);
+          return !p || dist(u, p) < 1.2 ? null : { goal: () => pathTo(u, p, .6), score: 11 - dist(u, p) * .1 };
+        }
+        const p = at(ang(e), .7);
+        if (dist(u, p) < 1) return null;
+        return { goal: () => pathTo(u, p, .4), score: 14 - dist(u, p) * .1 };
+      }
+      // le macchine da guerra e gli Arieti di chi attacca
+      const city = DM.siegeCity(G);
+      if (!city) return null;
+      const ram = !!T[u.t].siegeOnly, R = st[1];
+      if (!ram && dist(u, city) <= R) return null;   // la città è a tiro
+      if (canReach(u, city)) return { goal: () => pathTo(u, city, ram ? .5 : R * .9), score: 24 };
+      const w = siegeTarget(u, ram);
+      if (!w || w.x1 === undefined) return null;
+      if (DM.segD(u.x, u.y, w) <= R * .95) return null;   // il muro è a tiro
+      return { goal: () => pathTo(u, w, ram ? .4 : R * .85), score: 22 - DM.segD(u.x, u.y, w) * .1 };
+    }
     function toward(u, e, keep) {   // punto verso e, fermandosi a "keep" cm (la portata)
       const d = dist(u, e);
       if (d <= keep) return [u.x, u.y];
@@ -930,6 +991,7 @@
         // le mura: chi combatte corpo a corpo e le macchine da assedio prima aprono un varco nel muro tra loro e la città nemica più vicina
         const breach = wallToBreach(u, A, R);
         if (breach) E.unshift(breach);
+        if (G.bat && G.bat.siege && T[u.t].siege) E.sort((a, b) => (b.k ? 1 : 0) - (a.k ? 1 : 0));   // 🧪 Assedio: le macchine prima la città (se è a tiro), poi le mura
         for (const e of E) {
           const tg = e.x1 !== undefined ? DM.shootTargets(G, e.x, e.y).find(t => t.type === 'wall' && t.w === e) : DM.shootTargets(G, e.x, e.y).find(t => (t.type === 'units' && t.units.includes(e)) || t.s === e);
           if (!tg) continue;
@@ -942,6 +1004,11 @@
     // e nell'esercito c'è chi combatte corpo a corpo o una macchina da assedio (chi tira da lontano spara comunque oltre il muro)
     function wallToBreach(u, A, R) {
       if (!DM.wallBetween || !A.some(v => T[v.t].kind === 'land' && (T[v.t].melee || T[v.t].siege))) return null;
+      if (G.bat && G.bat.siege) {   // 🧪 Assedio: il pezzo a tiro (prima le porte, poi il più rovinato), finché le mura chiudono la strada alla città
+        const city = DM.siegeCity(G);
+        if (!city || !DM.wallBetween(G, o, u.x, u.y, city.x, city.y)) return null;
+        return (G.walls || []).filter(w => foe(w) && DM.segD(u.x, u.y, w) <= R).sort((a, b) => ((b.gate ? 1 : 0) - (a.gate ? 1 : 0)) || a.hp - b.hp)[0] || null;
+      }
       const city = G.sites.filter(s => foe(s) && !s.par && dist(s, u) <= 8).sort((a, b) => dist(a, u) - dist(b, u))[0];
       if (!city) return null;
       const w = DM.wallBetween(G, o, u.x, u.y, city.x, city.y);
