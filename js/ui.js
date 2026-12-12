@@ -356,7 +356,7 @@
     if (!DM.isClassic() && look) b.push(btn('roadmode', 'Collega con strada'));
     if (look && I.mat.bomba > 0 && DM.BOMB.bomba.from.includes(s.k)) b.push(btn('bombmode', 'Lancia Bomba (' + I.mat.bomba + ')', 'bomba'));
     if (look && I.mat.superbomba > 0 && DM.BOMB.superbomba.from.includes(s.k)) b.push(btn('bombmode', 'Lancia Superbomba (' + I.mat.superbomba + ')', 'superbomba'));
-    if (DM.BERRY_RANGE[s.k]) Object.keys(DM.BERRIES).filter(k => I.mat['bacca_' + k] > 0).forEach(k => b.push(btn('berrymode', 'Bacca ' + k + ' (' + I.mat['bacca_' + k] + ')', k)));
+    if (DM.BERRY_RANGE[s.k]) Object.keys(DM.BERRIES).filter(k => I.mat['bacca_' + k] > 0).forEach(k => b.push(btn('berrymode', 'Bacca ' + DM.BIOME_NAME[DM.BERRIES[k]].toLowerCase() + ' (' + I.mat['bacca_' + k] + ')', k)));
     Object.keys(DM.POTIONS).filter(k => I.mat[k] > 0).forEach(k => b.push(btn('potion', 'Usa ' + DM.POTIONS[k] + ' (' + I.mat[k] + ')', k)));
     Object.keys(DM.UPGRADES).filter(k => I.mat[k] > 0).forEach(k => b.push(btn('upg', 'Usa ' + DM.UPGRADES[k] + ' (' + I.mat[k] + ')', k)));
     if (s.k !== 'cap') b.push(btn('cedeb', 'Cedi edificio'));
@@ -588,7 +588,7 @@
     if (I.mat.bomba > 0) out.push(chip(bombIco(false) + ' ' + I.mat.bomba + ' × ' + DM.nameOf('bomba')));
     if (I.mat.superbomba > 0) out.push(chip(bombIco(true) + ' ' + I.mat.superbomba + ' × ' + DM.nameOf('superbomba')));
     Object.keys(DM.POTIONS).forEach(k => { if (I.mat[k] > 0) out.push(chip('🧪 ' + I.mat[k] + ' × ' + DM.POTIONS[k])); });
-    Object.keys(DM.BERRIES).forEach(k => { if (I.mat['bacca_' + k] > 0) out.push(chip('🫐 ' + I.mat['bacca_' + k] + ' × bacca ' + k)); });
+    Object.keys(DM.BERRIES).forEach(k => { if (I.mat['bacca_' + k] > 0) out.push(chip('🫐 ' + I.mat['bacca_' + k] + ' × bacca ' + DM.BIOME_NAME[DM.BERRIES[k]].toLowerCase())); });
     return out;
   }
   // Fumetto sopra l'edificio scelto: cosa c'è dentro
@@ -672,7 +672,7 @@
     const boards = DM.canRaid && DM.canRaid(G, u), bwhy = boards ? DM.raidError(G, u) : '';
     if (boards) bt.push(a('boardu', '⚓', 'Abborda', bwhy ? 'dim' : 'go'));   // la Fregata (Polvere da sparo): prende una nave nemica ferita
     if (u.g) { bt.push(a('armyadd', '➕', 'Aggiungi')); bt.push(a('more', '🚪', 'Fai uscire', ui.more ? 'on' : '')); }
-    else bt.push(a('armyu', '🛡️', 'Esercito'));
+    else if (!G.bat) bt.push(a('armyu', '🛡️', 'Esercito'));   // 🧪 Battaglia: niente eserciti
     bt.push(a('deselect', '✕', 'Lascia'));
     const low = s => s.charAt(0).toLowerCase() + s.slice(1);
     return h + `<div class="ba">${bt.join('')}</div>` + (why && !ui.more && !noGun ? `<div class="bw">${u.zz ? '💤 ' + why : 'Spara: ' + low(why)}</div>` : '') + (heals && hwhy && !ui.more && !A.some(v => v.s) ? `<div class="bw">Cura: ${low(hwhy)}</div>` : '') +

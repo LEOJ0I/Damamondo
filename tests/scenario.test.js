@@ -121,8 +121,9 @@ test('obiettivi segreti: ogni stato pesca una carta a caso; chi la completa fa v
   assert.equal(DM.newScenario('europa1941', 0, 'normale').goals, undefined);
   // ogni carta di ogni scenario si può giocare: le città esistono, sono di un nemico (non di un alleato),
   // e gli stati da eliminare sono nemici e non neutrali
-  for (const Z of DM.SCENARIOS) Z.goals.forEach((d, o) => { assert.ok(d.length >= 4, Z.id); d.forEach((c, i) => {
-    const G = DM.newScenario(Z.id, o, 'normale', { goals: true, pick: () => i });
+  // (una partita per scenario: le carte si pescano di nuovo sulla stessa partita)
+  for (const Z of DM.SCENARIOS) { const G = DM.newScenario(Z.id, 0, 'normale', { goals: true }); Z.goals.forEach((d, o) => { assert.ok(d.length >= 4, Z.id); d.forEach((c, i) => {
+    DM.dealGoals(G, Z, () => i);
     const g = G.goals[o];
     if (c.c) {
       assert.equal(g.ids.length, c.c.length, Z.sides[o].name + ': ' + c.c.join(', '));
@@ -131,7 +132,7 @@ test('obiettivi segreti: ogni stato pesca una carta a caso; chi la completa fa v
     if (c.elim !== undefined) assert.ok(!(Z.neutral || []).includes(c.elim) && !DM.allied(G, o, c.elim) && c.elim !== o);
     assert.ok(DM.goalText(G, o).length > 8);
     assert.equal(DM.goalProgress(G, o).done, false, DM.goalText(G, o));
-  }); });
+  }); }); }
   // la Germania deve conquistare Mosca: la prende e a fine turno vince tutta l'Asse
   const G = DM.newScenario('europa1941', 0, 'normale', { goals: true, pick: (o) => 0 });
   assert.equal(DM.goalText(G, 0), 'Conquista Mosca.');

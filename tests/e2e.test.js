@@ -2060,7 +2060,7 @@ test('🧪 Battaglia (Laboratorio): Tipo di partita → Battaglia contro un bot;
   // il bot compra, schiera, poi la battaglia comincia: tocca di nuovo a te
   await p.waitForFunction(() => !DM.game.bat.dep && DM.game.p === 0, null, { timeout: 60000 });
   assert.ok(await p.evaluate(() => DM.game.units.filter(u => u.o === 1).length >= 15), 'il bot ha schierato il suo esercito');
-  assert.match(await p.locator('#hud').innerText(), /Giro 1\/60 · Mosse 0\/8 · Spari 0\/8 · ⚔️ 47 punti/);
+  assert.match(await p.locator('#hud').innerText(), /Giro 1\/60 · Mosse 0\/10 · Spari 0\/10 · ⚔️ 47 punti/);
   // il rinforzo: entra dalla zona di partenza, si muove dal turno dopo
   await p.click('#spT'); await p.click('#resSheet [data-res=S]');
   await tap(...await p.evaluate(() => DM.battleSpots(DM.game, 0, 'S')[0]));

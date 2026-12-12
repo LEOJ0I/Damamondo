@@ -198,7 +198,7 @@
   };
   DM.capitalSpotError = function (G, x, y, np) {
     const b = DM.bAt(G, x, y), m = DM.capitalMinDist(np);
-    if (!b || DM.NO_CAPITAL.includes(b)) return 'Qui non si può: niente Capitale in Mare, Giungla, Palude, Alta montagna, fiumi, Lavico o Banchisa.';
+    if (!b || DM.NO_CAPITAL.includes(b)) return 'Qui non si può: niente Capitale in Mare, ' + DM.BIOME_NAME.G + ', Palude, Alta montagna, fiumi, Lavico o Banchisa.';
     if (G.sites.some(s => s.k === 'cap' && Math.hypot(s.x - x, s.y - y) < m)) return 'Troppo vicino a un’altra Capitale (minimo ' + m + ' cm).';
     return '';
   };

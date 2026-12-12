@@ -550,6 +550,19 @@
       cx.globalAlpha = 1;
     }
     if (view.terr || G.scen) cx.drawImage(territoryImage(G, view.terr ? 110 : 70), 0, 0, DM.W, DM.H);   // negli scenari gli stati si vedono sempre (più leggeri)
+    // 🧪 la Battaglia: l'ombra su quello che le truppe di chi guarda non vedono (le truppe nemiche lì dentro non si vedono)
+    if (G.bat && !G.bat.dep && G.phase === 'play' && DM.battleFog) {
+      const F = DM.battleFog(G, DM.viewer ? DM.viewer(G) : G.p);
+      if (F.img !== true) {
+        if (!F.img) {
+          const c = document.createElement('canvas'); c.width = F.W; c.height = F.H;
+          const g = c.getContext('2d'), im = g.createImageData(F.W, F.H);
+          for (let k = 0; k < F.vis.length; k++) if (!F.vis[k]) { im.data[k * 4] = 28; im.data[k * 4 + 1] = 34; im.data[k * 4 + 2] = 52; im.data[k * 4 + 3] = 110; }
+          g.putImageData(im, 0, 0); F.img = c;
+        }
+        cx.imageSmoothingEnabled = true; cx.drawImage(F.img, 0, 0, F.W * F.C, F.H * F.C);
+      }
+    }
     // 🧪 la Battaglia: le zone di partenza (durante lo schieramento tutte, più forte quella di chi schiera; poi solo mentre si mette un rinforzo)
     if (G.bat && G.phase === 'play' && DM.battleZone && (G.bat.dep || ui.spawn)) {
       G.players.forEach((q, o) => {

@@ -207,6 +207,7 @@
     if (DM.isMedioevo && DM.isMedioevo()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'F'], 4: ['S', 'F', 'K', 'M', 'O', 'P', 'Q', 'bomba'] }[L.wants.length] || ['K', 'F', 'M', 'O', 'S', 'P', 'Q', 'E', 'bomba', 'superbomba'] });
     // Polvere da sparo: Moschettieri, Granatieri, Ussari, Cannoni, una Mongolfiera (per i tesori e la gittata); il Difficile anche i Vascelli
     if (DM.isPolvere && DM.isPolvere()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'R'], 4: ['S', 'R', 'K', 'B', 'P', 'bomba'] }[L.wants.length] || ['B', 'K', 'S', 'R', 'P', 'V', 'bomba', 'superbomba'] });
+    if (G.bat) L = Object.assign({}, L, { armies: false });   // 🧪 Battaglia: niente eserciti
     if (classic) L = Object.assign({}, L, { keep: Math.min(L.keep, 3000), wants: L.wants.includes('T') ? ['S', 'T', 'E', 'bomba', 'superbomba'].filter(k => L.wants.includes(k) || k === 'S') : L.wants });
     const saveR = G.tapR; G.tapR = .6;
     const riderOf = new Map();   // Medioevo: il Mago che va in groppa a ogni Drago
@@ -590,6 +591,9 @@
       return out;
     };
     const enemies = () => G.units.filter(u => foe(u) && !u.carried && visible(u)).concat(G.sites.filter(s => foe(s) && !s.par));
+    // 🧪 Battaglia: dove andare se non si vede nessuno (la zona di partenza dei nemici, all'altezza di chi si muove)
+    const battleGoals = () => G.players.map((q2, o2) => o2).filter(o2 => o2 !== o && !G.players[o2].out && !(DM.allied && DM.allied(G, o, o2)))
+      .map(o2 => DM.battleZone(G, o2)).map(r2 => ({ x: (r2.x0 + r2.x1) / 2, y: (r2.y0 + r2.y1) / 2 }));
     const skip = new Set();   // chi non è riuscito a muoversi: non si riprova in questo turno
     // Polvere da sparo: per ogni forziere che si vede, chi ci va (la truppa di terra o l'esercito di terra più vicino, ancora fermo)
     // il Mago da solo: l'esercito più vicino (entro 10 cm) che ha bisogno di un curatore; se è già lì, resta (entra al prossimo turno)
@@ -610,9 +614,9 @@
       }) || null;
     };
     let marches = 0, cartMoves = 0;   // mosse degli eserciti all'attacco e dei Carri: metà per uno, se ci sono tutti e due
-    for (let step = 0, tries = 0; step < limit && G.moved < DM.moveLimit(G.round) && tries < 12; tries++) {
+    for (let step = 0, tries = 0; step < limit && G.moved < DM.moveLimit(G.round) && tries < (G.bat ? limit * 3 + 12 : 12); tries++) {   // in Battaglia fino a 40 mosse
       const c = cap(), E = enemies();
-      let best = null;
+      let best = null, front = null;
       const armiesWait = movers().some(v => v.g && !skip.has(v.id) && DM.armyOf(G, v).some(w => T[w.t].kind !== 'air'));
       for (const u of movers().filter(u => !skip.has(u.id))) {
         if (u.t === 'C' && !u.g && armiesWait && cartMoves >= Math.ceil(limit / 2)) continue;
@@ -664,6 +668,29 @@
               else if (!mid && dist(s, u) > .8) { goal = [s.x, s.y]; score = 22; }
             } else if (s && dist(s, u) > .8) { goal = [s.x, s.y]; score = 22; }
           }
+        } else if (G.bat && kind !== 'sea' && st[0] > 0 && !T[u.t].heal) {
+          // 🧪 Battaglia (niente eserciti): chi ha già un nemico a tiro resta e spara; chi può arrivarci presto va all'attacco;
+          // gli altri avanzano, prima quelli davanti (fanno posto), ma non più di 3 cm avanti al grosso (così il fronte non arriva da solo davanti al nemico)
+          const ok = e => !e.k && reach(kind, e), fp = e => (DM.footprint(u.t) + DM.footprint(e.t)) / 2;
+          const e = E.filter(ok).sort((a, b) => dist(a, u) - dist(b, u))[0];
+          const sees = e && (DM.battleArc(u.t) || DM.battleLOS(G, u.x, u.y, e.x, e.y, T[u.t].kind === 'air' || T[e.t].kind === 'air'));
+          if (e && sees && dist(u, e) <= st[1] + fp(e)) { /* già a tiro: resta */ }
+          else if (e && dist(u, e) <= st[1] + fp(e) + DM.baseSpeed(G, u.t, u.x, u.y, u.o) * 1.5) { goal = () => pathTo(u, e, (st[1] + fp(e)) * .9); score = 22 - dist(u, e) * .2; }
+          else {
+            const target = e || battleGoals().sort((a, b) => dist(a, u) - dist(b, u))[0];
+            if (!front) {   // quanto è lontano dal nemico il grosso delle truppe (la metà): una volta per mossa
+              const f = E.filter(ok), Z = battleGoals();
+              front = { far: v => f.length ? Math.min(...f.map(w => dist(w, v))) : Math.min(...Z.map(z => dist(z, v))) };
+              const all = own().filter(v => !T[v.t].heal && T[v.t].kind !== 'sea').map(front.far).sort((a, b) => a - b);
+              front.mid = all[all.length >> 1];
+            }
+            const lead = front.mid - front.far(u), keep = e ? st[1] + fp(e) : 1;
+            if (target && dist(target, u) > 2 && lead < 3) { goal = () => pathTo(u, target, keep); score = 12 + lead * .5; }
+          }
+        } else if (G.bat && T[u.t].heal) {
+          // chi cura segue la truppa sua più vicina al nemico (restando un po' dietro)
+          const v = own().filter(w => w !== u && !T[w.t].heal && T[w.t].kind !== 'sea').sort((a, b) => dist(a, u) - dist(b, u))[0];
+          if (v && dist(v, u) > DM.HEAL_R * .8) { goal = toward(u, v, DM.HEAL_R * .6); score = 13; }
         } else if (L.armies && marches < Math.max(2, Math.ceil(limit / 2)) && (A.length >= Math.min(L.wave, 4) || G.round >= L.campaign) && st[0] > 0 && (u.g || u.t === 'T' || u.t === 'N' || u.t === 'V' || u.t === 'U') && (goal = march(u, A))) {
           score = 28 + (u.g ? 2 : 0) + Math.min(3, A.length / 25); isMarch = true;   // all'attacco lungo la strada vera (prima i più grandi)
         } else {
@@ -695,6 +722,11 @@
           if (!goal && G.bat && st[0] > 0) {
             const e = E.filter(e => !e.k && reach(kind, e)).sort((a, b) => dist(a, u) - dist(b, u))[0];
             if (e) { goal = toward(u, e, st[1] * .8); score = 14 + (u.g ? 4 : 0) - dist(u, e) * .1; }
+            else if (kind !== 'sea') {   // non si vede nessuno: verso la zona di partenza del nemico più vicino (lì era schierato)
+              const z = G.players.map((q2, o2) => o2).filter(o2 => o2 !== o && !G.players[o2].out && !(DM.allied && DM.allied(G, o, o2))).map(o2 => DM.battleZone(G, o2))
+                .map(r2 => ({ x: (r2.x0 + r2.x1) / 2, y: Math.min(Math.max(u.y, r2.y0), r2.y1) })).sort((a, b) => dist(a, u) - dist(b, u))[0];
+              if (z && dist(z, u) > 2) { goal = toward(u, z, 1); score = 11 - dist(u, z) * .05; }
+            }
           }
           // conquista: terra di nessuno (o, più avanti, del nemico) vicina
           if (!goal && kind !== 'sea') {
@@ -712,7 +744,7 @@
         if (goal && (!best || score + rnd() > best.score)) best = { u, goal, score: score + rnd(), march: isMarch };
       }
       if (!best) break;
-      const { u, goal } = best;
+      const { u } = best, goal = typeof best.goal === 'function' ? best.goal() : best.goal;   // 🧪 Battaglia: la strada si cerca solo per chi si muove davvero
       if (goal === mission) mission.taken = true;   // un soldato solo per missione
       // all'attacco: il punto del percorso è un punto della mappa (non l'edificio vicino), e non si torna indietro
       if (best.march) {
@@ -726,7 +758,11 @@
       // se la strada è chiusa (acqua, molo, montagne) si prova verso la Capitale o verso la terra libera più vicina
       const alt = [goal, [u.x + (goal[0] - u.x) * .5, u.y + (goal[1] - u.y) * .5]].concat(c ? [[c.x, c.y]] : [], ring(u.x, u.y, 1, 2.5, .75, 10).filter(([x, y]) => land(G, x, y) && !'ZI'.includes(DM.bAt(G, x, y))).slice(0, 4));
       let moved = false;
-      for (const g of alt) if ((r = attempt(G, () => DM.moveUnit(G, u, g[0], g[1])))) { step++; moved = true; if (u.t === 'C') cartMoves++; yield say(r, 'act', g); break; }
+      const x0 = u.x, y0 = u.y;
+      for (const g of alt) if ((r = attempt(G, () => DM.moveUnit(G, u, g[0], g[1])))) {
+        if (G.bat && Math.hypot(u.x - x0, u.y - y0) < .3 && G.units.includes(u)) { DM.undoMove(G, u); continue; }   // 🧪 Battaglia: un passo di pochi millimetri non vale una mossa
+        step++; moved = true; if (u.t === 'C') cartMoves++; yield say(r, 'act', g); break;
+      }
       if (!moved) DM.armyOf(G, u).forEach(v => skip.add(v.id));
     }
     // 9) di nuovo cure, arrembaggi e spari, con chi si è avvicinato
@@ -854,6 +890,21 @@
       if (best.c === F.cellOf(u.x, u.y)) return toward(u, best.z, R * .8);   // il percorso è finito: gli ultimi passi dritti
       return F.step(best.c, sea ? 3 : 2.5);
     }
+    // 🧪 Battaglia: verso e lungo la strada vera (i ponti, intorno a paludi e colline), fermandosi a "keep" cm
+    // (la strada si cerca a partire dal bersaglio: chi va nello stesso posto usa la stessa ricerca)
+    function pathTo(u, e, keep) {
+      if (T[u.t].kind !== 'land' || dist(u, e) <= keep + .3) return toward(u, e, keep);
+      const F = field(G, u.t, o, e.x, e.y), GW = Math.round(DM.W / CELL), ahead = Math.max(1, DM.baseSpeed(G, u.t, u.x, u.y, u.o) * 1.2);
+      let c = F.cellOf(u.x, u.y);
+      if (!(F.dist[c] < Infinity)) return toward(u, e, keep);
+      let len = 0, x = u.x, y = u.y;
+      for (let k = 0; k < 400 && F.prev[c] >= 0 && len < ahead; k++) {
+        const n = F.prev[c], nx = (n % GW + .5) * CELL, ny = (Math.floor(n / GW) + .5) * CELL;
+        if (Math.hypot(nx - e.x, ny - e.y) < keep) break;
+        len += Math.hypot(nx - x, ny - y); x = nx; y = ny; c = n;
+      }
+      return len > .2 ? [x, y] : toward(u, e, keep);
+    }
     function toward(u, e, keep) {   // punto verso e, fermandosi a "keep" cm (la portata)
       const d = dist(u, e);
       if (d <= keep) return [u.x, u.y];
@@ -874,7 +925,7 @@
         if (seen.has(key)) continue; seen.add(key);
         if (DM.shootError(G, u) || rnd() > L.shootP) continue;
         const A = DM.armyOf(G, u), R = Math.max(...A.map(v => DM.stat(G, v)[1])), dmg = A.reduce((t, v) => t + DM.stat(G, v)[0], 0);
-        const E = G.units.filter(e => foe(e) && !e.carried && visible(e) && dist(e, u) <= R).sort((a, b) => ((a.hp <= dmg ? 0 : 1) - (b.hp <= dmg ? 0 : 1)) || a.hp - b.hp)
+        const E = G.units.filter(e => foe(e) && !e.carried && visible(e) && dist(e, u) <= R + (G.bat ? (DM.footprint(u.t) + DM.footprint(e.t)) / 2 : 0)).sort((a, b) => ((a.hp <= dmg ? 0 : 1) - (b.hp <= dmg ? 0 : 1)) || a.hp - b.hp)
           .concat(G.sites.filter(s => foe(s) && !s.par && dist(s, u) <= R).sort((a, b) => a.hp - b.hp));
         // le mura: chi combatte corpo a corpo e le macchine da assedio prima aprono un varco nel muro tra loro e la città nemica più vicina
         const breach = wallToBreach(u, A, R);

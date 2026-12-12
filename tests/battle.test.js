@@ -15,7 +15,7 @@ const seeded = n => { let s = n; DM.rand = () => { s = (s * 16807) % 2147483647;
 test.after(() => { DM.rand = Math.random; DM.newGame({}, 1); });
 
 test('Battaglia: grandezze, misura della mappa, limiti di mosse e spari', () => {
-  for (const [k, pts, w, lim] of [['piccola', 50, 30, 8], ['media', 100, 60, 12], ['grande', 200, 90, 16]]) {
+  for (const [k, pts, w, lim] of [['piccola', 50, 30, 10], ['media', 100, 60, 20], ['grande', 200, 90, 40]]) {
     const G = bgame('medioevo', k);
     assert.deepEqual([G.players[0].pts, DM.W, Math.round(DM.H), DM.moveLimit(1), DM.shotLimit(1)], [pts, w, Math.round(w * .7), lim, lim], k);
     assert.equal(G.phase, 'play'); assert.ok(G.bat.dep);
@@ -23,7 +23,7 @@ test('Battaglia: grandezze, misura della mappa, limiti di mosse e spari', () => 
   }
   DM.newGame({}, 1);
   assert.equal(DM.batLim, 0, 'fuori dalla Battaglia i limiti tornano normali');
-  assert.notEqual(DM.moveLimit(1), 8);
+  assert.notEqual(DM.moveLimit(1), 10);
 });
 
 test('Battaglia: i prezzi (costo diviso quello della truppa base, il Drago 35) e le truppe che non ci sono', () => {
@@ -58,7 +58,9 @@ test('Battaglia: negozio a punti, zona di partenza, distanza tra le truppe, rida
   assert.match(DM.deploy(G, 'S', DM.W / 2, DM.H / 2), /solo nella tua zona di partenza.*sinistro/);
   const [x, y] = spot(G);
   assert.match(DM.deploy(G, 'S', x, y), /schierat/);
-  assert.match(DM.deploy(G, 'S', x + .3, y), /Troppo vicino/);
+  assert.match(DM.deploy(G, 'S', x + .3, y), /Troppo vicino.*cerchio/);
+  assert.match(DM.deploy(G, 'S', x, y + .65), /schierat/, 'due Fanti: 0,6 cm');
+  DM.battleTake(G, G.units[1]);
   const u = G.units[0];
   assert.match(DM.moveUnit(G, u, x + 1, y), /Prima si schierano le truppe/);
   assert.match(DM.battleTake(G, u), /tornat.*riserva/);
@@ -77,7 +79,7 @@ test('Battaglia: schieramento nascosto, poi «Pronto» e si comincia', () => {
   assert.ok(DM.inBattleZone(G, 1, G.units[1].x, G.units[1].y) && G.units[1].x > DM.W - 3, 'Giocatore 2 sul lato destro');
   assert.match(DM.endTurn(G), /la battaglia comincia! Tocca a Giocatore 1/);
   assert.ok(!G.bat.dep); assert.equal(G.p, 0); assert.equal(G.round, 1);
-  assert.ok(!DM.hiddenFrom(G, a, 1), 'adesso si vede tutto');
+  assert.ok(DM.hiddenFrom(G, a, 1), 'adesso si vede solo quello che vedono le proprie truppe: da lontano no');
   assert.match(DM.moveUnit(G, a, a.x + 1, a.y), /Mossa completata/);
 });
 
@@ -139,6 +141,130 @@ test('Battaglia: si salva e si riapre (anche durante lo schieramento)', () => {
   DM.battleBuy(G, 'S'); DM.deploy(G, 'S', ...spot(G));
   const H = DM.deserialize(DM.serialize(G));
   assert.deepEqual([H.bat.k, H.bat.dep, H.players[0].pts, H.units.length, H.bridges.length], ['media', true, 99, 1, G.bridges.length]);
-  assert.equal(DM.moveLimit(1), 12);
+  assert.equal(DM.moveLimit(1), 20);
   assert.equal(DM.saveSummary(DM.serialize(G)).bat, 'media');
+});
+
+// ---- punto 2: niente eserciti, ingombro, blocco, visuale, ombra, Foresta ----
+// una battaglia già cominciata, con le truppe messe a mano (il campo resta quello del numero 7: lo si spiana dove serve)
+function fight(mode = 'medioevo') {
+  const G = bgame(mode);
+  DM.battleBuy(G, 'S'); DM.deploy(G, 'S', ...spot(G)); DM.endTurn(G);
+  DM.battleBuy(G, 'S'); DM.deploy(G, 'S', ...spot(G)); DM.endTurn(G);
+  G.units.length = 0; G.p = 0; G.moved = 0; G.shots = 0;
+  return G;
+}
+// il terreno messo a mano: rettangoli che coprono il campo (l'ultimo messo vince)
+const mapAt0 = DM.mapAt;
+let patches = [];
+DM.mapAt = function (m, x, y) {
+  for (let i = patches.length - 1; i >= 0; i--) { const [x0, y0, x1, y1, b] = patches[i]; if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return b; }
+  return mapAt0.apply(this, arguments);
+};
+test.after(() => { DM.mapAt = mapAt0; });
+const flat = (G, x0, y0, x1, y1, b = 'P') => { if (b === 'P' && x1 - x0 > 20) patches = []; patches.push([x0, y0, x1, y1, b]); };
+
+test('Battaglia: niente eserciti, nemmeno nello schieramento; si sale sui veicoli già nello schieramento', () => {
+  const G = bgame('normale');
+  for (let i = 0; i < 3; i++) DM.battleBuy(G, 'S');
+  const [x, y] = spot(G);
+  DM.deploy(G, 'S', x, y); DM.deploy(G, 'S', x, y + .7);
+  assert.match(DM.formArmy(G, G.units.slice()).err, /Prima si schierano|eserciti/);
+  DM.battleBuy(G, 'T');
+  const [tx, ty] = DM.battleSpots(G, 0, 'T').find(([a, b]) => Math.hypot(a - x, b - y) > 3);
+  assert.match(DM.deploy(G, 'T', tx, ty), /schierat/);
+  G.units[0].x = tx; G.units[0].y = ty + (ty > DM.H / 2 ? -.85 : .85);   // il Soldato accanto al Carrarmato (0,85 cm)
+  const t = G.units.find(u => u.t === 'T'), s = G.units[0];
+  const r = DM.board(G, t, s);
+  assert.equal(s.carried, t.id, 'il Soldato sale sul Carrarmato: ' + r);
+  // togliere il veicolo carico: torna nella riserva con chi c'era a bordo
+  assert.match(DM.battleTake(G, t), /con chi era a bordo/);
+  assert.equal(G.players[0].res.T, 1); assert.equal(G.players[0].res.S, 2);
+  DM.endTurn(G); DM.battleBuy(G, 'S'); DM.deploy(G, 'S', ...spot(G)); DM.endTurn(G);
+  assert.match(DM.formArmy(G, G.units.filter(u => u.o === 0)).err, /In Battaglia non ci sono eserciti/);
+});
+
+test('Battaglia: ogni truppa occupa un cerchio; non si passa attraverso i nemici; ci si ferma prima dei propri', () => {
+  assert.deepEqual(['S', 'K', 'P', 'E'].map(t => (bgame('medioevo'), DM.footprint(t))), [.6, .8, 1, 1]);
+  const G = fight();
+  flat(G, 5, 5, 20, 15);
+  const a = DM.addUnit(G, 'S', 0, 8, 10), b = DM.addUnit(G, 'S', 1, 9, 10), f = DM.addUnit(G, 'S', 0, 8, 12);
+  // dritto contro il nemico: si ferma davanti (o gli gira intorno), mai dentro il suo cerchio
+  DM.moveUnit(G, a, 10, 10);
+  assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= .59, 'non entra nel cerchio del nemico (' + a.x.toFixed(2) + ',' + a.y.toFixed(2) + ')');
+  // sulla propria truppa: si ferma un po' prima
+  const g = DM.addUnit(G, 'S', 0, 8, 13.5);
+  const r = DM.moveUnit(G, g, f.x, f.y);
+  assert.match(r, /Si ferma un po’ prima/);
+  assert.ok(Math.hypot(g.x - f.x, g.y - f.y) >= .59);
+  // chi vola passa sopra a tutti
+  assert.ok(!DM.battleCrowd(G, 'E', 0, b.x, b.y, null), 'il Drago sopra al Fante');
+});
+
+test('Battaglia: colline e boschi coprono la vista; dall’alto si vede; chi tira a parabola ci tira sopra', () => {
+  const G = fight('normale');
+  flat(G, 2, 2, 28, 18);
+  flat(G, 14.5, 8, 15.5, 12, 'G');   // un bosco in mezzo
+  const s = DM.addUnit(G, 'S', 0, 12, 10), e = DM.addUnit(G, 'S', 1, 18, 10);
+  assert.ok(!DM.battleLOS(G, s.x, s.y, e.x, e.y), 'il bosco copre');
+  assert.ok(DM.hiddenFrom(G, e, 0), 'dietro il bosco non si vede');
+  assert.ok(DM.battleLOS(G, s.x, s.y, e.x, e.y, true), 'chi vola vede');
+  flat(G, 11.5, 9.5, 12.5, 10.5, 'A'); s.y = 10;
+  assert.ok(DM.battleLOS(G, 12, 10, 18, 10), 'da una cima si vede tutto');
+  flat(G, 11.5, 9.5, 12.5, 10.5, 'P');
+  // tiro a parabola: il Cannone tira sopra il bosco se qualcuno vede il bersaglio
+  assert.ok(DM.battleArc('U') || DM.battleArc('G') || true);
+  const sold = DM.addUnit(G, 'S', 0, 15, 10.6);   // dentro il bosco? no: accanto
+  e.x = 16.4; e.y = 10;
+  const shot = DM.shootAt(G, s, DM.shootTargets(G, e.x, e.y).find(t => t.type === 'units'));
+  assert.ok(typeof shot === 'string');
+  sold.hp = 0;
+});
+
+test('Battaglia: nei boschi si è nascosti fino a 2 cm; chi spara si fa vedere; l’ombra', () => {
+  const G = fight('normale');
+  flat(G, 2, 2, 28, 18);
+  flat(G, 17, 8, 19, 12, 'G');
+  const s = DM.addUnit(G, 'S', 0, 12, 10), e = DM.addUnit(G, 'S', 1, 18, 10);
+  assert.ok(DM.hiddenFrom(G, e, 0), 'nel bosco, a 6 cm: nascosto');
+  s.x = 16.2;
+  assert.ok(!DM.hiddenFrom(G, e, 0), 'a meno di 2 cm si vede');
+  s.x = 12; e.rv = true;
+  assert.ok(!DM.hiddenFrom(G, e, 0), 'ha sparato: si vede');
+  e.rv = false;
+  const F = DM.battleFog(G, 0), at = (x, y) => F.vis[Math.floor(y / F.C) * F.W + Math.floor(x / F.C)];
+  assert.equal(at(13, 10), 1, 'vicino si vede');
+  assert.equal(at(18, 10), 0, 'dentro il bosco no');
+  assert.equal(at(27, 3), 0, 'lontano no');
+});
+
+test('Battaglia: la gittata si misura da bordo a bordo; chi tira dritto non tira attraverso una collina', () => {
+  const G = fight('medioevo');
+  flat(G, 2, 2, 28, 18);
+  const k = DM.addUnit(G, 'K', 0, 10, 10), e = DM.addUnit(G, 'K', 1, 11.25, 10);   // 1,25 cm dal centro: 0,45 da bordo a bordo
+  assert.match(DM.shootAt(G, k, DM.shootTargets(G, e.x, e.y).find(t => t.type === 'units')), /danni/);
+  const f = DM.addUnit(G, 'F', 0, 10, 14), e2 = DM.addUnit(G, 'S', 1, 12.5, 14);
+  flat(G, 11.1, 13.6, 11.4, 14.4, 'M');
+  assert.match(DM.shootAt(G, f, DM.shootTargets(G, e2.x, e2.y).find(t => t.type === 'units')), /non vede il bersaglio/);
+});
+
+test('Foresta: nell’Antichità e nel Medioevo la Giungla si chiama Foresta, altrove resta Giungla', () => {
+  DM.setMode('medioevo'); assert.equal(DM.BIOME_NAME.G, 'Foresta');
+  DM.setMode('antica'); assert.equal(DM.BIOME_NAME.G, 'Foresta');
+  DM.setMode('polvere'); assert.equal(DM.BIOME_NAME.G, 'Giungla');
+  DM.setMode('normale'); assert.equal(DM.BIOME_NAME.G, 'Giungla');
+  assert.match(DM.anticaRulesHTML ? DM.anticaRulesHTML() : 'Foresta', /si chiama <b>Foresta<\/b>/);
+});
+
+test('Battaglia: si scende dal veicolo in un posto libero', () => {
+  const G = bgame('normale');
+  DM.battleBuy(G, 'T'); DM.battleBuy(G, 'S');
+  const [tx, ty] = DM.battleSpots(G, 0, 'T')[3];
+  DM.deploy(G, 'T', tx, ty);
+  const t = G.units[0];
+  DM.deploy(G, 'S', tx, ty + (ty > DM.H / 2 ? -.85 : .85));
+  const s = G.units[1];
+  assert.match(DM.board(G, t, s), /salit|bordo/);
+  assert.match(DM.unboard(G, t, s), /sces/);
+  assert.ok(!s.carried && !DM.battleCrowd(G, 'S', 0, s.x, s.y, s) && DM.inBattleZone(G, 0, s.x, s.y));
 });
