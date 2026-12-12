@@ -304,3 +304,46 @@ test('Battaglia: le schegge del Granatiere fanno metà danno ai nemici a terra v
   assert.match(r, /Schegge: 60 di danno a 1 altra truppa/);
   assert.equal(n.hp, hp[0] - 60); assert.equal(far.hp, hp[1]); assert.equal(f.hp, hp[2], 'gli amici no');
 });
+
+test('Battaglia: il gruppo si muove insieme tenendo la formazione (ognuna conta una mossa) e si annulla tutto insieme', () => {
+  const G = fight('medioevo');
+  flat(G, 2, 2, 28, 18);
+  const a = DM.addUnit(G, 'S', 0, 6, 8), b = DM.addUnit(G, 'S', 0, 6, 9), c = DM.addUnit(G, 'F', 0, 5, 8.5), far = DM.addUnit(G, 'S', 0, 12, 4);
+  DM.addUnit(G, 'S', 1, 25, 15);
+  // «Quelle vicine» (entro 2 cm) e «Stesso tipo» (entro 5 cm)
+  assert.deepEqual(DM.groupGrow(G, [a], false).map(u => u.id).sort(), [a, b, c].map(u => u.id).sort());
+  assert.deepEqual(DM.groupGrow(G, [a], true).map(u => u.id).sort(), [a, b].map(u => u.id).sort());
+  const r = DM.groupMove(G, [a, b, c], 6.6, 8.5);
+  assert.equal(r.moved.length, 3); assert.equal(G.moved, 3);
+  assert.match(r.msg, /3 truppe del gruppo si muovono insieme/);
+  // la formazione: le distanze tra loro restano le stesse
+  assert.ok(Math.abs((b.y - a.y) - 1) < .05 && Math.abs((a.x - c.x) - 1) < .05, 'formazione');
+  assert.ok(a.x > 6.2, 'si sono mosse');
+  const undo = DM.groupUndo(G, r.moved);
+  assert.match(undo, /3 truppe tornano/);
+  assert.deepEqual([a.x, a.y, b.x, b.y, c.x, c.y, G.moved], [6, 8, 6, 9, 5, 8.5, 0]);
+  // mosse che non bastano: si muovono prima le più vicine alla meta, le altre restano ferme
+  G.moved = DM.moveLimit(G.round) - 1;
+  const r2 = DM.groupMove(G, [a, b, c, far], 13, 5);
+  assert.deepEqual(r2.moved, [far]);
+  assert.match(r2.msg, /3 restano ferme: le mosse di questo turno sono finite/);
+});
+
+test('Battaglia: il gruppo spara insieme; chi non arriva non spara; ci si ferma quando il bersaglio non c’è più', () => {
+  const G = fight('medioevo');
+  flat(G, 2, 2, 28, 18);
+  const s = [0, 1, 2].map(i => DM.addUnit(G, 'F', 0, 10, 8 + i * .8)), far = DM.addUnit(G, 'F', 0, 3, 3);
+  const e = DM.addUnit(G, 'S', 1, 11.5, 8.8);
+  const tg = () => DM.shootTargets(G, e.x, e.y).find(t => t.type === 'units');
+  e.hp = 1000;
+  let r = DM.groupShoot(G, s.concat(far), tg());
+  assert.equal(r.fired.length, 3); assert.equal(G.shots, 3);
+  assert.equal(e.hp, 1000 - 3 * 90);
+  assert.match(r.msg, /Sparano 3 truppe del gruppo/); assert.match(r.msg, /1 non arriva/);
+  // un altro turno: il bersaglio muore al primo colpo, le altre non sparano
+  s.forEach(u => { u.s = false; }); G.shots = 0; e.hp = 50;
+  r = DM.groupShoot(G, s, tg());
+  assert.equal(r.fired.length, 1); assert.ok(!G.units.includes(e));
+  assert.match(r.msg, /Il bersaglio non c’è più/);
+  assert.match(DM.groupShoot(G, s.slice(0, 1).filter(u => u.s), DM.shootTargets(G, 25, 15)[0] || { type: 'units', units: [], lead: {} }).msg, /Nessuna truppa del gruppo può ancora sparare/);
+});

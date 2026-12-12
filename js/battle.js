@@ -456,6 +456,79 @@
     if (placed) yield { kind: 'act', msg: G.names[o] + (G.bat.dep ? ' schiera ' : ' fa entrare ') + placed + (placed === 1 ? ' truppa' : ' truppe') + (G.bat.dep ? ' nella sua zona di partenza.' : ' di rinforzo.'), at, x: {} };
   };
 
+  // ---- il gruppo: più truppe che si muovono o sparano insieme (con un tocco solo; ognuna conta la sua mossa o il suo sparo) ----
+  DM.GROUP_NEAR = 2;   // «+ Quelle vicine»: le tue truppe entro 2 cm da una del gruppo
+  DM.GROUP_SAME = 5;   // «+ Stesso tipo»: le truppe dello stesso tipo entro 5 cm da una del gruppo
+  const groupAlive = (G, us) => us.filter(u => G.units.includes(u) && u.o === G.p && !u.carried);
+  // aggiunge al gruppo le truppe vicine (same: solo dello stesso tipo di quelle che ci sono già)
+  DM.groupGrow = function (G, us, same) {
+    const g = groupAlive(G, us), R = same ? DM.GROUP_SAME : DM.GROUP_NEAR, types = new Set(g.map(u => u.t));
+    const add = G.units.filter(v => v.o === G.p && !v.carried && !g.includes(v) && (!same || types.has(v.t)) && g.some(u => Math.hypot(u.x - v.x, u.y - v.y) <= R + 1e-9));
+    return g.concat(add);
+  };
+  // la mossa del gruppo: tutti verso il punto toccato, ognuno tenendo il suo posto nella formazione (il centro del gruppo va lì).
+  // Prima chi è più vicino alla meta (così chi sta dietro non trova la strada chiusa); se le mosse non bastano, gli altri restano fermi.
+  DM.groupMove = function (G, us, tx, ty) {
+    const g = groupAlive(G, us), lim = DM.moveLimit(G.round);
+    const can = g.filter(u => !u.zz && (!u.m || DM.movesLeft(G, u) > 0));
+    if (!can.length) return { msg: 'Nessuna truppa del gruppo può ancora muoversi in questo turno.', moved: [] };
+    if (G.moved >= lim) return { msg: 'Limite di movimento raggiunto: hai già fatto tutte le ' + lim + ' mosse di questo turno.', moved: [] };
+    const cx = can.reduce((a, u) => a + u.x, 0) / can.length, cy = can.reduce((a, u) => a + u.y, 0) / can.length;
+    const clamp = (v, M) => Math.max(.3, Math.min(M - .3, v));
+    can.sort((a, b) => Math.hypot(a.x - tx, a.y - ty) - Math.hypot(b.x - tx, b.y - ty));
+    const moved = [];
+    let stuck = 0, waiting = 0, last = '';
+    for (const u of can) {
+      if (G.moved >= lim) { waiting++; continue; }
+      const m0 = G.moved, msg = DM.moveUnit(G, u, clamp(tx + u.x - cx, DM.W), clamp(ty + u.y - cy, DM.H));
+      if (G.moved > m0) { moved.push(u); last = msg; } else stuck++;
+    }
+    const n = moved.length, done = g.length - can.length;
+    let msg = n ? (n === 1 ? '1 truppa del gruppo si muove.' : n + ' truppe del gruppo si muovono insieme, tenendo la formazione.') + ' Mosse usate: ' + G.moved + ' su ' + lim + '.'
+      : 'Nessuna truppa del gruppo può andare lì.';
+    if (waiting) msg += ' ' + (waiting === 1 ? '1 resta ferma' : waiting + ' restano ferme') + ': le mosse di questo turno sono finite (si sono mosse prima le più vicine alla meta).';
+    if (stuck && n) msg += ' ' + (stuck === 1 ? '1 non può' : stuck + ' non possono') + ' andare lì.';
+    if (done) msg += ' ' + (done === 1 ? '1 aveva' : done + ' avevano') + ' già finito le mosse.';
+    if (n === 1 && /Si ferma un po’ prima|Gira intorno/.test(last)) msg += ' ' + last;
+    return { msg, moved };
+  };
+  // lo sparo del gruppo: ogni truppa che arriva al bersaglio (e lo vede, o tira a parabola) spara, la più forte per prima;
+  // ognuna conta uno sparo. Ci si ferma quando il bersaglio è distrutto o gli spari del turno sono finiti.
+  DM.groupShoot = function (G, us, tg) {
+    const g = groupAlive(G, us), lim = DM.shotLimit(G.round);
+    const gone = () => tg.type === 'units' ? !tg.units.some(v => v.hp > 0 && G.units.includes(v)) : tg.type === 'site' ? !G.sites.includes(tg.s)
+      : tg.type === 'bridge' ? !G.bridges.includes(tg.b) : !(G.walls || []).includes(tg.w);
+    const ready = g.filter(u => !u.s && T()[u.t].dmg > 0).sort((a, b) => DM.stat(G, b)[0] - DM.stat(G, a)[0]);
+    if (!ready.length) return { msg: 'Nessuna truppa del gruppo può ancora sparare in questo turno.', fired: [] };
+    const fired = [], said = [], hp0 = tg.type === 'units' ? tg.units.reduce((a, v) => a + Math.max(0, v.hp), 0) : 0;
+    let out = 0, full = false, why = '';
+    for (const u of ready) {
+      if (gone()) break;
+      if (G.shots >= lim) { full = true; break; }
+      const s0 = G.shots, msg = DM.shootAt(G, u, tg);
+      if (G.shots > s0) { fired.push(u); said.push(msg); } else { out++; why = why || msg; }
+    }
+    if (!fired.length) return { msg: full ? 'Limite di spari raggiunto per questo turno (' + lim + ').' : 'Nessuna truppa del gruppo può colpire quel bersaglio. ' + why, fired };
+    const head = (fired.length === 1 ? 'Spara 1 truppa del gruppo' : 'Sparano ' + fired.length + ' truppe del gruppo') + ' (spari usati: ' + G.shots + ' su ' + lim + '). ';
+    let msg = head + (fired.length > 1 && tg.type === 'units' && !gone()
+      ? 'In tutto ' + DM.fmtN(hp0 - tg.units.reduce((a, v) => a + Math.max(0, v.hp), 0)) + ' danni: ' + DM.trName(tg.lead.t, tg.lead.o) + ' ha ancora ' + DM.fmtN(tg.lead.hp) + ' di vita.'
+      : said[said.length - 1]);
+    if (gone() && ready.length > fired.length + out) msg += ' Il bersaglio non c’è più: le altre non sparano.';
+    else if (full) msg += ' Gli spari di questo turno sono finiti.';
+    else if (out) msg += ' ' + (out === 1 ? '1 non arriva' : out + ' non arrivano') + ' al bersaglio (troppo lontano o non si vede).';
+    return { msg, fired };
+  };
+  // annulla l'ultima mossa del gruppo (ogni truppa torna dov'era)
+  DM.groupUndo = function (G, moved) {
+    let n = 0, err = '';
+    for (const u of moved.slice().reverse()) {
+      if (!G.units.includes(u) || !u.m) continue;
+      const m0 = G.moved, msg = DM.undoMove(G, u);
+      if (G.moved < m0) n++; else err = err || msg;
+    }
+    return n ? 'Mossa del gruppo annullata: ' + (n === 1 ? '1 truppa torna' : n + ' truppe tornano') + ' dov’erano.' + (err ? ' Qualcuna no: ' + err.charAt(0).toLowerCase() + err.slice(1) : '') : err || 'Non c’è una mossa del gruppo da annullare.';
+  };
+
   // ---- il capitolo delle Regole (🧪: si legge nel menu Regole solo col Laboratorio acceso) ----
   DM.battleRulesHTML = function () {
     const was = DM.mode;
@@ -489,6 +562,7 @@
         art('Il Drago combatte anche senza Mago (non c’è la Tana in cui tornare).', 'Il Drago') +
         art('Perde chi non ha più truppe, né in campo né in riserva, e non ha abbastanza punti per comprarne. Vince l’ultimo che resta. Allo scadere dei giri vince chi ha più punti di truppe ancora in campo; a pari punti è <b>pareggio</b>.', 'Chi vince') +
         art('Il Granatiere in Battaglia non ha eserciti da colpire due volte: la sua granata fa il danno pieno al bersaglio e <b>metà danno</b> a ogni altra truppa nemica a terra entro ' + DM.SPLASH_R + ' cm dal bersaglio (da bordo a bordo); chi sta dietro le mura ne prende la metà. Le tue truppe e quelle degli alleati non si fanno male.', 'Le schegge del Granatiere') +
+        art('Per non muovere le truppe una alla volta: tocca una tua truppa e poi <b>👥 Gruppo</b>. Tocca le altre tue truppe per aggiungerle o toglierle, oppure «➕ Quelle vicine» (entro ' + DM.GROUP_NEAR + ' cm da una del gruppo) e «➕ Stesso tipo» (dello stesso tipo, entro ' + DM.GROUP_SAME + ' cm). Poi tocca un punto della mappa: tutto il gruppo ci va tenendo la formazione, e <b>ognuna conta una mossa</b>; se le mosse non bastano si muovono prima quelle più vicine alla meta. «Annulla» riporta indietro tutto il gruppo. Con <b>🎯 Sparano tutte</b> e un bersaglio sparano tutte quelle che ci arrivano (e lo vedono, o tirano a parabola), prima la più forte: <b>ognuna conta uno sparo</b>, e quando il bersaglio non c’è più le altre non sparano. Il gruppo resta finché non premi «Deseleziona» o finisci il turno.', 'Il gruppo') +
         '</section>';
     } finally { DM.setMode(was); }
   };

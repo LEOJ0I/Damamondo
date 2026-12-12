@@ -1028,6 +1028,12 @@
       if (u.hp > b.hp) out.healed.push({ u, d: u.hp - b.hp });
     });
     G.units.forEach(u => { if (!a.units.has(u.id) && !u.carried) out.born.push(u); });
+    // 🧪 Battaglia: le truppe nemiche che chi guarda non vede non si animano (non si devono scoprire, nemmeno nel turno di un bot)
+    if (G.bat && DM.hiddenFrom) {
+      const me = DM.viewer ? DM.viewer(G) : G.p, hid = u => DM.hiddenFrom(G, u, me);
+      out.moved = out.moved.filter(m => !hid(m.u)); out.born = out.born.filter(u => !hid(u));
+      out.hurt = out.hurt.filter(h => !hid(h.u)); out.healed = out.healed.filter(h => !hid(h.u));
+    }
     const sNow = new Map(G.sites.map(s => [s.id, s]));
     a.sites.forEach((b, id) => {
       const s = sNow.get(id);

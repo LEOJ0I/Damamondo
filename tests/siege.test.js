@@ -34,8 +34,8 @@ test('Assedio: la città al centro con le mura, le porte e le torri; la stessa c
     assert.deepEqual([DM.wallName(g), DM.wallName(t), DM.wallName(m)], ['Porta', 'Torre', 'Muro']);
     const city = DM.siegeCity(G);
     assert.ok(city && city.k === 'citta' && city.o === S.def && city.hp === DM.SIEGE[k].hp);
-    // dentro e intorno alle mura: solo pianura
-    for (let a = 0; a < 6.28; a += .3) for (const d of [0, .5, 1]) {
+    // dentro e intorno alle mura: solo pianura (se la città è in pianura)
+    if (S.ground === 'pianura') for (let a = 0; a < 6.28; a += .3) for (const d of [0, .5, 1]) {
       const R = DM.siegeRho(S, a) * d + (d === 1 ? 1.5 : 0);
       assert.equal(DM.bAt(G, S.cx + Math.cos(a) * R, S.cy + Math.sin(a) * R), 'P');
     }
@@ -46,8 +46,45 @@ test('Assedio: la città al centro con le mura, le porte e le torri; la stessa c
   assert.ok(shapes.size >= 3, 'forme diverse con numeri diversi: ' + [...shapes]);
 });
 
+test('Assedio: il terreno della città (pianura, collina, fiume, palude) viene dal numero; niente boschi vicino alle mura', () => {
+  const seen = {};
+  for (let n = 1; n <= 24; n++) {
+    const G = sgame('medioevo', 'media', n), S = G.bat.siege, at = (a, d) => DM.bAt(G, S.cx + Math.cos(a) * (DM.siegeRho(S, a) + d), S.cy + Math.sin(a) * (DM.siegeRho(S, a) + d));
+    seen[S.ground] = (seen[S.ground] || 0) + 1;
+    assert.equal(G.players[S.att].pts, { pianura: 100, collina: 125, fiume: 130, palude: 100 }[S.ground], n + ': punti di chi attacca');
+    assert.equal(S.ground, sgame('medioevo', 'media', n).bat.siege.ground, 'stesso numero, stesso terreno');
+    for (let a = 0; a < 6.28; a += .2) {
+      for (const d of [-3, -1, -.3, .5, 1.5, 3]) {
+        const b = at(a, d);
+        assert.notEqual(b, 'G', n + ': un bosco vicino alle mura'); assert.notEqual(b, 'A', n + ': una cima vicino alle mura');
+        if (d < 0) assert.equal(b, S.ground === 'collina' ? 'M' : 'P', n + ': dentro le mura');
+        if (S.ground === 'collina' && d <= 1.5) assert.equal(b, 'M', n + ': il pendio');
+        if (S.ground === 'pianura' && d <= 1.5) assert.equal(b, 'P', n + ': intorno alle mura');
+      }
+    }
+    if (S.ground === 'fiume') {   // il fiume passa a meno di 2,5 cm dalle mura, da un lato
+      let near = false;
+      for (let a = 0; a < 6.28; a += .05) for (let d = .2; d < 2.5; d += .1) if (at(a, d) === 'F') near = true;
+      assert.ok(near, n + ': il fiume vicino alle mura');
+    }
+    if (S.ground === 'palude') {
+      let L = 0, dry = 0;
+      for (let a = 0; a < 6.28; a += .1) at(a, 2.5) === 'L' ? L++ : dry++;
+      assert.ok(L > 5 && dry > 5, n + ': palude da alcuni lati, asciutto dagli altri (' + L + '/' + dry + ')');
+    }
+    assert.ok(DM.siegeGroundText(G).includes(DM.SIEGE_GROUND[S.ground]));
+    assert.equal(G.bat.rounds, { pianura: 40, collina: 40, fiume: 53, palude: 53 }[S.ground], n + ': i giri');
+    if (S.ground === 'collina') {   // dentro le mura la gittata non raddoppia; sul pendio sì
+      const a = DM.addUnit(G, 'F', S.def, S.cx, S.cy), b = DM.addUnit(G, 'F', S.att, S.cx + DM.siegeRho(S, 0) + 1.2, S.cy);
+      assert.deepEqual([DM.stat(G, a)[1], DM.stat(G, b)[1]], [2.5, 5]);
+      G.units.splice(G.units.indexOf(a), 1); G.units.splice(G.units.indexOf(b), 1);
+    }
+  }
+  assert.deepEqual(Object.keys(seen).sort(), ['collina', 'fiume', 'palude', 'pianura'], 'tutti e quattro i terreni');
+});
+
 test('Assedio: i punti, chi schiera per primo, il negozio (macchine e Ariete solo a chi attacca)', () => {
-  let G = sgame('medioevo', 'media');
+  let G = sgame('medioevo', 'media', 10);   // 10: una città in pianura
   const S = G.bat.siege;
   assert.deepEqual([G.players[S.att].pts, G.players[S.def].pts], [100, Math.round(100 * DM.siegeDef('media'))]);
   assert.equal(G.p, S.def, 'prima chi difende');
@@ -55,8 +92,10 @@ test('Assedio: i punti, chi schiera per primo, il negozio (macchine e Ariete sol
   assert.ok(!DM.battleKeys(G, S.def).some(t => DM.TROOPS[t].siege), 'chi difende non ha macchine');
   assert.ok(DM.battleKeys(G, S.att).includes('P') && DM.battleKeys(G, S.att).includes('Q'), 'Trabucco e Ariete per chi attacca');
   assert.match(DM.battleBuy(G, 'Q'), /non c’è/);
-  G = sgame('medioevo', 'media', 7, true);
+  G = sgame('medioevo', 'media', 10, true);
   assert.equal(G.players[G.bat.siege.att].pts, Math.round(100 * DM.SIEGE_RING), 'città circondata: meno punti');
+  G = sgame('medioevo', 'media', 4, true);   // 4: sulla collina, e già circondata
+  assert.equal(G.players[G.bat.siege.att].pts, Math.round(100 * DM.SIEGE_RING * DM.SIEGE_GROUND_PTS.collina));
   assert.equal(DM.battleZones(G, G.bat.siege.att).length, 4, 'e tutti e quattro i lati');
 });
 

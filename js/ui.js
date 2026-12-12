@@ -8,7 +8,8 @@
   let G = null;
   const ui = DM.ui = {
     sel: null, selB: null, mode: '', pick: [], spawn: '', msg: '', cede: null, keep: false,
-    bombKind: '', berryKind: '', pz: null, choice: null, bridgeA: null, cargoQty: 0, cedeBTo: false, mineAt: null, rolling: false, bankQ: {}, bankFor: '', Z: 10
+    bombKind: '', berryKind: '', pz: null, choice: null, bridgeA: null, cargoQty: 0, cedeBTo: false, mineAt: null, rolling: false, bankQ: {}, bankFor: '', Z: 10,
+    group: null, gshoot: false, gLast: null   // 🧪 Battaglia: il gruppo (truppe che si muovono e sparano insieme)
   };
   const view = () => ({ sheets: $('oS').checked, biomes: $('oB').checked, terr: $('oR').checked, units: $('oU').checked, grid: $('oG').checked, detail: DM.Prefs.get('detail') !== false });
   const tapR = () => Math.max(.5, Math.min(1.5, 16 / ui.Z));   // circa 16 pixel, tra 0,5 e 1,5 cm
@@ -20,7 +21,16 @@
   const netMine = p => !DM.Online || DM.Online.mine(p);
   const online = () => !!(DM.Online && DM.Online.inGame);
   // chi guarda la mappa: offline chi gioca adesso; online il mio posto (le mie mine, i sottomarini nascosti a me, i miei soldi)
-  DM.viewer = H => (DM.Online && DM.Online.inGame && H === DM.game && DM.Online.seat >= 0 ? DM.Online.seat : H.p);
+  // 🧪 Battaglia, in locale: nel turno di un bot si guarda con gli occhi della persona che gioca (l'ultima che ha giocato, se sono più d'una),
+  // così le truppe del bot che le tue non vedono restano nascoste. Partita di soli bot: si guarda con gli occhi di chi gioca.
+  let lastHuman = -1;
+  DM.viewer = H => {
+    if (DM.Online && DM.Online.inGame && H === DM.game && DM.Online.seat >= 0) return DM.Online.seat;
+    if (!H || !H.bat || !DM.isBot) return H.p;
+    if (!DM.isBot(H, H.p)) { lastHuman = H.p; return H.p; }
+    const hs = H.players.map((q, i) => i).filter(i => !DM.isBot(H, i));
+    return hs.length ? (hs.includes(lastHuman) ? lastHuman : hs[0]) : H.p;
+  };
   const viewer = () => DM.viewer(G);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   // le persone che giocano su questo telefono: online solo il mio posto; in locale tutti quelli che non sono bot
@@ -47,6 +57,7 @@
     if (G.tut && DM.Tutorial) DM.Tutorial.check();   // tutorial: lezione fatta? (prima di disegnare)
     G.tapR = tapR();
     if (ui.sel && !G.units.includes(ui.sel)) ui.sel = null;
+    if (ui.group) { ui.group = ui.group.filter(u => G.units.includes(u) && u.o === G.p && !u.carried); if (!ui.group.length || !G.bat || G.bat.dep) { ui.group = null; ui.gshoot = false; ui.gLast = null; } }
     if (ui.selB && !G.sites.includes(ui.selB)) ui.selB = null;
     DM.draw($('c'), G, ui, view(), ui.Z);
     if (DM.trophyCheck) DM.trophyCheck(G);   // trofei: controlla lo stato (prima del salvataggio, che tiene i conteggi della partita)
@@ -275,6 +286,7 @@
       s = '<b>Miniera</b>: scegli il minerale (kit Maghi, ancora ' + DM.cur(G).dice + ')' + row(mats.map(m => btn('minedie', m[0].toUpperCase() + m.slice(1), tab.indexOf(m) + 1)).join('') + btn('minedie', 'Tira il dado', 0) + btn('cancel', 'Annulla'));
     }
     else if (ui.naming && (ui.naming.k === 'state' || (ui.selB && ui.selB.id === ui.naming.id && G.sites.includes(ui.selB)))) s = nameUI();
+    else if (ui.group) s = groupUI();
     else if (ui.sel) s = unitCompact(ui.sel) ? unitCargo(ui.sel) : unitInfo(ui.sel);   // compatto: solo chi è a bordo e il carico
     else if (ui.selB) s = siteCompact(ui.selB) ? cargoUI(ui.selB) : siteInfo(ui.selB);   // compatto: solo il carico dei Carri vicini, se ci sono
     else if (ui.selW && (G.walls || []).includes(ui.selW)) s = wallInfo(ui.selW);
@@ -284,6 +296,40 @@
     quiet(!s && (compact || !!ui.msg));
     const ni = $('nameIn');
     if (ni && ui.nameFocus) { ui.nameFocus = false; ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); }
+  }
+  // 🧪 Battaglia: il gruppo. Si toccano le proprie truppe per aggiungerle o toglierle; un tocco altrove è la meta di tutto il gruppo
+  function groupUI() {
+    const g = ui.group, ready = g.some(u => !u.s && T[u.t].dmg > 0), moves = g.some(u => !u.zz && (!u.m || DM.movesLeft(G, u) > 0));
+    return `<b>👥 Gruppo: ${g.length} ${g.length === 1 ? 'truppa' : 'truppe'}</b> <small>(${DM.composition(g)})</small>` +
+      row(btn('gnear', '➕ Quelle vicine') + btn('gsame', '➕ Stesso tipo') + btn('gshoot', ui.gshoot ? '✕ Annulla sparo' : '🎯 Sparano tutte', '', ui.gshoot ? 'on' : ready ? 'go' : 'dim') + btn('gend', '✕ Deseleziona')) +
+      `<small>${ui.gshoot ? 'Tocca il bersaglio nemico: sparano tutte quelle che ci arrivano (ognuna conta uno sparo).' : (moves ? 'Tocca un punto della mappa: tutto il gruppo ci va tenendo la formazione (ognuna conta una mossa). ' : 'Le truppe del gruppo hanno già finito le mosse. ') + 'Tocca una tua truppa per aggiungerla o toglierla. «➕ Quelle vicine»: le tue truppe entro ' + DM.GROUP_NEAR + ' cm; «➕ Stesso tipo»: dello stesso tipo entro ' + DM.GROUP_SAME + ' cm.'}</small>`;
+  }
+  function groupTap(x, y) {
+    const g = ui.group;
+    if (ui.gshoot) {
+      const ask = t => t ? peaceAsk([t.type === 'units' ? t.lead.o : t.s ? t.s.o : t.b ? t.b.o : t.w.o], G.p, 'sparare') : '';
+      ask.sure = 'Sì, sparate';
+      const ready = g.filter(v => !v.s && T[v.t].dmg > 0).map(v => ({ id: v.id, t: v.t, x: v.x, y: v.y }));
+      let fired = [];
+      choose(DM.shootTargets(G, x, y), 'A cosa sparano?', t => {
+        if (!t) return DM.allyAt(G, x, y) ? 'È un tuo alleato: per attaccarlo esci prima dall’alleanza.' : 'Tocca un bersaglio nemico (truppa, edificio, ponte o muro).';
+        const r = DM.groupShoot(G, g, t); fired = r.fired.map(u => u.id); ui.gshoot = false; return r.msg;
+      }, false, t => ['shoot', { from: ready.filter(v => fired.includes(v.id)), tx: t ? t.x : x, ty: t ? t.y : y }], ask);
+      return;
+    }
+    // una tua truppa toccata proprio sul pallino: entra o esce dal gruppo
+    const hit = DM.unitNear(G, x, y, v => v.o === G.p && !v.carried);
+    if (hit && Math.hypot(hit.x - x, hit.y - y) <= DM.unitRadius(hit, ui.Z) * 1.1) {
+      pend.kind = 'tap'; DM.Sfx.play('select');
+      if (g.includes(hit)) { ui.group = g.filter(v => v !== hit); ui.msg = DM.trName(hit.t, hit.o) + ' esce dal gruppo.'; }
+      else { g.push(hit); ui.msg = DM.trName(hit.t, hit.o) + ' entra nel gruppo.'; }
+      ui.gLast = null;
+      draw(); return;
+    }
+    pend.kind = 'act';
+    const r = DM.groupMove(G, g, x, y);
+    ui.msg = r.msg; ui.gLast = r.moved.length ? r.moved : ui.gLast;
+    draw();
   }
   // dare un nome al proprio edificio o al proprio stato
   function nameUI() {
@@ -347,7 +393,7 @@
     let h = `<b style="color:${pcol(s.o)}">${s.name ? '«' + esc(s.name) + '» · ' : ''}${DM.nameOf(s.k)}${s.par ? ' (dentro una città)' : ''}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}` +
       (s.k === 'min' ? ' · ' + s.mt : '') + (s.ign ? ' · ignifuga' : '') + (s.up ? ' · migliorata' : '') +
       (!mine ? `<br>Contiene: ${DM.fmtInv(I)}` + (inside.length ? '<br>Truppe dentro: ' + DM.composition(inside) : '') : '');
-    if (s.siege) return `<b style="color:${pcol(s.o)}">🏰 La città di ${G.names[s.o]}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}<br><small>Se la distruggono, vince chi attacca. Il cerchio giallo è la piazza: chi attacca vince anche se la tiene per ${DM.SIEGE_HOLD} turni di fila.</small>`;   // 🧪 Assedio
+    if (s.siege) return `<b style="color:${pcol(s.o)}">🏰 La città di ${G.names[s.o]}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}<br><small>Se la distruggono, vince chi attacca. Il cerchio giallo è la piazza: chi attacca vince anche se la tiene per ${DM.SIEGE_HOLD} turni di fila.<br>${DM.siegeGroundText(G)}</small>`;   // 🧪 Assedio
     const inner = G.sites.filter(z => z.par === s.id);
     if (inner.length && mine) h += row(inner.map(z => btn('opensite', 'Apri ' + (z.k === 'aer' ? 'l’Aeroporto' : 'il Porto'), z.id)).join(''));
     if (s.par && DM.siteById(G, s.par)) h += row(btn('opensite', '← Torna a ' + DM.nameOf(DM.siteById(G, s.par).k), s.par));
@@ -680,6 +726,7 @@
     if (boards) bt.push(a('boardu', '⚓', 'Abborda', bwhy ? 'dim' : 'go'));   // la Fregata (Polvere da sparo): prende una nave nemica ferita
     if (u.g) { bt.push(a('armyadd', '➕', 'Aggiungi')); bt.push(a('more', '🚪', 'Fai uscire', ui.more ? 'on' : '')); }
     else if (!G.bat) bt.push(a('armyu', '🛡️', 'Esercito'));   // 🧪 Battaglia: niente eserciti
+    else bt.push(a('groupu', '👥', 'Gruppo'));   // 🧪 Battaglia: muovere e sparare con più truppe insieme
     bt.push(a('deselect', '✕', 'Lascia'));
     const low = s => s.charAt(0).toLowerCase() + s.slice(1);
     return h + `<div class="ba">${bt.join('')}</div>` + (why && !ui.more && !noGun ? `<div class="bw">${u.zz ? '💤 ' + why : 'Spara: ' + low(why)}</div>` : '') + (heals && hwhy && !ui.more && !A.some(v => v.s) ? `<div class="bw">Cura: ${low(hwhy)}</div>` : '') +
@@ -864,6 +911,7 @@
       return;
     }
     if (ui.spawn) { spawnTap(x, y); return; }
+    if (ui.group) { groupTap(x, y); return; }   // 🧪 Battaglia: il gruppo
 
     const own = v => v.o === G.p;
     // con una truppa selezionata le altre non si possono toccare (così si muove anche in mezzo alla folla):
@@ -1044,6 +1092,11 @@
       ui.msg = 'File della partita scaricato.';
     },
     deselect: () => { ui.sel = null; ui.msg = ''; },
+    groupu: () => { const u = ui.sel; if (!u || !G.bat) return; resetModes(); ui.group = [u]; ui.gshoot = false; ui.gLast = null; ui.sel = null; ui.selB = null; ui.msg = '👥 Gruppo: tocca le altre tue truppe da aggiungere (o usa «➕ Quelle vicine»), poi tocca dove andare.'; },
+    gnear: () => { if (!ui.group) return; const n = ui.group.length; ui.group = DM.groupGrow(G, ui.group, false); ui.gLast = null; ui.msg = ui.group.length > n ? 'Aggiunte ' + (ui.group.length - n) + ' truppe vicine (entro ' + DM.GROUP_NEAR + ' cm). Premi ancora per allargare il gruppo.' : 'Nessuna tua truppa entro ' + DM.GROUP_NEAR + ' cm da quelle del gruppo.'; },
+    gsame: () => { if (!ui.group) return; const n = ui.group.length; ui.group = DM.groupGrow(G, ui.group, true); ui.gLast = null; ui.msg = ui.group.length > n ? 'Aggiunte ' + (ui.group.length - n) + ' truppe dello stesso tipo (entro ' + DM.GROUP_SAME + ' cm).' : 'Nessuna truppa dello stesso tipo entro ' + DM.GROUP_SAME + ' cm.'; },
+    gshoot: () => { if (!ui.group) return; if (ui.gshoot) { ui.gshoot = false; ui.msg = 'Sparo annullato.'; return; } if (!ui.group.some(u => !u.s && T[u.t].dmg > 0)) { ui.msg = 'Nessuna truppa del gruppo può ancora sparare in questo turno.'; return; } if (G.shots >= DM.shotLimit(G.round)) { ui.msg = 'Limite di spari raggiunto per questo turno (' + DM.shotLimit(G.round) + ').'; return; } ui.gshoot = true; ui.msg = 'Tocca il bersaglio nemico.'; },
+    gend: () => { ui.group = null; ui.gshoot = false; ui.gLast = null; ui.msg = 'Gruppo sciolto.'; },
     movehint: () => { const u = ui.sel; if (u) ui.bubbleOff = 'u' + u.id; ui.msg = !u ? '' : !u.m || DM.movesLeft(G, u) ? 'Tocca sulla mappa dove andare' + (u.g ? ' (tutto l’esercito si muove insieme).' : '.') : 'Questa truppa ha già mosso: potrà muoversi al prossimo turno.'; },
     shootu: () => { shoot(); return true; },
     boardu: () => {   // la Fregata va all'arrembaggio (conta come lo sparo del turno)
@@ -1130,7 +1183,7 @@
   function endTurn(byBot) {
     if (G.phase !== 'play' || ui.rolling || (botNow() && !byBot) || waitNet()) return Promise.resolve();
     resetModes();
-    ui.sel = null; ui.selB = null;
+    ui.sel = null; ui.selB = null; ui.group = null; ui.gshoot = false; ui.gLast = null;
     begin('turn');
     ui.msg = DM.endTurn(G);
     DM.FX.quick = false;
@@ -1192,7 +1245,7 @@
             if (r.done) break;
             const a = r.value;
             ui.msg = a.msg; ui.sel = null; ui.selB = null;
-            if (a.at && !ui.botFast) showSpot(a.at);
+            if (a.at && !ui.botFast && seenSpot(a.at)) showSpot(a.at);   // 🧪 Battaglia: la mappa non va dove chi guarda non vede
             await DM.FX.react(G, a.kind, before, a.x, render, a.msg);
             await sleep(pause());
           }
@@ -1209,8 +1262,16 @@
     })();
   }
   DM.botRunning = () => botBusy;
+  // 🧪 Battaglia: chi guarda vede quel punto? (fuori dall'ombra; durante lo schieramento la zona degli altri non si guarda)
+  function seenSpot(at) {
+    if (!G.bat) return true;
+    if (G.bat.dep) return false;
+    const C = DM.BATTLE_FOG_CELL, W = Math.ceil(DM.W / C), F = DM.battleFog(G, viewer());
+    return !!F[Math.floor(at[1] / C) * W + Math.floor(at[0] / C)];
+  }
   function undo() {
     begin('undo');
+    if (ui.group && ui.gLast) { ui.msg = DM.groupUndo(G, ui.gLast); ui.gLast = null; draw(); return; }   // 🧪 Battaglia: annulla la mossa di tutto il gruppo
     ui.msg = DM.undoMove(G, ui.sel);
     draw();
   }
