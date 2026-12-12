@@ -587,15 +587,16 @@
     id: 'roma218', name: 'Mediterraneo, primavera 218 a.C.', short: 'Roma e Cartagine', emoji: '🐘', seed: 218, era: 'antica',
     intro: 'Cartagine ha perso la prima guerra contro Roma, ma in Spagna è cresciuto un giovane generale: Annibale. Ha appena preso Sagunto, alleata di Roma, ed è di nuovo guerra! Roma vuole portarla in Spagna e in Africa; Annibale ha un piano folle: passare i Pirenei e le Alpi con gli Elefanti e attaccare l’Italia da nord.',
     fact: 'Annibale partì con 37 Elefanti. Dopo le Alpi e il primo inverno in Italia ne restava vivo solo uno, Surus.',
-    teams: [1, 1, 2, 2, 0, 0],
-    neutral: [4, 5],
+    teams: [1, 1, 2, 2, 0, 0, 0],
+    neutral: [4, 5, 6],
     goals: [
       [{ c: ['Roma'] }, { c: ['Capua', 'Taranto'] }, { c: ['Massalia', 'Pisa'] }, { kill: 60 }, { elim: 2 }],
       [{ c: ['Messana', 'Panormo', 'Lilibeo'] }, { c: ['Caralis'] }, { c: ['Siracusa'] }, { kill: 40 }, { hold: 25 }],
       [{ c: ['Nuova Cartagine'] }, { c: ['Cartagine'] }, { c: ['Sagunto', 'Gades'] }, { hold: 30 }, { kill: 60 }, { elim: 0 }],
       [{ hold: 25 }, { c: ['Malta'] }, { c: ['Leptis', 'Adrumeto'] }, { kill: 20 }],
       [{ c: ['Rimini', 'Pisa'] }, { c: ['Roma'] }, { hold: 20 }, { kill: 30 }],
-      [{ c: ['Cartagine'] }, { c: ['Utica', 'Zama'] }, { hold: 20 }, { kill: 25 }]
+      [{ c: ['Cartagine'] }, { c: ['Utica', 'Zama'] }, { hold: 20 }, { kill: 25 }],
+      [{ c: ['Apollonia', 'Epidamno'] }, { c: ['Brindisi'] }, { hold: 25 }, { kill: 30 }]
     ],
     // le notizie della storia vera, quando arriva la loro data: [anno (negativo = a.C.), mese, emoji, testo]
     news: [
@@ -603,7 +604,9 @@
       [-218, 12, '🌊', 'nella storia vera, Annibale batte i Romani sul fiume Trebbia, vicino a Piacenza. I Galli si uniscono a lui.'],
       [-217, 6, '🌫️', 'nella storia vera, nella nebbia del lago Trasimeno Annibale tende un’imboscata ai Romani.'],
       [-216, 8, '⚔️', 'nella storia vera, a Canne, in Puglia, Annibale circonda e distrugge l’esercito romano più grande mai visto.'],
+      [-215, 7, '🤝', 'nella storia vera, Filippo V di Macedonia si allea con Annibale: Roma manda una flotta nell’Adriatico a fermarlo.'],
       [-212, 9, '🔥', 'nella storia vera, i Romani assediano Siracusa: le macchine di Archimede li tengono lontani per due anni.'],
+      [-205, 6, '🕊️', 'nella storia vera, con la pace di Fenice, in Epiro, Roma e la Macedonia smettono di combattere.'],
       [-202, 10, '🐘', 'nella storia vera, a Zama, in Africa, Scipione batte Annibale: la guerra è finita.']
     ],
     sides: [
@@ -613,7 +616,8 @@
         cities: [['Nuova Cartagine', -0.98, 37.6, 'cap'], ['Porto di Nuova Cartagine', -0.98, 37.56, 'porto'], ['Sagunto', -0.27, 39.68], ['Akra Leuke', -0.48, 38.35, 'porto'],
           ['Gades', -6.29, 36.53, 'porto'], ['Malaca', -4.42, 36.72, 'porto'], ['Ispali', -5.98, 37.39], ['Castulo', -3.63, 38.03, 'min:argento'], ['Rio Tinto', -6.6, 37.7, 'min:rame']],
         units: [['T', 3, -0.9, 37.75], ['K', 6, -0.9, 37.75], ['S', 4, -0.9, 37.75], ['S', 14, -0.35, 39.55], ['F', 4, -0.35, 39.55], ['K', 3, -0.35, 39.55],
-          ['T', 1, -5.9, 37.3], ['S', 8, -5.9, 37.3], ['N', 3, -0.7, 37.35]]
+          ['T', 1, -5.9, 37.3], ['S', 8, -5.9, 37.3], ['N', 3, -0.7, 37.35]],
+        bridges: [[0.687, 40.85, 0.513, 40.699]]   // l'Ebro vicino alla foce, dove Annibale lo passò nella primavera del 218
       },
       {
         name: 'Cartagine', col: '#6b3fc4', money: 400000, mat: { rame: 20, ferro: 3000, legno: 30000, pietra: 30, oro: 150, argento: 1000 }, res: { S: 6, N: 2 },
@@ -626,11 +630,12 @@
         name: 'Roma', col: '#c4302b', money: 350000, mat: { rame: 30, ferro: 4000, legno: 25000, pietra: 40, oro: 60, argento: 300 }, res: { L: 6, N: 2 },
         desc: 'La Repubblica romana: Italia, Sicilia, Sardegna e Corsica, con le Legioni migliori del mondo e una flotta grande. Il console Scipione va in Spagna, Sempronio prepara lo sbarco in Africa.',
         cities: [['Roma', 12.5, 41.9, 'cap'], ['Ostia', 12.29, 41.74, 'porto'], ['Capua', 14.25, 41.08], ['Neapolis', 14.25, 40.84, 'porto'], ['Taranto', 17.24, 40.47, 'porto'],
-          ['Brindisi', 17.94, 40.64, 'porto'], ['Rimini', 12.57, 44.0], ['Pisa', 10.4, 43.72, 'porto'], ['Arezzo', 11.88, 43.46], ['Messana', 15.55, 38.19, 'porto'],
+          ['Brindisi', 17.94, 40.64, 'porto'], ['Rimini', 12.57, 44.0], ['Pisa', 10.4, 43.72, 'porto'], ['Arezzo', 11.88, 43.46], ['Messana', 15.55, 38.19, 'porto'], ['Apollonia', 19.47, 40.72, 'porto'], ['Epidamno', 19.45, 41.32, 'porto'],
           ['Panormo', 13.36, 38.12], ['Lilibeo', 12.44, 37.8, 'porto'], ['Caralis', 9.11, 39.22, 'porto'], ['Aleria', 9.51, 42.1, 'porto'], ['Massalia', 5.37, 43.3, 'porto'],
           ['Elba', 10.3, 42.78, 'min:ferro'], ['Metalla', 8.54, 39.31, 'min:argento']],
         units: [['L', 14, 12.7, 41.85], ['K', 2, 12.7, 41.85], ['P', 1, 12.7, 41.85], ['L', 10, 12.65, 37.9], ['K', 2, 12.65, 37.9], ['L', 8, 10.6, 43.6], ['K', 2, 10.6, 43.6],
-          ['L', 6, 12.45, 43.85], ['N', 6, 12.0, 41.45], ['N', 4, 12.2, 37.55], ['N', 2, 5.3, 43.1]]
+          ['L', 6, 12.45, 43.85], ['L', 2, 19.55, 40.75], ['L', 2, 19.5, 41.3], ['N', 6, 12.0, 41.45], ['N', 4, 12.2, 37.55], ['N', 2, 5.3, 43.1]],
+        bridges: [[12.359, 41.96, 12.58, 41.852]]   // il ponte Sublicio sul Tevere, il più antico di Roma
       },
       {
         name: 'Siracusa', col: '#d9a520', money: 200000, mat: { rame: 10, ferro: 1500, legno: 15000, pietra: 30, oro: 80, argento: 300 }, res: { S: 3 },
@@ -642,14 +647,22 @@
         name: 'Galli', col: '#3f8f3a', money: 120000, mat: { rame: 10, ferro: 2000, legno: 15000, pietra: 10, oro: 100 }, res: { S: 6 },
         desc: 'Insubri e Boi nella pianura del Po, e tante tribù in Gallia. Odiano Roma, che ha appena fondato le colonie di Piacenza e Cremona nelle loro terre: Annibale può allearsi con loro.',
         cities: [['Mediolano', 9.19, 45.46, 'cap'], ['Felsina', 11.34, 44.49], ['Tolosa', 1.44, 43.6], ['Narbona', 3.0, 43.18], ['Genua', 8.93, 44.41, 'porto'],
-          ['Vienna', 4.87, 45.52], ['Avarico', 2.4, 47.0], ['Oro di Tolosa', 1.75, 43.35, 'min:oro']],
-        units: [['S', 12, 9.3, 45.3], ['K', 4, 9.3, 45.3], ['S', 10, 11.2, 44.6], ['K', 3, 11.2, 44.6], ['S', 8, 1.6, 43.7], ['S', 6, 4.9, 45.4]]
+          ['Vienna', 4.87, 45.52], ['Avarico', 2.4, 47.0], ['Lutezia', 2.35, 48.86], ['Oro di Tolosa', 1.75, 43.35, 'min:oro']],
+        units: [['S', 12, 9.3, 45.3], ['K', 4, 9.3, 45.3], ['S', 10, 11.2, 44.6], ['K', 3, 11.2, 44.6], ['S', 8, 1.6, 43.7], ['S', 6, 4.9, 45.4]],
+        // il Rodano vicino ad Avignone (Annibale lo passò con le zattere), il Po a Piacenza, la Garonna a Tolosa, la Senna a Lutezia
+        bridges: [[4.671, 43.964, 4.929, 43.936], [9.702, 45.159, 9.698, 44.957], [1.56, 43.64, 1.32, 43.56], [2.407, 48.951, 2.293, 48.769]]
       },
       {
         name: 'Numidi', col: '#8a5a2b', money: 80000, mat: { rame: 5, ferro: 800, legno: 6000, pietra: 5 }, res: { K: 3 },
         desc: 'I re dei Numidi, i migliori cavalieri del mondo: velocissimi, senza sella e senza briglie. Oggi stanno con Cartagine, ma chi li paga di più se li porta via.',
         cities: [['Cirta', 6.61, 36.37, 'cap'], ['Ippona', 7.77, 36.9, 'porto'], ['Siga', -1.47, 35.26], ['Icosium', 3.06, 36.75, 'porto'], ['Teveste', 8.12, 35.4]],
         units: [['K', 10, 6.5, 36.2], ['K', 6, -1.3, 35.1], ['S', 4, 6.5, 36.2]]
+      },
+      {
+        name: 'Macedonia', col: '#1f7a8c', money: 150000, mat: { rame: 10, ferro: 2000, legno: 20000, pietra: 20, oro: 120, argento: 200 }, res: { S: 4, K: 1 },
+        desc: 'Il giovane re Filippo V, che ha 21 anni, comanda la falange, l’esercito che fu di Alessandro Magno. Vuole cacciare i Romani dall’Illiria, al di là dell’Adriatico: se Annibale vince in Italia, può diventare suo alleato.',
+        cities: [['Pella', 22.52, 40.76, 'cap'], ['Demetriade', 22.95, 39.35, 'citta+porto'], ['Calcide', 23.6, 38.46, 'citta+porto'], ['Corinto', 22.88, 37.91]],
+        units: [['S', 10, 22.45, 40.7], ['K', 3, 22.45, 40.7], ['S', 4, 22.9, 39.4], ['S', 3, 22.88, 37.95], ['N', 2, 23.1, 39.2]]
       }
     ]
   };
@@ -889,9 +902,9 @@
     teams: [1, 1, 2, 2, 0, 0],
     neutral: [4, 5],
     goals: [
-      [{ c: ['Orléans', 'Tours'] }, { c: ['Bourges'] }, { c: ['Orléans', 'Chinon'] }, { hold: 25 }, { kill: 50 }, { elim: 2 }],
+      [{ c: ['Orléans', 'Tours'] }, { c: ['Bourges'] }, { c: ['Orléans', 'Chinon'] }, { hold: 25 }, { kill: 50 }, { elim: 2 }, { c: ['Tolosa'] }],
       [{ c: ['Lione', 'Nancy'] }, { c: ['Bourges'] }, { c: ['Nancy', 'Bar'] }, { hold: 30 }, { kill: 30 }],
-      [{ c: ['Reims'] }, { c: ['Parigi'] }, { c: ['Rouen'] }, { c: ['Bordeaux', 'Le Mans'] }, { kill: 50 }],
+      [{ c: ['Reims'] }, { c: ['Parigi'] }, { c: ['Rouen'] }, { c: ['Bordeaux', 'Le Mans'] }, { kill: 50 }, { c: ['Bordeaux', 'Bayonne'] }],
       [{ c: ['Rouen', 'Caen'] }, { c: ['Le Mans', 'Parigi'] }, { c: ['Bordeaux', 'Le Mans'] }, { kill: 30 }],
       [{ c: ['Angers'] }, { c: ['Le Mans'] }, { hold: 35 }, { kill: 25 }],
       [{ c: ['Digione'] }, { c: ['Reims'] }, { hold: 30 }, { kill: 25 }]
@@ -913,33 +926,36 @@
     sides: [
       {
         name: 'Inghilterra', col: '#c4302b', money: 250000, mat: { rame: 20, ferro: 3500, legno: 30000, pietra: 40, oro: 40, argento: 100, carbone: 10 }, res: { F: 3 },
-        desc: 'Il re Enrico VI ha solo 7 anni: governa per lui lo zio, il duca di Bedford. Gli Inglesi hanno Parigi, la Normandia, la Guienna e i loro famosi arcieri; ma la Francia è grande, e tutto deve passare dalla Manica.',
+        desc: 'Il re Enrico VI ha solo 7 anni: governa per lui lo zio, il duca di Bedford. Gli Inglesi hanno Parigi, la Normandia, la Guienna con Bordeaux e Bayonne e i loro famosi arcieri; ma la Francia è grande, e tutto deve passare dalla Manica.',
         cities: [['Londra', -.12, 51.5, 'cap'], ['Dover', 1.31, 51.13, 'porto'], ['Calais', 1.86, 50.95, 'citta+porto'], ['Rouen', 1.1, 49.44], ['Caen', -.37, 49.18], ['Parigi', 2.35, 48.86],
-          ['Reims', 4.03, 49.26], ['Le Mans', .2, 48.0], ['Bordeaux', -.58, 44.84, 'citta+porto'], ['Assedio di Orléans', 1.35, 48.28, 'acc'], ['Ferro del Weald', .3, 51.0, 'min:ferro']],
+          ['Reims', 4.03, 49.26], ['Le Mans', .2, 48.0], ['Bordeaux', -.58, 44.84, 'citta+porto'], ['Bayonne', -1.47, 43.49, 'citta+porto'], ['Assedio di Orléans', 1.35, 48.28, 'acc'], ['Ferro del Weald', .3, 51.0, 'min:ferro']],
         units: [['S', 6, 1.35, 48.28], ['F', 8, 1.35, 48.28], ['K', 2, 1.35, 48.28], ['P', 1, 1.35, 48.28], ['S', 3, 2.35, 48.86], ['F', 2, 2.35, 48.86], ['S', 3, 1.1, 49.44], ['F', 3, 1.1, 49.44], ['S', 2, -.37, 49.18], ['F', 2, -.37, 49.18],
-          ['S', 2, 1.86, 50.95], ['F', 1, 1.86, 50.95], ['S', 3, -.12, 51.5], ['F', 3, -.12, 51.5], ['K', 2, -.12, 51.5], ['S', 4, -.58, 44.84], ['F', 3, -.58, 44.84], ['K', 1, -.58, 44.84], ['S', 3, .2, 48.0], ['F', 2, .2, 48.0],
+          ['S', 2, 1.86, 50.95], ['F', 1, 1.86, 50.95], ['S', 3, -.12, 51.5], ['F', 3, -.12, 51.5], ['K', 2, -.12, 51.5], ['S', 4, -.58, 44.84], ['F', 3, -.58, 44.84], ['K', 1, -.58, 44.84], ['S', 2, -1.47, 43.49], ['F', 1, -1.47, 43.49], ['S', 3, .2, 48.0], ['F', 2, .2, 48.0],
           ['N', 3, 1.4, 51.0], ['X', 2, 1.4, 51.0]]
       },
       {
         name: 'Borgogna', col: '#7a3fc4', money: 350000, mat: { rame: 20, ferro: 3000, legno: 25000, pietra: 40, oro: 60, argento: 150, carbone: 10 }, res: { K: 2 },
         desc: 'Il duca Filippo il Buono è il signore più ricco d’Europa, grazie alle città dei tessuti delle Fiandre. Sta con gli Inglesi perché i Francesi hanno ucciso suo padre; ma pensa soprattutto alla Borgogna.',
-        cities: [['Digione', 5.04, 47.32, 'cap'], ['Bruges', 3.22, 51.21, 'citta+porto'], ['Gand', 3.72, 51.05], ['Arras', 2.78, 50.29], ['Lilla', 3.06, 50.63], ['Auxerre', 3.57, 47.8]],
-        units: [['K', 4, 5.04, 47.32], ['S', 3, 5.04, 47.32], ['F', 2, 5.04, 47.32], ['K', 2, 2.78, 50.29], ['S', 3, 2.78, 50.29], ['F', 2, 2.78, 50.29], ['S', 2, 3.57, 47.8], ['N', 2, 3.1, 51.4]]
+        cities: [['Digione', 5.04, 47.32, 'cap'], ['Bruges', 3.22, 51.21, 'citta+porto'], ['Gand', 3.72, 51.05], ['Arras', 2.78, 50.29], ['Lilla', 3.06, 50.63], ['Auxerre', 3.57, 47.8], ['Besançon', 6.02, 47.24]],
+        units: [['K', 4, 5.04, 47.32], ['S', 3, 5.04, 47.32], ['F', 2, 5.04, 47.32], ['K', 2, 2.78, 50.29], ['S', 3, 2.78, 50.29], ['F', 2, 2.78, 50.29], ['S', 2, 3.57, 47.8], ['S', 2, 6.02, 47.24], ['N', 2, 3.1, 51.4]]
       },
       {
         name: 'Francia', col: '#1e6fd0', money: 200000, mat: { rame: 20, ferro: 3000, legno: 25000, pietra: 40, oro: 30, argento: 80, carbone: 10 }, res: { K: 2 },
         desc: 'Carlo VII ha perso Parigi e non è ancora stato incoronato. Ha tanti cavalieri e qualche soldato scozzese, ma pochi soldi; Orléans, sulla Loira, è assediata e resiste dietro le sue mura.',
-        cities: [['Bourges', 2.4, 47.08, 'cap'], ['Orléans', 1.91, 47.9], ['Chinon', .24, 47.17], ['Tours', .69, 47.39], ['Poitiers', .34, 46.58], ['Lione', 4.83, 45.76], ['La Rochelle', -1.15, 46.16, 'citta+porto']],
+        cities: [['Bourges', 2.4, 47.08, 'cap'], ['Orléans', 1.91, 47.9], ['Chinon', .24, 47.17], ['Tours', .69, 47.39], ['Poitiers', .34, 46.58], ['Lione', 4.83, 45.76], ['La Rochelle', -1.15, 46.16, 'citta+porto'],
+          ['Tolosa', 1.44, 43.6], ['Carcassonne', 2.35, 43.21], ['Montpellier', 3.88, 43.61]],
         units: [['S', 4, 1.91, 47.9], ['F', 4, 1.91, 47.9], ['K', 1, 1.91, 47.9], ['K', 4, 2.4, 47.08], ['S', 3, 2.4, 47.08], ['F', 2, 2.4, 47.08], ['K', 2, .24, 47.17], ['S', 2, .24, 47.17], ['F', 2, .24, 47.17], ['O', 1, .24, 47.17],
-          ['S', 2, .69, 47.39], ['S', 3, 4.83, 45.76], ['F', 3, 4.83, 45.76], ['N', 2, -1.3, 46.1]],
+          ['S', 2, .69, 47.39], ['S', 3, 4.83, 45.76], ['F', 3, 4.83, 45.76], ['N', 2, -1.3, 46.1], ['S', 2, 1.44, 43.6], ['F', 1, 1.44, 43.6], ['K', 1, 1.44, 43.6], ['S', 1, 2.35, 43.21], ['S', 1, 3.88, 43.61]],
         // le mura di Orléans: gli Inglesi le devono sfondare (o aspettare)
-        walls: [[2.21, 47.9, 2.122, 48.041, 1.91, 48.1, 1.698, 48.041, 1.61, 47.9, 1.698, 47.759, 1.91, 47.7, 2.122, 47.759, 2.21, 47.9]]
+        walls: [[2.21, 47.9, 2.122, 48.041, 1.91, 48.1, 1.698, 48.041, 1.61, 47.9, 1.698, 47.759, 1.91, 47.7, 2.122, 47.759, 2.21, 47.9]],
+        // i ponti sulla Loira: Orléans (con la fortezza delle Tourelles), Blois e Tours
+        bridges: [[1.893, 47.894, 1.927, 47.806], [1.289, 47.597, 1.371, 47.523], [0.664, 47.412, 0.716, 47.328]]
       },
       {
         name: 'Angiò', col: '#3f8f3a', money: 200000, mat: { rame: 10, ferro: 1500, legno: 15000, pietra: 20, oro: 40, argento: 100 }, res: { O: 1 },
-        desc: 'La duchessa Iolanda d’Aragona, la suocera di Carlo VII: è una donna furba e ricca. Nella storia vera è lei a pagare l’esercito con cui Giovanna va a liberare Orléans.',
-        cities: [['Angers', -.55, 47.47, 'cap'], ['Saumur', -.08, 47.26]],
-        units: [['S', 3, -.55, 47.47], ['F', 2, -.55, 47.47], ['K', 1, -.55, 47.47], ['S', 1, -.08, 47.26]]
+        desc: 'La duchessa Iolanda d’Aragona, la suocera di Carlo VII: è una donna furba e ricca, signora dell’Angiò e della Provenza. Nella storia vera è lei a pagare l’esercito con cui Giovanna va a liberare Orléans.',
+        cities: [['Angers', -.55, 47.47, 'cap'], ['Saumur', -.08, 47.26], ['Aix', 5.45, 43.53], ['Marsiglia', 5.37, 43.3, 'citta+porto']],
+        units: [['S', 3, -.55, 47.47], ['F', 2, -.55, 47.47], ['K', 1, -.55, 47.47], ['S', 1, -.08, 47.26], ['S', 1, 5.45, 43.53], ['S', 1, 5.37, 43.3], ['F', 1, 5.37, 43.3], ['N', 1, 5.3, 43.15]]
       },
       {
         name: 'Bretagna', col: '#d08a12', money: 150000, mat: { rame: 10, ferro: 1500, legno: 20000, pietra: 20, oro: 20, argento: 40 }, res: { S: 2 },
@@ -1063,6 +1079,9 @@
 
   // ---- le invenzioni: nella macchina del tempo si compra solo quello che era già stato inventato ----
   // Ogni giro sono 3 mesi: le invenzioni arrivano da sole quando arriva la loro data (con la notizia).
+  // gli scenari con le Alpi (la cresta di Alta montagna, js/secret.js): lì si possono avere le carte della montagna
+  const ALP_SCEN = ['roma218', 'legnano1176', 'francia1429', 'europa1756', 'europa1812', 'italia1860', 'europa1914', 'europa1941', 'europa1944'];
+  DM.scenAlps = id => ALP_SCEN.includes(id);
   DM.SCEN_DATES = { grecia480: [-480, 4], grecia431: [-431, 3], roma218: [-218, 4], legnano1176: [1176, 4], francia1429: [1429, 3], europa1756: [1756, 8], europa1812: [1812, 6], italia1860: [1860, 5], secessione1861: [1861, 4], europa1914: [1914, 8], europa1941: [1941, 6], pacifico1941: [1941, 12], europa1944: [1944, 6], corea1950: [1950, 6] };
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
   // [anno, mese, cose che arrivano, emoji, notizia]
@@ -1135,7 +1154,7 @@
     }
   }
   // Crea la partita dello scenario id. human: lo stato scelto (-1 = tutti bot; o un elenco: gli stati delle persone);
-  // lvl: il livello dei bot; opts.goals: con gli obiettivi segreti; opts.pick(o, n): quale carta (per le prove).
+  // lvl: il livello dei bot; opts.goals: con gli obiettivi segreti; opts.mcards: con le carte della montagna; opts.pick(o, n): quale carta (per le prove).
   DM.newScenario = function (id, human, lvl, opts) {
     opts = opts || {};
     const people = Array.isArray(human) ? human : [human];
@@ -1275,6 +1294,7 @@
       });
       G.kills = S.sides.map(() => 0);
     }
+    if (opts.mcards && DM.scenAlps(id)) G.mcards = true;   // carte della montagna: chi entra in Alta montagna pesca una carta (js/classic.js)
     G.phase = 'play';
     return G;
   };

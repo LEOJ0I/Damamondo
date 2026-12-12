@@ -73,7 +73,10 @@
     let d = t.dmg, g = t.range;
     if (D && b === 'D') d = D.D;
     if (D && b === 'G') d = D.G;
-    if (DM.TUNDRA_RANGE.includes(u.t) && DM.RANGE_BIOMES.includes(b)) g = Math.floor(g * (DM.RANGE_MULT[b] || 2) * 10 + 1e-9) / 10;   // al millimetro, per difetto
+    // Damamondo (non nel Classico; le epoche hanno già la loro regola): Soldato e Carrarmato tirano più lontano in Montagna (×2) e Alta montagna (×2,5)
+    const high = !DM.RANGE_BIOMES.includes(b) && (b === 'M' || b === 'A') && DM.HIGH_RANGE.includes(u.t) && !(DM.isClassic && DM.isClassic());
+    const inRange = (DM.TUNDRA_RANGE.includes(u.t) && DM.RANGE_BIOMES.includes(b)) || high;
+    if (inRange) g = Math.floor(g * (high ? (b === 'A' ? 2.5 : 2) : DM.RANGE_MULT[b] || 2) * 10 + 1e-9) / 10;   // al millimetro, per difetto
     const f = u.bf && u.bf.until > G.round ? u.bf.k : null, F = DM.BERRY_STACK[u.t] || [0, 0, 0, 0];
     const feels = !!D;   // truppa che subisce i biomi
     if (f === 'D' || f === 'G') {
@@ -81,13 +84,15 @@
       else if (feels && (b === 'D' || b === 'G')) d = t.dmg;   // deserto + giungla si annullano
       else d = Math.round((f === 'D' ? t.dmg / 1.5 : t.dmg * 1.5) / 10) * 10;
     }
-    if (f === 'T' && !t.melee) g = DM.TUNDRA_RANGE.includes(u.t) && DM.RANGE_BIOMES.includes(b) ? g + F[2] : t.range * 2;   // il corpo a corpo (Antichità) non cambia
+    if (f === 'T' && !t.melee) g = inRange ? g + F[2] : t.range * 2;   // il corpo a corpo (Antichità) non cambia
+    // carta "vista dalla cima" (fuori dal Classico): chi tira da lontano ha almeno la gittata doppia, senza sommarla alla montagna
+    if (u.vista > G.round && !(DM.isClassic && DM.isClassic()) && !t.melee && t.range > 0) g = Math.max(g, t.range * 2);
     if (DM.eventOn && DM.eventOn(G, 'pioggia')) g = g / 2;
     if (DM.eventOn && DM.isOld && DM.isOld() && !(DM.isPolvere && DM.isPolvere()) && !t.melee && !t.magic && t.kind === 'land' && DM.eventOn(G, 'vento')) g = g / 2;   // Antichità, carta del vento: frecce e massi volano via   // Classico, carta della grande pioggia: gittata dimezzata
     // Polvere da sparo: la polvere bagnata dimezza il danno delle armi da fuoco; la Mongolfiera vicina fa tirare 1 cm più lontano
     if (t.gun && DM.eventOn && DM.eventOn(G, 'bagnata')) d = Math.round(d / 2);
     if (g > 0 && !t.melee && t.kind !== 'air' && DM.isPolvere && DM.isPolvere() && DM.spotted(G, u)) g += 1;
-    if (u.vista > G.round) g = g * 2;                         // carta "vista dalla cima": gittata doppia
+    if (u.vista > G.round && DM.isClassic && DM.isClassic()) g = g * 2;   // Classico, carta "vista dalla cima": gittata doppia
     if (DM.eventOn && DM.eventOn(G, 'aurora') && (b === 'T' || b === 'H')) g = g * 2;   // aurora boreale
     if (DM.eventOn && DM.eventOn(G, 'notte')) g = Math.min(g, 1);   // carta "notte senza luna": al massimo 1 cm
     return [Math.max(0, d) * (u.dd === G.round && u.o === G.p ? 2 : 1), g];
@@ -351,7 +356,7 @@
     // per le animazioni: il percorso sulla strada (non si salva)
     G.lastPath = plan.path ? { ids: A.map(v => v.id), pts: plan.path.map(s => [s.x, s.y]), off: Object.fromEntries(A.map(v => [v.id, [v.x - mx, v.y - my]])) } : null;
     // Classico: i biomi in cui entra (Montagna, Alta montagna, fiumi e laghi) fanno pescare una carta
-    const entered = DM.isClassic && DM.isClassic() ? DM.biomesEntered(G, A, mx, my, pts) : [];
+    const entered = DM.isClassic && DM.isClassic() ? DM.biomesEntered(G, A, mx, my, pts) : DM.mountainCards && DM.mountainCards(G) ? DM.biomesEntered(G, A, mx, my, pts).filter(b => b === 'A') : [];   // negli scenari con le carte della montagna: solo l'Alta montagna
     A.forEach(v => {
       // per annullare l'ultima mossa (anche la seconda o la terza di un Carro)
       v.prev = (v.prev || []).concat([[v.x, v.y, v.cl || []]]); v.cl = []; v.px = v.x; v.py = v.y;

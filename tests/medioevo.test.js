@@ -247,6 +247,19 @@ test('Macchina del tempo nel Medioevo: Francia, primavera 1429 (Inglesi e Borgog
   assert.equal(DM.mode, 'medioevo'); assert.equal(DM.moveLimit(1), 8);
   assert.equal(G.names.join(','), 'Inghilterra,Borgogna,Francia,Angiò,Bretagna,Lorena');
   assert.deepEqual(G.neutral, [4, 5]);
+  // la mappa grande (90 × 63), con il Sud: la Guascogna inglese, il Sud del re di Bourges, la Provenza angioina
+  assert.deepEqual([DM.W, DM.H, G.map.W, G.terr.length], [90, 63, 90, 90 * 4 * 63 * 4]);
+  const v = DM.SCEN_DATA.francia1429.view, at = (lo, la) => [(lo - v[0]) / (v[1] - v[0]) * DM.W, (la - v[2]) / (v[3] - v[2]) * DM.H];
+  assert.equal(DM.terrAt(G, ...at(-0.9, 44.2)), 0, 'le Lande sono inglesi');
+  assert.equal(DM.terrAt(G, ...at(2.0, 44.2)), 2, 'il Quercy è del re di Bourges');
+  assert.equal(DM.terrAt(G, ...at(6.0, 43.7)), 3, 'la Provenza è degli Angiò');
+  assert.equal(DM.terrAt(G, ...at(-3.5, 40.0 + 2.2)), -1, 'la Castiglia non è di nessuno');
+  // i ponti sulla Loira (Orléans, Blois, Tours), e la Loira passa davvero da Orléans
+  assert.equal(G.bridges.filter(b => b.o === 2).length, 3);
+  const orl = G.sites.find(s => s.name === 'Orléans');
+  assert.ok(G.bridges.some(b => Math.hypot(b.x - orl.x, b.y - orl.y) < 1), 'il ponte di Orléans');
+  assert.deepEqual(['Bayonne', 'Tolosa', 'Marsiglia', 'Besançon'].map(n => G.names[G.sites.find(s => s.name === n).o]), ['Inghilterra', 'Francia', 'Angiò', 'Borgogna']);
+  assert.ok(S.goals[0].some(g => g.c && g.c.join() === 'Tolosa') && S.goals[2].some(g => g.c && g.c.join() === 'Bordeaux,Bayonne'), 'le carte del Sud');
   S.sides.forEach(sd => sd.cities.forEach(c => assert.ok(G.sites.some(s => s.name === c[0]), c[0])));
   S.goals.flat().forEach(gl => (gl.c || []).forEach(n => assert.ok(G.sites.some(s => s.name === n && !s.par), 'obiettivo: ' + n)));
   S.sides.forEach((sd, o) => assert.equal(G.units.filter(u => u.o === o).length, sd.units.reduce((t, x) => t + x[1], 0), 'tutte le truppe di ' + sd.name));
@@ -268,6 +281,10 @@ test('Macchina del tempo nel Medioevo: Francia, primavera 1429 (Inglesi e Borgog
   for (let k = 0; k < 12; k++) { if (DM.isBot(H, H.p)) for (const a of DM.botTurn(H)) assert.equal(typeof a.msg, 'string'); DM.endTurn(H); }
   assert.ok(!H.units.some(u => u.t === 'M' || u.t === 'E'), 'i bot non comprano Maghi e Draghi');
   assert.match(DM.medioevoRulesHTML(), /1429/);
+  // le partite salvate prima tengono la mappa di com'era (60 × 42)
+  const P = DM.newGame({ scen: 'francia1429', gen: 5, mode: 'medioevo' }, 1429), ov = DM.SCEN_DATA.francia1429.old.view;
+  assert.deepEqual([P.map.W, P.map.H, P.terr.length], [60, 42, 60 * 4 * 42 * 4]);
+  assert.equal(DM.bAt(P, (2.4 - ov[0]) / (ov[1] - ov[0]) * 60, (47.0 - ov[2]) / (ov[3] - ov[2]) * 42) !== 'S', true, 'Bourges è sulla terra');
   DM.setMode('normale');
 });
 

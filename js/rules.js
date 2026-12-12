@@ -64,7 +64,8 @@
       art('Il lancio di una bacca non conta come sparo. Si può lanciare al massimo una bacca per turno.', 'Bacche') +
       (DM.CARDS_NORMAL ? '<h4>Eventi (facoltativi)</h4>' +
         art('Se all’inizio della partita si scelgono gli Eventi, all’inizio di ogni 5° giro si pesca una carta dal mazzo «5 giri» e di ogni 10° giro dal mazzo «10 giri» (al 10°, 20°… tutte e due). Valgono per tutti; le carte tornano nel mazzo e ogni volta se ne pesca una a caso.', 'Carte dei giri') +
-        table(['Mazzo', 'Carta'], [['5 giri', 'giri5'], ['10 giri', 'giri10']].flatMap(([name, k]) => DM.CARDS_NORMAL[k].map(c => [name, c.text.replace(/^…/, '')]))) : ''));
+        table(['Mazzo', 'Carta'], [['5 giri', 'giri5'], ['10 giri', 'giri10']].flatMap(([name, k]) => DM.CARDS_NORMAL[k].map(c => [name, c.text.replace(/^…/, '')]))) : '') +
+      (DM.mountainRules ? '<h4>Macchina del tempo: le Alpi</h4>' + DM.mountainRules('normale', art) : ''));
 
     add('Le truppe', () =>
       art('Le truppe si acquistano negli edifici del giocatore e si schierano secondo l\'art. 2.5. Le loro caratteristiche sono riportate nelle tabelle seguenti; la velocità indicata è quella in Pianura.', 'Caratteristiche') +
@@ -203,11 +204,11 @@
     add('I biomi', () =>
       art('Ogni bioma modifica le caratteristiche delle truppe che vi si trovano, secondo le tabelle seguenti.', 'Effetti') +
       table(['Bioma', 'Effetti'], [['Pianura', 'nessuno'], ['Deserto', 'danno :1,5'], ['Giungla', 'danno x1,5; niente città'], ['Palude', 'niente città; il livello di umidità più alto'],
-        ['Tundra', 'gittata x2, velocità :2'], ['Montagna', 'velocità :2; niente bacche'], ['Alta montagna', 'niente città, niente bacche; confina soltanto con la Montagna'], ['Fiume / lago', 'Soldati e Carrarmati lo attraversano con i ponti']]) +
+        ['Tundra', 'gittata x2, velocità :2'], ['Montagna', 'velocità :2; gittata x2 per Soldato e Carrarmato; niente bacche'], ['Alta montagna', 'gittata x2,5 per Soldato e Carrarmato; niente città, niente bacche; confina soltanto con la Montagna'], ['Fiume / lago', 'Soldati e Carrarmati lo attraversano con i ponti']]) +
       '<h4>Velocità nei biomi (cm per turno)</h4>' + table(['Bioma', ...DM.TROOP_KEYS.split('').map(k => T[k].name)], BIO_LAND.split('').concat('F').map(b => [DM.BIOME_NAME[b], ...spRow(b)])) +
       '<h4>Danno nei biomi</h4>' + table(['Bioma', ...Object.keys(DM.BIOME_DMG).map(k => T[k].name)], ['D', 'G'].map(b => [DM.BIOME_NAME[b], ...Object.keys(DM.BIOME_DMG).map(k => n(DM.BIOME_DMG[k][b]))])) +
       box('imp', 'Il Soldato va a 1,5 cm in Pianura; nei biomi la sua velocità è arrotondata al millimetro: per eccesso in Deserto, Giungla e Palude (0,5 cm), Tundra e Montagna (0,8 cm); per difetto su Lavico e Banchisa (0,7 cm).') +
-      box('imp', 'Nella Tundra la gittata raddoppia per Soldato, Elicottero e Carrarmato. Le truppe marine e aeree non subiscono le riduzioni di velocità del terreno. Nave Carro e Aereo Carro modificano le proprie caratteristiche soltanto per effetto delle bacche.') +
+      box('imp', 'Nella Tundra la gittata raddoppia per Soldato, Elicottero e Carrarmato. Dall’alto si tira più lontano: in Montagna la gittata di Soldato e Carrarmato raddoppia, in Alta montagna si moltiplica per 2,5 (arrotondata per difetto al millimetro); l’Elicottero, che vola già, no. Le truppe marine e aeree non subiscono le riduzioni di velocità del terreno. Nave Carro e Aereo Carro modificano le proprie caratteristiche soltanto per effetto delle bacche.') +
       '<h4>Vulcanico e Lavico</h4>' +
       art('Ogni 10 giri si tira un dado per ciascun vulcano: con 1, la lava scende dal bioma Vulcanico del vulcano: il terreno entro ' + DM.LAVA_FLOW + ' cm dal Vulcanico diventa Lavico per 3 giri e le truppe e gli edifici presenti vengono distrutti. La pozione Ignifuga protegge un edificio.', 'Eruzioni') +
       art('Velocità :2. Le truppe che vi si trovano subiscono bruciature per 3 turni (Soldato 20, Carrarmato 500, Carro 500 per turno); le bruciature non si sommano. Le truppe aeree non possono atterrarvi. Esistono zone di lava perenne.', 'Lavico') +

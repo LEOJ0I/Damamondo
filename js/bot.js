@@ -68,7 +68,20 @@
 
   // ---------- percorsi: griglia di 0,5 cm, tempo per attraversare ogni casella (Dijkstra) ----------
   const CELL = .5;
-  const fieldCache = new WeakMap();
+  const fieldCache = new WeakMap(), riverCache = new WeakMap();
+  // le caselle attraversate da un fiume o un lago (una volta per mappa): [casella, x, y di un punto d'acqua]
+  function riversOf(G, GW, GH) {
+    let R = riverCache.get(G.map);
+    if (R) return R;
+    R = [];
+    for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
+      let hit = null;
+      for (let a = 0; a < 5 && !hit; a++) for (let b = 0; b < 5; b++) { const x = (i + (a + .5) / 5) * CELL, y = (j + (b + .5) / 5) * CELL; if (DM.bAt(G, x, y) === 'F') { hit = [x, y]; break; } }
+      if (hit) R.push([j * GW + i, hit[0], hit[1]]);
+    }
+    riverCache.set(G.map, R);
+    return R;
+  }
   // dal punto (sx, sy): tempo minimo per arrivare a ogni casella con il tipo di truppa t (Infinity = non si arriva)
   function field(G, t, o, sx, sy) {
     const GW = Math.round(DM.W / CELL), GH = Math.round(DM.H / CELL);   // la griglia: grande quanto la mappa di questa partita
@@ -82,6 +95,12 @@
     if (!sp) {   // velocità di ogni casella (una volta per turno e per tipo)
       sp = new Float32Array(GW * GH);
       for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) sp[j * GW + i] = DM.baseSpeed(G, t, (i + .5) * CELL, (j + .5) * CELL, o);
+      // i fiumi sono sottili (1 mm): il centro della casella li manca quasi sempre. Per chi va a terra una casella
+      // attraversata da un fiume è chiusa, se lì il fiume non si passa (niente ponte, niente guado)
+      if (T[t].kind === 'land') {
+        const R = riversOf(G, GW, GH);
+        for (const [c, x, y] of R) if (sp[c] > 0 && !(DM.baseSpeed(G, t, x, y, o) > 0) && !DM.bridgeAt(G, ((c % GW) + .5) * CELL, (Math.floor(c / GW) + .5) * CELL)) sp[c] = 0;
+      }
       C.pass.set(t, sp);
     }
     const dist = new Float32Array(GW * GH).fill(Infinity), prev = new Int32Array(GW * GH).fill(-1);
@@ -774,6 +793,9 @@
       const t = sea ? 'N' : A.some(v => v.t === 'T') ? 'T' : 'S';
       const F = field(G, t, o, u.x, u.y), R = Math.min(...A.map(v => DM.stat(G, v)[1]).filter(g => g > 0));
       let best = null, bs = Infinity;
+      // scenari: si marcia verso le città della carta obiettivo (lungo la strada vera); le altre città nemiche
+      // contano solo se sono sulla strada (tappe), non se sono fuori mano
+      const aims = aim.filter(z => G.sites.includes(z) && foe(z) && !z.par);
       for (const z of G.sites) {
         if (!foe(z) || z.par) continue;
         // una casella da cui si spara (entro la portata); se non c'è (edificio in acqua), una vicina
@@ -781,7 +803,8 @@
         if (c < 0 || d === Infinity) [c, d] = F.near(z.x, z.y, sea ? R + .5 : 1.5);
         if (c < 0 || d === Infinity) continue;
         // per eliminare un giocatore servono la sua Capitale e le sue Città: le altre cose solo se sono proprio lì
-        const sc = d + z.hp / 8000 + (z.k === 'cap' ? -8 : z.k === 'citta' ? -6 : z.k === 'acc' ? 0 : 4);
+        let sc = d + z.hp / 8000 + (z.k === 'cap' ? -8 : z.k === 'citta' ? -6 : z.k === 'acc' ? 0 : 4);
+        if (aims.length) sc += aims.includes(z) ? -12 : .6 * Math.min(...aims.map(a => dist(a, z)));
         if (sc < bs) { bs = sc; best = { z, c }; }
       }
       if (!best) return null;

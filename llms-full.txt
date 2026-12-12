@@ -106,6 +106,17 @@ Mazzo | Carta
 10 giri | in cielo c’è l’aurora boreale: per 3 giri nella Tundra e nel Glaciale la gittata raddoppia.
 10 giri | il Banco è in crisi: per 3 giri paga la metà tutti i minerali.
 
+### Macchina del tempo: le Alpi
+
+3.7 Carte della montagna. Negli scenari con le Alpi una cresta di Alta montagna va dalle Alpi Marittime alle Alpi Giulie: per passare dalla Gallia (o dalla Francia, dalla Svizzera, dalla Germania) alla pianura del Po bisogna attraversarla. Restano aperte solo la costa ligure e la porta di Lubiana. Se in Nuova partita si sceglie «Carte della montagna: Sì» (è già scelto), ogni volta che un esercito di terra entra in Alta montagna (o ci si muove dentro) pesca una carta da questo mazzo; le carte tornano nel mazzo.
+- Oh no, una valanga! Il 20% delle truppe dell’esercito che ti ha fatto pescare questa carta muore (almeno 1 truppa).
+- Una bufera di neve: il 10% delle truppe dell’esercito che ti ha fatto pescare questa carta muore assiderato (almeno 1 truppa).
+- I pastori del posto vi mostrano un sentiero: l’esercito può muoversi ancora una volta in questo turno.
+- Una frana blocca il passo: l’esercito non può muoversi nel prossimo turno.
+- Dalla cima vedi tutta la pianura: per 2 giri chi tira da lontano in questo esercito ha la gittata doppia anche quando scende (non si somma a quella della montagna).
+- Il passo è libero e il tempo è bello: non succede niente.
+- La nebbia scende sul ghiacciaio: il 10% delle truppe dell’esercito si perde e scompare (almeno 1 truppa).
+
 ## 4. Le truppe
 
 4.1 Caratteristiche. Le truppe si acquistano negli edifici del giocatore e si schierano secondo l'art. 2.5. Le loro caratteristiche sono riportate nelle tabelle seguenti; la velocità indicata è quella in Pianura.
@@ -442,8 +453,8 @@ Deserto | danno :1,5
 Giungla | danno x1,5; niente città
 Palude | niente città; il livello di umidità più alto
 Tundra | gittata x2, velocità :2
-Montagna | velocità :2; niente bacche
-Alta montagna | niente città, niente bacche; confina soltanto con la Montagna
+Montagna | velocità :2; gittata x2 per Soldato e Carrarmato; niente bacche
+Alta montagna | gittata x2,5 per Soldato e Carrarmato; niente città, niente bacche; confina soltanto con la Montagna
 Fiume / lago | Soldati e Carrarmati lo attraversano con i ponti
 
 ### Velocità nei biomi (cm per turno)
@@ -470,7 +481,7 @@ Giungla | 100 | 800 | 2.200
 
 Importante: Il Soldato va a 1,5 cm in Pianura; nei biomi la sua velocità è arrotondata al millimetro: per eccesso in Deserto, Giungla e Palude (0,5 cm), Tundra e Montagna (0,8 cm); per difetto su Lavico e Banchisa (0,7 cm).
 
-Importante: Nella Tundra la gittata raddoppia per Soldato, Elicottero e Carrarmato. Le truppe marine e aeree non subiscono le riduzioni di velocità del terreno. Nave Carro e Aereo Carro modificano le proprie caratteristiche soltanto per effetto delle bacche.
+Importante: Nella Tundra la gittata raddoppia per Soldato, Elicottero e Carrarmato. Dall’alto si tira più lontano: in Montagna la gittata di Soldato e Carrarmato raddoppia, in Alta montagna si moltiplica per 2,5 (arrotondata per difetto al millimetro); l’Elicottero, che vola già, no. Le truppe marine e aeree non subiscono le riduzioni di velocità del terreno. Nave Carro e Aereo Carro modificano le proprie caratteristiche soltanto per effetto delle bacche.
 
 ### Vulcanico e Lavico
 
