@@ -196,6 +196,7 @@
   // ---------- il turno ----------
   DM.botTurn = function* (G) {
     if (G.zb && G.p === G.zb.o && DM.zombieTurn) { yield* DM.zombieTurn(G); return; }   // modalità Zombie: il turno degli zombi
+    if (G.bat && DM.battleBotDeploy) { yield* DM.battleBotDeploy(G); if (G.bat.dep) return; }   // Battaglia (🧪): compra e schiera; poi i rinforzi
     const o = G.p, q = G.players[o];
     let L = LEVEL[(G.bots || [])[o]] || LEVEL.normale;
     // Classico: niente miniere né Banco, solo soldi (pochi): si tiene poco da parte, prima Città (rendono subito) e Soldati
@@ -615,7 +616,7 @@
       const armiesWait = movers().some(v => v.g && !skip.has(v.id) && DM.armyOf(G, v).some(w => T[w.t].kind !== 'air'));
       for (const u of movers().filter(u => !skip.has(u.id))) {
         if (u.t === 'C' && !u.g && armiesWait && cartMoves >= Math.ceil(limit / 2)) continue;
-        if (T[u.t].riders && !DM.aboard(G, u).length) continue;   // Medioevo: il Drago senza Mago aspetta il suo Mago
+        if (T[u.t].riders && !DM.aboard(G, u).length && !G.bat) continue;   // Medioevo: il Drago senza Mago aspetta il suo Mago (in Battaglia va da solo)
         const A = DM.armyOf(G, u), kind = T[u.t].kind, st = DM.stat(G, u), strong = A.reduce((t, v) => t + v.hp, 0);
         let goal = null, score = 0, isMarch = false;
         // Polvere da sparo: i tesori. Un forziere che si vede (la Mongolfiera l'ha trovato): ci va la truppa di terra libera più vicina
@@ -689,6 +690,11 @@
               : big && caps.length ? caps.sort((a, b) => (a.hp / 1000 + dist(a, u)) - (b.hp / 1000 + dist(b, u)))[0]
               : E.filter(e => e.k && reach(kind, e)).sort((a, b) => dist(a, u) - dist(b, u))[0];
             if (e) { goal = toward(u, e, st[1] * .8); score = (L.campaign < 10 ? 16 : 12) + (u.g ? 4 : 0) + (big ? 4 : 0); }
+          }
+          // Battaglia: non ci sono edifici né territori, si va incontro al nemico più vicino (prima gli eserciti)
+          if (!goal && G.bat && st[0] > 0) {
+            const e = E.filter(e => !e.k && reach(kind, e)).sort((a, b) => dist(a, u) - dist(b, u))[0];
+            if (e) { goal = toward(u, e, st[1] * .8); score = 14 + (u.g ? 4 : 0) - dist(u, e) * .1; }
           }
           // conquista: terra di nessuno (o, più avanti, del nemico) vicina
           if (!goal && kind !== 'sea') {

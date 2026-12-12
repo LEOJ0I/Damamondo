@@ -52,6 +52,7 @@
   // Bioma nel punto (x, y) in cm, al giro "round".
   function biome(map, x, y, round) {
     if (map.secret) return DM.secretBiome(map, x, y, round);
+    if (map.bat) return DM.battleBiome(map, x, y);
     const { isl, hum, temp, comp, gen } = map.opts, { nz } = map.n, f = ISF[isl];
     if (x < SEA_BORDER || y < SEA_BORDER || x > W - SEA_BORDER || y > H - SEA_BORDER) return 'S';
     const d0 = Math.min(x, y, W - x, H - y);
@@ -88,7 +89,7 @@
   // La mappa del simbolo (lo sfondo dell'icona e del menu: numero 7 con tutte le opzioni medie).
   // Si trova col 6 finché non si sblocca la mappa originale, e sempre col 999999999999999 (il numero più grande fatto di soli 9).
   DM.SYMBOL_SEED = 999999999999999;
-  DM.isSymbolMap = (opts, seed) => ((opts && opts.gen) || 5) >= 5 && ((seed === 6 && !(opts && opts.orig)) || seed === DM.SYMBOL_SEED);
+  DM.isSymbolMap = (opts, seed) => ((opts && opts.gen) || 5) >= 5 && !(opts && opts.bat) && ((seed === 6 && !(opts && opts.orig)) || seed === DM.SYMBOL_SEED);
 
   DM.makeMap = function (opts, seed) {
     if (DM.isSymbolMap(opts, seed) && !(opts && (opts.mode === 'classico' || opts.mode === 'zombie'))) { const m = DM.makeMap(Object.assign({ gen: (opts && opts.gen) || 5 }, opts && opts.events ? { events: 1 } : {}), 7); m.symbol = true; return m; }
@@ -99,6 +100,7 @@
     const [mw, mh] = DM.mapSize(opts);
     const map = { opts: Object.assign({ isl: 1, hum: 2, temp: 2, comp: 2, gen: 5 }, opts), seed, n: noise(seed), W: mw, H: mh,
       volc: [], erupt: [], cells: new Uint8Array(mw * MR * mh * MR), version: 0 };
+    if (map.opts.bat && DM.battleMapSetup) return DM.battleMapSetup(map);   // Battaglia (🧪): il campo di battaglia (js/battle.js)
     const { h } = map.n, { comp, temp, gen } = map.opts;
     // mappe segrete (numero 0 con certe opzioni, oppure numeri speciali): la Terra vera, la Pangea, l'Italia…
     const classic = map.opts.mode === 'classico';

@@ -154,8 +154,9 @@
     else {
       const q = DM.cur(G);
       who = `<b style="color:${pcol(G.p)}"><i style="background:${(R => R && R.metal ? R.sw : pcol(G.p))(DM.lookOf(G, G.p) && DM.REWARDS[DM.lookOf(G, G.p).pcolor])}"></i>${G.names[G.p]}${DM.isBot(G, G.p) ? ' <span class="botmark" title="Bot">🤖</span>' : ''}${allyMark(G.p)}${DM.pioneerOf(G, G.p) ? ' <span class="pioneer" title="Pioniere 2026">🚀</span>' : ''}${DM.medalOf(G, G.p) ? ' ' + DM.medalOf(G, G.p) : ''}${DM.titleOf(G, G.p) ? ` <span class="ptitle">· ${DM.titleOf(G, G.p)}</span>` : ''}</b>` +
-        `<small>${G.zb ? '🧟 Ondata' : 'Giro'} ${G.round} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` +
-        (q.noCap ? ' · <span class="warn">Senza Capitale!</span>' : '') + '</small>';
+        (G.bat && G.bat.dep ? `<small>⚔️ Schieramento · ${pts(q.pts)}</small>` :   // 🧪 la Battaglia: prima si comprano e si schierano le truppe
+        `<small>${G.zb ? '🧟 Ondata' : 'Giro'} ${G.round}${G.bat ? '/' + G.bat.rounds : ''} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` + (G.bat ? ' · ⚔️ ' + pts(q.pts) : '') +
+        (q.noCap ? ' · <span class="warn">Senza Capitale!</span>' : '') + '</small>');
     }
     // online: la chat (con i messaggi non letti)
     const chat = online() && DM.Chat ? `<button type="button" class="hb chatbtn" data-chat="open" aria-label="Chat">💬<b id="chatBadge" class="badge"${DM.Chat.unread ? '' : ' hidden'}>${DM.Chat.unread > 9 ? '9+' : DM.Chat.unread}</b></button>` : '';
@@ -165,11 +166,15 @@
   function buttons() {
     const play = G.phase === 'play' && !botNow() && !waitNet();
     document.querySelectorAll('.playonly').forEach(b => { b.disabled = !play; });
+    if (G.bat) $('ced').disabled = true;   // 🧪 Battaglia: non ci sono territori da cedere
     const label = (id, t, on) => { $(id).querySelector('span').textContent = t; $(id).classList.toggle('on', !!on); };
     label('ced', ui.mode === 'cede' ? 'Conferma' : (ui.mode === 'cedeside' || ui.mode === 'cedeto') ? 'Annulla' : 'Cedi', ui.mode.startsWith('cede'));
     $('ced').title = 'Cedi territorio';
     $('undo').title = 'Annulla mossa'; $('end').title = 'Fine turno';
+    const dep = G.bat && G.bat.dep;   // 🧪 Battaglia: finito di schierare si preme «Pronto»
+    $('end').querySelector('span').textContent = dep ? 'Pronto' : 'Fine turno'; $('end').title = dep ? 'Pronto: ho finito di schierare' : 'Fine turno';
   }
+  const pts = n => (n || 0) + ((n || 0) === 1 ? ' punto' : ' punti');
 
   // edificio tuo scelto, senza "Altro": il riquadro in basso si fa da parte (le azioni sono nel fumetto)
   function siteCompact(z) {
@@ -231,7 +236,8 @@
       f.innerHTML = W ? `<p class="msg">${ui.msg || ''}</p><div class="win"><b>🤝 🏆 Ha vinto l’alleanza!</b><small>${W.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ')} · ${G.round} giri</small></div>` +
         row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>' :
         `<p class="msg">${ui.msg || ''}</p><div class="win"><b style="color:${pcol(G.winner)}">🏆 ${G.names[G.winner]} ha vinto!</b>` +
-        `<small>${G.round} giri · ${(n => n + (n === 1 ? ' edificio' : ' edifici'))(DM.sitesOf(G, G.winner).length)} · ${DM.fmtN(DM.moneyOf(G, G.winner))} soldi</small></div>` +
+        (G.bat ? `<small>${G.round} giri · ${(n => n + (n === 1 ? ' truppa' : ' truppe'))(G.units.filter(u => u.o === G.winner).length)} ancora in campo (${pts(DM.battleValue(G, G.winner, true))})</small></div>` :
+        `<small>${G.round} giri · ${(n => n + (n === 1 ? ' edificio' : ' edifici'))(DM.sitesOf(G, G.winner).length)} · ${DM.fmtN(DM.moneyOf(G, G.winner))} soldi</small></div>`) +
         row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
       if (!ui.wonShown) { ui.wonShown = true; if (DM.Sfx) DM.Sfx.play('secretBig'); }
       return;
@@ -268,7 +274,7 @@
     else if (ui.selW && (G.walls || []).includes(ui.selW)) s = wallInfo(ui.selW);
     if (['road', 'bomb', 'berry', 'pz', 'shoot', 'army', 'upg'].includes(ui.mode) || ui.spawn) s = row((ui.mode === 'army' ? btn('armyok', '✅ Conferma esercito', '', ui.pick.length >= 2 ? 'go' : '') : '') + btn('cancel', ui.mode === 'pz' && !ui.pz.first ? 'Fatto' : ui.spawn && !ui.mode ? 'Deseleziona' : 'Annulla')) + s;
     const compact = !s && (ui.sel ? G.units.includes(ui.sel) && unitCompact(ui.sel) : ui.selB && siteCompact(ui.selB));   // edificio tuo: le azioni sono nel fumetto, qui solo il messaggio
-    f.innerHTML = (ui.msg ? `<p class="msg">${ui.msg}</p>` : '') + (s || (!ui.msg && !compact ? '<small>Tocca una tua truppa o un tuo edificio.</small>' : ''));
+    f.innerHTML = (ui.msg ? `<p class="msg">${ui.msg}</p>` : '') + (s || (!ui.msg && !compact ? (G.bat && G.bat.dep ? '<small>⚔️ Compra le truppe nel 🛍️ Negozio (in alto), poi mettile dalla 📦 Riserva nella tua striscia colorata. Quando hai finito premi «Pronto».</small>' : G.bat ? '<small>Tocca una tua truppa.</small>' : '<small>Tocca una tua truppa o un tuo edificio.</small>') : ''));
     quiet(!s && (compact || !!ui.msg));
     const ni = $('nameIn');
     if (ni && ui.nameFocus) { ui.nameFocus = false; ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); }
@@ -482,6 +488,8 @@
   }
 
   function eco() {
+    $('shopT').textContent = G.bat ? 'Negozio' : 'Negozio dell’edificio';
+    if (G.bat) return batEco();   // 🧪 la Battaglia: si compra con i punti
     const s = ui.selB;
     $('ecoMsg').textContent = ui.msg && !/[<]/.test(ui.msg) ? ui.msg : '';
     const cl = DM.isClassic() || (DM.isZombie && DM.isZombie());   // con gli zombi, come nel Classico: solo soldi, che si teletrasportano
@@ -492,6 +500,22 @@
         `<small>Miniere: ${G.sites.filter(z => z.k === 'min' && z.o === viewer()).length} · soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}</small>`) : '');
     if (!cl) banco(s);
     shop(s);
+  }
+
+  // 🧪 la Battaglia: il negozio a punti (le truppe vanno nella riserva; durante lo schieramento si possono ridare indietro)
+  function batEco() {
+    $('ecoMsg').textContent = ui.msg && !/[<]/.test(ui.msg) ? ui.msg : '';
+    $('bancoBox').hidden = true; $('ecoTab').textContent = 'Negozio';
+    const live = G.phase === 'play' && !waitNet() && !botNow(), q = DM.cur(G), dep = G.bat.dep;
+    $('ecoT').innerHTML = `<div class="ecoHead">⚔️ Battaglia ${DM.battleSize(G).name.toLowerCase()}: <b>${pts(live ? q.pts : 0)}</b> da spendere</div>` +
+      `<small>${dep ? 'Compra le truppe, poi mettile nella tua zona di partenza (📦 Riserva). Finché non premi «Pronto» puoi ridarle indietro: tornano i punti.' : 'I punti che avanzano sono i rinforzi: le truppe comprate adesso entrano dalla tua zona di partenza e si muovono dal turno dopo.'}</small>`;
+    const keys = DM.battleKeys(G);
+    $('shop').innerHTML = '<h4>Truppe</h4>' + keys.map(k => {
+      const pr = DM.battlePrice(k), why = live ? DM.battleBuyError(G, k) : 'non tocca a te', n = live ? q.res[k] || 0 : 0;
+      return `<div class="item${why ? ' no' : ''}"><div class="what"><b>${DM.nameOf(k)}</b><div class="cost">${chip('⚔️ ' + pts(pr), 'gold')}${n ? chip('in riserva ' + n) : ''}</div>${why && live && !/abbastanza/.test(why) ? `<div class="soon">${why}</div>` : ''}</div>` +
+        (dep && n ? `<button type="button" class="playonly" data-act="batsell" data-arg="${k}" aria-label="Ridai indietro ${DM.nameOf(k)}">−</button>` : '') +
+        `<button type="button" class="playonly${why ? '' : ' go'}" data-act="batbuy" data-arg="${k}">Compra</button></div>`;
+    }).join('');
   }
 
   // Banco: una scheda per materiale, con il prezzo di oggi (meteoriti, crisi, corsa all'oro) e i lotti da vendere
@@ -627,7 +651,7 @@
     else { c.push(chip('⚔️ danno ' + DM.fmtN(st[0]))); c.push(chip('🎯 gittata ' + cm(st[1]) + ' cm')); }
     c.push(chip('🦶 ' + cm(spd) + ' cm qui (' + DM.BIOME_NAME[b] + ')'));
     if (u.zz) c.push(chip('💤 dorme nella Tana'));   // Medioevo: il Drago addormentato
-    else if (u.o === G.p) c.push(left > 0 ? chip(left + '/' + tot + (tot > 1 ? ' mosse' : ' mossa'), 'gold') : chip('già mossa'));
+    else if (u.o === G.p && !(G.bat && G.bat.dep)) c.push(left > 0 ? chip(left + '/' + tot + (tot > 1 ? ' mosse' : ' mossa'), 'gold') : chip('già mossa'));
     if (t.riders) { const on = DM.aboard(G, u).length; c.push(chip('🧙 in groppa ' + on + ' su ' + DM.TROOP_CAP[u.t], on ? '' : 'empty')); }   // Medioevo: i Maghi sul Drago
     if (A.some(v => v.s)) c.push(chip(A.every(v => v.s || !(T[v.t].dmg > 0)) ? 'ha sparato' : 'qualcuno ha sparato'));
     if (u.bf && u.bf.until > G.round) c.push(chip('🫐 bacca ' + DM.BIOME_NAME[u.bf.k] + ' fino al giro ' + (u.bf.until - 1)));
@@ -639,6 +663,7 @@
     let h = head + `<div class="bc bs">${c.join('')}</div>`;
     if (!mine) return h + (u.o === G.p ? '' : `<div class="bw">${DM.allied && DM.allied(G, viewer(), u.o) ? '🤝 Truppa di un tuo alleato.' : 'Truppa avversaria · tocca una tua truppa e poi 🎯 Spara per colpirla.'}</div>`);
     const a = (act, ico, label, cls, arg) => `<button type="button" class="${cls || ''}" data-act="${act}"${arg !== undefined ? ` data-arg="${arg}"` : ''}><b>${ico}</b>${label}</button>`;
+    if (G.bat && G.bat.dep) return h + `<div class="ba">${a('battake', '↩️', 'Togli')}${a('deselect', '✕', 'Lascia')}</div><div class="bw">Schieramento: «Togli» la rimette nella riserva. Le mosse e gli spari cominciano quando tutti sono pronti.</div>`;
     const why = DM.shootError(G, u), bt = [], heals = DM.canHeal && DM.canHeal(G, u), hwhy = heals ? DM.healError(G, u) : '';
     bt.push(a('movehint', '🦶', 'Muovi', left > 0 && !u.zz ? 'go' : 'dim'));
     const noGun = heals && !u.g && !(t.dmg > 0);   // il Mago (Medioevo) e il Frate non combattono: niente Spara
@@ -688,6 +713,7 @@
   const resIcon = k => k.startsWith('ponte') ? (DM.isOld && DM.isOld() ? '🪵' : '🌉') : RES_ICON[k] || '🏗️';
   function resWhy(k) {   // perché per ora non si può mettere (la tessera è più chiara, ma si può scegliere lo stesso)
     const own = kk => G.sites.some(z => z.o === G.p && z.k === kk);
+    if (G.bat) return '';   // 🧪 Battaglia: tutto si mette nella zona di partenza
     if (T[k] && T[k].kind === 'sea' && k !== 'U' && !own('porto')) return 'serve un Porto';
     if (k === 'A' && !own('aer')) return 'serve un Aeroporto';
     return '';
@@ -736,7 +762,8 @@
     ui.sel = null; if (k) ui.selB = null;   // il fumetto non copre la mappa dove si schiera
     $('resSheet').hidden = true;
     if (!k) { ui.msg = ''; draw(); return; }   // "Deseleziona"
-    ui.msg = T[k] ? 'Tocca la mappa per schierare ' + DM.trName(k) + (T[k].kind === 'sea' ? ' (dentro un tuo Porto).' : k === 'A' ? ' (dentro un tuo Aeroporto).' : ' (entro 2 cm dalla Capitale, 1 cm da Città e Accampamenti).') :
+    ui.msg = G.bat && T[k] ? 'Tocca la tua zona di partenza (la striscia colorata sul lato ' + DM.battleSideName(G, G.p) + ') per schierare ' + DM.trName(k) + '.' :
+      T[k] ? 'Tocca la mappa per schierare ' + DM.trName(k) + (T[k].kind === 'sea' ? ' (dentro un tuo Porto).' : k === 'A' ? ' (dentro un tuo Aeroporto).' : ' (entro 2 cm dalla Capitale, 1 cm da Città e Accampamenti).') :
       k === 'mina' ? 'Tocca dove posare la mina (entro 1 cm da una tua truppa). Gli avversari non la vedranno.' :
       k === 'muro' ? 'Tocca l’inizio del muro, poi la fine (1 pezzo per cm, al massimo 5 cm, nel tuo territorio).' :
       k.startsWith('ponte') ? 'Tocca la terra da una parte dell’acqua, poi dall’altra. Ogni cm di ponte usa un pezzo (anche 0,7 cm usa 1 pezzo, 1,3 cm ne usa 2). Sul mare (meno di 2 cm) il ponte è subito di liv. 2: servono anche i Miglioramenti ponte, uno per cm.' :
@@ -1064,6 +1091,9 @@
     moneyin: () => { ui.msg = DM.moveMoney(G, ui.selB, ui.moneyQty || 1000, true); },
     moneyout: () => { ui.msg = DM.moveMoney(G, ui.selB, ui.moneyQty || 1000, false); },
     buyk: k => { if (G.phase === 'play') ui.msg = DM.buy(G, ui.selB, k); },
+    batbuy: k => { if (G.phase === 'play' && G.bat) ui.msg = DM.battleBuy(G, k); },   // 🧪 Battaglia: il negozio a punti
+    batsell: k => { if (G.phase === 'play' && G.bat) ui.msg = DM.battleRefund(G, k); },
+    battake: () => { const u = ui.sel; if (!u || !G.bat) return; ui.msg = DM.battleTake(G, u); ui.sel = null; },
     bankq: a => { const [m, d] = a.split('|'), k = bankLots(ui.selB, m), n = ui.bankQ[m] || 1; ui.bankQ[m] = d === 'all' ? k : Math.max(1, Math.min(k, n + +d)); },
     banksell: m => { if (G.phase === 'play') { ui.msg = DM.sell(G, ui.selB, m, ui.bankQ[m] || 1); ui.bankQ = {}; } },
     botpause: () => { ui.paused = !ui.paused; if (!ui.paused) { ui.sel = null; ui.selB = null; } else DM.FX.skip(); },
@@ -1072,7 +1102,7 @@
 
   // azioni dei pulsanti che mostrano un'animazione (le altre: solo pannelli)
   const FXK = { banksell: 'act', roadsend: 'act', allyleaveyes: 'act', revoke: 'act', buyk: 'act', moneyin: 'act', moneyout: 'act', upg: 'tap', walltrig: 'act', deployhere: 'act', upgrade: 'act', makecap: 'act', inside: 'act', choose: 'act', potion: 'act', cedebto: 'act', load: 'act', unload: 'act',
-    cedeto: 'act', cedenew: 'act', board: 'act', unboard: 'act', leave: 'act' };
+    cedeto: 'act', cedenew: 'act', board: 'act', unboard: 'act', leave: 'act', batbuy: 'act', batsell: 'act', battake: 'act' };
   function onAction(e) {
     const b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;

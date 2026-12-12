@@ -550,6 +550,17 @@
       cx.globalAlpha = 1;
     }
     if (view.terr || G.scen) cx.drawImage(territoryImage(G, view.terr ? 110 : 70), 0, 0, DM.W, DM.H);   // negli scenari gli stati si vedono sempre (più leggeri)
+    // 🧪 la Battaglia: le zone di partenza (durante lo schieramento tutte, più forte quella di chi schiera; poi solo mentre si mette un rinforzo)
+    if (G.bat && G.phase === 'play' && DM.battleZone && (G.bat.dep || ui.spawn)) {
+      G.players.forEach((q, o) => {
+        if (q.out || (!G.bat.dep && o !== G.p)) return;
+        const r = DM.battleZone(G, o), on = o === G.p;
+        cx.globalAlpha = on ? .28 : .12; cx.fillStyle = pc[o]; cx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+        cx.globalAlpha = on ? .95 : .5; cx.strokeStyle = pc[o]; cx.lineWidth = on ? .12 : .07; cx.setLineDash(on ? [] : [.35, .25]);
+        cx.strokeRect(r.x0 + .06, r.y0 + .06, r.x1 - r.x0 - .12, r.y1 - r.y0 - .12);
+        cx.setLineDash([]); cx.globalAlpha = 1;
+      });
+    }
     if (view.sheets) {
       cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.lineWidth = .08; cx.setLineDash([.4, .3]);
       const nx = Math.round(DM.W / 30), ny = Math.round(DM.H / 21), sw = DM.W / nx, sh = DM.H / ny;   // fogli A4 da 30 × 21 cm: 4 nella mappa normale, 9 nella 90 × 63, 16 nella 120 × 84
@@ -606,7 +617,7 @@
     G.bridges.forEach(r => {
       cx.lineCap = 'butt'; cx.strokeStyle = r.lv === 2 ? '#444' : '#8a6b3b'; cx.lineWidth = r.lv === 2 ? .34 : .28;
       cx.beginPath(); cx.moveTo(r.x1, r.y1); cx.lineTo(r.x2, r.y2); cx.stroke();
-      cx.setLineDash([.15, .1]); cx.strokeStyle = pc[r.o]; cx.lineWidth = .08; cx.stroke(); cx.setLineDash([]);
+      cx.setLineDash([.15, .1]); cx.strokeStyle = pc[r.o] || '#e8e2cc'; cx.lineWidth = .08; cx.stroke(); cx.setLineDash([]);
     });
     // moli dei Porti: dove le truppe scese dalle navi camminano fino a terra
     G.sites.forEach(s => {
@@ -693,7 +704,7 @@
     }
     // raggio del selezionato (movimento o gittata)
     const sel = ui.sel;
-    if (sel && G.units.includes(sel)) {
+    if (sel && G.units.includes(sel) && !(G.bat && G.bat.dep)) {   // (🧪 Battaglia: durante lo schieramento non ci si muove)
       const A = DM.armyOf(G, sel);
       const r = ui.mode === 'shoot' ? Math.max(...A.map(q => DM.stat(G, q)[1])) : DM.moveLeft(G, sel) * Math.min(...A.map(q => DM.speedAt(G, q, q.x, q.y)));
       if (r > 0) { cx.setLineDash([.2, .2]); cx.strokeStyle = '#fff'; cx.lineWidth = Math.max(.07, 1.5 * px); cx.beginPath(); cx.arc(sel.x, sel.y, r, 0, 7); cx.stroke(); cx.setLineDash([]); }

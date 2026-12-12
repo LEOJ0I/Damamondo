@@ -46,6 +46,7 @@
   const b = (m, label, cls, arg) => `<button type="button" class="big${cls ? ' ' + cls : ''}" data-m="${m}"${arg !== undefined ? ` data-arg="${arg}"` : ''}>${label}</button>`;
   const title = '<h1 class="title">DAMAMONDO</h1>';
   let msg = '', np = 2, asking = null, mode = 'normale', zlvl = 'normale';
+  let gtype = 'guerra', bsize = 'piccola';   // 🧪 Tipo di partita (Guerra o Battaglia) e grandezza della Battaglia
   let scen = '', sides = [0], smulti = false, slvl = 'normale', sgoal = true, smcard = true;   // scenari: quale, gli stati guidati da persone (più di uno: più persone sullo stesso telefono), il livello dei bot   // mode: 'normale', 'zombie' o 'classico' (dopo la mappa originale); zlvl: livello degli zombi
   let who = ['', '', '', '', '', ''];   // per ogni giocatore: '' = persona, oppure il livello del bot
   // per ogni persona: 'me' = il tuo profilo, un numero = un altro profilo del telefono, 'guest' = amico ospite (col suo codice), '' = senza profilo
@@ -247,8 +248,8 @@
       const l = DM.Slots.list();
       const cards = l.map((s, i) => {
         const a = DM.saveSummary(s.text) || {};
-        const state = a.phase === 'over' ? `🏆 finita al giro ${a.round}` : a.phase === 'play' ? `giro ${a.round} · tocca a ${a.turn}` : 'in preparazione';
-        const info = `<div><b>Partita ${i + 1}</b>${a.online ? ' · 🌐 Online' : ''}${a.scen ? ' · ⏳ Macchina del tempo' : ''}${a.classic ? ' · 🏛️ Classico' : ''}${a.antica ? ' · 🏛️ Antichità' : ''}${a.medioevo ? ' · 🏰 Medioevo' : ''}${a.polvere ? ' · 💥 Polvere da sparo' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
+        const state = a.phase === 'over' ? `🏆 finita al giro ${a.round}` : a.dep ? 'schieramento' : a.phase === 'play' ? `giro ${a.round} · tocca a ${a.turn}` : 'in preparazione';
+        const info = `<div><b>Partita ${i + 1}</b>${a.online ? ' · 🌐 Online' : ''}${a.scen ? ' · ⏳ Macchina del tempo' : ''}${a.classic ? ' · 🏛️ Classico' : ''}${a.antica ? ' · 🏛️ Antichità' : ''}${a.medioevo ? ' · 🏰 Medioevo' : ''}${a.polvere ? ' · 💥 Polvere da sparo' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}${a.bat ? ' · ⚔️ Battaglia ' + a.bat : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
         if (asking === s.id) return `<div class="card slot ask">${info}<p class="warn">Eliminare questa partita? Non si può tornare indietro.</p>` +
           `<div class="r">${b('eliminaSi', 'Sì, elimina', 'small danger', s.id)}${b('eliminaNo', 'No', 'small')}</div></div>`;
         return `<div class="card slot">${info}<div class="r">${b('continua', 'Continua', 'go', s.id)}${b('elimina', 'Elimina', 'small', s.id)}</div></div>`;
@@ -269,13 +270,17 @@
           mode === 'polvere' ? '<small class="sub">Dal 1600 al 1850. Moschettieri, Granatieri, Ussari, Cannoni e la Mongolfiera (fa tirare più lontano e scopre i tesori); sul mare Fregate (vanno all’arrembaggio), Vascelli di linea e Galeoni. Sulla mappa ci sono 5 tesori nascosti. La Capitale è la Reggia; le Bombe sono Razzi, la Superbomba è la Polveriera.</small>' :
           mode === 'medioevo' ? '<small class="sub">Con la magia. Niente cose moderne: Fanti, Balestrieri, Cavalieri in armatura, Trabucchi, Arieti, Maghi (curano e comandano il Drago) e il Drago, uno per giocatore, che si compra nella sua Tana; sul mare Drakkar (vanno anche nei fiumi) e Cocche; il Carro è tirato dai cavalli. Materiali come nell’Antichità. Le Bombe sono Piogge di fuoco, la Superbomba è la Pioggia di meteore.</small>' :
           mode === 'zombie' ? '<small class="sub">Sei solo con il kit Sopravvissuto: dalle tane escono ondate di zombi sempre più forti. Si compra solo con i soldi, e ogni zombi ucciso ne vale un po’. Un Soldato ucciso diventa Zombi, un Carrarmato diventa Gigante! Ogni 10 ondate arriva il Boss. La Capitale è unica (niente Città, solo Accampamenti): se cade, hai perso.</small>' : '') + '</div>' +
+      battleCards() +
       (mode === 'scenario' ? scenarioCards() + '<div class="stack">' + b('iniziaScen', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>' :
       (mode === 'zombie' ? '<div class="card"><b>Livello</b><span class="seg wide" role="group" aria-label="Livello degli zombi">' +
         [['facile', 'Facile'], ['normale', 'Normale'], ['difficile', 'Difficile']].map(([k, t]) => `<button type="button" data-m="zlvl" data-arg="${k}" aria-pressed="${zlvl === k}"${zlvl === k ? ' class="on"' : ''}>${t}</button>`).join('') +
         `</span><small class="sub">Record: ${['facile', 'normale', 'difficile'].map(k => ({ facile: 'Facile', normale: 'Normale', difficile: 'Difficile' })[k] + ' ' + DM.ZombieRecord.get(k)).join(' · ')} ondate. Il trofeo Ultimo umano (100 ondate) vale da Normale in su.</small></div>` :
-      '<div class="card"><b>Quanti giocatori?</b><div class="r">' + [2, 3, 4, 5, 6].map(n => `<button type="button" class="np${n === np ? ' on' : ''}" data-m="np" data-arg="${n}" aria-pressed="${n === np}">${n}</button>`).join('') + '</div></div>' +
+      '<div class="card"><b>Quanti giocatori?</b><div class="r">' + (isBat() ? [2, 3, 4] : [2, 3, 4, 5, 6]).map(n => `<button type="button" class="np${n === np ? ' on' : ''}" data-m="np" data-arg="${n}" aria-pressed="${n === np}">${n}</button>`).join('') + '</div></div>' +
       '<div class="card" id="whoCard">' + whoCard() + '</div>') +
-      (mode === 'classico' ? `<div class="card"><b>La mappa</b><div class="opts">
+      (isBat() ? `<div class="card"><b>La mappa</b><div class="opts">
+        <label>Numero mappa <input type="text" id="seed" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="a caso"></label>
+      </div><small>Un campo di battaglia: pianura, colline, boschi, paludi e spesso un fiume con i ponti. Lo stesso numero dà lo stesso campo.</small></div>` :
+      mode === 'classico' ? `<div class="card"><b>La mappa</b><div class="opts">
         <label>Mappa <select id="clmap"><option value="gen">Generata</option><option value="orig">La mappa originale</option></select></label>
         <label>Isole <select id="isl"><option value="0">Poche</option><option value="1" selected>Medie</option><option value="2">Tante</option></select></label>
         <label>Numero mappa <input type="text" id="seed" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="a caso"></label>
@@ -291,7 +296,7 @@
       '<div class="stack">' + b('inizia', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>'),
     regole: () => '<div class="stack">' + b('home', '← Menu', 'back') + '</div><h2>Regolamento</h2>' +
       '<p class="center"><a href="regole.html" target="_blank" rel="noopener">Apri le regole in una pagina a parte (da stampare o condividere)</a></p>' +
-      '<div class="rules">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + (DM.anticaRulesHTML ? DM.anticaRulesHTML() : '') + (DM.medioevoRulesHTML ? DM.medioevoRulesHTML() : '') + (DM.polvereRulesHTML ? DM.polvereRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div>'
+      '<div class="rules">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + (DM.anticaRulesHTML ? DM.anticaRulesHTML() : '') + (DM.medioevoRulesHTML ? DM.medioevoRulesHTML() : '') + (DM.polvereRulesHTML ? DM.polvereRulesHTML() : '') + (lab() && DM.battleRulesHTML ? DM.battleRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div>'
   };
 
   // trofei che si vedono: quelli del Classico solo dopo averlo sbloccato
@@ -463,6 +468,21 @@
   }
   const redrawWho = () => { const c = $('whoCard'); if (c) c.innerHTML = whoCard(); };
 
+  // ---- 🧪 la Battaglia: tipo di partita e grandezza (solo col Laboratorio, nelle epoche e in Damamondo) ----
+  const isBat = () => lab() && gtype === 'battaglia' && DM.BATTLE_MODES && DM.BATTLE_MODES.includes(mode);
+  function battleCards() {
+    if (!lab() || !DM.BATTLE_MODES || !DM.BATTLE_MODES.includes(mode)) return '';
+    const seg = (m, cur, list) => list.map(([k, t, off]) => `<button type="button" data-m="${m}" data-arg="${k}" aria-pressed="${cur === k}"${cur === k ? ' class="on"' : ''}${off ? ' disabled' : ''}>${t}</button>`).join('');
+    const S = DM.BATTLE_SIZES, z = S[bsize];
+    return '<div class="card"><b>🧪 Tipo di partita</b><span class="seg wide" role="group" aria-label="Tipo di partita">' +
+      seg('gtype', gtype, [['guerra', 'Guerra'], ['battaglia', '⚔️ Battaglia'], ['assedio', '🏰 Assedio (presto)', true]]) + '</span>' +
+      (gtype === 'battaglia' ? '<small class="sub">Niente città, miniere e soldi: ognuno ha dei punti per comprare il suo esercito e lo schiera nella sua zona di partenza, senza vedere quello degli altri. Vince chi distrugge tutte le truppe nemiche (o, allo scadere dei giri, chi ne ha di più in campo).</small>' :
+        '<small class="sub">La partita di sempre: città, miniere, soldi e conquiste.</small>') + '</div>' +
+      (gtype === 'battaglia' ? '<div class="card"><b>Grandezza</b><span class="seg wide" role="group" aria-label="Grandezza della battaglia">' +
+        seg('bsize', bsize, Object.keys(S).map(k => [k, S[k].name])) + '</span>' +
+        `<small class="sub">${z.pts} punti a testa · ${z.sz === 30 ? '1 foglio' : (z.sz / 30) ** 2 + ' fogli'} (${z.sz} × ${Math.round(z.sz * .7)} cm) · ${z.lim} mosse e ${z.lim} spari per turno · al massimo ${z.rounds} giri</small></div>` : '');
+  }
+
   let cur = 'home', pmode = '';
   const lab = () => !!DM.Prefs.get('lab');   // il 🧪 Laboratorio (Impostazioni: 5 tocchi sulla versione)
   DM.showMenu = function (screen) {
@@ -487,11 +507,16 @@
   DM.menuPage = () => cur;
 
   function start() {
+    if (isBat()) {   // 🧪 la Battaglia: il campo dipende solo dalla grandezza e dal numero
+      const raw = $('seed').value.trim(), seed = raw !== '' && isFinite(+raw) ? Math.max(0, Math.floor(+raw)) : Math.floor(Math.random() * 9999) + 1;
+      np = Math.min(np, DM.BATTLE_MAX_PLAYERS);
+      return startWith({ bat: bsize, sz: DM.BATTLE_SIZES[bsize].sz, mode: mode === 'normale' ? undefined : mode }, seed);
+    }
     const cl = mode === 'classico' && DM.Secrets.hasOrig(), zm = mode === 'zombie';
     const opts = cl ? { isl: +$('isl').value, mode: 'classico' } : { isl: +$('isl').value, hum: +$('hum').value, temp: +$('tmp').value, comp: +$('cmp').value };
     if (zm) { opts.mode = 'zombie'; np = 2; who[0] = ''; who[1] = zlvl; }   // tu contro gli zombi (il giocatore 2)
     if (mode === 'antica' || mode === 'medioevo' || mode === 'polvere') opts.mode = mode;   // le epoche: Antichità, Medioevo e Polvere da sparo
-    if (!cl && !zm && $('evt').value === '1') opts.events = 1;   // carte dei giri (le mappe segrete restano le stesse: "events" non cambia la mappa)
+    if (!cl && !zm && $('evt') && $('evt').value === '1') opts.events = 1;   // carte dei giri (le mappe segrete restano le stesse: "events" non cambia la mappa)
     // numero mappa: vuoto = a caso; lo 0 vale (mappe segrete)
     const raw = $('seed').value.trim(), seed = raw !== '' && isFinite(+raw) ? Math.max(0, Math.floor(+raw)) : Math.floor(Math.random() * 9999) + 1;
     // il 6 dà la mappa originale solo dopo aver trovato tutte le mappe segrete (resta scritto nella partita salvata)
@@ -524,6 +549,7 @@
       const G = DM.newGame(opts, seed);
       DM.setPlayers(G, np);
       for (let i = 0; i < np; i++) if (who[i]) DM.setBot(G, i, who[i]);
+      if (opts.bat) DM.battleSetup(G, opts.bat);   // 🧪 la Battaglia: punti, ponti e schieramento
       if (opts.mode === 'zombie') { G.names[1] = 'Zombi'; G.zb = { o: 1, lvl: zlvl, nests: 3, regrow: [], pause: 0, best: 0, kills: 0, killed: {} }; }
       // profili: nomi, medaglie e premi di chi gioca; i trofei vanno solo al profilo attivo
       G.looks = L.looks; L.names.forEach((n, i) => { if (n) G.names[i] = n; });
@@ -619,7 +645,7 @@
       const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y);
     },
     nuova: () => { np = 2; DM.showMenu('nuova'); },
-    mode: m => { mode = m === 'classico' && DM.Secrets.hasOrig() ? 'classico' : m === 'zombie' || m === 'scenario' || (m === 'antica' || m === 'medioevo' || m === 'polvere') ? m : 'normale'; DM.showMenu('nuova'); },
+    mode: m => { mode = m === 'classico' && DM.Secrets.hasOrig() ? 'classico' : m === 'zombie' || m === 'scenario' || (m === 'antica' || m === 'medioevo' || m === 'polvere') ? m : 'normale'; if (isBat() && np > DM.BATTLE_MAX_PLAYERS) np = DM.BATTLE_MAX_PLAYERS; DM.showMenu('nuova'); },
     scen: k => { if (DM.scenarioById(k)) { scen = k; sides = [0]; } DM.showMenu('nuova'); },
     sside: k => {
       const S = DM.scenarioById(scen), o = Math.max(0, Math.min(S.sides.length - 1, +k || 0));
@@ -634,6 +660,8 @@
     smcard: k => { smcard = k === '1' || k === 1 || k === true; DM.showMenu('nuova'); },
     iniziaScen: startScenario,
     zlvl: k => { zlvl = DM.ZOMBIE_LEVELS[k] ? k : 'normale'; DM.showMenu('nuova'); },
+    gtype: k => { gtype = k === 'battaglia' ? k : 'guerra'; if (isBat() && np > DM.BATTLE_MAX_PLAYERS) np = DM.BATTLE_MAX_PLAYERS; DM.showMenu('nuova'); },
+    bsize: k => { bsize = DM.BATTLE_SIZES[k] ? k : 'piccola'; DM.showMenu('nuova'); },
     np: n => { np = +n; document.querySelectorAll('[data-m=np]').forEach(x => { x.classList.toggle('on', +x.dataset.arg === np); x.setAttribute('aria-pressed', +x.dataset.arg === np); }); redrawWho(); },
     who: a => { const [i, lvl] = a.split(':'); who[+i] = lvl; if (lvl) lastLvl[+i] = lvl; redrawWho(); },
     inizia: start,

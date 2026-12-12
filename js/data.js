@@ -76,8 +76,9 @@
 
   // ---- Limiti per giro (3) – se un numero è in due intervalli vince il precedente ----
   // dicembre 2026: 2 movimenti già dal 3° giro (prima dal 5°); gli spari raddoppiano a ogni gradino: 1, 2, 4, 8 (prima 5 dal 16°)
-  DM.moveLimit = r => r <= 2 ? 1 : r <= 10 ? 2 : r <= 15 ? 3 : r <= 20 ? 5 : 8;
-  DM.shotLimit = r => r <= 10 ? 1 : r <= 15 ? 2 : r <= 20 ? 4 : 8;
+  // nella Battaglia (🧪, js/battle.js) il limite è fisso: 8, 12 o 16 secondo la grandezza (DM.batLim)
+  DM.moveLimit = r => DM.batLim || (r <= 2 ? 1 : r <= 10 ? 2 : r <= 15 ? 3 : r <= 20 ? 5 : 8);
+  DM.shotLimit = r => DM.batLim || (r <= 10 ? 1 : r <= 15 ? 2 : r <= 20 ? 4 : 8);
   DM.LIMIT_STEPS = [[1, 2], [3, 10], [11, 15], [16, 20], [21, null]];   // i gradini (per la tabella delle Regole)
 
   // ---- Materiali ----
