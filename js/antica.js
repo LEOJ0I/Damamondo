@@ -27,7 +27,7 @@
     L: { name: 'Legionario', label: 'Lg', kind: 'land', range: .5, dmg: 120, hp: 250, land: SPD.L, melee: true, solo: true, shield: .5 },   // shield: i colpi delle frecce a metà (la testuggine)
     K: { name: 'Cavaliere', label: 'Cv', kind: 'land', range: .5, dmg: 150, hp: 150, land: SPD.K, melee: true, solo: true },
     T: { name: 'Elefante', label: 'El', kind: 'land', range: .5, dmg: 800, hp: 3000, land: SPD.T, melee: true },
-    P: { name: 'Catapulta', label: 'Ca', kind: 'land', range: 4, dmg: 200, hp: 500, land: SPD.P, siege: 7.5 },   // 200 alle truppe, 1.500 agli edifici
+    P: { name: 'Catapulta', label: 'Ca', kind: 'land', range: 4, dmg: 300, hp: 500, land: SPD.P, siege: 1500 / 300 },   // 300 alle truppe, 1.500 agli edifici
     C: { name: 'Carro coi buoi', label: 'C', kind: 'land', range: 0, dmg: 0, hp: 3000, land: SPD.C },
     N: { name: 'Trireme', label: 'Tr', kind: 'sea', range: 1, dmg: 400, hp: 2000, sea: 2.5, river: 2.5, ice: 1 },
     X: { name: 'Nave da carico', label: 'NC', kind: 'sea', range: 0, dmg: 0, hp: 8000, sea: 4, river: 0, ice: 3 }

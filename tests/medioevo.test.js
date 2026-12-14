@@ -21,7 +21,7 @@ test('Medioevo: tabelle, nomi e materiali; tornando al normale e all’Antichit�
   assert.equal(DM.TROOP_KEYS, 'SFKPQMOECNX');
   assert.deepEqual(DM.TROOP_KEYS.split('').map(k => DM.TROOPS[k].name), ['Fante', 'Balestriere', 'Cavaliere in armatura', 'Trabucco', 'Ariete', 'Mago', 'Frate', 'Drago', 'Carro coi cavalli', 'Drakkar', 'Cocca']);
   assert.deepEqual(['S', 'F', 'K', 'P', 'Q', 'M', 'E'].map(k => [DM.TROOPS[k].dmg, DM.TROOPS[k].hp, DM.TROOPS[k].range]),
-    [[100, 150, .5], [90, 90, 2.5], [200, 300, .5], [150, 600, 5], [3000, 2000, .5], [0, 80, 0], [600, 4000, 2]]);   // il Mago non combatte
+    [[100, 150, .5], [90, 90, 2.5], [200, 300, .5], [400, 600, 5], [3000, 2000, .5], [0, 80, 0], [600, 4000, 2]]);   // il Mago non combatte
   assert.equal(DM.TROOPS.E.air, 4.5);
   assert.deepEqual([DM.TROOPS.N.river, DM.TROOPS.X.river], [3, 0]);
   for (const k of ['T', 'U', 'A', 'aer', 'mina', 'upg_mina']) assert.equal(DM.COST[k], undefined, k);
@@ -366,11 +366,11 @@ test('dietro le mura: il corpo a corpo non arriva, chi tira da lontano fa metà 
   const b = fresh(DM.addUnit(G, 'F', 0, 28.5, 25));
   assert.match(DM.shootAt(G, b, tg()), /50 danni\..*Dietro le mura: metà danno/);
   assert.equal(foe.hp, 4950);
-  // il Trabucco dà il colpo pieno (150 × armatura 0,7 = 105)
+  // il Trabucco dà il colpo pieno (400 × armatura 0,7 = 280)
   const p = fresh(DM.addUnit(G, 'P', 0, 27, 25));
   const r = DM.shootAt(G, p, tg());
   assert.ok(!/metà danno/.test(r), r);
-  assert.equal(foe.hp, 4950 - 105);
+  assert.equal(foe.hp, 4950 - 280);
   // senza muro in mezzo (da sopra il muro) il Fante colpisce come sempre
   const f2 = fresh(DM.addUnit(G, 'S', 0, 30.3, 25.45));
   assert.match(DM.shootAt(G, f2, tg()), /danni/);

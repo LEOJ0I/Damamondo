@@ -23,7 +23,7 @@ test('Polvere da sparo: tabelle, nomi e materiali; tornando al normale tutto tor
   assert.deepEqual(DM.TROOP_KEYS.split('').map(k => DM.TROOPS[k].name),
     ['Moschettiere', 'Granatiere', 'Ussaro', 'Cannone', 'Mongolfiera', 'Carro coi cavalli', 'Fregata', 'Vascello di linea', 'Galeone da carico']);
   assert.deepEqual(['S', 'R', 'K', 'P', 'N', 'V'].map(k => [DM.TROOPS[k].dmg, DM.TROOPS[k].hp, DM.TROOPS[k].range]),
-    [[90, 120, 1.5], [120, 150, 1], [180, 220, .5], [300, 800, 4], [400, 2500, 2.5], [800, 5000, 3]]);
+    [[90, 120, 1.5], [120, 150, 1], [180, 220, .5], [500, 800, 4], [400, 2500, 2.5], [800, 5000, 3]]);
   assert.equal(Math.round(DM.TROOPS.P.dmg * DM.TROOPS.P.siege), 2500);
   assert.deepEqual([DM.TROOPS.B.air, DM.TROOPS.B.hp, DM.TROOPS.X.hp], [2, 300, 8000]);
   assert.deepEqual([DM.TROOPS.N.sea, DM.TROOPS.N.river, DM.TROOPS.V.sea, DM.TROOPS.V.river, DM.TROOPS.X.sea, DM.TROOPS.X.river], [4, 2, 2.5, 0, 3, 0]);
@@ -115,7 +115,7 @@ test('Mongolfiera: +1 cm di gittata a chi le sta vicino; la polvere bagnata dime
   // polvere bagnata: Moschettieri e Cannoni a metà, Granatieri e Ussari no
   G.events.push({ k: 'bagnata', until: G.round + 3 });
   const gr = DM.addUnit(G, 'R', 0, 35, 28), cn = DM.addUnit(G, 'P', 0, 35, 29);
-  assert.deepEqual([DM.stat(G, mo)[0], DM.stat(G, cn)[0], DM.stat(G, gr)[0], DM.stat(G, us)[0]], [45, 150, 120, 180]);
+  assert.deepEqual([DM.stat(G, mo)[0], DM.stat(G, cn)[0], DM.stat(G, gr)[0], DM.stat(G, us)[0]], [45, 250, 120, 180]);
   G.events = [];
   // vento: la Mongolfiera a metà, le navi ×1,5; la gittata non cambia (al contrario dell'Antichità)
   const fr = DM.addUnit(G, 'N', 0, 55, 10);

@@ -32,7 +32,7 @@
     S: { name: 'Moschettiere', label: 'Mo', kind: 'land', range: 1.5, dmg: 90, hp: 120, land: SPD.S, gun: true, square: true },
     R: { name: 'Granatiere', label: 'Gr', kind: 'land', range: 1, dmg: 120, hp: 150, land: SPD.R, solo: true, splash: 2 },
     K: { name: 'Ussaro', label: 'Us', kind: 'land', range: .5, dmg: 180, hp: 220, land: SPD.K, melee: true, solo: true, cav: true, plural: 'Ussari' },
-    P: { name: 'Cannone', label: 'Cn', kind: 'land', range: 4, dmg: 300, hp: 800, land: SPD.P, siege: 2500 / 300, mech: true, gun: true },   // 300 alle truppe, 2.500 agli edifici
+    P: { name: 'Cannone', label: 'Cn', kind: 'land', range: 4, dmg: 500, hp: 800, land: SPD.P, siege: 2500 / 500, mech: true, gun: true },   // 500 alle truppe, 2.500 agli edifici
     B: { name: 'Mongolfiera', label: 'Mf', kind: 'air', range: 0, dmg: 0, hp: 300, air: 2, solo: true, spotter: 1.5, mech: true },
     C: { name: 'Carro coi cavalli', label: 'C', kind: 'land', range: 0, dmg: 0, hp: 3000, land: SPD.C, mech: true },
     N: { name: 'Fregata', label: 'Fr', kind: 'sea', range: 2.5, dmg: 400, hp: 2500, sea: 4, river: 2, ice: 1, mech: true, gun: true, board: true },

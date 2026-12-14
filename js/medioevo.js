@@ -36,7 +36,7 @@
     S: { name: 'Fante', label: 'Fa', kind: 'land', range: .5, dmg: 100, hp: 150, land: SPD.S, melee: true },
     F: { name: 'Balestriere', label: 'Ba', kind: 'land', range: 2.5, dmg: 90, hp: 90, land: SPD.F, solo: true, bolt: true, vsAir: 2 },
     K: { name: 'Cavaliere in armatura', label: 'Cv', kind: 'land', range: .5, dmg: 200, hp: 300, land: SPD.K, melee: true, solo: true, armor: .7 },
-    P: { name: 'Trabucco', label: 'Tb', kind: 'land', range: 5, dmg: 150, hp: 600, land: SPD.P, siege: 2000 / 150, mech: true },   // 150 alle truppe, 2.000 agli edifici
+    P: { name: 'Trabucco', label: 'Tb', kind: 'land', range: 5, dmg: 400, hp: 600, land: SPD.P, siege: 2000 / 400, mech: true },   // 400 alle truppe, 2.000 agli edifici
     Q: { name: 'Ariete', label: 'At', kind: 'land', range: .5, dmg: 3000, hp: 2000, land: SPD.Q, melee: true, siege: 1, siegeOnly: true, mech: true },
     M: { name: 'Mago', label: 'Mg', kind: 'land', range: 0, dmg: 0, hp: 80, land: SPD.M, solo: true, magic: true, heal: 150, plural: 'Maghi' },
     // il Frate: solo negli scenari storici, al posto del Mago; non combatte, cura i feriti
