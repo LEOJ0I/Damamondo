@@ -9,7 +9,8 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 - Mostrare un'anteprima delle cose nuove e aspettare l'ok.
 - Spiegare bene ogni modifica prima di farla; dire sempre la propria opinione.
 - "Dimmi solo" / "non fare niente" = solo rispondere, nessuna modifica.
-- Salvare su GitHub solo dopo "vai pure"; niente PR.
+- Salvare su GitHub solo dopo "vai pure"; niente PR. Anche "va bene" vuol dire salvare, ma va letto nel contesto ("vai pure" è più chiaro).
+- I punti dell'Assedio (e i prezzi delle truppe) non si cambiano senza decidere insieme. "Non partire subito" = prima spiegare.
 - Nei testi del gioco "istantaneamente", mai "teletrasporto".
 - Idee nuove nel 🧪 Laboratorio. I confini seguono fiumi e creste.
 - Notifica alla fine dei lavori lunghi.
@@ -32,15 +33,24 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 - FATTO: "colpita anche 1 truppa vicina" (prima "colpite").
 - Palude: la difesa vince 32-13, ma non per i giri (provato con un sesto in più invece di un terzo: 33-12, uguale; rimesso un terzo).
   Il bot che attacca si impantana nella palude: va migliorato perché scelga il lato asciutto e le giri intorno.
-1. Poi i punti dell'Assedio (non cambiarli senza decidere insieme): forse il fiume (13-20).
+- FATTO: il bot che attacca non si impantana più. Erano due difetti: (1) una mossa rifiutata ("Lì non c'è posto")
+  dopo uno sparo non si annullava e lasciava la truppa sovrapposta a un'altra, bloccata per sempre (era un difetto
+  delle regole del movimento, non solo del bot: ora la truppa resta dov'era e la mossa non conta); (2) sulla riva di
+  un fiume il bot non trovava la strada per il ponte. Nuove partite (168): l'attacco vince 91, la difesa 77.
+  Pianura 22-11, collina 27-30, fiume 25-8, palude 17-28 (attacco-difesa). Prima palude 13-32.
+1. DA DECIDERE: i punti dell'Assedio. Ora il fiume (25-8) e la pianura (22-11) vanno troppo all'attacco,
+   la palude (17-28) ancora alla difesa.
 
 - NUOVO: Battaglia, chi tira da lontano e chi vola vince troppo (bot contro bot: il Difensivo vince quasi sempre,
   l'Assalto perde quasi sempre, l'Assalto aereo di Damamondo 18-0). Capire se è il bot (attacca a ondate?) o le regole,
   prima di rimettere gli eserciti pronti.
+  Provato: il bot ora carica tutto insieme quando i nemici che tirano da lontano sono vicini, ma non basta.
+  Il problema sono le regole: un Balestriere costa 1 punto come un Fante ma vale molto di più
+  (50 Fanti contro 50 Balestrieri: 0-12; 16 Cavalieri contro 48 Balestrieri: 0-12). DA DECIDERE: i prezzi in Battaglia.
 
 ## Prossimi passi, in ordine
 1. Finire la Battaglia: FATTO numero di giri (Pochi, Normali, Tanti, Senza limite) e «📍 Schiera da solo».
-   Eserciti pronti: decisi ma tolti per ora (vedi sotto), da rimettere quando la Battaglia è equilibrata. Battaglia online.
+   Eserciti pronti: decisi ma tolti per ora (vedi sotto), da rimettere quando la Battaglia è equilibrata. FATTO: Battaglia e Assedio online (col Laboratorio di chi crea la stanza).
    La ritirata: solo se Battaglia e Assedio entrano in Damamondo Regni.
 2. Battaglie storiche: Termopili, Zama, Campaldino, Lepanto, Invincibile Armata, Waterloo.
 3. Timer dei turni online.

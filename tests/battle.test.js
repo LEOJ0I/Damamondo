@@ -199,6 +199,12 @@ test('Battaglia: ogni truppa occupa un cerchio; non si passa attraverso i nemici
   assert.ok(Math.hypot(g.x - f.x, g.y - f.y) >= .59);
   // chi vola passa sopra a tutti
   assert.ok(!DM.battleCrowd(G, 'E', 0, b.x, b.y, null), 'il Drago sopra al Fante');
+  // nessun posto (anche dopo aver sparato, quando la mossa non si può più annullare): resta dov'era e la mossa non conta
+  const h = DM.addUnit(G, 'S', 0, 12, 7), k = DM.addUnit(G, 'S', 0, 12.65, 7), m0 = G.moved;
+  h.s = 1;
+  assert.match(DM.moveUnit(G, h, 12.06, 7), /Lì non c’è posto/);
+  assert.deepEqual([h.x, h.y, G.moved], [12, 7, m0]);
+  assert.ok(Math.hypot(h.x - k.x, h.y - k.y) >= .6);
 });
 
 test('Battaglia: colline e boschi coprono la vista; dall’alto si vede; chi tira a parabola ci tira sopra', () => {

@@ -228,7 +228,24 @@
       const segBtn = (on, k, v, t, hostAct) => `<button type="button"${host ? ` data-m="${hostAct}" data-arg="${v}"` : tip(k, v)} aria-pressed="${on}"${on ? ' class="on"' : ''}>${t}</button>`;
       const ON = DM.NET_OPTS, o = R.opts || {};
       const optSel = k => `<label>${ON[k][0]} <select data-mopt="${k}">${ON[k][1].map((t, v) => `<option value="${v}"${+o[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
-      const optKeys = R.mode === 'classico' ? ['isl'] : ['isl', 'hum', 'temp', 'comp', 'evt'];
+      const bt = O.batType(), bo = R.opts || {};   // 🧪 Battaglia e Assedio (col Laboratorio del capo)
+      const optKeys = bt !== 'guerra' ? [] : R.mode === 'classico' ? ['isl'] : ['isl', 'hum', 'temp', 'comp', 'evt'];
+      const batBtn = (k, v, t, on, off) => `<button type="button"${host ? ` data-m="mbat" data-arg="${k}=${v}"` : tip('bat:' + k, v)} aria-pressed="${on}"${on ? ' class="on"' : ''}${off ? ' disabled' : ''}>${t}</button>`;
+      const BS = DM.BATTLE_SIZES, bs = BS && BS[bo.bs] ? bo.bs : 'piccola', giri = DM.BATTLE_ROUNDS && DM.BATTLE_ROUNDS[bo.giri] ? bo.giri : 'normali';
+      const batCards = !R.lab || !DM.BATTLE_MODES || !DM.BATTLE_MODES.includes(R.mode) ? '' :
+        '<div class="card"><b>🧪 Tipo di partita</b><span class="seg wide" role="group" aria-label="Tipo di partita">' +
+          batBtn('gt', 'guerra', 'Guerra', bt === 'guerra') + batBtn('gt', 'battaglia', '⚔️ Battaglia', bt === 'battaglia') +
+          batBtn('gt', 'assedio', '🏰 Assedio', bt === 'assedio', !(DM.SIEGE_MODES && DM.SIEGE_MODES.includes(R.mode))) + '</span>' +
+          (bt === 'battaglia' ? '<small class="sub">Ognuno compra il suo esercito con i punti e lo schiera nella sua zona, senza vedere quello degli altri. Vince chi distrugge tutte le truppe nemiche (o, allo scadere dei giri, chi ne ha di più in campo). Al massimo ' + O.maxNp() + ' giocatori.</small>' :
+            bt === 'assedio' ? '<small class="sub">In due: il Giocatore 1 (' + capo + ') attacca, il Giocatore 2 difende la città con le mura.</small>' : '') + '</div>' +
+        (bt === 'guerra' ? '' : '<div class="card"><b>Grandezza</b><span class="seg wide" role="group" aria-label="Grandezza">' +
+          Object.keys(BS).map(k => batBtn('bs', k, BS[k].name, bs === k)).join('') + '</span>' +
+          `<small class="sub">${BS[bs].sz === 30 ? '1 foglio' : (BS[bs].sz / 30) ** 2 + ' fogli'} · ${bt === 'assedio' ? 'chi attacca ' + Math.round(BS[bs].pts * (bo.ring ? DM.SIEGE_RING : 1)) + ' punti, chi difende ' + Math.round(BS[bs].pts * DM.siegeDef(bs)) : BS[bs].pts + ' punti a testa'} · ${BS[bs].lim} mosse e ${BS[bs].lim} spari per turno</small></div>`) +
+        (bt === 'battaglia' ? '<div class="card"><b>Giri</b><span class="seg wide" role="group" aria-label="Quanti giri">' +
+          Object.keys(DM.BATTLE_ROUNDS).map(k => batBtn('giri', k, DM.BATTLE_ROUNDS[k].name, giri === k)).join('') + '</span>' +
+          `<small class="sub">${DM.battleRounds(bs, giri) ? 'Al massimo ' + DM.battleRounds(bs, giri) + ' giri.' : 'Senza limite: si combatte finché resta un esercito solo.'}</small></div>` : '') +
+        (bt === 'assedio' ? '<div class="card"><b>La città è già circondata?</b><span class="seg wide" role="group" aria-label="La città è già circondata">' +
+          batBtn('ring', 'no', 'No', !bo.ring) + batBtn('ring', 'si', 'Sì', !!bo.ring) + '</span></div>' : '');
       // suggerimenti arrivati (solo il capo li vede)
       const tips = host && O.tips.length ? '<div class="card tips"><b>💡 Suggerimenti</b>' + O.tips.map(t => `<div class="mrow"><i class="dot" style="background:${DM.PLAYER_COLORS[t.from]}"></i><span class="mwho"><b>${e(R.seats[t.from] ? R.seats[t.from].name : '?')}</b> propone: ${e(O.tipLabel(t.k, t.v))}</span>` +
         `<span class="mctl"><button type="button" class="go" data-m="mtipsi" data-arg="${t.id}">✅ Sì</button><button type="button" data-m="mtipno" data-arg="${t.id}">✖ No</button></span></div>`).join('') + '</div>' : '';
@@ -241,10 +258,11 @@
         (host ? '<div class="r">' + `<button type="button" data-m="mcopia">📋 Copia</button>` + (navigator.share ? `<button type="button" data-m="mcondividi">📤 Condividi</button>` : '') + '</div><small class="sub">Dallo ai tuoi amici: lo scrivono in “Entra con un codice”.</small>' : '') + '</div>' +
         '<div class="card"><b>Modalità</b>' + hint + '<span class="seg wide modes" role="group" aria-label="Modalità">' + modes.map(([k, t]) => segBtn(R.mode === k, 'mode', k, t, 'mmode')).join('') + '</span>' +
           (R.mode === 'antica' ? '<small class="sub">Truppe, armi e materiali dell’Antichità (vedi le Regole).</small>' : R.mode === 'medioevo' ? '<small class="sub">Truppe, magia e armi del Medioevo (vedi le Regole).</small>' : R.mode === 'polvere' ? '<small class="sub">Truppe, navi, tesori e armi della Polvere da sparo (vedi le Regole).</small>' : '') + '</div>' +
+        batCards +
         (R.mode === 'scenario' ? netScenario(R, O, host) :
-        '<div class="card"><b>Quanti giocatori?</b><div class="r">' + [2, 3, 4, 5, 6].map(n => `<button type="button" class="np${n === R.np ? ' on' : ''}"${host ? ` data-m="mnp" data-arg="${n}"` : tip('np', n)} aria-pressed="${n === R.np}">${n}</button>`).join('') + '</div></div>' +
+        '<div class="card"><b>Quanti giocatori?</b><div class="r">' + [2, 3, 4, 5, 6].filter(n => n <= O.maxNp()).map(n => `<button type="button" class="np${n === R.np ? ' on' : ''}"${host ? ` data-m="mnp" data-arg="${n}"` : tip('np', n)} aria-pressed="${n === R.np}">${n}</button>`).join('') + '</div></div>' +
         '<div class="card"><b>Chi gioca</b>' + R.seats.slice(0, R.np).map(seat).join('') + '</div>' +
-        '<div class="card"><b>La mappa</b><div class="opts">' + optKeys.map(optSel).join('') + '</div>' +
+        '<div class="card"><b>' + (bt === 'guerra' ? 'La mappa' : bt === 'assedio' ? 'La città' : 'Il campo') + '</b>' + '<div class="opts">' + optKeys.map(optSel).join('') + '</div>' +
           `<label>Numero mappa <input type="text" id="mseed" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="off" placeholder="a caso" value="${e(R.seed || '')}" aria-label="Numero mappa"></label>` +
           '<small>Vuoto = a caso. Stesse opzioni + stesso numero = stessa mappa.</small></div>') +
         chat +
@@ -609,6 +627,7 @@
     mnp: n => DM.Online.setNp(+n),
     mseat: a => { const [i, k] = a.split(':'); DM.Online.setSeat(+i, k, 'normale'); },
     mmode: m => DM.Online.setMode(m),
+    mbat: a => { const [k, v] = a.split('='); DM.Online.setBat(k, v); },
     mside: k => DM.Online.side(+k),
     msopt: a => { const [k, v] = a.split('='); DM.Online.setScenOpt(k, v); },
     mtip: a => { const [k, v] = a.split('='); DM.Online.suggest(k, k === 'np' ? +v : /^opt:/.test(k) ? +v : v); },

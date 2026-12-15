@@ -484,7 +484,8 @@
     },
     // manda a tutti la stanza (senza i dati interni)
     share() {
-      const pub = { code: this.room.code, mode: this.room.mode, np: this.room.np, opts: this.room.opts, seed: this.room.seed || '', scen: this.room.scen || '', lvl: this.room.lvl || '', started: !!this.inGame,
+      this.room.lab = labOn() ? 1 : 0;   // 🧪 col Laboratorio del capo: anche Battaglia e Assedio
+      const pub = { code: this.room.code, mode: this.room.mode, np: this.room.np, opts: this.room.opts, lab: this.room.lab, seed: this.room.seed || '', scen: this.room.scen || '', lvl: this.room.lvl || '', started: !!this.inGame,
         seats: this.room.seats.slice(0, this.room.np).map(s => Object.assign({ kind: s.kind, name: s.name || '', title: s.title || '', lvl: s.lvl || '', temp: !!s.temp }, s.side !== undefined ? { side: s.side } : {})) };
       Object.values(this.conns).forEach(k => k.c.send({ t: 'room', room: pub, seat: k.seat }));
       this.changed();
@@ -492,7 +493,7 @@
     // il capo cambia la stanza
     setNp(n) {
       if (this.role !== 'host' || this.room.mode === 'scenario') return;   // negli scenari i posti sono gli stati
-      n = Math.max(2, Math.min(6, +n));
+      n = Math.max(2, Math.min(this.maxNp(), +n));
       // chi è già dentro non perde il posto: si scende solo fin dove ci sono persone
       const last = Math.max(1, ...this.room.seats.map((s, i) => s.kind === 'peer' ? i : 0));
       this.room.np = Math.max(n, last + 1);
@@ -525,6 +526,40 @@
         if (R.mode === 'scenario') { R.np = Math.max(2, ...ps.map(i => i + 1)); R.seats.forEach(z => { delete z.side; }); R.seats.length = Math.max(R.np, 2); }
         R.mode = m === 'classico' && DM.Secrets && DM.Secrets.hasOrig() ? 'classico' : (m === 'antica' || m === 'medioevo' || m === 'polvere') ? m : 'normale';
       }
+      this.fixBat();
+      this.share();
+    },
+    // ---- 🧪 Battaglia e Assedio (solo col Laboratorio del capo) ----
+    // room.opts.gt: 'guerra' | 'battaglia' | 'assedio'; bs: la grandezza; giri (Battaglia); ring: la città già circondata (Assedio)
+    batType() {
+      const R = this.room, gt = R && R.opts && R.opts.gt;
+      if (!R || !R.lab || R.mode === 'scenario') return 'guerra';
+      if (gt === 'assedio' && DM.SIEGE_MODES && DM.SIEGE_MODES.includes(R.mode)) return 'assedio';
+      if (gt === 'battaglia' && DM.BATTLE_MODES && DM.BATTLE_MODES.includes(R.mode)) return 'battaglia';
+      return 'guerra';
+    },
+    maxNp() { const t = this.batType(); return t === 'assedio' ? 2 : t === 'battaglia' ? DM.BATTLE_MAX_PLAYERS || 4 : 6; },
+    batOk(k, v) {
+      if (k === 'gt') return v === 'guerra' || v === 'battaglia' || v === 'assedio';
+      if (k === 'bs') return !!(DM.BATTLE_SIZES && DM.BATTLE_SIZES[v]);
+      if (k === 'giri') return !!(DM.BATTLE_ROUNDS && DM.BATTLE_ROUNDS[v]);
+      if (k === 'ring') return v === 'si' || v === 'no';
+      return false;
+    },
+    // il tipo di partita che non va con la modalità torna "Guerra"; i giocatori in più (solo posti vuoti o bot) si tolgono
+    fixBat() {
+      const R = this.room, o = R.opts;
+      if (o.gt && o.gt !== 'guerra' && this.batType() === 'guerra') o.gt = 'guerra';
+      if (R.mode === 'scenario') return;
+      const last = Math.max(1, ...R.seats.map((z, i) => z.kind === 'peer' || z.kind === 'host' ? i : 0));
+      R.np = Math.max(2, Math.min(R.np, Math.max(this.maxNp(), last + 1)));
+    },
+    setBat(k, v) {
+      if (this.role !== 'host' || this.inGame || !this.batOk(k, v)) return;
+      const o = this.room.opts;
+      if (k === 'ring') o.ring = v === 'si' ? 1 : 0; else o[k] = v;
+      if (k === 'gt' && v === 'assedio') this.room.np = 2;
+      this.fixBat();
       this.share();
     },
     // scenari: il primo stato che nessuno ha ancora scelto
@@ -580,6 +615,7 @@
       if (k === 'seed') return typeof v === 'string' && cleanSeed(v) === v;
       if (/^opt:/.test(k)) { const o = OPTS[k.slice(4)]; return !!o && +v >= o[0] && +v <= o[1]; }
       if (/^bot:[1-5]$/.test(k)) return v === 'open' || !!(DM.BOT_LEVELS && DM.BOT_LEVELS[v]);
+      if (/^bat:/.test(k)) return this.batOk(k.slice(4), v);
       return false;
     },
     tipLabel(k, v) {
@@ -587,6 +623,10 @@
       if (k === 'np') return v + ' giocatori';
       if (k === 'seed') return v === '' ? 'mappa a caso' : 'mappa numero ' + v;
       if (/^opt:/.test(k)) { const [n, L] = OPT_NAMES[k.slice(4)]; return n + ': ' + L[+v]; }
+      if (k === 'bat:gt') return v === 'battaglia' ? 'una Battaglia' : v === 'assedio' ? 'un Assedio' : 'una partita normale (Guerra)';
+      if (k === 'bat:bs') return 'grandezza ' + (DM.BATTLE_SIZES[v] ? DM.BATTLE_SIZES[v].name : v);
+      if (k === 'bat:giri') return 'giri: ' + (DM.BATTLE_ROUNDS[v] ? DM.BATTLE_ROUNDS[v].name : v);
+      if (k === 'bat:ring') return v === 'si' ? 'la città già circondata' : 'la città non circondata';
       const i = +k.slice(4);
       return v === 'open' ? 'togliere il bot del posto ' + (i + 1) : 'un bot ' + (DM.BOT_LEVELS[v] || v) + ' nel posto ' + (i + 1);
     },
@@ -601,6 +641,7 @@
       if (!this.tipOk(k, v) || this.inGame) return;
       if (k === 'mode' && v === 'classico' && !(DM.Secrets && DM.Secrets.hasOrig())) return;
       if (k === 'scen' && DM.scenarioById(v) && DM.scenarioById(v).lab && !labOn()) return;
+      if (/^bat:/.test(k) && !labOn()) return;   // 🧪 Battaglia e Assedio solo col Laboratorio del capo
       this.tips = this.tips.filter(t => !(t.from === from && t.k === k)).concat([{ id: ++this.tipId, from, k, v }]).slice(-6);
       if (DM.Sfx) DM.Sfx.play('select');
       const t = this.tips[this.tips.length - 1], who = this.room.seats[from] ? this.room.seats[from].name : 'Un amico';
@@ -619,6 +660,7 @@
         else if (t.k === 'np') this.setNp(+t.v);
         else if (t.k === 'seed') this.setSeed(t.v);
         else if (/^opt:/.test(t.k)) this.setOpt(t.k.slice(4), t.v);
+        else if (/^bat:/.test(t.k)) this.setBat(t.k.slice(4), t.v);
         else { const i = +t.k.slice(4); if (i < this.room.np && this.room.seats[i].kind !== 'peer') this.setSeat(i, t.v === 'open' ? 'open' : 'bot', t.v); }
       }
       this.note((yes ? '✅ Sì a ' : '❌ No a ') + who + ': ' + this.tipLabel(t.k, t.v));
@@ -674,6 +716,7 @@
       const R = this.room;
       if (!R.seats.slice(0, R.np).some(s => s.kind === 'peer')) { this.status = 'Aspetta che entri almeno un amico (per giocare da solo usa “Locale”).'; this.changed(); return; }
       if (R.mode === 'scenario') { this.startScenario(); return; }
+      if (this.batType() !== 'guerra') { this.startBattle(); return; }
       for (let i = 1; i < R.np; i++) if (R.seats[i].kind === 'open') R.seats[i] = { kind: 'bot', name: DM.BOT_NAMES[i], lvl: 'normale' };   // i posti liberi: bot Normali
       const o = R.opts, cl = R.mode === 'classico';
       const opts = cl ? { isl: o.isl, mode: 'classico' } : { isl: o.isl, hum: o.hum, temp: o.temp, comp: o.comp };
@@ -697,6 +740,24 @@
         G.names[i] = s.name; G.looks.push(s.look || null);
       });
       this.launch(G, special);
+    },
+    // 🧪 Battaglia e Assedio: il campo viene dalla grandezza e dal numero (niente mappe segrete: lì non ci sono)
+    startBattle() {
+      const R = this.room, o = R.opts, siege = this.batType() === 'assedio';
+      if (R.np > this.maxNp()) { this.status = siege ? 'L’Assedio si gioca in due: togli i giocatori in più.' : 'La Battaglia si gioca al massimo in ' + this.maxNp() + '.'; this.changed(); return; }
+      for (let i = 1; i < R.np; i++) if (R.seats[i].kind === 'open') R.seats[i] = { kind: 'bot', name: DM.BOT_NAMES[i], lvl: 'normale' };
+      const bs = DM.BATTLE_SIZES[o.bs] ? o.bs : 'piccola', mode = R.mode === 'normale' ? undefined : R.mode;
+      const opts = siege ? { bat: bs, sz: DM.BATTLE_SIZES[bs].sz, mode, siege: true, ring: !!o.ring } : { bat: bs, sz: DM.BATTLE_SIZES[bs].sz, mode, giri: DM.BATTLE_ROUNDS[o.giri] ? o.giri : 'normali' };
+      const G = DM.newGame(opts, R.seed !== undefined && R.seed !== '' ? +R.seed : 1 + Math.floor(Math.random() * 9999));
+      DM.setPlayers(G, R.np);
+      G.looks = [];
+      R.seats.slice(0, R.np).forEach((s, i) => {
+        if (s.kind === 'bot') { DM.setBot(G, i, s.lvl); G.looks.push(null); return; }
+        G.names[i] = s.name; G.looks.push(s.look || null);
+      });
+      DM.battleSetup(G, bs);   // punti, ponti e schieramento (ognuno vede solo il suo)
+      this.launch(G, false);
+      if (siege && DM.siegeGroundText) this.tell('🏰', DM.siegeGroundText(G).replace(/^🏰 /, ''));   // com'è il terreno della città, per tutti
     },
     // scenari: ogni persona guida lo stato che ha scelto; i posti diventano gli stati (gli altri: bot)
     startScenario() {

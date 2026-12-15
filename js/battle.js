@@ -229,6 +229,7 @@
   DM.moveUnit = function (G, u, tx, ty) {
     if (!G || !G.bat || G.bat.dep || !u) return move0.apply(this, arguments);
     const m0 = G.moved, x0 = u.x, y0 = u.y;
+    const snap = DM.armyOf(G, u).map(v => [v, v.x, v.y, v.prev ? v.prev.slice() : v.prev, v.px, v.py, v.cl, v.m, v.mc, v.free]);   // per rimettere tutto com'era (anche dopo uno sparo)
     let msg;
     block = blockFor(G, u);
     try { msg = move0.apply(this, arguments); } finally { block = null; }
@@ -238,7 +239,8 @@
       const x = fx - dx / L * back, y = fy - dy / L * back;
       if (DM.canStand(G, u.t, x, y, u.o) && !DM.battleCrowd(G, u.t, u.o, x, y, u)) { u.x = x; u.y = y; DM.syncCarried(G); return msg + ' Si ferma un po’ prima: lì c’è già un’altra truppa.'; }
     }
-    DM.undoMove(G, u);
+    snap.forEach(([v, x, y, prev, px, py, cl, m, mc, free]) => { Object.assign(v, { x, y, prev, px, py, cl, m, mc }); if (free === undefined) delete v.free; else v.free = free; });
+    G.moved = m0; DM.syncCarried(G);
     return 'Lì non c’è posto: ogni truppa occupa un cerchio (' + DM.trName(u.t, u.o) + ' ' + DM.fmtCm(DM.footprint(u.t)) + ' cm). Scegli un punto libero.';
   };
 
@@ -584,7 +586,7 @@
         return [EP[m], DM.battleKeys(G0).map(t => DM.TROOPS[t].name + ' ' + DM.battlePrice(t)).join(' · ')];
       });
       return '<section class="rule" id="regB"><h3>⚔️ La Battaglia 🧪</h3>' +
-        art('Si sceglie in «Nuova partita», alla voce «Tipo di partita» (solo col 🧪 Laboratorio acceso), in Damamondo e nelle epoche (Antichità, Medioevo, Polvere da sparo). Da 2 a ' + DM.BATTLE_MAX_PLAYERS + ' giocatori. Valgono le regole di Damamondo sulle truppe (mosse, spari, biomi), ma non ci sono città, miniere, soldi, territori e carte dei giri, e nemmeno gli eserciti: ogni truppa si muove da sola.', 'Che cos’è') +
+        art('Si sceglie in «Nuova partita», alla voce «Tipo di partita» (solo col 🧪 Laboratorio acceso), anche nel Multiplayer (col Laboratorio di chi crea la stanza), in Damamondo e nelle epoche (Antichità, Medioevo, Polvere da sparo). Da 2 a ' + DM.BATTLE_MAX_PLAYERS + ' giocatori. Valgono le regole di Damamondo sulle truppe (mosse, spari, biomi), ma non ci sono città, miniere, soldi, territori e carte dei giri, e nemmeno gli eserciti: ogni truppa si muove da sola.', 'Che cos’è') +
         art('La grandezza decide i punti a testa, la misura del campo e quante mosse e quanti spari si fanno a ogni turno (sempre gli stessi, dal primo all’ultimo giro).', 'Grandezza') +
         table(['Grandezza', 'Punti', 'Campo', 'Mosse e spari'], Object.keys(S).map(k => [S[k].name, S[k].pts, (S[k].sz === 30 ? '1 foglio' : (S[k].sz / 30) ** 2 + ' fogli') + ' (' + S[k].sz + ' × ' + Math.round(S[k].sz * .7) + ' cm)', S[k].lim])) +
         art('In «Nuova partita» si sceglie anche quanti giri al massimo: Pochi, Normali, Tanti o Senza limite. Allo scadere dei giri vince chi ha più punti di truppe in campo; senza limite si combatte finché resta un esercito solo.', 'Giri') +

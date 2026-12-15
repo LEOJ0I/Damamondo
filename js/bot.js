@@ -708,9 +708,23 @@
               front = { far: v => f.length ? Math.min(...f.map(w => dist(w, v))) : Math.min(...Z.map(z => dist(z, v))) };
               const all = own().filter(v => !T[v.t].heal && T[v.t].kind !== 'sea' && !(SG && T[v.t].siege)).map(front.far).sort((a, b) => a - b);   // (🧪 Assedio: senza le macchine, che sono lente)
               front.mid = all[all.length >> 1];
+              // chi tira da lontano tra i nemici che si vedono, con la sua portata (da bordo a bordo)
+              front.rng = E.filter(v => v.t && !v.k && T[v.t] && !T[v.t].melee && DM.stat(G, v)[0] > 0 && DM.stat(G, v)[1] > 0).map(v => ({ v, r: DM.stat(G, v)[1] + DM.footprint(v.t) / 2 }));
+              // la carica: chi è sotto il tiro nemico o a un passo; si parte tutti insieme (con le mosse di un turno), non uno alla volta
+              const reachOf = (v, extra) => front.rng.some(z => dist(z.v, v) <= z.r + DM.footprint(v.t) / 2 + extra + .3);
+              const mine = own().filter(v => !T[v.t].heal && T[v.t].kind !== 'sea' && DM.stat(G, v)[0] > 0 && !v.carried);
+              front.fire = !SG && mine.some(v => reachOf(v, 0));
+              front.nearN = SG ? 0 : mine.filter(v => reachOf(v, DM.baseSpeed(G, v.t, v.x, v.y, v.o))).length;
+              front.need = Math.min(DM.moveLimit(G.round) - G.moved, Math.max(3, Math.ceil(mine.length / 3)));
             }
             const lead = front.mid - front.far(u), keep = e ? st[1] + fp(e) : target && target.x1 !== undefined ? st[1] * .8 : 1;
-            if (target && dist(target, u) > Math.max(keep + .3, target.x1 !== undefined ? 0 : 2) && lead < (SG ? 4 : 3)) { goal = () => pathTo(u, target, keep); score = 12 + lead * .5; }
+            // 🧪 Battaglia: sotto il tiro nemico non si aspetta il resto dell'esercito (si carica il nemico più vicino);
+            // chi è davanti al grosso aspetta appena fuori dalla portata dei tiratori nemici, non dentro
+            const me = DM.footprint(u.t) / 2, fire = !SG && front.rng.some(z => dist(z.v, u) <= z.r + me + .3);
+            const near = !SG && front.rng.some(z => dist(z.v, u) <= z.r + me + DM.baseSpeed(G, u.t, u.x, u.y, u.o) + .3);
+            const charge = fire || (near && (front.fire || front.nearN >= front.need));   // c'è già chi è sotto tiro, o si è in abbastanza
+            if (charge && e) { goal = () => pathTo(u, e, (st[1] + fp(e)) * .9); score = 21 - dist(u, e) * .1; }
+            else if (target && dist(target, u) > Math.max(keep + .3, target.x1 !== undefined ? 0 : 2) && lead < (SG ? 4 : 3) && !(near && lead > .5)) { goal = () => pathTo(u, target, keep); score = 12 + lead * .5; }
           }
         } else if (G.bat && T[u.t].heal) {
           // chi cura segue la truppa sua più vicina al nemico (restando un po' dietro)
@@ -769,7 +783,14 @@
         if (goal && (!best || score + rnd() > best.score)) best = { u, goal, score: score + rnd(), march: isMarch };
       }
       if (!best) break;
-      const { u } = best, goal = typeof best.goal === 'function' ? best.goal() : best.goal;   // 🧪 Battaglia: la strada si cerca solo per chi si muove davvero
+      const { u } = best;
+      let goal = typeof best.goal === 'function' ? best.goal() : best.goal;   // 🧪 Battaglia: la strada si cerca solo per chi si muove davvero
+      // 🧪 Battaglia: se dove va c'è già qualcuno, il posto libero più vicino lì intorno (così non si spreca la mossa fermandosi prima)
+      if (G.bat && Array.isArray(goal) && DM.battleCrowd(G, u.t, o, goal[0], goal[1], u)) {
+        const g0 = goal, free = ring(g0[0], g0[1], .3, 1.2, .3, 12).filter(([x, y]) => DM.canStand(G, u.t, x, y, o) && !DM.battleCrowd(G, u.t, o, x, y, u))
+          .sort((a, b) => Math.hypot(a[0] - g0[0], a[1] - g0[1]) - Math.hypot(b[0] - g0[0], b[1] - g0[1]))[0];
+        if (free) goal = free;
+      }
       if (goal === mission) mission.taken = true;   // un soldato solo per missione
       // all'attacco: il punto del percorso è un punto della mappa (non l'edificio vicino), e non si torna indietro
       if (best.march) {
@@ -787,7 +808,7 @@
       let moved = false;
       const x0 = u.x, y0 = u.y;
       for (const g of alt) if ((r = attempt(G, () => DM.moveUnit(G, u, g[0], g[1])))) {
-        if (G.bat && Math.hypot(u.x - x0, u.y - y0) < Math.min(.5, DM.baseSpeed(G, u.t, x0, y0, u.o) * .6) && G.units.includes(u)) { DM.undoMove(G, u); continue; }   // 🧪 Battaglia: un passo di pochi millimetri non vale una mossa (le mosse vanno a chi avanza davvero)
+        if (G.bat && Math.hypot(u.x - x0, u.y - y0) < Math.min(.5, DM.baseSpeed(G, u.t, x0, y0, u.o) * .6) && G.units.includes(u) && /annullata/.test(DM.undoMove(G, u))) continue;   // 🧪 Battaglia: un passo di pochi millimetri non vale una mossa (le mosse vanno a chi avanza davvero)
         step++; moved = true; if (u.t === 'C') cartMoves++; yield say(r, 'act', g); break;
       }
       if (!moved) DM.armyOf(G, u).forEach(v => skip.add(v.id));
@@ -923,7 +944,16 @@
       if (T[u.t].kind !== 'land' || dist(u, e) <= keep + .3) return toward(u, e, keep);
       const F = field(G, u.t, o, e.x, e.y), GW = Math.round(DM.W / CELL), ahead = Math.max(1, DM.baseSpeed(G, u.t, u.x, u.y, u.o) * 1.2);
       let c = F.cellOf(u.x, u.y);
-      if (!(F.dist[c] < Infinity)) return toward(u, e, keep);
+      if (!(F.dist[c] < Infinity)) {   // sulla riva di un fiume (o accanto alle mura) la sua casella può essere chiusa: si parte dalla casella aperta lì accanto
+        const i = c % GW, j = Math.floor(c / GW);
+        let b = -1;
+        for (let a = -1; a <= 1; a++) for (let d = -1; d <= 1; d++) {
+          const n = (j + d) * GW + i + a;
+          if ((a || d) && i + a >= 0 && i + a < GW && j + d >= 0 && n < F.dist.length && F.dist[n] < Infinity && (b < 0 || F.dist[n] < F.dist[b])) b = n;
+        }
+        if (b < 0) return toward(u, e, keep);
+        c = b;
+      }
       let len = 0, x = u.x, y = u.y;
       for (let k = 0; k < 400 && F.prev[c] >= 0 && len < ahead; k++) {
         const n = F.prev[c], nx = (n % GW + .5) * CELL, ny = (Math.floor(n / GW) + .5) * CELL;
