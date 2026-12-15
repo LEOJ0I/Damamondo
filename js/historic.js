@@ -100,7 +100,7 @@
         { t: 'K', n: 3, pts: [[27, 23], [27, 24], [28, 23.5]] }]
     ],
     intro: 'Ottobre 202 a.C. Da sedici anni Roma e Cartagine sono in guerra. Il generale romano <b>Scipione</b> è sbarcato in Africa e <b>Annibale</b>, il generale che aveva attraversato le Alpi con gli elefanti, è dovuto tornare in fretta a difendere Cartagine. Si incontrano nella pianura di <b>Zama</b>. Annibale ha più soldati e tre file di elefanti; Scipione ha più cavalleria, perché il re dei Numidi, <b>Massinissa</b>, è passato dalla parte di Roma.',
-    rulesText: 'Vince chi elimina tutte le truppe nemiche; allo scadere dei 40 giri vince chi ha più punti di truppe ancora in campo. <b>🎺 Le trombe</b>: ogni volta che i Romani colpiscono un Elefante, l’Elefante si spaventa; al <b>5º colpo</b> va in <b>panico</b>. Per 2 giri non obbedisce più: all’inizio di ogni turno dei Cartaginesi scappa all’indietro (2,5 cm verso est) e travolge chi trova sulla sua strada, anche i Cartaginesi (400 danni a testa). Poi si calma e si può spaventare di nuovo, ma ogni Elefante va in panico <b>al massimo 2 volte</b> (poi non ha più paura: 💪). In alto si vede quanto è spaventato ogni Elefante.',
+    rulesText: 'Vince chi elimina tutte le truppe nemiche; allo scadere dei 40 giri vince chi ha più punti di truppe ancora in campo. <b>🎺 Le trombe</b>: ogni volta che i Romani colpiscono un Elefante, l’Elefante si spaventa; al <b>5º colpo</b> va in <b>panico</b>. Per 2 giri non obbedisce più: all’inizio di ogni turno dei Cartaginesi scappa all’indietro (2,5 cm verso est) e travolge chi trova sulla sua strada, anche i Cartaginesi (400 danni a testa). Poi si calma e si può spaventare di nuovo, ma ogni Elefante va in panico <b>al massimo 2 volte</b> (poi non ha più paura: 💪). In alto si vede quanto è spaventato ogni Elefante; sopra l’Elefante in panico c’è una 🎺.',
     real: 'Nella storia vera Annibale mandò avanti i suoi <b>80 elefanti</b>. I Romani suonarono trombe e corni: molti elefanti si spaventarono e tornarono indietro, contro la cavalleria cartaginese; gli altri passarono nei <b>corridoi</b> lasciati da Scipione tra i manipoli, colpiti da tutte le parti dai Veliti, senza fare grandi danni. Lelio e Massinissa misero in fuga la cavalleria cartaginese e la inseguirono lontano. Le fanterie combatterono a lungo, e i veterani di Annibale tenevano duro; poi <b>la cavalleria tornò</b> e li attaccò alle spalle. Cartagine perse la guerra: dovette consegnare la flotta e non fare più guerre senza il permesso di Roma.'
   };
   ZA.biome = function (map, x, y) {
@@ -151,6 +151,7 @@
     const el = G.units.filter(u => u.t === 'T' && u.o === 1);
     return el.length ? '🐘 ' + el.map(u => panicking(G, u) ? '🎺' : (u.pc || 0) >= ZA.MAX_PANIC ? '💪' : (u.fear || 0) + '/' + ZA.FEAR).join(' · ') : '🐘 nessun Elefante';
   };
+  ZA.badge = (G, u) => u.t === 'T' && panicking(G, u) ? '🎺' : '';   // la tromba sopra l'Elefante in panico
   ZA.botGoal = (G, u) => u.t === 'T' && panicking(G, u) ? { hold: true } : null;
   ZA.zones = o => o === 0 ? [{ x0: 11, x1: 17.5, y0: 3, y1: 25 }] : [{ x0: 25, x1: 33.5, y0: 3, y1: 25 }];
 
@@ -260,6 +261,8 @@
     const H = DM.histOf(G), e = H && H.stuck && A.map(v => H.stuck(G, v)).find(Boolean);
     return e || (frozenErr0 ? frozenErr0.apply(this, arguments) : '');
   };
+
+  DM.histBadge = (G, u) => { const H = DM.histOf(G); return H && H.badge ? H.badge(G, u) : ''; };
 
   // ---- chi vince ----
   const landT = u => !u.carried && DM.TROOPS[u.t] && DM.TROOPS[u.t].kind === 'land';

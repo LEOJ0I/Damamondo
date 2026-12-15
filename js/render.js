@@ -527,6 +527,13 @@
       [['z', 1, -.9, .7], ['Z', 1.45, -1.45, 1]].forEach(([c, dx, dy, k]) => { cx.font = 'bold ' + (ur * .7 * k) + 'px sans-serif'; cx.strokeText(c, u.x + ur * dx, u.y + ur * dy); cx.fillText(c, u.x + ur * dx, u.y + ur * dy); });
       cx.restore();
     }
+    const badge = G.bat && G.bat.hist && DM.histBadge ? DM.histBadge(G, u) : '';
+    if (badge) {   // 🧪 Battaglie storiche: un segno sopra la truppa (a Zama la tromba sopra l'Elefante in panico)
+      const br = ur * .85, bx = u.x + ur * .9, by = u.y - ur * 1.25;
+      cx.fillStyle = '#fff8e1'; cx.strokeStyle = '#c62828'; cx.lineWidth = ur * .12;
+      cx.beginPath(); cx.arc(bx, by, br, 0, 7); cx.fill(); cx.stroke();
+      cx.fillStyle = '#111'; cx.font = (br * 1.25) + 'px sans-serif'; cx.fillText(badge, bx, by + br * .08);
+    }
     const on = riders.length ? 0 : G.units.filter(v => v.carried && DM.armyOf(G, u).some(w => w.id === v.carried)).length;
     if (on) {   // quante truppe a bordo
       const bx = u.x + ur * .95, by = u.y - ur * .95;

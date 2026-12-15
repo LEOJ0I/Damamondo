@@ -126,6 +126,7 @@ test('Zama: al 5º colpo dei Romani l’Elefante va in panico; non obbedisce, sc
   assert.ok(!G.units.includes(c) || c.hp < hp, 'ha travolto il cartaginese');
   assert.match(DM.moveUnit(G, el, el.x - 1, el.y), /panico/);
   assert.match(DM.histStatus(G), /🎺/);
+  assert.equal(DM.histBadge(G, el), '🎺'); assert.equal(DM.histBadge(G, c), '');
 });
 
 test('Zama: si calma dopo 2 giri; al massimo 2 panici per Elefante', () => {
