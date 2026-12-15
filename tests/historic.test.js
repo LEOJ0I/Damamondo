@@ -156,3 +156,63 @@ test('Zama: si salva e si riapre; i bot giocano', () => {
   assert.deepEqual(H.units.map(u => [u.t, u.fear || 0, u.pn || 0]), G.units.map(u => [u.t, u.fear || 0, u.pn || 0]));
   assert.ok(G.units.some(u => u.o === 0 && u.x > 18) || G.units.some(u => u.o === 1 && u.x < 24), 'gli eserciti si sono mossi');
 });
+
+// ======== Waterloo ========
+const newWA = (human) => { const DM = load(); const G = DM.newHist('waterloo', human || [0, 1], 'normale'); return { DM, G }; };
+
+test('Waterloo: il campo, gli eserciti, le tre fattorie con le mura e la porta degli Alleati', () => {
+  const { DM, G } = newWA();
+  assert.deepEqual(G.names, ['Francesi', 'Alleati']); assert.equal(DM.mode, 'polvere');
+  assert.equal(G.units.filter(u => u.o === 0).length, 68);
+  assert.equal(G.units.filter(u => u.o === 1).length, 50);
+  assert.equal(G.units.filter(u => u.o === 0 && u.t === 'R').length, 10);   // la Guardia
+  assert.equal(G.walls.filter(w => w.gate).length, 3);
+  assert.ok(G.walls.every(w => w.o === 1));
+  const f = DM.HIST.waterloo.forts[1];   // La Haye Sainte: chi è dentro
+  assert.equal(G.units.filter(u => u.o === 1 && Math.abs(u.x - f.x) < f.w / 2 && Math.abs(u.y - f.y) < f.w / 2).length, 4);
+  assert.match(DM.histStatus(G), /fango[\s\S]*Prussiani dal giro 24[\s\S]*0\/10[\s\S]*Guardia 10/);
+});
+
+test('Waterloo: il fango (Cannoni fermi, cavalleria lenta), la cresta bassa, le colonne francesi', () => {
+  const { DM, G } = newWA();
+  const P = G.units.find(u => u.o === 0 && u.t === 'P');
+  assert.match(DM.moveUnit(G, P, P.x + .3, P.y), /fango/);
+  const K = G.units.find(u => u.o === 0 && u.t === 'K');
+  assert.equal(DM.speedAt(G, K, K.x + .5, K.y), 1.5);
+  assert.equal(DM.chargeOk(G, K), false);
+  // la cresta: niente gittata doppia
+  const S = G.units.find(u => u.o === 1 && u.t === 'S'); S.x = 28.5; S.y = 14; assert.equal(DM.bAt(G, S.x, S.y), 'M');
+  assert.equal(DM.stat(G, S)[1], 1.5);
+  // le colonne: i Moschettieri francesi vicini si muovono con una mossa sola
+  const col = G.units.filter(u => u.o === 0 && u.t === 'S').slice(0, 6);
+  assert.ok(col.every(u => DM.chargeOk(G, u)));
+  assert.equal(DM.chargeOk(G, G.units.find(u => u.o === 1 && u.t === 'S')), false);
+  G.round = 4; G.moved = 0;
+  const m = DM.groupMove(G, col, col[0].x + 1, col[0].y);
+  assert.match(m.msg, /colonne/); assert.equal(G.moved, 1);
+});
+
+test('Waterloo: al giro 24 arrivano i Prussiani (degli Alleati); senza la Guardia vincono gli Alleati', () => {
+  const { DM, G } = newWA();
+  G.round = 23; G.p = 1;
+  const m = DM.endTurn(G);
+  assert.match(m, /Prussiani/);
+  const pr = G.units.filter(u => u.pr);
+  assert.equal(pr.length, 26); assert.ok(pr.every(u => u.o === 1 && u.y > 22));
+  G.units = G.units.filter(u => !(u.o === 0 && u.t === 'R'));
+  G.p = 1;
+  const m2 = DM.endTurn(G);
+  assert.equal(G.phase, 'over'); assert.equal(G.winner, 1); assert.match(m2, /Garde recule/);
+});
+
+test('Waterloo: i Francesi vincono con 10 truppe oltre la linea; si salva e si riapre; i bot giocano', () => {
+  const { DM, G } = newWA([]);
+  let s = 3; DM.rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  for (let t = 0; t < 2 * 5 && G.phase === 'play'; t++) { DM.botPlayTurn(G); if (G.phase === 'play') DM.endTurn(G); }
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(DM.histOf(H).id, 'waterloo'); assert.equal(H.walls.length, G.walls.length);
+  assert.ok(G.units.filter(u => u.o === 0 && u.t === 'S').some(u => u.x > 18), 'i Francesi avanzano');
+  G.p = 0; G.units.filter(u => u.o === 0 && u.t === 'S').slice(0, 10).forEach((u, i) => { u.x = 36.5 + (i % 3) * .7; u.y = 10 + Math.floor(i / 3) * .8; });
+  const m = DM.endTurn(G);
+  assert.equal(G.phase, 'over'); assert.equal(G.winner, 0); assert.match(m, /Vincono i Francesi/);
+});

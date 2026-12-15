@@ -155,7 +155,144 @@
   ZA.botGoal = (G, u) => u.t === 'T' && panicking(G, u) ? { hold: true } : null;
   ZA.zones = o => o === 0 ? [{ x0: 11, x1: 17.5, y0: 3, y1: 25 }] : [{ x0: 25, x1: 33.5, y0: 3, y1: 25 }];
 
-  DM.HIST = { termopili: TE, zama: ZA };
+  // ======== Waterloo ========
+  // il campo: 40 × 28 cm, girato di lato come le altre battaglie: i Francesi a ovest, gli Alleati a est (verso Bruxelles).
+  // la cresta di Mont-Saint-Jean (colline: chi sta dietro non si vede), tre fattorie fortificate (mura con una porta), la strada per Bruxelles;
+  // i Prussiani arrivano da sud, dal bosco di Paris
+  const block = (x0, y0, cols, rows, dx, dy) => { const P = []; for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) P.push([x0 + i * dx, y0 + j * dy]); return P; };
+  const WA = {
+    id: 'waterloo', lab: true, name: 'Waterloo', label: 'Waterloo, 18 giugno 1815', after: 'europa1812', year: 1815, date: '18 giugno 1815', emoji: '🦅', mode: 'polvere', type: 'battaglia',
+    sz: 40, k: 'media', rounds: 40, seed: 1815,
+    att: 0, def: 1,
+    exitX: 35.5, passN: 10,     // i Francesi vincono se 10 truppe passano la linea (sulla strada per Bruxelles)
+    prussRound: 24,             // il giro in cui arrivano i Prussiani
+    lowRidge: true,             // la cresta è una collina bassa: da lì non si tira più lontano (copre la vista come sempre)
+    mud: 3,                     // 🌧️ il fango: nei primi 3 giri i Cannoni non si muovono e la cavalleria va a metà velocità
+    guardRound: 20,             // i bot tengono la Guardia di riserva fino a questo giro
+    prussZone: { x0: 29.2, x1: 35, y0: 25.6, y1: 27.6 },
+    sides: [{ name: 'Francesi', flag: '🇫🇷', desc: 'Napoleone: 68 truppe. 40 Moschettieri, la Guardia imperiale (10 Granatieri), i corazzieri di Ney (12 Ussari) e la Grande Batteria (6 Cannoni). Bisogna sfondare prima che arrivino i Prussiani.' },
+      { name: 'Alleati', flag: '🇬🇧', desc: 'Wellington: 50 truppe dietro la cresta e nelle tre fattorie fortificate. Dal giro 24 arrivano da sud i Prussiani di Blücher (26 truppe): bisogna resistere.' }],
+    ridge: [[27.6, 2], [28.4, 6], [28, 10], [28.6, 14], [28.2, 18], [28.8, 22], [28.4, 26]],   // la cresta di Mont-Saint-Jean (il centro)
+    ridgeF: [[11.6, 3], [12.4, 8], [11.8, 13], [12.6, 18], [12, 24]],                               // la cresta di La Belle Alliance (più bassa, a pezzi)
+    road: [[0, 15.6], [9, 15.4], [16, 15.6], [24, 15.5], [30, 15.2], [40, 15]],               // la strada Charleroi – Bruxelles
+    // le fattorie: il centro, il lato, dove sta la porta (verso gli Alleati)
+    forts: [{ name: 'Hougoumont', x: 21.5, y: 7, w: 2.4, gate: 'e' }, { name: 'La Haye Sainte', x: 24.6, y: 14, w: 1.8, gate: 'e' }, { name: 'Papelotte', x: 25.6, y: 21.4, w: 1.8, gate: 'e' }],
+    woods: [{ x: 18.6, y: 7.2, rx: 1.8, ry: 3 }, { x: 34, y: 27, rx: 5, ry: 2.2 }],               // il bosco di Hougoumont, il bosco di Paris
+    houses: [{ name: 'Plancenoit', x: 11, y: 25 }, { name: 'Mont-Saint-Jean', x: 37, y: 15.8 }, { name: 'La Belle Alliance', x: 13.6, y: 14.4 }],
+    armies: [
+      // i Francesi (110 punti): Reille contro Hougoumont, d'Erlon al centro-destra, Lobau di riserva, Ney coi corazzieri, la Grande Batteria, la Guardia
+      [{ t: 'P', n: 6, pts: line(18, 11.4, 19.4, 6) },
+        { t: 'S', n: 14, pts: block(15.8, 3.6, 2, 7, .8, .9) },
+        { t: 'S', n: 16, pts: block(15.8, 17, 2, 8, .8, .85) },
+        { t: 'S', n: 10, pts: block(13.2, 19.6, 2, 5, .8, .85) },
+        { t: 'K', n: 12, pts: block(13.6, 7.6, 2, 6, 1, 1) },
+        { t: 'R', n: 10, pts: block(10, 13, 2, 5, .8, .8) }],
+      // gli Alleati (68 punti): le Guardie a Hougoumont, i tedeschi della Legione a La Haye Sainte, i nassoviani a Papelotte; dietro la cresta il grosso, i cannoni in cima, la cavalleria dietro
+      [{ t: 'R', n: 4, pts: block(21.15, 6.65, 2, 2, .7, .7) },
+        { t: 'R', n: 1, pts: [[24.2, 7]] },
+        { t: 'S', n: 3, pts: [[24.2, 6], [24.2, 8], [24.9, 7]] },
+        { t: 'S', n: 4, pts: block(24.25, 13.65, 2, 2, .7, .7) },
+        { t: 'S', n: 4, pts: block(25.25, 21.05, 2, 2, .7, .7) },
+        { t: 'S', n: 24, pts: block(31.3, 4.6, 2, 12, .8, 1.6) },
+        { t: 'P', n: 2, pts: [[28.6, 11], [28.6, 18]] },
+        { t: 'K', n: 4, pts: block(33, 8.6, 2, 2, 1, 1) },
+        { t: 'K', n: 4, pts: block(33, 17.4, 2, 2, 1, 1) }]
+    ],
+    // i Prussiani (40 punti, li guida chi ha gli Alleati): entrano dal bordo sud al giro 24
+    winAtt: n => '🏁 ' + n + ' truppe francesi hanno passato la cresta: la strada per Bruxelles è aperta. Vincono i Francesi!',
+    winDef: '⌛ Gli Alleati hanno tenuto la cresta fino a sera. Vincono gli Alleati!',
+    pruss: [{ t: 'S', n: 20 }, { t: 'K', n: 4 }, { t: 'P', n: 2 }],
+    intro: '18 giugno 1815. <b>Napoleone</b> è tornato dall’esilio dell’isola d’Elba e ha di nuovo un esercito. A sud di Bruxelles, vicino al villaggio di <b>Waterloo</b>, lo aspetta il duca di <b>Wellington</b> con inglesi, olandesi e tedeschi, nascosti dietro una cresta e dentro tre fattorie fortificate. Ha piovuto tutta la notte e il terreno è fango. Da est sta arrivando, lentamente, l’esercito prussiano di <b>Blücher</b>: Napoleone deve vincere prima che arrivi.',
+    rulesText: 'I Francesi vincono se portano <b>10 truppe</b> oltre la linea gialla (la strada per Bruxelles, dietro la cresta) o se eliminano gli Alleati. Gli Alleati vincono se resistono fino al giro 40, se eliminano i Francesi o se distruggono <b>tutta la Guardia imperiale</b> (i 10 Granatieri francesi): «La Garde recule!» e i Francesi scappano. Le tre fattorie (Hougoumont, La Haye Sainte, Papelotte) hanno le mura: nella porta passano solo gli Alleati. La cresta di Mont-Saint-Jean è una collina bassa: copre la vista, ma da lì non si tira più lontano. <b>🌧️ Il fango</b>: nei primi 3 giri i Cannoni non si muovono e la cavalleria va a metà velocità (e non carica). <b>🥁 Le colonne</b>: i Moschettieri francesi vicini (ognuno entro 1 cm da un altro) si muovono insieme con una mossa sola, come nella carica (fino a 10 per mossa). <b>I Prussiani</b>: all’inizio del giro 24 entrano dal bosco di Paris, a sud (20 Moschettieri, 4 Ussari, 2 Cannoni); li guida chi ha gli Alleati.',
+    real: 'Nella storia vera Napoleone aspettò mezzogiorno per far asciugare il fango. I Francesi attaccarono <b>Hougoumont</b> tutto il giorno senza prenderla; la fanteria di d’Erlon fu respinta dalla cavalleria inglese; i corazzieri di Ney caricarono più volte i <b>quadrati</b> inglesi senza romperli. Verso sera cadde <b>La Haye Sainte</b>, ma intanto i <b>Prussiani</b> erano arrivati a Plancenoit, alle spalle dei Francesi. Napoleone mandò all’attacco la <b>Guardia imperiale</b>: fu respinta, e il grido «La Garde recule!» fece scappare tutto l’esercito. Napoleone perse il trono e fu mandato in esilio a Sant’Elena, in mezzo all’oceano.'
+  };
+  WA.biome = function (map, x, y) {
+    const nz = map.n.nz;
+    for (const w of WA.woods) if (Math.hypot((x - w.x) / w.rx, (y - w.y) / w.ry) < 1 + (nz(x + 61, y + 29, .8) - .5) * .5) return 'G';
+    const rx = lerp(WA.ridge.map(p => [p[1], p[0]]), y);   // la cresta: una striscia di colline lungo tutto il campo
+    if (Math.abs(x - rx) < .9 + (nz(x + 13, y + 7, .6) - .5) * .5) return 'M';
+    const fx = lerp(WA.ridgeF.map(p => [p[1], p[0]]), y);
+    if (Math.abs(x - fx) < .7 + (nz(x + 33, y + 3, .5) - .5) * .6 && nz(x + 81, y + 5, .25) > .42 && polyD(WA.road, x, y) > 1) return 'M';
+    return 'P';
+  };
+  const WAG = G => G.units.filter(u => u.o === 0 && u.t === 'R').length;   // quanti Granatieri della Guardia restano
+  WA.column = (G, u) => u.o === 0 && u.t === 'S';   // 🥁 le colonne: i Moschettieri francesi vicini si muovono insieme, come la carica
+  WA.inMud = G => G.round <= WA.mud;
+  WA.noMove = (G, u) => WA.inMud(G) && u.t === 'P' ? '🌧️ Il fango: i Cannoni non si muovono fino al giro ' + (WA.mud + 1) + '.' : '';
+  WA.speedF = (G, u) => WA.inMud(G) && u.t === 'K' ? .5 : 1;
+  WA.status = G => [WA.inMud(G) ? '🌧️ fango fino al giro ' + WA.mud : '', G.round < WA.prussRound ? 'Prussiani dal giro ' + WA.prussRound : '', '🏁 ' + DM.histPassed(G) + '/' + WA.passN, '🎖️ Guardia ' + WAG(G)].filter(Boolean).join(' · ');
+  // la Guardia distrutta: «La Garde recule!»
+  WA.check = function (G) {
+    if (G.phase !== 'play' || WAG(G) > 0) return '';
+    DM.endGame(G, 1);
+    return ' 🎖️ «La Garde recule!» La Guardia imperiale è distrutta: i Francesi scappano. Vincono gli Alleati!';
+  };
+  // all'inizio del giro 24 (tocca ai Francesi) arrivano i Prussiani, dal bordo sud
+  WA.onTurn = function (G) {
+    if (G.p !== 0 || G.round < WA.prussRound || G.bat.pruss) return '';
+    G.bat.pruss = true;
+    const z = WA.prussZone, spots = [];
+    for (let y = z.y1; y >= z.y0 - 3; y -= .35) for (let x = z.x0; x <= z.x1; x += .35) spots.push([x, y]);
+    let n = 0;
+    WA.pruss.slice().sort((a, b) => (a.t === 'P') - (b.t === 'P')).forEach(g => {   // i Cannoni per ultimi (più indietro)
+      let placed = 0;
+      const order = g.t === 'P' ? spots.slice() : spots.slice().sort((a, b) => a[1] - b[1]);   // la fanteria davanti (verso nord)
+      for (const [x, y] of order) {
+        if (placed >= g.n) break;
+        if (y > z.y1 + 1e-9 || !(DM.baseSpeed(G, g.t, x, y, 1) > 0) || DM.battleCrowd(G, g.t, 1, x, y, null)) continue;
+        if (y < z.y0 && G.units.some(e => e.o === 0 && Math.hypot(e.x - x, e.y - y) < 2)) continue;   // fuori dal bosco solo se non ci sono Francesi vicino
+        const u = DM.addUnit(G, g.t, 1, x, y); placed++; n++;
+        if (u) u.pr = true;
+      }
+    });
+    return ' ⚔️ Arrivano i <b>Prussiani</b> di Blücher: ' + n + ' truppe escono dal bosco di Paris, a sud. Li guida chi ha gli Alleati.';
+  };
+  // i bot: gli Alleati restano al loro posto (si combatte chi arriva vicino); la Guardia aspetta di riserva fino al giro 20; il resto attacca
+  WA.botGoal = function (G, u, E) {
+    const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), st = DM.stat(G, u), fp = e => (DM.footprint(u.t) + DM.footprint(e.t)) / 2;
+    const e = E.filter(v => v.t && !v.k).sort((a, b) => d(a, u) - d(b, u))[0];
+    const close = !!e && d(u, e) <= st[1] + fp(e) + DM.baseSpeed(G, u.t, u.x, u.y, u.o) * 2;
+    const home = () => { if (!u.home) return null; const h = { x: u.home[0], y: u.home[1] }; return d(u, h) > 1.2 ? { p: h, keep: .3, score: 18 } : { hold: true }; };
+    if (u.o === 1) {
+      if (u.pr) return null;
+      const fort = u.home && WA.forts.some(f => Math.abs(u.home[0] - f.x) < f.w / 2 && Math.abs(u.home[1] - f.y) < f.w / 2);
+      if (u.t === 'P' || fort) return e && d(u, e) <= st[1] + fp(e) ? null : home();   // i Cannoni restano sulla cresta e chi è nelle fattorie resta dentro (sparano a chi arriva a tiro)
+      return close ? null : home();
+    }
+    if (u.t === 'P') {   // la Grande Batteria: avanza finché la cresta è a tiro, poi spara
+      if (e && d(u, e) <= st[1] + fp(e)) return null;
+      const p = { x: 24, y: Math.min(23, Math.max(5, u.home ? u.home[1] : u.y)) };
+      return d(u, p) > .6 ? { p, keep: .3, score: 23 } : { hold: true };
+    }
+    if (u.t === 'R' && G.round < WA.guardRound && !close) return home();
+    // gli altri Francesi: chi ha un nemico a tiro (o lo raggiunge con una mossa, la cavalleria) combatte; gli altri avanzano dritti verso la strada per Bruxelles
+    if (e && d(u, e) <= st[1] + fp(e) + (DM.TROOPS[u.t].melee ? DM.baseSpeed(G, u.t, u.x, u.y, u.o) : .3)) return null;
+    const hy = u.home ? u.home[1] : u.y, p = { x: WA.exitX + 1, y: u.t === 'R' ? 15 : Math.min(23, Math.max(5, hy)) };
+    return d(u, p) > 1 ? { p, keep: .5, score: 20 } : null;
+  };
+  WA.zones = o => o === 0 ? [{ x0: 9, x1: 19, y0: 3, y1: 25 }] : [{ x0: 28, x1: 35, y0: 3, y1: 25 }];
+  // il disegno: la strada, le case, i nomi delle fattorie, dove arrivano i Prussiani
+  WA.draw = function (G, cx, px) {
+    cx.save(); cx.lineCap = 'round'; cx.lineJoin = 'round';
+    cx.strokeStyle = 'rgba(150,110,60,.55)'; cx.lineWidth = .45; cx.setLineDash([]);
+    cx.beginPath(); WA.road.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.stroke();
+    WA.houses.forEach(h => { for (let i = 0; i < 5; i++) { const a = i * 1.3, d = i ? .55 : 0; cx.fillStyle = '#b5523b'; cx.fillRect(h.x + Math.cos(a) * d - .2, h.y + Math.sin(a) * d - .2, .4, .4); } });
+    cx.fillStyle = 'rgba(205,170,120,.45)'; WA.forts.forEach(f => cx.fillRect(f.x - f.w / 2, f.y - f.w / 2, f.w, f.w));
+    const font = Math.max(.42, 11 * px);
+    cx.font = 'bold ' + font + 'px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = font * .25; cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.fillStyle = '#3b2a1a';
+    WA.forts.concat(WA.houses).forEach(f => { const y = f.y - (f.w || 1.2) / 2 - font * .9; cx.strokeText(f.name, f.x, y); cx.fillText(f.name, f.x, y); });
+    if (G.round < WA.prussRound) {   // dove arrivano i Prussiani
+      const z = WA.prussZone;
+      cx.setLineDash([.3, .25]); cx.lineWidth = Math.max(.08, 2 * px); cx.strokeStyle = 'rgba(30,30,30,.8)';
+      cx.strokeRect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0); cx.setLineDash([]);
+      cx.lineWidth = font * .25; cx.strokeStyle = 'rgba(255,255,255,.85)';
+      const t = 'Prussiani dal giro ' + WA.prussRound;
+      cx.strokeText(t, (z.x0 + z.x1) / 2, z.y0 - font); cx.fillText(t, (z.x0 + z.x1) / 2, z.y0 - font);
+    }
+    cx.restore();
+  };
+
+  DM.HIST = { termopili: TE, zama: ZA, waterloo: WA };
   DM.histOf = G => (G && G.map && G.map.bat && G.map.bat.hist && DM.HIST[G.map.bat.hist]) || null;
 
   // ---- il campo ----
@@ -209,6 +346,22 @@
         G.walls.push(w);
       }
     }
+    // le fattorie fortificate: un quadrato di mura, con una porta sul lato verso chi le tiene
+    (H.forts || []).forEach(f => {
+      G.walls = G.walls || [];
+      let id = G.walls.reduce((t, w) => Math.max(t, w.id), 0);
+      const h = f.w / 2, C = { n: [[-h, -h], [h, -h]], e: [[h, -h], [h, h]], s: [[h, h], [-h, h]], w: [[-h, h], [-h, -h]] };
+      Object.keys(C).forEach(side => {
+        const [[ax, ay], [bx, by]] = C[side], n = Math.max(2, Math.round(f.w / .8));
+        for (let i = 0; i < n; i++) {
+          const x1 = f.x + ax + (bx - ax) * i / n, y1 = f.y + ay + (by - ay) * i / n, x2 = f.x + ax + (bx - ax) * (i + 1) / n, y2 = f.y + ay + (by - ay) * (i + 1) / n;
+          const gate = side === f.gate && i === Math.floor(n / 2), hp = gate ? 1500 : DM.WALL.hp;
+          const w = { id: ++id, o: H.def, x1, y1, x2, y2, x: (x1 + x2) / 2, y: (y1 + y2) / 2, hp, mx: hp, up: false };
+          if (gate) w.gate = true;
+          G.walls.push(w);
+        }
+      });
+    });
     // gli eserciti: ognuno nella sua zona, i primi davanti (verso il nemico)
     H.armies.forEach((list, o) => list.forEach(g => {
       const spots = [];
@@ -223,7 +376,7 @@
         if (!(DM.baseSpeed(G, g.t, x, y, o) > 0) || DM.bAt(G, x, y) === 'L' || DM.battleCrowd(G, g.t, o, x, y, null) || DM.wallBlocks && (G.walls || []).some(w => DM.segD(x, y, w) < .45)) continue;
         if (!g.at && !g.pts && H.coast && o === H.def && !(y > lerp(H.coast, x) && y < H.foot(x))) continue;
         const u = DM.addUnit(G, g.t, o, x, y); placed++;
-        if (u) { if (g.path) u.path = 1; if (o === H.def) u.home = [Math.round(x * 100) / 100, Math.round(y * 100) / 100]; }   // gli Immortali e i Focesi; il posto di ogni greco (per i bot)
+        if (u) { if (g.path) u.path = 1; u.home = [Math.round(x * 100) / 100, Math.round(y * 100) / 100]; }   // gli Immortali e i Focesi; il posto di ogni greco (per i bot)
       }
     }));
     G.p = 0; G.round = 1; G.moved = 0; G.shots = 0;
@@ -256,12 +409,47 @@
     const hurt = [...before].filter(([v, hp]) => v.hp < hp).map(([v]) => v);
     return msg + H.onHit(G, u, hurt);
   };
+  const shootC0 = DM.shootAt;
+  DM.shootAt = function (G) {
+    const msg = shootC0.apply(this, arguments), H = DM.histOf(G);
+    return H && H.check ? msg + H.check(G) : msg;
+  };
   const frozenErr0 = DM.frozenError;
   DM.frozenError = function (G, A) {
     const H = DM.histOf(G), e = H && H.stuck && A.map(v => H.stuck(G, v)).find(Boolean);
     return e || (frozenErr0 ? frozenErr0.apply(this, arguments) : '');
   };
 
+  const moveU0 = DM.moveUnit;
+  DM.moveUnit = function (G, u) {
+    const H = DM.histOf(G), e = H && H.noMove && u && H.noMove(G, u);
+    return e || moveU0.apply(this, arguments);
+  };
+  const speedAt0 = DM.speedAt;
+  DM.speedAt = function (G, u) {
+    const s = speedAt0.apply(this, arguments), H = s > 0 && u && DM.histOf(G);
+    return H && H.speedF ? s * H.speedF(G, u) : s;
+  };
+  const noHigh0 = DM.noHighRange;
+  DM.noHighRange = function (G, u, b) {
+    const H = DM.histOf(G);
+    return !!(H && H.lowRidge && b === 'M') || (noHigh0 ? noHigh0.apply(this, arguments) : false);
+  };
+  const chargeOk0 = DM.chargeOk;
+  DM.chargeOk = function (G, u) {
+    const H = DM.histOf(G);
+    const col = !!(H && H.column && G.bat && !G.bat.dep && u && !u.carried && H.column(G, u));   // Waterloo: le colonne francesi
+    return (chargeOk0.apply(this, arguments) || col) && !(H && H.speedF && H.speedF(G, u) < 1);   // chi è rallentato (il fango) non carica
+  };
+  const group0 = DM.groupMove;
+  DM.groupMove = function (G) {
+    const r = group0.apply(this, arguments), H = DM.histOf(G);
+    const fix = m => m.replace('⚔️ Carica: ', '🥁 Carica e colonne: ').replace('truppe corpo a corpo vicine', 'truppe vicine');
+    if (!H || !H.column) return r;
+    if (typeof r === 'string') return fix(r);
+    if (r && typeof r.msg === 'string') r.msg = fix(r.msg);
+    return r;
+  };
   DM.histBadge = (G, u) => { const H = DM.histOf(G); return H && H.badge ? H.badge(G, u) : ''; };
 
   // ---- chi vince ----
@@ -280,7 +468,7 @@
     if (H.passN && G.p === H.att) { const n = DM.histPassed(G); if (n >= H.passN) { DM.endGame(G, H.att); return H.winAtt(n); } }
     const r0 = G.round, msg = endTurn0.apply(this, arguments);
     if (G.phase === 'play' && H.pathRound && r0 < H.pathRound && G.round >= H.pathRound) return msg + ' ' + H.pathMsg;
-    if (G.phase === 'play' && H.onTurn) return msg + H.onTurn(G);
+    if (G.phase === 'play' && H.onTurn) { const m2 = msg + H.onTurn(G); return H.check ? m2 + H.check(G) : m2; }
     return msg;
   };
   const timeUp0 = DM.battleTimeUp;
@@ -296,7 +484,7 @@
   DM.histDest = function (G, o) {
     const H = DM.histOf(G);
     if (!H || !H.exitX || o !== H.att) return null;
-    const x = H.exitX + 1; return { x, y: (lerp(H.coast, x) + H.foot(x)) / 2 };
+    const x = H.exitX + 1; return { x, y: H.coast ? (lerp(H.coast, x) + H.foot(x)) / 2 : DM.H / 2 };
   };
   // i Persiani del grosso vanno dritti verso chi sta dietro il muro (non per il sentiero, lungo: quello è degli Immortali)
   DM.histStraight = (G, u, e) => { const H = DM.histOf(G); return !!H && !!H.wallX && u.o === H.att && !u.path && u.x < H.wallX && e.x > H.wallX; };
@@ -343,8 +531,9 @@
       cx.strokeStyle = DM.histPathOpen(G) ? 'rgba(255,214,90,.9)' : 'rgba(198,40,40,.75)';
       cx.beginPath(); H.path.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.stroke();
     }
+    if (H.draw) H.draw(G, cx, px);
     if (!H.exitX) return;
-    const x = H.exitX, y0 = lerp(H.coast, x), y1 = H.foot(x);
+    const x = H.exitX, y0 = H.coast ? lerp(H.coast, x) : 0, y1 = H.foot ? H.foot(x) : DM.H;
     cx.setLineDash([.4, .25]); cx.lineWidth = Math.max(.1, 3 * px); cx.strokeStyle = 'rgba(255,214,90,.95)';
     cx.beginPath(); cx.moveTo(x, y0); cx.lineTo(x, y1); cx.stroke(); cx.setLineDash([]);
   };

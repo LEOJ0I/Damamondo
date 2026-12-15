@@ -87,7 +87,15 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    non obbedisce e all'inizio del turno cartaginese scappa 2,5 cm verso est travolgendo chi trova (400 danni, anche ai
    Cartaginesi). Al massimo 2 panici per Elefante. Bot contro bot: senza trombe Cartaginesi 6-0; panico senza limite
    Romani 6-0; una volta sola 2-12; al massimo 2 volte 8-8 (16 partite).
-   Da fare: Waterloo. Più avanti Campaldino, poi quelle sul mare.
+   FATTO Waterloo (18 giugno 1815, Polvere da sparo): Francesi a ovest (40 Moschettieri, 10 Granatieri = la Guardia,
+   12 Ussari, 6 Cannoni), Alleati a est dietro la cresta di Mont-Saint-Jean e nelle 3 fattorie con le mura (Hougoumont,
+   La Haye Sainte, Papelotte; porta degli Alleati), 2 Cannoni sulla cresta. Regole: la cresta è bassa (niente gittata
+   doppia), 🌧️ fango nei primi 3 giri (Cannoni fermi, cavalleria a metà e senza carica), 🥁 colonne francesi (i
+   Moschettieri francesi vicini si muovono come nella carica), Prussiani al giro 24 dal bosco di Paris (20 Mo, 4 Us,
+   2 Cn, degli Alleati), «La Garde recule!» (senza Guardia vincono gli Alleati), Francesi vincono con 10 truppe oltre
+   la linea gialla. Bot contro bot: Francesi circa 1 su 4 (senza colonne e con 4 Cannoni alleati: sempre Alleati).
+   Da fare più avanti: Campaldino, poi quelle sul mare. Idea: un terreno «Collina» solo per le Battaglie (più dolce
+   della Montagna, disegnato verde).
 4. Assedio più immersivo.
 5. Assedi storici: Troia, Siracusa, Alesia, Gerusalemme 1099, Orléans, Vienna, Costantinopoli.
 6. La Storia.

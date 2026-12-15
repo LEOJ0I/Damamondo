@@ -1972,7 +1972,7 @@ test('🧪 macchina del tempo, Battaglie storiche: i filtri (tipo ed epoca), le 
   assert.equal(await p.locator('[data-m=tfil]').count(), 4);
   assert.equal(await p.locator('[data-m=efil]').count(), 5);
   await p.click('[data-m=tfil][data-arg=battaglia]');
-  assert.deepEqual(await p.locator('[data-m=scen]').evaluateAll(b => b.map(x => x.dataset.arg)), ['termopili', 'zama']);
+  assert.deepEqual(await p.locator('[data-m=scen]').evaluateAll(b => b.map(x => x.dataset.arg)), ['termopili', 'zama', 'waterloo']);
   await p.click('[data-m=efil][data-arg=medioevo]');
   assert.match(await p.locator('#menuBody').innerText(), /non c’è ancora niente/);
   await p.click('[data-m=tfil][data-arg=tutti]');
@@ -2028,6 +2028,32 @@ test('🧪 Battaglie storiche: Zama coi Romani; le trombe mandano in panico un E
   await p.evaluate(() => { DM.game.round = 40; DM.game.p = 1; DM.ui.msg = DM.endTurn(DM.game); DM.redraw(); });
   await p.waitForFunction(() => DM.game.phase === 'over');
   assert.match(await p.locator('#info').innerText(), /La storia vera[\s\S]*Massinissa/);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 Battaglie storiche: Waterloo con gli Alleati; il fango, le fattorie, la storia vera', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+  await ctx.addInitScript(ids => { try { localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.click('[data-m=gioca]'); await p.click('[data-m=locale]'); await p.click('[data-m=nuova]'); await p.click('[data-m=mode][data-arg=scenario]');
+  const ids = await p.locator('[data-m=scen]').evaluateAll(b => b.map(x => x.dataset.arg));
+  assert.ok(ids.indexOf('waterloo') === ids.indexOf('europa1812') + 1, ids.join());
+  await p.click('[data-m=scen][data-arg=waterloo]');
+  assert.match(await p.locator('#menuBody').innerText(), /Wellington[\s\S]*Francesi[\s\S]*Alleati[\s\S]*Come si vince[\s\S]*Garde recule/);
+  await p.click('[data-m=sside][data-arg="1"]');
+  await p.click('[data-m=iniziaScen]');
+  await p.waitForFunction(() => DM.game && DM.game.bat && DM.game.bat.hist === 'waterloo' && !document.getElementById('game').hidden, null, { timeout: 60000 });
+  assert.equal(await p.evaluate(() => DM.mode), 'polvere');
+  await p.evaluate(() => { DM.ui.botFast = true; });
+  await p.waitForFunction(() => DM.game.p === 1 && !DM.botRunning(), null, { timeout: 120000 });
+  assert.match(await p.locator('#hud').innerText(), /Alleati[\s\S]*fango[\s\S]*Prussiani dal giro 24[\s\S]*Guardia 10/);
+  await shot('waterloo-partita', p);
+  await p.evaluate(() => { DM.game.round = 40; DM.ui.msg = DM.endTurn(DM.game); DM.redraw(); });
+  await p.waitForFunction(() => DM.game.phase === 'over');
+  assert.match(await p.locator('#info').innerText(), /Vincono gli Alleati[\s\S]*La storia vera[\s\S]*Garde recule/);
   assert.deepEqual(errs, []);
   await ctx.close();
 });
