@@ -51,7 +51,7 @@ test('Assedio: il terreno della città (pianura, collina, fiume, palude) viene d
   for (let n = 1; n <= 24; n++) {
     const G = sgame('medioevo', 'media', n), S = G.bat.siege, at = (a, d) => DM.bAt(G, S.cx + Math.cos(a) * (DM.siegeRho(S, a) + d), S.cy + Math.sin(a) * (DM.siegeRho(S, a) + d));
     seen[S.ground] = (seen[S.ground] || 0) + 1;
-    assert.equal(G.players[S.att].pts, { pianura: 100, collina: 125, fiume: 130, palude: 100 }[S.ground], n + ': punti di chi attacca');
+    assert.equal(G.players[S.att].pts, 100, n + ': punti di chi attacca (il terreno non ne dà in più)');
     assert.equal(S.ground, sgame('medioevo', 'media', n).bat.siege.ground, 'stesso numero, stesso terreno');
     for (let a = 0; a < 6.28; a += .2) {
       for (const d of [-3, -1, -.3, .5, 1.5, 3]) {
@@ -99,10 +99,11 @@ test('Assedio: i punti, chi schiera per primo, il negozio (tutte le truppe per t
   assert.match(DM.siegePointsText(G, S.def), /Chi attacca: <b>100 punti<\/b> · 🏰 Chi difende \(tu\): <b>60 punti<\/b> \(il 60% di 100/);
   G = sgame('medioevo', 'media', 10, true);
   assert.equal(G.players[G.bat.siege.att].pts, Math.round(100 * DM.SIEGE_RING), 'città circondata: meno punti');
-  G = sgame('medioevo', 'media', 4, true);   // 4: sulla collina, e già circondata
-  assert.equal(G.players[G.bat.siege.att].pts, Math.round(100 * DM.SIEGE_RING * DM.SIEGE_GROUND_PTS.collina));
+  G = sgame('medioevo', 'media', 4, true);   // 4: sulla collina (il terreno non dà punti in più), e già circondata
+  assert.equal(G.bat.siege.ground, 'collina');
+  assert.equal(G.players[G.bat.siege.att].pts, Math.round(100 * DM.SIEGE_RING));
   assert.equal(DM.battleZones(G, G.bat.siege.att).length, 4, 'e tutti e quattro i lati');
-  assert.match(DM.siegePointsText(G, G.bat.siege.att), /Chi attacca \(tu\): <b>100 punti<\/b> \(100, l’80% perché la città è già circondata, \+25% perché la città è su una collina\)/);
+  assert.match(DM.siegePointsText(G, G.bat.siege.att), /Chi attacca \(tu\): <b>80 punti<\/b> \(100, l’80% perché la città è già circondata\)/);
 });
 
 test('Assedio: dentro le mura si va come in pianura (le strade), anche sulla collina; fuori dalle mura no', () => {

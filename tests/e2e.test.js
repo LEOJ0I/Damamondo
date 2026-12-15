@@ -866,9 +866,8 @@ test('mappe segrete: numero 0 = la Terra di oggi, messaggio e Esploratore', asyn
   assert.equal(await page.locator('li.tr.ok').count(), 1);
   await page.click('.stack [data-m=personalizza]');
   assert.ok(await page.locator('[data-arg="ptitle:minatore"]').isDisabled(), 'premio non ancora vinto');
-  // la sigla sta qui (non più nelle Impostazioni): la epica è chiusa finché non si trova la mappa originale
-  assert.equal(await page.locator('[data-arg="theme:classica"]').getAttribute('aria-pressed'), 'true');
-  assert.ok(await page.locator('[data-arg="theme:epica"]').isDisabled(), 'sigla epica chiusa');
+  // la sigla sta qui (non più nelle Impostazioni): le sigle segrete non si vedono finché non si sbloccano (con la sola Classica niente scheda)
+  assert.equal(await page.locator('[data-arg^="theme:"]').count(), 0, 'niente sigle segrete in vista');
   await page.click('[data-arg="ptitle:esploratore"]');
   assert.equal(await page.locator('[data-arg="ptitle:esploratore"]').getAttribute('aria-pressed'), 'true');
   assert.equal(await ev(() => DM.Prefs.get('ptitle')), 'esploratore');
@@ -966,7 +965,12 @@ test('mappa originale: si sblocca con tutte le mappe segrete (numero 6), poi sig
   await newFromMenu(2, 999999999999999);
   assert.deepEqual(await ev(() => [DM.game.seed, DM.game.map.symbol]), [999999999999999, true]);
   assert.doesNotMatch(await info(), /ultima parola/, 'col numero dei 9 niente indizio');
-  await page.click('#toMenu'); await page.click('.explorer[data-m=segreti]');
+  await page.click('#toMenu');
+  // in Personalizza: la Classica e la Epica, le altre (ancora chiuse) non si vedono
+  await ev(() => DM.showMenu('personalizza'));
+  assert.deepEqual(await page.locator('#menuBody [data-arg^="theme:"]').evaluateAll(b => b.map(x => x.dataset.arg)), ['theme:classica', 'theme:epica']);
+  await ev(() => DM.showMenu('home'));
+  await page.click('.explorer[data-m=segreti]');
   await ev(() => { localStorage.removeItem('damamondo-segreti'); DM.Prefs.set({ theme: 'classica', gold: false }); });
   await page.locator('[data-m=home]').first().click();
   assert.deepEqual(errors, []);

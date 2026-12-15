@@ -148,9 +148,10 @@
         of('style').map(k => opt('pstyle', k, cap1(R[k].name.replace('Stile ', '')), T.rewardOk(k), curSt === k, `<canvas class="capprev wide" data-troops="${R[k].style}"></canvas>`)).join('');
       // la sigla (premi della mappa originale e dei trofei segreti): prima stava nelle Impostazioni
       const TH = { classica: 'Classica', epica: '🎺 Epica', lampo: '⚡ Lampo', leggenda: '📜 Leggenda', spaziale: '🚀 Spaziale' }, M = DM.Music;
-      const themes = M ? M.themes.filter(t => TH[t] && (M.themeOk(t) || t === 'epica' || !(R[t] && (R[t].gift || R[t].hidden)))).map(t =>
-        `<button type="button" class="look${M.theme === t ? ' on' : ''}${M.themeOk(t) ? '' : ' locked'}" data-m="look" data-arg="theme:${t}"${M.themeOk(t) ? '' : ' disabled'} aria-pressed="${M.theme === t}">` +
-        `<span>${TH[t]}</span>${M.themeOk(t) ? '' : `<small>🔒 ${t === 'epica' ? 'Mappa originale' : 'Trofeo segreto'}</small>`}</button>`).join('') : '';
+      // solo quelle già sbloccate (sono segrete: quelle chiuse non si vedono); con la sola Classica la scheda non c'è
+      const okT = M ? M.themes.filter(t => TH[t] && M.themeOk(t)) : [];
+      const themes = okT.length > 1 ? okT.map(t =>
+        `<button type="button" class="look${M.theme === t ? ' on' : ''}" data-m="look" data-arg="theme:${t}" aria-pressed="${M.theme === t}"><span>${TH[t]}</span></button>`).join('') : '';
       return '<h2>🎨 Personalizza</h2><p class="note center"><small>Valgono per la prima persona di ogni partita (non per i bot).</small></p>' +
         `<div class="card"><b>Colore</b><div class="looks">${colors}</div></div>` +
         `<div class="card"><b>Titolo</b><small class="sub">Si legge accanto al tuo nome in partita.</small><div class="looks">${titles}</div></div>` +
@@ -285,7 +286,7 @@
       '<div class="card" id="whoCard">' + whoCard() + '</div>') +
       (isBat() ? `<div class="card"><b>La mappa</b><div class="opts">
         <label>Numero mappa <input type="text" id="seed" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="a caso"></label>
-      </div><small>${isSiege() ? 'La città al centro, con le mura intorno: la forma delle mura e il terreno (in pianura, su una collina, col fiume accanto o con la palude intorno) vengono dal numero. Chi attacca ha più punti sulla collina (+' + Math.round((DM.SIEGE_GROUND_PTS.collina - 1) * 100) + '%) e col fiume (+' + Math.round((DM.SIEGE_GROUND_PTS.fiume - 1) * 100) + '%); col fiume e con la palude ci sono più giri. Lo stesso numero dà la stessa città.' : 'Un campo di battaglia: pianura, colline, boschi, paludi e spesso un fiume con i ponti. Lo stesso numero dà lo stesso campo.'}</small></div>` :
+      </div><small>${isSiege() ? 'La città al centro, con le mura intorno: la forma delle mura e il terreno (in pianura, su una collina, col fiume accanto o con la palude intorno) vengono dal numero. Col fiume e con la palude ci sono più giri (lì ci si avvicina piano). Lo stesso numero dà la stessa città.' : 'Un campo di battaglia: pianura, colline, boschi, paludi e spesso un fiume con i ponti. Lo stesso numero dà lo stesso campo.'}</small></div>` :
       mode === 'classico' ? `<div class="card"><b>La mappa</b><div class="opts">
         <label>Mappa <select id="clmap"><option value="gen">Generata</option><option value="orig">La mappa originale</option></select></label>
         <label>Isole <select id="isl"><option value="0">Poche</option><option value="1" selected>Medie</option><option value="2">Tante</option></select></label>
