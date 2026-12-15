@@ -156,7 +156,7 @@
       const dead = DM.cleanupDead(G);
       const spread = TG.length > 1 ? ' Colpi: ' + Object.entries(got).map(e => e[1] + ' su ' + e[0]).join(', ') + '.' : '';
       return fired + (fired > 1 ? ' truppe hanno sparato: ' : ' truppa ha sparato: ') + DM.fmtN(dmg) + ' danni.' + spread +
-        (square && able.some(q => T[q.v.t].cav) ? ' Il quadrato dei Moschettieri dimezza i colpi degli Ussari.' : '') + (area ? ' Danno ad area: colpite anche ' + area + (area === 1 ? ' truppa vicina' : ' truppe vicine') + ' (metà danno).' : '') + (walled ? WALL_NOTE : '') + (dead.length ? ' Distrutte: ' + dead.length + '.' : '') + (TG.length === 1 && lead.hp > 0 ? ' Il bersaglio ha ' + lead.hp + ' di vita.' : '') + DM.vehicleNote(dead) + war();
+        (square && able.some(q => T[q.v.t].cav) ? ' Il quadrato dei Moschettieri dimezza i colpi degli Ussari.' : '') + (area ? ' Danno ad area: ' + (area === 1 ? 'colpita anche 1 truppa vicina' : 'colpite anche ' + area + ' truppe vicine') + ' (metà danno).' : '') + (walled ? WALL_NOTE : '') + (dead.length ? ' Distrutte: ' + dead.length + '.' : '') + (TG.length === 1 && lead.hp > 0 ? ' Il bersaglio ha ' + lead.hp + ' di vita.' : '') + DM.vehicleNote(dead) + war();
     }
     const br = tg.type === 'bridge', wl = tg.type === 'wall';
     const able = A.map(v => ({ v, st: DM.stat(G, v) }))

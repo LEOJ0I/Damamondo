@@ -333,7 +333,7 @@ test('Battaglia: il danno ad area (Catapulta 2 cm, Trabucco 1 cm, Drago 1,5 cm, 
   const c = DM.addUnit(G, 'P', 0, 6, 10), a = DM.addUnit(G, 'S', 1, 9, 10), back = DM.addUnit(G, 'S', 1, 10.5, 10), side = DM.addUnit(G, 'S', 1, 9, 11), front = DM.addUnit(G, 'S', 1, 8.2, 10);
   assert.deepEqual(DM.areaHits(G, c, a), [back]);
   const hp = back.hp, r = DM.shootAt(G, c, DM.shootTargets(G, a.x, a.y).find(x => x.type === 'units' && x.units.includes(a)));
-  assert.match(r, /Danno ad area: colpite anche 1 truppa vicina/);
+  assert.match(r, /Danno ad area: colpita anche 1 truppa vicina/);
   assert.equal(hp - back.hp, Math.round(DM.stat(G, c)[0] / 2));
   assert.equal(side.hp, DM.TROOPS.S.hp); assert.equal(front.hp, DM.TROOPS.S.hp);
   // fuori dalla Battaglia niente danno ad area

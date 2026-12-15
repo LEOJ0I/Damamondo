@@ -29,8 +29,10 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 - Prova bot contro bot (168 partite, città piccole e medie, senza le grandi): la difesa vince 94, l'attacco 74.
   Pianura 17-16, collina 32-25, fiume 13-20 (meglio l'attacco), palude 32-13 (meglio la difesa).
   Prima era: collina 51-6 per la difesa, pianura 2-31, fiume 0-33, palude 10-35.
-1. Poi i punti dell'Assedio (non cambiarli senza decidere insieme): forse palude e fiume.
-- Piccola correzione: "colpite anche 1 truppa vicina" → "colpita".
+- FATTO: "colpita anche 1 truppa vicina" (prima "colpite").
+- Palude: la difesa vince 32-13, ma non per i giri (provato con un sesto in più invece di un terzo: 33-12, uguale; rimesso un terzo).
+  Il bot che attacca si impantana nella palude: va migliorato perché scelga il lato asciutto e le giri intorno.
+1. Poi i punti dell'Assedio (non cambiarli senza decidere insieme): forse il fiume (13-20).
 
 ## Prossimi passi, in ordine
 1. Finire la Battaglia: ritirata, numero di giri, eserciti già pronti, Battaglia online.
