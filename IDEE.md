@@ -53,8 +53,14 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
   Deciso di provare il Balestriere a 2 punti, ma prima misurato: non serve (anche 50 Fanti contro 25 Balestrieri: 0-12),
   quindi NON messo. Trovato invece un difetto del bot: chi combatte corpo a corpo si fermava 1,2 cm dal nemico
   e non colpiva mai (ora va dritto negli ultimi passi e colpisce). Il problema vero: con 10 mosse per turno
-  e 20 Fanti, metà dei Fanti non si muove mai; i Balestrieri sparano senza muoversi. DA DECIDERE: una regola nuova
-  (per esempio la «carica»: più truppe vicine si muovono insieme con una mossa sola).
+  e 20 Fanti, metà dei Fanti non si muove mai; i Balestrieri sparano senza muoversi.
+  FATTO la «carica» (deciso insieme): nel gruppo, chi combatte corpo a corpo (anche la cavalleria, non le macchine), vicino
+  (entro 2 cm), fino a 10, si muove con UNA mossa; la strada è lunga al massimo quanto la velocità in pianura del più lento.
+  Non nell'Assedio. Anche i bot caricano. Termopili: Persiani 6, Greci 2 (prima 5-3), i Persiani si muovono quasi tutti.
+  MA i Fanti perdono ancora sempre contro i Balestrieri (50 contro 25: 0-12; 12 Cavalieri contro 48 Balestrieri: 0-12).
+  Il motivo vero: i Balestrieri sono più veloci dei Fanti (1,5 contro 1,2) e ogni turno arretrano di un passo e sparano;
+  i Fanti non li raggiungono mai. Provata la carica che corre (×1,5): quasi niente (1-11). DA DECIDERE una regola su chi
+  tira da lontano (per esempio: chi si muove spara meno lontano o a metà danno; chi ha un nemico addosso non spara).
 
 ## Prossimi passi, in ordine
 1. Finire la Battaglia: FATTO numero di giri (Pochi, Normali, Tanti, Senza limite) e «📍 Schiera da solo».

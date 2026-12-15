@@ -518,8 +518,27 @@
     const add = G.units.filter(v => v.o === G.p && !v.carried && !g.includes(v) && (!same || types.has(v.t)) && g.some(u => Math.hypot(u.x - v.x, u.y - v.y) <= R + 1e-9));
     return g.concat(add);
   };
+  // ---- la carica (🧪): chi combatte corpo a corpo (anche la cavalleria), in un blocco di truppe vicine (ognuna entro 2 cm
+  // da un'altra del blocco), fino a 10, si muove tutto insieme con UNA mossa sola. Tutti fanno la stessa strada, lunga al massimo quanto
+  // la velocità in pianura del tipo più lento (così la formazione resta; il bosco e la palude rallentano solo chi ci sta). Non nell'Assedio, non per chi tira da lontano né per le macchine.
+  DM.CHARGE_MAX = 10; DM.CHARGE_R = 2;
+  DM.chargeOk = (G, u) => !!(G && G.bat && !G.bat.siege && !G.bat.dep && u && T()[u.t] && T()[u.t].kind === 'land' && T()[u.t].melee && !T()[u.t].siege && !u.carried);
+  // i blocchi della carica tra le truppe us (prima quelle più vicine alla meta); una truppa da sola non è una carica
+  DM.chargeChunks = function (G, us, tx, ty) {
+    const left = us.filter(u => DM.chargeOk(G, u)).sort((a, b) => Math.hypot(a.x - tx, a.y - ty) - Math.hypot(b.x - tx, b.y - ty)), out = [];
+    while (left.length) {
+      const c = [left.shift()];
+      for (let grew = true; grew && c.length < DM.CHARGE_MAX;) {
+        grew = false;
+        for (let i = 0; i < left.length && c.length < DM.CHARGE_MAX; i++) if (c.some(v => Math.hypot(v.x - left[i].x, v.y - left[i].y) <= DM.CHARGE_R + 1e-9)) { c.push(left.splice(i, 1)[0]); i--; grew = true; }
+      }
+      if (c.length > 1) out.push(c);
+    }
+    return out;
+  };
   // la mossa del gruppo: tutti verso il punto toccato, ognuno tenendo il suo posto nella formazione (il centro del gruppo va lì).
   // Prima chi è più vicino alla meta (così chi sta dietro non trova la strada chiusa); se le mosse non bastano, gli altri restano fermi.
+  // 🧪 Chi è in un blocco della carica non usa una mossa sua: tutto il blocco ne usa una.
   DM.groupMove = function (G, us, tx, ty) {
     const g = groupAlive(G, us), lim = DM.moveLimit(G.round);
     const can = g.filter(u => !u.zz && (!u.m || DM.movesLeft(G, u) > 0));
@@ -528,15 +547,27 @@
     const cx = can.reduce((a, u) => a + u.x, 0) / can.length, cy = can.reduce((a, u) => a + u.y, 0) / can.length;
     const clamp = (v, M) => Math.max(.3, Math.min(M - .3, v));
     can.sort((a, b) => Math.hypot(a.x - tx, a.y - ty) - Math.hypot(b.x - tx, b.y - ty));
+    const chunks = DM.chargeChunks(G, can, tx, ty), inC = new Map();
+    chunks.forEach((c, k) => c.forEach(u => inC.set(u, k)));
+    const caps = chunks.map(c => Math.min(...c.map(u => T()[u.t].land.P || 1)));   // la velocità (in pianura) del tipo più lento: i Cavalieri non scappano avanti (il bosco e la palude rallentano solo chi ci sta)
+    const dx = tx - cx, dy = ty - cy, L = Math.hypot(dx, dy), paid = new Set(), charged = new Set();
     const moved = [];
-    let stuck = 0, waiting = 0, last = '';
+    let stuck = 0, waiting = 0, last = '', cost = 0;
     for (const u of can) {
-      if (G.moved >= lim) { waiting++; continue; }
-      const m0 = G.moved, msg = DM.moveUnit(G, u, clamp(tx + u.x - cx, DM.W), clamp(ty + u.y - cy, DM.H));
-      if (G.moved > m0) { moved.push(u); last = msg; } else stuck++;
+      const k = inC.get(u);
+      if (G.moved >= lim && !(k !== undefined && paid.has(k))) { waiting++; continue; }
+      const f = k !== undefined && L > caps[k] ? caps[k] / L : 1, m0 = G.moved;
+      if (k !== undefined && paid.has(k)) G.moved = Math.min(m0, lim - 1);   // il blocco ha già pagato la sua mossa
+      const m1 = G.moved, msg = DM.moveUnit(G, u, clamp(u.x + dx * f, DM.W), clamp(u.y + dy * f, DM.H));
+      const ok = G.moved > m1;
+      if (k !== undefined && paid.has(k)) G.moved = m0;
+      if (ok) { moved.push(u); last = msg; if (k === undefined || !paid.has(k)) cost++; if (k !== undefined) { paid.add(k); charged.add(u); } } else stuck++;
     }
+    moved.cost = cost;   // (per annullare: le mosse usate davvero)
     const n = moved.length, done = g.length - can.length;
-    let msg = n ? (n === 1 ? '1 truppa del gruppo si muove.' : n + ' truppe del gruppo si muovono insieme, tenendo la formazione.') + ' Mosse usate: ' + G.moved + ' su ' + lim + '.'
+    let msg = n ? (n === 1 ? '1 truppa del gruppo si muove.' : n + ' truppe del gruppo si muovono insieme, tenendo la formazione.') +
+        (charged.size > 1 ? ' ⚔️ Carica: ' + charged.size + ' truppe corpo a corpo vicine si muovono con ' + (paid.size === 1 ? '1 mossa sola' : paid.size + ' mosse (una per blocco da ' + DM.CHARGE_MAX + ')') + '.' : '') +
+        ' Mosse usate: ' + G.moved + ' su ' + lim + '.'
       : 'Nessuna truppa del gruppo può andare lì.';
     if (waiting) msg += ' ' + (waiting === 1 ? '1 resta ferma' : waiting + ' restano ferme') + ': le mosse di questo turno sono finite (si sono mosse prima le più vicine alla meta).';
     if (stuck && n) msg += ' ' + (stuck === 1 ? '1 non può' : stuck + ' non possono') + ' andare lì.';
@@ -573,11 +604,15 @@
   // annulla l'ultima mossa del gruppo (ogni truppa torna dov'era)
   DM.groupUndo = function (G, moved) {
     let n = 0, err = '';
+    const before = G.moved;
     for (const u of moved.slice().reverse()) {
       if (!G.units.includes(u) || !u.m) continue;
-      const m0 = G.moved, msg = DM.undoMove(G, u);
-      if (G.moved < m0) n++; else err = err || msg;
+      G.moved = 1000;   // (le mosse si contano alla fine)
+      const msg = DM.undoMove(G, u);
+      if (G.moved < 1000) n++; else err = err || msg;
     }
+    if (moved.cost !== undefined) G.moved = Math.max(0, before - Math.min(n, moved.cost));   // 🧪 la carica: torna indietro solo la mossa usata
+    else G.moved = Math.max(0, before - n);
     return n ? 'Mossa del gruppo annullata: ' + (n === 1 ? '1 truppa torna' : n + ' truppe tornano') + ' dov’erano.' + (err ? ' Qualcuna no: ' + err.charAt(0).toLowerCase() + err.slice(1) : '') : err || 'Non c’è una mossa del gruppo da annullare.';
   };
 
@@ -620,6 +655,7 @@
         art('Catapulta, Trabucco, Cannone e Drago fanno il <b>danno ad area</b>: oltre al bersaglio, colpiscono con <b>metà danno</b> le truppe nemiche vicine (basta che il loro cerchio tocchi l’area). La Catapulta in un cerchio largo 2 cm intorno al bersaglio, il Trabucco in un cerchio di 1 cm, il Drago in un cerchio di 1,5 cm. Il Cannone in un ovale largo 1 cm e lungo 2, che parte dal bersaglio e va avanti nella direzione del tiro: la palla rimbalza e prende chi sta dietro. Le tue truppe non vengono mai colpite; mura, porte e città prendono un colpo solo. Valgono le solite regole: dietro le mura metà danno, e così via.', 'Il danno ad area') +
         art('Il Granatiere in Battaglia non ha eserciti da colpire due volte: la sua granata fa il danno pieno al bersaglio e <b>metà danno</b> a ogni altra truppa nemica a terra entro ' + DM.SPLASH_R + ' cm dal bersaglio (da bordo a bordo); chi sta dietro le mura ne prende la metà. Le tue truppe e quelle degli alleati non si fanno male.', 'Le schegge del Granatiere') +
         art('Per non muovere le truppe una alla volta: tocca una tua truppa e poi <b>👥 Gruppo</b>. Tocca le altre tue truppe per aggiungerle o toglierle, oppure «➕ Quelle vicine» (entro ' + DM.GROUP_NEAR + ' cm da una del gruppo) e «➕ Stesso tipo» (dello stesso tipo, entro ' + DM.GROUP_SAME + ' cm). Poi tocca un punto della mappa: tutto il gruppo ci va tenendo la formazione, e <b>ognuna conta una mossa</b>; se le mosse non bastano si muovono prima quelle più vicine alla meta. «Annulla» riporta indietro tutto il gruppo. Con <b>🎯 Sparano tutte</b> e un bersaglio sparano tutte quelle che ci arrivano (e lo vedono, o tirano a parabola), prima la più forte: <b>ognuna conta uno sparo</b>, e quando il bersaglio non c’è più le altre non sparano. Il gruppo resta finché non premi «Deseleziona» o finisci il turno.', 'Il gruppo') +
+        art('Nel gruppo, le truppe che combattono <b>corpo a corpo</b> (anche la cavalleria, non le macchine da guerra) e stanno vicine (ognuna entro ' + DM.CHARGE_R + ' cm da un’altra) fanno una <b>carica</b>: fino a ' + DM.CHARGE_MAX + ' si muovono insieme con <b>una mossa sola</b>. Fanno tutte la stessa strada, lunga al massimo quanto la velocità in pianura della più lenta (così la formazione resta; il bosco e la palude rallentano solo chi ci sta dentro). Se sono più di ' + DM.CHARGE_MAX + ', ogni blocco da ' + DM.CHARGE_MAX + ' usa una mossa. Chi tira da lontano, anche se è nel gruppo, usa sempre la sua mossa. Nell’Assedio la carica non c’è.', '⚔️ La carica') +
         '</section>';
     } finally { DM.setMode(was); }
   };

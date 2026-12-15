@@ -2335,8 +2335,8 @@ test('🧪 Battaglia: 👥 Gruppo (aggiungi le vicine, si muovono insieme, «Ann
   assert.match(await p.locator('#info').innerText(), /Gruppo: 3 truppe/);
   const c = before.reduce((a, q) => [a[0] + q[0] / 3, a[1] + q[1] / 3], [0, 0]);
   await tap(c[0] + 1, c[1]);
-  assert.match(await p.locator('#info').innerText(), /3 truppe del gruppo si muovono insieme/);
-  assert.equal(await p.evaluate(() => DM.game.moved), 3);
+  assert.match(await p.locator("#info").innerText(), /3 truppe del gruppo si muovono insieme[\s\S]*Carica: 3 truppe corpo a corpo vicine si muovono con 1 mossa sola/);
+  assert.equal(await p.evaluate(() => DM.game.moved), 1);   // 🧪 la carica: 3 Fanti vicini, una mossa sola
   const after = await mine();
   after.forEach((q, i) => assert.ok(Math.abs(q[0] - before[i][0] - 1) < .1 && Math.abs(q[1] - before[i][1]) < .1, 'tutte avanti di 1 cm, in formazione: ' + JSON.stringify([before, after])));
   await p.click('#undo');

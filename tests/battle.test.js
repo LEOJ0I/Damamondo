@@ -346,7 +346,7 @@ test('Battaglia: il danno ad area (Catapulta 2 cm, Trabucco 1 cm, Drago 1,5 cm, 
   assert.deepEqual(DM.areaHits({ units: G.units }, c, a), []);
 });
 
-test('Battaglia: il gruppo si muove insieme tenendo la formazione (ognuna conta una mossa) e si annulla tutto insieme', () => {
+test('Battaglia: il gruppo si muove insieme tenendo la formazione (ognuna conta una mossa, tranne la carica) e si annulla tutto insieme', () => {
   const G = fight('medioevo');
   flat(G, 2, 2, 28, 18);
   const a = DM.addUnit(G, 'S', 0, 6, 8), b = DM.addUnit(G, 'S', 0, 6, 9), c = DM.addUnit(G, 'F', 0, 5, 8.5), far = DM.addUnit(G, 'S', 0, 12, 4);
@@ -355,8 +355,8 @@ test('Battaglia: il gruppo si muove insieme tenendo la formazione (ognuna conta 
   assert.deepEqual(DM.groupGrow(G, [a], false).map(u => u.id).sort(), [a, b, c].map(u => u.id).sort());
   assert.deepEqual(DM.groupGrow(G, [a], true).map(u => u.id).sort(), [a, b].map(u => u.id).sort());
   const r = DM.groupMove(G, [a, b, c], 6.6, 8.5);
-  assert.equal(r.moved.length, 3); assert.equal(G.moved, 3);
-  assert.match(r.msg, /3 truppe del gruppo si muovono insieme/);
+  assert.equal(r.moved.length, 3); assert.equal(G.moved, 2);   // (i 2 Fanti vicini caricano: una mossa sola; il Balestriere la sua)
+  assert.match(r.msg, /3 truppe del gruppo si muovono insieme[\s\S]*Carica: 2 truppe/);
   // la formazione: le distanze tra loro restano le stesse
   assert.ok(Math.abs((b.y - a.y) - 1) < .05 && Math.abs((a.x - c.x) - 1) < .05, 'formazione');
   assert.ok(a.x > 6.2, 'si sono mosse');
@@ -366,7 +366,7 @@ test('Battaglia: il gruppo si muove insieme tenendo la formazione (ognuna conta 
   // mosse che non bastano: si muovono prima le più vicine alla meta, le altre restano ferme
   G.moved = DM.moveLimit(G.round) - 1;
   const r2 = DM.groupMove(G, [a, b, c, far], 13, 5);
-  assert.deepEqual(r2.moved, [far]);
+  assert.deepEqual(r2.moved.slice(), [far]); assert.equal(r2.moved.cost, 1);
   assert.match(r2.msg, /3 restano ferme: le mosse di questo turno sono finite/);
 });
 
@@ -415,4 +415,26 @@ test('Battaglia: «Schiera da solo» mette la riserva nella zona di partenza (da
   const avg = t => { const L = G.units.filter(u => u.t === t); return L.reduce((s, u) => s + u.x, 0) / L.length; };
   assert.ok(avg('S') > avg('P'), 'i Fanti davanti ai Trabucchi');
   assert.match(DM.battleAutoDeploy(G), /non c’è nessuna truppa/);
+});
+
+// 🧪 la carica: chi combatte corpo a corpo, vicino, si muove a blocchi da 10 con una mossa sola
+test('la carica: 10 Fanti vicini con una mossa, i Balestrieri ognuno la sua; si annulla tutto; non nell’Assedio', () => {
+  const G = DM.newGame({ mode: 'medioevo', bat: 'piccola', sz: 30 }, 5); DM.setPlayers(G, 2); DM.battleSetup(G, 'piccola');
+  G.bat.dep = false; G.units.length = 0; G.p = 0; G.moved = 0;
+  const us = [];
+  for (let i = 0; i < 14; i++) us.push(DM.addUnit(G, i < 2 ? 'F' : i < 4 ? 'K' : 'S', 0, 8 + (i % 4) * .8, 8 + Math.floor(i / 4) * .8));
+  const x0 = us.map(u => [u.x, u.y]);
+  const r = DM.groupMove(G, us, 13, 9.2);
+  assert.match(r.msg, /Carica: 12 truppe/);
+  assert.equal(G.moved, 2 + 2);   // 2 Balestrieri + 2 blocchi (10 e 2)
+  assert.equal(r.moved.length, 14);
+  // i Cavalieri non scappano avanti: vanno quanto un Fante (1,2 cm in pianura)
+  us.filter(u => u.t === 'K').forEach(u => { const i = us.indexOf(u); assert.ok(Math.hypot(u.x - x0[i][0], u.y - x0[i][1]) <= DM.TROOPS.S.land.P + 1e-6); });
+  assert.match(DM.groupUndo(G, r.moved), /14 truppe tornano/);
+  assert.equal(G.moved, 0);
+  assert.deepEqual(us.map(u => [u.x, u.y]), x0);
+  // un Fante da solo non è una carica; nell'Assedio la carica non c'è
+  assert.deepEqual(DM.chargeChunks(G, [us[5]], 13, 9), []);
+  G.bat.siege = { att: 0, def: 1 };
+  assert.equal(DM.chargeOk(G, us[5]), false);
 });

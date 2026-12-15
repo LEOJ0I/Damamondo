@@ -796,6 +796,21 @@
           .sort((a, b) => Math.hypot(a[0] - g0[0], a[1] - g0[1]) - Math.hypot(b[0] - g0[0], b[1] - g0[1]))[0];
         if (free) goal = free;
       }
+      // 🧪 Battaglia, la carica: chi combatte corpo a corpo si porta dietro le truppe corpo a corpo vicine ancora ferme
+      // (non chi sta già combattendo, né chi deve restare al suo posto): tutte insieme, con una mossa sola
+      if (G.bat && Array.isArray(goal) && !best.march && DM.chargeOk && DM.chargeOk(G, u) && u.path !== 1) {   // (sul sentiero stretto si va in fila, uno alla volta)
+        const fighting = v => E.some(e => e.t && !e.k && dist(e, v) <= DM.stat(G, v)[1] + (DM.footprint(v.t) + DM.footprint(e.t)) / 2 + .2);
+        const stays = v => !!(G.bat.hist && DM.histBotGoal && (h => h && h.hold)(DM.histBotGoal(G, v, E)));
+        const pool = own().filter(v => v !== u && !v.m && !skip.has(v.id) && DM.chargeOk(G, v) && v.path !== 1 && !fighting(v) && !stays(v)), mates = [u];
+        for (let grew = true; grew && mates.length < DM.CHARGE_MAX;) {
+          grew = false;
+          for (let i = 0; i < pool.length && mates.length < DM.CHARGE_MAX; i++) if (mates.some(w => dist(w, pool[i]) <= DM.CHARGE_R)) { mates.push(pool.splice(i, 1)[0]); i--; grew = true; }
+        }
+        if (mates.length > 1) {
+          const cx = mates.reduce((a, v) => a + v.x, 0) / mates.length, cy = mates.reduce((a, v) => a + v.y, 0) / mates.length;
+          if ((r = attempt(G, () => DM.groupMove(G, mates, goal[0] + cx - u.x, goal[1] + cy - u.y)))) { step++; yield say(r, 'act', goal); continue; }
+        }
+      }
       if (goal === mission) mission.taken = true;   // un soldato solo per missione
       // all'attacco: il punto del percorso è un punto della mappa (non l'edificio vicino), e non si torna indietro
       if (best.march) {
