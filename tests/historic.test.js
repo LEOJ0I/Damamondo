@@ -1,4 +1,4 @@
-// 🧪 Le Battaglie storiche (js/historic.js): le Termopili
+// 🧪 Le Battaglie storiche (js/historic.js): le Termopili e Zama
 const test = require('node:test'), assert = require('node:assert/strict');
 const load = require('./load');
 
@@ -87,4 +87,71 @@ test('Termopili: i bot giocano; gli Immortali aspettano all’imbocco del sentie
   assert.ok(imm.some(u => u.x > 15 && u.y > 18), 'gli Immortali sono sul sentiero: ' + imm.map(u => u.x.toFixed(1) + ',' + u.y.toFixed(1)).join(' '));
   assert.ok(G.units.filter(u => u.o === 1 && !u.path).every(u => u.x > 15), 'i Greci non escono dalla Porta di ponente');
   assert.ok(end);
+});
+
+// ======== Zama ========
+const newZA = (human) => { const DM = load(); const G = DM.newHist('zama', human || [0, 1], 'normale'); return { DM, G }; };
+// un Romano (Arciere) tira a un Elefante: lo mette a tiro e spara
+const shootEl = (DM, G, el) => {
+  const a = G.units.find(u => u.o === 0 && u.t === 'F' && !u.s);
+  a.x = el.x - 1.5; a.y = el.y; G.shots = 0;
+  return DM.shootAt(G, a, { type: 'units', units: [el], lead: el });
+};
+
+test('Zama: il campo, gli eserciti già schierati, i tre corridoi davanti ai tre Elefanti', () => {
+  const { DM, G } = newZA();
+  assert.deepEqual(G.names, ['Romani', 'Cartaginesi']);
+  assert.equal(G.bat.hist, 'zama'); assert.equal(G.bat.rounds, 40); assert.equal(G.walls.length, 0);
+  assert.equal(G.units.filter(u => u.o === 0).length, 50);
+  assert.equal(G.units.filter(u => u.o === 1).length, 51);
+  const el = G.units.filter(u => u.t === 'T');
+  assert.equal(el.length, 3); assert.ok(el.every(u => u.o === 1));
+  // nei corridoi (all'altezza degli Elefanti) non c'è nessun Legionario romano
+  DM.HIST.zama.lanes.forEach(y => assert.ok(G.units.every(u => !(u.o === 0 && u.t === 'L' && Math.abs(u.y - y) < .45)), 'corridoio ' + y));
+  assert.match(DM.histStatus(G), /0\/5/);
+});
+
+test('Zama: al 5º colpo dei Romani l’Elefante va in panico; non obbedisce, scappa all’indietro e travolge anche i Cartaginesi', () => {
+  const { DM, G } = newZA();
+  const el = G.units.find(u => u.t === 'T');
+  for (let i = 1; i <= 4; i++) { assert.match(shootEl(DM, G, el), new RegExp(i + '/5')); }
+  assert.match(shootEl(DM, G, el), /panico/);
+  assert.ok(el.pn > G.round);
+  // un cartaginese proprio dietro l'Elefante
+  const c = G.units.find(u => u.o === 1 && u.t === 'S'); c.x = el.x + 1.2; c.y = el.y; const hp = c.hp;
+  const x0 = el.x, m = DM.endTurn(G);   // tocca ai Cartaginesi: l'Elefante scappa
+  assert.equal(G.p, 1);
+  assert.match(m, /scappano/);
+  assert.ok(el.x > x0 + 1, 'è scappato verso est');
+  assert.ok(!G.units.includes(c) || c.hp < hp, 'ha travolto il cartaginese');
+  assert.match(DM.moveUnit(G, el, el.x - 1, el.y), /panico/);
+  assert.match(DM.histStatus(G), /🎺/);
+});
+
+test('Zama: si calma dopo 2 giri; al massimo 2 panici per Elefante', () => {
+  const { DM, G } = newZA();
+  const el = G.units.find(u => u.t === 'T');
+  for (let k = 0; k < 2; k++) {
+    G.p = 0;
+    for (let i = 0; i < 5; i++) shootEl(DM, G, el);
+    assert.ok(el.pn > G.round);
+    G.round = el.pn; G.p = 0;   // passati i 2 giri
+    assert.doesNotMatch(DM.moveUnit(G, el, el.x - .5, el.y) || '', /panico/);
+    G.units.filter(u => u.o === 0).forEach(u => { u.s = false; });
+  }
+  G.p = 0; el.hp = 3000;
+  const m = shootEl(DM, G, el);
+  assert.doesNotMatch(m, /si spaventa/);
+  assert.equal(el.pc, 2);
+  assert.match(DM.histStatus(G), /💪/);
+});
+
+test('Zama: si salva e si riapre; i bot giocano', () => {
+  const { DM, G } = newZA([]);
+  let s = 5; DM.rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  for (let t = 0; t < 2 * 6 && G.phase === 'play'; t++) { DM.botPlayTurn(G); if (G.phase === 'play') DM.endTurn(G); }
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(DM.histOf(H).id, 'zama');
+  assert.deepEqual(H.units.map(u => [u.t, u.fear || 0, u.pn || 0]), G.units.map(u => [u.t, u.fear || 0, u.pn || 0]));
+  assert.ok(G.units.some(u => u.o === 0 && u.x > 18) || G.units.some(u => u.o === 1 && u.x < 24), 'gli eserciti si sono mossi');
 });

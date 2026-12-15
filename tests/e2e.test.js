@@ -1972,7 +1972,7 @@ test('🧪 macchina del tempo, Battaglie storiche: i filtri (tipo ed epoca), le 
   assert.equal(await p.locator('[data-m=tfil]').count(), 4);
   assert.equal(await p.locator('[data-m=efil]').count(), 5);
   await p.click('[data-m=tfil][data-arg=battaglia]');
-  assert.deepEqual(await p.locator('[data-m=scen]').evaluateAll(b => b.map(x => x.dataset.arg)), ['termopili']);
+  assert.deepEqual(await p.locator('[data-m=scen]').evaluateAll(b => b.map(x => x.dataset.arg)), ['termopili', 'zama']);
   await p.click('[data-m=efil][data-arg=medioevo]');
   assert.match(await p.locator('#menuBody').innerText(), /non c’è ancora niente/);
   await p.click('[data-m=tfil][data-arg=tutti]');
@@ -1997,6 +1997,37 @@ test('🧪 macchina del tempo, Battaglie storiche: i filtri (tipo ed epoca), le 
   await p.evaluate(() => { DM.game.round = 40; DM.ui.msg = DM.endTurn(DM.game); DM.redraw(); });
   await p.waitForFunction(() => DM.game.phase === 'over');
   assert.match(await p.locator('#info').innerText(), /Vincono i Greci[\s\S]*La storia vera[\s\S]*Efialte/);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 Battaglie storiche: Zama coi Romani; le trombe mandano in panico un Elefante', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+  await ctx.addInitScript(ids => { try { localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.click('[data-m=gioca]'); await p.click('[data-m=locale]'); await p.click('[data-m=nuova]'); await p.click('[data-m=mode][data-arg=scenario]');
+  const ids = await p.locator('[data-m=scen]').evaluateAll(b => b.map(x => x.dataset.arg));
+  assert.ok(ids.indexOf('zama') === ids.indexOf('roma218') + 1, ids.join());   // subito dopo Roma e Cartagine (218 a.C.)
+  await p.click('[data-m=scen][data-arg=zama]');
+  assert.match(await p.locator('#menuBody').innerText(), /Scipione[\s\S]*Romani[\s\S]*Cartaginesi[\s\S]*Come si vince[\s\S]*5º colpo/);
+  await p.click('[data-m=sside][data-arg="0"]');
+  await p.click('[data-m=iniziaScen]');
+  await p.waitForFunction(() => DM.game && DM.game.bat && DM.game.bat.hist === 'zama' && !document.getElementById('game').hidden, null, { timeout: 60000 });
+  assert.match(await p.locator('#hud').innerText(), /Romani[\s\S]*Giro 1\/40[\s\S]*🐘 0\/5 · 0\/5 · 0\/5/);
+  // cinque colpi su un Elefante: va in panico; al turno dei Cartaginesi scappa
+  const m = await p.evaluate(() => {
+    const G = DM.game, el = G.units.find(u => u.t === 'T'), out = [];
+    G.units.filter(u => u.o === 0 && u.t === 'F').slice(0, 5).forEach(a => { a.x = el.x - 1.5; a.y = el.y; out.push(DM.shootAt(G, a, { type: 'units', units: [el], lead: el })); });
+    DM.redraw(); return out.join(' ');
+  });
+  assert.match(m, /4\/5[\s\S]*panico/);
+  assert.match(await p.locator('#hud').innerText(), /🐘 🎺/);
+  await shot('zama-panico', p);
+  await p.evaluate(() => { DM.game.round = 40; DM.game.p = 1; DM.ui.msg = DM.endTurn(DM.game); DM.redraw(); });
+  await p.waitForFunction(() => DM.game.phase === 'over');
+  assert.match(await p.locator('#info').innerText(), /La storia vera[\s\S]*Massinissa/);
   assert.deepEqual(errs, []);
   await ctx.close();
 });

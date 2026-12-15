@@ -80,6 +80,14 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    Racconto all'inizio, «📜 la storia vera» alla fine. Nella Macchina del tempo con due filtri (Tipo ed Epoca),
    anche online (ognuno sceglie la sua parte). Bot contro bot (8 partite): Persiani 5, Greci 3, sempre all'ultimo.
    Nomi delle truppe: quelli normali dell'Antichità.
+   FATTO Zama (202 a.C.): pianura 40 × 28 con colline basse agli angoli. Romani 50 truppe (10 Veliti = Arcieri,
+   30 Legionari in manipoli con 3 corridoi, 4 + 6 Cavalieri di Lelio e Massinissa), Cartaginesi 51 (3 Elefanti davanti
+   ai corridoi, mercenari, Cartaginesi, 12 veterani, 3 + 3 Cavalieri). Vittoria normale della Battaglia.
+   🎺 Le trombe (DECISO: 5 colpi, solo a Zama): ogni colpo dei Romani spaventa l'Elefante; al 5º va in panico per 2 giri,
+   non obbedisce e all'inizio del turno cartaginese scappa 2,5 cm verso est travolgendo chi trova (400 danni, anche ai
+   Cartaginesi). Al massimo 2 panici per Elefante. Bot contro bot: senza trombe Cartaginesi 6-0; panico senza limite
+   Romani 6-0; una volta sola 2-12; al massimo 2 volte 8-8 (16 partite).
+   Da fare: Waterloo. Più avanti Campaldino, poi quelle sul mare.
 4. Assedio più immersivo.
 5. Assedi storici: Troia, Siracusa, Alesia, Gerusalemme 1099, Orléans, Vienna, Costantinopoli.
 6. La Storia.
