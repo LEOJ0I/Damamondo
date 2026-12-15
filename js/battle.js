@@ -518,10 +518,10 @@
     const add = G.units.filter(v => v.o === G.p && !v.carried && !g.includes(v) && (!same || types.has(v.t)) && g.some(u => Math.hypot(u.x - v.x, u.y - v.y) <= R + 1e-9));
     return g.concat(add);
   };
-  // ---- la carica (🧪): chi combatte corpo a corpo (anche la cavalleria), in un blocco di truppe vicine (ognuna entro 2 cm
+  // ---- la carica (🧪): chi combatte corpo a corpo (anche la cavalleria), in un blocco di truppe vicine (ognuna entro 1 cm
   // da un'altra del blocco), fino a 10, si muove tutto insieme con UNA mossa sola. Tutti fanno la stessa strada, lunga al massimo quanto
   // la velocità in pianura del tipo più lento (così la formazione resta; il bosco e la palude rallentano solo chi ci sta). Non nell'Assedio, non per chi tira da lontano né per le macchine.
-  DM.CHARGE_MAX = 10; DM.CHARGE_R = 2;
+  DM.CHARGE_MAX = 10; DM.CHARGE_R = 1;
   DM.chargeOk = (G, u) => !!(G && G.bat && !G.bat.siege && !G.bat.dep && u && T()[u.t] && T()[u.t].kind === 'land' && T()[u.t].melee && !T()[u.t].siege && !u.carried);
   // i blocchi della carica tra le truppe us (prima quelle più vicine alla meta); una truppa da sola non è una carica
   DM.chargeChunks = function (G, us, tx, ty) {
