@@ -26,9 +26,9 @@ test('Battaglia: grandezze, misura della mappa, limiti di mosse e spari', () => 
   assert.notEqual(DM.moveLimit(1), 10);
 });
 
-test('Battaglia: i prezzi (costo diviso quello della truppa base, il Drago 35) e le truppe che non ci sono', () => {
+test('Battaglia: i prezzi (costo diviso quello della truppa base, il Drago 35, il Balestriere 2) e le truppe che non ci sono', () => {
   bgame('medioevo');
-  assert.deepEqual(['S', 'F', 'K', 'P', 'M', 'E'].map(DM.battlePrice), [1, 1, 3, 8, 3, 35]);
+  assert.deepEqual(['S', 'F', 'K', 'P', 'M', 'E'].map(DM.battlePrice), [1, 2, 3, 8, 3, 35]);
   let G = bgame('medioevo');
   const keys = DM.battleKeys(G);
   for (const t of ['C', 'X', 'Q']) assert.ok(!keys.includes(t), t + ' non si compra');   // Carro, Cocca (da carico), Ariete
@@ -408,9 +408,9 @@ test('Battaglia: i giri si scelgono (Pochi, Normali, Tanti, Senza limite); senza
 
 test('Battaglia: «Schiera da solo» mette la riserva nella zona di partenza (davanti chi combatte, dietro le macchine)', () => {
   const G = bgame('medioevo', 'media');
-  [['P', 4], ['M', 6], ['F', 30], ['S', 20]].forEach(([t, n]) => { for (let i = 0; i < n; i++) DM.battleBuy(G, t); });
-  assert.match(DM.battleAutoDeploy(G), /60 truppe schierate/);
-  assert.equal(G.units.filter(u => u.o === 0).length, 60);
+  [['P', 4], ['M', 6], ['F', 15], ['S', 20]].forEach(([t, n]) => { for (let i = 0; i < n; i++) DM.battleBuy(G, t); });   // (il Balestriere costa 2)
+  assert.match(DM.battleAutoDeploy(G), /45 truppe schierate/);
+  assert.equal(G.units.filter(u => u.o === 0).length, 45);
   assert.ok(G.units.every(u => DM.inBattleZone(G, 0, u.x, u.y)), 'tutte nella zona di partenza');
   const avg = t => { const L = G.units.filter(u => u.t === t); return L.reduce((s, u) => s + u.x, 0) / L.length; };
   assert.ok(avg('S') > avg('P'), 'i Fanti davanti ai Trabucchi');

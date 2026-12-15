@@ -31,7 +31,7 @@
   DM.BATTLE_MAX_PLAYERS = 4;
   DM.BATTLE_ZONE = 3;          // la zona di partenza: 3 cm dal bordo
   const NO_BATTLE = 'CXA';     // Carri, navi da carico e Aereo Carro: senza economia non servono
-  const FIXED = { medioevo: { E: 35 } };   // prezzi decisi a mano (il Drago)
+  const FIXED = { medioevo: { E: 35, F: 2 } };   // prezzi decisi a mano (il Drago; il Balestriere, che vale due Fanti)
   const SIDE_NAME = ['sinistro', 'destro', 'in alto', 'in basso'];
 
   DM.isBattle = G => !!(G && G.bat);
@@ -637,7 +637,7 @@
         art('In «Nuova partita» si sceglie anche quanti giri al massimo: Pochi, Normali, Tanti o Senza limite. Allo scadere dei giri vince chi ha più punti di truppe in campo; senza limite si combatte finché resta un esercito solo.', 'Giri') +
         table(['Giri'].concat(Object.keys(S).map(k => S[k].name)), Object.keys(DM.BATTLE_ROUNDS).map(g => [DM.BATTLE_ROUNDS[g].name].concat(Object.keys(S).map(k => DM.battleRounds(k, g) || '—')))) +
         art('Il campo è una pianura con colline, boschi e paludi, e spesso un fiume con due o tre ponti già fatti (di livello 2: ci passano tutti). Lo stesso numero mappa dà sempre lo stesso campo.', 'Il campo di battaglia') +
-        art('Le truppe si comprano con i punti. Il prezzo è il costo della truppa diviso quello della truppa base (Soldato, Spadaccino, Fante, Moschettiere), arrotondato, almeno 1 punto; il Drago vale 35. Non si comprano i Carri, le navi da carico e l’Aereo Carro (senza economia non servono) né l’Ariete (serve contro le mura). Le navi solo se nella tua zona di partenza c’è acqua.', 'Il negozio a punti') +
+        art('Le truppe si comprano con i punti. Il prezzo è il costo della truppa diviso quello della truppa base (Soldato, Spadaccino, Fante, Moschettiere), arrotondato, almeno 1 punto; il Drago vale 35 e il Balestriere del Medioevo 2 (vale due Fanti). Non si comprano i Carri, le navi da carico e l’Aereo Carro (senza economia non servono) né l’Ariete (serve contro le mura). Le navi solo se nella tua zona di partenza c’è acqua.', 'Il negozio a punti') +
         table(['Epoca', 'Prezzi (punti)'], prices) +
         art('Ognuno ha una zona di partenza: una striscia di ' + DM.BATTLE_ZONE + ' cm (il primo a sinistra, il secondo a destra, il terzo in alto, il quarto in basso). Nella piccola sta lungo il bordo; nella media e nella grande è più vicina al centro, perché ci si incontri presto: tra le due zone restano ' + S.media.gap + ' cm nella media e ' + S.grande.gap + ' nella grande (con 3 o 4 giocatori le zone fanno una cornice intorno al centro). A turno ognuno compra le truppe e le mette nella sua zona, senza sovrapporle (vedi «Quanto spazio occupa una truppa»); poi preme «Pronto». Le truppe degli altri non si vedono finché la battaglia non comincia. Prima di «Pronto» una truppa si può togliere (torna nella riserva) e quelle in riserva si possono ridare indietro (tornano i punti). Già nello schieramento le truppe possono salire sui veicoli (e scendere); se togli un veicolo carico, torna nella riserva insieme a chi c’era a bordo.', 'Lo schieramento') +
         art('Per fare prima, nel 🛍️ Negozio c’è «📍 Schiera da solo»: le truppe della riserva vanno nella zona di partenza, davanti chi combatte e dietro chi tira, chi cura e le macchine. Poi si possono togliere e rimettere a mano.', 'Schiera da solo') +

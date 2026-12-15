@@ -63,7 +63,8 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
   tira da lontano (per esempio: chi si muove spara meno lontano o a metà danno; chi ha un nemico addosso non spara).
   Provato (solo nelle prove, il gioco non cambia) il Fante più veloce: a 1,5 i 50 Fanti battono 25 Balestrieri 9-3,
   ma a parità di numero vincono ancora i Balestrieri (50-50: 2-10; 30-30: 0-12); a 1,8 come a 1,5.
-  DECISO per ora: lasciare tutto così (Fante 1,2, prezzi uguali). La carica: entro 1 cm (non 2).
+  DECISO: il Fante del Medioevo va a 1,5 dappertutto (come il Balestriere, anche negli altri biomi);
+  il Balestriere costa 2 punti solo in Battaglia e Assedio. La carica: entro 1 cm (non 2). Regole e PDF rifatti.
 
 ## Prossimi passi, in ordine
 1. Finire la Battaglia: FATTO numero di giri (Pochi, Normali, Tanti, Senza limite) e «📍 Schiera da solo».
