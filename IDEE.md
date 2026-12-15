@@ -63,7 +63,7 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    FATTO: ⏱️ tempo per turno online (Nessuno, 1, 2, 5 minuti; all'inizio 2): lo conta il telefono del capo; allo scadere
    il turno passa (le mosse fatte restano); per schierare il tempo è doppio e chi non ha schierato si schiera da solo.
 2. Battaglie storiche: Termopili, Zama, Campaldino, Lepanto, Invincibile Armata, Waterloo.
-4. Assedio più immersivo.
+4. Assedio più immersivo (Marzo, con gli assedi storici): vedi la sezione «Idea: l'Assedio più immersivo» qui sotto.
 5. Assedi storici: Troia, Siracusa, Alesia, Gerusalemme 1099, Orléans, Vienna, Costantinopoli.
 6. La Storia.
 7. Due libri delle regole.
@@ -90,3 +90,39 @@ Si sceglie nel negozio durante lo schieramento: le truppe vanno nella riserva (q
 - Prove bot contro bot (150 partite, piccola): Difensivo quasi sempre primo, Assalto quasi sempre ultimo, Assalto aereo 18-0,
   Drago 5-13. Ritocchi provati (più tiratori negli Assalti, 2 Elicotteri nell'Aereo): non cambiano quasi niente.
 - Ritirata (idea per Regni): tutto l'esercito lascia il campo, si salvano le truppe nella propria zona di partenza.
+
+## Idea: l'Assedio più immersivo (idee raccolte il 12 dicembre, regole ancora da decidere)
+Le idee del giocatore:
+- Torri sulle mura: si piazzano sulle mura della città, una truppa sopra per torre, con la gittata doppia.
+- Città da costruire: dentro case, campi coltivati e altri edifici.
+
+Le proposte di Claude:
+- Per chi attacca:
+  - Torre d'assedio: veicolo lento che porta truppe; quando arriva attaccato alle mura, chi c'è dentro scende oltre
+    le mura senza abbatterle (bilancia le torri di chi difende).
+  - Scale: la fanteria sale sulle mura, ma ci mette un turno intero e intanto è scoperta.
+  - Petardo (Polvere da sparo): una carica da attaccare a una porta per farla saltare.
+  - Bruciare i campi: si tolgono le scorte a chi difende.
+- Per chi difende: fossato (rallenta chi arriva) e ponte levatoio sulle porte.
+- Assedio per fame: con la città circondata, chi difende ha scorte per un certo numero di giri; granaio, campi e pozzo
+  le allungano; quando finiscono, la città si indebolisce a ogni giro.
+- La città costruita: ogni edificio deve servire a qualcosa nell'assedio.
+  Case: formano le strade (si combatte strada per strada fino alla piazza). Campi e granaio: scorte.
+  Pozzo: senza, le scorte finiscono prima. Caserma: i rinforzi entrano dentro la città.
+  Prima città già pronte secondo il numero mappa, poi un editor per costruirle durante lo schieramento, con i punti.
+- Aspetto e suoni: mura con crepe e macerie, la breccia resta visibile; fuoco e fumo; bandiere che cambiano colore
+  quando si prende la piazza; suoni di massi, porte che si spaccano, corno e campane; una musica per l'assedio.
+- Il racconto: la città ha un nome (per esempio «Rocca di Montefosco»); messaggi come «La porta nord cede!»;
+  alla fine un cronista racconta l'assedio.
+
+Ordine proposto:
+1. Truppe sulle torri.
+2. Torre d'assedio e scale (per bilanciare; meglio fare 1 e 2 insieme).
+3. Assedio per fame.
+4. Costruire la città (il lavoro più grande).
+
+Da decidere:
+- Le torri in più si comprano con i punti (per esempio 3 o 4 l'una), con un massimo per grandezza?
+- Se la torre viene distrutta, la truppa sopra prende danno o muore?
+- Chi sta sulla torre si può colpire col corpo a corpo da sotto?
+- Salire e scendere costa una mossa?
