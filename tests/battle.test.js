@@ -382,3 +382,31 @@ test('Battaglia: il gruppo spara insieme; chi non arriva non spara; ci si ferma 
   assert.match(r.msg, /Il bersaglio non c’è più/);
   assert.match(DM.groupShoot(G, s.slice(0, 1).filter(u => u.s), DM.shootTargets(G, 25, 15)[0] || { type: 'units', units: [], lead: {} }).msg, /Nessuna truppa del gruppo può ancora sparare/);
 });
+
+test('Battaglia: i giri si scelgono (Pochi, Normali, Tanti, Senza limite); senza limite non scade mai', () => {
+  const g = (giri, k = 'piccola') => { const G = DM.newGame({ mode: 'medioevo', bat: k, sz: DM.BATTLE_SIZES[k].sz, giri }, 7); DM.setPlayers(G, 2); DM.battleSetup(G, k); return G; };
+  assert.deepEqual(['pochi', 'normali', 'tanti', 'senza', undefined].map(x => g(x).bat.rounds), [30, 60, 90, 0, 60]);
+  assert.deepEqual(['pochi', 'normali', 'tanti'].map(x => g(x, 'grande').bat.rounds), [50, 100, 150]);
+  // senza limite: si va oltre il giro 100 e la partita continua
+  const G = g('senza');
+  DM.battleBuy(G, 'S'); DM.deploy(G, 'S', ...spot(G)); DM.endTurn(G);
+  DM.battleBuy(G, 'S'); DM.deploy(G, 'S', ...spot(G)); DM.endTurn(G);
+  for (let i = 0; i < 230 && G.phase === 'play'; i++) DM.endTurn(G);
+  assert.equal(G.phase, 'play'); assert.ok(G.round > 100);
+  const H = g('pochi');
+  DM.battleBuy(H, 'S'); DM.deploy(H, 'S', ...spot(H)); DM.endTurn(H);
+  DM.battleBuy(H, 'S'); DM.deploy(H, 'S', ...spot(H)); DM.endTurn(H);
+  for (let i = 0; i < 70 && H.phase === 'play'; i++) DM.endTurn(H);
+  assert.equal(H.phase, 'over'); assert.equal(H.round, 31);
+});
+
+test('Battaglia: «Schiera da solo» mette la riserva nella zona di partenza (davanti chi combatte, dietro le macchine)', () => {
+  const G = bgame('medioevo', 'media');
+  [['P', 4], ['M', 6], ['F', 30], ['S', 20]].forEach(([t, n]) => { for (let i = 0; i < n; i++) DM.battleBuy(G, t); });
+  assert.match(DM.battleAutoDeploy(G), /60 truppe schierate/);
+  assert.equal(G.units.filter(u => u.o === 0).length, 60);
+  assert.ok(G.units.every(u => DM.inBattleZone(G, 0, u.x, u.y)), 'tutte nella zona di partenza');
+  const avg = t => { const L = G.units.filter(u => u.t === t); return L.reduce((s, u) => s + u.x, 0) / L.length; };
+  assert.ok(avg('S') > avg('P'), 'i Fanti davanti ai Trabucchi');
+  assert.match(DM.battleAutoDeploy(G), /non c’è nessuna truppa/);
+});

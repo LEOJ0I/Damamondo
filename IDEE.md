@@ -34,8 +34,14 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
   Il bot che attacca si impantana nella palude: va migliorato perché scelga il lato asciutto e le giri intorno.
 1. Poi i punti dell'Assedio (non cambiarli senza decidere insieme): forse il fiume (13-20).
 
+- NUOVO: Battaglia, chi tira da lontano e chi vola vince troppo (bot contro bot: il Difensivo vince quasi sempre,
+  l'Assalto perde quasi sempre, l'Assalto aereo di Damamondo 18-0). Capire se è il bot (attacca a ondate?) o le regole,
+  prima di rimettere gli eserciti pronti.
+
 ## Prossimi passi, in ordine
-1. Finire la Battaglia: ritirata, numero di giri, eserciti già pronti, Battaglia online.
+1. Finire la Battaglia: FATTO numero di giri (Pochi, Normali, Tanti, Senza limite) e «📍 Schiera da solo».
+   Eserciti pronti: decisi ma tolti per ora (vedi sotto), da rimettere quando la Battaglia è equilibrata. Battaglia online.
+   La ritirata: solo se Battaglia e Assedio entrano in Damamondo Regni.
 2. Battaglie storiche: Termopili, Zama, Campaldino, Lepanto, Invincibile Armata, Waterloo.
 3. Timer dei turni online.
 4. Assedio più immersivo.
@@ -48,3 +54,20 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 - Le lingue: un aggiornamento al mese.
 - Uscite a ritmo (Gennaio = Battaglia e Assedio).
 - Il nuovo aspetto del gioco va fatto in una chat a parte.
+
+## Idea: gli eserciti pronti (decisi insieme, da rimettere più avanti)
+Per la piccola (50 punti); nella media ×2, nella grande ×4. Nomi generici. Niente Assedio per ora.
+Si sceglie nel negozio durante lo schieramento: le truppe vanno nella riserva (quelle già in riserva tornano indietro).
+- Damamondo: ⚖️ Equilibrato 1 Carrarmato, 1 Elicottero, 10 Soldati · 🛡️ Difensivo 1 Elicottero, 35 Soldati ·
+  ⚔️ Assalto 1 Carrarmato, 25 Soldati · 🚁 Assalto aereo 3 Elicotteri, 5 Soldati
+- Antichità: ⚖️ Equilibrato 1 Catapulta, 3 Cavalieri, 5 Legionari, 10 Arcieri, 10 Spadaccini ·
+  🛡️ Difensivo 1 Catapulta, 13 Legionari, 16 Arcieri · ⚔️ Assalto 1 Elefante, 4 Cavalieri, 14 Spadaccini
+- Medioevo: ⚖️ Equilibrato 1 Trabucco, 4 Cavalieri, 1 Mago, 12 Balestrieri, 15 Fanti ·
+  🛡️ Difensivo 2 Trabucchi, 3 Maghi, 15 Balestrieri, 10 Fanti · ⚔️ Assalto 8 Cavalieri, 1 Mago, 5 Balestrieri, 18 Fanti ·
+  🐉 Il Drago 1 Drago, 2 Maghi, 9 Fanti (un Drago solo: media 1 Drago, 2 Maghi, 5 Cavalieri, 1 Trabucco, 12 Balestrieri, 24 Fanti;
+  grande 1 Drago, 4 Maghi, 15 Cavalieri, 3 Trabucchi, 35 Balestrieri, 49 Fanti)
+- Polvere da sparo: ⚖️ Equilibrato 1 Cannone, 1 Mongolfiera, 5 Ussari, 5 Granatieri, 25 Moschettieri ·
+  🛡️ Difensivo 2 Cannoni, 8 Granatieri, 30 Moschettieri · ⚔️ Assalto 1 Cannone, 12 Ussari, 8 Granatieri, 12 Moschettieri
+- Prove bot contro bot (150 partite, piccola): Difensivo quasi sempre primo, Assalto quasi sempre ultimo, Assalto aereo 18-0,
+  Drago 5-13. Ritocchi provati (più tiratori negli Assalti, 2 Elicotteri nell'Aereo): non cambiano quasi niente.
+- Ritirata (idea per Regni): tutto l'esercito lascia il campo, si salvano le truppe nella propria zona di partenza.

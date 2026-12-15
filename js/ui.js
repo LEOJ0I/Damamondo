@@ -169,7 +169,7 @@
       const q = DM.cur(G);
       who = `<b style="color:${pcol(G.p)}"><i style="background:${(R => R && R.metal ? R.sw : pcol(G.p))(DM.lookOf(G, G.p) && DM.REWARDS[DM.lookOf(G, G.p).pcolor])}"></i>${G.names[G.p]}${DM.isBot(G, G.p) ? ' <span class="botmark" title="Bot">🤖</span>' : ''}${allyMark(G.p)}${DM.pioneerOf(G, G.p) ? ' <span class="pioneer" title="Pioniere 2026">🚀</span>' : ''}${DM.medalOf(G, G.p) ? ' ' + DM.medalOf(G, G.p) : ''}${DM.titleOf(G, G.p) ? ` <span class="ptitle">· ${DM.titleOf(G, G.p)}</span>` : ''}</b>` +
         (G.bat && G.bat.dep ? `<small>⚔️ Schieramento · ${pts(q.pts)}</small>` :   // 🧪 la Battaglia: prima si comprano e si schierano le truppe
-        `<small>${G.zb ? '🧟 Ondata' : 'Giro'} ${G.round}${G.bat ? '/' + G.bat.rounds : ''} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` + (G.bat ? ' · ⚔️ ' + pts(q.pts) : '') + (G.bat && G.bat.siege && DM.siegeStatus ? ' · ' + DM.siegeStatus(G) : '') +
+        `<small>${G.zb ? '🧟 Ondata' : 'Giro'} ${G.round}${G.bat && G.bat.rounds ? '/' + G.bat.rounds : ''} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` + (G.bat ? ' · ⚔️ ' + pts(q.pts) : '') + (G.bat && G.bat.siege && DM.siegeStatus ? ' · ' + DM.siegeStatus(G) : '') +
         (q.noCap ? ' · <span class="warn">Senza Capitale!</span>' : '') + '</small>');
     }
     // online: la chat (con i messaggi non letti)
@@ -565,8 +565,10 @@
     $('ecoT').innerHTML = `<div class="ecoHead">${DM.isSiege && DM.isSiege(G) ? '🏰 Assedio' : '⚔️ Battaglia'} ${DM.battleSize(G).name.toLowerCase()}: <b>${pts(live ? q.pts : 0)}</b> da spendere</div>` +
       (DM.isSiege && DM.isSiege(G) ? `<small class="sub">${DM.siegePointsText(G, viewer())}</small><br>` : '') +
       `<small>${dep ? 'Compra le truppe, poi mettile nella tua zona di partenza (📦 Riserva). Finché non premi «Pronto» puoi ridarle indietro: tornano i punti.' : 'I punti che avanzano sono i rinforzi: le truppe comprate adesso entrano dalla tua zona di partenza e si muovono dal turno dopo.'}</small>`;
-    const keys = DM.battleKeys(G);
-    $('shop').innerHTML = '<h4>Truppe</h4>' + keys.map(k => {
+    const keys = DM.battleKeys(G), inRes = live ? Object.values(q.res).reduce((t, n) => t + n, 0) : 0;
+    // «📍 Schiera da solo» (prima della battaglia, non nell'Assedio)
+    const ready = dep && !(DM.isSiege && DM.isSiege(G)) ? `<div class="item"><div class="what"><b>📍 Schiera da solo</b><div><small>Le truppe della riserva vanno nella tua zona di partenza: davanti chi combatte, dietro chi tira e chi cura.</small></div></div><button type="button" class="playonly${inRes ? ' go' : ''}" data-act="batauto"${live && inRes ? '' : ' disabled'}>Schiera</button></div>` : '';
+    $('shop').innerHTML = ready + '<h4>Truppe</h4>' + keys.map(k => {
       const pr = DM.battlePrice(k), why = live ? DM.battleBuyError(G, k) : 'non tocca a te', n = live ? q.res[k] || 0 : 0;
       return `<div class="item${why ? ' no' : ''}"><div class="what"><b>${DM.nameOf(k)}</b><div class="cost">${chip('⚔️ ' + pts(pr), 'gold')}${n ? chip('in riserva ' + n) : ''}</div>${why && live && !/abbastanza/.test(why) ? `<div class="soon">${why}</div>` : ''}</div>` +
         (dep && n ? `<button type="button" class="playonly" data-act="batsell" data-arg="${k}" aria-label="Ridai indietro ${DM.nameOf(k)}">−</button>` : '') +
@@ -1156,6 +1158,7 @@
     buyk: k => { if (G.phase === 'play') ui.msg = DM.buy(G, ui.selB, k); },
     batbuy: k => { if (G.phase === 'play' && G.bat) ui.msg = DM.battleBuy(G, k); },   // 🧪 Battaglia: il negozio a punti
     batsell: k => { if (G.phase === 'play' && G.bat) ui.msg = DM.battleRefund(G, k); },
+    batauto: () => { if (G.phase === 'play' && G.bat) ui.msg = DM.battleAutoDeploy(G); },   // 🧪 Battaglia: «Schiera da solo»
     battake: () => { const u = ui.sel; if (!u || !G.bat) return; ui.msg = DM.battleTake(G, u); ui.sel = null; },
     bankq: a => { const [m, d] = a.split('|'), k = bankLots(ui.selB, m), n = ui.bankQ[m] || 1; ui.bankQ[m] = d === 'all' ? k : Math.max(1, Math.min(k, n + +d)); },
     banksell: m => { if (G.phase === 'play') { ui.msg = DM.sell(G, ui.selB, m, ui.bankQ[m] || 1); ui.bankQ = {}; } },
@@ -1165,7 +1168,7 @@
 
   // azioni dei pulsanti che mostrano un'animazione (le altre: solo pannelli)
   const FXK = { banksell: 'act', roadsend: 'act', allyleaveyes: 'act', revoke: 'act', buyk: 'act', moneyin: 'act', moneyout: 'act', upg: 'tap', walltrig: 'act', deployhere: 'act', upgrade: 'act', makecap: 'act', inside: 'act', choose: 'act', potion: 'act', cedebto: 'act', load: 'act', unload: 'act',
-    cedeto: 'act', cedenew: 'act', board: 'act', unboard: 'act', leave: 'act', batbuy: 'act', batsell: 'act', battake: 'act' };
+    cedeto: 'act', cedenew: 'act', board: 'act', unboard: 'act', leave: 'act', batbuy: 'act', batsell: 'act', battake: 'act', batauto: 'act' };
   function onAction(e) {
     const b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;

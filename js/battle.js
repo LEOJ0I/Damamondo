@@ -1,7 +1,9 @@
 // Damamondo – la Battaglia (🧪 Laboratorio): due o più eserciti uno contro l'altro, senza economia.
 // Si sceglie in Nuova partita (Tipo di partita: Battaglia) nelle epoche e in Damamondo, non nel Classico e con gli zombi.
 //  - La grandezza decide i punti, la mappa e il limite di mosse e spari: piccola 50 punti, 1 foglio (30 × 21 cm), 10;
-//    media 100 punti, 4 fogli (60 × 42), 20; grande 200 punti, 9 fogli (90 × 63), 40 (in scala con i punti). I giri massimi sono provvisori.
+//    media 100 punti, 4 fogli (60 × 42), 20; grande 200 punti, 9 fogli (90 × 63), 40 (in scala con i punti).
+//  - I giri si scelgono in Nuova partita: Pochi, Normali (60, 80, 100), Tanti o Senza limite.
+//  - «Schiera da solo» (DM.battleAutoDeploy) per fare prima lo schieramento.
 //  - Il movimento (punto 2): niente eserciti, ogni truppa una mossa; ogni truppa occupa un cerchio (fanteria 0,6 cm, cavalleria 0,8,
 //    truppe grandi e navi 1): non ci si sovrappone e non si passa in mezzo ai nemici (in mezzo ai propri sì, senza fermarsi sopra).
 //  - La visuale: boschi e colline bloccano la vista e i tiri dritti; da una collina si vede sopra boschi e colline, dalla cima tutto;
@@ -22,6 +24,9 @@
     media: { name: 'Media', pts: 100, sz: 60, lim: 20, rounds: 80, gap: 20 },
     grande: { name: 'Grande', pts: 200, sz: 90, lim: 40, rounds: 100, gap: 26 }
   };
+  // i giri: si scelgono in Nuova partita (Pochi, Normali, Tanti, Senza limite); 0 = senza limite
+  DM.BATTLE_ROUNDS = { pochi: { name: 'Pochi', f: .5 }, normali: { name: 'Normali', f: 1 }, tanti: { name: 'Tanti', f: 1.5 }, senza: { name: 'Senza limite', f: 0 } };
+  DM.battleRounds = (k, giri) => { const S = DM.BATTLE_SIZES[k] || DM.BATTLE_SIZES.piccola, R = DM.BATTLE_ROUNDS[giri] || DM.BATTLE_ROUNDS.normali; return Math.round(S.rounds * R.f); };
   DM.BATTLE_MODES = ['normale', 'antica', 'medioevo', 'polvere'];   // dove c'è la Battaglia (non nel Classico, con gli zombi e negli scenari)
   DM.BATTLE_MAX_PLAYERS = 4;
   DM.BATTLE_ZONE = 3;          // la zona di partenza: 3 cm dal bordo
@@ -65,7 +70,7 @@
   // ---- la preparazione: punti a tutti, ponti sul fiume, si comincia a schierare ----
   DM.battleSetup = function (G, k) {
     const S = DM.BATTLE_SIZES[k] || DM.BATTLE_SIZES.piccola;
-    G.bat = { k: DM.BATTLE_SIZES[k] ? k : 'piccola', dep: true, sides: Array.from({ length: G.np }, (_, i) => i), rounds: S.rounds };
+    G.bat = { k: DM.BATTLE_SIZES[k] ? k : 'piccola', dep: true, sides: Array.from({ length: G.np }, (_, i) => i), rounds: DM.battleRounds(k, G.map && G.map.opts && G.map.opts.giri) };
     for (let o = 0; o < G.np; o++) G.players[o] = { kit: 0, sold: '', out: false, noCap: false, dice: 0, res: {}, pts: S.pts };
     // i ponti già fatti sul fiume (di livello 2: ci passano tutti)
     (G.map.bat ? G.map.bat.bridges : []).forEach(([x1, y1, x2, y2]) => {
@@ -409,7 +414,7 @@
     const chk = DM.battleCheck(G);
     if (G.phase !== 'play') return chk;
     const r0 = G.round, msg = endTurn0.apply(this, arguments);
-    if (G.phase === 'play' && G.round > r0 && G.round > G.bat.rounds) return msg + DM.battleTimeUp(G);
+    if (G.phase === 'play' && G.round > r0 && G.bat.rounds > 0 && G.round > G.bat.rounds) return msg + DM.battleTimeUp(G);   // (0: senza limite)
     return chk + msg;
   };
 
@@ -455,6 +460,31 @@
   };
   // (🧪 Assedio: chi attacca mette le macchine davanti, così le sue truppe non chiudono loro la strada; le scortano di fianco)
   const back = (t, G) => G && G.bat.siege && T()[t].siege && G.p === G.bat.siege.att ? 0 : T()[t].heal || T()[t].siege || T()[t].spotter ? 2 : T()[t].range >= 1.5 && T()[t].kind === 'land' ? 1 : 0;
+  // mette in campo tutte le truppe della riserva, come i bot: davanti chi combatte, dietro chi tira, chi cura e le macchine
+  function placeAll(G) {
+    const q = DM.cur(G), keys = Object.keys(q.res).filter(t => T()[t] && q.res[t] > 0).sort((a, b) => back(a, G) - back(b, G));
+    let placed = 0, at = null;
+    for (const t of keys) {
+      while (q.res[t] > 0) {
+        const sp = DM.battleSpots(G, G.p, t);
+        // chi sta dietro lascia i primi posti a chi combatte
+        const s = sp[Math.min(sp.length - 1, back(t, G) ? Math.floor(sp.length * .15 * back(t, G)) : 0)];
+        if (!s || /^(Troppo|Le truppe|Terreno)/.test(DM.deploy(G, t, s[0], s[1]))) break;
+        placed++; at = at || s;
+      }
+    }
+    return { placed, at };
+  }
+  // «📍 Schiera da solo»: le truppe della riserva vanno nella zona di partenza (poi si possono togliere e rimettere a mano)
+  DM.battleAutoDeploy = function (G) {
+    if (!G.bat || !G.bat.dep) return 'Si schiera da solo solo prima della battaglia.';
+    const q = DM.cur(G), n0 = Object.values(q.res).reduce((t, n) => t + n, 0);
+    if (!n0) return 'Nella riserva non c’è nessuna truppa da schierare: prima comprala nel negozio.';
+    const { placed } = placeAll(G), left = n0 - placed;
+    if (!placed) return 'Nella tua zona di partenza non c’è più posto.';
+    return (placed === 1 ? '1 truppa schierata' : placed + ' truppe schierate') + ' nella tua zona di partenza (davanti chi combatte, dietro chi tira e chi cura).' +
+      (left ? ' ' + (left === 1 ? '1 è rimasta' : left + ' sono rimaste') + ' nella riserva: non c’è più posto.' : ' Puoi ancora spostarle: «Togli» e rimettile dove vuoi.');
+  };
   DM.battleBotDeploy = function* (G) {
     const o = G.p, q = G.players[o];
     if (G.bat.dep) {
@@ -462,17 +492,7 @@
       list.forEach(t => DM.battleBuy(G, t));
       if (list.length) yield { kind: 'act', msg: G.names[o] + ' compra il suo esercito: ' + DM.composition(list.map(t => ({ t, o }))) + '.', x: {} };
     }
-    const keys = Object.keys(q.res).filter(t => T()[t] && q.res[t] > 0).sort((a, b) => back(a, G) - back(b, G));
-    let placed = 0, at = null;
-    for (const t of keys) {
-      while (q.res[t] > 0) {
-        const sp = DM.battleSpots(G, o, t);
-        // chi sta dietro lascia i primi posti a chi combatte
-        const s = sp[Math.min(sp.length - 1, back(t, G) ? Math.floor(sp.length * .15 * back(t, G)) : 0)];
-        if (!s || /^(Troppo|Le truppe|Terreno)/.test(DM.deploy(G, t, s[0], s[1]))) break;
-        placed++; at = at || s;
-      }
-    }
+    const { placed, at } = placeAll(G);
     if (placed) yield { kind: 'act', msg: G.names[o] + (G.bat.dep ? ' schiera ' : ' fa entrare ') + placed + (placed === 1 ? ' truppa' : ' truppe') + (G.bat.dep ? ' nella sua zona di partenza.' : ' di rinforzo.'), at, x: {} };
   };
 
@@ -565,12 +585,15 @@
       });
       return '<section class="rule" id="regB"><h3>⚔️ La Battaglia 🧪</h3>' +
         art('Si sceglie in «Nuova partita», alla voce «Tipo di partita» (solo col 🧪 Laboratorio acceso), in Damamondo e nelle epoche (Antichità, Medioevo, Polvere da sparo). Da 2 a ' + DM.BATTLE_MAX_PLAYERS + ' giocatori. Valgono le regole di Damamondo sulle truppe (mosse, spari, biomi), ma non ci sono città, miniere, soldi, territori e carte dei giri, e nemmeno gli eserciti: ogni truppa si muove da sola.', 'Che cos’è') +
-        art('La grandezza decide i punti a testa, la misura del campo e quante mosse e quanti spari si fanno a ogni turno (sempre gli stessi, dal primo all’ultimo giro). I giri massimi sono provvisori: si decidono giocando.', 'Grandezza') +
-        table(['Grandezza', 'Punti', 'Campo', 'Mosse e spari', 'Giri max'], Object.keys(S).map(k => [S[k].name, S[k].pts, (S[k].sz === 30 ? '1 foglio' : (S[k].sz / 30) ** 2 + ' fogli') + ' (' + S[k].sz + ' × ' + Math.round(S[k].sz * .7) + ' cm)', S[k].lim, S[k].rounds])) +
+        art('La grandezza decide i punti a testa, la misura del campo e quante mosse e quanti spari si fanno a ogni turno (sempre gli stessi, dal primo all’ultimo giro).', 'Grandezza') +
+        table(['Grandezza', 'Punti', 'Campo', 'Mosse e spari'], Object.keys(S).map(k => [S[k].name, S[k].pts, (S[k].sz === 30 ? '1 foglio' : (S[k].sz / 30) ** 2 + ' fogli') + ' (' + S[k].sz + ' × ' + Math.round(S[k].sz * .7) + ' cm)', S[k].lim])) +
+        art('In «Nuova partita» si sceglie anche quanti giri al massimo: Pochi, Normali, Tanti o Senza limite. Allo scadere dei giri vince chi ha più punti di truppe in campo; senza limite si combatte finché resta un esercito solo.', 'Giri') +
+        table(['Giri'].concat(Object.keys(S).map(k => S[k].name)), Object.keys(DM.BATTLE_ROUNDS).map(g => [DM.BATTLE_ROUNDS[g].name].concat(Object.keys(S).map(k => DM.battleRounds(k, g) || '—')))) +
         art('Il campo è una pianura con colline, boschi e paludi, e spesso un fiume con due o tre ponti già fatti (di livello 2: ci passano tutti). Lo stesso numero mappa dà sempre lo stesso campo.', 'Il campo di battaglia') +
         art('Le truppe si comprano con i punti. Il prezzo è il costo della truppa diviso quello della truppa base (Soldato, Spadaccino, Fante, Moschettiere), arrotondato, almeno 1 punto; il Drago vale 35. Non si comprano i Carri, le navi da carico e l’Aereo Carro (senza economia non servono) né l’Ariete (serve contro le mura). Le navi solo se nella tua zona di partenza c’è acqua.', 'Il negozio a punti') +
         table(['Epoca', 'Prezzi (punti)'], prices) +
         art('Ognuno ha una zona di partenza: una striscia di ' + DM.BATTLE_ZONE + ' cm (il primo a sinistra, il secondo a destra, il terzo in alto, il quarto in basso). Nella piccola sta lungo il bordo; nella media e nella grande è più vicina al centro, perché ci si incontri presto: tra le due zone restano ' + S.media.gap + ' cm nella media e ' + S.grande.gap + ' nella grande (con 3 o 4 giocatori le zone fanno una cornice intorno al centro). A turno ognuno compra le truppe e le mette nella sua zona, senza sovrapporle (vedi «Quanto spazio occupa una truppa»); poi preme «Pronto». Le truppe degli altri non si vedono finché la battaglia non comincia. Prima di «Pronto» una truppa si può togliere (torna nella riserva) e quelle in riserva si possono ridare indietro (tornano i punti). Già nello schieramento le truppe possono salire sui veicoli (e scendere); se togli un veicolo carico, torna nella riserva insieme a chi c’era a bordo.', 'Lo schieramento') +
+        art('Per fare prima, nel 🛍️ Negozio c’è «📍 Schiera da solo»: le truppe della riserva vanno nella zona di partenza, davanti chi combatte e dietro chi tira, chi cura e le macchine. Poi si possono togliere e rimettere a mano.', 'Schiera da solo') +
         art('Ogni truppa occupa un cerchio sul campo: <b>0,6 cm</b> la fanteria, <b>0,8 cm</b> la cavalleria, <b>1 cm</b> le truppe grandi (macchine, mezzi, navi e chi ha 500 di vita o più). Due cerchi non si sovrappongono: chi vola sta sopra e non dà fastidio a chi è a terra (né viceversa). Se una truppa arriva dove c’è già qualcuno, si ferma un po’ prima.', 'Quanto spazio occupa una truppa') +
         art('Non si passa attraverso i nemici: per andare oltre bisogna girargli intorno (la strada la trova il gioco). Attraverso le proprie truppe e quelle alleate si passa, ma non ci si ferma sopra. Chi vola passa sopra a tutti.', 'Non si passa') +
         art('In Battaglia la gittata si misura <b>da bordo a bordo</b> dei due cerchi, non dal centro: le truppe grandi sono un bersaglio più facile.', 'La gittata') +

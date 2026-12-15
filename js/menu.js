@@ -46,7 +46,7 @@
   const b = (m, label, cls, arg) => `<button type="button" class="big${cls ? ' ' + cls : ''}" data-m="${m}"${arg !== undefined ? ` data-arg="${arg}"` : ''}>${label}</button>`;
   const title = '<h1 class="title">DAMAMONDO</h1>';
   let msg = '', np = 2, asking = null, mode = 'normale', zlvl = 'normale';
-  let gtype = 'guerra', bsize = 'piccola', ring = false;   // 🧪 Tipo di partita (Guerra, Battaglia o Assedio), grandezza, città già circondata (Assedio)
+  let gtype = 'guerra', bsize = 'piccola', ring = false, giri = 'normali';   // 🧪 Tipo di partita (Guerra, Battaglia o Assedio), grandezza, città già circondata (Assedio)
   let scen = '', sides = [0], smulti = false, slvl = 'normale', sgoal = true, smcard = true;   // scenari: quale, gli stati guidati da persone (più di uno: più persone sullo stesso telefono), il livello dei bot   // mode: 'normale', 'zombie' o 'classico' (dopo la mappa originale); zlvl: livello degli zombi
   let who = ['', '', '', '', '', ''];   // per ogni giocatore: '' = persona, oppure il livello del bot
   // per ogni persona: 'me' = il tuo profilo, un numero = un altro profilo del telefono, 'guest' = amico ospite (col suo codice), '' = senza profilo
@@ -495,7 +495,10 @@
         `<small class="sub">${ring ? 'Chi attacca si schiera su tutti e quattro i lati, ma ha l’' + Math.round(DM.SIEGE_RING * 100) + '% dei punti.' : 'Chi attacca arriva da un lato solo, che sceglie lui mettendo la prima truppa.'}</small></div>` : '') +
       (gtype === 'battaglia' ? '<div class="card"><b>Grandezza</b><span class="seg wide" role="group" aria-label="Grandezza della battaglia">' +
         seg('bsize', bsize, Object.keys(S).map(k => [k, S[k].name])) + '</span>' +
-        `<small class="sub">${z.pts} punti a testa · ${z.sz === 30 ? '1 foglio' : (z.sz / 30) ** 2 + ' fogli'} (${z.sz} × ${Math.round(z.sz * .7)} cm) · ${z.lim} mosse e ${z.lim} spari per turno · al massimo ${z.rounds} giri</small></div>` : '');
+        `<small class="sub">${z.pts} punti a testa · ${z.sz === 30 ? '1 foglio' : (z.sz / 30) ** 2 + ' fogli'} (${z.sz} × ${Math.round(z.sz * .7)} cm) · ${z.lim} mosse e ${z.lim} spari per turno</small></div>` +
+        '<div class="card"><b>Giri</b><span class="seg wide" role="group" aria-label="Quanti giri">' +
+        seg('giri', giri, Object.keys(DM.BATTLE_ROUNDS).map(k => [k, DM.BATTLE_ROUNDS[k].name])) + '</span>' +
+        `<small class="sub">${DM.battleRounds(bsize, giri) ? 'Al massimo ' + DM.battleRounds(bsize, giri) + ' giri: allo scadere vince chi ha più punti di truppe in campo.' : 'Senza limite: si combatte finché resta un esercito solo.'}</small></div>` : '');
   }
 
   let cur = 'home', pmode = '';
@@ -526,7 +529,7 @@
       const raw = $('seed').value.trim(), seed = raw !== '' && isFinite(+raw) ? Math.max(0, Math.floor(+raw)) : Math.floor(Math.random() * 9999) + 1;
       np = Math.min(np, DM.BATTLE_MAX_PLAYERS);
       if (isSiege()) { np = 2; return startWith({ bat: bsize, sz: DM.BATTLE_SIZES[bsize].sz, mode, siege: true, ring }, seed); }   // 🧪 l'Assedio
-      return startWith({ bat: bsize, sz: DM.BATTLE_SIZES[bsize].sz, mode: mode === 'normale' ? undefined : mode }, seed);
+      return startWith({ bat: bsize, sz: DM.BATTLE_SIZES[bsize].sz, mode: mode === 'normale' ? undefined : mode, giri }, seed);
     }
     const cl = mode === 'classico' && DM.Secrets.hasOrig(), zm = mode === 'zombie';
     const opts = cl ? { isl: +$('isl').value, mode: 'classico' } : { isl: +$('isl').value, hum: +$('hum').value, temp: +$('tmp').value, comp: +$('cmp').value };
@@ -681,6 +684,7 @@
     gtype: k => { gtype = k === 'battaglia' || k === 'assedio' ? k : 'guerra'; if (isSiege()) np = 2; if (isBat() && np > DM.BATTLE_MAX_PLAYERS) np = DM.BATTLE_MAX_PLAYERS; DM.showMenu('nuova'); },
     ring: k => { ring = k === 'si'; DM.showMenu('nuova'); },
     bsize: k => { bsize = DM.BATTLE_SIZES[k] ? k : 'piccola'; DM.showMenu('nuova'); },
+    giri: k => { giri = DM.BATTLE_ROUNDS[k] ? k : 'normali'; DM.showMenu('nuova'); },
     np: n => { np = +n; document.querySelectorAll('[data-m=np]').forEach(x => { x.classList.toggle('on', +x.dataset.arg === np); x.setAttribute('aria-pressed', +x.dataset.arg === np); }); redrawWho(); },
     who: a => { const [i, lvl] = a.split(':'); who[+i] = lvl; if (lvl) lastLvl[+i] = lvl; redrawWho(); },
     inizia: start,
