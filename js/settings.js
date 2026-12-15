@@ -1,13 +1,12 @@
 // Damamondo – finestra delle Impostazioni (ingranaggio nel menu e in partita):
-// musica (sì/no, volume), effetti sonori (sì/no, volume), animazioni e scosse, vibrazione, dettagli quando ingrandisci;
-// dopo la mappa originale anche i premi: sigla epica e capitale dorata; con i trofei segreti le sigle Lampo, Leggenda e Spaziale.
+// musica (sì/no, volume), effetti sonori (sì/no, volume), animazioni e scosse, vibrazione, dettagli quando ingrandisci, turno dei bot veloce.
+// I premi (la sigla e la Capitale dorata) si scelgono in Profilo → Personalizza.
 (function (DM) {
   'use strict';
   const $ = id => document.getElementById(id);
   const P = DM.Prefs;
   let back = null;   // elemento da cui si è aperta la finestra (per ridargli il fuoco alla chiusura)
   const pct = v => Math.round(v * 100);
-  const THEME_NAMES = { classica: 'Classica', epica: 'Epica', lampo: '⚡ Lampo', leggenda: '📜 Leggenda', spaziale: '🚀 Spaziale' };
 
   function show() {
     const s = P.all();
@@ -20,13 +19,8 @@
     $('setChat').checked = s.chat !== false;
     $('setVibra').checked = s.vibra && DM.Sfx.canBuzz;
     $('setVibra').disabled = !DM.Sfx.canBuzz;
-    // i premi: sigle (mappa originale e trofei segreti) e capitale dorata; si vedono solo dopo averli vinti
-    const prize = !!(DM.Secrets && DM.Secrets.hasOrig()), themes = DM.Music.themes.filter(DM.Music.themeOk);
-    $('setPrize').hidden = !prize && themes.length < 2;
-    $('setGoldRow').hidden = !prize;
-    $('setTheme').innerHTML = themes.map(t => `<option value="${t}">${THEME_NAMES[t]}</option>`).join('');
-    $('setTheme').value = DM.Music.theme;
-    $('setGold').checked = prize && s.gold && !(DM.capStyle && DM.Trophies.rewardOk(s.pcap));
+    $('setBotFast').checked = !!s.botFast;
+    // i premi (la sigla e la Capitale dorata) si scelgono in 👤 Profilo → Personalizza
     // la versione: l'impronta del codice che sta girando e quando è stato pubblicato il sito
     const pub = new Date(document.lastModified);
     $('setVersion').textContent = 'Versione ' + (DM.VERSION ? DM.VERSION.slice(0, 6) : '?') + (isNaN(pub) ? '' : ' · pubblicata il ' + pub.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' alle ' + pub.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }));
@@ -66,8 +60,7 @@
       taps = 0; lab(!P.get('lab'));
     });
     $('setLab').onchange = e => lab(e.target.checked);
-    $('setTheme').onchange = e => { DM.Music.setTheme(e.target.value); show(); };
-    $('setGold').onchange = e => { P.set(e.target.checked ? { gold: true, pcap: '' } : { gold: false }); show(); redraw(); if (e.target.checked) DM.Sfx.play('capNew'); };
+    $('setBotFast').onchange = e => { P.set({ botFast: e.target.checked }); show(); if (DM.FX) DM.FX.quick = e.target.checked && !!(DM.ui && DM.game && DM.isBot && DM.isBot(DM.game, DM.game.p)); };
   };
   DM.openSettings = open;
 })(globalThis.DM = globalThis.DM || {});

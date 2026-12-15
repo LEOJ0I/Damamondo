@@ -7,7 +7,8 @@
 //    col fiume accanto (da un lato l'acqua protegge le mura) o con la palude intorno (da alcuni lati ci si avvicina piano).
 //  - Chi difende ha meno punti (il 60%), le mura gratis e si schiera dentro le mura; esce solo dalle porte.
 //  - Chi attacca sceglie un lato: la sua zona è una striscia di 3 cm a 6, 9 o 12 cm dalle mura. Con «La città è già circondata»
-//    ha tutti e quattro i lati, ma l'80% dei punti. Solo chi attacca compra le macchine da guerra e l'Ariete.
+//    ha tutti e quattro i lati, ma l'80% dei punti. Tutti e due comprano tutte le truppe (anche le macchine e l'Ariete).
+//  - Dentro le mura le truppe di terra vanno alla velocità della pianura (le strade), anche nella città sulla collina.
 //  - Chi attacca vince se tiene la piazza (una sua truppa di terra entro 2 cm dal centro della città, senza difensori entro 2 cm,
 //    alla fine di 2 suoi turni di fila) o se distrugge la città. Chi difende vince se resiste fino all'ultimo giro.
 // Sta in G.bat.siege ({ att, def, side, ring, cx, cy, r, shape, rot, k, city, hold }) e nella mappa (G.map.bat.siege).
@@ -143,7 +144,7 @@
     if (!g) return '';
     return '🏰 La città è <b>' + DM.SIEGE_GROUND[g] + '</b>: ' + ({
       pianura: 'intorno alle mura il terreno è sgombro, si arriva bene da tutti i lati.',
-      collina: 'dentro le mura e sul pendio intorno è tutta Montagna. Chi difende vede lontano e sopra i boschi, chi attacca sale piano. Dentro le mura la gittata non raddoppia (in cima è piatto): raddoppia solo sul pendio. ' + morePts('collina'),
+      collina: 'dentro le mura e sul pendio intorno è tutta Montagna. Chi difende vede lontano e sopra i boschi, chi attacca sale piano. Dentro le mura ci sono le strade (si va come in pianura) e la gittata non raddoppia (in cima è piatto): raddoppia solo sul pendio. ' + morePts('collina'),
       fiume: 'da un lato il fiume passa vicinissimo alle mura e le protegge: di lì si attacca solo passando dai ponti. ' + morePts('fiume') + ' ' + moreRounds(G),
       palude: 'da alcuni lati c’è la palude intorno alle mura: di lì ci si avvicina molto piano. Conviene arrivare dai lati asciutti. ' + moreRounds(G)
     })[g];
@@ -237,14 +238,33 @@
     return msg;
   };
 
-  // ---- il negozio: le macchine da guerra e l'Ariete solo per chi attacca ----
+  // ---- il negozio: tutte le truppe per tutti e due, anche le macchine da guerra e l'Ariete (niente navi) ----
   const keys0 = DM.battleKeys;
-  DM.battleKeys = function (G, o) {
+  DM.battleKeys = function (G) {
     const S = S0(G), K = keys0.apply(this, arguments);
     if (!S) return K;
-    const who = o === undefined ? G.p : o;
-    if (who === S.def) return K.filter(t => !T()[t].siege);
     return K.concat(DM.TROOP_KEYS.split('').filter(t => DM.COST[t] && T()[t] && T()[t].siegeOnly && !K.includes(t) && !(DM.banned && DM.banned(G, t))));
+  };
+  // i punti di tutti e due, con il perché (nel negozio)
+  DM.siegePointsText = function (G, me) {
+    const S = S0(G);
+    if (!S) return '';
+    const P = DM.BATTLE_SIZES[G.bat.k].pts, att = Math.round(P * DM.siegeAttMul(S.ring, S.ground)), def = Math.round(P * DM.siegeDef(G.bat.k));
+    const why = [];
+    if (S.ring) why.push('l’' + Math.round(DM.SIEGE_RING * 100) + '% perché la città è già circondata');
+    const g = DM.SIEGE_GROUND_PTS[S.ground] || 1;
+    if (g !== 1) why.push('+' + Math.round((g - 1) * 100) + '% perché la città è ' + DM.SIEGE_GROUND[S.ground]);
+    const you = o => o === me ? ' (tu)' : '';
+    return '🗡️ Chi attacca' + you(S.att) + ': <b>' + att + ' punti</b>' + (why.length ? ' (' + P + ', ' + why.join(', ') + ')' : '') +
+      ' · 🏰 Chi difende' + you(S.def) + ': <b>' + def + ' punti</b> (il ' + Math.round(DM.siegeDef(G.bat.k) * 100) + '% di ' + P + ', perché ha le mura)';
+  };
+
+  // ---- dentro le mura le strade sono comode: le truppe di terra vanno come in pianura (anche nella città sulla collina) ----
+  const base0 = DM.baseSpeed;
+  DM.baseSpeed = function (G, t, x, y) {
+    const v = base0.apply(this, arguments), S = S0(G), d = T()[t];
+    if (!S || v <= 0 || !d || d.kind !== 'land' || !d.land || !DM.siegeInside(S, x, y, 0)) return v;
+    return Math.max(v, d.land.P || 0);
   };
 
   // ---- chi vince ----
@@ -292,12 +312,13 @@
     return '<section class="rule" id="regA"><h3>🏰 L’Assedio 🧪</h3>' +
       art('Si sceglie in «Nuova partita», alla voce «Tipo di partita» (solo col 🧪 Laboratorio acceso), nelle epoche antiche: Antichità, Medioevo e Polvere da sparo. Si gioca in due: il Giocatore 1 attacca, il Giocatore 2 difende una città con le mura. Valgono le regole della Battaglia (punti, negozio, schieramento nascosto, rinforzi, niente eserciti, vista e boschi), con le differenze di questo capitolo.', 'Che cos’è') +
       art('La città sta al centro del campo, con le mura intorno. La forma delle mura (tonda, quadrata, a stella o lunga) viene dal numero mappa: lo stesso numero dà la stessa città. I boschi vicino alle mura (entro 3,5 cm) li hanno tagliati, perché il nemico non si avvicini coperto. Il fiume non passa mai dentro le mura.', 'La città') +
-      art('Anche il terreno viene dal numero mappa. <b>In pianura</b>: dentro le mura e per 2 cm intorno è tutto piano. <b>Su una collina</b>: dentro le mura e per 2 cm intorno è Montagna: chi sta lassù vede sopra i boschi e chi sale va piano, ma dentro le mura (e sulle mura) la gittata non raddoppia, perché in cima è piatto; raddoppia solo sul pendio. <b>Col fiume accanto</b>: da un lato il fiume passa a meno di 1 cm dalle mura e di lì si arriva solo dai ponti. <b>Con la palude intorno</b>: da alcuni lati, da 1 a 4,5 cm dalle mura, c’è la palude, dove si va piano. Chi attacca ha più punti sulla collina (il ' + pc(DM.SIEGE_GROUND_PTS.collina - 1) + ' in più) e col fiume (il ' + pc(DM.SIEGE_GROUND_PTS.fiume - 1) + ' in più); con la città già circondata si moltiplica (per esempio sulla collina il ' + pc(DM.SIEGE_RING * DM.SIEGE_GROUND_PTS.collina) + '). Col fiume e con la palude i giri sono un terzo in più (' + Object.keys(Z).map(k => Math.round(Z[k].rounds * 4 / 3)).join(', ') + ' invece di ' + Object.keys(Z).map(k => Z[k].rounds).join(', ') + '). All’inizio della partita il gioco dice com’è la città.', 'Il terreno della città') +
+      art('Anche il terreno viene dal numero mappa. <b>In pianura</b>: dentro le mura e per 2 cm intorno è tutto piano. <b>Su una collina</b>: dentro le mura e per 2 cm intorno è Montagna: chi sta lassù vede sopra i boschi e chi sale va piano, ma dentro le mura (e sulle mura) la gittata non raddoppia, perché in cima è piatto; raddoppia solo sul pendio. Dentro le mura, con le strade, si va come in pianura. <b>Col fiume accanto</b>: da un lato il fiume passa a meno di 1 cm dalle mura e di lì si arriva solo dai ponti. <b>Con la palude intorno</b>: da alcuni lati, da 1 a 4,5 cm dalle mura, c’è la palude, dove si va piano. Chi attacca ha più punti sulla collina (il ' + pc(DM.SIEGE_GROUND_PTS.collina - 1) + ' in più) e col fiume (il ' + pc(DM.SIEGE_GROUND_PTS.fiume - 1) + ' in più); con la città già circondata si moltiplica (per esempio sulla collina il ' + pc(DM.SIEGE_RING * DM.SIEGE_GROUND_PTS.collina) + '). Col fiume e con la palude i giri sono un terzo in più (' + Object.keys(Z).map(k => Math.round(Z[k].rounds * 4 / 3)).join(', ') + ' invece di ' + Object.keys(Z).map(k => Z[k].rounds).join(', ') + '). All’inizio della partita il gioco dice com’è la città.', 'Il terreno della città') +
       table(['Grandezza', 'Mura larghe', 'Porte', 'Chi attacca', 'Chi difende', 'Vita della città', 'Giri'], Object.keys(Z).map(k => [B[k].name, 'circa ' + Z[k].r * 2 + ' cm', Z[k].gates, B[k].pts + ' punti', Math.round(B[k].pts * DM.siegeDef(k)) + ' punti', n(Z[k].hp), Z[k].rounds])) +
       art('Le mura sono pezzi da 1 cm di chi difende (vita ' + n(DM.WALL.hp) + '). Le porte sono di legno: vita ' + n(DM.SIEGE_GATE) + '. Le torri, agli angoli e accanto alle porte, hanno vita ' + n(DM.SIEGE_TOWER) + '. Come sempre le mura fermano le truppe di terra di chi attacca; il corpo a corpo non colpisce chi sta dietro, chi tira da lontano gli fa metà danno (anche con le schegge del Granatiere); le macchine da guerra fanno danno pieno e molto di più alle mura e alla città. Chi difende esce e rientra solo dalle porte.', 'Mura, porte e torri') +
       art('Chi difende ha meno punti (' + 'il ' + pc(DM.siegeDef('piccola')) + ' nella piccola, il ' + pc(DM.siegeDef('media')) + ' nella media e nella grande) e si schiera per primo, dentro le mura. Chi attacca si schiera dopo, in una striscia di 3 cm lontana dalle mura ' + Object.keys(Z).map(k => Z[k].dist).join(', ').replace(/, (\d+)$/, ' o $1') + ' cm (piccola, media, grande): la prima truppa che mette decide il lato, e le altre vanno nella stessa striscia (se le toglie tutte, può cambiare lato).', 'Lo schieramento') +
       art('Con «La città è già circondata» (in Nuova partita) chi attacca si schiera su tutti e quattro i lati, ma ha l’' + pc(DM.SIEGE_RING) + ' dei punti.', 'La città già circondata') +
-      art('Solo chi attacca compra le macchine da guerra (la Catapulta, il Trabucco, il Cannone) e, nel Medioevo, l’Ariete. Niente navi.', 'Il negozio') +
+      art('Tutti e due comprano tutte le truppe della propria epoca, anche le macchine da guerra (la Catapulta, il Trabucco, il Cannone) e, nel Medioevo, l’Ariete: le macchine di chi difende tirano da dentro le mura contro quelle di chi attacca. Niente navi. Nel negozio si vedono i punti di tutti e due e il perché.', 'Il negozio') +
+      art('Dentro le mura ci sono le strade: le truppe di terra (di chi difende e di chi attacca, una volta entrato) vanno alla velocità della Pianura, anche nella città sulla collina.', 'Le strade della città') +
       art('Chi attacca vince se <b>tiene la piazza</b>: alla fine di ' + DM.SIEGE_HOLD + ' suoi turni di fila ha una truppa di terra entro ' + DM.SIEGE_PLAZA + ' cm dal centro della città (il cerchio giallo tratteggiato) e lì non c’è nessuna truppa di chi difende. Vince anche se <b>distrugge la città</b>. Chi difende vince se resiste fino all’ultimo giro. Come nella Battaglia, perde anche chi resta senza truppe e senza punti per comprarne.', 'Chi vince') +
       '</section>';
   };
@@ -317,17 +338,22 @@
     }
     yield* botDeploy0.apply(this, arguments);
   };
-  // chi attacca compra prima le macchine: una macchina da guerra e un Ariete ogni 50 punti
+  // i bot comprano prima le macchine, poi il resto dell'esercito (senza altre macchine):
+  //  - chi attacca: una macchina da guerra ogni 20 punti (2 o 3 nella piccola), ma non più del 40% dei punti; un Ariete ogni 50 punti;
+  //  - chi difende: una macchina ogni 35 punti (tira da dentro le mura), niente Ariete (serve solo contro le mura).
   const army0 = DM.battleBotArmy;
   DM.battleBotArmy = function (G, o) {
     const S = S0(G);
-    if (!S || o !== S.att) return army0.apply(this, arguments);
-    const q = G.players[o], keys = DM.battleKeys(G, o), pick = [], n = Math.max(1, Math.floor(q.pts / 50));
-    const eng = keys.filter(t => T()[t].siege && !T()[t].siegeOnly && T()[t].dmg > 0), ram = keys.filter(t => T()[t].siegeOnly);
-    for (let i = 0; i < n; i++) [eng[0], ram[0]].forEach(t => { if (t && DM.battlePrice(t) <= q.pts * .5) { pick.push(t); q.pts -= DM.battlePrice(t); } });
-    const spent = pick.reduce((t, k) => t + DM.battlePrice(k), 0);
+    if (!S) return army0.apply(this, arguments);
+    const q = G.players[o], keys = DM.battleKeys(G, o), pick = [], att = o === S.att, P0 = q.pts;
+    const eng = keys.filter(t => T()[t].siege && !T()[t].siegeOnly && T()[t].dmg > 0), ram = att ? keys.filter(t => T()[t].siegeOnly) : [];
+    const pr = DM.battlePrice, buy = (t, cap) => { if (t && pr(t) <= q.pts && P0 - q.pts + pr(t) <= cap) { pick.push(t); q.pts -= pr(t); return true; } return false; };
+    if (eng[0]) for (let i = 0, n = att ? Math.round(P0 / 20) : Math.floor(P0 / 35); i < n; i++) if (!buy(eng[0], P0 * (att ? .4 : .3))) break;
+    if (ram[0]) for (let i = 0, n = Math.max(1, Math.floor(P0 / 50)); i < n; i++) if (!buy(ram[0], P0 * .55)) break;
+    const keys0 = DM.battleKeys;
+    DM.battleKeys = function () { return keys0.apply(this, arguments).filter(t => !T()[t].siege); };   // il resto: senza macchine né Arieti
     let rest;
-    try { rest = army0.apply(this, arguments); } finally { q.pts += spent; }
+    try { rest = army0.apply(this, arguments); } finally { DM.battleKeys = keys0; q.pts = P0; }
     return pick.concat(rest);
   };
 })(globalThis.DM = globalThis.DM || {});

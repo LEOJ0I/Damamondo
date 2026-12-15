@@ -326,6 +326,10 @@
     if (G.shots > s0 && T()[u.t].splash) msg += battleSplash(G, u, lead, lx, ly, lf);
     return msg;
   };
+  // il quadrato (Polvere da sparo) in battaglia, senza eserciti: un Moschettiere con almeno altri 2 Moschettieri suoi entro 1 cm (da bordo a bordo)
+  DM.SQUARE_R = 1;
+  DM.inSquare = (G, u) => !!T()[u.t].square && G.units.filter(v => v !== u && v.o === u.o && v.hp > 0 && !v.carried && T()[v.t].square &&
+    Math.hypot(v.x - u.x, v.y - u.y) - (DM.footprint(u.t) + DM.footprint(v.t)) / 2 <= DM.SQUARE_R + 1e-9).length >= 2;
   // il Granatiere in battaglia (non ci sono eserciti): metà danno anche a ogni altra truppa nemica a terra entro 1 cm dal bersaglio
   DM.SPLASH_R = 1;
   function battleSplash(G, u, lead, lx, ly, lf) {
@@ -434,7 +438,8 @@
     const front = G.bat.sides[o] < 2 ? ([x, y]) => Math.abs(x - cx) * 3 + Math.abs(y - cy) : ([x, y]) => Math.abs(y - cy) * 3 + Math.abs(x - cx);
     return out.sort((a, b) => front(a) - front(b));
   };
-  const back = t => T()[t].heal || T()[t].siege || T()[t].spotter ? 2 : T()[t].range >= 1.5 && T()[t].kind === 'land' ? 1 : 0;
+  // (🧪 Assedio: chi attacca mette le macchine davanti, così le sue truppe non chiudono loro la strada; le scortano di fianco)
+  const back = (t, G) => G && G.bat.siege && T()[t].siege && G.p === G.bat.siege.att ? 0 : T()[t].heal || T()[t].siege || T()[t].spotter ? 2 : T()[t].range >= 1.5 && T()[t].kind === 'land' ? 1 : 0;
   DM.battleBotDeploy = function* (G) {
     const o = G.p, q = G.players[o];
     if (G.bat.dep) {
@@ -442,13 +447,13 @@
       list.forEach(t => DM.battleBuy(G, t));
       if (list.length) yield { kind: 'act', msg: G.names[o] + ' compra il suo esercito: ' + DM.composition(list.map(t => ({ t, o }))) + '.', x: {} };
     }
-    const keys = Object.keys(q.res).filter(t => T()[t] && q.res[t] > 0).sort((a, b) => back(a) - back(b));
+    const keys = Object.keys(q.res).filter(t => T()[t] && q.res[t] > 0).sort((a, b) => back(a, G) - back(b, G));
     let placed = 0, at = null;
     for (const t of keys) {
       while (q.res[t] > 0) {
         const sp = DM.battleSpots(G, o, t);
         // chi sta dietro lascia i primi posti a chi combatte
-        const s = sp[Math.min(sp.length - 1, back(t) ? Math.floor(sp.length * .15 * back(t)) : 0)];
+        const s = sp[Math.min(sp.length - 1, back(t, G) ? Math.floor(sp.length * .15 * back(t, G)) : 0)];
         if (!s || /^(Troppo|Le truppe|Terreno)/.test(DM.deploy(G, t, s[0], s[1]))) break;
         placed++; at = at || s;
       }
@@ -561,6 +566,7 @@
         art('I punti che avanzano restano: durante la battaglia si comprano altre truppe, che entrano dalla tua zona di partenza. In quel turno arrivano e basta: si muovono e sparano dal turno dopo.', 'I rinforzi') +
         art('Il Drago combatte anche senza Mago (non c’è la Tana in cui tornare).', 'Il Drago') +
         art('Perde chi non ha più truppe, né in campo né in riserva, e non ha abbastanza punti per comprarne. Vince l’ultimo che resta. Allo scadere dei giri vince chi ha più punti di truppe ancora in campo; a pari punti è <b>pareggio</b>.', 'Chi vince') +
+        art('Nella Polvere da sparo, senza eserciti, il <b>quadrato</b> lo fa un Moschettiere con almeno altri 2 Moschettieri tuoi entro ' + DM.SQUARE_R + ' cm (da bordo a bordo): i colpi degli Ussari contro di lui fanno metà danno.', 'Il quadrato') +
         art('Il Granatiere in Battaglia non ha eserciti da colpire due volte: la sua granata fa il danno pieno al bersaglio e <b>metà danno</b> a ogni altra truppa nemica a terra entro ' + DM.SPLASH_R + ' cm dal bersaglio (da bordo a bordo); chi sta dietro le mura ne prende la metà. Le tue truppe e quelle degli alleati non si fanno male.', 'Le schegge del Granatiere') +
         art('Per non muovere le truppe una alla volta: tocca una tua truppa e poi <b>👥 Gruppo</b>. Tocca le altre tue truppe per aggiungerle o toglierle, oppure «➕ Quelle vicine» (entro ' + DM.GROUP_NEAR + ' cm da una del gruppo) e «➕ Stesso tipo» (dello stesso tipo, entro ' + DM.GROUP_SAME + ' cm). Poi tocca un punto della mappa: tutto il gruppo ci va tenendo la formazione, e <b>ognuna conta una mossa</b>; se le mosse non bastano si muovono prima quelle più vicine alla meta. «Annulla» riporta indietro tutto il gruppo. Con <b>🎯 Sparano tutte</b> e un bersaglio sparano tutte quelle che ci arrivano (e lo vedono, o tirano a parabola), prima la più forte: <b>ognuna conta uno sparo</b>, e quando il bersaglio non c’è più le altre non sparano. Il gruppo resta finché non premi «Deseleziona» o finisci il turno.', 'Il gruppo') +
         '</section>';

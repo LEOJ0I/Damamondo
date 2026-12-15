@@ -428,7 +428,7 @@
   }
   // sigla: [suona una battuta, durata della battuta, battute in un giro]
   const THEMES = { classica: [playBar, BAR, LOOP], epica: [playEpic, EBAR, LOOP], lampo: [playLampo, LBAR, 96], leggenda: [playLeggenda, GBAR, LOOP], spaziale: [playSpaziale, SBAR, LOOP] };
-  // quale sigla suona: la classica, o un'altra se è stata sbloccata e scelta nelle Impostazioni
+  // quale sigla suona: la classica, o un'altra se è stata sbloccata e scelta in Personalizza
   // (l'epica con la mappa originale; Lampo, Leggenda e Spaziale con i trofei segreti)
   const themeOk = t => t === 'classica' || (t === 'epica' ? !!(DM.Secrets && DM.Secrets.hasOrig()) : !!(THEMES[t] && DM.Trophies && DM.Trophies.rewardOk(t)));
   const current = () => themeOk(P.get('theme')) ? P.get('theme') : 'classica';

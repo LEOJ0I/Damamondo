@@ -366,15 +366,15 @@ test('dietro le mura: il corpo a corpo non arriva, chi tira da lontano fa metà 
   const b = fresh(DM.addUnit(G, 'F', 0, 28.5, 25));
   assert.match(DM.shootAt(G, b, tg()), /50 danni\..*Dietro le mura: metà danno/);
   assert.equal(foe.hp, 4950);
-  // il Trabucco dà il colpo pieno (400 × armatura 0,7 = 280)
+  // il Trabucco dà il colpo pieno, e il masso passa l'armatura (400, non 280)
   const p = fresh(DM.addUnit(G, 'P', 0, 27, 25));
   const r = DM.shootAt(G, p, tg());
   assert.ok(!/metà danno/.test(r), r);
-  assert.equal(foe.hp, 4950 - 280);
+  assert.equal(foe.hp, 4950 - 400);
   // senza muro in mezzo (da sopra il muro) il Fante colpisce come sempre
   const f2 = fresh(DM.addUnit(G, 'S', 0, 30.3, 25.45));
   assert.match(DM.shootAt(G, f2, tg()), /danni/);
-  assert.ok(foe.hp < 4850);
+  assert.ok(foe.hp < 4550);
   // anche un edificio dietro le mura: metà danno da chi tira da lontano
   const acc = DM.addSite(G, 1, 'acc', 30.6, 25);
   const b2 = fresh(DM.addUnit(G, 'F', 0, 28.4, 25.2)), hp0 = acc.hp;

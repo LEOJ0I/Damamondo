@@ -305,6 +305,19 @@ test('Battaglia: le schegge del Granatiere fanno metà danno ai nemici a terra v
   assert.equal(n.hp, hp[0] - 60); assert.equal(far.hp, hp[1]); assert.equal(f.hp, hp[2], 'gli amici no');
 });
 
+test('Battaglia: il quadrato senza eserciti (3 Moschettieri vicini) dimezza i colpi degli Ussari', () => {
+  const G = fight('polvere');
+  flat(G, 2, 2, 28, 18);
+  const us = DM.addUnit(G, 'K', 0, 10, 10), t = DM.addUnit(G, 'S', 1, 10.7, 10);
+  const tgt = () => DM.shootTargets(G, t.x, t.y).find(x => x.type === 'units' && x.units.includes(t));
+  assert.ok(!DM.inSquare(G, t), 'da solo no');
+  DM.addUnit(G, 'S', 1, 11.4, 10); DM.addUnit(G, 'S', 1, 10.7, 10.7);
+  assert.ok(DM.inSquare(G, t), 'con altri 2 Moschettieri vicini sì');
+  const hp = t.hp, r = DM.shootAt(G, us, tgt());
+  assert.match(r, /quadrato/);
+  assert.equal(hp - t.hp, DM.TROOPS.K.dmg / 2);
+});
+
 test('Battaglia: il gruppo si muove insieme tenendo la formazione (ognuna conta una mossa) e si annulla tutto insieme', () => {
   const G = fight('medioevo');
   flat(G, 2, 2, 28, 18);

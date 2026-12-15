@@ -5,7 +5,7 @@
 // La Bomba diventa la Pioggia di fuoco, la Superbomba la Pioggia di meteore (senza radioattività).
 // Regole nuove (in combat.js, valgono per tutte le modalità che le usano):
 //  - il Mago non combatte: cura (heal), +150 a ogni truppa tua o alleata entro 1 cm (le macchine no), doppio in Giungla, e comanda il Drago;
-//  - l'armatura del Cavaliere (armor): 30% di danno in meno da tutti, tranne dal Balestriere (bolt);
+//  - l'armatura del Cavaliere (armor): 30% di danno in meno da tutti, tranne dal Balestriere (bolt) e dalle macchine da guerra;
 //  - il Balestriere fa danno doppio al Drago (vsAir); il Drago incendia quello che colpisce (burnHit);
 //  - l'Ariete colpisce solo edifici, mura e ponti (siegeOnly);
 //  - il Drago si compra solo nella Tana del Drago (lair), uno per giocatore (max); porta in groppa fino a 3 Maghi (riders);
@@ -246,7 +246,7 @@
         box('ex', 'Un esercito di 4 Fanti feriti (vita 50 su ' + n(T.S.hp) + ') e 1 Mago sceglie ✨ Cura: ogni Fante torna a ' + n(T.S.hp) + '. Se sceglie 🎯 Spara, sparano i 4 Fanti e nessuno guarisce.') +
         art('Negli scenari storici della Macchina del tempo non ci sono le cose di fantasia: niente Mago, Drago e Pioggia di meteore. Al posto del Mago c’è il <b>Frate</b> (nel Medioevo i feriti li curavano frati e monaci): costa ' + cost('O') + ', ha ' + n(T.O.hp) + ' di vita, <b>non combatte</b> ma cura come il Mago (+' + n(T.O.heal) + ' di vita a chi è entro ' + dec(DM.HEAL_R) + ' cm). Si crea nel Castello del Re e nelle Città. Fuori dagli scenari storici il Frate non c’è.', 'Il Frate') +
         '<h4>Regole particolari</h4>' +
-        art('Il Cavaliere in armatura prende il 30% di danno in meno dai colpi delle truppe (' + n(Math.round(T.S.dmg * T.K.armor)) + ' invece di ' + n(T.S.dmg) + ' da un Fante), <b>tranne dal Balestriere</b>: i dardi della balestra passano l’armatura. Pioggia di fuoco e Pioggia di meteore lo colpiscono in pieno.', 'L’armatura') +
+        art('Il Cavaliere in armatura prende il 30% di danno in meno dai colpi delle truppe (' + n(Math.round(T.S.dmg * T.K.armor)) + ' invece di ' + n(T.S.dmg) + ' da un Fante), <b>tranne dal Balestriere e dal Trabucco</b>: i dardi della balestra e i massi passano l’armatura. Pioggia di fuoco e Pioggia di meteore lo colpiscono in pieno.', 'L’armatura') +
         '<h4>🐉 Il Drago e la sua Tana</h4>' +
         art('Il Balestriere fa <b>danno doppio al Drago</b> (' + n(T.F.dmg * T.F.vsAir) + '). Quello che il Drago colpisce prende fuoco e brucia per 2 turni, come sul Lavico. <b>Se ne può avere uno solo</b> e si compra solo nella sua Tana.', 'Il Drago') +
         art('La <b>' + DM.nameOf('grotta') + '</b> è una grotta: costa ' + cost('grotta') + ', ha ' + n(DM.BUILDING_HP.grotta) + ' di vita e se ne può avere <b>una sola</b>. Si compra in un negozio (va nella riserva, come gli altri edifici) e si costruisce sul tuo territorio <b>solo in Montagna, Alta montagna o nel Vulcanico</b>. È l’unico posto dove si compra il Drago: soldi, oro e ossidiana devono essere dentro la Tana (portali con un Carro o lungo una strada). Il Drago appena comprato <b>dorme</b> nella Tana. Il Drago che sta nella Tana <b>guarisce di ' + n(DM.LAIR_HEAL) + '</b> di vita all’inizio di ogni tuo turno.', 'La Tana del Drago') +

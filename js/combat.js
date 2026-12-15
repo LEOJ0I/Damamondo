@@ -114,7 +114,8 @@
       let hit = 0, dmg = 0, fired = 0, walled = false;
       const got = {};
       // Polvere da sparo: il quadrato (almeno 3 Moschettieri vivi nel gruppo) dimezza i colpi della cavalleria
-      const square = TG.filter(t => t.hp > 0 && T[t.t].square).length >= 3;
+      // in Battaglia e Assedio non ci sono eserciti: il quadrato è un Moschettiere con almeno altri 2 Moschettieri suoi entro 1 cm (da bordo a bordo)
+      const square = TG.filter(t => t.hp > 0 && T[t.t].square).length >= 3 || (!!G.bat && DM.inSquare && TG.length === 1 && DM.inSquare(G, TG[0]));
       for (const q of able) {
         const live = TG.filter(t => t.hp > 0 && DM.canHit(q.v, t));
         if (!live.length) break;
@@ -129,7 +130,7 @@
           const ta = T[t.t];
           let d = q.st[0];
           if (ta.shield && sa.arrow) d = Math.round(d * ta.shield);   // Antichità: lo scudo del Legionario dimezza le frecce
-          if (ta.armor && !sa.bolt) d = Math.round(d * ta.armor);     // Medioevo: l'armatura del Cavaliere (i dardi della balestra la passano)
+          if (ta.armor && !sa.bolt && !(sa.siege && !sa.siegeOnly)) d = Math.round(d * ta.armor);   // Medioevo: l'armatura del Cavaliere (la passano i dardi della balestra e i massi delle macchine)
           if (sa.vsAir && ta.kind === 'air') d = d * sa.vsAir;        // Medioevo: il Balestriere contro il Drago
           if (sa.vsSea && ta.kind === 'sea') d = d * sa.vsSea;        // Polvere da sparo: il Vascello di linea contro le navi
           if (sa.cav && square) d = Math.round(d / 2);                // Polvere da sparo: il quadrato contro gli Ussari

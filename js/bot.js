@@ -105,6 +105,11 @@
           if (w.o === o && (o !== G.bat.siege.def || w.gate)) continue;
           for (let f = 0; f <= 1.001; f += .2) { const x = w.x1 + (w.x2 - w.x1) * f, y = w.y1 + (w.y2 - w.y1) * f, i = Math.floor(x / CELL), j = Math.floor(y / CELL); if (i >= 0 && j >= 0 && i < GW && j < GH) sp[j * GW + i] = 0; }
         }
+        // chi difende: il mezzo delle sue porte resta aperto (i pezzi di muro accanto chiudevano anche le caselle della porta)
+        if (G.bat && G.bat.siege && o === G.bat.siege.def) for (const w of G.walls || []) {
+          if (!w.gate || w.o !== o) continue;
+          for (const f of [.35, .5, .65]) { const x = w.x1 + (w.x2 - w.x1) * f, y = w.y1 + (w.y2 - w.y1) * f, i = Math.floor(x / CELL), j = Math.floor(y / CELL); if (i >= 0 && j >= 0 && i < GW && j < GH) sp[j * GW + i] = Math.max(sp[j * GW + i], DM.baseSpeed(G, t, x, y, o)); }
+        }
       }
       C.pass.set(t, sp);
     }
@@ -686,7 +691,17 @@
           const sees = e && (DM.battleArc(u.t) || DM.battleLOS(G, u.x, u.y, e.x, e.y, T[u.t].kind === 'air' || T[e.t].kind === 'air'));
           if (e && sees && dist(u, e) <= st[1] + fp(e)) { /* già a tiro: resta */ }
           else if (e && dist(u, e) <= st[1] + fp(e) + DM.baseSpeed(G, u.t, u.x, u.y, u.o) * 1.5) { goal = () => pathTo(u, e, (st[1] + fp(e)) * .9); score = 22 - dist(u, e) * .2; }
-          else {
+          else if (SG && o === SG.att && (!e || DM.siegeInside(SG, e.x, e.y, 0)) && escortPoint(u)) {
+            // 🧪 Assedio: finché le mura sono chiuse, chi attacca scorta le macchine (sparpagliato, la cavalleria più indietro)
+            const p = escortPoint(u);
+            // chi sta proprio davanti a una macchina (fino a 3 cm, verso la città) si sposta per primo: se no la macchina non passa
+            const lane = own().some(m => { if (!T[m.t].siege) return false; const an = Math.atan2(SG.cy - m.y, SG.cx - m.x), dx = u.x - m.x, dy = u.y - m.y, ahead = dx * Math.cos(an) + dy * Math.sin(an); return ahead > 0 && ahead < 3 && Math.abs(-dx * Math.sin(an) + dy * Math.cos(an)) < .9; });
+            if (lane) {   // di lato, fuori dalla strada della macchina (e un po' avanti)
+              const m = own().filter(v => T[v.t].siege).sort((a, b) => dist(a, u) - dist(b, u))[0], an = Math.atan2(SG.cy - m.y, SG.cx - m.x);
+              const sd = (-(u.x - m.x) * Math.sin(an) + (u.y - m.y) * Math.cos(an)) >= 0 ? 1 : -1;
+              goal = [u.x - Math.sin(an) * sd * 1.2 + Math.cos(an) * .3, u.y + Math.cos(an) * sd * 1.2 + Math.sin(an) * .3]; score = 23;
+            } else if (dist(u, p) > .6) { goal = () => pathTo(u, p, .2); score = 13 - dist(u, p) * .1; }
+          } else {
             const target = e || (SG ? siegeTarget(u) : battleGoals().sort((a, b) => dist(a, u) - dist(b, u))[0]);
             if (!front) {   // quanto è lontano dal nemico il grosso delle truppe (la metà): una volta per mossa
               const f = E.filter(ok), Z = battleGoals();
@@ -929,10 +944,42 @@
       if (canReach(u, C)) return C;
       const W = (G.walls || []).filter(w => foe(w));
       if (ram) return W.sort((a, b) => (DM.segD(u.x, u.y, a) - (a.gate ? 8 : 0)) - (DM.segD(u.x, u.y, b) - (b.gate ? 8 : 0)))[0] || C;
-      // gli altri: il pezzo di mura davanti a sé (così non si fa la coda tutti alla stessa porta); la porta se è lì vicino
+      // le macchine: la porta più vicina (di legno, si rompe prima), se non è dall'altra parte della città
       const an = Math.atan2(u.y - SG.cy, u.x - SG.cx), R = DM.siegeRho(SG, an), p = { x: SG.cx + Math.cos(an) * R, y: SG.cy + Math.sin(an) * R };
+      if (T[u.t].siege) { const g = W.filter(w => w.gate && dist(w, p) < SG.r).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (g) return g; }
+      // gli altri: il pezzo di mura davanti a sé (così non si fa la coda tutti alla stessa porta); la porta se è lì vicino
       const g = W.filter(w => w.gate && dist(w, p) < 3).sort((a, b) => dist(a, p) - dist(b, p))[0];
       return g || W.sort((a, b) => DM.segD(p.x, p.y, a) + (a.tower ? 1 : 0) - DM.segD(p.x, p.y, b) - (b.tower ? 1 : 0))[0] || C;
+    }
+    // 🧪 Assedio: la cavalleria (corre, combatte corpo a corpo)
+    function isCav(t) { return !!T[t].cav || (!!T[t].melee && !T[t].siege && !!T[t].land && T[t].land.P >= 2.5); }
+    // 🧪 Assedio, chi attacca: dove sta chi scorta le macchine finché le mura sono chiuse. Ognuno ha la sua macchina e il suo posto
+    // di fianco (così non stanno tutti ammucchiati); chi corre sta 2,5 cm più indietro. Con la strada aperta (o senza macchine): null
+    function escortPoint(u) {
+      const city = DM.siegeCity(G);
+      if (!city || T[u.t].siege || T[u.t].heal || canReach(u, city)) return null;
+      const M = own().filter(v => T[v.t].siege && !v.carried).sort((a, b) => a.id - b.id);
+      if (!M.length) return null;
+      const X = own().filter(v => !T[v.t].siege && !T[v.t].heal && T[v.t].kind === 'land' && !v.carried).sort((a, b) => a.id - b.id), i = X.indexOf(u);
+      if (i < 0) return null;
+      const m = M[i % M.length], k = Math.floor(i / M.length), an = Math.atan2(m.y - SG.cy, m.x - SG.cx);
+      const back = isCav(u.t) ? 2.5 : T[u.t].melee ? .3 : -.3, lat = (k % 2 ? 1 : -1) * (Math.floor(k / 2) * .8 + 1.3);   // di fianco, mai davanti alla macchina (le chiuderebbe la strada)
+      const x = m.x + Math.cos(an) * back - Math.sin(an) * lat, y = m.y + Math.sin(an) * back + Math.cos(an) * lat;
+      return { x: Math.min(DM.W - .5, Math.max(.5, x)), y: Math.min(DM.H - .5, Math.max(.5, y)) };
+    }
+    // 🧪 Assedio, chi difende: i buchi nelle mura (dove c'era un pezzo, sulla terra, e non c'è più): gli angoli dal centro
+    function siegeGaps() {
+      const W = G.walls || [], memo = siegeGaps.memo;   // (si rifà solo quando cambiano le mura)
+      if (memo && memo.n === W.length) return memo.gaps;
+      const gaps = [];
+      for (let i = 0; i < 120; i++) {
+        const a = i / 120 * 2 * Math.PI, R = DM.siegeRho(SG, a), x = SG.cx + Math.cos(a) * R, y = SG.cy + Math.sin(a) * R;
+        if (DM.WATER.includes(DM.bAt(G, x, y) || 'S') || [-.6, .6].some(d => DM.WATER.includes(DM.bAt(G, SG.cx + Math.cos(a) * (R + d), SG.cy + Math.sin(a) * (R + d)) || 'S'))) continue;
+        if (W.some(w => DM.segD(x, y, w) < .35)) continue;
+        if (!gaps.length || a - gaps[gaps.length - 1] > .2) gaps.push(a);   // un buco solo per tratto
+      }
+      siegeGaps.memo = { n: W.length, gaps };
+      return gaps;
     }
     function siegeGoal(u, st) {
       const SGc = { x: SG.cx, y: SG.cy }, E = G.units.filter(e => foe(e) && !e.carried && visible(e)), fp = e => (DM.footprint(u.t) + DM.footprint(e.t)) / 2;
@@ -944,6 +991,26 @@
         if (DM.siegeInside(SG, e.x, e.y, 0)) return { goal: () => pathTo(u, e, (st[1] + fp(e)) * .9), score: 24 - dist(u, e) * .2 };
         const at = (a, m) => { const R = DM.siegeRho(SG, a) - m; return { x: SG.cx + Math.cos(a) * R, y: SG.cy + Math.sin(a) * R }; };
         const ang = v => Math.atan2(v.y - SG.cy, v.x - SG.cx), out = v => dist(v, SGc) - DM.siegeRho(SG, ang(v));
+        const melee = own().filter(v => T[v.t].melee && !T[v.t].siege && T[v.t].kind === 'land' && !v.carried);
+        // la guardia della piazza: chi combatte corpo a corpo più vicino al centro (uno nella piccola, due nelle altre) resta lì
+        const guards = melee.filter(v => !isCav(v.t)).sort((a, b) => dist(a, SGc) - dist(b, SGc) || a.id - b.id).slice(0, G.bat.k === 'piccola' ? 1 : 2);
+        if (guards.includes(u)) return dist(u, SGc) <= 1 ? null : { goal: () => pathTo(u, SGc, .5), score: 21 };
+        if (T[u.t].melee && !T[u.t].siege) {
+          // la sortita: una macchina nemica vicina a una porta, con al massimo un nemico di scorta, si va a prenderla (pochi alla volta)
+          const gates = (G.walls || []).filter(w => w.gate && w.o === o);
+          const outside = melee.filter(v => out(v) > .3).length, sortie = Math.max(2, Math.ceil(melee.length / 4));
+          if (gates.length && (out(u) > .3 || outside < sortie)) {
+            const m = E.filter(v => T[v.t].siege && out(v) > 0 && gates.some(g => dist(g, v) < 7) && E.filter(w => w !== v && !T[w.t].siege && dist(w, v) < 2.5).length <= 1 && canReach(u, v))
+              .sort((a, b) => dist(a, u) - dist(b, u))[0];
+            if (m) return { goal: () => pathTo(u, m, (st[1] + fp(m)) * .9), score: 23 - dist(u, m) * .1 };
+          }
+          // il buco nelle mura: chi combatte corpo a corpo ci si mette davanti (prima il buco, poi le porte)
+          const gaps = siegeGaps();
+          if (gaps.length) {
+            const a = gaps.slice().sort((x, y) => dist(at(x, .5), u) - dist(at(y, .5), u))[0], p = at(a, .5);
+            return dist(u, p) < .6 ? null : { goal: () => pathTo(u, p, .2), score: 22 - dist(u, p) * .1 };
+          }
+        }
         if (T[u.t].melee) {
           // il corpo a corpo: colpisce da sopra le mura chi ci sta attaccato; se no aspetta dietro la porta più vicina
           const w = E.filter(v => out(v) < st[1] + fp(v) && T[v.t].kind === 'land').sort((a, b) => dist(a, u) - dist(b, u))[0];
@@ -963,8 +1030,10 @@
       if (canReach(u, city)) return { goal: () => pathTo(u, city, ram ? .5 : R * .9), score: 24 };
       const w = siegeTarget(u, ram);
       if (!w || w.x1 === undefined) return null;
-      if (DM.segD(u.x, u.y, w) <= R * .95) return null;   // il muro è a tiro
-      return { goal: () => pathTo(u, w, ram ? .4 : R * .85), score: 22 - DM.segD(u.x, u.y, w) * .1 };
+      if (DM.segD(u.x, u.y, w) <= (ram ? .5 : R * .95)) return null;   // il muro è a tiro
+      // si va a un punto fuori dalle mura, davanti al pezzo scelto, alla distanza giusta per tirare (la strada gira intorno alle mura)
+      const an = Math.atan2(w.y - SG.cy, w.x - SG.cx), off = ram ? .5 : R * .8, q = { x: w.x + Math.cos(an) * off, y: w.y + Math.sin(an) * off };
+      return { goal: () => pathTo(u, q, .2), score: 22 - DM.segD(u.x, u.y, w) * .1 };
     }
     function toward(u, e, keep) {   // punto verso e, fermandosi a "keep" cm (la portata)
       const d = dist(u, e);
@@ -992,6 +1061,7 @@
         const breach = wallToBreach(u, A, R);
         if (breach) E.unshift(breach);
         if (G.bat && G.bat.siege && T[u.t].siege) E.sort((a, b) => (b.k ? 1 : 0) - (a.k ? 1 : 0));   // 🧪 Assedio: le macchine prima la città (se è a tiro), poi le mura
+        if (G.bat && G.bat.siege) E.sort((a, b) => (T[b.t] && T[b.t].siege ? 1 : 0) - (T[a.t] && T[a.t].siege ? 1 : 0));   // tutti e due: prima le macchine nemiche a tiro
         for (const e of E) {
           const tg = e.x1 !== undefined ? DM.shootTargets(G, e.x, e.y).find(t => t.type === 'wall' && t.w === e) : DM.shootTargets(G, e.x, e.y).find(t => (t.type === 'units' && t.units.includes(e)) || t.s === e);
           if (!tg) continue;

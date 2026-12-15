@@ -146,10 +146,16 @@
       const curSt = Object.keys(R).find(k => R[k].kind === 'style' && R[k].style === P.get('pstyle') && T.rewardOk(k)) || '';
       const styles = opt('pstyle', '', 'Normale', true, !curSt, '<canvas class="capprev" data-troops=""></canvas>') +
         of('style').map(k => opt('pstyle', k, cap1(R[k].name.replace('Stile ', '')), T.rewardOk(k), curSt === k, `<canvas class="capprev wide" data-troops="${R[k].style}"></canvas>`)).join('');
+      // la sigla (premi della mappa originale e dei trofei segreti): prima stava nelle Impostazioni
+      const TH = { classica: 'Classica', epica: '🎺 Epica', lampo: '⚡ Lampo', leggenda: '📜 Leggenda', spaziale: '🚀 Spaziale' }, M = DM.Music;
+      const themes = M ? M.themes.filter(t => TH[t] && (M.themeOk(t) || t === 'epica' || !(R[t] && (R[t].gift || R[t].hidden)))).map(t =>
+        `<button type="button" class="look${M.theme === t ? ' on' : ''}${M.themeOk(t) ? '' : ' locked'}" data-m="look" data-arg="theme:${t}"${M.themeOk(t) ? '' : ' disabled'} aria-pressed="${M.theme === t}">` +
+        `<span>${TH[t]}</span>${M.themeOk(t) ? '' : `<small>🔒 ${t === 'epica' ? 'Mappa originale' : 'Trofeo segreto'}</small>`}</button>`).join('') : '';
       return '<h2>🎨 Personalizza</h2><p class="note center"><small>Valgono per la prima persona di ogni partita (non per i bot).</small></p>' +
         `<div class="card"><b>Colore</b><div class="looks">${colors}</div></div>` +
         `<div class="card"><b>Titolo</b><small class="sub">Si legge accanto al tuo nome in partita.</small><div class="looks">${titles}</div></div>` +
         `<div class="card"><b>Capitale</b><div class="looks">${caps}</div></div>` + comet +
+        (themes ? `<div class="card"><b>Sigla</b><small class="sub">La musica del gioco. Musica sì o no e volume stanno nelle ⚙️ Impostazioni.</small><div class="looks">${themes}</div></div>` : '') +
         `<div class="card"><b>Fanteria</b><small class="sub">${T.rewardOk('stendardo') ? 'Premi del trofeo Fanteria.' : '🔒 Si sbloccano con il trofeo Fanteria.'}</small><div class="looks">${fant}</div></div>` +
         (DM.Secrets.hasOrig() ? `<div class="card"><b>Mappa (solo nel Classico)</b><small class="sub">Nelle partite Damamondo Classico la mappa si disegna così.</small><div class="looks">${maps}</div></div>` : '') +
         `<div class="card"><b>Stile delle truppe</b><small class="sub">Si vede ingrandendo la mappa.</small><div class="looks">${styles}</div>` +
@@ -170,7 +176,7 @@
       const chain = '<ol class="chain">' +
         step(all, true, all ? '🥇 Tutte le mappe segrete trovate' : `🗺️ Trova tutte le ${tot} mappe segrete (${n} di ${tot})`) +
         step(orig, all, orig ? `${O.emoji} Trovata ${O.name}!<small class="fact">💡 ${O.fact}</small>` : all ? '📜 Sbloccata: <b>la mappa originale</b>. Il suo numero? 🎲 È la faccia del dado opposta a quella che fa eruttare i vulcani…' : '🔒 ??? (si sblocca con tutte le mappe segrete)') +
-        step(orig, false, orig ? '🎺 Premi: la <b>sigla epica</b> e la <b>capitale dorata</b> (si accendono nelle Impostazioni ⚙️) e la modalità <b>Damamondo Classico</b> 🏛️ (in Nuova partita)' : '🔒 ??? (tre premi)') +
+        step(orig, false, orig ? '🎺 Premi: la <b>sigla epica</b> e la <b>capitale dorata</b> (si accendono in Personalizza 🎨) e la modalità <b>Damamondo Classico</b> 🏛️ (in Nuova partita)' : '🔒 ??? (tre premi)') +
         (orig ? step(true, false, '⭐ La mappa del simbolo si è spostata: ora è al numero più grande fatto di soli 9') : '') + '</ol>';
       return '<h2>🧭 Esploratore</h2><div class="card"><p class="center"><b>' + n + ' di ' + tot + '</b> mappe segrete trovate ' + md + '</p>' +
         '<p class="note"><small>🥉 con 3 · 🥈 con 7 · 🥇 con tutte. Si trovano scegliendo certi numeri mappa e certe opzioni in “Nuova partita”…</small></p>' +
@@ -576,7 +582,7 @@
       if (G.map.secret && opts.mode !== 'classico') {   // mappa segreta trovata!
         const s2 = DM.secretInfo(G.map.secret), first = DM.Secrets.found(G.map.secret), n = DM.Secrets.list().length;
         if (DM.trophySecrets) DM.trophySecrets();
-        if (G.map.secret === 'originale') DM.ui.msg = `${s2.emoji} Hai trovato ${s2.name}!` + (first ? ' Premi sbloccati: la sigla epica 🎺 e la capitale dorata ⭐ (si accendono nelle Impostazioni ⚙️), e una modalità nuova: Damamondo Classico 🏛️ (in Nuova partita).' : '');
+        if (G.map.secret === 'originale') DM.ui.msg = `${s2.emoji} Hai trovato ${s2.name}!` + (first ? ' Premi sbloccati: la sigla epica 🎺 e la capitale dorata ⭐ (si accendono in Personalizza 🎨), e una modalità nuova: Damamondo Classico 🏛️ (in Nuova partita).' : '');
         else {
           const k = n - (DM.Secrets.hasOrig() ? 1 : 0), tot = DM.SECRETS.length;
           DM.ui.msg = `${s2.emoji} Hai trovato una mappa segreta: ${s2.name}!` + (first ? ` Mappe segrete trovate: ${k} di ${tot} ${DM.Secrets.medal(k)}` + (k === tot ? ' Hai sbloccato qualcosa: guarda nell’Esploratore 🧭' : '') : '');
@@ -647,6 +653,7 @@
       if (g === 'pcomet') { if (!DM.Trophies.rewardOk('cometa')) return; DM.Prefs.set(Object.assign({ pcomet: !!k }, DM.Prefs.get('pcap') === 'cometa' ? { pcap: '' } : {})); if (DM.Sfx) DM.Sfx.play('capNew'); const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y); return; }
       if (g === 'pnames') { DM.Prefs.set({ pnames: !!k }); if (DM.Sfx) DM.Sfx.play('capNew'); const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y); return; }
       if (g === 'pbanner' || g === 'pmarch') { if (!DM.Trophies.rewardOk('stendardo')) return; DM.Prefs.set({ [g]: !!k }); if (DM.Sfx) DM.Sfx.play('capNew'); const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y); return; }
+      if (g === 'theme') { if (!DM.Music || !DM.Music.themeOk(k)) return; DM.Music.setTheme(k); if (DM.Sfx) DM.Sfx.play('capNew'); const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y); return; }
       if (k && k !== 'oro' && !DM.Trophies.rewardOk(k)) return;
       if (g === 'pcap') DM.Prefs.set({ pcap: k === 'oro' ? '' : k, gold: k === 'oro' });
       else if (g === 'pstyle') DM.Prefs.set({ pstyle: k ? DM.REWARDS[k].style : '' });

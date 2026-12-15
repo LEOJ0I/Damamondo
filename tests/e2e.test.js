@@ -866,6 +866,9 @@ test('mappe segrete: numero 0 = la Terra di oggi, messaggio e Esploratore', asyn
   assert.equal(await page.locator('li.tr.ok').count(), 1);
   await page.click('.stack [data-m=personalizza]');
   assert.ok(await page.locator('[data-arg="ptitle:minatore"]').isDisabled(), 'premio non ancora vinto');
+  // la sigla sta qui (non più nelle Impostazioni): la epica è chiusa finché non si trova la mappa originale
+  assert.equal(await page.locator('[data-arg="theme:classica"]').getAttribute('aria-pressed'), 'true');
+  assert.ok(await page.locator('[data-arg="theme:epica"]').isDisabled(), 'sigla epica chiusa');
   await page.click('[data-arg="ptitle:esploratore"]');
   assert.equal(await page.locator('[data-arg="ptitle:esploratore"]').getAttribute('aria-pressed'), 'true');
   assert.equal(await ev(() => DM.Prefs.get('ptitle')), 'esploratore');
@@ -904,9 +907,14 @@ test('mappa originale: si sblocca con tutte le mappe segrete (numero 6), poi sig
   await page.click('.explorer[data-m=segreti]');
   assert.match(await page.locator('#menu').innerText(), /Sbloccata: la mappa originale\. Il suo numero\? 🎲 È la faccia del dado opposta a quella che fa eruttare i vulcani/);
   await shot('orig-esploratore-1');
-  // le Impostazioni non mostrano ancora i premi
+  // le Impostazioni non hanno i premi (sono in Personalizza), ma hanno il turno dei bot veloce
   await page.click('#menu [data-settings]');
-  assert.equal(await page.locator('#setPrize').isHidden(), true);
+  assert.equal(await page.locator('#setPrize').count(), 0);
+  assert.equal(await page.locator('#setGold').count(), 0);
+  await page.check('#setBotFast');
+  assert.equal(await ev(() => DM.ui.botFast), true);
+  await page.uncheck('#setBotFast');
+  assert.equal(await ev(() => DM.ui.botFast), false);
   await page.click('#setClose');
   await page.locator('[data-m=home]').first().click();
   await newFromMenu(2, 6);
@@ -918,27 +926,22 @@ test('mappa originale: si sblocca con tutte le mappe segrete (numero 6), poi sig
   await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
   await page.locator('[data-m=continua]').first().click();
   assert.equal(await ev(() => DM.game.map.secret), 'originale');
-  // premi nelle Impostazioni: sigla epica e capitale dorata
-  await page.click('#hud [data-settings]');
-  assert.equal(await page.locator('#setPrize').isHidden(), false);
-  assert.deepEqual(await page.locator('#setTheme option').evaluateAll(o => o.map(x => x.value)), ['classica', 'epica'], 'le sigle dei trofei segreti solo dopo averli vinti');
+  // premi (in Personalizza): sigla epica e capitale dorata
+  assert.deepEqual(await ev(() => DM.Music.themes.filter(DM.Music.themeOk)), ['classica', 'epica'], 'le sigle dei trofei segreti solo dopo averli vinti');
   // con i trofei segreti: Lampo, Leggenda e Spaziale (si sentono senza errori)
   const trof = await ev(() => localStorage.getItem('damamondo-trofei'));
   await ev(() => ['lampo', 'leggenda', 'spaziale'].forEach(id => DM.Trophies.unlock(id)));
-  await page.click('#setClose'); await page.click('#hud [data-settings]');
-  assert.deepEqual(await page.locator('#setTheme option').evaluateAll(o => o.map(x => x.value)), ['classica', 'epica', 'lampo', 'leggenda', 'spaziale']);
+  assert.deepEqual(await ev(() => DM.Music.themes.filter(DM.Music.themeOk)), ['classica', 'epica', 'lampo', 'leggenda', 'spaziale']);
   for (const t of ['lampo', 'leggenda', 'spaziale']) {
-    await page.selectOption('#setTheme', t);
+    await ev(t => DM.Music.setTheme(t), t);
     assert.equal(await ev(() => DM.Music.theme), t);
     const rms = await ev(async t => { const b = await DM.Music.render(6, [], null, t); const d = b.getChannelData(0); let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i]; return Math.sqrt(s / d.length); }, t);
     assert.ok(rms > .005, t + ' suona');
   }
   await ev(t => { if (t === null) localStorage.removeItem('damamondo-trofei'); else localStorage.setItem('damamondo-trofei', t); }, trof);
   assert.equal(await ev(() => DM.Music.theme), 'classica', 'senza il trofeo torna la sigla classica');
-  await page.selectOption('#setTheme', 'epica');
-  await page.check('#setGold');
+  await ev(() => { DM.Music.setTheme('epica'); DM.Prefs.set({ gold: true, pcap: '' }); });
   assert.deepEqual(await ev(() => [DM.Prefs.get('theme'), DM.Prefs.get('gold')]), ['epica', true]);
-  await page.click('#setClose');
   // la capitale dorata si disegna (anche nel disegno: un punto della stella è oro, non del colore del giocatore)
   const G = await ev(() => { const G = DM.game; return G.sites.filter(s => s.k === 'cap').length; });
   if (!G) {   // capitali non ancora messe: le mettono i bot per fare prima

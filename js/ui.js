@@ -11,6 +11,8 @@
     bombKind: '', berryKind: '', pz: null, choice: null, bridgeA: null, cargoQty: 0, cedeBTo: false, mineAt: null, rolling: false, bankQ: {}, bankFor: '', Z: 10,
     group: null, gshoot: false, gLast: null   // 🧪 Battaglia: il gruppo (truppe che si muovono e sparano insieme)
   };
+  // il turno dei bot più veloce: si ricorda nelle Impostazioni (lì si accende e si spegne anche fuori dal turno dei bot)
+  Object.defineProperty(ui, 'botFast', { get: () => !!DM.Prefs.get('botFast'), set: v => DM.Prefs.set({ botFast: !!v }), enumerable: true });
   const view = () => ({ sheets: $('oS').checked, biomes: $('oB').checked, terr: $('oR').checked, units: $('oU').checked, grid: $('oG').checked, detail: DM.Prefs.get('detail') !== false });
   const tapR = () => Math.max(.5, Math.min(1.5, 16 / ui.Z));   // circa 16 pixel, tra 0,5 e 1,5 cm
   const pcol = o => DM.PLAYER_COLORS[o];
@@ -560,7 +562,8 @@
     $('ecoMsg').textContent = ui.msg && !/[<]/.test(ui.msg) ? ui.msg : '';
     $('bancoBox').hidden = true; $('ecoTab').textContent = 'Negozio';
     const live = G.phase === 'play' && !waitNet() && !botNow(), q = DM.cur(G), dep = G.bat.dep;
-    $('ecoT').innerHTML = `<div class="ecoHead">⚔️ Battaglia ${DM.battleSize(G).name.toLowerCase()}: <b>${pts(live ? q.pts : 0)}</b> da spendere</div>` +
+    $('ecoT').innerHTML = `<div class="ecoHead">${DM.isSiege && DM.isSiege(G) ? '🏰 Assedio' : '⚔️ Battaglia'} ${DM.battleSize(G).name.toLowerCase()}: <b>${pts(live ? q.pts : 0)}</b> da spendere</div>` +
+      (DM.isSiege && DM.isSiege(G) ? `<small class="sub">${DM.siegePointsText(G, viewer())}</small><br>` : '') +
       `<small>${dep ? 'Compra le truppe, poi mettile nella tua zona di partenza (📦 Riserva). Finché non premi «Pronto» puoi ridarle indietro: tornano i punti.' : 'I punti che avanzano sono i rinforzi: le truppe comprate adesso entrano dalla tua zona di partenza e si muovono dal turno dopo.'}</small>`;
     const keys = DM.battleKeys(G);
     $('shop').innerHTML = '<h4>Truppe</h4>' + keys.map(k => {
@@ -1494,7 +1497,7 @@
       const t = toasts.shift(), r = DM.REWARDS[t.prize];
       let el = $('toast');
       if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-      el.innerHTML = `<span class="big">🏆</span><div><b>Trofeo sbloccato: ${t.name}!</b><small>🎁 ${r.name}${t.prize2 ? ' + ' + DM.REWARDS[t.prize2].name : ''}${r.kind === 'soon' ? ' (in arrivo)' : r.kind === 'theme' ? ' · sceglila nelle Impostazioni ⚙️' : ' · sceglilo in 🎨 Personalizza'}</small></div>`;
+      el.innerHTML = `<span class="big">🏆</span><div><b>Trofeo sbloccato: ${t.name}!</b><small>🎁 ${r.name}${t.prize2 ? ' + ' + DM.REWARDS[t.prize2].name : ''}${r.kind === 'soon' ? ' (in arrivo)' : r.kind === 'theme' ? ' · sceglila in 🎨 Personalizza' : ' · sceglilo in 🎨 Personalizza'}</small></div>`;
       el.hidden = false; toastOn = true;
       if (DM.Sfx) DM.Sfx.play('secret');
       setTimeout(() => { el.hidden = true; toastOn = false; setTimeout(nextToast, 250); }, 4200);
