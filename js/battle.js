@@ -487,6 +487,16 @@
     return (placed === 1 ? '1 truppa schierata' : placed + ' truppe schierate') + ' nella tua zona di partenza (davanti chi combatte, dietro chi tira e chi cura).' +
       (left ? ' ' + (left === 1 ? '1 è rimasta' : left + ' sono rimaste') + ' nella riserva: non c’è più posto.' : ' Puoi ancora spostarle: «Togli» e rimettile dove vuoi.');
   };
+  // ⏱️ online: il tempo è scaduto durante lo schieramento. Chi non ha comprato niente: compra e schiera come un bot;
+  // chi ha già comprato: la riserva si schiera da sola (i punti che avanzano restano)
+  DM.battleDeployTimeUp = function (G) {
+    if (!G || !G.bat || !G.bat.dep) return '';
+    const o = G.p, q = DM.cur(G), has = G.units.some(u => u.o === o) || Object.values(q.res || {}).some(n => n > 0);
+    const army = DM.battleBotArmy;
+    if (has) DM.battleBotArmy = () => [];
+    try { for (const _ of DM.battleBotDeploy(G)) { /* tutto subito */ } } finally { DM.battleBotArmy = army; }
+    return has ? 'la riserva si è schierata da sola' : 'l’esercito l’ha comprato e schierato il gioco, come un bot';
+  };
   DM.battleBotDeploy = function* (G) {
     const o = G.p, q = G.players[o];
     if (G.bat.dep) {

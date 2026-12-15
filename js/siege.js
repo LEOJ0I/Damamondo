@@ -24,7 +24,8 @@
   };
   DM.SIEGE_DEF = .6;      // i punti di chi difende (se la grandezza non dice altro: nella piccola il 70%, perché le mura sono vicine)
   DM.siegeAttMul = ring => ring ? DM.SIEGE_RING : 1;   // (il terreno non dà più punti: solo i giri, dove ci si avvicina piano)
-  DM.siegeDef = k => (DM.SIEGE[k] && DM.SIEGE[k].def) || DM.SIEGE_DEF;
+  DM.SIEGE_GROUND_DEF = { pianura: .1 };   // in pianura le mura si raggiungono da tutti i lati: chi difende ha il 10% di punti in più
+  DM.siegeDef = (k, g) => ((DM.SIEGE[k] && DM.SIEGE[k].def) || DM.SIEGE_DEF) + ((g && DM.SIEGE_GROUND_DEF[g]) || 0);
   DM.SIEGE_RING = .8;     // i punti di chi attacca quando la città è già circondata
   DM.SIEGE_GATE = 1500;   // la vita di una porta (di legno: metà di un pezzo di muro)
   DM.SIEGE_TOWER = 4500;  // la vita di una torre
@@ -32,7 +33,7 @@
   DM.SIEGE_HOLD = 2;      // per quanti turni di fila si tiene la piazza
   const CLEAR = 2;        // il terreno sgombro intorno alle mura (niente boschi: li hanno tagliati)
   const SLOPE = 2;        // la città sulla collina: il pendio fuori dalle mura
-  DM.SIEGE_GROUND_ROUNDS = { fiume: 4 / 3, palude: 4 / 3 };   // i giri: col fiume e con la palude un terzo in più (30 → 40, 40 → 53, 50 → 67)
+  DM.SIEGE_GROUND_ROUNDS = { palude: 4 / 3 };   // i giri: con la palude un terzo in più (30 → 40, 40 → 53, 50 → 67)
   const moreRounds = G => 'I giri sono ' + G.bat.rounds + ' invece di ' + DM.SIEGE[G.bat.k].rounds + '.';
   const SHAPES = ['tonda', 'quadrata', 'stella', 'lunga'];
   const GROUNDS = ['pianura', 'collina', 'fiume', 'palude'];
@@ -121,7 +122,7 @@
     G.bat.rounds = Math.round(Z.rounds * (DM.SIEGE_GROUND_ROUNDS[S.ground] || 1));   // dove ci si avvicina piano, più giri
     G.bat.water = [];   // niente navi
     G.players[S.att].pts = Math.round(P * DM.siegeAttMul(ringOn, S.ground));
-    G.players[S.def].pts = Math.round(P * DM.siegeDef(G.bat.k));
+    G.players[S.def].pts = Math.round(P * DM.siegeDef(G.bat.k, S.ground));
     DM.siegeWalls(G);
     S.city = DM.addSite(G, S.def, 'citta', S.cx, S.cy, { hp: Z.hp, mx: Z.hp, siege: true }).id;
     G.p = S.def;   // prima si schiera chi difende (la città c'era già), poi chi arriva
@@ -141,7 +142,7 @@
     return '🏰 La città è <b>' + DM.SIEGE_GROUND[g] + '</b>: ' + ({
       pianura: 'intorno alle mura il terreno è sgombro, si arriva bene da tutti i lati.',
       collina: 'dentro le mura e sul pendio intorno è tutta Montagna. Chi difende vede lontano e sopra i boschi, chi attacca sale piano. Dentro le mura ci sono le strade (si va come in pianura). Chi tira da lontano, in Montagna, ha la gittata doppia: anche chi difende sulle mura, che sta in alto. Le macchine da guerra no: sulla collina della città tirano come in pianura.',
-      fiume: 'da un lato il fiume passa vicinissimo alle mura e le protegge: di lì si attacca solo passando dai ponti. ' + moreRounds(G),
+      fiume: 'da un lato il fiume passa vicinissimo alle mura e le protegge: di lì si attacca solo passando dai ponti.',
       palude: 'da alcuni lati c’è la palude intorno alle mura: di lì ci si avvicina molto piano. Conviene arrivare dai lati asciutti. ' + moreRounds(G)
     })[g];
   };
@@ -245,12 +246,12 @@
   DM.siegePointsText = function (G, me) {
     const S = S0(G);
     if (!S) return '';
-    const P = DM.BATTLE_SIZES[G.bat.k].pts, att = Math.round(P * DM.siegeAttMul(S.ring, S.ground)), def = Math.round(P * DM.siegeDef(G.bat.k));
+    const P = DM.BATTLE_SIZES[G.bat.k].pts, att = Math.round(P * DM.siegeAttMul(S.ring, S.ground)), def = Math.round(P * DM.siegeDef(G.bat.k, S.ground));
     const why = [];
     if (S.ring) why.push('l’' + Math.round(DM.SIEGE_RING * 100) + '% perché la città è già circondata');
     const you = o => o === me ? ' (tu)' : '';
     return '🗡️ Chi attacca' + you(S.att) + ': <b>' + att + ' punti</b>' + (why.length ? ' (' + P + ', ' + why.join(', ') + ')' : '') +
-      ' · 🏰 Chi difende' + you(S.def) + ': <b>' + def + ' punti</b> (il ' + Math.round(DM.siegeDef(G.bat.k) * 100) + '% di ' + P + ', perché ha le mura)';
+      ' · 🏰 Chi difende' + you(S.def) + ': <b>' + def + ' punti</b> (il ' + Math.round(DM.siegeDef(G.bat.k, S.ground) * 100) + '% di ' + P + ', perché ha le mura' + (DM.SIEGE_GROUND_DEF[S.ground] ? '; il ' + Math.round(DM.SIEGE_GROUND_DEF[S.ground] * 100) + '% in più perché la città è in pianura' : '') + ')';
   };
 
   // ---- dentro le mura le strade sono comode: le truppe di terra vanno come in pianura (anche nella città sulla collina) ----
@@ -306,10 +307,10 @@
     return '<section class="rule" id="regA"><h3>🏰 L’Assedio 🧪</h3>' +
       art('Si sceglie in «Nuova partita», alla voce «Tipo di partita» (solo col 🧪 Laboratorio acceso), anche nel Multiplayer (col Laboratorio di chi crea la stanza), nelle epoche antiche: Antichità, Medioevo e Polvere da sparo. Si gioca in due: il Giocatore 1 attacca, il Giocatore 2 difende una città con le mura. Valgono le regole della Battaglia (punti, negozio, schieramento nascosto, rinforzi, niente eserciti, vista e boschi), con le differenze di questo capitolo.', 'Che cos’è') +
       art('La città sta al centro del campo, con le mura intorno. La forma delle mura (tonda, quadrata, a stella o lunga) viene dal numero mappa: lo stesso numero dà la stessa città. I boschi vicino alle mura (entro 3,5 cm) li hanno tagliati, perché il nemico non si avvicini coperto. Il fiume non passa mai dentro le mura.', 'La città') +
-      art('Anche il terreno viene dal numero mappa. <b>In pianura</b>: dentro le mura e per 2 cm intorno è tutto piano. <b>Su una collina</b>: dentro le mura e per 2 cm intorno è Montagna: chi sta lassù vede sopra i boschi e chi sale va piano. Chi tira da lontano ha la gittata doppia, come in ogni Montagna: anche chi difende sulle mura. Le macchine da guerra (Catapulta, Trabucco, Cannone) no: sulla collina della città, dentro le mura e sul pendio, tirano come in pianura, di chiunque siano. Dentro le mura, con le strade, si va come in pianura. <b>Col fiume accanto</b>: da un lato il fiume passa a meno di 1 cm dalle mura e di lì si arriva solo dai ponti. <b>Con la palude intorno</b>: da alcuni lati, da 1 a 4,5 cm dalle mura, c’è la palude, dove si va piano. Col fiume e con la palude i giri sono un terzo in più (' + Object.keys(Z).map(k => Math.round(Z[k].rounds * 4 / 3)).join(', ') + ' invece di ' + Object.keys(Z).map(k => Z[k].rounds).join(', ') + '). All’inizio della partita il gioco dice com’è la città.', 'Il terreno della città') +
+      art('Anche il terreno viene dal numero mappa. <b>In pianura</b>: dentro le mura e per 2 cm intorno è tutto piano. <b>Su una collina</b>: dentro le mura e per 2 cm intorno è Montagna: chi sta lassù vede sopra i boschi e chi sale va piano. Chi tira da lontano ha la gittata doppia, come in ogni Montagna: anche chi difende sulle mura. Le macchine da guerra (Catapulta, Trabucco, Cannone) no: sulla collina della città, dentro le mura e sul pendio, tirano come in pianura, di chiunque siano. Dentro le mura, con le strade, si va come in pianura. <b>Col fiume accanto</b>: da un lato il fiume passa a meno di 1 cm dalle mura e di lì si arriva solo dai ponti. <b>Con la palude intorno</b>: da alcuni lati, da 1 a 4,5 cm dalle mura, c’è la palude, dove si va piano. Con la palude i giri sono un terzo in più (' + Object.keys(Z).map(k => Math.round(Z[k].rounds * 4 / 3)).join(', ') + ' invece di ' + Object.keys(Z).map(k => Z[k].rounds).join(', ') + '). All’inizio della partita il gioco dice com’è la città.', 'Il terreno della città') +
       table(['Grandezza', 'Mura larghe', 'Porte', 'Chi attacca', 'Chi difende', 'Vita della città', 'Giri'], Object.keys(Z).map(k => [B[k].name, 'circa ' + Z[k].r * 2 + ' cm', Z[k].gates, B[k].pts + ' punti', Math.round(B[k].pts * DM.siegeDef(k)) + ' punti', n(Z[k].hp), Z[k].rounds])) +
       art('Le mura sono pezzi da 1 cm di chi difende (vita ' + n(DM.WALL.hp) + '). Le porte sono di legno: vita ' + n(DM.SIEGE_GATE) + '. Le torri, agli angoli e accanto alle porte, hanno vita ' + n(DM.SIEGE_TOWER) + '. Come sempre le mura fermano le truppe di terra di chi attacca; il corpo a corpo non colpisce chi sta dietro, chi tira da lontano gli fa metà danno (anche con le schegge del Granatiere); le macchine da guerra fanno danno pieno e molto di più alle mura e alla città. Chi difende esce e rientra solo dalle porte.', 'Mura, porte e torri') +
-      art('Chi difende ha meno punti (' + 'il ' + pc(DM.siegeDef('piccola')) + ' nella piccola, il ' + pc(DM.siegeDef('media')) + ' nella media e nella grande) e si schiera per primo, dentro le mura. Chi attacca si schiera dopo, in una striscia di 3 cm lontana dalle mura ' + Object.keys(Z).map(k => Z[k].dist).join(', ').replace(/, (\d+)$/, ' o $1') + ' cm (piccola, media, grande): la prima truppa che mette decide il lato, e le altre vanno nella stessa striscia (se le toglie tutte, può cambiare lato).', 'Lo schieramento') +
+      art('Chi difende ha meno punti (' + 'il ' + pc(DM.siegeDef('piccola')) + ' nella piccola, il ' + pc(DM.siegeDef('media')) + ' nella media e nella grande; in pianura il ' + Math.round(DM.SIEGE_GROUND_DEF.pianura * 100) + '% in più, perché si arriva alle mura da tutti i lati) e si schiera per primo, dentro le mura. Chi attacca si schiera dopo, in una striscia di 3 cm lontana dalle mura ' + Object.keys(Z).map(k => Z[k].dist).join(', ').replace(/, (\d+)$/, ' o $1') + ' cm (piccola, media, grande): la prima truppa che mette decide il lato, e le altre vanno nella stessa striscia (se le toglie tutte, può cambiare lato).', 'Lo schieramento') +
       art('Con «La città è già circondata» (in Nuova partita) chi attacca si schiera su tutti e quattro i lati, ma ha l’' + pc(DM.SIEGE_RING) + ' dei punti.', 'La città già circondata') +
       art('Tutti e due comprano tutte le truppe della propria epoca, anche le macchine da guerra (la Catapulta, il Trabucco, il Cannone) e, nel Medioevo, l’Ariete: le macchine di chi difende tirano da dentro le mura contro quelle di chi attacca. Niente navi. Nel negozio si vedono i punti di tutti e due e il perché.', 'Il negozio') +
       art('Dentro le mura ci sono le strade: le truppe di terra (di chi difende e di chi attacca, una volta entrato) vanno alla velocità della Pianura, anche nella città sulla collina.', 'Le strade della città') +

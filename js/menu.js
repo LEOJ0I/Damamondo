@@ -240,7 +240,7 @@
             bt === 'assedio' ? '<small class="sub">In due: il Giocatore 1 (' + capo + ') attacca, il Giocatore 2 difende la città con le mura.</small>' : '') + '</div>' +
         (bt === 'guerra' ? '' : '<div class="card"><b>Grandezza</b><span class="seg wide" role="group" aria-label="Grandezza">' +
           Object.keys(BS).map(k => batBtn('bs', k, BS[k].name, bs === k)).join('') + '</span>' +
-          `<small class="sub">${BS[bs].sz === 30 ? '1 foglio' : (BS[bs].sz / 30) ** 2 + ' fogli'} · ${bt === 'assedio' ? 'chi attacca ' + Math.round(BS[bs].pts * (bo.ring ? DM.SIEGE_RING : 1)) + ' punti, chi difende ' + Math.round(BS[bs].pts * DM.siegeDef(bs)) : BS[bs].pts + ' punti a testa'} · ${BS[bs].lim} mosse e ${BS[bs].lim} spari per turno</small></div>`) +
+          `<small class="sub">${BS[bs].sz === 30 ? '1 foglio' : (BS[bs].sz / 30) ** 2 + ' fogli'} · ${bt === 'assedio' ? 'chi attacca ' + Math.round(BS[bs].pts * (bo.ring ? DM.SIEGE_RING : 1)) + ' punti, chi difende ' + Math.round(BS[bs].pts * DM.siegeDef(bs)) + ' (in pianura ' + Math.round(BS[bs].pts * DM.siegeDef(bs, 'pianura')) + ')' : BS[bs].pts + ' punti a testa'} · ${BS[bs].lim} mosse e ${BS[bs].lim} spari per turno</small></div>`) +
         (bt === 'battaglia' ? '<div class="card"><b>Giri</b><span class="seg wide" role="group" aria-label="Quanti giri">' +
           Object.keys(DM.BATTLE_ROUNDS).map(k => batBtn('giri', k, DM.BATTLE_ROUNDS[k].name, giri === k)).join('') + '</span>' +
           `<small class="sub">${DM.battleRounds(bs, giri) ? 'Al massimo ' + DM.battleRounds(bs, giri) + ' giri.' : 'Senza limite: si combatte finché resta un esercito solo.'}</small></div>` : '') +
@@ -265,6 +265,8 @@
         '<div class="card"><b>' + (bt === 'guerra' ? 'La mappa' : bt === 'assedio' ? 'La città' : 'Il campo') + '</b>' + '<div class="opts">' + optKeys.map(optSel).join('') + '</div>' +
           `<label>Numero mappa <input type="text" id="mseed" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="off" placeholder="a caso" value="${e(R.seed || '')}" aria-label="Numero mappa"></label>` +
           '<small>Vuoto = a caso. Stesse opzioni + stesso numero = stessa mappa.</small></div>') +
+        '<div class="card"><b>⏱️ Tempo per turno</b><div class="opts">' + optSel('tmr').replace(/^<label>[^<]*/, '<label>').replace('<select ', '<select aria-label="Tempo per turno" ') + '</div>' +
+          `<small>${+o.tmr ? 'Allo scadere il turno passa da solo: le mosse fatte restano.' + (bt !== 'guerra' ? ' Per schierare il tempo è doppio.' : '') : 'Si aspetta chi gioca, senza fretta.'}</small></div>` +
         chat +
         (host ? '<div class="stack">' + b('mvia', '▶ Inizia la partita', 'go') + `<small class="note center">${R.mode === 'scenario' ? 'Gli stati che nessuno ha scelto li guidano i bot.' : 'I posti ancora liberi diventano bot Normali.'}</small>` + b('mesci', 'Chiudi la stanza', 'back') + '</div>'
           : `<p class="note center">⏳ In attesa che ${capo} inizi la partita…</p><div class="stack">` + b('mesci', '🚪 Esci dalla stanza', 'back') + '</div>');
@@ -304,7 +306,7 @@
       '<div class="card" id="whoCard">' + whoCard() + '</div>') +
       (isBat() ? `<div class="card"><b>La mappa</b><div class="opts">
         <label>Numero mappa <input type="text" id="seed" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="a caso"></label>
-      </div><small>${isSiege() ? 'La città al centro, con le mura intorno: la forma delle mura e il terreno (in pianura, su una collina, col fiume accanto o con la palude intorno) vengono dal numero. Col fiume e con la palude ci sono più giri (lì ci si avvicina piano). Lo stesso numero dà la stessa città.' : 'Un campo di battaglia: pianura, colline, boschi, paludi e spesso un fiume con i ponti. Lo stesso numero dà lo stesso campo.'}</small></div>` :
+      </div><small>${isSiege() ? 'La città al centro, con le mura intorno: la forma delle mura e il terreno (in pianura, su una collina, col fiume accanto o con la palude intorno) vengono dal numero. Con la palude ci sono più giri (lì ci si avvicina piano); in pianura chi difende ha più punti. Lo stesso numero dà la stessa città.' : 'Un campo di battaglia: pianura, colline, boschi, paludi e spesso un fiume con i ponti. Lo stesso numero dà lo stesso campo.'}</small></div>` :
       mode === 'classico' ? `<div class="card"><b>La mappa</b><div class="opts">
         <label>Mappa <select id="clmap"><option value="gen">Generata</option><option value="orig">La mappa originale</option></select></label>
         <label>Isole <select id="isl"><option value="0">Poche</option><option value="1" selected>Medie</option><option value="2">Tante</option></select></label>
@@ -507,7 +509,7 @@
         '<small class="sub">La partita di sempre: città, miniere, soldi e conquiste.</small>') + '</div>' +
       (isSiege() ? '<div class="card"><b>Grandezza</b><span class="seg wide" role="group" aria-label="Grandezza dell’assedio">' +
         seg('bsize', bsize, Object.keys(S).map(k => [k, S[k].name])) + '</span>' +
-        `<small class="sub">${z.sz === 30 ? '1 foglio' : (z.sz / 30) ** 2 + ' fogli'} (${z.sz} × ${Math.round(z.sz * .7)} cm) · mura larghe circa ${DM.SIEGE[bsize].r * 2} cm · chi attacca ${Math.round(z.pts * (ring ? DM.SIEGE_RING : 1))} punti, chi difende ${Math.round(z.pts * DM.siegeDef(bsize))} · ${z.lim} mosse e ${z.lim} spari per turno · ${DM.SIEGE[bsize].rounds} giri</small></div>` +
+        `<small class="sub">${z.sz === 30 ? '1 foglio' : (z.sz / 30) ** 2 + ' fogli'} (${z.sz} × ${Math.round(z.sz * .7)} cm) · mura larghe circa ${DM.SIEGE[bsize].r * 2} cm · chi attacca ${Math.round(z.pts * (ring ? DM.SIEGE_RING : 1))} punti, chi difende ${Math.round(z.pts * DM.siegeDef(bsize))} (in pianura ${Math.round(z.pts * DM.siegeDef(bsize, 'pianura'))}) · ${z.lim} mosse e ${z.lim} spari per turno · ${DM.SIEGE[bsize].rounds} giri</small></div>` +
         '<div class="card"><b>La città è già circondata?</b><span class="seg wide" role="group" aria-label="La città è già circondata">' +
         seg('ring', ring ? 'si' : 'no', [['no', 'No'], ['si', 'Sì']]) + '</span>' +
         `<small class="sub">${ring ? 'Chi attacca si schiera su tutti e quattro i lati, ma ha l’' + Math.round(DM.SIEGE_RING * 100) + '% dei punti.' : 'Chi attacca arriva da un lato solo, che sceglie lui mettendo la prima truppa.'}</small></div>` : '') +

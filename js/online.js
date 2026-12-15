@@ -18,9 +18,12 @@
   const QUICK = DM.QUICK_CHAT = ['Ciao! 👋', 'Pronto! 👍', 'Dai, inizia! ▶️', 'Aspetta un attimo ⏳', 'Buona fortuna! 🍀', 'Ok!', 'Bella mossa! 👏', 'Ops! 😅', '😀', '😂', '😎', '🤖', '🔥', '🏆'];
   const labOn = () => !!(DM.Prefs && DM.Prefs.get('lab'));   // 🧪 il Laboratorio (Impostazioni) acceso
   const cleanSeed = v => String(v == null ? '' : v).replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 15);
-  const OPTS = { isl: [0, 2], hum: [0, 4], temp: [0, 4], comp: [0, 4], evt: [0, 1] };   // opzioni della mappa (min, max)
+  const OPTS = { isl: [0, 2], hum: [0, 4], temp: [0, 4], comp: [0, 4], evt: [0, 1], tmr: [0, 3] };   // opzioni della mappa (min, max)
   const OPT_NAMES = { isl: ['Isole', ['Poche', 'Medie', 'Tante']], hum: ['Umidità', ['Bassa', 'Medio bassa', 'Media', 'Medio alta', 'Alta']], temp: ['Temperatura', ['Calda', 'Medio calda', 'Media', 'Medio fredda', 'Fredda']],
-    comp: ['Varietà dei biomi', ['Semplicissima', 'Semplice', 'Media', 'Estrema', 'Estremissima']], evt: ['Eventi', ['No', 'Sì']] };
+    comp: ['Varietà dei biomi', ['Semplicissima', 'Semplice', 'Media', 'Estrema', 'Estremissima']], evt: ['Eventi', ['No', 'Sì']],
+    tmr: ['⏱️ Tempo per turno', ['Nessuno', '1 minuto', '2 minuti', '5 minuti']] };
+  const TIMER_MIN = DM.NET_TIMER_MIN = [0, 1, 2, 5];   // il tempo per turno (minuti); nello schieramento di Battaglia e Assedio il doppio
+  const TIMER_WARN = 30000;         // negli ultimi 30 secondi il tempo diventa rosso (e suona una volta)
   DM.NET_OPTS = OPT_NAMES;
   // i messaggi delle mosse arrivano da un altro telefono: si tengono solo pochi tag semplici
   const safeMsg = m => esc(String(m || '').slice(0, 2000)).replace(/&lt;(\/?)(b|i|br|small)( class=&quot;(fact|warn)&quot;)?&gt;/g, (z, sl, t, c, k) => '<' + sl + t + (c ? ' class="' + k + '"' : '') + '>');
@@ -414,7 +417,7 @@
         const code = newCode();
         try {
           await net().host(PREFIX + code, c => this.welcome(c));
-          this.room = { code, mode: 'normale', np: 2, opts: { isl: 1, hum: 2, temp: 2, comp: 2, evt: 1 }, seats: [{ kind: 'host', name: me.code ? me.name : 'Giocatore 1', title: this.whoFrom(me).title, look: me.code ? me.look : null }, { kind: 'open' }] };
+          this.room = { code, mode: 'normale', np: 2, opts: { isl: 1, hum: 2, temp: 2, comp: 2, evt: 1, tmr: 2 }, seats: [{ kind: 'host', name: me.code ? me.name : 'Giocatore 1', title: this.whoFrom(me).title, look: me.code ? me.look : null }, { kind: 'open' }] };
           this.tips = [];
           this.seat = 0; this.status = ''; this.changed();
           return code;
@@ -821,6 +824,7 @@
       if (G && DM.isBot(G, i)) { G.bots[i] = null; if (!G.scen) G.names[i] = s.name; }
       c.send({ t: 'yes', seat: i, tok: s.tok, code: this.room.code });
       this.share();
+      this.tmSend(this.conns[c.peer]);
       if (G) {
         this.lastNet = ''; this.force = true;
         this.tell('🔁', '<b>' + esc(s.name) + '</b> è rientrato nella partita!');
@@ -869,6 +873,7 @@
     // dopo ogni disegno: se la partita è cambiata per una mia mossa, la mando
     afterRender(G, msg) {
       if (!this.inGame || !G || !this.room) return;
+      this.tmTurn(G);
       if (this.role === 'host') {   // nella partita salvata: la stanza (per riaprirla) e chi era una persona
         const net = { code: this.room.code, opts: this.room.opts, hs: this.seat, seats: this.room.seats.slice(0, G.np).map(z => ({ n: z.name || '', h: z.kind === 'peer' || z.kind === 'away' || !!z.temp ? 1 : 0 })) };
         if (JSON.stringify(net) !== JSON.stringify(G.net)) G.net = net;
@@ -979,7 +984,59 @@
       if (m.t === 'chat') { this.gotChat(m.m); return; }
       if (m.t === 'ans') { if (DM.netAnswer && Number.isInteger(m.by)) DM.netAnswer(+m.id, m.by, !!m.yes); return; }
       if (m.t === 'ann' && DM.announce) { DM.announce({ icon: esc(String(m.icon || '📣').slice(0, 4)), text: safeMsg(m.text) }); return; }
+      if (m.t === 'tm') { this.tmKey = String(m.key || ''); this.tmEnd = +m.left > 0 ? Date.now() + Math.min(+m.left, 6e5) : 0; this.tmWarned = false; this.tmTick(); return; }
+      if (m.t === 'tmout') { if (String(m.key) === this.tmKey) this.tmExpire(); return; }
       this.changed();
+    },
+
+    // ---- ⏱️ il tempo per turno: lo conta il telefono del capo (agli altri manda quanto manca, non l'ora: così l'orologio del telefono non conta) ----
+    tmMs(G) {
+      const m = TIMER_MIN[(this.room && this.room.opts && this.room.opts.tmr) || 0] || 0;
+      return m * 60000 * (G && G.bat && G.bat.dep ? 2 : 1);
+    },
+    tmKeyOf(G) { return G.phase === 'play' ? G.round + ':' + G.p + ':' + (G.bat && G.bat.dep ? 1 : 0) : ''; },
+    // capo: è cominciato un turno nuovo → il tempo riparte, per tutti
+    tmTurn(G) {
+      if (this.role !== 'host') return;
+      const key = this.tmKeyOf(G), ms = this.tmMs(G), s = this.room.seats[G.p];
+      const timed = !!(key && ms && s && (s.kind === 'peer' || s.kind === 'host'));   // i bot non hanno il tempo
+      if (key === this.tmKey && timed === !!this.tmEnd) return;
+      this.tmKey = key; this.tmEnd = timed ? Date.now() + ms : 0; this.tmWarned = false; this.tmSent = 0;
+      this.tmSend();
+      this.tmTick();
+    },
+    tmSend(only) {
+      if (this.role !== 'host') return;
+      const m = { t: 'tm', key: this.tmKey, left: this.tmEnd ? Math.max(1, this.tmEnd - Date.now()) : 0 };
+      Object.values(this.conns).forEach(k => { if (!only || k === only) k.c.send(m); });
+    },
+    // ogni mezzo secondo: il numero in alto; allo scadere il turno passa
+    tmTick() {
+      if (!this.tmTimer) this.tmTimer = setInterval(() => this.tmTick(), 500);
+      const el = typeof document !== 'undefined' && document.getElementById('netTimer'), G = DM.game;
+      const on = this.inGame && G && this.tmEnd && this.tmKeyOf(G) === this.tmKey;
+      const left = on ? Math.max(0, this.tmEnd - Date.now()) : 0;
+      if (el) {
+        el.hidden = !on;
+        if (on) { const sec = Math.ceil(left / 1000); el.textContent = '⏱️ ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); el.classList.toggle('late', left <= TIMER_WARN); }
+      }
+      if (!on) return;
+      if (left <= TIMER_WARN && !this.tmWarned) { this.tmWarned = true; if (G.p === this.seat && DM.Sfx) DM.Sfx.play('select'); }
+      if (left > 0 || Date.now() - (this.tmLate || 0) < 2000) return;
+      this.tmLate = Date.now();   // (si riprova ogni 2 secondi, finché il turno non è passato davvero)
+      if (G.p === this.seat) this.tmExpire();
+      else if (this.role === 'host') {   // tocca a un amico: gli si dice di finire il turno
+        const k = Object.values(this.conns).find(z => z.seat === G.p);
+        if (k) k.c.send({ t: 'tmout', key: this.tmKey });
+        if (k && this.tmTold !== this.tmKey) { this.tmTold = this.tmKey; this.tell('⏱️', '<b>' + esc(G.names[G.p]) + '</b>: tempo scaduto, il turno passa.'); }
+      }
+    },
+    // il mio tempo è finito: le mosse fatte restano, il turno passa
+    tmExpire() {
+      const G = DM.game;
+      if (!G || G.p !== this.seat || this.tmKeyOf(G) !== this.tmKey || !DM.netEndTurn) return;
+      const name = G.names[G.p];
+      if (DM.netEndTurn() && this.role === 'host') this.tell('⏱️', '<b>' + esc(name) + '</b>: tempo scaduto, il turno passa.');   // (per un amico l'avviso lo manda il capo)
     },
 
     // ---- uscire (capo: la stanza si chiude) ----
@@ -995,6 +1052,7 @@
       this.role = ''; this.room = null; this.conns = {}; this.hostConn = null; this.seat = -1;
       this.log = []; if (DM.Chat) DM.Chat.reset();
       this.inGame = false; this.tips = []; this.lastNet = ''; this.lastP = -1; this.force = false; this.started0 = false;
+      clearInterval(this.tmTimer); this.tmTimer = 0; this.tmKey = ''; this.tmEnd = 0;
       PeerNet.stop(); BcNet.stop();
     },
     esc

@@ -73,7 +73,7 @@ test('Assedio: il terreno della città (pianura, collina, fiume, palude) viene d
       assert.ok(L > 5 && dry > 5, n + ': palude da alcuni lati, asciutto dagli altri (' + L + '/' + dry + ')');
     }
     assert.ok(DM.siegeGroundText(G).includes(DM.SIEGE_GROUND[S.ground]));
-    assert.equal(G.bat.rounds, { pianura: 40, collina: 40, fiume: 53, palude: 53 }[S.ground], n + ': i giri');
+    assert.equal(G.bat.rounds, { pianura: 40, collina: 40, fiume: 40, palude: 53 }[S.ground], n + ': i giri');
     if (S.ground === 'collina') {   // la gittata raddoppia dentro le mura (chi difende sta in alto) e sul pendio
       const a = DM.addUnit(G, 'F', S.def, S.cx, S.cy), b = DM.addUnit(G, 'F', S.att, S.cx + DM.siegeRho(S, 0) + 1.2, S.cy);
       assert.deepEqual([DM.stat(G, a)[1], DM.stat(G, b)[1]], [5, 5]);
@@ -89,7 +89,8 @@ test('Assedio: il terreno della città (pianura, collina, fiume, palude) viene d
 test('Assedio: i punti, chi schiera per primo, il negozio (tutte le truppe per tutti e due)', () => {
   let G = sgame('medioevo', 'media', 10);   // 10: una città in pianura
   const S = G.bat.siege;
-  assert.deepEqual([G.players[S.att].pts, G.players[S.def].pts], [100, Math.round(100 * DM.siegeDef('media'))]);
+  assert.deepEqual([G.players[S.att].pts, G.players[S.def].pts], [100, Math.round(100 * DM.siegeDef('media', 'pianura'))]);
+  assert.equal(G.players[S.def].pts, 70, 'in pianura chi difende ha il 10% in più (60% + 10%)');
   assert.equal(G.p, S.def, 'prima chi difende');
   assert.deepEqual(G.bat.water, [], 'niente navi');
   assert.ok(DM.battleKeys(G, S.def).includes('P') && DM.battleKeys(G, S.def).includes('Q'), 'anche chi difende compra Trabucco e Ariete');
@@ -99,7 +100,7 @@ test('Assedio: i punti, chi schiera per primo, il negozio (tutte le truppe per t
   assert.doesNotMatch(DM.battleBuy(G, 'Q'), /non c’è/);
   assert.equal(G.players[S.def].pts, p0 - DM.battlePrice('Q'));
   // nel negozio: i punti di tutti e due, con il perché
-  assert.match(DM.siegePointsText(G, S.def), /Chi attacca: <b>100 punti<\/b> · 🏰 Chi difende \(tu\): <b>60 punti<\/b> \(il 60% di 100/);
+  assert.match(DM.siegePointsText(G, S.def), /Chi attacca: <b>100 punti<\/b> · 🏰 Chi difende \(tu\): <b>70 punti<\/b> \(il 70% di 100, perché ha le mura; il 10% in più perché la città è in pianura\)/);
   G = sgame('medioevo', 'media', 10, true);
   assert.equal(G.players[G.bat.siege.att].pts, Math.round(100 * DM.SIEGE_RING), 'città circondata: meno punti');
   G = sgame('medioevo', 'media', 4, true);   // 4: sulla collina (il terreno non dà punti in più), e già circondata
@@ -199,7 +200,7 @@ test('Assedio: i bot schierano, abbattono le porte e giocano fino alla fine', ()
   assert.ok(G.walls.filter(w => w.gate).length < gates0 || G.walls.length < 28 || !DM.siegeCity(G) || G.winner === S.def, 'chi attacca ha colpito le mura (o la città)');
 });
 
-test('Assedio: i bot comprano le macchine (chi attacca 2 o 3 nella piccola, chi difende 2 e niente Ariete)', () => {
+test('Assedio: i bot comprano le macchine (chi attacca 2 o 3 nella piccola, chi difende 2 o 3 e niente Ariete)', () => {
   for (const mode of ['antica', 'medioevo', 'polvere']) {
     seeded(5);
     const G = sgame(mode, 'piccola', 10), S = G.bat.siege, T = DM.TROOPS;
@@ -207,7 +208,7 @@ test('Assedio: i bot comprano le macchine (chi attacca 2 o 3 nella piccola, chi 
     const eng = L => L.filter(t => T[t].siege && !T[t].siegeOnly).length, pts = L => L.reduce((t, k) => t + DM.battlePrice(k), 0);
     assert.ok(eng(A) >= 2 && eng(A) <= 3, mode + ': chi attacca compra 2 o 3 macchine (' + eng(A) + ')');
     assert.equal(A.filter(t => T[t].siegeOnly).length, mode === 'medioevo' ? 1 : 0, mode + ': un Ariete solo nel Medioevo');
-    assert.equal(eng(D), 2, mode + ': chi difende compra 2 macchine');
+    assert.ok(eng(D) >= 2 && eng(D) <= 3, mode + ': chi difende compra 2 o 3 macchine (' + eng(D) + ')');
     assert.ok(!D.some(t => T[t].siegeOnly), mode + ': chi difende non compra l’Ariete');
     assert.ok(pts(A) <= G.players[S.att].pts && pts(D) <= G.players[S.def].pts, mode + ': nei punti');
   }

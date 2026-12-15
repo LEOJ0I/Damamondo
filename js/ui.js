@@ -172,9 +172,11 @@
         `<small>${G.zb ? '🧟 Ondata' : 'Giro'} ${G.round}${G.bat && G.bat.rounds ? '/' + G.bat.rounds : ''} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` + (G.bat ? ' · ⚔️ ' + pts(q.pts) : '') + (G.bat && G.bat.siege && DM.siegeStatus ? ' · ' + DM.siegeStatus(G) : '') +
         (q.noCap ? ' · <span class="warn">Senza Capitale!</span>' : '') + '</small>');
     }
+    if (online() && G.phase === 'play') who = who.replace('<small>', '<small><span id="netTimer" class="ntimer" hidden></span>');   // ⏱️ online: il tempo per turno (lo scrive DM.Online ogni mezzo secondo)
     // online: la chat (con i messaggi non letti)
     const chat = online() && DM.Chat ? `<button type="button" class="hb chatbtn" data-chat="open" aria-label="Chat">💬<b id="chatBadge" class="badge"${DM.Chat.unread ? '' : ' hidden'}>${DM.Chat.unread > 9 ? '9+' : DM.Chat.unread}</b></button>` : '';
     $('hud').innerHTML = menu + `<div class="who">${who}</div>` + chat + side + gear;
+    if (online() && DM.Online.tmTick) DM.Online.tmTick();   // (il tempo si vede subito, senza aspettare mezzo secondo)
   }
 
   function buttons() {
@@ -1196,6 +1198,15 @@
     if (DM.isBot(G, G.p)) focusBotHome(); else focus();
     return draw();
   }
+
+  // ⏱️ online: il tempo è scaduto, il turno passa (le mosse fatte restano); false se ora non si può (un dado che gira…)
+  DM.netEndTurn = () => {
+    if (!G || !online() || G.p !== DM.Online.seat || G.phase !== 'play' || ui.rolling || botNow() || waitNet()) return false;
+    const p0 = G.p, r0 = G.round, dep = G.bat && G.bat.dep && DM.battleDeployTimeUp ? DM.battleDeployTimeUp(G) : '';   // 🧪 schieramento: prima si schiera da solo
+    endTurn();
+    if (dep) ui.msg = '⏱️ Tempo scaduto: ' + dep + '. ' + (ui.msg || '');
+    return G.p !== p0 || G.round !== r0 || G.phase !== 'play';
+  };
 
   // ---------- Bot: giocano da soli, un'azione alla volta, con le animazioni ----------
   let botSeq = 0, botBusy = false;

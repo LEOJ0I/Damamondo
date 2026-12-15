@@ -38,22 +38,31 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
   delle regole del movimento, non solo del bot: ora la truppa resta dov'era e la mossa non conta); (2) sulla riva di
   un fiume il bot non trovava la strada per il ponte. Nuove partite (168): l'attacco vince 91, la difesa 77.
   Pianura 22-11, collina 27-30, fiume 25-8, palude 17-28 (attacco-difesa). Prima palude 13-32.
-1. DA DECIDERE: i punti dell'Assedio. Ora il fiume (25-8) e la pianura (22-11) vanno troppo all'attacco,
-   la palude (17-28) ancora alla difesa.
+- FATTO (deciso insieme): col fiume i giri normali (non più un terzo in più); in pianura chi difende ha il 10% di punti in più.
+  Nuove partite (168, anche col bot che ora arriva a colpire): attacco 88, difesa 80.
+  Pianura 12-21, collina 32-25, fiume 26-7, palude 18-27 (attacco-difesa).
+1. DA DECIDERE: il fiume va ancora troppo all'attacco (26-7: togliere i giri non è servito, chi attacca vince presto);
+   la pianura ora va un po' alla difesa (forse +5% invece di +10%).
 
 - NUOVO: Battaglia, chi tira da lontano e chi vola vince troppo (bot contro bot: il Difensivo vince quasi sempre,
   l'Assalto perde quasi sempre, l'Assalto aereo di Damamondo 18-0). Capire se è il bot (attacca a ondate?) o le regole,
   prima di rimettere gli eserciti pronti.
   Provato: il bot ora carica tutto insieme quando i nemici che tirano da lontano sono vicini, ma non basta.
   Il problema sono le regole: un Balestriere costa 1 punto come un Fante ma vale molto di più
-  (50 Fanti contro 50 Balestrieri: 0-12; 16 Cavalieri contro 48 Balestrieri: 0-12). DA DECIDERE: i prezzi in Battaglia.
+  (50 Fanti contro 50 Balestrieri: 0-12; 16 Cavalieri contro 48 Balestrieri: 0-12).
+  Deciso di provare il Balestriere a 2 punti, ma prima misurato: non serve (anche 50 Fanti contro 25 Balestrieri: 0-12),
+  quindi NON messo. Trovato invece un difetto del bot: chi combatte corpo a corpo si fermava 1,2 cm dal nemico
+  e non colpiva mai (ora va dritto negli ultimi passi e colpisce). Il problema vero: con 10 mosse per turno
+  e 20 Fanti, metà dei Fanti non si muove mai; i Balestrieri sparano senza muoversi. DA DECIDERE: una regola nuova
+  (per esempio la «carica»: più truppe vicine si muovono insieme con una mossa sola).
 
 ## Prossimi passi, in ordine
 1. Finire la Battaglia: FATTO numero di giri (Pochi, Normali, Tanti, Senza limite) e «📍 Schiera da solo».
    Eserciti pronti: decisi ma tolti per ora (vedi sotto), da rimettere quando la Battaglia è equilibrata. FATTO: Battaglia e Assedio online (col Laboratorio di chi crea la stanza).
    La ritirata: solo se Battaglia e Assedio entrano in Damamondo Regni.
+   FATTO: ⏱️ tempo per turno online (Nessuno, 1, 2, 5 minuti; all'inizio 2): lo conta il telefono del capo; allo scadere
+   il turno passa (le mosse fatte restano); per schierare il tempo è doppio e chi non ha schierato si schiera da solo.
 2. Battaglie storiche: Termopili, Zama, Campaldino, Lepanto, Invincibile Armata, Waterloo.
-3. Timer dei turni online.
 4. Assedio più immersivo.
 5. Assedi storici: Troia, Siracusa, Alesia, Gerusalemme 1099, Orléans, Vienna, Costantinopoli.
 6. La Storia.

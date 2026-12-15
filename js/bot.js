@@ -941,8 +941,10 @@
     // 🧪 Battaglia: verso e lungo la strada vera (i ponti, intorno a paludi e colline), fermandosi a "keep" cm
     // (la strada si cerca a partire dal bersaglio: chi va nello stesso posto usa la stessa ricerca)
     function pathTo(u, e, keep) {
-      if (T[u.t].kind !== 'land' || dist(u, e) <= keep + .3) return toward(u, e, keep);
-      const F = field(G, u.t, o, e.x, e.y), GW = Math.round(DM.W / CELL), ahead = Math.max(1, DM.baseSpeed(G, u.t, u.x, u.y, u.o) * 1.2);
+      const ahead = Math.max(1, DM.baseSpeed(G, u.t, u.x, u.y, u.o) * 1.2);
+      // vicino all'arrivo si va dritti (il percorso a quadretti di mezzo cm si ferma un quadretto prima: chi combatte corpo a corpo non arrivava mai a colpire)
+      if (T[u.t].kind !== 'land' || dist(u, e) <= keep + .3 || (G.bat && dist(u, e) <= keep + ahead)) return toward(u, e, keep);
+      const F = field(G, u.t, o, e.x, e.y), GW = Math.round(DM.W / CELL);
       let c = F.cellOf(u.x, u.y);
       if (!(F.dist[c] < Infinity)) {   // sulla riva di un fiume (o accanto alle mura) la sua casella può essere chiusa: si parte dalla casella aperta lì accanto
         const i = c % GW, j = Math.floor(c / GW);

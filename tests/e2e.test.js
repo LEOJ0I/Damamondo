@@ -1852,6 +1852,41 @@ test('🧪 multiplayer: Assedio online, in due: il capo attacca, l’amico difen
   await ctx2.close();
 });
 
+test('multiplayer: ⏱️ tempo per turno: si sceglie nella stanza, si vede in alto, allo scadere il turno passa (anche dal telefono dell’amico)', async () => {
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const A = await ctx2.newPage(), B = await ctx2.newPage(), errs = [];
+  [A, B].forEach(p => p.on('pageerror', e => errs.push(e.message)));
+  for (const p of [A, B]) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); }
+  await A.evaluate(() => DM.Prefs.set({ lab: true }));
+  for (const p of [A, B]) { await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
+  const until = (p, re, t) => p.waitForFunction(r => new RegExp(r).test(document.body.innerText), re.source, { timeout: t || 15000 });
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode');
+  assert.equal(await A.locator('select[data-mopt=tmr]').inputValue(), '2', 'all’inizio 2 minuti');
+  const code = await A.locator('.roomcode').innerText();
+  await B.fill('#mcode', code); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  await B.selectOption('select[data-mopt=tmr]', '1');
+  await until(A, /propone: ⏱️ Tempo per turno: 1 minuto/);
+  await A.click('[data-m=mtipsi]');
+  await B.waitForFunction(() => document.querySelector('select[data-mopt=tmr]').value === '1');
+  await A.click('[data-m=mbat][data-arg="gt=battaglia"]');
+  await until(B, /Per schierare il tempo è doppio/);
+  for (const P of [A, B]) await P.evaluate(() => { DM.NET_TIMER_MIN[1] = .05; });   // per la prova: 3 secondi (6 per schierare)
+  await A.click('[data-m=mvia]');
+  for (const P of [A, B]) await P.waitForFunction(() => DM.game && DM.game.bat && DM.game.bat.dep, null, { timeout: 20000 });
+  // tocca al capo: il tempo si vede anche sul telefono dell'amico; allo scadere il turno passa
+  await B.waitForFunction(() => { const t = document.getElementById('netTimer'); return t && !t.hidden && /⏱️ 0:0\d/.test(t.textContent); });
+  await until(B, /Giocatore 1: tempo scaduto, il turno passa/, 15000);
+  await B.waitForFunction(() => DM.game.p === 1, null, { timeout: 10000 });
+  assert.ok(await B.evaluate(() => DM.game.units.some(u => u.o === 0)), 'il capo non aveva comprato niente: l’esercito l’ha comprato e schierato il gioco');
+  // tocca all'amico: non fa niente, e il turno passa dal suo telefono
+  await A.waitForFunction(() => DM.game.p === 0 && !DM.game.bat.dep, null, { timeout: 20000 });
+  await until(A, /Giocatore 2: tempo scaduto, il turno passa/);
+  assert.match(await A.locator('#netTimer').innerText(), /⏱️ 0:0\d/);
+  assert.deepEqual(errs, []);
+  await ctx2.close();
+});
+
 test('multiplayer: chi si scollega rientra al suo posto; il capo riapre la partita salvata (collegamento di prova)', async () => {
   const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
