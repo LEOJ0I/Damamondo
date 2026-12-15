@@ -318,6 +318,28 @@ test('Battaglia: il quadrato senza eserciti (3 Moschettieri vicini) dimezza i co
   assert.equal(hp - t.hp, DM.TROOPS.K.dmg / 2);
 });
 
+test('Battaglia: il danno ad area (Catapulta 2 cm, Trabucco 1 cm, Drago 1,5 cm, Cannone ovale dietro il bersaglio): metà danno ai vicini, mai ai propri', () => {
+  const near = (mode, t, d) => {   // un bersaglio a 3 cm, un nemico a d cm da lui (di lato), uno dei propri accanto
+    const G = fight(mode); flat(G, 2, 2, 28, 18); G.units = [];
+    const u = DM.addUnit(G, t, 0, 8, 10), a = DM.addUnit(G, 'S', 1, 11, 10), b = DM.addUnit(G, 'S', 1, 11, 10 + d), own = DM.addUnit(G, 'S', 0, 11, 10 - d);
+    return DM.areaHits(G, u, a).includes(b) && !DM.areaHits(G, u, a).includes(own);
+  };
+  // il cerchio dell'altro (0,3 cm di raggio) basta che tocchi l'area
+  assert.equal(near('antica', 'P', 1.25), true); assert.equal(near('antica', 'P', 1.4), false);
+  assert.equal(near('medioevo', 'P', .75), true); assert.equal(near('medioevo', 'P', .9), false);
+  assert.equal(near('medioevo', 'E', 1), true); assert.equal(near('medioevo', 'E', 1.15), false);
+  // il Cannone: chi sta dietro il bersaglio (nella direzione del tiro) sì, di lato o davanti no
+  const G = fight('polvere'); flat(G, 2, 2, 28, 18); G.units = [];
+  const c = DM.addUnit(G, 'P', 0, 6, 10), a = DM.addUnit(G, 'S', 1, 9, 10), back = DM.addUnit(G, 'S', 1, 10.5, 10), side = DM.addUnit(G, 'S', 1, 9, 11), front = DM.addUnit(G, 'S', 1, 8.2, 10);
+  assert.deepEqual(DM.areaHits(G, c, a), [back]);
+  const hp = back.hp, r = DM.shootAt(G, c, DM.shootTargets(G, a.x, a.y).find(x => x.type === 'units' && x.units.includes(a)));
+  assert.match(r, /Danno ad area: colpite anche 1 truppa vicina/);
+  assert.equal(hp - back.hp, Math.round(DM.stat(G, c)[0] / 2));
+  assert.equal(side.hp, DM.TROOPS.S.hp); assert.equal(front.hp, DM.TROOPS.S.hp);
+  // fuori dalla Battaglia niente danno ad area
+  assert.deepEqual(DM.areaHits({ units: G.units }, c, a), []);
+});
+
 test('Battaglia: il gruppo si muove insieme tenendo la formazione (ognuna conta una mossa) e si annulla tutto insieme', () => {
   const G = fight('medioevo');
   flat(G, 2, 2, 28, 18);

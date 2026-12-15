@@ -111,7 +111,7 @@
       if (!able.length && A.some(v => meleeBlocked(v, lead.x, lead.y) && Math.hypot(v.x - lead.x, v.y - lead.y) <= DM.stat(G, v)[1] + 1e-9)) return MELEE_MSG;
       if (!able.length) return A.every(v => !T[v.t].dmg || T[v.t].siegeOnly) && A.some(v => T[v.t].siegeOnly) ? DM.trName(A.find(v => T[v.t].siegeOnly).t) + ': colpisce solo edifici, mura e ponti.' : 'Bersaglio fuori portata o non colpibile da queste truppe.';
       // Chi subisce: ogni colpo va su una truppa a caso del gruppo (esercito o truppe dentro l'edificio), solo tra quelle ancora vive.
-      let hit = 0, dmg = 0, fired = 0, walled = false;
+      let hit = 0, dmg = 0, fired = 0, walled = false, area = 0;
       const got = {};
       // Polvere da sparo: il quadrato (almeno 3 Moschettieri vivi nel gruppo) dimezza i colpi della cavalleria
       // in Battaglia e Assedio non ci sono eserciti: il quadrato è un Moschettiere con almeno altri 2 Moschettieri suoi entro 1 cm (da bordo a bordo)
@@ -126,18 +126,28 @@
           const rest = live.filter(t => !picks.includes(t));
           picks.push(rest[Math.min(rest.length - 1, Math.floor(DM.rand() * rest.length))]);
         }
-        picks.forEach(t => {
+        // il danno di un colpo su una truppa t (sq: se lei fa il quadrato)
+        const hitOn = (t, sq) => {
           const ta = T[t.t];
           let d = q.st[0];
           if (ta.shield && sa.arrow) d = Math.round(d * ta.shield);   // Antichità: lo scudo del Legionario dimezza le frecce
           if (ta.armor && !sa.bolt && !(sa.siege && !sa.siegeOnly)) d = Math.round(d * ta.armor);   // Medioevo: l'armatura del Cavaliere (la passano i dardi della balestra e i massi delle macchine)
           if (sa.vsAir && ta.kind === 'air') d = d * sa.vsAir;        // Medioevo: il Balestriere contro il Drago
           if (sa.vsSea && ta.kind === 'sea') d = d * sa.vsSea;        // Polvere da sparo: il Vascello di linea contro le navi
-          if (sa.cav && square) d = Math.round(d / 2);                // Polvere da sparo: il quadrato contro gli Ussari
-          if (behind(q.v, lead.x, lead.y)) { d = halfWall(d); walled = true; }   // al riparo dietro le mura
+          if (sa.cav && sq) d = Math.round(d / 2);                    // Polvere da sparo: il quadrato contro gli Ussari
+          if (behind(q.v, t.x, t.y)) { d = halfWall(d); walled = true; }   // al riparo dietro le mura
+          return d;
+        };
+        picks.forEach(t => {
+          const d = hitOn(t, square);
           t.hp -= d; dmg += d; hit++;
           if (sa.burnHit && t.hp > 0 && DM.BURN[t.t]) t.bn = Math.max(t.bn || 0, sa.burnHit);   // Medioevo: il fuoco del Drago
           got[T[t.t].name] = (got[T[t.t].name] || 0) + 1;
+        });
+        // 🧪 Battaglia e Assedio: il danno ad area (metà danno a chi sta intorno al bersaglio)
+        if (G.bat && sa.area && DM.areaHits) DM.areaHits(G, q.v, lead).forEach(t => {
+          const d = Math.round(hitOn(t, false) / 2);
+          t.hp -= d; dmg += d; area++;
         });
       }
       A.forEach(v => { v.s = true; if (v.t === 'U') v.rv = true; });   // il sottomarino che spara si vede fino al suo turno dopo
@@ -146,7 +156,7 @@
       const dead = DM.cleanupDead(G);
       const spread = TG.length > 1 ? ' Colpi: ' + Object.entries(got).map(e => e[1] + ' su ' + e[0]).join(', ') + '.' : '';
       return fired + (fired > 1 ? ' truppe hanno sparato: ' : ' truppa ha sparato: ') + DM.fmtN(dmg) + ' danni.' + spread +
-        (square && able.some(q => T[q.v.t].cav) ? ' Il quadrato dei Moschettieri dimezza i colpi degli Ussari.' : '') + (walled ? WALL_NOTE : '') + (dead.length ? ' Distrutte: ' + dead.length + '.' : '') + (TG.length === 1 && lead.hp > 0 ? ' Il bersaglio ha ' + lead.hp + ' di vita.' : '') + DM.vehicleNote(dead) + war();
+        (square && able.some(q => T[q.v.t].cav) ? ' Il quadrato dei Moschettieri dimezza i colpi degli Ussari.' : '') + (area ? ' Danno ad area: colpite anche ' + area + (area === 1 ? ' truppa vicina' : ' truppe vicine') + ' (metà danno).' : '') + (walled ? WALL_NOTE : '') + (dead.length ? ' Distrutte: ' + dead.length + '.' : '') + (TG.length === 1 && lead.hp > 0 ? ' Il bersaglio ha ' + lead.hp + ' di vita.' : '') + DM.vehicleNote(dead) + war();
     }
     const br = tg.type === 'bridge', wl = tg.type === 'wall';
     const able = A.map(v => ({ v, st: DM.stat(G, v) }))

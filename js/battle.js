@@ -172,6 +172,21 @@
     }
     return fpMemo[k];
   };
+  // ---- il danno ad area (Battaglia e Assedio): Catapulta, Trabucco, Cannone e Drago ----
+  // oltre al bersaglio, metà danno alle truppe nemiche nell'area (basta che il loro cerchio la tocchi); le proprie truppe mai.
+  // area.r: un cerchio di raggio r intorno al bersaglio; area.len × area.w: l'ovale del Cannone, che parte dal bersaglio e va avanti nella direzione del tiro
+  DM.areaHits = function (G, u, lead) {
+    const a = T()[u.t] && T()[u.t].area;
+    if (!G.bat || !a || !lead) return [];
+    const d = Math.hypot(lead.x - u.x, lead.y - u.y) || 1, dx = (lead.x - u.x) / d, dy = (lead.y - u.y) / d;
+    const cx = lead.x + dx * (a.len ? a.len / 2 - .3 : 0), cy = lead.y + dy * (a.len ? a.len / 2 - .3 : 0);   // (il bersaglio sta in cima all'ovale)
+    return G.units.filter(v => v !== lead && v.hp > 0 && !v.carried && !friend(G, u.o, v.o) && DM.canHit(u, v) && (() => {
+      const fr = DM.footprint(v.t) / 2, px = v.x - cx, py = v.y - cy;
+      if (!a.len) return Math.hypot(px, py) <= a.r + fr + 1e-9;
+      const al = px * dx + py * dy, pe = -px * dy + py * dx, A = a.len / 2 + fr, B = a.w / 2 + fr;
+      return (al / A) ** 2 + (pe / B) ** 2 <= 1 + 1e-9;
+    })());
+  };
   const isAir = t => !!T()[t] && T()[t].kind === 'air';
   const friend = (G, o, p) => o === p || !!(DM.allied && DM.allied(G, o, p));
   // chi sta troppo vicino a una truppa t (del giocatore o) messa in (x, y): a terra con chi è a terra, in volo con chi vola
@@ -567,6 +582,7 @@
         art('Il Drago combatte anche senza Mago (non c’è la Tana in cui tornare).', 'Il Drago') +
         art('Perde chi non ha più truppe, né in campo né in riserva, e non ha abbastanza punti per comprarne. Vince l’ultimo che resta. Allo scadere dei giri vince chi ha più punti di truppe ancora in campo; a pari punti è <b>pareggio</b>.', 'Chi vince') +
         art('Nella Polvere da sparo, senza eserciti, il <b>quadrato</b> lo fa un Moschettiere con almeno altri 2 Moschettieri tuoi entro ' + DM.SQUARE_R + ' cm (da bordo a bordo): i colpi degli Ussari contro di lui fanno metà danno.', 'Il quadrato') +
+        art('Catapulta, Trabucco, Cannone e Drago fanno il <b>danno ad area</b>: oltre al bersaglio, colpiscono con <b>metà danno</b> le truppe nemiche vicine (basta che il loro cerchio tocchi l’area). La Catapulta in un cerchio largo 2 cm intorno al bersaglio, il Trabucco in un cerchio di 1 cm, il Drago in un cerchio di 1,5 cm. Il Cannone in un ovale largo 1 cm e lungo 2, che parte dal bersaglio e va avanti nella direzione del tiro: la palla rimbalza e prende chi sta dietro. Le tue truppe non vengono mai colpite; mura, porte e città prendono un colpo solo. Valgono le solite regole: dietro le mura metà danno, e così via.', 'Il danno ad area') +
         art('Il Granatiere in Battaglia non ha eserciti da colpire due volte: la sua granata fa il danno pieno al bersaglio e <b>metà danno</b> a ogni altra truppa nemica a terra entro ' + DM.SPLASH_R + ' cm dal bersaglio (da bordo a bordo); chi sta dietro le mura ne prende la metà. Le tue truppe e quelle degli alleati non si fanno male.', 'Le schegge del Granatiere') +
         art('Per non muovere le truppe una alla volta: tocca una tua truppa e poi <b>👥 Gruppo</b>. Tocca le altre tue truppe per aggiungerle o toglierle, oppure «➕ Quelle vicine» (entro ' + DM.GROUP_NEAR + ' cm da una del gruppo) e «➕ Stesso tipo» (dello stesso tipo, entro ' + DM.GROUP_SAME + ' cm). Poi tocca un punto della mappa: tutto il gruppo ci va tenendo la formazione, e <b>ognuna conta una mossa</b>; se le mosse non bastano si muovono prima quelle più vicine alla meta. «Annulla» riporta indietro tutto il gruppo. Con <b>🎯 Sparano tutte</b> e un bersaglio sparano tutte quelle che ci arrivano (e lo vedono, o tirano a parabola), prima la più forte: <b>ognuna conta uno sparo</b>, e quando il bersaglio non c’è più le altre non sparano. Il gruppo resta finché non premi «Deseleziona» o finisci il turno.', 'Il gruppo') +
         '</section>';

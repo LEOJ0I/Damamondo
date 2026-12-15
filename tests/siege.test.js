@@ -74,9 +74,9 @@ test('Assedio: il terreno della città (pianura, collina, fiume, palude) viene d
     }
     assert.ok(DM.siegeGroundText(G).includes(DM.SIEGE_GROUND[S.ground]));
     assert.equal(G.bat.rounds, { pianura: 40, collina: 40, fiume: 53, palude: 53 }[S.ground], n + ': i giri');
-    if (S.ground === 'collina') {   // dentro le mura la gittata non raddoppia; sul pendio sì
+    if (S.ground === 'collina') {   // la gittata raddoppia dentro le mura (chi difende sta in alto) e sul pendio
       const a = DM.addUnit(G, 'F', S.def, S.cx, S.cy), b = DM.addUnit(G, 'F', S.att, S.cx + DM.siegeRho(S, 0) + 1.2, S.cy);
-      assert.deepEqual([DM.stat(G, a)[1], DM.stat(G, b)[1]], [2.5, 5]);
+      assert.deepEqual([DM.stat(G, a)[1], DM.stat(G, b)[1]], [5, 5]);
       G.units.splice(G.units.indexOf(a), 1); G.units.splice(G.units.indexOf(b), 1);
     }
   }
