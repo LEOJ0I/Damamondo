@@ -672,6 +672,7 @@
       cx.setLineDash([.3, .22]); cx.strokeStyle = 'rgba(255,214,90,.9)'; cx.lineWidth = Math.max(.06, 2 * px);
       cx.beginPath(); cx.arc(S.cx, S.cy, DM.SIEGE_PLAZA, 0, 7); cx.stroke(); cx.setLineDash([]);
     }
+    if (G.bat && G.bat.hist && DM.histDraw) DM.histDraw(G, cx, px);   // 🧪 Battaglie storiche: il sentiero e la linea d'arrivo
     (G.walls || []).forEach(w => {
       cx.lineCap = 'butt';
       cx.strokeStyle = '#3d3329'; cx.lineWidth = w.tower ? .46 : .32; cx.beginPath(); cx.moveTo(w.x1, w.y1); cx.lineTo(w.x2, w.y2); cx.stroke();

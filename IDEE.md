@@ -62,7 +62,14 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    La ritirata: solo se Battaglia e Assedio entrano in Damamondo Regni.
    FATTO: ⏱️ tempo per turno online (Nessuno, 1, 2, 5 minuti; all'inizio 2): lo conta il telefono del capo; allo scadere
    il turno passa (le mosse fatte restano); per schierare il tempo è doppio e chi non ha schierato si schiera da solo.
-2. Battaglie storiche: Termopili, Zama, Campaldino, Lepanto, Invincibile Armata, Waterloo.
+2. Battaglie storiche: Termopili, Zama, Campaldino, Waterloo; Lepanto e Invincibile Armata per ultime (sul mare).
+   FATTO le Termopili (js/historic.js, solo Laboratorio): campo 40 × 28 disegnato a mano (mare, rupi che non si passano,
+   tre porte, muro dei Focesi con la porta dei Greci, l'Asopo con 2 ponti, il sentiero di Anopea che si apre ai Persiani
+   al giro 8). Persiani 76 truppe (36 Arcieri, 24 Spadaccini di cui 10 Immortali, 10 Legionari, 6 Cavalieri), Greci 33.
+   Vittoria: i Greci tenendo fino al giro 40; i Persiani con 15 truppe oltre la Porta di levante o eliminando i Greci.
+   Racconto all'inizio, «📜 la storia vera» alla fine. Nella Macchina del tempo con due filtri (Tipo ed Epoca),
+   anche online (ognuno sceglie la sua parte). Bot contro bot (8 partite): Persiani 5, Greci 3, sempre all'ultimo.
+   Nomi delle truppe: quelli normali dell'Antichità.
 4. Assedio più immersivo.
 5. Assedi storici: Troia, Siracusa, Alesia, Gerusalemme 1099, Orléans, Vienna, Costantinopoli.
 6. La Storia.
