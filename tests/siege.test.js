@@ -77,7 +77,10 @@ test('Assedio: il terreno della città (pianura, collina, fiume, palude) viene d
     if (S.ground === 'collina') {   // la gittata raddoppia dentro le mura (chi difende sta in alto) e sul pendio
       const a = DM.addUnit(G, 'F', S.def, S.cx, S.cy), b = DM.addUnit(G, 'F', S.att, S.cx + DM.siegeRho(S, 0) + 1.2, S.cy);
       assert.deepEqual([DM.stat(G, a)[1], DM.stat(G, b)[1]], [5, 5]);
-      G.units.splice(G.units.indexOf(a), 1); G.units.splice(G.units.indexOf(b), 1);
+      // le macchine da guerra no: sulla collina della città tirano come in pianura (chi difende e chi attacca)
+      const c = DM.addUnit(G, 'P', S.def, S.cx, S.cy), d = DM.addUnit(G, 'P', S.att, S.cx + DM.siegeRho(S, 0) + 1.2, S.cy);
+      assert.deepEqual([DM.stat(G, c)[1], DM.stat(G, d)[1]], [5, 5], n + ': le macchine sulla collina');
+      for (const v of [a, b, c, d]) G.units.splice(G.units.indexOf(v), 1);
     }
   }
   assert.deepEqual(Object.keys(seen).sort(), ['collina', 'fiume', 'palude', 'pianura'], 'tutti e quattro i terreni');
@@ -196,7 +199,7 @@ test('Assedio: i bot schierano, abbattono le porte e giocano fino alla fine', ()
   assert.ok(G.walls.filter(w => w.gate).length < gates0 || G.walls.length < 28 || !DM.siegeCity(G) || G.winner === S.def, 'chi attacca ha colpito le mura (o la città)');
 });
 
-test('Assedio: i bot comprano le macchine (chi attacca 2 o 3 nella piccola, chi difende una e niente Ariete)', () => {
+test('Assedio: i bot comprano le macchine (chi attacca 2 o 3 nella piccola, chi difende 2 e niente Ariete)', () => {
   for (const mode of ['antica', 'medioevo', 'polvere']) {
     seeded(5);
     const G = sgame(mode, 'piccola', 10), S = G.bat.siege, T = DM.TROOPS;
@@ -204,7 +207,7 @@ test('Assedio: i bot comprano le macchine (chi attacca 2 o 3 nella piccola, chi 
     const eng = L => L.filter(t => T[t].siege && !T[t].siegeOnly).length, pts = L => L.reduce((t, k) => t + DM.battlePrice(k), 0);
     assert.ok(eng(A) >= 2 && eng(A) <= 3, mode + ': chi attacca compra 2 o 3 macchine (' + eng(A) + ')');
     assert.equal(A.filter(t => T[t].siegeOnly).length, mode === 'medioevo' ? 1 : 0, mode + ': un Ariete solo nel Medioevo');
-    assert.equal(eng(D), 1, mode + ': chi difende compra una macchina');
+    assert.equal(eng(D), 2, mode + ': chi difende compra 2 macchine');
     assert.ok(!D.some(t => T[t].siegeOnly), mode + ': chi difende non compra l’Ariete');
     assert.ok(pts(A) <= G.players[S.att].pts && pts(D) <= G.players[S.def].pts, mode + ': nei punti');
   }

@@ -75,7 +75,7 @@
     if (D && b === 'G') d = D.G;
     // Damamondo (non nel Classico; le epoche hanno già la loro regola): Soldato e Carrarmato tirano più lontano in Montagna (×2) e Alta montagna (×2,5)
     const high = !DM.RANGE_BIOMES.includes(b) && (b === 'M' || b === 'A') && DM.HIGH_RANGE.includes(u.t) && !(DM.isClassic && DM.isClassic());
-    const inRange = (DM.TUNDRA_RANGE.includes(u.t) && DM.RANGE_BIOMES.includes(b)) || high;
+    const inRange = ((DM.TUNDRA_RANGE.includes(u.t) && DM.RANGE_BIOMES.includes(b)) || high) && !(DM.noHighRange && DM.noHighRange(G, u, b));   // (🧪 Assedio: non le macchine sulla collina della città)
     if (inRange) g = Math.floor(g * (high ? (b === 'A' ? 2.5 : 2) : DM.RANGE_MULT[b] || 2) * 10 + 1e-9) / 10;   // al millimetro, per difetto
     const f = u.bf && u.bf.until > G.round ? u.bf.k : null, F = DM.BERRY_STACK[u.t] || [0, 0, 0, 0];
     const feels = !!D;   // truppa che subisce i biomi

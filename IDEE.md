@@ -23,9 +23,13 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 - Bot che difende migliorato.
 
 ## Da decidere insieme
-1. In collina raddoppiano la gittata anche le macchine (la difesa vince 25 partite su 30): toglierlo alle macchine?
-2. Il bot che difende è ancora più debole (84:36 su 120 partite bot contro bot; anche a punti pari l'attacco vince 71 su 90): migliorarlo prima di toccare i punti.
-3. Poi i punti dell'Assedio (non cambiarli senza decidere insieme).
+- FATTO: in collina le macchine non raddoppiano più la gittata (sulla collina della città, di chiunque siano).
+- FATTO: bot che difende migliorato (compra più macchine: 2 nella piccola, 3-4 nella media; l'Ariete nemico solo quando è vicino alle mura;
+  si ripara anche dal danno ad area; la guardia resta in piazza; se il nemico entra, tutti combattono).
+- Prova bot contro bot (168 partite, città piccole e medie, senza le grandi): la difesa vince 94, l'attacco 74.
+  Pianura 17-16, collina 32-25, fiume 13-20 (meglio l'attacco), palude 32-13 (meglio la difesa).
+  Prima era: collina 51-6 per la difesa, pianura 2-31, fiume 0-33, palude 10-35.
+1. Poi i punti dell'Assedio (non cambiarli senza decidere insieme): forse palude e fiume.
 - Piccola correzione: "colpite anche 1 truppa vicina" → "colpita".
 
 ## Prossimi passi, in ordine

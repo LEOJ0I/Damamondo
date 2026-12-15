@@ -999,8 +999,11 @@
           return E.filter(v => T[v.t].siege && out(v) > 0 && gates.some(g => dist(g, v) < 7) && E.filter(w => w !== v && !T[w.t].siege && dist(w, v) < 2.5).length <= (isCav(u.t) ? 2 : 1) && canReach(u, v))
             .sort((a, b) => dist(a, u) - dist(b, u))[0] || null;
         };
-        if (!T[u.t].siege && DM.siegeInside(SG, u.x, u.y, 0) && !(T[u.t].melee && sortieT())) {
-          const mR = m => DM.stat(G, m)[1] + fp(m) + .4;
+        // la guardia della piazza: chi combatte corpo a corpo più vicino al centro (uno nella piccola, due nelle altre) resta lì
+        const guards = melee.filter(v => !isCav(v.t)).sort((a, b) => dist(a, SGc) - dist(b, SGc) || a.id - b.id).slice(0, G.bat.k === 'piccola' ? 1 : 2);
+        const entered = E.some(v => !T[v.t].siege && T[v.t].kind === 'land' && DM.siegeInside(SG, v.x, v.y, 0));   // il nemico è entrato: niente riparo, si combatte
+        if (!T[u.t].siege && !entered && !guards.includes(u) && DM.siegeInside(SG, u.x, u.y, 0) && !(T[u.t].melee && sortieT())) {
+          const mR = m => { const A = T[m.t].area; return DM.stat(G, m)[1] + fp(m) + .4 + (A ? A.r || A.len / 2 || 0 : 0); };   // (col danno ad area: anche chi sta vicino al bersaglio)
           const bad = E.filter(m => T[m.t].siege && !T[m.t].siegeOnly && dist(m, u) <= mR(m)).sort((a, b) => dist(a, u) - dist(b, u))[0];
           if (bad && !E.some(v => !T[v.t].siege && dist(v, u) <= st[1] + fp(v) + 1)) {
             const d = dist(bad, u) || 1, need = mR(bad) - d + .3, p = { x: u.x + (u.x - bad.x) / d * need, y: u.y + (u.y - bad.y) / d * need };
@@ -1012,8 +1015,6 @@
         const sees = DM.battleArc(u.t) || DM.battleLOS(G, u.x, u.y, e.x, e.y, T[e.t].kind === 'air');
         if (sees && dist(u, e) <= st[1] + fp(e)) return null;   // già a tiro
         if (DM.siegeInside(SG, e.x, e.y, 0)) return { goal: () => pathTo(u, e, (st[1] + fp(e)) * .9), score: 24 - dist(u, e) * .2 };
-        // la guardia della piazza: chi combatte corpo a corpo più vicino al centro (uno nella piccola, due nelle altre) resta lì
-        const guards = melee.filter(v => !isCav(v.t)).sort((a, b) => dist(a, SGc) - dist(b, SGc) || a.id - b.id).slice(0, G.bat.k === 'piccola' ? 1 : 2);
         if (guards.includes(u)) return dist(u, SGc) <= 1 ? null : { goal: () => pathTo(u, SGc, .5), score: 21 };
         if (T[u.t].melee && !T[u.t].siege) {
           const m = sortieT();
@@ -1087,7 +1088,8 @@
         if (breach) E.unshift(breach);
         if (G.bat && G.bat.siege && T[u.t].siege) E.sort((a, b) => (b.k ? 1 : 0) - (a.k ? 1 : 0));   // 🧪 Assedio: le macchine prima la città (se è a tiro), poi le mura
         if (G.bat && T[u.t].area && DM.areaHits && !breach) { const n = new Map(); E.forEach(e => { if (e.t && !e.k) n.set(e, DM.areaHits(G, u, e).length); }); E.sort((a, b) => (n.get(b) || 0) - (n.get(a) || 0)); }   // 🧪 il danno ad area: dove ci sono più nemici vicini
-        if (G.bat && G.bat.siege) E.sort((a, b) => (T[b.t] && T[b.t].siege ? 1 : 0) - (T[a.t] && T[a.t].siege ? 1 : 0));   // tutti e due: prima le macchine nemiche a tiro
+        // tutti e due: prima le macchine nemiche a tiro che tirano lontano; l'Ariete (fa male solo alle mura) solo quando è vicino alle mura
+        if (G.bat && G.bat.siege) { const SG = G.bat.siege, pri = e => !T[e.t] || !T[e.t].siege ? 0 : !T[e.t].siegeOnly ? 2 : Math.hypot(e.x - SG.cx, e.y - SG.cy) - DM.siegeRho(SG, Math.atan2(e.y - SG.cy, e.x - SG.cx)) < 1.5 ? 1 : 0; E.sort((a, b) => pri(b) - pri(a)); }
         for (const e of E) {
           const tg = e.x1 !== undefined ? DM.shootTargets(G, e.x, e.y).find(t => t.type === 'wall' && t.w === e) : DM.shootTargets(G, e.x, e.y).find(t => (t.type === 'units' && t.units.includes(e)) || t.s === e);
           if (!tg) continue;
