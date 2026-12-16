@@ -773,6 +773,17 @@
     }
   };
   const POLVERE_FROM = { K: ['antica', 'K'], C: ['medioevo', 'C'], B: ['vichingo', 'A'], X: ['mercanti', 'X'] };
+  // 🧪 Assedio (Polvere da sparo): il Petardiere, col cappello e il petardo a campana sulla spalla, la miccia accesa
+  POLVERE_ICONS.D = function (c, col) {
+    c.beginPath(); c.arc(-.2, -.4, .15, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(-.2, -.52, .24, .06, 0, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(-.4, -.22); c.lineTo(0, -.22); c.lineTo(.02, .32); c.lineTo(-.42, .32); c.closePath(); c.fill();
+    c.lineWidth = .1; c.beginPath(); c.moveTo(-.3, .32); c.lineTo(-.34, .62); c.moveTo(-.1, .32); c.lineTo(-.06, .62); c.stroke();
+    c.beginPath(); c.moveTo(.12, .2); c.quadraticCurveTo(.12, -.3, .4, -.3); c.quadraticCurveTo(.68, -.3, .68, .2); c.closePath(); c.fill();   // il petardo
+    c.fillStyle = col; c.fillRect(.14, .08, .52, .06); c.fillStyle = '#fff';
+    c.lineWidth = .04; c.beginPath(); c.moveTo(.4, -.3); c.quadraticCurveTo(.48, -.52, .6, -.5); c.stroke();
+    c.beginPath(); c.arc(.62, -.52, .07, 0, 7); c.fill();
+  };
   // 🧪 Assedio: la torre d'assedio (in tutte e tre le epoche): alta, di legno, coi merli, il ponte in cima, i piani e le ruote
   ANTICA_ICONS.W = MEDIOEVO_ICONS.W = POLVERE_ICONS.W = function (c, col) {
     c.beginPath(); c.moveTo(-.36, .44); c.lineTo(-.27, -.58); c.lineTo(.27, -.58); c.lineTo(.36, .44); c.closePath(); c.fill();

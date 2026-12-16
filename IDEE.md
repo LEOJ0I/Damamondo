@@ -97,7 +97,8 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    Da fare più avanti: Campaldino, poi quelle sul mare. Idea: un terreno «Collina» solo per le Battaglie (più dolce
    della Montagna, disegnato verde).
 4. Assedio più immersivo: vedi la sezione «Idea: l'Assedio più immersivo» qui sotto. FATTO: truppe sulle torri,
-   torri in più, scale e torre d'assedio. Poi: petardo (Polvere), fossato e ponte levatoio, aspetto, suoni e racconto.
+   torri in più, scale, torre d'assedio e petardo (Polvere). Fossato e ponte levatoio: insieme alla città da costruire.
+   Aspetto, suoni e racconto: forse in una chat apposta per il design.
 5. Assedi storici: Troia, Siracusa, Alesia, Gerusalemme 1099, Orléans, Vienna, Costantinopoli.
 6. La Storia.
 7. Due libri delle regole.
@@ -165,4 +166,8 @@ Deciso e FATTO (16 dicembre), punti 1 e 2 insieme:
   le fa scendere dentro la città.
 - Bot contro bot (168 assedi): chi attacca vince il 60% (prima il 63%); nelle città medie il 37% (prima il 54%).
 - Fame e città da costruire: si fanno nell'Assedio dopo, quando avremo deciso come funzionano in Damamondo Regni.
+- Petardo (FATTO 16 dicembre): il Petardiere (solo Polvere da sparo, chi attacca, 3 punti, vita 120) lo attacca a una
+  porta (mossa e sparo); se chi difende lo uccide nel suo turno non scoppia; al turno dopo si accende la miccia e alla
+  fine di quel turno la porta salta (100 di danno a chi è entro 1 cm, di tutti e due). Solo le porte.
+- Fossato e ponte levatoio: si fanno insieme alla città da costruire.
 

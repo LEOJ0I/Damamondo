@@ -731,7 +731,7 @@
     if (G.bat && G.bat.dep) return h + `<div class="ba">${a('battake', '↩️', 'Togli')}${a('deselect', '✕', 'Lascia')}</div><div class="bw">Schieramento: «Togli» la rimette nella riserva. Le mosse e gli spari cominciano quando tutti sono pronti.</div>`;
     const why = DM.shootError(G, u), bt = [], heals = DM.canHeal && DM.canHeal(G, u), hwhy = heals ? DM.healError(G, u) : '';
     bt.push(a('movehint', '🦶', 'Muovi', left > 0 && !u.zz ? 'go' : 'dim'));
-    const noGun = (heals || t.seats) && !u.g && !(t.dmg > 0);   // (🧪 Assedio: nemmeno la torre d'assedio)   // il Mago (Medioevo) e il Frate non combattono: niente Spara
+    const noGun = (heals || t.seats || t.petard) && !u.g && !(t.dmg > 0);   // (🧪 Assedio: nemmeno la torre d'assedio)   // il Mago (Medioevo) e il Frate non combattono: niente Spara
     if (!noGun) bt.push(heals && !u.g && T[u.t].magic ? a('shootu', '🔥', 'Fuoco', why ? 'dim' : '') : a('shootu', '🎯', 'Spara', why ? 'dim' : ''));
     if (heals) bt.push(a('healu', '✨', 'Cura', hwhy ? 'dim' : 'go'));   // il Mago (Medioevo): cura invece di sparare
     const boards = DM.canRaid && DM.canRaid(G, u), bwhy = boards ? DM.raidError(G, u) : '';

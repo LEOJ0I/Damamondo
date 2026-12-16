@@ -367,6 +367,7 @@
     return 'Azione sconosciuta.';
   };
   DM.siegeAct = function (G, u, k) {
+    if (k === 'petardo') return DM.siegePetard(G, u);
     const err = DM.siegeActError(G, u, k);
     if (err) return err;
     const S = S0(G), w = k === 'torre' ? towerFor(G, S, u) : ladderFor(G, S, u);
@@ -380,6 +381,8 @@
   // i pulsanti nel fumetto della truppa: [azione, icona, nome, perché no]
   DM.siegeActs = function (G, u) {
     const S = S0(G);
+    if (S && u && !G.bat.dep && u.o === G.p && !u.carried && T()[u.t] && T()[u.t].petard && !u.pet && (G.walls || []).some(w => w.gate && w.o === S.def && DM.segD(u.x, u.y, w) <= DM.SIEGE_PETARD.r + 1e-9))
+      return [['petardo', '💥', 'Petardo', DM.siegePetardError(G, u)]];   // il Petardiere (Polvere da sparo): attacca il petardo alla porta
     if (!S || !u || G.bat.dep || u.o !== G.p || u.carried || !foot(u.t) || u.tw || u.lad) return [];
     const k = u.o === S.def ? 'torre' : 'scala';
     if (k === 'torre' ? !DM.siegeInside(S, u.x, u.y, 0) || !(G.walls || []).some(w => w.tower && w.o === S.def && DM.segD(u.x, u.y, w) <= DM.SIEGE_CLIMB_R + 1e-9)
@@ -387,7 +390,7 @@
     return [[k, k === 'torre' ? '♜' : '🪜', k === 'torre' ? 'Sali sulla torre' : 'Scala', DM.siegeActError(G, u, k)]];
   };
   // il segno sopra la truppa (sulla torre, sulla scala)
-  DM.siegeBadge = (G, u) => u.lad ? '🪜' : u.tw ? '♜' : '';
+  DM.siegeBadge = (G, u) => u.lad ? '🪜' : u.tw ? '♜' : u.pet ? '💥' : '';
   DM.siegeChip = (G, u) => u.tw ? '♜ sulla torre' : u.lad ? '🪜 sulla scala' : '';
 
   // sulla torre: gittata doppia (come la carta «vista dalla cima»: non si somma alla collina)
@@ -543,9 +546,83 @@
   DM.siegeWallNote = function (G, w) {
     const S = S0(G);
     if (!S || !w) return '';
+    if (w.pet) return w.pet.lit ? '💥 C’è un petardo con la miccia accesa: alla fine del turno di chi attacca la porta salta!' : '💥 C’è un petardo attaccato: se chi difende uccide il Petardiere prima del suo turno, non scoppia.';
     const on = w.tower ? DM.siegeTowerUnit(G, w) : DM.siegeLadderUnit(G, w);
     return w.tower ? (on ? '♜ Sopra c’è ' + DM.trName(on.t, on.o) + '.' : '♜ Una truppa a piedi di chi difende, entro 1 cm, ci può salire.') + (G.bat.dep && w.o === G.p ? ' Nello schieramento puoi fare altre torri: tocca un pezzo di muro.' : '')
       : on ? '🪜 C’è una scala: sopra ' + DM.trName(on.t, on.o) + '.' : G.bat.dep && w.o === G.p && plain(w) ? '♜ Puoi farlo diventare una torre (' + DM.SIEGE_TOWER_PTS + ' punti).' : '';
+  };
+
+  // ---- 💥 il petardo (Polvere da sparo): il Petardiere lo attacca a una porta; al suo turno dopo si accende la miccia,
+  // alla fine di quel turno la porta salta. Se chi difende uccide il Petardiere prima che si accenda la miccia, non scoppia.
+  // Chi sta entro 1 cm dalla porta quando scoppia (di tutti e due) prende danno.
+  DM.SIEGE_PETARD = { k: 'D', pts: 3, r: .8, blast: 1, dmg: 100 };
+  if (DM.MODE_TABLES.polvere) {
+    const P = DM.MODE_TABLES.polvere.T.TROOPS;
+    P.D = { name: 'Petardiere', label: 'Pt', kind: 'land', range: 0, dmg: 0, hp: 120, land: P.S.land, solo: true, petard: true };
+  }
+  const price1 = DM.battlePrice;
+  DM.battlePrice = t => t === DM.SIEGE_PETARD.k && T()[t] && T()[t].petard ? DM.SIEGE_PETARD.pts : price1(t);
+  const keys2 = DM.battleKeys;
+  DM.battleKeys = function (G, o) {
+    const S = S0(G), K = keys2.apply(this, arguments), k = DM.SIEGE_PETARD.k;
+    if (!S || !T()[k] || !T()[k].petard) return K;
+    const me = o === undefined ? G.p : o;
+    return me === S.att && !K.includes(k) && !(DM.banned && DM.banned(G, k)) ? K.concat(k) : K.filter(t => t !== k);
+  };
+  const gateFor = (G, S, u) => (G.walls || []).filter(w => w.o === S.def && w.gate && !w.pet && DM.segD(u.x, u.y, w) <= DM.SIEGE_PETARD.r + 1e-9)
+    .sort((a, b) => DM.segD(u.x, u.y, a) - DM.segD(u.x, u.y, b))[0] || null;
+  DM.siegePetardError = function (G, u) {
+    const S = S0(G);
+    if (!S || !u || G.bat.dep || G.phase !== 'play') return 'Si fa solo durante l’Assedio.';
+    if (u.o !== G.p) return 'Non è una tua truppa.';
+    if (!T()[u.t] || !T()[u.t].petard) return 'Il petardo lo attacca solo il Petardiere.';
+    if (u.carried) return 'È a bordo: prima fallo scendere.';
+    if (u.pet) return 'Ha già attaccato il suo petardo.';
+    if (DM.frozenError && DM.frozenError(G, [u])) return DM.frozenError(G, [u]);
+    if (u.m || u.s) return 'Ha già mosso in questo turno: attaccare il petardo prende la mossa e lo sparo del turno.';
+    if (G.moved >= DM.moveLimit(G.round)) return 'Limite di movimento raggiunto: attaccare il petardo conta come una mossa.';
+    if (!gateFor(G, S, u)) return 'Serve una porta entro ' + DM.fmtCm(DM.SIEGE_PETARD.r) + ' cm (su ogni porta un petardo).';
+    return '';
+  };
+  DM.siegePetard = function (G, u) {
+    const err = DM.siegePetardError(G, u);
+    if (err) return err;
+    const w = gateFor(G, S0(G), u);
+    w.pet = { u: u.id, lit: false }; u.pet = w.id;
+    u.m = true; u.s = true; u.mc = (u.mc || 0) + 1; G.moved++;
+    return '💥 Il Petardiere attacca il petardo alla porta. Al tuo prossimo turno si accende la miccia (se il Petardiere è ancora vivo) e alla fine di quel turno la porta salta: allontanatevi!';
+  };
+  // le micce: all'inizio del turno di chi attacca si accendono (o si spengono, se il Petardiere è morto); alla fine scoppiano
+  DM.siegePetardTurn = function (G, start) {
+    const S = S0(G);
+    let out = '';
+    (G.walls || []).filter(w => w.pet).forEach(w => {
+      const u = G.units.find(v => v.id === w.pet.u && v.hp > 0);
+      if (start && !w.pet.lit) {
+        if (u) { w.pet.lit = true; out += ' 💥 La miccia del petardo è accesa: alla fine del turno la porta salta! Chi resta entro ' + String(DM.SIEGE_PETARD.blast).replace('.', ',') + ' cm prende ' + DM.SIEGE_PETARD.dmg + ' di danno.'; }
+        else { delete w.pet; out += ' 💥 Il Petardiere è morto: il petardo sulla porta non scoppia.'; }
+        return;
+      }
+      if (start || !w.pet.lit) return;
+      if (u) delete u.pet;
+      const hit = G.units.filter(v => !v.carried && v.hp > 0 && T()[v.t].kind !== 'air' && Math.hypot(v.x - w.x, v.y - w.y) <= DM.SIEGE_PETARD.blast + DM.footprint(v.t) / 2 + 1e-9);
+      hit.forEach(v => { v.hp -= DM.SIEGE_PETARD.dmg; });
+      G.walls = G.walls.filter(z => z !== w);
+      (G.boomFx = G.boomFx || []).push({ x: w.x, y: w.y });
+      const dead = DM.cleanupDead(G);
+      out += ' 💥 BUM! Il petardo fa saltare la porta: la strada è aperta!' + (hit.length ? ' ' + hit.length + (hit.length === 1 ? ' truppa era troppo vicina' : ' truppe erano troppo vicine') + ' (' + DM.SIEGE_PETARD.dmg + ' di danno' + (dead.length ? ', ' + dead.length + (dead.length === 1 ? ' morta' : ' morte') : '') + ').' : '') + DM.siegeFall(G);
+    });
+    return out;
+  };
+  const endTurn2 = DM.endTurn;
+  DM.endTurn = function (G) {
+    const S = S0(G);
+    if (!S || G.bat.dep || G.phase !== 'play' || !(G.walls || []).some(w => w.pet)) return endTurn2.apply(this, arguments);
+    const boom = G.p === S.att ? DM.siegePetardTurn(G, false) : '';
+    if (G.phase !== 'play') return boom.trim();
+    const msg = endTurn2.apply(this, arguments);
+    const lit = G.phase === 'play' && G.p === S.att && !G.bat.dep ? DM.siegePetardTurn(G, true) : '';
+    return (boom ? boom.trim() + ' ' : '') + msg + lit;
   };
 
   // ---- il capitolo delle Regole (🧪: si legge nel menu Regole solo col Laboratorio acceso) ----
@@ -565,6 +642,7 @@
       art('Durante lo schieramento chi difende può fare altre torri: tocca un pezzo di muro (non una porta) e «♜ Fai una torre qui». Ognuna costa ' + DM.SIEGE_TOWER_PTS + ' punti e ha vita ' + n(DM.SIEGE_TOWER) + '; non c’è un massimo. Finché dura lo schieramento si può ridisfare (tornano i punti).', 'Altre torri') +
       art('Una truppa a piedi di chi attacca, fuori dalle mura entro ' + DM.fmtCm(DM.SIEGE_LADDER_R) + ' cm da un pezzo di muro (non una porta né una torre), appoggia la scala e sale con «🪜 Scala»: prende la mossa e lo sparo del turno. Su ogni pezzo di muro sta una scala. Sulla scala è scoperta: chi difende la colpisce in pieno, anche corpo a corpo. Dal turno dopo scavalca le mura muovendosi dentro la città, oppure combatte da lassù chi sta dentro (il muro non lo ripara più). Se il pezzo di muro crolla, la scala cade e la truppa resta lì.', 'Le scale') +
       art('Solo chi attacca compra la <b>Torre d’assedio</b> (' + DM.SIEGE_WT.pts + ' punti): lenta come l’Ariete, vita ' + n(DM.MODE_TABLES.medioevo.T.TROOPS.W.hp) + ', non combatte e porta ' + DM.SIEGE_WT.seats + ' truppe a piedi (salgono entro 1 cm, come sui Carri). Quando tocca le mura nemiche (il suo cerchio arriva a ' + DM.fmtCm(DM.SIEGE_WT.reach) + ' cm dal muro), chi scende salta dall’altra parte, dentro la città: per quel turno non si muove più, ma può combattere. Lontano dalle mura si scende come da ogni veicolo.', 'La torre d’assedio') +
+      art('Nella Polvere da sparo chi attacca può comprare il <b>Petardiere</b> (' + DM.SIEGE_PETARD.pts + ' punti, vita ' + n(DM.MODE_TABLES.polvere.T.TROOPS.D.hp) + ', a piedi come il Moschettiere, non spara). Quando è entro ' + DM.fmtCm(DM.SIEGE_PETARD.r) + ' cm da una porta, con «💥 Petardo» ci attacca il petardo: prende la mossa e lo sparo del turno (su ogni porta un petardo). Se chi difende uccide il Petardiere nel suo turno, il petardo non scoppia. Se no, all’inizio del turno dopo di chi attacca si accende la miccia, e alla fine di quel turno la porta salta (distrutta in un colpo solo): ogni truppa entro ' + String(DM.SIEGE_PETARD.blast).replace('.', ',') + ' cm dalla porta, di tutti e due, prende ' + DM.SIEGE_PETARD.dmg + ' di danno. Il petardo non serve contro il muro: lì ci sono i Cannoni.', 'Il petardo') +
       art('Chi difende ha meno punti (' + 'il ' + pc(DM.siegeDef('piccola')) + ' nella piccola, il ' + pc(DM.siegeDef('media')) + ' nella media e nella grande; in pianura il ' + Math.round(DM.SIEGE_GROUND_DEF.pianura * 100) + '% in più, perché si arriva alle mura da tutti i lati) e si schiera per primo, dentro le mura. Chi attacca si schiera dopo, in una striscia di 3 cm lontana dalle mura ' + Object.keys(Z).map(k => Z[k].dist).join(', ').replace(/, (\d+)$/, ' o $1') + ' cm (piccola, media, grande): la prima truppa che mette decide il lato, e le altre vanno nella stessa striscia (se le toglie tutte, può cambiare lato).', 'Lo schieramento') +
       art('Con «La città è già circondata» (in Nuova partita) chi attacca si schiera su tutti e quattro i lati, ma ha l’' + pc(DM.SIEGE_RING) + ' dei punti.', 'La città già circondata') +
       art('Tutti e due comprano tutte le truppe della propria epoca, anche le macchine da guerra (la Catapulta, il Trabucco, il Cannone) e, nel Medioevo, l’Ariete: le macchine di chi difende tirano da dentro le mura contro quelle di chi attacca. Niente navi. Nel negozio si vedono i punti di tutti e due e il perché.', 'Il negozio') +
@@ -602,8 +680,9 @@
     if (eng[0]) for (let i = 0, n = att ? Math.round(P0 / 20) : Math.round(P0 / 15); i < n; i++) if (!buy(eng[0], P0 * (att ? .4 : .47))) break;
     if (ram[0]) for (let i = 0, n = Math.max(1, Math.floor(P0 / 50)); i < n; i++) if (!buy(ram[0], P0 * .55)) break;
     if (att && keys.includes(DM.SIEGE_WT.k)) for (let i = 0, n = Math.floor(P0 / DM.SIEGE_WT.bot); i < n; i++) if (!buy(DM.SIEGE_WT.k, P0 * .65)) break;   // le torri d'assedio: una ogni 50 punti
+    if (att && keys.includes(DM.SIEGE_PETARD.k)) for (let i = 0, n = Math.floor(P0 / 50); i < n; i++) if (!buy(DM.SIEGE_PETARD.k, P0 * .7)) break;   // i Petardieri: uno ogni 50 punti
     const keys0 = DM.battleKeys;
-    DM.battleKeys = function () { return keys0.apply(this, arguments).filter(t => !T()[t].siege && !T()[t].siegeTower); };   // il resto: senza macchine, Arieti e torri d'assedio
+    DM.battleKeys = function () { return keys0.apply(this, arguments).filter(t => !T()[t].siege && !T()[t].siegeTower && !T()[t].petard); };   // il resto: senza macchine, Arieti, torri d'assedio e Petardieri
     let rest;
     try { rest = army0.apply(this, arguments); } finally { DM.battleKeys = keys0; q.pts = P0; }
     return pick.concat(rest);
@@ -643,6 +722,7 @@
     if (o === S.att) {
       for (const v of mine().filter(v => v.t === DM.SIEGE_WT.k && DM.siegeTowerTouch(G, v)))
         for (const u of DM.aboard(G, v)) { const r = DM.unboard(G, v, u); if (!u.carried) yield { msg: G.names[o] + ': ' + r, x: u.x, y: u.y }; }
+      for (const u of mine().filter(u => T()[u.t].petard && !DM.siegePetardError(G, u))) yield { msg: G.names[o] + ': ' + DM.siegePetard(G, u), x: u.x, y: u.y };
       for (const u of mine().filter(u => T()[u.t].melee && !DM.siegeActError(G, u, 'scala'))) yield { msg: G.names[o] + ': ' + DM.siegeAct(G, u, 'scala'), x: u.x, y: u.y };
     } else {
       for (const u of mine().filter(u => !T()[u.t].melee && T()[u.t].dmg > 0 && !DM.siegeActError(G, u, 'torre'))) yield { msg: G.names[o] + ': ' + DM.siegeAct(G, u, 'torre'), x: u.x, y: u.y };
@@ -653,7 +733,21 @@
     const S = S0(G);
     if (!S || u.carried) return null;
     if (u.tw) return { hold: true };   // sulla torre si resta (e si tira)
-    const C = { x: S.cx, y: S.cy };
+    const C = { x: S.cx, y: S.cy }, away = w => { const a = Math.atan2(w.y - S.cy, w.x - S.cx); return { x: w.x + Math.cos(a) * 2.2, y: w.y + Math.sin(a) * 2.2 }; };
+    if (u.o === S.att) {   // il petardo con la miccia accesa: chi è vicino alla porta si allontana
+      const lit = (G.walls || []).find(w => w.pet && w.pet.lit && Math.hypot(u.x - w.x, u.y - w.y) <= DM.SIEGE_PETARD.blast + DM.footprint(u.t) / 2 + .3);
+      if (lit) return { p: away(lit), keep: .1, score: 30 };
+    }
+    if (u.o === S.att && T()[u.t].petard) {   // il Petardiere: alla porta più vicina (senza petardo); attaccato il petardo, aspetta lì
+      if (u.pet) return { hold: true };
+      const g = (G.walls || []).filter(w => w.o === S.def && w.gate && !w.pet).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0];
+      if (!g || DM.segD(u.x, u.y, g) <= DM.SIEGE_PETARD.r * .9) return g ? { hold: true } : null;
+      // da solo non va avanti: aspetta che almeno 3 dei suoi (truppe di terra) siano quasi vicini alla porta quanto lui
+      const dg = Math.hypot(u.x - g.x, u.y - g.y), mates = G.units.filter(v => v !== u && v.o === u.o && !v.carried && T()[v.t].kind === 'land' && !T()[v.t].petard && Math.hypot(v.x - g.x, v.y - g.y) < dg + 1.5).length;
+      if (mates < 3 && dg > 2.5) return { hold: true };
+      const a = Math.atan2(g.y - S.cy, g.x - S.cx);
+      return { p: { x: g.x + Math.cos(a) * .5, y: g.y + Math.sin(a) * .5 }, keep: .05, score: 23 };
+    }
     if (u.lad) {   // dalla scala: dentro le mura
       const w = wallById(G, u.lad), a = w ? Math.atan2(S.cy - w.y, S.cx - w.x) : 0;
       return w ? { at: [w.x + Math.cos(a) * .9, w.y + Math.sin(a) * .9], score: 27 } : null;

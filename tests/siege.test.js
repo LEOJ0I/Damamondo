@@ -410,3 +410,41 @@ test('Assedio: i bot fanno altre torri, comprano le torri d’assedio e ci fanno
   assert.ok(W.length >= 1, 'chi attacca compra una torre d’assedio');
   assert.ok(W.every(v => DM.aboard(G, v).length === DM.SIEGE_WT.seats && DM.aboard(G, v).every(u => DM.siegeFoot(u.t))));
 });
+
+test('Assedio, Polvere da sparo: il Petardiere (3 punti, solo chi attacca) attacca il petardo; la miccia si accende al turno dopo, poi la porta salta', () => {
+  const G = sgame('polvere', 'piccola'), S = G.bat.siege;
+  assert.ok(DM.battleKeys(G, S.att).includes('D') && !DM.battleKeys(G, S.def).includes('D'));
+  assert.equal(DM.battlePrice('D'), 3);
+  fight(G);
+  const g = G.walls.find(w => w.gate), [ox, oy] = inward(S, g, -.6);
+  clearAround(G, g.x, g.y, 3);
+  G.p = S.att;
+  const u = DM.addUnit(G, 'D', S.att, ox, oy), near = DM.addUnit(G, 'S', S.def, ...inward(S, g, .8));
+  assert.deepEqual(DM.siegeActs(G, u).map(z => z[0]), ['petardo']);
+  assert.match(DM.siegeAct(G, u, 'petardo'), /petardo alla porta/);
+  assert.ok(g.pet && u.pet === g.id && u.m && u.s);
+  DM.endTurn(G);   // tocca a chi difende: il petardo è lì, la miccia ancora no
+  assert.ok(g.pet && !g.pet.lit);
+  const m = DM.endTurn(G);   // il turno dopo di chi attacca: si accende
+  assert.match(m, /miccia/);
+  assert.ok(g.pet.lit && G.p === S.att);
+  u.x -= 3;   // il Petardiere si allontana; il Moschettiere dietro la porta no
+  const hp0 = near.hp, b = DM.endTurn(G);
+  assert.match(b, /BUM/);
+  assert.ok(!G.walls.includes(g), 'la porta è saltata');
+  assert.equal(near.hp, hp0 - DM.SIEGE_PETARD.dmg);
+  assert.equal(u.hp, 120);
+});
+
+test('Assedio, Polvere da sparo: se il Petardiere muore prima che si accenda la miccia, il petardo non scoppia', () => {
+  const G = fight(sgame('polvere', 'piccola')), S = G.bat.siege;
+  const g = G.walls.find(w => w.gate);
+  clearAround(G, g.x, g.y, 3);
+  G.p = S.att;
+  const u = DM.addUnit(G, 'D', S.att, ...inward(S, g, -.6));
+  DM.siegePetard(G, u);
+  DM.endTurn(G);
+  u.hp = 0; DM.cleanupDead(G);
+  assert.match(DM.endTurn(G), /non scoppia/);
+  assert.ok(G.walls.includes(g) && !g.pet);
+});

@@ -1146,7 +1146,7 @@
         if (G.bat && G.bat.siege && T[u.t].siege) E.sort((a, b) => (b.k ? 1 : 0) - (a.k ? 1 : 0));   // 🧪 Assedio: le macchine prima la città (se è a tiro), poi le mura
         if (G.bat && T[u.t].area && DM.areaHits && !breach) { const n = new Map(); E.forEach(e => { if (e.t && !e.k) n.set(e, DM.areaHits(G, u, e).length); }); E.sort((a, b) => (n.get(b) || 0) - (n.get(a) || 0)); }   // 🧪 il danno ad area: dove ci sono più nemici vicini
         // tutti e due: prima le macchine nemiche a tiro che tirano lontano; l'Ariete (fa male solo alle mura) solo quando è vicino alle mura
-        if (G.bat && G.bat.siege) { const SG = G.bat.siege, pri = e => !T[e.t] || !T[e.t].siege ? 0 : !T[e.t].siegeOnly ? 2 : Math.hypot(e.x - SG.cx, e.y - SG.cy) - DM.siegeRho(SG, Math.atan2(e.y - SG.cy, e.x - SG.cx)) < 1.5 ? 1 : 0; E.sort((a, b) => pri(b) - pri(a)); }
+        if (G.bat && G.bat.siege) { const SG = G.bat.siege, pri = e => e.pet ? 3 : !T[e.t] || !T[e.t].siege ? 0 : !T[e.t].siegeOnly ? 2 : Math.hypot(e.x - SG.cx, e.y - SG.cy) - DM.siegeRho(SG, Math.atan2(e.y - SG.cy, e.x - SG.cx)) < 1.5 ? 1 : 0; E.sort((a, b) => pri(b) - pri(a)); }
         for (const e of E) {
           const tg = e.x1 !== undefined ? DM.shootTargets(G, e.x, e.y).find(t => t.type === 'wall' && t.w === e) : DM.shootTargets(G, e.x, e.y).find(t => (t.type === 'units' && t.units.includes(e)) || t.s === e);
           if (!tg) continue;
