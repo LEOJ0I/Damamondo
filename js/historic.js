@@ -292,7 +292,88 @@
     cx.restore();
   };
 
-  DM.HIST = { termopili: TE, zama: ZA, waterloo: WA };
+  // ======== Gerusalemme (luglio 1099): il primo Assedio storico ========
+  // il campo: 40 × 28 cm, il nord in alto. La città sulla sua collina, con le mura dei Fatimidi: quattro porte e la Torre di Davide.
+  // A est la valle del Cedron (rupi: non si passa), a ovest e a sud la valle di Hinnom (il pendio: si va piano).
+  // Si attacca davvero solo da nord (in piano) e dal Monte Sion (a sud, tra le mura e la valle di Hinnom).
+  const GE = {
+    id: 'gerusalemme', lab: true, name: 'Gerusalemme', label: 'Gerusalemme, luglio 1099', after: 'roma218', year: 1099, date: 'Luglio 1099', emoji: '✝️', mode: 'medioevo', type: 'assedio',
+    sz: 40, k: 'media', rounds: 30, seed: 1099,
+    att: 0, def: 1,
+    // le mura: un poligono disegnato a mano (in cm); il centro è la piazza del Santo Sepolcro
+    siege: {
+      cx: 17.8, cy: 12.8, r: 6, shape: 'poly', rot: 0, k: 4, ground: 'collina', noRaze: true,
+      poly: [[13.6, 8.6], [19.4, 8.3], [25.2, 8], [25.4, 14], [25.8, 19.4], [21.5, 20.2], [14.6, 19.6], [14, 14]],
+      gates: [{ name: 'Porta di Damasco', x: 18.6, y: 8.34 }, { name: 'Porta di Erode', x: 22.6, y: 8.13 }, { name: 'Porta di Giaffa', x: 13.85, y: 12.2 }, { name: 'Porta di Sion', x: 17.6, y: 19.86 }],
+      towers: [{ x: 13.6, y: 8.6, name: 'Torre di Golia' }, { x: 25.2, y: 8, name: 'Torre delle Cicogne' }, { x: 25.8, y: 19.4 }, { x: 14.6, y: 19.6 }, { x: 25.4, y: 14 }, { x: 21.5, y: 20.2 },
+        { x: 13.97, y: 13.7, name: 'Torre di Davide', hp: 9000 }]
+    },
+    kidron: [[26.6, 5.2], [27.1, 9], [27.3, 14], [27.1, 19], [26.6, 23], [26.9, 28]],                                   // la valle del Cedron (le rupi)
+    hinnom: [[11.4, 9.2], [11.9, 13], [12.2, 17], [13.2, 21.2], [16, 22.8], [21, 23.2], [24.8, 22.9], [26.6, 23]],     // la valle di Hinnom (il pendio)
+    temple: { x0: 22, x1: 24.9, y0: 10.4, y1: 15.6 },   // la Spianata del Tempio (solo disegnata)
+    labels: [{ name: 'Valle del Cedron', x: 28.6, y: 12, v: 1 }, { name: 'Monte degli Ulivi', x: 32, y: 6.5 }, { name: 'Valle di Hinnom', x: 12.1, y: 17.6, v: 1 },
+      { name: 'Monte Sion', x: 17.4, y: 22.2 }, { name: 'Campo di Goffredo', x: 9.4, y: 2 }, { name: 'Campo di Raimondo', x: 9.4, y: 26.6 }],
+    sides: [{ name: 'Crociati', flag: '✝️', desc: 'Goffredo di Buglione a nord, Raimondo di Tolosa a sud: 59 truppe. Dal giro 10 arrivano le due torri d’assedio. Bisogna prendere la piazza del Santo Sepolcro.' },
+      { name: 'Fatimidi', flag: '🌙', desc: 'Il governatore Iftikhar: 30 truppe dietro le mura, i Balestrieri sulle torri. Bisogna resistere fino al giro 30, quando arriva l’esercito egiziano.' }],
+    armies: [
+      // i Crociati: a nord Goffredo (con i due Roberti e Tancredi), a sud Raimondo di Tolosa
+      [{ t: 'F', n: 10, pts: block(14.8, 2.7, 10, 1, 1, 1) },
+        { t: 'S', n: 20, pts: block(14.8, 1.1, 10, 2, 1, .8) },
+        { t: 'K', n: 4, pts: [[12.8, 1.4], [12.8, 2.6], [26, 1.4], [26, 2.6]] },
+        { t: 'P', n: 1, pts: [[17.2, .7]] }, { t: 'Q', n: 1, pts: [[22.3, .7]] }, { t: 'O', n: 1, pts: [[19.7, .5]] },
+        { t: 'F', n: 6, pts: block(15.4, 25.4, 6, 1, 1, 1) },
+        { t: 'S', n: 12, pts: block(15.4, 26.2, 6, 2, 1, .8) },
+        { t: 'K', n: 2, pts: [[13.6, 26.4], [22.2, 26.4]] },
+        { t: 'P', n: 1, pts: [[16.2, 27.5]] }, { t: 'O', n: 1, pts: [[20.6, 27.6]] }],
+      // i Fatimidi: 6 Balestrieri sulle torri (la Torre di Davide, gli angoli, le porte di nord), gli altri dietro le mura
+      [{ t: 'F', n: 6, tw: [[13.97, 13.7], [13.6, 8.6], [25.2, 8], [18.6, 8.34], [22.6, 8.13], [17.6, 19.86]] },
+        { t: 'F', n: 6, pts: [[16, 9.5], [20.6, 9.3], [24.2, 9.3], [15.1, 15.8], [20.2, 18.9], [24.4, 17]] },
+        { t: 'S', n: 6, pts: block(16.4, 10.1, 6, 1, 1.25, 1) },
+        { t: 'S', n: 6, pts: block(15.8, 18.4, 6, 1, 1.2, 1) },
+        { t: 'K', n: 4, pts: block(18.6, 13.2, 2, 2, 1, 1) },
+        { t: 'P', n: 2, pts: [[20.2, 11.4], [18.4, 16.6]] }]
+    ],
+    towersRound: 10,   // il giro in cui arrivano le torri d'assedio (il legno da Samaria)
+    winDef: '⌛ È arrivato l’esercito egiziano: Gerusalemme ha resistito. Vincono i Fatimidi!',
+    intro: 'Luglio 1099. Dopo tre anni di cammino dall’Europa, quello che resta dei <b>Crociati</b> arriva davanti a <b>Gerusalemme</b>: sono stanchi, hanno sete, e il caldo è terribile. La città è sulla sua collina, con mura alte e la <b>Torre di Davide</b>; la tiene il governatore <b>Iftikhar</b> per i <b>Fatimidi</b> d’Egitto, che hanno avvelenato i pozzi intorno. A nord si accampa <b>Goffredo di Buglione</b>, a sud, sul Monte Sion, <b>Raimondo di Tolosa</b>. Il legno per le torri d’assedio arriva da lontano. E dall’Egitto sta arrivando un esercito per liberare la città.',
+    rulesText: 'I Crociati vincono se tengono la <b>piazza del Santo Sepolcro</b> (una loro truppa entro 2 cm dal centro della città, nessun Fatimide entro 2 cm) alla fine di 2 loro turni di fila. Distruggere la città non basta. I Fatimidi vincono se resistono fino al giro 30 (arriva l’esercito egiziano) o se eliminano i Crociati. Valgono le regole dell’Assedio: la città è sulla collina, le torri, le scale. A est la <b>valle del Cedron</b> ha le rupi: non si passa. A ovest e a sud la <b>valle di Hinnom</b> è un pendio: si va piano. La <b>Torre di Davide</b>, accanto alla Porta di Giaffa, ha il doppio della vita delle altre torri. <b>🪵 Le torri d’assedio</b>: all’inizio del giro 10 arrivano due Torri d’assedio, una al campo di Goffredo (nord) e una al campo di Raimondo (sud). <b>🔥 Il fuoco greco</b>: quando un Trabucco fatimide colpisce una Torre d’assedio, la torre brucia e per 1 giro non si muove (le pelli bagnate nell’aceto spengono il fuoco).',
+    real: 'Nella storia vera il primo assalto (13 giugno), con poche scale, fallì. I Crociati aspettarono il legno, arrivato con le navi genovesi a Giaffa, e costruirono due grandi torri d’assedio. L’8 luglio fecero una processione a piedi nudi intorno alle mura. Nella notte del 13 luglio spostarono la torre di Goffredo verso un tratto di mura meno difeso, a nord-est. I Fatimidi lanciavano il fuoco greco, ma le torri erano coperte di pelli bagnate nell’aceto. Il 15 luglio la torre di Goffredo toccò le mura: i primi Crociati scesero in città e aprirono le porte. Raimondo, a sud, entrò poco dopo; Iftikhar si arrese nella Torre di Davide. Fu un massacro terribile. Poche settimane dopo, ad Ascalona, i Crociati sconfissero l’esercito egiziano.'
+  };
+  GE.biome = function (map, x, y) {
+    const nz = map.n.nz, S = GE.siege;
+    if (DM.siegeInside(S, x, y, 0)) return 'M';   // la città sulla collina (dentro le mura ci sono le strade: si va come in pianura)
+    const dw = Math.hypot(x - S.cx, y - S.cy) - DM.siegeRho(S, Math.atan2(y - S.cy, x - S.cx));   // quanto fuori dalle mura
+    const kx = lerp(GE.kidron.map(p => [p[1], p[0]]), y);
+    if (y > GE.kidron[0][1] - .4 && Math.abs(x - kx) < .62 + (nz(x + 17, y + 9, .9) - .5) * .3) return 'A';   // le rupi del Cedron
+    if (x > kx && x < 34.5 + (nz(x + 5, y + 41, .4) - .5) * 3 && y > 3) return nz(x + 71, y + 13, .7) > .62 ? 'G' : 'M';   // il Monte degli Ulivi (con gli ulivi)
+    if (polyD(GE.hinnom, x, y) < .95 + (nz(x + 29, y + 3, .8) - .5) * .4) return 'M';   // la valle di Hinnom
+    if (x > 21.2 && y > 19 && x < kx && y < 23) return 'M';   // il pendio verso il Cedron (sotto la Spianata)
+    if (dw > 5 && (y < .2 || y > 4) && (y < 24.5 || x < 11 || x > 24) && nz(x + 91, y + 57, .5) > .76) return 'G';   // qualche boschetto lontano dalle mura e dai campi (vicino li hanno tagliati)
+    return 'P';
+  };
+  GE.zones = o => o === 0 ? [{ x0: 12.5, x1: 26.5, y0: .3, y1: 3.2 }, { x0: 13.2, x1: 23, y0: 25, y1: 27.8 }] : [{ x0: 14.5, x1: 25, y0: 9, y1: 19 }];
+  // il disegno: la Spianata del Tempio, i nomi (porte, torri, valli, campi)
+  GE.draw = function (G, cx, px) {
+    const S = GE.siege, T0 = GE.temple, font = Math.max(.42, 11 * px);
+    cx.save();
+    cx.fillStyle = 'rgba(225,205,160,.55)'; cx.fillRect(T0.x0, T0.y0, T0.x1 - T0.x0, T0.y1 - T0.y0);
+    cx.font = 'bold ' + font + 'px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = font * .25; cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.fillStyle = '#3b2a1a';
+    const say = (t, x, y) => { cx.strokeText(t, x, y); cx.fillText(t, x, y); };
+    say('Spianata del Tempio', (T0.x0 + T0.x1) / 2, (T0.y0 + T0.y1) / 2);
+    say('Santo Sepolcro', S.cx, S.cy - 1.1);
+    (G.walls || []).filter(w => w.name && w.hp > 0).forEach(w => {   // le porte e le torri coi nomi: il nome fuori dalle mura
+      const a = Math.atan2(w.y - S.cy, w.x - S.cx), d = 1.2 + Math.abs(Math.cos(a)) * w.name.length * font * .25;
+      say(w.name, w.x + Math.cos(a) * d, w.y + Math.sin(a) * 1.5);
+    });
+    cx.font = 'italic bold ' + font + 'px serif';
+    GE.labels.forEach(l => {
+      if (!l.v) return say(l.name, l.x, l.y);
+      cx.save(); cx.translate(l.x, l.y); cx.rotate(-Math.PI / 2); say(l.name, 0, 0); cx.restore();
+    });
+    cx.restore();
+  };
+
+  DM.HIST = { termopili: TE, zama: ZA, waterloo: WA, gerusalemme: GE };
   DM.histOf = G => (G && G.map && G.map.bat && G.map.bat.hist && DM.HIST[G.map.bat.hist]) || null;
 
   // ---- il campo ----
@@ -301,6 +382,7 @@
     const H = map.opts.hist && DM.HIST[map.opts.hist];
     if (!H) return setup0.apply(this, arguments);
     map.bat = { hist: H.id, river: null, bridges: (H.bridges || []).map(b => b.slice()) };
+    if (H.siege) map.bat.siege = JSON.parse(JSON.stringify(H.siege));   // un Assedio storico: le mura disegnate a mano
     return map;
   };
   const biome0 = DM.battleBiome;
@@ -364,6 +446,14 @@
     });
     // gli eserciti: ognuno nella sua zona, i primi davanti (verso il nemico)
     H.armies.forEach((list, o) => list.forEach(g => {
+      if (g.tw) {   // sulle torri (l'Assedio): ognuno sulla torre libera più vicina al suo punto
+        g.tw.slice(0, g.n).forEach(([x, y]) => {
+          const w = (G.walls || []).filter(w => w.tower && w.o === o && !G.units.some(v => v.tw === w.id)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+          const u = w && DM.addUnit(G, g.t, o, w.x, w.y);
+          if (u) { u.tw = w.id; u.home = [w.x, w.y]; }
+        });
+        return;
+      }
       const spots = [];
       if (g.pts) { g.pts.forEach(p => spots.push(p)); const c = g.pts[0]; for (let r = .35; r < 2.5; r += .35) for (let a = 0; a < 6.28; a += .5) spots.push([c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]); }   // posti decisi uno per uno (se uno non va bene: lì vicino)
       else if (g.at) { for (let r = 0; r < 2.5; r += .35) for (let a = 0; a < 6.28; a += .5) spots.push([g.at[0] + Math.cos(a) * r, g.at[1] + Math.sin(a) * r]); }
@@ -386,7 +476,7 @@
   // ---- una battaglia nuova: il campo, chi è un bot, gli eserciti ----
   DM.newHist = function (id, human, lvl, seed) {
     const H = DM.HIST[id];
-    const G = DM.newGame({ mode: H.mode, bat: H.k, sz: H.sz, hist: id }, seed || H.seed);
+    const G = DM.newGame(Object.assign({ mode: H.mode, bat: H.k, sz: H.sz, hist: id }, H.siege ? { siege: true } : {}), seed || H.seed);
     DM.setPlayers(G, H.sides.length);
     H.sides.forEach((s, o) => { if (!human.includes(o)) DM.setBot(G, o, lvl || 'normale'); });
     DM.battleSetup(G, H.k); DM.histSetup(G);

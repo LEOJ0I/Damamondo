@@ -216,3 +216,29 @@ test('Waterloo: i Francesi vincono con 10 truppe oltre la linea; si salva e si r
   const m = DM.endTurn(G);
   assert.equal(G.phase, 'over'); assert.equal(G.winner, 0); assert.match(m, /Vincono i Francesi/);
 });
+
+test('Gerusalemme: le mura disegnate a mano (4 porte coi nomi, la Torre di Davide), gli eserciti, le valli; si salva e si riapre', () => {
+  const DM = load(), G = DM.newHist('gerusalemme', [0, 1], 'normale'), S = G.bat.siege;
+  assert.deepEqual(G.names, ['Crociati', 'Fatimidi']);
+  assert.equal(G.bat.hist, 'gerusalemme'); assert.equal(G.bat.dep, false); assert.equal(G.bat.rounds, 30); assert.equal(DM.mode, 'medioevo');
+  assert.equal(S.shape, 'poly'); assert.equal(S.att, 0); assert.equal(S.def, 1);
+  assert.deepEqual(G.walls.filter(w => w.gate).map(w => w.name).sort(), ['Porta di Damasco', 'Porta di Erode', 'Porta di Giaffa', 'Porta di Sion']);
+  const dav = G.walls.find(w => w.name === 'Torre di Davide');
+  assert.ok(dav && dav.tower && dav.hp === 9000);
+  assert.equal(G.units.filter(u => u.o === 0).length, 59);
+  assert.equal(G.units.filter(u => u.o === 1).length, 30);
+  assert.equal(G.units.filter(u => u.o === 1 && u.tw).length, 6);   // i Balestrieri già sulle torri
+  assert.ok(G.units.filter(u => u.o === 1).every(u => DM.siegeInside(S, u.x, u.y, -.01)));
+  assert.ok(G.units.filter(u => u.o === 0).every(u => !DM.siegeInside(S, u.x, u.y, 0)));
+  assert.deepEqual(G.players.map(q => q.pts), [0, 0]);
+  assert.equal(DM.bAt(G, 27.2, 14), 'A');   // le rupi del Cedron
+  assert.equal(DM.baseSpeed(G, 'S', 27.2, 14, 0), 0);
+  assert.equal(DM.bAt(G, 12, 15), 'M');     // la valle di Hinnom
+  assert.equal(DM.bAt(G, 19, 4), 'P');      // a nord: la pianura
+  assert.equal(DM.bAt(G, 17.5, 21), 'P');   // il Monte Sion
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(DM.histOf(H).id, 'gerusalemme');
+  assert.equal(H.walls.length, G.walls.length);
+  assert.equal(H.walls.find(w => w.name === 'Torre di Davide').hp, 9000);
+  assert.ok(DM.siegeInside(H.bat.siege, S.cx, S.cy, 0));
+});

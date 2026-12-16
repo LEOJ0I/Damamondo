@@ -357,7 +357,7 @@
   // Multiplayer, Scenari: ognuno sceglie il suo stato (nessun doppione); gli stati liberi sono bot del capo
   function netScenario(R, O, host) {
     const S = timeById(R.scen) || DM.SCENARIOS[0], e = O.esc, o = R.opts || {}, hist = !!(DM.HIST && DM.HIST[S.id]);   // 🧪 anche le battaglie storiche
-    const L = timeAll().concat(timeAll().some(z => z.id === S.id) ? [] : [{ id: S.id, label: hist ? '⚔️ ' + S.label : S.emoji + ' ' + S.name }]);   // 🧪 gli scenari del Laboratorio: li sceglie solo un capo che l'ha acceso
+    const L = timeAll().concat(timeAll().some(z => z.id === S.id) ? [] : [{ id: S.id, label: hist ? (S.type === 'assedio' ? '🏰 ' : '⚔️ ') + S.label : S.emoji + ' ' + S.name }]);   // 🧪 gli scenari del Laboratorio: li sceglie solo un capo che l'ha acceso
     const by = k => R.seats.findIndex(z => z.side === k && (z.kind === 'host' || z.kind === 'peer')), mine = R.seats[O.seat] && R.seats[O.seat].side;
     const rows = S.sides.map((sd, k) => {
       const i = by(k), z = R.seats[i], me = i === O.seat && i >= 0;
@@ -408,7 +408,7 @@
   const TIME_ERAS = [['tutte', 'Tutte'], ['antica', '🏛️ Antichità'], ['medioevo', '🏰 Medioevo'], ['polvere', '💥 Polvere da sparo'], ['moderna', '🏭 Moderna']];
   let tFil = 'tutti', eFil = 'tutte';
   function timeAll() {
-    const H = DM.histList ? DM.histList(lab()) : [], out = [], hist = h => ({ id: h.id, H: h, type: h.type, era: h.mode, label: '⚔️ ' + h.label });
+    const H = DM.histList ? DM.histList(lab()) : [], out = [], hist = h => ({ id: h.id, H: h, type: h.type, era: h.mode, label: (h.type === 'assedio' ? '🏰 ' : '⚔️ ') + h.label });
     DM.scenarioList(lab()).forEach(S => { out.push({ id: S.id, S, type: 'guerra', era: S.era || 'moderna', label: S.emoji + ' ' + S.name }); H.filter(h => h.after === S.id).forEach(h => out.push(hist(h))); });
     H.filter(h => !out.some(z => z.id === h.id)).forEach(h => out.push(hist(h)));
     return out;
@@ -433,7 +433,7 @@
         Object.keys(DM.BOT_LEVELS).map(k => `<button type="button" data-m="slvl" data-arg="${k}" aria-pressed="${slvl === k}"${slvl === k ? ' class="on"' : ''}>${DM.BOT_LEVELS[k]}</button>`).join('') + '</span></div>';
     if (z0.H) {   // 🧪 una battaglia storica: gli eserciti già schierati, si sceglie da che parte stare
       const H = z0.H;
-      return timeFilters() + dates + `<small class="sub">${H.intro}</small><small class="sub">Si gioca con le truppe dell’<b>🏛️ Antichità</b>, senza comprare niente: gli eserciti sono già schierati come nella storia vera.</small></div>` +
+      return timeFilters() + dates + `<small class="sub">${H.intro}</small><small class="sub">Si gioca con le truppe ${({ antica: 'dell’<b>🏛️ Antichità</b>', medioevo: 'del <b>🏰 Medioevo</b>', polvere: 'della <b>💥 Polvere da sparo</b>' })[H.mode] || ''}, senza comprare niente: gli eserciti sono già schierati come nella storia vera.</small></div>` +
         who + '<small class="sub">' + (smulti ? 'Giocate in due sullo stesso telefono, passandovelo a turno: ognuno tocca la sua parte.' : 'Guidi una parte, l’altra è un bot.') + '</small></div>' +
         '<div class="card"><b>' + (smulti ? 'Quali parti guidate?' : 'Da che parte stai?') + '</b><div class="scenlist">' + H.sides.map((z, o) =>
           `<button type="button" class="scenside${sides.includes(o) ? ' on' : ''}" data-m="sside" data-arg="${o}" aria-pressed="${sides.includes(o)}"><i class="dot" style="background:${DM.PLAYER_COLORS[o]}"></i><b>${z.flag} ${e(z.name)}</b><small>${e(z.desc)}</small></button>`).join('') + '</div></div>' +
@@ -473,7 +473,7 @@
       const me = DM.Profiles.me(); if (me) G.owner = me.id;
       const slot = DM.Slots.create(DM.serialize(G));
       DM.playGame(G, slot);
-      DM.ui.msg = `⚔️ <b>${H.label}</b>: ${sides.length > 1 ? 'guidate ' + sides.map(o => G.names[o]).join(' e ') : 'guidi i ' + G.names[sides[0]]}.<br>${H.intro}<br><small class="fact">🏆 ${H.rulesText}</small>` +
+      DM.ui.msg = `${H.type === 'assedio' ? '🏰' : '⚔️'} <b>${H.label}</b>: ${sides.length > 1 ? 'guidate ' + sides.map(o => G.names[o]).join(' e ') : 'guidi i ' + G.names[sides[0]]}.<br>${H.intro}<br><small class="fact">🏆 ${H.rulesText}</small>` +
         (slot ? '' : '<br>Attenzione: qui non riesco a salvare la partita nel telefono. Usa "Scarica file" in Salvataggi.');
       DM.redraw();
     }, 30);
