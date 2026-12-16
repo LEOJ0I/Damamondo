@@ -188,11 +188,13 @@ Assedio, primo giro (FATTO 16 dicembre, approvato e salvato su GitHub):
   di chi attacca appena lui tiene la piazza; se la città cade, tutte col colore di chi ha vinto.
 - Fiamme, fumo e bandiere si muovono (sul canvas delle animazioni); con le animazioni spente si disegnano ferme.
 
-Assedio, secondo giro (16 dicembre) — DA APPROVARE (anteprima mostrata, non ancora salvato su GitHub):
+Assedio, secondo giro (FATTO 16 dicembre, approvato e salvato su GitHub):
 - Il crollo animato (js/fx.js): quando un pezzo di muro, porta o torre cade, trema, affonda e sparisce in una nuvola
   di polvere; i sassi (della porta le assi) volano dai due lati; lo schermo trema un po' (di più per una torre).
   Vale anche per i muri del gioco Classico.
-- La scala: una scala di legno vera dalla truppa fino in cima al muro (la cima spunta dentro le mura; resta il segno 🪜).
+- La scala: una scala di legno vera dalla truppa fino in cima al muro.
+- La scala rifatta (DA APPROVARE, non ancora su GitHub): si disegna SOPRA la pedina (un po' trasparente, col bordo scuro),
+  da fuori fino a dentro le mura, grande quanto la pedina; tolto il segno 🪜 (ripeteva la stessa cosa).
 - La torre d'assedio: un disegno nuovo (torre di assi con i merli, il ponte alzato e le ruote); quando tocca le mura
   si vede il ponte abbassato di assi tra la torre e il muro.
 - Il Petardiere: un disegno nuovo (col tricorno e il petardo nero con la miccia accesa).

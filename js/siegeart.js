@@ -184,26 +184,34 @@
     return [w.x1 + dx * t, w.y1 + dy * t];
   };
   // una scala di legno: due montanti e i pioli, dalla truppa fino in cima al muro
-  function ladder(cx, x1, y1, x2, y2, wd) {
-    const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy * wd, ny = ux * wd;
+  // (k: quanto è grande, così si vede a ogni ingrandimento; il bordo scuro la stacca dalla pedina)
+  function ladder(cx, x1, y1, x2, y2, k) {
+    const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, wd = k * .3, nx = -uy * wd, ny = ux * wd;
+    const rails = () => { cx.beginPath(); cx.moveTo(x1 + nx, y1 + ny); cx.lineTo(x2 + nx, y2 + ny); cx.moveTo(x1 - nx, y1 - ny); cx.lineTo(x2 - nx, y2 - ny); };
+    const rungs = () => { cx.beginPath(); for (let d = k * .25; d < L - k * .1; d += k * .32) { const x = x1 + ux * d, y = y1 + uy * d; cx.moveTo(x + nx, y + ny); cx.lineTo(x - nx, y - ny); } };
     cx.lineCap = 'round';
-    cx.strokeStyle = 'rgba(0,0,0,.3)'; cx.lineWidth = .1; cx.beginPath(); cx.moveTo(x1 + .05, y1 + .05); cx.lineTo(x2 + .05, y2 + .05); cx.stroke();   // l'ombra
-    cx.strokeStyle = '#7a4f24'; cx.lineWidth = .055;
-    cx.beginPath(); cx.moveTo(x1 + nx, y1 + ny); cx.lineTo(x2 + nx, y2 + ny); cx.moveTo(x1 - nx, y1 - ny); cx.lineTo(x2 - nx, y2 - ny); cx.stroke();
-    cx.strokeStyle = '#a8743c'; cx.lineWidth = .04; cx.beginPath();
-    for (let d = .12; d < L - .05; d += .16) { const x = x1 + ux * d, y = y1 + uy * d; cx.moveTo(x + nx, y + ny); cx.lineTo(x - nx, y - ny); }
-    cx.stroke();
+    cx.strokeStyle = 'rgba(0,0,0,.28)'; cx.lineWidth = k * .16; cx.save(); cx.translate(k * .08, k * .08); rails(); cx.stroke(); cx.restore();   // l'ombra
+    cx.strokeStyle = '#2e1c0c'; cx.lineWidth = k * .16; rungs(); cx.stroke(); cx.lineWidth = k * .2; rails(); cx.stroke();   // il bordo
+    cx.strokeStyle = '#c08a4a'; cx.lineWidth = k * .09; rungs(); cx.stroke();
+    cx.strokeStyle = '#8a5a2b'; cx.lineWidth = k * .12; rails(); cx.stroke();
+  }
+  // sopra le pedine: la scala appoggiata al muro, dalla truppa (che sale) fino in cima, con la punta dentro le mura
+  function ladders(cx, G, px) {
+    const hid = DM.FX ? DM.FX.hidden.u : new Set(), me = DM.viewer ? DM.viewer(G) : G.p, ur = Math.max(.42, 7 * px);
+    G.units.forEach(u => {
+      if (!u.lad || u.hp <= 0 || u.carried || hid.has(u.id) || (DM.hiddenFrom && DM.hiddenFrom(G, u, me))) return;
+      const w = (G.walls || []).find(z => z.id === u.lad);
+      if (!w) return;
+      const [mx, my] = closest(w, u.x, u.y), a = Math.atan2(my - u.y, mx - u.x), c = Math.cos(a), s = Math.sin(a);
+      cx.save(); cx.globalAlpha = .82;
+      ladder(cx, u.x - c * ur * .9, u.y - s * ur * .9, mx + c * Math.max(.5, ur * 1.1), my + s * Math.max(.5, ur * 1.1), ur);
+      cx.restore();
+    });
   }
   function climbers(cx, G) {
     const S = S0(G);
     G.units.forEach(u => {
       if (u.hp <= 0 || u.carried) return;
-      if (u.lad) {   // la scala appoggiata al muro
-        const w = (G.walls || []).find(z => z.id === u.lad);
-        if (!w) return;
-        const [mx, my] = closest(w, u.x, u.y), a = Math.atan2(my - u.y, mx - u.x);
-        ladder(cx, u.x, u.y, mx + Math.cos(a) * .5, my + Math.sin(a) * .5, .13);   // la cima spunta oltre il muro (la truppa copre il piede)
-      }
       if (u.t === (DM.SIEGE_WT && DM.SIEGE_WT.k) && u.o === S.att && DM.siegeTowerTouch) {   // la torre d'assedio attaccata alle mura: il ponte abbassato
         const w = DM.siegeTowerTouch(G, u);
         if (!w) return;
@@ -256,6 +264,8 @@
     if (!animOn() || G.bat.dep) live(G, cx, 0, px);
     cx.restore();
   };
+  // sopra le truppe: le scale
+  DM.siegeArtTop = function (cx, G, px) { if (S0(G)) ladders(cx, G, px); };
   // a ogni fotogramma (canvas delle animazioni): fuoco, fumo e bandiere al vento
   DM.siegeLive = function (G) {
     if (!S0(G) || G.bat.dep || !G.walls) return null;

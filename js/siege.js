@@ -399,7 +399,7 @@
     return [[k, k === 'torre' ? '♜' : '🪜', k === 'torre' ? 'Sali sulla torre' : 'Scala', DM.siegeActError(G, u, k)]];
   };
   // il segno sopra la truppa (sulla torre, sulla scala)
-  DM.siegeBadge = (G, u) => u.lad ? '🪜' : u.tw ? '♜' : u.pet ? '💥' : '';
+  DM.siegeBadge = (G, u) => u.tw ? '♜' : u.pet ? '💥' : '';   // (la scala si vede disegnata sopra la pedina: siegeart.js)
   DM.siegeChip = (G, u) => u.tw ? '♜ sulla torre' : u.lad ? '🪜 sulla scala' : '';
 
   // sulla torre: gittata doppia (come la carta «vista dalla cima»: non si somma alla collina)
