@@ -175,7 +175,8 @@
     if (online() && G.phase === 'play') who = who.replace('<small>', '<small><span id="netTimer" class="ntimer" hidden></span>');   // ⏱️ online: il tempo per turno (lo scrive DM.Online ogni mezzo secondo)
     // online: la chat (con i messaggi non letti)
     const chat = online() && DM.Chat ? `<button type="button" class="hb chatbtn" data-chat="open" aria-label="Chat">💬<b id="chatBadge" class="badge"${DM.Chat.unread ? '' : ' hidden'}>${DM.Chat.unread > 9 ? '9+' : DM.Chat.unread}</b></button>` : '';
-    $('hud').innerHTML = menu + `<div class="who">${who}</div>` + chat + side + gear;
+    const story = G.story ? `<button type="button" class="hb storybtn" data-act="storyopen" aria-label="La storia della partita">📜</button>` : '';   // 🧪 la Storia
+    $('hud').innerHTML = menu + `<div class="who">${who}</div>` + chat + story + side + gear;
     if (online() && DM.Online.tmTick) DM.Online.tmTick();   // (il tempo si vede subito, senza aspettare mezzo secondo)
   }
 
@@ -256,12 +257,12 @@
     if (G.phase === 'over') {   // fine partita
       const W = winners();
       f.innerHTML = W ? `<p class="msg">${ui.msg || ''}</p><div class="win"><b>🤝 🏆 Ha vinto l’alleanza!</b><small>${W.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ')} · ${G.round} giri</small></div>` +
-        row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>' :
+        row((G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>' :
         `<p class="msg">${ui.msg || ''}</p><div class="win"><b style="color:${pcol(G.winner)}">🏆 ${G.names[G.winner]} ${G.bat && G.bat.hist ? 'hanno' : 'ha'} vinto!</b>` +
         (G.bat ? `<small>${G.round} giri · ${(n => n + (n === 1 ? ' truppa' : ' truppe'))(G.units.filter(u => u.o === G.winner).length)} ancora in campo (${pts(DM.battleValue(G, G.winner, true))})</small></div>` :
         `<small>${G.round} giri · ${(n => n + (n === 1 ? ' edificio' : ' edifici'))(DM.sitesOf(G, G.winner).length)} · ${DM.fmtN(DM.moneyOf(G, G.winner))} soldi</small></div>`) +
         (G.bat && G.bat.hist && DM.histOf(G) ? `<p class="hist"><b>📜 La storia vera</b><br>${DM.histOf(G).real}</p>` : '') +   // 🧪 Battaglie storiche: com'è andata davvero
-        row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
+        row((G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
       if (!ui.wonShown) { ui.wonShown = true; if (DM.Sfx) DM.Sfx.play('secretBig'); }
       return;
     }
@@ -1182,6 +1183,8 @@
       }
       DM.leaveGame(); DM.showMenu(online() ? 'multi' : 'home'); return true;
     },
+    // 📜 la Storia (🧪): si legge in una finestra sopra la partita
+    storyopen: () => { openStory(); return true; },
     netquit: () => { DM.leaveGame(); DM.showMenu('multi'); return true; },
     netbot: () => { DM.Online.botFor(G.p); return true; },
     fileyes: () => { const t = ui.pendingFile; ui.pendingFile = null; loadText(t, 'Partita aperta dal file.'); return true; },
@@ -1221,7 +1224,7 @@
     if (!b || b.disabled) return;
     const a = b.dataset.act, f = ACT[a];
     if (!f) return;
-    if (waitNet() && !['tomenu', 'netquit', 'netbot', 'cardok', 'goalok', 'deselect', 'done', 'cancel', 'download'].includes(a)) return;   // online: non è il mio turno
+    if (waitNet() && !['tomenu', 'netquit', 'netbot', 'cardok', 'goalok', 'deselect', 'done', 'cancel', 'download', 'storyopen'].includes(a)) return;   // online: non è il mio turno
     if (G && FXK[a]) {
       begin(FXK[a]);
       if (a === 'potion') pend.x = { potion: true, at: ui.selB ? [ui.selB.x, ui.selB.y] : null };
@@ -1231,6 +1234,24 @@
     if (pend && pend.fx) { const [k, x] = pend.fx(); pend.kind = k; pend.x = x; delete pend.fx; }
     if (!handled) draw(); else pend = null;
   }
+
+  // ---------- 📜 la Storia (🧪 Laboratorio) ----------
+  function openStory() {
+    if (!G || !G.story || !DM.storyText) return;
+    const C = DM.storyText(G);
+    $('storyBody').innerHTML = (C.length && C[0].paras.length ? '' : '<p class="sub">La storia comincia quando comincia la partita.</p>') +
+      C.map(c => `<h3>${esc(c.title)}</h3>` + c.paras.map(p => `<p>${esc(p)}</p>`).join('')).join('') +
+      '<p class="sub">Dai un nome al tuo stato e alle tue città (nella Capitale, sotto «Altro»): la storia userà i tuoi nomi.</p>';
+    $('story').hidden = false;
+    const x = $('story').querySelector('[data-storyx]'); if (x) x.focus();
+  }
+  DM.openStory = openStory;
+  document.addEventListener('click', e => {
+    const st = $('story');
+    if (!st || st.hidden) return;
+    if (e.target.closest('[data-storyx]') || e.target === st) st.hidden = true;
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('story') && !$('story').hidden) $('story').hidden = true; });
 
   // ---------- Barra dei comandi ----------
   function endTurn(byBot) {

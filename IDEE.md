@@ -292,6 +292,21 @@ Le guerre (deciso il 16 dicembre, prima nel 🧪 Laboratorio, nel normale e nel 
   spara, non si bombarda, non si conquista, niente arrembaggio e le mine non scoppiano. Un'alleanza finisce la guerra;
   chi esce da un'alleanza è in pace. I nomi delle guerre e delle paci arrivano con la Storia.
 
+FATTO, passi 1 e 3 (16 dicembre, 🧪 Laboratorio): in Nuova partita «🧪 📜 Scrivi la storia» (Sì/No, anche online col
+Laboratorio del capo; non nello Zombie, nella Macchina del tempo, in Battaglia e Assedio). Il gioco registra: l'inizio
+(gli stati e le capitali), le città fondate, prese, distrutte, la nuova capitale, l'inizio delle guerre (con 🧪 Guerra e
+pace la dichiarazione; senza, il primo colpo tra due stati), le battaglie (almeno 3 truppe perse in un turno; tante di
+fila diventano «una lunga serie di battaglie»), alleanze, uscite dalle alleanze, paci, gli stati sconfitti, la vittoria.
+Le città senza nome prendono un nome inventato (Altavalle, Roccasole; sul mare «Porto …»); se il giocatore ha dato un
+nome si usa il suo. Il racconto: un capitolo per ogni anno («Il primo anno», «Il secondo anno»…; deciso il 16 dicembre, meglio di un
+capitolo per guerra perché con tanti stati le guerre si accavallano), date a mezzo mese, «Passò più di un anno senza
+grandi fatti». Ogni guerra ha un nome: la prima città presa o distrutta, se no la capitale di chi è attaccato (un nome
+già usato da un'altra guerra non si riusa; tra gli stessi due stati «la seconda guerra di…»); la fine la ripete
+(«Generale Rosso vinse la guerra di Altaquercia»).
+Si legge col bottone 📜 in alto e alla fine («📜 Leggi la storia della partita»); si salva con la partita.
+Da fare: gli episodi (passo 2: ritirate, assedi, riconquiste), cambiare i nomi di guerre/paci/alleanze, online «solo
+quello che hai visto» (per ora durante la partita si legge tutto: sono comunque cose che si vedono sulla mappa), eroi.
+
 Dove si legge: bottone «📜 La storia» nel menu della partita; alla fine nel riassunto; si salva con la partita; più avanti
 un «Libro delle storie» nel profilo. Forse un filtro «solo le guerre» se diventa troppo lunga.
 Online (deciso il 16 dicembre): durante la partita ognuno legge solo la storia di quello che ha visto (niente segreti

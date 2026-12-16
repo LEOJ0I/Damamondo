@@ -1,0 +1,68 @@
+// 🧪 📜 la Storia (Laboratorio): un registro di quello che succede (con nomi e date) e un racconto a capitoli.
+const test = require('node:test'), assert = require('node:assert/strict');
+const { DM, testGame } = require('./helpers');
+
+test('storia: le date (1 giro = mezzo mese, si comincia a marzo del primo anno)', () => {
+  assert.equal(DM.storyDateText(1), 'nella prima metà di marzo del primo anno');
+  assert.equal(DM.storyDateText(2), 'nella seconda metà di marzo del primo anno');
+  assert.equal(DM.storyDateText(3), 'nella prima metà di aprile del primo anno');
+  assert.equal(DM.storyDateText(25), 'nella prima metà di marzo del secondo anno');
+  assert.equal(DM.storyDate(24).m, 1);   // il giro 24 è febbraio: dopo dicembre l'anno cambia
+});
+
+test('storia: guerra, città prese, perdite, pace, alleanza; il racconto ha capitoli', () => {
+  const G = testGame({ np: 3 });
+  DM.storySetup(G); DM.dipSetup(G);
+  DM.storyCheck(G, -1);
+  assert.equal(G.story.ev[0].k, 'start');
+  const c = DM.addSite(G, 1, 'citta', 44, 22), nome = G.story.nm[c.id];
+  DM.storyCheck(G, 1);
+  assert.ok(G.story.ev.some(e => e.k === 'found' && e.a === 1));
+  assert.ok(nome === undefined || typeof nome === 'string');
+  DM.declareWar(G, 0, 1); DM.storyCheck(G, 0);
+  assert.ok(G.story.ev.some(e => e.k === 'war' && e.a === 0 && e.b === 1));
+  c.o = 0; DM.storyCheck(G, 0);
+  const tk = G.story.ev.find(e => e.k === 'take');
+  assert.ok(tk && tk.a === 0 && tk.b === 1 && tk.n);
+  // perdite: almeno 3 unità nel turno di chi attacca
+  for (let i = 0; i < 4; i++) DM.addUnit(G, 'S', 1, 30 + i, 30);
+  DM.storyCheck(G, -1);
+  G.units = G.units.filter(u => !(u.o === 1 && u.y === 30));
+  DM.storyCheck(G, 0);
+  assert.ok(G.story.ev.some(e => e.k === 'loss' && e.a === 0 && e.b === 1 && e.n >= 3));
+  // pace
+  DM.askPeace(G, 0, 1); DM.answerReq(G, G.reqs.find(z => z.k === 'peace').id, 1, true);
+  DM.storyCheck(G, -1);
+  assert.ok(G.story.ev.some(e => e.k === 'peace'));
+  // alleanza
+  DM.askAlly(G, 0, 2); DM.answerReq(G, G.reqs.find(z => z.k === 'ally').id, 2, true);
+  DM.storyCheck(G, -1);
+  assert.ok(G.story.ev.some(e => e.k === 'ally'));
+  // racconto
+  const ch = DM.storyText(G);
+  assert.equal(ch[0].title, 'Il primo anno', 'un capitolo per ogni anno');
+  assert.match(ch[0].paras[0], /^Nella prima metà di marzo, /);
+  const all = ch.map(x => x.title + ' ' + x.paras.join(' ')).join(' ');
+  assert.match(all, /la guerra di \S/, 'la guerra ha un nome');
+  assert.ok(all.includes(tk.n), 'la città presa ha il suo nome nel racconto');
+  assert.match(all, /pace/);
+  assert.doesNotMatch(all, /undefined|\{[A-Za-z]+\}|NaN/);
+});
+
+test('storia: non c’è negli Zombie e nelle Battaglie; si salva; i bot giocano e il racconto si scrive', () => {
+  const Z = testGame({ np: 2 }); Z.zb = { o: 1 }; DM.storySetup(Z); assert.ok(!Z.story);
+  const R = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 11);
+  DM.setPlayers(R, 3);
+  for (let i = 0; i < 3; i++) DM.setBot(R, i, 'normale');
+  DM.storySetup(R);
+  let g = 0; while (R.phase !== 'play' && g++ < 20) DM.botSetup(R);
+  assert.equal(R.story.ev[0] && R.story.ev[0].k, 'start', 'la storia comincia quando le Capitali sono al loro posto');
+  let n = 0;
+  while (R.phase !== 'over' && n++ < 400 && R.round < 80) { DM.botPlayTurn(R); if (R.phase !== 'over') DM.endTurn(R); }
+  assert.ok(R.story.ev.length > 3);
+  const H = DM.deserialize(DM.serialize(R));
+  assert.deepEqual(H.story.ev, R.story.ev);
+  const txt = DM.storyText(H).map(x => x.paras.join(' ')).join(' ');
+  assert.ok(txt.length > 100);
+  assert.doesNotMatch(txt, /undefined|\{[A-Za-z]+\}|NaN|Città \d/);
+});

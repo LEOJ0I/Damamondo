@@ -229,7 +229,7 @@
       const ON = DM.NET_OPTS, o = R.opts || {};
       const optSel = k => `<label>${ON[k][0]} <select data-mopt="${k}">${ON[k][1].map((t, v) => `<option value="${v}"${+o[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
       const bt = O.batType(), bo = R.opts || {};   // 🧪 Battaglia e Assedio (col Laboratorio del capo)
-      const optKeys = (bt !== 'guerra' ? [] : R.mode === 'classico' ? ['isl'] : ['isl', 'hum', 'temp', 'comp', 'evt']).concat(bt === 'guerra' && R.lab && R.mode !== 'scenario' ? ['dip'] : []);   // 🧪 guerra e pace col Laboratorio del capo
+      const optKeys = (bt !== 'guerra' ? [] : R.mode === 'classico' ? ['isl'] : ['isl', 'hum', 'temp', 'comp', 'evt']).concat(bt === 'guerra' && R.lab && R.mode !== 'scenario' ? ['dip', 'sto'] : []);   // 🧪 guerra e pace col Laboratorio del capo
       const batBtn = (k, v, t, on, off) => `<button type="button"${host ? ` data-m="mbat" data-arg="${k}=${v}"` : tip('bat:' + k, v)} aria-pressed="${on}"${on ? ' class="on"' : ''}${off ? ' disabled' : ''}>${t}</button>`;
       const BS = DM.BATTLE_SIZES, bs = BS && BS[bo.bs] ? bo.bs : 'piccola', giri = DM.BATTLE_ROUNDS && DM.BATTLE_ROUNDS[bo.giri] ? bo.giri : 'normali';
       const batCards = !R.lab || !DM.BATTLE_MODES || !DM.BATTLE_MODES.includes(R.mode) ? '' :
@@ -311,17 +311,19 @@
         <label>Mappa <select id="clmap"><option value="gen">Generata</option><option value="orig">La mappa originale</option></select></label>
         <label>Isole <select id="isl"><option value="0">Poche</option><option value="1" selected>Medie</option><option value="2">Tante</option></select></label>
         ${lab() ? '<label>🧪 Guerra e pace <select id="dip"><option value="0" selected>No</option><option value="1">Sì</option></select></label>' : ''}
+        ${lab() ? '<label>🧪 📜 Scrivi la storia <select id="sto"><option value="0" selected>No</option><option value="1">Sì</option></select></label>' : ''}
         <label>Numero mappa <input type="text" id="seed" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="a caso"></label>
-      </div><small>Con la mappa originale isole e numero non contano.${lab() ? ' 🧪 Guerra e pace: all’inizio nessuno è in guerra, bisogna dichiararla (i bot la dichiarano subito a tutti).' : ''}</small></div>` :
+      </div><small>Con la mappa originale isole e numero non contano.${lab() ? ' 🧪 Guerra e pace: all’inizio nessuno è in guerra, bisogna dichiararla (i bot la dichiarano subito a tutti). 📜 La storia: il gioco racconta la partita come un libro di storia (si legge col bottone 📜 in alto).' : ''}</small></div>` :
       `<div class="card"><b>La mappa</b><div class="opts">
         <label>Isole <select id="isl"><option value="0">Poche</option><option value="1" selected>Medie</option><option value="2">Tante</option></select></label>
         <label>Umidità <select id="hum"><option value="0">Bassa</option><option value="1">Medio bassa</option><option value="2" selected>Media</option><option value="3">Medio alta</option><option value="4">Alta</option></select></label>
         <label>Temperatura <select id="tmp"><option value="0">Calda</option><option value="1">Medio calda</option><option value="2" selected>Media</option><option value="3">Medio fredda</option><option value="4">Fredda</option></select></label>
         ${mode === 'zombie' ? '' : '<label>Eventi (carte dei giri) <select id="evt"><option value="1" selected>Sì</option><option value="0">No</option></select></label>'}
-        ${mode === 'zombie' ? '' : `${lab() ? '<label>🧪 Guerra e pace <select id="dip"><option value="0" selected>No</option><option value="1">Sì</option></select></label>' : ''}`}
+        ${mode === 'zombie' ? '' : `${lab() ? '<label>🧪 Guerra e pace <select id="dip"><option value="0" selected>No</option><option value="1">Sì</option></select></label>' : ''}
+        ${lab() ? '<label>🧪 📜 Scrivi la storia <select id="sto"><option value="0" selected>No</option><option value="1">Sì</option></select></label>' : ''}`}
         <label>Varietà dei biomi <select id="cmp"><option value="0">Semplicissima</option><option value="1">Semplice</option><option value="2" selected>Media</option><option value="3">Estrema</option><option value="4">Estremissima</option></select></label>
         <label>Numero mappa <input type="text" id="seed" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="a caso"></label>
-      </div><small>Stesse opzioni e stesso numero danno la stessa mappa.${lab() && mode !== 'zombie' ? ' 🧪 Guerra e pace: all’inizio nessuno è in guerra, bisogna dichiararla (i bot la dichiarano subito a tutti).' : ''}</small></div>`) +
+      </div><small>Stesse opzioni e stesso numero danno la stessa mappa.${lab() && mode !== 'zombie' ? ' 🧪 Guerra e pace: all’inizio nessuno è in guerra, bisogna dichiararla (i bot la dichiarano subito a tutti). 📜 La storia: il gioco racconta la partita come un libro di storia (si legge col bottone 📜 in alto).' : ''}</small></div>`) +
       '<div class="stack">' + b('inizia', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>'),
     regole: () => '<div class="stack">' + b('home', '← Menu', 'back') + '</div><h2>Regolamento</h2>' +
       '<p class="center"><a href="regole.html" target="_blank" rel="noopener">Apri le regole in una pagina a parte (da stampare o condividere)</a></p>' +
@@ -605,7 +607,7 @@
     if (zm) { opts.mode = 'zombie'; np = 2; who[0] = ''; who[1] = zlvl; }   // tu contro gli zombi (il giocatore 2)
     if (mode === 'antica' || mode === 'medioevo' || mode === 'polvere') opts.mode = mode;   // le epoche: Antichità, Medioevo e Polvere da sparo
     if (!cl && !zm && $('evt') && $('evt').value === '1') opts.events = 1;
-    const dip = !zm && lab() && $('dip') && $('dip').value === '1';   // 🧪 guerra e pace (non va nelle opzioni della mappa: si mette dopo)   // carte dei giri (le mappe segrete restano le stesse: "events" non cambia la mappa)
+    const dip = (!zm && lab() && $('dip') && $('dip').value === '1' ? 1 : 0) | (!zm && lab() && $('sto') && $('sto').value === '1' ? 2 : 0);   // 🧪 guerra e pace (1) e la Storia (2): non vanno nelle opzioni della mappa, si mettono dopo   // carte dei giri (le mappe segrete restano le stesse: "events" non cambia la mappa)
     // numero mappa: vuoto = a caso; lo 0 vale (mappe segrete)
     const raw = $('seed').value.trim(), seed = raw !== '' && isFinite(+raw) ? Math.max(0, Math.floor(+raw)) : Math.floor(Math.random() * 9999) + 1;
     // il 6 dà la mappa originale solo dopo aver trovato tutte le mappe segrete (resta scritto nella partita salvata)
@@ -638,7 +640,8 @@
       const G = DM.newGame(opts, seed);
       DM.setPlayers(G, np);
       for (let i = 0; i < np; i++) if (who[i]) DM.setBot(G, i, who[i]);
-      if (dip) DM.dipSetup(G);   // 🧪 guerra e pace (dopo i bot: loro la dichiarano subito)
+      if (dip & 1) DM.dipSetup(G);
+      if (dip & 2) DM.storySetup(G);   // 🧪 📜 la Storia
       if (opts.bat) DM.battleSetup(G, opts.bat);   // 🧪 la Battaglia: punti, ponti e schieramento
       if (opts.mode === 'zombie') { G.names[1] = 'Zombi'; G.zb = { o: 1, lvl: zlvl, nests: 3, regrow: [], pause: 0, best: 0, kills: 0, killed: {} }; }
       // profili: nomi, medaglie e premi di chi gioca; i trofei vanno solo al profilo attivo
