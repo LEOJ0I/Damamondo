@@ -433,7 +433,7 @@
         Object.keys(DM.BOT_LEVELS).map(k => `<button type="button" data-m="slvl" data-arg="${k}" aria-pressed="${slvl === k}"${slvl === k ? ' class="on"' : ''}>${DM.BOT_LEVELS[k]}</button>`).join('') + '</span></div>';
     if (z0.H) {   // 🧪 una battaglia storica: gli eserciti già schierati, si sceglie da che parte stare
       const H = z0.H;
-      return timeFilters() + dates + `<small class="sub">${H.intro}</small><small class="sub">Si gioca con le truppe ${({ antica: 'dell’<b>🏛️ Antichità</b>', medioevo: 'del <b>🏰 Medioevo</b>', polvere: 'della <b>💥 Polvere da sparo</b>' })[H.mode] || ''}, senza comprare niente: gli eserciti sono già schierati come nella storia vera.</small></div>` +
+      return timeFilters() + dates + `<small class="sub">${H.intro}</small><small class="sub">Si gioca con le truppe ${({ antica: 'dell’<b>🏛️ Antichità</b>', medioevo: 'del <b>🏰 Medioevo</b>', polvere: 'della <b>💥 Polvere da sparo</b>' })[H.mode] || ''}${H.borrowed ? ', più ' + H.borrowed : ''}, senza comprare niente: gli eserciti sono già schierati come nella storia vera.</small></div>` +
         who + '<small class="sub">' + (smulti ? 'Giocate in due sullo stesso telefono, passandovelo a turno: ognuno tocca la sua parte.' : 'Guidi una parte, l’altra è un bot.') + '</small></div>' +
         '<div class="card"><b>' + (smulti ? 'Quali parti guidate?' : 'Da che parte stai?') + '</b><div class="scenlist">' + H.sides.map((z, o) =>
           `<button type="button" class="scenside${sides.includes(o) ? ' on' : ''}" data-m="sside" data-arg="${o}" aria-pressed="${sides.includes(o)}"><i class="dot" style="background:${DM.PLAYER_COLORS[o]}"></i><b>${z.flag} ${e(z.name)}</b><small>${e(z.desc)}</small></button>`).join('') + '</div></div>' +

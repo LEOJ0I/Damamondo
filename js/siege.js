@@ -188,6 +188,25 @@
       if (gate) w.gate = true; if (tower) w.tower = true; if (nm && nm.name) w.name = nm.name;
       G.walls.push(w);
     }
+    // le altre file di mura (le Battaglie storiche: il muro esterno di Costantinopoli): linee aperte, con le loro porte e torri
+    (S.outer || []).forEach(Lw => {
+      const P = Lw.pts, ac = [0];
+      for (let i = 1; i < P.length; i++) ac.push(ac[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+      const LL = ac[ac.length - 1], m = Math.max(2, Math.round(LL));
+      const at2 = s => { let j = 1; while (j < ac.length - 1 && ac[j] < s) j++; const f = (s - ac[j - 1]) / ((ac[j] - ac[j - 1]) || 1); return [P[j - 1][0] + (P[j][0] - P[j - 1][0]) * f, P[j - 1][1] + (P[j][1] - P[j - 1][1]) * f]; };
+      const nr = p => { let b = 0, bd = Infinity; for (let i = 0; i < m; i++) { const [x, y] = at2((i + .5) * LL / m), d = Math.hypot(x - p.x, y - p.y); if (d < bd) { bd = d; b = i; } } return b; };
+      const gs = new Map(), ts = new Map();
+      (Lw.gates || []).forEach(p => gs.set(nr(p), p));
+      gs.forEach((p, i) => [i - 1, i + 1].forEach(j => { if (j >= 0 && j < m && !gs.has(j)) ts.set(j, {}); }));   // le torri accanto alle porte
+      (Lw.towers || []).forEach(p => { const i = nr(p); if (!gs.has(i)) ts.set(i, p); });
+      for (let i = 0; i < m; i++) {
+        const [x1, y1] = at2(i * LL / m), [x2, y2] = at2((i + 1) * LL / m), g = gs.get(i), t = !g && ts.get(i);
+        const hp = g ? g.hp || DM.SIEGE_GATE : t ? t.hp || Lw.towerHp || DM.SIEGE_TOWER : Lw.hp || DM.WALL.hp;
+        const w = { id: ++id, o: S.def, x1, y1, x2, y2, x: (x1 + x2) / 2, y: (y1 + y2) / 2, hp, mx: hp, up: false, outer: true };
+        if (g) w.gate = true; if (t) w.tower = true; if ((g || t || {}).name) w.name = (g || t).name;
+        G.walls.push(w);
+      }
+    });
   };
   DM.wallName = w => w.name || (w.gate ? 'Porta' : w.tower ? 'Torre' : 'Muro');
   DM.siegeCity = G => { const S = S0(G); return S ? G.sites.find(s => s.id === S.city) || null : null; };

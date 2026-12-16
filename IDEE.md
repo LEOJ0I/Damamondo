@@ -13,6 +13,8 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 - I punti dell'Assedio (e i prezzi delle truppe) non si cambiano senza decidere insieme. "Non partire subito" = prima spiegare.
 - Nei testi del gioco "istantaneamente", mai "teletrasporto".
 - Idee nuove nel 🧪 Laboratorio. I confini seguono fiumi e creste.
+- Negli scenari storici (guerre, battaglie, assedi) conta la storia vera: se una truppa c'era davvero e nel gioco esiste in
+  un'altra epoca, si prende da lì (DM.borrowTroop in js/historic.js: con la sua icona, non si compra nei negozi).
 - Notifica alla fine dei lavori lunghi.
 
 ## Fatto (dicembre 2026)
@@ -106,6 +108,9 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    59 Crociati contro 30 Fatimidi, 30 giri (arriva l'esercito egiziano). Si vince solo tenendo la piazza del Santo Sepolcro.
    Al giro 10 due Torri d'assedio (6.000 di vita) ai campi di Goffredo e Raimondo; il fuoco greco (ferma la torre 1 giro,
    il giro dopo non riprende fuoco). Bot contro bot: i Crociati vincono circa 6 volte su 10, quasi sempre agli ultimi giri.
+   IN CORSO Costantinopoli 1453 (Medioevo + Arcieri, Cannoni e Grande Bombarda presi in prestito): fatto il campo con le
+   mura di Teodosio (fossato, muro esterno, muro interno). Da fare: Grande Bombarda (un giro sì e uno no), le navi al giro 12,
+   la Kerkoporta (un giro segreto tra il 15 e il 25), Giustiniani (se muore i Genovesi si ritirano), i bot.
 6. La Storia.
 7. Due libri delle regole.
 8. Damamondo Regni (da progettare più avanti). Idee raccolte: biomi marini, cibo, stagioni, forme di governo, religioni, culture, commercio, dinastie, lingue, video.

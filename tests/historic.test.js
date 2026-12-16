@@ -306,3 +306,42 @@ test('Gerusalemme: i bot giocano; prima del giro 10 i Crociati aspettano ai loro
   for (let t = 0; t < 120 && G.phase === 'play'; t++) { DM.botPlayTurn(G); if (G.phase === 'play') DM.endTurn(G); }
   assert.equal(G.phase, 'over');
 });
+
+test('le truppe prese in prestito: nel Medioevo l’Arciere (Antichità), il Cannone e la Grande Bombarda (Polvere); non si comprano', () => {
+  const DM = load();
+  DM.setMode('medioevo');
+  assert.equal(DM.TROOPS.A.name, 'Arciere'); assert.deepEqual(DM.TROOPS.A.from, ['antica', 'F']);
+  assert.equal(DM.TROOPS.B.name, 'Cannone'); assert.equal(DM.TROOPS.B.range, 4);
+  assert.equal(DM.TROOPS.G.name, 'Grande Bombarda'); assert.equal(DM.TROOPS.G.range, 6);
+  assert.ok(DM.TUNDRA_RANGE.includes('A'));   // chi tira da lontano, come nella sua epoca
+  assert.ok(!DM.TROOP_KEYS.includes('A') && !DM.TROOP_KEYS.includes('B') && !DM.TROOP_KEYS.includes('G'));
+  const G = DM.newGame({ mode: 'medioevo', bat: 'media', sz: 60, siege: true }, 5);
+  DM.setPlayers(G, 2); DM.battleSetup(G, 'media');
+  assert.ok(!DM.battleKeys(G, 0).some(t => 'ABG'.includes(t)));
+  DM.setMode('antica');
+  assert.equal(DM.TROOPS.A, undefined);   // nelle altre epoche non ci sono
+});
+
+test('Costantinopoli: le mura di Teodosio (fossato, muro esterno, muro interno), le porte, gli eserciti; si salva e si riapre', () => {
+  const DM = load(), G = DM.newHist('costantinopoli', [0, 1], 'normale'), S = G.bat.siege;
+  assert.deepEqual(G.names, ['Ottomani', 'Bizantini']);
+  assert.equal(G.bat.rounds, 40); assert.equal(DM.mode, 'medioevo');
+  assert.deepEqual(G.walls.filter(w => w.gate && w.name).map(w => w.name).sort(), ['Kerkoporta', 'Porta di Adrianopoli', 'Porta di San Romano', 'Porta d’Oro']);
+  assert.equal(G.walls.filter(w => w.gate && w.outer).length, 4);   // le porte del muro esterno
+  assert.ok(G.walls.filter(w => w.outer && !w.gate && !w.tower).every(w => w.hp === 2000));
+  assert.equal(G.walls.find(w => w.name === 'Kerkoporta').hp, 800);
+  const n = o => { const c = {}; G.units.filter(u => u.o === o).forEach(u => c[u.t] = (c[u.t] || 0) + 1); return c; };
+  assert.deepEqual(n(0), { S: 28, A: 20, K: 8, B: 6, G: 1 });
+  assert.deepEqual(n(1), { F: 10, S: 10, K: 3, B: 2 });
+  assert.equal(G.units.filter(u => u.gius).length, 1);
+  assert.equal(DM.bAt(G, 14.5, 12), 'L');   // il fossato
+  assert.equal(DM.bAt(G, 26, 2.5), 'S');    // il Corno d'Oro
+  assert.equal(DM.bAt(G, 26, 26), 'S');     // il mare di Marmara
+  assert.equal(DM.bAt(G, 31.4, 11.8), 'P'); // Santa Sofia
+  // da terra si passa solo dalle mura: tra il Corno d'Oro e il muro esterno, e tra il muro e il Marmara, non c'è un varco
+  assert.ok(DM.wallBlocks(G, 0, 13, 4.9, 15.9, 4.9) || DM.baseSpeed(G, 'S', 15.9, 4.4, 0) === 0);
+  assert.ok(DM.wallBlocks(G, 0, 10, 14.5, 15.85, 14.5));
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(H.walls.length, G.walls.length);
+  assert.equal(H.units.filter(u => u.t === 'G').length, 1);
+});
