@@ -160,6 +160,50 @@ test('storia: i nomi di guerre, paci, alleanze e battaglie (si votano; chi vince
   assert.doesNotMatch(txt(), /undefined|\{[A-Za-z]+\}|NaN/);
 });
 
+test('storia: gli eroi (chi abbatte tante truppe, chi difende da solo, chi prende la capitale) e quando cadono', () => {
+  const G = testGame({ np: 2 });
+  DM.storySetup(G); DM.storyCheck(G, -1);
+  const ev = k => G.story.ev.filter(e => e.k === k);
+  // abbatte la quinta truppa nemica: è un eroe
+  const u = DM.addUnit(G, 'S', G.p, 30, 30); u.kl = DM.STORY_HERO - 1;
+  const e = DM.addUnit(G, 'S', 1 - G.p, 30.6, 30); e.hp = 1;
+  DM.shootAt(G, u, DM.shootTargets(G, e.x, e.y).find(t => t.type === 'units'));
+  assert.equal(u.kl, DM.STORY_HERO);
+  assert.match(u.hn, /^(il soldato|la soldata) [A-Z][a-z]+ [A-Z][a-z]+$/);
+  assert.equal(ev('hero')[0].w, 'kills');
+  assert.ok(G.story.ev.indexOf(ev('war')[0]) < G.story.ev.indexOf(ev('hero')[0]), 'prima la guerra, poi l’eroe');
+  // un solo difensore durante l'assedio: se la città resiste è un eroe
+  const c = DM.addSite(G, 1, 'citta', 44, 22);
+  DM.storyCheck(G, -1);
+  const d = DM.addUnit(G, 'T', 1, 44.3, 22);
+  let us = [0, 1, 2, 3].map(i => DM.addUnit(G, 'S', 0, 44 + Math.cos(i) * 1.5, 22 + Math.sin(i) * 1.5));
+  for (let i = 0; i < 5; i++) { G.round++; DM.storyCheck(G, -1); }
+  G.units = G.units.filter(v => !us.includes(v));
+  G.round += 2; DM.storyCheck(G, -1);
+  assert.ok(d.hn && ev('hero').some(h => h.w === 'def' && h.a === 1), 'chi ha difeso da solo');
+  assert.match(d.hn, /«/, 'un carrarmato ha un nome di battaglia');
+  // chi prende la capitale: la truppa più vicina
+  const cap = G.sites.find(z => z.k === 'cap' && z.o === 1), n = DM.addUnit(G, 'S', 0, cap.x + .5, cap.y);
+  G.units = G.units.filter(v => v !== d);
+  cap.o = 0; G.round++; DM.storyCheck(G, 0);
+  assert.ok(n.hn && ev('hero').some(h => h.w === 'cap' && h.a === 0));
+  // il difensore era già sparito: è caduto
+  assert.ok(ev('fall').some(f => f.a === 1 && f.h === d.hn));
+  const txt = DM.storyText(G).map(x => x.paras.join(' ')).join(' ');
+  assert.ok(txt.includes(u.hn) && txt.includes(n.hn) && txt.includes(d.hn));
+  assert.doesNotMatch(txt, /undefined|\{[A-Za-z]+\}|NaN/);
+  // i nomi cambiano con l'epoca
+  const was = DM.mode;
+  try {
+    for (const [m, t, re] of [['antica', 'F', /^l’arciere [A-Z][a-z]+ [A-Z][a-z]+$/], ['medioevo', 'S', / da [A-Z]/]]) {
+      const g = testGame({ np: 2 }); DM.setMode(m); DM.storySetup(g); DM.storyCheck(g, -1);
+      const a = g.sites.find(z => z.k === 'cap' && z.o === 1), k = DM.addUnit(g, t, 0, a.x + .5, a.y);
+      a.o = 0; g.round++; DM.storyCheck(g, 0);
+      assert.match(k.hn || '', re, m + ': ' + k.hn);
+    }
+  } finally { DM.setMode(was); }
+});
+
 test('storia: non c’è negli Zombie e nelle Battaglie; si salva; i bot giocano e il racconto si scrive', () => {
   const Z = testGame({ np: 2 }); Z.zb = { o: 1 }; DM.storySetup(Z); assert.ok(!Z.story);
   const R = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 11);

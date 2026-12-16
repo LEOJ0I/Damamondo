@@ -4,6 +4,9 @@
 // (città nuove, conquistate, distrutte; capitali; stati sconfitti; guerre, paci e alleanze; battaglie con tante perdite).
 // Gli episodi: gli assedi (truppe nemiche intorno a una città per almeno 2 mesi), le città che resistono, le
 // riconquiste, le ritirate dopo una battaglia persa (verso dove: montagne, paludi, oltre il fiume, una città).
+// Gli eroi: una truppa che abbatte tante truppe nemiche, che prende una capitale o che difende da sola una città assediata
+// riceve un nome (secondo l'epoca: «il soldato Marco Bellini», «il legionario Gaio Valerio»; i mezzi un nome di battaglia,
+// «il carrarmato «Tuono»») e entra nella Storia; se poi cade, la Storia lo dice. u.hn = il nome dell'eroe.
 // Il racconto: in ordine di tempo, a capitoli (uno per anno). Il tempo: 1 giro = mezzo mese, si comincia a marzo dell'anno 1.
 // Nella partita: G.story = { ev: eventi, nm: nomi delle città, sn: com'era alla fine dell'ultimo controllo, hot: guerre senza dichiarazione,
 //   own: chi ha avuto ogni città, sg: gli assedi in corso, rt: le battaglie appena perse (per le ritirate) }.
@@ -15,6 +18,7 @@
   const CITY = ['cap', 'citta'];
   DM.STORY_LOSS = 3;   // una battaglia entra nella Storia da 3 truppe perse in un turno
   DM.STORY_SIEGE = 4;  // un assedio: truppe nemiche intorno a una città per almeno 4 giri (2 mesi)
+  DM.STORY_HERO = 5;   // un eroe: almeno 5 truppe nemiche abbattute
   const SIEGE_R = 2.5; // quanto vicino alla città (almeno 3 truppe nemiche, più di quelle che la difendono)
 
   // ---- il tempo ----
@@ -46,7 +50,7 @@
   // ---- il registro ----
   DM.storySetup = function (G) {
     if (G.zb || G.scen || G.bat) return;
-    G.story = { ev: [], nm: {}, sn: null, hot: [], own: {}, sg: {}, rt: [] };
+    G.story = { ev: [], nm: {}, sn: null, hot: [], own: {}, sg: {}, rt: [], he: {} };
   };
   const pair = (a, b) => a < b ? a + '-' + b : b + '-' + a;
   const snap = G => ({
@@ -71,6 +75,44 @@
     push(G, { k: 'war', a, b });
   }
   const cool = (G, a, b) => { const S = G.story; S.hot = S.hot.filter(p => p !== pair(a, b)); };
+  // ---- gli eroi ----
+  const NAMES = {
+    normale: [['Marco', 'Luca', 'Andrea', 'Paolo', 'Davide', 'Matteo', 'Simone', 'Giulia', 'Sara', 'Elena', 'Chiara', 'Anna', 'Francesca', 'Marta'],
+      ['Bellini', 'Ferri', 'Galli', 'Conti', 'Rinaldi', 'Marchetti', 'Serra', 'Neri', 'Caruso', 'Fabbri', 'Testa', 'Villa', 'Monti', 'Sala']],
+    antica: [['Gaio', 'Lucio', 'Marco', 'Quinto', 'Tito', 'Publio', 'Aulo', 'Servio', 'Gneo', 'Decimo'],
+      ['Valerio', 'Cornelio', 'Fabio', 'Claudio', 'Emilio', 'Sempronio', 'Licinio', 'Fulvio', 'Manlio', 'Postumio']],
+    medioevo: [['Corrado', 'Ugolino', 'Bonifacio', 'Arnolfo', 'Rinaldo', 'Ildebrando', 'Folco', 'Bernardo', 'Matilde', 'Beatrice', 'Adelasia', 'Gualtiero', 'Oddone', 'Tancredi'], null],
+    polvere: [['Giovanni', 'Carlo', 'Luigi', 'Giuseppe', 'Antonio', 'Vittorio', 'Federico', 'Teresa', 'Maria', 'Lorenzo', 'Gaspare', 'Ignazio'],
+      ['Moretti', 'Ferraris', 'Cattaneo', 'Barbieri', 'Fontana', 'Mancini', 'Bassi', 'Colombo', 'Gatti', 'Riva']]
+  };
+  const PEOPLE = { normale: 'S', classico: 'S', antica: 'SFLK', medioevo: 'SFKMOY', polvere: 'SRKD' };
+  const BATTLE = ['Tuono', 'Tempesta', 'Saetta', 'Ardita', 'Indomita', 'Audace', 'Fortuna', 'Vittoria', 'Valorosa', 'Fulmine', 'Uragano', 'Leone'];
+  const WOMEN = /^(Giulia|Sara|Elena|Chiara|Anna|Francesca|Marta|Matilde|Beatrice|Adelasia|Teresa|Maria)$/;
+  const FEM = /^(nave|trireme|catapulta|torre|cocca|fregata|mongolfiera|grande bombarda|balestra)/;
+  const defArt = w => FEM.test(w) ? (/^[aeiou]/.test(w) ? 'l’' : 'la ') : /^[aeiou]/.test(w) ? 'l’' : /^(s[^aeiou]|z|gn|ps|x)/.test(w) ? 'lo ' : 'il ';
+  // il nome di un eroe: «il soldato Marco Bellini», «il carrarmato «Tuono»»
+  function heroName(G, u) {
+    const S = G.story, mode = DM.mode === 'classico' ? 'normale' : DM.mode, used = new Set(Object.values(S.he).map(h => h.n));
+    const people = (PEOPLE[DM.mode] || 'S').includes(u.t), N = NAMES[mode] || NAMES.normale;
+    let w = String(DM.TROOPS[u.t] ? DM.TROOPS[u.t].name : 'truppa').toLowerCase(), n = '', f = false;
+    for (let t = 0; t < 40 && (!n || used.has(defArt(w) + w + ' ' + n) || (f && w !== 'soldato')); t++) {
+      const h = hash(G.seed * 7 + u.id, t + 3), first = N[0][h % N[0].length];
+      f = people && WOMEN.test(first);   // una donna: «la soldata Giulia Serra» (le altre truppe hanno nomi da uomo)
+      n = !people ? '«' + BATTLE[h % BATTLE.length] + '»' : first + (N[1] ? ' ' + N[1][(h >>> 8) % N[1].length] : ' da ' + genPlace(h));
+    }
+    if (f && w === 'soldato') return 'la soldata ' + n;
+    return defArt(w) + w + ' ' + n;
+  }
+  const genPlace = h => A1[(h >>> 4) % A1.length] + A2[(h >>> 12) % A2.length];
+  function makeHero(G, u, e) {
+    const S = G.story;
+    if (!u || u.hn) return false;
+    const hl = heroName(G, u);
+    u.hn = hl;
+    S.he[u.id] = { n: hl, o: u.o };
+    push(G, Object.assign({ k: 'hero', a: u.o, h: hl }, e));
+    return true;
+  }
   // il posto di una battaglia: la città più vicina, se no il fiume o il bioma («di Altavalle», «del fiume», «delle montagne»)
   const PLACE = { M: 'delle montagne', A: 'delle montagne', L: 'della palude', G: 'della giungla', D: 'del deserto', T: 'della tundra', H: 'dei ghiacci', I: 'dei ghiacci', S: 'del mare', F: 'del fiume', P: 'della pianura', V: 'del vulcano', Z: 'del vulcano' };
   function placeName(G, x, y) {
@@ -120,7 +162,11 @@
         sg.last = G.round;
         if (!sg.said && sg.last - sg.r0 >= DM.STORY_SIEGE) { sg.said = 1; const e = push(G, { k: 'siege', a: sg.a, b: z[1], n: z[3] }); if (S.ev.some(q => q !== e && q.k === 'siege' && q.n === z[3])) e.ag = 1; }
       } else if (sg && G.round - sg.last >= 2) {   // gli assedianti se ne sono andati: la città ha resistito
-        if (sg.said && !now.out[sg.b]) push(G, { k: 'held', a: sg.a, b: sg.b, n: z[3], g: sg.last - sg.r0 });
+        if (sg.said && !now.out[sg.b]) {
+          push(G, { k: 'held', a: sg.a, b: sg.b, n: z[3], g: sg.last - sg.r0 });
+          const def = G.units.filter(v => !v.carried && v.o === sg.b && Math.hypot(v.x - c.x, v.y - c.y) <= SIEGE_R);
+          if (def.length === 1) makeHero(G, def[0], { w: 'def', n: z[3] }) || push(G, { k: 'hero', w: 'def', a: sg.b, h: def[0].hn, n: z[3], ag: 1 });
+        }
         delete S.sg[z[0]];
       }
     });
@@ -135,6 +181,7 @@
     if (!was) {   // all'inizio: gli stati e le loro capitali
       push(G, { k: 'start', st: now.s.filter(z => z[2] === 'cap').map(z => [z[1], z[3]]) });
       if (!S.own) Object.assign(S, { own: {}, sg: {}, rt: [] });
+      if (!S.he) S.he = {};
       now.s.forEach(z => { S.own[z[0]] = [z[1]]; });
       now.dw.forEach(k => { const [a, b] = k.split('>').map(Number); push(G, { k: 'war', a, b, d: 1 }); });   // (🧪 Guerra e pace: i bot la dichiarano subito)
       return;
@@ -155,6 +202,10 @@
       if (o[1] !== z[1]) {
         if (!G.dip) hostile(G, z[1], o[1]);
         const e = push(G, { k: 'take', a: z[1], b: o[1], n: z[3], cap: o[2] === 'cap' }), had = S.own[z[0]] || [];
+        if (e.cap) {   // chi ha preso la capitale: la truppa più vicina
+          const c = G.sites.find(q => q.id === z[0]), by = c && G.units.filter(v => !v.carried && v.o === z[1] && Math.hypot(v.x - c.x, v.y - c.y) <= 3).sort((p, q) => Math.hypot(p.x - c.x, p.y - c.y) - Math.hypot(q.x - c.x, q.y - c.y))[0];
+          if (by) makeHero(G, by, { w: 'cap', n: z[3] }) || push(G, { k: 'hero', w: 'cap', a: z[1], h: by.hn, n: z[3], ag: 1 });
+        }
         if (had.includes(z[1])) e.re = 1;   // era già sua: una riconquista
         const sg = S.sg[z[0]];
         if (sg && sg.a === z[1] && sg.last - sg.r0 >= DM.STORY_SIEGE) e.sg = G.round - sg.r0;   // cadde dopo un assedio
@@ -186,6 +237,13 @@
     // gli stati sconfitti
     now.out.forEach((x, o) => { if (x && !was.out[o]) { const by = [...S.ev].reverse().find(e => (e.k === 'take' || e.k === 'loss' || e.k === 'raze') && e.b === o && e.a >= 0); push(G, { k: 'out', b: o, a: by ? by.a : who >= 0 && who !== o ? who : -1 }); S.hot = S.hot.filter(p => !p.split('-').map(Number).includes(o)); } });
     // la fine
+    // gli eroi caduti
+    if (S.he) Object.keys(S.he).forEach(id => {
+      const h = S.he[id];
+      if (h.x || G.units.some(v => String(v.id) === id)) return;
+      h.x = 1;
+      if (!now.out[h.o]) push(G, { k: 'fall', a: h.o, h: h.n });
+    });
     if (G.phase === 'over' && !S.ev.some(e => e.k === 'win')) push(G, { k: 'win', a: G.winner, ws: G.winners ? G.winners.slice() : null });
   };
 
@@ -213,8 +271,13 @@
   };
   const shoot0 = DM.shootAt;
   DM.shootAt = function (G, u, tg) {
+    const S = G.story, foes0 = S && u ? G.units.filter(v => v.o !== u.o).map(v => v.id) : null;
     const n = G.shots, r = shoot0.apply(this, arguments);
     if (G.story && G.shots > n && tg) { const o = tg.type === 'units' ? tg.lead.o : tg.type === 'site' ? tg.s.o : tg.type === 'bridge' ? tg.b.o : tg.w ? tg.w.o : -1; hostile(G, G.p, o); }
+    if (S && foes0 && G.shots > n && G.units.includes(u)) {   // le truppe abbattute da u: tante, ed è un eroe
+      const ids = new Set(G.units.map(v => v.id)), k = foes0.filter(id => !ids.has(id)).length;
+      if (k) { u.kl = (u.kl || 0) + k; if (u.kl >= DM.STORY_HERO && !u.hn && G.phase === 'play' && S.sn) makeHero(G, u, { w: 'kills', n: u.kl }); }
+    }
     return r;
   };
   const bomb0 = DM.launchBombAt;
@@ -260,6 +323,10 @@
     retake: ['{A} riconquistò {N}.', '{A} si riprese {N}, che era stata sua.', '{N} tornò a {A}.'],
     retreat: ['Dopo la sconfitta, le truppe di {B} si ritirarono {D}.', 'Le truppe di {B} ripiegarono {D}.', 'Battute, le truppe di {B} si ritirarono {D}.'],
     retreat0: ['Dopo la sconfitta, le truppe di {B} si ritirarono.', 'Battute, le truppe di {B} ripiegarono.'],
+    heroKills: ['{H} di {A} si distinse in battaglia: abbatté {n} truppe nemiche.', 'Tra le truppe di {A} si fece un nome {H}, che abbatté {n} nemici.', '{H} di {A} entrò nella leggenda: {n} truppe nemiche abbattute.'],
+    heroCap: ['Tra le truppe che presero {N} si distinse {H}.', '{N} fu presa grazie a {H}.'],
+    heroDef: ['Il merito fu di {H} di {B}, l’unica truppa rimasta a difendere {N}.', 'A difendere {N} c’era solo {H} di {B}, e bastò.'],
+    fall: ['In battaglia {A} perse {H}.', 'Cadde in battaglia {H} di {A}.'],
     peace: ['{A} e {B} firmarono {P}: finiva {W}.', 'Finiva {W}: {A} e {B} firmarono {P}.', 'Dopo tanto combattere, {A} e {B} firmarono {P}.'],
     win: ['Restava un solo stato, {A}: la vittoria era sua.', 'Non restava nessun altro: la vittoria era di {A}.'],
     winAl: ['Restavano solo alleati: {L} vinsero insieme.']
@@ -286,6 +353,7 @@
       art('Si legge col bottone <b>📜</b> in alto, durante la partita, e alla fine con «📜 Leggi la storia della partita». Si salva insieme alla partita.', 'Dove si legge') +
       art('La storia usa i nomi che dai al tuo stato e alle tue città (nella Capitale, sotto «Altro»). Le città senza nome ne ricevono uno inventato.', 'I nomi delle città') +
       art('Guerre, paci, alleanze e battaglie hanno un nome dato dal gioco («La guerra di Altavalle», «La pace di Roccasole», «Il patto di Fonteverde», «La battaglia del fiume»). Si cambia nella finestra 📜, riquadro «✏️ I nomi», nel proprio turno. Una guerra finita con uno stato eliminato la rinomina da solo chi l’ha vinta; una guerra in corso o finita con la pace si vota tra chi la combatte (i due stati e i loro alleati): chi propone conta come sì e il nome cambia se dice di sì più della metà (in due, tutti e due). Le paci e le alleanze le votano chi le ha firmate; una battaglia la rinomina da solo chi l’ha vinta. I bot e gli stati sconfitti non votano. Un nome nuovo lo sanno tutti.', 'I nomi di guerre, paci, alleanze e battaglie') +
+      art('Una truppa che fa qualcosa di speciale diventa un eroe ed entra nella Storia: se abbatte almeno ' + DM.STORY_HERO + ' truppe nemiche, se è l’unica a difendere una città assediata che resiste, o se è la più vicina quando il suo stato prende una capitale. Riceve un nome a caso, secondo l’epoca: le persone un nome e un cognome («il soldato Marco Bellini», «il fante Corrado da Roccanera»), i mezzi un nome di battaglia («il carrarmato «Tuono»»). Il nome si vede toccando la truppa (⭐). Se l’eroe viene abbattuto, la Storia racconta che è caduto. Non cambia niente nel gioco.', 'Gli eroi') +
       '</section>';
   };
   // ---- i nomi che danno i giocatori (guerre, paci, alleanze, battaglie): e.nm sull'evento ----
@@ -440,6 +508,8 @@
         names.push({ i, k: 'ally', name: e.nm || nm });
         say(Object.assign({}, e, { L: and(e.os.map(o => G.names[o])) }), pick(T.ally, i, e.r).replace('{P}', e.nm ? phrase('ally', e.nm) : low(nm)));
       }
+      else if (e.k === 'hero') say(Object.assign({}, e, { b: e.a }), pick(e.w === 'kills' ? T.heroKills : e.w === 'cap' ? T.heroCap : T.heroDef, i, e.r).replace(/\{H\}/g, e.h));
+      else if (e.k === 'fall') say(e, pick(T.fall, i, e.r).replace(/\{H\}/g, e.h));
       else if (e.k === 'siege') say(e, pick(e.ag ? T.siege2 : T.siege, i, e.r));
       else if (e.k === 'held') say(e, pick(T.held, i, e.r).replace('{m}', months(e.g)));
       else if (e.k === 'retreat') say(e, pick(e.to ? T.retreat : T.retreat0, i, e.r).replace('{D}', e.to));

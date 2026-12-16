@@ -323,10 +323,15 @@ fiume o il bioma; «La seconda battaglia di…»). Si cambia dalla finestra 📜
 - a partita finita (non online) chi ha vinto può ancora cambiare i nomi delle sue vittorie;
 - un nome nuovo lo sanno tutti (notizia 📜); stesso filtro delle parolacce dei nomi degli stati; fino a 40 lettere.
 Le regole (16 dicembre): nel Regolamento, solo col Laboratorio acceso, i capitoli «⚔️ Guerra e pace 🧪» (G.1-G.6) e
-«📜 La Storia 🧪» (T.1-T.6); mai in regole.html, llms.txt e llms-full.txt (c'è una prova che lo controlla).
+«📜 La Storia 🧪» (T.1-T.7); mai in regole.html, llms.txt e llms-full.txt (c'è una prova che lo controlla).
 Nel racconto: «scoppiava la Guerra delle Paludi», «la guerra «Tempesta»» se il nome non dice cos'è.
+Gli eroi (FATTO il 16 dicembre): una truppa diventa eroe se abbatte almeno 5 truppe nemiche, se è l'unica a difendere
+una città assediata che resiste, o se è la più vicina quando si prende una capitale. Nome a caso secondo l'epoca (le
+persone nome e cognome, nel Medioevo «da» un posto; le donne solo come «la soldata»; i mezzi un nome di battaglia
+come «Tuono»). Si vede toccando la truppa (⭐) e nella Storia; se viene abbattuto «cadde in battaglia». Nessun effetto
+sul gioco. Regola T.7. In una partita coi bot vengono 3-6 eroi.
 Da fare: online «solo
-quello che hai visto» (per ora durante la partita si legge tutto: sono comunque cose che si vedono sulla mappa), eroi.
+quello che hai visto» (per ora durante la partita si legge tutto: sono comunque cose che si vedono sulla mappa).
 
 Dove si legge: bottone «📜 La storia» nel menu della partita; alla fine nel riassunto; si salva con la partita; più avanti
 un «Libro delle storie» nel profilo. Forse un filtro «solo le guerre» se diventa troppo lunga.
