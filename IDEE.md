@@ -133,7 +133,7 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 ## Altro
 - I file per le AI (llms.txt, llms-full.txt) si rifanno da soli con `npm run pagine`. Il 16 dicembre: in llms.txt la
   modalità normale si chiama «la modalità normale» (prima «la modalità di sempre»: le AI la chiamavano Classico), il
-  Classico ha le sue differenze scritte chiare, una riga sul 🧪 Laboratorio.
+  Classico ha le sue differenze scritte chiare. Il 🧪 Laboratorio resta segreto: non va scritto nei file per le AI.
 - Le lingue: un aggiornamento al mese.
 - Uscite a ritmo (Gennaio = Battaglia e Assedio).
 - Il nuovo aspetto del gioco va fatto in una chat a parte.

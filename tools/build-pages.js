@@ -140,7 +140,6 @@ ${modes(DM).map(l => '- ' + l).join('\n')}
 
 Quando si dice «Damamondo» senza altro si parla della modalità normale, non del Classico.
 
-Nel 🧪 Laboratorio ci sono modalità ancora in prova, che possono cambiare: la Battaglia (due eserciti, senza città), l'Assedio (una città con le mura contro chi la attacca) e, nella Macchina del tempo, battaglie e assedi storici (le Termopili, Zama, Waterloo, Gerusalemme 1099, Costantinopoli 1453, Vienna 1683). Le loro regole non sono ancora nel regolamento.
 `;
   // in fondo le regole delle altre modalità (come nel PDF; la Battaglia e l'Assedio del Laboratorio no)
   const extra = ['anticaRulesHTML', 'medioevoRulesHTML', 'polvereRulesHTML', 'zombieRulesHTML', 'classicRulesHTML']
