@@ -47,13 +47,16 @@ function modes(DM) {
   const troops = m => { DM.setMode(m); const t = DM.TROOP_KEYS.split('').map(k => DM.TROOPS[k].name); return t.join(', '); };
   const names = m => { DM.setMode(m); return [DM.NAMES.cap, DM.NAMES.bomba, DM.NAMES.superbomba]; };
   const lines = [
-    `Damamondo (la modalità di sempre, nel mondo moderno): ${DM.TROOP_KEYS.length} truppe (${troops('normale')}).`,
+    `Damamondo, la modalità normale (quella principale, nel mondo moderno, con miniere, minerali e Banco): ${DM.TROOP_KEYS.length} truppe (${troops('normale')}).`,
     `🏛️ Antichità: ${troops('antica')}; la Bomba diventa ${names('antica')[1]}, la Superbomba ${names('antica')[2]}; c'è il legno.`,
     `🏰 Medioevo, con la magia: ${troops('medioevo')}; la Capitale è il ${names('medioevo')[0]}; il Cavaliere ha l'armatura.`,
     `💥 Polvere da sparo (1600–1850): ${troops('polvere')}; la Capitale è la ${names('polvere')[0]}; ci sono 5 tesori da trovare.`,
     `🧟 Zombie: da soli contro ondate di ${(DM.setMode('zombie'), Object.values(DM.ZOMBIES).map(z => z.name).join(', '))}; ogni 10 ondate arriva il Boss.`,
     `⏳ Macchina del tempo: ${DM.SCENARIOS.length} scenari che cominciano in un posto e in un giorno veri, con gli stati già al loro posto (${DM.SCENARIOS.map(s => s.name).join('; ')}). Si sceglie uno stato, gli altri sono bot.`,
-    'Classico: Damamondo com\'era all\'inizio, senza miniere né biomi speciali; si sblocca trovando la mappa originale.'
+    'Classico (Damamondo Classico): una modalità a parte, da non confondere con la modalità normale. È Damamondo com\'era all\'inizio e si sblocca trovando la mappa originale. ' +
+      'Non ci sono miniere, minerali, Banco, bacche, Coltivazioni, Aeroporti, strade e Carri; i soldi ci sono ma arrivano solo dalla rendita (la Capitale 20.000 e ogni Città 10.000, ogni 10 giri). ' +
+      'Un solo kit, uguale per tutti (la Capitale, 30.000 soldi, 2 Soldati, 10 Porti, 5 pezzi di ponte); 5 truppe (Soldato, Nave, Elicottero, Carrarmato, Sottomarino); solo 5 biomi (Pianura, Mare, Fiumi e laghi, Montagna, Alta montagna), niente vulcani. ' +
+      'Le sue regole sono nel capitolo «Modalità Damamondo Classico» delle regole complete.'
   ];
   DM.setMode('normale');
   return lines;
@@ -121,7 +124,7 @@ Vince chi sconfigge tutti gli avversari: un giocatore è eliminato quando perde 
 - [Regole in testo semplice](${SITE}llms-full.txt): lo stesso regolamento, in testo
 - [Regolamento in PDF](${SITE}Damamondo_Regolamento.pdf): lo stesso regolamento, da stampare
 
-## In breve
+## In breve (la modalità normale)
 
 - Mappa di 60 × 42 cm (4 fogli A4), distanze in cm; biomi: ${['P', 'D', 'G', 'L', 'T', 'M', 'A', 'F', 'V', 'Z', 'H', 'I'].map(b => DM.BIOME_NAME[b]).join(', ')}.
 - ${Object.keys(DM.KITS).length} kit di partenza: ${Object.values(DM.KITS).map(k => k.name).join(', ')}.
@@ -134,6 +137,9 @@ Vince chi sconfigge tutti gli avversari: un giocatore è eliminato quando perde 
 ## Modalità
 
 ${modes(DM).map(l => '- ' + l).join('\n')}
+
+Quando si dice «Damamondo» senza altro si parla della modalità normale, non del Classico.
+
 `;
   // in fondo le regole delle altre modalità (come nel PDF; la Battaglia e l'Assedio del Laboratorio no)
   const extra = ['anticaRulesHTML', 'medioevoRulesHTML', 'polvereRulesHTML', 'zombieRulesHTML', 'classicRulesHTML']

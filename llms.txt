@@ -15,7 +15,7 @@ Vince chi sconfigge tutti gli avversari: un giocatore è eliminato quando perde 
 - [Regole in testo semplice](https://leoj0i.github.io/Damamondo/llms-full.txt): lo stesso regolamento, in testo
 - [Regolamento in PDF](https://leoj0i.github.io/Damamondo/Damamondo_Regolamento.pdf): lo stesso regolamento, da stampare
 
-## In breve
+## In breve (la modalità normale)
 
 - Mappa di 60 × 42 cm (4 fogli A4), distanze in cm; biomi: Pianura, Deserto, Giungla, Palude, Tundra, Montagna, Alta montagna, Fiume/lago, Vulcanico, Lavico, Glaciale, Banchisa.
 - 5 kit di partenza: Tribù, Minatori, Mercanti, Navigatori, Maghi.
@@ -27,10 +27,13 @@ Vince chi sconfigge tutti gli avversari: un giocatore è eliminato quando perde 
 
 ## Modalità
 
-- Damamondo (la modalità di sempre, nel mondo moderno): 8 truppe (Soldato, Nave, Elicottero, Carrarmato, Sottomarino, Carro, Nave Carro, Aereo Carro).
+- Damamondo, la modalità normale (quella principale, nel mondo moderno, con miniere, minerali e Banco): 8 truppe (Soldato, Nave, Elicottero, Carrarmato, Sottomarino, Carro, Nave Carro, Aereo Carro).
 - 🏛️ Antichità: Spadaccino, Arciere, Legionario, Cavaliere, Elefante, Catapulta, Trireme, Carro coi buoi, Nave da carico; la Bomba diventa Frecce infuocate, la Superbomba Fulmine di Giove; c'è il legno.
 - 🏰 Medioevo, con la magia: Fante, Balestriere, Cavaliere in armatura, Trabucco, Ariete, Mago, Frate, Drago, Carro coi cavalli, Drakkar, Cocca; la Capitale è il Castello del Re; il Cavaliere ha l'armatura.
 - 💥 Polvere da sparo (1600–1850): Moschettiere, Granatiere, Ussaro, Cannone, Mongolfiera, Carro coi cavalli, Fregata, Vascello di linea, Galeone da carico; la Capitale è la Reggia; ci sono 5 tesori da trovare.
 - 🧟 Zombie: da soli contro ondate di Zombi, Corridore, Gigante, Boss; ogni 10 ondate arriva il Boss.
 - ⏳ Macchina del tempo: 14 scenari che cominciano in un posto e in un giorno veri, con gli stati già al loro posto (Grecia, primavera 480 a.C.; Grecia, primavera 431 a.C.; Mediterraneo, primavera 218 a.C.; Lombardia, primavera 1176; Francia, primavera 1429; Europa, agosto 1756; Europa, 24 giugno 1812; Italia, 11 maggio 1860; Stati Uniti, 12 aprile 1861; Europa, 4 agosto 1914; Europa, 22 giugno 1941; Pacifico, 7 dicembre 1941; Europa, 6 giugno 1944; Corea, 25 giugno 1950). Si sceglie uno stato, gli altri sono bot.
-- Classico: Damamondo com'era all'inizio, senza miniere né biomi speciali; si sblocca trovando la mappa originale.
+- Classico (Damamondo Classico): una modalità a parte, da non confondere con la modalità normale. È Damamondo com'era all'inizio e si sblocca trovando la mappa originale. Non ci sono miniere, minerali, Banco, bacche, Coltivazioni, Aeroporti, strade e Carri; i soldi ci sono ma arrivano solo dalla rendita (la Capitale 20.000 e ogni Città 10.000, ogni 10 giri). Un solo kit, uguale per tutti (la Capitale, 30.000 soldi, 2 Soldati, 10 Porti, 5 pezzi di ponte); 5 truppe (Soldato, Nave, Elicottero, Carrarmato, Sottomarino); solo 5 biomi (Pianura, Mare, Fiumi e laghi, Montagna, Alta montagna), niente vulcani. Le sue regole sono nel capitolo «Modalità Damamondo Classico» delle regole complete.
+
+Quando si dice «Damamondo» senza altro si parla della modalità normale, non del Classico.
+

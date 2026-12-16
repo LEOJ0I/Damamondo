@@ -689,7 +689,7 @@
     cx.save();
     cx.font = 'bold ' + font + 'px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = font * .25; cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.fillStyle = '#3b2a1a';
     const say = (t, x, y) => { cx.strokeText(t, x, y); cx.fillText(t, x, y); };
-    say('Santo Stefano', S.cx, S.cy - 1.1);
+    say('Santo Stefano', S.cx, S.cy - DM.SIEGE_PLAZA - .45);   // sopra il cerchio della piazza: in mezzo c'è sempre gente
     // la tenda di Kara Mustafa
     const t = VI.tent;
     cx.fillStyle = '#c62828'; cx.beginPath(); cx.moveTo(t.x - .55, t.y + .3); cx.lineTo(t.x, t.y - .45); cx.lineTo(t.x + .55, t.y + .3); cx.closePath(); cx.fill();
@@ -1128,6 +1128,10 @@
   };
 
   // ---- il disegno: il sentiero (tratteggiato: rosso finché è chiuso) e la linea d'arrivo dei Persiani ----
+  let topText = [];
+  DM.histDrawTop = function (cx) {
+    topText.forEach(o => { cx.save(); cx.setTransform(o.m); Object.assign(cx, o.s); cx[o.p](...o.a); cx.restore(); });
+  };
   DM.histDraw = function (G, cx, px) {
     const H = DM.histOf(G);
     if (!H) return;
@@ -1137,7 +1141,17 @@
       cx.strokeStyle = DM.histPathOpen(G) ? 'rgba(255,214,90,.9)' : 'rgba(198,40,40,.75)';
       cx.beginPath(); H.path.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.stroke();
     }
-    if (H.draw) H.draw(G, cx, px);
+    // le scritte (i nomi dei posti) non si disegnano qui ma dopo, sopra muri e truppe (DM.histDrawTop): qui si mettono da parte
+    topText = [];
+    const tx = new Proxy(cx, {
+      get(t, p) {
+        if (p === 'fillText' || p === 'strokeText') return (...a) => topText.push({ p, a, m: t.getTransform(), s: { font: t.font, fillStyle: t.fillStyle, strokeStyle: t.strokeStyle, lineWidth: t.lineWidth, textAlign: t.textAlign, textBaseline: t.textBaseline, lineJoin: t.lineJoin } });
+        const v = t[p];
+        return typeof v === 'function' ? v.bind(t) : v;
+      },
+      set(t, p, v) { t[p] = v; return true; }
+    });
+    if (H.draw) H.draw(G, tx, px);
     if (!H.exitX) return;
     const x = H.exitX, y0 = H.coast ? lerp(H.coast, x) : 0, y1 = H.foot ? H.foot(x) : DM.H;
     cx.setLineDash([.4, .25]); cx.lineWidth = Math.max(.1, 3 * px); cx.strokeStyle = 'rgba(255,214,90,.95)';

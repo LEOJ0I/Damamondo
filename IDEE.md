@@ -9,6 +9,7 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 - Mostrare un'anteprima delle cose nuove e aspettare l'ok.
 - Spiegare bene ogni modifica prima di farla; dire sempre la propria opinione.
 - "Dimmi solo" / "non fare niente" = solo rispondere, nessuna modifica.
+- Se "vai pure" arriva prima di cominciare un lavoro, alla fine si salva su GitHub direttamente (dopo le prove), con l'anteprima.
 - Salvare su GitHub solo dopo "vai pure"; niente PR. Anche "va bene" vuol dire salvare, ma va letto nel contesto ("vai pure" è più chiaro).
 - I punti dell'Assedio (e i prezzi delle truppe) non si cambiano senza decidere insieme. "Non partire subito" = prima spiegare.
 - Nei testi del gioco "istantaneamente", mai "teletrasporto".
@@ -124,6 +125,8 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    Mustafa). Bot: la fanteria ottomana aspetta che i cannoni aprano una breccia, poi va dritta a Santo Stefano; i
    Viennesi in città si riparano a est e difendono la piazza. Tra bot circa metà e metà, quasi sempre dopo Sobieski.
    Niente dissenteria, niente Tartari.
+   Le scritte dei posti (in tutte le battaglie storiche) si disegnano sopra muri e truppe; «Santo Stefano» sta sopra
+   il cerchio della piazza (16 dicembre).
    Assedio (deciso): sulle torri salgono anche le macchine da guerra (gittata doppia come le truppe; non l'Ariete);
    nello schieramento chi difende mette una truppa direttamente su una torre libera toccandola.
 6. La Storia (Aprile): vedi la sezione «Idea: la Storia» qui sotto.
@@ -131,6 +134,9 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 8. Damamondo Regni (da progettare più avanti). Idee raccolte: biomi marini, cibo, stagioni, forme di governo, religioni, culture, commercio, dinastie, lingue, video.
 
 ## Altro
+- I file per le AI (llms.txt, llms-full.txt) si rifanno da soli con `npm run pagine`. Il 16 dicembre: in llms.txt la
+  modalità normale si chiama «la modalità normale» (prima «la modalità di sempre»: le AI la chiamavano Classico), il
+  Classico ha le sue differenze scritte chiare. Il 🧪 Laboratorio resta segreto: non va scritto nei file per le AI.
 - Le lingue: un aggiornamento al mese.
 - Uscite a ritmo (Gennaio = Battaglia e Assedio).
 - Il nuovo aspetto del gioco va fatto in una chat a parte.
@@ -251,8 +257,9 @@ Esempio dell'idea del giocatore: «Durante una notte scura l'Impero di Venx fu a
 montagne… dopo quasi un anno la capitale riuscì a sopravvivere con poco cibo… doveva solo riprendersi ciò che era suo…»
 
 Deciso:
-- In tutte le modalità, anche nel Classico (non cambia le regole, racconta soltanto); interruttore «📜 Scrivi la storia»
-  in Nuova partita. Separata da Regni e fatta prima: in Regni poi diventa più ricca (carestie, inverni, rivolte, re).
+- Nel Damamondo normale e nel Classico (non cambia le regole, racconta soltanto); interruttore «📜 Scrivi la storia»
+  in Nuova partita. Non nello Zombie (si gioca da soli contro le ondate), non in Battaglia e Assedio (lì una partita è un
+  giorno solo e c'è già il loro racconto: l'introduzione, i messaggi, «📜 la storia vera»). (Deciso il 16 dicembre.) Separata da Regni e fatta prima: in Regni poi diventa più ricca (carestie, inverni, rivolte, re).
 - Senza intelligenza artificiale: frasi già pronte ma tante e variate, al passato, con parole di collegamento
   («però», «intanto», «non sprecò tempo»), così non sembra un elenco. Funziona offline e gratis.
 - Regola d'oro: dice solo cose vere della partita («notte scura» solo se c'era la carta della notte, «poco cibo» solo se
@@ -265,17 +272,87 @@ Come funziona:
 2. Riconosce gli «episodi»: un attacco, una ritirata (verso dove: montagne, oltre il fiume, palude…), un assedio
    (nemici intorno a una città per tanti giri), una città che resiste, una riconquista.
 3. Li racconta a capitoli, uno per guerra.
-4. I giri diventano tempo vero: nel normale 1 giro = 1 stagione («nella primavera del secondo anno»; 4 giri = un anno);
-   in Regni 1 giro = mezzo mese («nella seconda metà di marzo»).
+4. I giri diventano tempo vero: 1 giro = mezzo mese (circa 15 giorni), uguale nel normale, nel Classico e in Regni
+   («nella seconda metà di marzo»; 6 giri = una stagione, 24 giri = un anno). La partita comincia a marzo dell'anno 1.
+   Nella Macchina del tempo resta 1 giro = 3 mesi (le date e le notizie sono quelle vere). (Deciso il 16 dicembre;
+   prima era 1 giro = 1 stagione.)
 
-Le guerre:
-- Nel Damamondo normale non si dichiara guerra: una guerra comincia al primo sparo o alla prima conquista tra due stati,
-  finisce quando uno viene eliminato o quando si alleano (consigliata; «Dichiara guerra / Fai la pace» = lavoro grande, dopo).
-- A fine guerra chi ha vinto le dà un nome («La guerra del Fiume Rosso»); se non scrive niente o ha vinto un bot,
-  il gioco ne propone uno («La guerra di Porto Ventoso», «La guerra dei 12 giri»). Il nome diventa il titolo del capitolo.
+Le guerre (deciso il 16 dicembre, prima nel 🧪 Laboratorio, nel normale e nel Classico, non nello Zombie):
+- All'inizio della partita nessuno è in guerra: bisogna dichiararla (un bottone, vale subito). Finché non c'è guerra due
+  stati non possono spararsi, conquistarsi o entrare negli edifici l'uno dell'altro. Attaccare un alleato o rompere la
+  pace senza dichiarare guerra non si può.
+- La pace (un trattato) si fa solo se tutti e due accettano. Anche le alleanze sono trattati.
+- I bot dichiarano guerra a tutti al primo giro e non accettano la pace (come già non accettano le alleanze); più avanti,
+  magari in Regni, un bot potrebbe accettare la pace quando sta perdendo.
+- Una guerra comincia con la dichiarazione e finisce quando uno viene eliminato o con la pace (o un'alleanza).
+- I nomi: il gioco mette subito un nome (alla guerra, alla pace, all'alleanza, per esempio con le città: «La guerra di
+  Porto Ventoso», «La pace di Altavalle», «Il patto di Altavalle»); chi ha vinto (o chi ha firmato) può cambiarlo quando
+  vuole dalla Storia. Online la partita non aspetta nessuno. Il nome della guerra diventa il titolo del capitolo.
+- Cambia le regole: quando esce dal Laboratorio va nel regolamento e si rifà il PDF.
+- FATTO (16 dicembre, 🧪 Laboratorio): in Nuova partita «🧪 Guerra e pace» (Sì/No, anche online col Laboratorio del capo;
+  non nello Zombie, nella Macchina del tempo, in Battaglia e Assedio). Nella Capitale, sotto «Altro», il riquadro «⚔️ Guerra
+  e pace»: con chi sei in guerra e in pace, «Dichiara guerra» (chiede conferma) e «Proponi la pace». Senza guerra non si
+  spara, non si bombarda, non si conquista, niente arrembaggio e le mine non scoppiano. Un'alleanza finisce la guerra;
+  chi esce da un'alleanza è in pace. I nomi delle guerre e delle paci arrivano con la Storia.
 
-Dove si legge: bottone «📜 La storia» nel menu della partita; alla fine nel riassunto; si salva con la partita; online la
-vedono tutti; più avanti un «Libro delle storie» nel profilo. Forse un filtro «solo le guerre» se diventa troppo lunga.
+FATTO, passi 1 e 3 (16 dicembre, 🧪 Laboratorio): in Nuova partita «🧪 📜 Scrivi la storia» (Sì/No, anche online col
+Laboratorio del capo; non nello Zombie, nella Macchina del tempo, in Battaglia e Assedio). Il gioco registra: l'inizio
+(gli stati e le capitali), le città fondate, prese, distrutte, la nuova capitale, l'inizio delle guerre (con 🧪 Guerra e
+pace la dichiarazione; senza, il primo colpo tra due stati), le battaglie (almeno 3 truppe perse in un turno; tante di
+fila diventano «una lunga serie di battaglie»), alleanze, uscite dalle alleanze, paci, gli stati sconfitti, la vittoria.
+Le città senza nome prendono un nome inventato (Altavalle, Roccasole; sul mare «Porto …»); se il giocatore ha dato un
+nome si usa il suo. Il racconto: un capitolo per ogni anno («Il primo anno», «Il secondo anno»…; deciso il 16 dicembre, meglio di un
+capitolo per guerra perché con tanti stati le guerre si accavallano), date a mezzo mese, «Passò più di un anno senza
+grandi fatti». Ogni guerra ha un nome: la prima città presa o distrutta, se no la capitale di chi è attaccato (un nome
+già usato da un'altra guerra non si riusa; tra gli stessi due stati «la seconda guerra di…»); la fine la ripete
+(«Generale Rosso vinse la guerra di Altaquercia»).
+Si legge col bottone 📜 in alto e alla fine («📜 Leggi la storia della partita»); si salva con la partita.
+FATTO anche il passo 2 (16 dicembre), gli episodi: l'assedio (almeno 3 truppe nemiche, più dei difensori, entro 2,5
+dalla città per almeno 4 giri = 2 mesi; «Ancora una volta … fu assediata»), la città che resiste (gli assedianti se ne
+vanno: «resistette per 9 mesi»), la città che cade dopo l'assedio («Dopo 3 mesi di assedio, … cadde»), la riconquista
+(una città che era già stata sua), la ritirata dopo una battaglia persa (le truppe rimaste si allontanano: verso una
+sua città, oltre il fiume, verso le montagne, nelle paludi, nella giungla, nel deserto…). I bot quasi non si ritirano:
+le ritirate escono soprattutto con le persone.
+FATTO anche i nomi (16 dicembre, deciso insieme): guerre, paci, alleanze e battaglie hanno un nome del gioco («La guerra
+di Altaquercia», «La pace di Roccasole», «Il patto di Fonteverde», «La battaglia del fiume»: la città più vicina, se no il
+fiume o il bioma; «La seconda battaglia di…»). Si cambia dalla finestra 📜, riquadro «✏️ I nomi», nel proprio turno:
+- una guerra finita con uno stato eliminato: decide da solo chi ha vinto;
+- una guerra in corso o finita con la pace: si vota tra chi la combatte (i due stati e i loro alleati); arriva la
+  richiesta come per le alleanze; chi propone conta come sì; passa se dice di sì più della metà (in due: tutti e due;
+  2 contro 2 non basta); una proposta alla volta, la nuova toglie la vecchia;
+- paci e alleanze: votano chi le ha firmate; battaglie: decide da solo chi l'ha vinta;
+- i bot non votano (se l'unica persona sei tu, decidi da solo); gli stati eliminati non votano;
+- a partita finita (non online) chi ha vinto può ancora cambiare i nomi delle sue vittorie;
+- un nome nuovo lo sanno tutti (notizia 📜); stesso filtro delle parolacce dei nomi degli stati; fino a 40 lettere.
+Le regole (16 dicembre): nel Regolamento, solo col Laboratorio acceso, i capitoli «⚔️ Guerra e pace 🧪» (G.1-G.6) e
+«📜 La Storia 🧪» (T.1-T.7); mai in regole.html, llms.txt e llms-full.txt (c'è una prova che lo controlla).
+Nel racconto: «scoppiava la Guerra delle Paludi», «la guerra «Tempesta»» se il nome non dice cos'è.
+Gli eroi (FATTO il 16 dicembre): una truppa diventa eroe se abbatte almeno 5 truppe nemiche, se è l'unica a difendere
+una città assediata che resiste, o se è la più vicina quando si prende una capitale. Nome a caso secondo l'epoca (le
+persone nome e cognome, nel Medioevo «da» un posto; niente truppe donne, deciso il 16 dicembre; i mezzi un nome di battaglia
+come «Tuono»). Si vede toccando la truppa (⭐) e nella Storia; se viene abbattuto «cadde in battaglia». Nessun effetto
+sul gioco. Regola T.7. In una partita coi bot vengono 3-6 eroi. Se cade subito dopo la frase che lo racconta:
+«Ma poco dopo cadde in battaglia» (navi «fu affondata», elicotteri e aerei «fu abbattuto»), senza ripetere il nome.
+Online (FATTO il 16 dicembre, in modo più semplice): in Damamondo la mappa è aperta, quindi la Storia è una sola,
+uguale per tutti, e racconta solo quello che tutti possono vedere: i Sottomarini nascosti non contano negli assedi e
+non diventano eroi; le truppe saltate su una mina non sono una battaglia. Se un giorno arriva una modalità con la
+nebbia vera (forse Regni), lì si farà la storia di ognuno.
+
+Dove si legge: bottone «📜 La storia» nel menu della partita; alla fine nel riassunto; si salva con la partita; più avanti
+un «Libro delle storie» nel profilo. Forse un filtro «solo le guerre» se diventa troppo lunga.
+Online (deciso il 16 dicembre): durante la partita ognuno legge solo la storia di quello che ha visto (niente segreti
+svelati: eserciti nascosti, tesori, nebbia); alla fine tutti leggono la storia intera.
+Le lingue: prima solo in italiano; nelle altre lingue arriva un po' alla volta (tante frasi da tradurre).
+
+I nomi (deciso il 16 dicembre):
+- Subito: stati, città, edifici (si possono già nominare), guerre, paci, alleanze.
+- Con gli episodi ricchi (passo 3): i nomi degli eserciti («L'Armata del Nord si ritirò sulle montagne»).
+- Gli eroi (nel normale e nel Classico): una truppa che fa qualcosa di speciale (ne elimina tante, resiste da sola, prende
+  una capitale) riceve un nome a caso, secondo l'epoca, ed entra nella Storia («Il soldato Marco Bellini difese da solo
+  il ponte di Altavalle per tre stagioni»).
+- Solo in Regni, facoltativo: i nomi di tutte le truppe. Le persone (Soldati, Cavalieri…) hanno nomi generati a caso,
+  i mezzi (Carrarmati, Elicotteri, Navi…) li sceglie il giocatore.
+- I nomi scritti dai giocatori passano dallo stesso filtro dei nomi di oggi (online li vedono tutti).
 
 Esempio di cosa potrebbe uscire:
 > «Nella primavera del secondo anno l'Impero di Venx fu attaccato dal Regno del Nord e dovette ritirarsi sulle montagne.
@@ -283,10 +360,31 @@ Esempio di cosa potrebbe uscire:
 > ancora, e il Regno del Nord dovette ritirarsi. Ora all'Impero di Venx restava solo una cosa da fare: riprendersi ciò
 > che era suo…»
 
-A passi: (1) il registro con i nomi; (2) il racconto a capitoli (attacchi, conquiste, capitali, vittorie);
-(3) gli episodi ricchi (ritirate, assedi, resistenze, riconquiste), le stagioni e i posti della mappa.
+A passi: (0) dichiarare guerra e fare la pace (nel Laboratorio); (1) il registro con i nomi; (2) il racconto a capitoli
+(attacchi, conquiste, capitali, vittorie); (3) gli episodi ricchi (ritirate, assedi, resistenze, riconquiste), le stagioni,
+i posti della mappa, gli eserciti con i nomi e gli eroi.
 
 In Regni (più avanti): dinastie e re (il giocatore è lo Stato), con soprannomi nati da cosa succede («il Saggio»,
 «il Conquistatore», «il Breve»); personaggi come piccoli easter egg (il pittore che dipinge la vittoria, l'esploratrice,
 il fornaio famoso, il predicatore contro le tasse come campanello d'allarme). Effetti sul gioco solo dove servono
 davvero (per esempio la crisi di successione). Tutto finisce nella Storia.
+
+## Damamondo Regni: cos'è (deciso il 16 dicembre)
+- È la modalità più immersiva: il secondo obiettivo di Damamondo. Partita semi-infinita o infinita, che imita la vita
+  vera: ognuno crea il suo mondo, con le sue politiche e la sua storia, insieme agli amici.
+- Non c'è sempre un vincitore: si gioca per far vivere il proprio regno, non solo per eliminare gli altri.
+- Non è pensato per più persone sullo stesso telefono: si gioca in tante sessioni, ognuno sul suo dispositivo.
+  Serve un posto dove il mondo resta salvato anche quando tutti hanno chiuso l'app (oggi l'online è tra telefoni
+  collegati insieme): è la scelta tecnica di base, da pensare presto.
+- Restare neutrali (come la Svizzera) è un modo vero di giocare: per far crescere l'economia, per accontentare il
+  popolo, o perché ci si diverte a disegnare le proprie città.
+- Tante novità per renderlo immersivo: cibo, città custom, culture, religioni, personaggi importanti, dinastie e re,
+  e il resto delle idee raccolte (punto 8 dei prossimi passi, e «In Regni» nella sezione della Storia).
+- Le città custom: si entra nella città con lo zoom e si decide dove vanno le costruzioni. Si possono disegnare anche
+  durante i turni degli altri (così nessuno aspetta), ma i cambiamenti diventano veri solo all'inizio del proprio
+  turno.
+- Da decidere: da cosa si comincia. Due candidati: il cibo, e lo zoom con le città custom. Proposta di Claude: la
+  città custom con il cibo dentro (case = gente, campi = cibo, granai = scorte per l'inverno), così le costruzioni
+  hanno un motivo e il cibo si vede.
+- Il consiglio dei 5 (16 dicembre) aveva pensato a partite di una sera sullo stesso telefono e con un vincitore:
+  quella parte del verdetto non vale. Vale l'idea che Regni deve dare scelte nuove, non solo cose da guardare.

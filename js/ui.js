@@ -175,7 +175,8 @@
     if (online() && G.phase === 'play') who = who.replace('<small>', '<small><span id="netTimer" class="ntimer" hidden></span>');   // ⏱️ online: il tempo per turno (lo scrive DM.Online ogni mezzo secondo)
     // online: la chat (con i messaggi non letti)
     const chat = online() && DM.Chat ? `<button type="button" class="hb chatbtn" data-chat="open" aria-label="Chat">💬<b id="chatBadge" class="badge"${DM.Chat.unread ? '' : ' hidden'}>${DM.Chat.unread > 9 ? '9+' : DM.Chat.unread}</b></button>` : '';
-    $('hud').innerHTML = menu + `<div class="who">${who}</div>` + chat + side + gear;
+    const story = G.story ? `<button type="button" class="hb storybtn" data-act="storyopen" aria-label="La storia della partita">📜</button>` : '';   // 🧪 la Storia
+    $('hud').innerHTML = menu + `<div class="who">${who}</div>` + chat + story + side + gear;
     if (online() && DM.Online.tmTick) DM.Online.tmTick();   // (il tempo si vede subito, senza aspettare mezzo secondo)
   }
 
@@ -256,12 +257,12 @@
     if (G.phase === 'over') {   // fine partita
       const W = winners();
       f.innerHTML = W ? `<p class="msg">${ui.msg || ''}</p><div class="win"><b>🤝 🏆 Ha vinto l’alleanza!</b><small>${W.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ')} · ${G.round} giri</small></div>` +
-        row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>' :
+        row((G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>' :
         `<p class="msg">${ui.msg || ''}</p><div class="win"><b style="color:${pcol(G.winner)}">🏆 ${G.names[G.winner]} ${G.bat && G.bat.hist ? 'hanno' : 'ha'} vinto!</b>` +
         (G.bat ? `<small>${G.round} giri · ${(n => n + (n === 1 ? ' truppa' : ' truppe'))(G.units.filter(u => u.o === G.winner).length)} ancora in campo (${pts(DM.battleValue(G, G.winner, true))})</small></div>` :
         `<small>${G.round} giri · ${(n => n + (n === 1 ? ' edificio' : ' edifici'))(DM.sitesOf(G, G.winner).length)} · ${DM.fmtN(DM.moneyOf(G, G.winner))} soldi</small></div>`) +
         (G.bat && G.bat.hist && DM.histOf(G) ? `<p class="hist"><b>📜 La storia vera</b><br>${DM.histOf(G).real}</p>` : '') +   // 🧪 Battaglie storiche: com'è andata davvero
-        row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
+        row((G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
       if (!ui.wonShown) { ui.wonShown = true; if (DM.Sfx) DM.Sfx.play('secretBig'); }
       return;
     }
@@ -381,11 +382,13 @@
       ` · velocità qui ${spd} cm` + (u.m ? (DM.movesLeft(G, u) ? ' · può muoversi ancora ' + (DM.movesLeft(G, u) > 1 ? DM.movesLeft(G, u) + ' volte' : '1 volta') : ' · già mossa') : DM.movesOf(A) > 1 ? ' · ' + DM.movesOf(A) + ' mosse per turno' : '') + (u.s ? ' · ha sparato' : '') +
       (u.bf && u.bf.until > G.round ? ' · bacca ' + DM.BIOME_NAME[u.bf.k] + ' fino al giro ' + (u.bf.until - 1) : '') +
       (u.bn > 0 ? ' · brucia ancora ' + u.bn + ' turni' : '') + (u.oc ? ' · in territorio nemico da ' + u.oc + ' giri' : '');
+    const hs = A.filter(v => v.hn).map(v => v.hn);   // 📜 gli eroi (🧪 la Storia)
+    if (hs.length) s += '<br>⭐ ' + (hs.length > 1 ? 'Eroi: ' : 'Eroe: ') + hs.map(esc).join(', ');
     if (u.cg) s += '<br>Carico: ' + DM.fmtInv(u.cg) + ` (${DM.cargoPts(u.cg)}/${DM.CARGO_CAP[u.t]} punti)`;
     if (look) return s + '<br><small>Truppa di ' + G.names[u.o] + allyMark(u.o) + '.</small>';
     if (u.o === G.p && u.g && !ui.mode) s += '<div class="r"><small>Fai uscire una truppa:</small>' + A.map(v => btn('leave', DM.trName(v.t, v.o) + ' ' + v.hp, v.id)).join('') + '</div>';
     if (u.o === G.p && !u.g) s += transportUI(u);
-    if (u.o !== G.p) s += DM.allied && DM.allied(G, G.p, u.o) ? '<br><small>🤝 Truppa di un tuo alleato (' + G.names[u.o] + ').</small>' : '<br><small>Truppa avversaria.</small>';
+    if (u.o !== G.p) s += DM.allied && DM.allied(G, G.p, u.o) ? '<br><small>🤝 Truppa di un tuo alleato (' + G.names[u.o] + ').</small>' : DM.noWar && DM.noWar(G, G.p, u.o) ? '<br><small>🕊️ Truppa di ' + G.names[u.o] + ': non siete in guerra.</small>' : '<br><small>Truppa avversaria.</small>';
     else if (u === ui.sel && !ui.mode) s += row(btn('deselect', 'Deseleziona'));
     return s;
   }
@@ -438,7 +441,7 @@
       `<input type="number" id="mq" value="${ui.moneyQty || 1000}" min="1000" step="1000" inputmode="numeric" aria-label="Soldi da spostare">` +
       btn('moneyin', 'Porta qui dalla Capitale') + btn('moneyout', 'Manda alla Capitale'));
     if (ui.cedeBTo) h += row('<small>Cedi a:</small>' + G.names.map((n, o) => o !== G.p && !G.players[o].out ? btn('cedebto', n, o) : '').join('') + btn('cancel', 'Annulla'));
-    h += roadUI(s) + cargoUI(s) + permUI(s) + (s.k === 'cap' ? allianceUI() : '');
+    h += roadUI(s) + cargoUI(s) + permUI(s) + (s.k === 'cap' ? dipUI() + allianceUI() : '');
     return h + '<small>Per far entrare una truppa: selezionala e tocca l’edificio.</small>';
   }
 
@@ -501,7 +504,7 @@
     if (al.length) h += '<br><small>Alleati: ' + al.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ') + '. Non vi conquistate e non vi sparate; gli edifici si usano insieme.</small>';
     else h += '<br><small>Con un alleato non vi conquistate, non vi sparate e usate gli edifici l’uno dell’altro. Mettetevi d’accordo anche in chat!</small>';
     DM.reqsFor(G, me).forEach(r => { h += '<p class="req">' + DM.reqText(G, r) + '</p>' + row(btn('reqans', 'Rifiuta', r.id + ':' + me + ':0') + btn('reqans', 'Accetta', r.id + ':' + me + ':1', 'go')); });
-    const wait = (G.reqs || []).filter(r => r.from === me);
+    const wait = (G.reqs || []).filter(r => r.from === me && r.k !== 'peace');
     if (wait.length) h += '<br><small>⏳ Aspetti la risposta: ' + wait.map(r => (r.k === 'ally' ? 'alleanza con ' + G.names[r.b] : r.k === 'use' ? 'permesso da ' + G.names[r.to[0]] : 'vittoria insieme')).join(', ') + '.</small>';
     const b = others.map(o => btn('askally', 'Chiedi alleanza a ' + G.names[o], o));
     if (al.length && DM.onlyAllies(G)) b.unshift(btn('askwin', '🏆 Proponi di vincere insieme', '', 'go'));
@@ -509,6 +512,25 @@
     // uscire chiede conferma (al posto dei pulsanti, così si vede subito)
     h += ui.allyLeave ? '<p class="req">Esci dall’alleanza? Lo sapranno tutti, e le tue truppe dentro gli edifici degli alleati (e le loro nei tuoi) escono subito.</p>' + row(btn('allyleaveyes', 'Sì, esco', '', 'warn') + btn('allyleaveno', 'No')) : row(b.join(''));
     return h + '</div>';
+  }
+  // 🧪 guerra e pace: nella tua Capitale, con chi sei in guerra; dichiarare guerra (chiede conferma) e proporre la pace
+  function dipUI() {
+    if (!G.dip || G.phase !== 'play') return '';
+    const me = G.p, rest = G.players.map((q, i) => i).filter(i => i !== me && !G.players[i].out && !DM.allied(G, me, i));
+    if (!rest.length) return '';
+    const war = rest.filter(o => DM.dipWar(G, me, o)), calm = rest.filter(o => !DM.dipWar(G, me, o));
+    const nm = o => `<b style="color:${pcol(o)}">${esc(G.names[o])}</b>`;
+    let h = '<div class="ally"><b>⚔️ Guerra e pace</b><br><small>' +
+      (war.length ? 'In guerra con ' + war.map(nm).join(', ') + '. ' : 'Non sei in guerra con nessuno. ') +
+      (calm.length ? 'In pace con ' + calm.map(nm).join(', ') + ': non vi sparate e non vi conquistate finché qualcuno non dichiara guerra.' : '') + '</small>';
+    const wait = (G.reqs || []).filter(r => r.from === me && r.k === 'peace');
+    if (wait.length) h += '<br><small>⏳ Aspetti la risposta: la pace con ' + wait.map(r => esc(G.names[r.b])).join(', ') + '.</small>';
+    if (ui.dipWar !== undefined && calm.includes(ui.dipWar)) {
+      return h + '<p class="req">Dichiari guerra a ' + nm(ui.dipWar) + '? Vale subito e lo sapranno tutti.</p>' + row(btn('dipwaryes', 'Sì, guerra', ui.dipWar, 'warn') + btn('dipwarno', 'No')) + '</div>';
+    }
+    const b = calm.map(o => btn('dipwar', '⚔️ Dichiara guerra a ' + esc(G.names[o]), o, 'warn'))
+      .concat(war.filter(o => !DM.isBot(G, o)).map(o => btn('dippeace', '🕊️ Proponi la pace a ' + esc(G.names[o]), o)));
+    return h + (b.length ? row(b.join('')) : '') + '</div>';
   }
   // le richieste per chi gioca su questo telefono (Accetta / Rifiuta sullo schermo) e gli avvisi per tutti
   const asked = new Set();
@@ -527,7 +549,7 @@
       if (asked.has(k)) return;
       asked.add(k);
       const who = me.length > 1 ? `<small>Per <b style="color:${pcol(o)}">${G.names[o]}</b>:</small> ` : '';
-      DM.announce({ key: 'req' + r.id + ':' + o, icon: r.k === 'ally' ? '🤝' : r.k === 'use' ? '🙏' : '🏆', text: who + DM.reqText(G, r),
+      DM.announce({ key: 'req' + r.id + ':' + o, icon: r.k === 'ally' ? '🤝' : r.k === 'use' ? '🙏' : r.k === 'peace' ? '🕊️' : r.k === 'name' ? '📜' : '🏆', text: who + DM.reqText(G, r),
         btns: [['Rifiuta', () => answer(r.id, o, false)], ['Accetta', () => answer(r.id, o, true), 'go']] });
     }));
   }
@@ -731,6 +753,7 @@
     if (u.bn > 0) c.push(chip('🔥 brucia ancora ' + u.bn + ' turni'));
     if (u.oc) c.push(chip('in territorio nemico da ' + u.oc + ' giri'));
     if (u.cg && DM.cargoPts(u.cg) > 0) c.push(chip('📦 ' + DM.fmtInv(u.cg)));
+    A.filter(v => v.hn).forEach(v => c.unshift(chip('⭐ ' + esc(v.hn), 'gold')));   // 📜 gli eroi (🧪 la Storia)
     if (G.bat && G.bat.siege && DM.siegeChip && DM.siegeChip(G, u)) c.push(chip(DM.siegeChip(G, u)));   // 🧪 Assedio: sulla torre, sulla scala
     if (G.bat && G.bat.hist && DM.histChip && DM.histChip(G, u)) c.push(chip(DM.histChip(G, u)));   // 🧪 Battaglie storiche (Gerusalemme: la torre che brucia)
     if (u.o !== G.p) c.push(chip(G.names[u.o]));
@@ -1064,6 +1087,11 @@
     allyleave: () => { ui.allyLeave = true; },
     allyleaveyes: () => { ui.allyLeave = false; ui.msg = DM.leaveAlliance(G, G.p); seenNews(); },
     allyleaveno: () => { ui.allyLeave = false; },
+    // 🧪 guerra e pace
+    dipwar: o => { ui.dipWar = +o; },
+    dipwarno: () => { delete ui.dipWar; },
+    dipwaryes: o => { delete ui.dipWar; ui.msg = DM.declareWar(G, G.p, +o); seenNews(); },
+    dippeace: o => { ui.msg = DM.askPeace(G, G.p, +o); },
     revoke: a => { const [id, o] = a.split(':'); const s = DM.siteById(G, id); if (s && s.o === G.p) { ui.msg = DM.revokePerm(G, s, +o); seenNews(); } },
     reqans: a => { const [id, o, y] = a.split(':').map(Number); answer(id, o, !!y); return true; },
     bombmode: k => {
@@ -1158,6 +1186,8 @@
       }
       DM.leaveGame(); DM.showMenu(online() ? 'multi' : 'home'); return true;
     },
+    // 📜 la Storia (🧪): si legge in una finestra sopra la partita
+    storyopen: () => { openStory(); return true; },
     netquit: () => { DM.leaveGame(); DM.showMenu('multi'); return true; },
     netbot: () => { DM.Online.botFor(G.p); return true; },
     fileyes: () => { const t = ui.pendingFile; ui.pendingFile = null; loadText(t, 'Partita aperta dal file.'); return true; },
@@ -1197,7 +1227,7 @@
     if (!b || b.disabled) return;
     const a = b.dataset.act, f = ACT[a];
     if (!f) return;
-    if (waitNet() && !['tomenu', 'netquit', 'netbot', 'cardok', 'goalok', 'deselect', 'done', 'cancel', 'download'].includes(a)) return;   // online: non è il mio turno
+    if (waitNet() && !['tomenu', 'netquit', 'netbot', 'cardok', 'goalok', 'deselect', 'done', 'cancel', 'download', 'storyopen'].includes(a)) return;   // online: non è il mio turno
     if (G && FXK[a]) {
       begin(FXK[a]);
       if (a === 'potion') pend.x = { potion: true, at: ui.selB ? [ui.selB.x, ui.selB.y] : null };
@@ -1207,6 +1237,65 @@
     if (pend && pend.fx) { const [k, x] = pend.fx(); pend.kind = k; pend.x = x; delete pend.fx; }
     if (!handled) draw(); else pend = null;
   }
+
+  // ---------- 📜 la Storia (🧪 Laboratorio) ----------
+  let storyEdit = -1, storyMsg = '';
+  // chi può dare i nomi da questo telefono, adesso: chi è di turno (online: solo nel proprio turno); a partita finita
+  // (non online) chi ha vinto una guerra o una battaglia, da solo (le votazioni non ci sono più)
+  function storyEditors() {
+    if (G.phase === 'play') return !waitNet() && !botNow() && !DM.isBot(G, G.p) ? [G.p] : [];
+    if (G.phase === 'over' && !online()) return localHumans();
+    return [];
+  }
+  // ✏️ i nomi di guerre, paci, alleanze e battaglie che si possono cambiare da qui
+  function storyNamesUI() {
+    if (!DM.storyNames) return '';
+    const eds = storyEditors();
+    let h = '';
+    DM.storyNames(G).forEach(z => {
+      const o = eds.find(q => { const R = DM.storyNameRight(G, z.i, q); return R && (R.alone || G.phase === 'play'); });
+      if (o === undefined) return;
+      const R = DM.storyNameRight(G, z.i, o), pend = (G.reqs || []).find(r => r.k === 'name' && r.ev === z.i);
+      const how = R.alone ? (eds.length > 1 ? 'decide ' + G.names[o] : 'decidi tu') : 'votano anche ' + R.to.map(q => G.names[q]).join(', ') + ': serve la maggior parte';
+      h += `<div class="storyname"><b>${esc(z.name)}</b> <small>(${esc(how)})</small>` +
+        (pend ? `<br><small>Proposta in attesa: «${esc(pend.nm)}» (di ${esc(G.names[pend.from])})</small>` : '') +
+        (storyEdit === z.i ? `<div class="r"><input id="storyNameIn" maxlength="${DM.STORY_NAME_MAX}" value="${esc(z.name)}" aria-label="Il nuovo nome"><button type="button" class="go" data-storysend="${z.i}:${o}">${R.alone ? 'Cambia' : 'Proponi'}</button></div>`
+          : `<div class="r"><button type="button" data-storyname="${z.i}">✏️ Cambia il nome</button></div>`) + '</div>';
+    });
+    return h ? '<h3>✏️ I nomi</h3><p class="sub">Il nome di una guerra lo decide chi l’ha vinta; finché è in corso (o se finisce con la pace) si vota tra chi la combatte. Le paci e le alleanze: chi le ha firmate. Le battaglie: chi le ha vinte.</p>' + h : '';
+  }
+  function openStory(keep) {
+    if (!G || !G.story || !DM.storyText) return;
+    if (!keep) { storyEdit = -1; storyMsg = ''; }
+    const C = DM.storyText(G);
+    $('storyBody').innerHTML = (C.length && C[0].paras.length ? '' : '<p class="sub">La storia comincia quando comincia la partita.</p>') +
+      C.map(c => `<h3>${esc(c.title)}</h3>` + c.paras.map(p => `<p>${esc(p)}</p>`).join('')).join('') +
+      storyNamesUI() + (storyMsg ? `<p class="msg">${esc(storyMsg)}</p>` : '') +
+      '<p class="sub">Dai un nome al tuo stato e alle tue città (nella Capitale, sotto «Altro»): la storia userà i tuoi nomi.</p>';
+    $('story').hidden = false;
+    const inp = $('storyNameIn');
+    if (inp) { inp.focus(); inp.select(); return; }
+    if (!keep) { const x = $('story').querySelector('[data-storyx]'); if (x) x.focus(); }
+  }
+  DM.openStory = openStory;
+  function storySend(b) {
+    const [i, o] = b.dataset.storysend.split(':').map(Number), inp = $('storyNameIn');
+    storyMsg = DM.storyAskName(G, o, i, inp ? inp.value : '');
+    storyEdit = -1;
+    seenNews();
+    openStory(true);
+    render();
+  }
+  document.addEventListener('click', e => {
+    const st = $('story');
+    if (!st || st.hidden) return;
+    const ed = e.target.closest('[data-storyname]'), sd = e.target.closest('[data-storysend]');
+    if (ed) { storyEdit = +ed.dataset.storyname; storyMsg = ''; openStory(true); return; }
+    if (sd) { storySend(sd); return; }
+    if (e.target.closest('[data-storyx]') || e.target === st) st.hidden = true;
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'storyNameIn') { const b = $('story').querySelector('[data-storysend]'); if (b) { e.preventDefault(); storySend(b); } } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('story') && !$('story').hidden) $('story').hidden = true; });
 
   // ---------- Barra dei comandi ----------
   function endTurn(byBot) {

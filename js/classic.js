@@ -357,7 +357,7 @@
   const airOnly = A => A.every(u => DM.TROOPS[u.t].kind === 'air');
   // la prima mina nemica lungo il percorso: restituisce dove si ferma l'esercito
   DM.mineOnPath = function (G, A, x0, y0, pts) {
-    const ms = (G.mines || []).filter(m => !ally(G, m.o, A[0].o) && (m.air || !airOnly(A)));
+    const ms = (G.mines || []).filter(m => !ally(G, m.o, A[0].o) && !(DM.noWar && DM.noWar(G, m.o, A[0].o)) && (m.air || !airOnly(A)));   // (🧪 senza guerra la mina non scoppia)
     if (!ms.length) return null;
     let px = 0, py = 0;
     const done = [];
@@ -375,7 +375,7 @@
   DM.explodeMine = function (G, m, A) {
     G.mines = G.mines.filter(z => z !== m);
     const hit = new Set(A.filter(u => m.air || DM.TROOPS[u.t].kind !== 'air'));
-    G.units.forEach(u => { if (!ally(G, u.o, m.o) && !u.carried && Math.hypot(u.x - m.x, u.y - m.y) <= C.MINE_R && (m.air || DM.TROOPS[u.t].kind !== 'air')) hit.add(u); });
+    G.units.forEach(u => { if (!ally(G, u.o, m.o) && !(DM.noWar && DM.noWar(G, m.o, u.o)) && !u.carried && Math.hypot(u.x - m.x, u.y - m.y) <= C.MINE_R && (m.air || DM.TROOPS[u.t].kind !== 'air')) hit.add(u); });
     hit.forEach(u => { u.hp -= C.MINE_DMG; });
     (G.boomFx = G.boomFx || []).push({ x: m.x, y: m.y });
     const dead = DM.cleanupDead(G);
