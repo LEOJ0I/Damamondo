@@ -126,7 +126,7 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    Niente dissenteria, niente Tartari.
    Assedio (deciso): sulle torri salgono anche le macchine da guerra (gittata doppia come le truppe; non l'Ariete);
    nello schieramento chi difende mette una truppa direttamente su una torre libera toccandola.
-6. La Storia.
+6. La Storia (Aprile): vedi la sezione «Idea: la Storia» qui sotto.
 7. Due libri delle regole.
 8. Damamondo Regni (da progettare più avanti). Idee raccolte: biomi marini, cibo, stagioni, forme di governo, religioni, culture, commercio, dinastie, lingue, video.
 
@@ -244,3 +244,49 @@ e poche righe chiare); poi il negozio con lo stesso stile, poi le altre schermat
   diventa grande mentre si sceglie. Zombie e Classico (un kit solo) restano come prima.
   Attenzione: i disegni sono anche gli stili che si vincono coi trofei dei kit (da cambiare se confonde).
 - Prossimo: il negozio con i disegni delle truppe e vita, danno, gittata, velocità.
+
+## Idea: la Storia (decisa insieme il 13-15 dicembre, da fare nel 🧪 Laboratorio)
+Il racconto della partita, scritto come un libro di storia, con i nomi che il giocatore dà a stati, città, edifici.
+Esempio dell'idea del giocatore: «Durante una notte scura l'Impero di Venx fu attaccato da… e dovette ritirarsi sulle
+montagne… dopo quasi un anno la capitale riuscì a sopravvivere con poco cibo… doveva solo riprendersi ciò che era suo…»
+
+Deciso:
+- In tutte le modalità, anche nel Classico (non cambia le regole, racconta soltanto); interruttore «📜 Scrivi la storia»
+  in Nuova partita. Separata da Regni e fatta prima: in Regni poi diventa più ricca (carestie, inverni, rivolte, re).
+- Senza intelligenza artificiale: frasi già pronte ma tante e variate, al passato, con parole di collegamento
+  («però», «intanto», «non sprecò tempo»), così non sembra un elenco. Funziona offline e gratis.
+- Regola d'oro: dice solo cose vere della partita («notte scura» solo se c'era la carta della notte, «poco cibo» solo se
+  il cibo esiste, per esempio con l'assedio per fame).
+
+Come funziona:
+1. Il gioco registra gli eventi con i nomi: nasce uno stato e la sua capitale, fondazioni, primo scontro tra due stati,
+   conquiste, cadute delle capitali, alleanze e tradimenti, eventi della mappa (vulcano, carte dei giri, mappe segrete),
+   la vittoria.
+2. Riconosce gli «episodi»: un attacco, una ritirata (verso dove: montagne, oltre il fiume, palude…), un assedio
+   (nemici intorno a una città per tanti giri), una città che resiste, una riconquista.
+3. Li racconta a capitoli, uno per guerra.
+4. I giri diventano tempo vero: nel normale 1 giro = 1 stagione («nella primavera del secondo anno»; 4 giri = un anno);
+   in Regni 1 giro = mezzo mese («nella seconda metà di marzo»).
+
+Le guerre:
+- Nel Damamondo normale non si dichiara guerra: una guerra comincia al primo sparo o alla prima conquista tra due stati,
+  finisce quando uno viene eliminato o quando si alleano (consigliata; «Dichiara guerra / Fai la pace» = lavoro grande, dopo).
+- A fine guerra chi ha vinto le dà un nome («La guerra del Fiume Rosso»); se non scrive niente o ha vinto un bot,
+  il gioco ne propone uno («La guerra di Porto Ventoso», «La guerra dei 12 giri»). Il nome diventa il titolo del capitolo.
+
+Dove si legge: bottone «📜 La storia» nel menu della partita; alla fine nel riassunto; si salva con la partita; online la
+vedono tutti; più avanti un «Libro delle storie» nel profilo. Forse un filtro «solo le guerre» se diventa troppo lunga.
+
+Esempio di cosa potrebbe uscire:
+> «Nella primavera del secondo anno l'Impero di Venx fu attaccato dal Regno del Nord e dovette ritirarsi sulle montagne.
+> Il Regno del Nord non sprecò tempo e cinse d'assedio Altavalle. Ma dopo quasi un anno di assedio Altavalle resisteva
+> ancora, e il Regno del Nord dovette ritirarsi. Ora all'Impero di Venx restava solo una cosa da fare: riprendersi ciò
+> che era suo…»
+
+A passi: (1) il registro con i nomi; (2) il racconto a capitoli (attacchi, conquiste, capitali, vittorie);
+(3) gli episodi ricchi (ritirate, assedi, resistenze, riconquiste), le stagioni e i posti della mappa.
+
+In Regni (più avanti): dinastie e re (il giocatore è lo Stato), con soprannomi nati da cosa succede («il Saggio»,
+«il Conquistatore», «il Breve»); personaggi come piccoli easter egg (il pittore che dipinge la vittoria, l'esploratrice,
+il fornaio famoso, il predicatore contro le tasse come campanello d'allarme). Effetti sul gioco solo dove servono
+davvero (per esempio la crisi di successione). Tutto finisce nella Storia.
