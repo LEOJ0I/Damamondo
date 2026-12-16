@@ -1,0 +1,173 @@
+# Damamondo: punto della situazione e idee per il futuro
+
+Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
+
+## Regole fisse
+- Provare con `npm test` e `npm run test:browser`.
+- Dopo modifiche al JS: `npm run pagine`.
+- Se cambiano le regole delle epoche: `npm run pdf` (Battaglia e Assedio sono solo nel Laboratorio, non nel PDF).
+- Mostrare un'anteprima delle cose nuove e aspettare l'ok.
+- Spiegare bene ogni modifica prima di farla; dire sempre la propria opinione.
+- "Dimmi solo" / "non fare niente" = solo rispondere, nessuna modifica.
+- Salvare su GitHub solo dopo "vai pure"; niente PR. Anche "va bene" vuol dire salvare, ma va letto nel contesto ("vai pure" è più chiaro).
+- I punti dell'Assedio (e i prezzi delle truppe) non si cambiano senza decidere insieme. "Non partire subito" = prima spiegare.
+- Nei testi del gioco "istantaneamente", mai "teletrasporto".
+- Idee nuove nel 🧪 Laboratorio. I confini seguono fiumi e creste.
+- Notifica alla fine dei lavori lunghi.
+
+## Fatto (dicembre 2026)
+- Assedio: chi difende compra le macchine; velocità piena dentro le mura; niente punti extra per il terreno; attacco ×0,8 se la città è già circondata.
+- Quadrato, armatura, sigle visibili solo se sbloccate, velocità dei bot in Impostazioni.
+- Danno ad area (Battaglia e Assedio), metà danno ai vicini, mai alle proprie truppe:
+  Catapulta cerchio 2 cm (300/150), Trabucco 1 cm (400/200), Cannone ovale 1×2 cm dietro il bersaglio (500/250), Drago 1,5 cm (600/300).
+- Assedio in collina: dentro le mura è Montagna, gittata doppia per chi tira da lontano.
+- Bot che difende migliorato.
+
+## Da decidere insieme
+- FATTO: in collina le macchine non raddoppiano più la gittata (sulla collina della città, di chiunque siano).
+- FATTO: bot che difende migliorato (compra più macchine: 2 nella piccola, 3-4 nella media; l'Ariete nemico solo quando è vicino alle mura;
+  si ripara anche dal danno ad area; la guardia resta in piazza; se il nemico entra, tutti combattono).
+- Prova bot contro bot (168 partite, città piccole e medie, senza le grandi): la difesa vince 94, l'attacco 74.
+  Pianura 17-16, collina 32-25, fiume 13-20 (meglio l'attacco), palude 32-13 (meglio la difesa).
+  Prima era: collina 51-6 per la difesa, pianura 2-31, fiume 0-33, palude 10-35.
+- FATTO: "colpita anche 1 truppa vicina" (prima "colpite").
+- Palude: la difesa vince 32-13, ma non per i giri (provato con un sesto in più invece di un terzo: 33-12, uguale; rimesso un terzo).
+  Il bot che attacca si impantana nella palude: va migliorato perché scelga il lato asciutto e le giri intorno.
+- FATTO: il bot che attacca non si impantana più. Erano due difetti: (1) una mossa rifiutata ("Lì non c'è posto")
+  dopo uno sparo non si annullava e lasciava la truppa sovrapposta a un'altra, bloccata per sempre (era un difetto
+  delle regole del movimento, non solo del bot: ora la truppa resta dov'era e la mossa non conta); (2) sulla riva di
+  un fiume il bot non trovava la strada per il ponte. Nuove partite (168): l'attacco vince 91, la difesa 77.
+  Pianura 22-11, collina 27-30, fiume 25-8, palude 17-28 (attacco-difesa). Prima palude 13-32.
+- FATTO (deciso insieme): col fiume i giri normali (non più un terzo in più); in pianura chi difende ha il 10% di punti in più.
+  Nuove partite (168, anche col bot che ora arriva a colpire): attacco 88, difesa 80.
+  Pianura 12-21, collina 32-25, fiume 26-7, palude 18-27 (attacco-difesa).
+1. DA DECIDERE: il fiume va ancora troppo all'attacco (26-7: togliere i giri non è servito, chi attacca vince presto);
+   la pianura ora va un po' alla difesa (forse +5% invece di +10%).
+
+- NUOVO: Battaglia, chi tira da lontano e chi vola vince troppo (bot contro bot: il Difensivo vince quasi sempre,
+  l'Assalto perde quasi sempre, l'Assalto aereo di Damamondo 18-0). Capire se è il bot (attacca a ondate?) o le regole,
+  prima di rimettere gli eserciti pronti.
+  Provato: il bot ora carica tutto insieme quando i nemici che tirano da lontano sono vicini, ma non basta.
+  Il problema sono le regole: un Balestriere costa 1 punto come un Fante ma vale molto di più
+  (50 Fanti contro 50 Balestrieri: 0-12; 16 Cavalieri contro 48 Balestrieri: 0-12).
+  Deciso di provare il Balestriere a 2 punti, ma prima misurato: non serve (anche 50 Fanti contro 25 Balestrieri: 0-12),
+  quindi NON messo. Trovato invece un difetto del bot: chi combatte corpo a corpo si fermava 1,2 cm dal nemico
+  e non colpiva mai (ora va dritto negli ultimi passi e colpisce). Il problema vero: con 10 mosse per turno
+  e 20 Fanti, metà dei Fanti non si muove mai; i Balestrieri sparano senza muoversi.
+  FATTO la «carica» (deciso insieme): nel gruppo, chi combatte corpo a corpo (anche la cavalleria, non le macchine), vicino
+  (entro 1 cm), fino a 10, si muove con UNA mossa; la strada è lunga al massimo quanto la velocità in pianura del più lento.
+  Non nell'Assedio. Anche i bot caricano. Termopili: Persiani 6, Greci 2 (prima 5-3), i Persiani si muovono quasi tutti.
+  MA i Fanti perdono ancora sempre contro i Balestrieri (50 contro 25: 0-12; 12 Cavalieri contro 48 Balestrieri: 0-12).
+  Il motivo vero: i Balestrieri sono più veloci dei Fanti (1,5 contro 1,2) e ogni turno arretrano di un passo e sparano;
+  i Fanti non li raggiungono mai. Provata la carica che corre (×1,5): quasi niente (1-11). DA DECIDERE una regola su chi
+  tira da lontano (per esempio: chi si muove spara meno lontano o a metà danno; chi ha un nemico addosso non spara).
+  Provato (solo nelle prove, il gioco non cambia) il Fante più veloce: a 1,5 i 50 Fanti battono 25 Balestrieri 9-3,
+  ma a parità di numero vincono ancora i Balestrieri (50-50: 2-10; 30-30: 0-12); a 1,8 come a 1,5.
+  DECISO: il Fante del Medioevo va a 1,5 dappertutto (come il Balestriere, anche negli altri biomi);
+  il Balestriere costa 2 punti solo in Battaglia e Assedio. La carica: entro 1 cm (non 2). Regole e PDF rifatti.
+
+## Prossimi passi, in ordine
+1. Finire la Battaglia: FATTO numero di giri (Pochi, Normali, Tanti, Senza limite) e «📍 Schiera da solo».
+   Eserciti pronti: decisi ma tolti per ora (vedi sotto), da rimettere quando la Battaglia è equilibrata. FATTO: Battaglia e Assedio online (col Laboratorio di chi crea la stanza).
+   La ritirata: solo se Battaglia e Assedio entrano in Damamondo Regni.
+   FATTO: ⏱️ tempo per turno online (Nessuno, 1, 2, 5 minuti; all'inizio 2): lo conta il telefono del capo; allo scadere
+   il turno passa (le mosse fatte restano); per schierare il tempo è doppio e chi non ha schierato si schiera da solo.
+2. Battaglie storiche: Termopili, Zama, Campaldino, Waterloo; Lepanto e Invincibile Armata per ultime (sul mare).
+   FATTO le Termopili (js/historic.js, solo Laboratorio): campo 40 × 28 disegnato a mano (mare, rupi che non si passano,
+   tre porte, muro dei Focesi con la porta dei Greci, l'Asopo con 2 ponti, il sentiero di Anopea che si apre ai Persiani
+   al giro 8). Persiani 76 truppe (36 Arcieri, 24 Spadaccini di cui 10 Immortali, 10 Legionari, 6 Cavalieri), Greci 33.
+   Vittoria: i Greci tenendo fino al giro 40; i Persiani con 15 truppe oltre la Porta di levante o eliminando i Greci.
+   Racconto all'inizio, «📜 la storia vera» alla fine. Nella Macchina del tempo con due filtri (Tipo ed Epoca),
+   anche online (ognuno sceglie la sua parte). Bot contro bot (8 partite): Persiani 5, Greci 3, sempre all'ultimo.
+   Nomi delle truppe: quelli normali dell'Antichità.
+   FATTO Zama (202 a.C.): pianura 40 × 28 con colline basse agli angoli. Romani 50 truppe (10 Veliti = Arcieri,
+   30 Legionari in manipoli con 3 corridoi, 4 + 6 Cavalieri di Lelio e Massinissa), Cartaginesi 51 (3 Elefanti davanti
+   ai corridoi, mercenari, Cartaginesi, 12 veterani, 3 + 3 Cavalieri). Vittoria normale della Battaglia.
+   🎺 Le trombe (DECISO: 5 colpi, solo a Zama): ogni colpo dei Romani spaventa l'Elefante; al 5º va in panico per 2 giri,
+   non obbedisce e all'inizio del turno cartaginese scappa 2,5 cm verso est travolgendo chi trova (400 danni, anche ai
+   Cartaginesi). Al massimo 2 panici per Elefante. Bot contro bot: senza trombe Cartaginesi 6-0; panico senza limite
+   Romani 6-0; una volta sola 2-12; al massimo 2 volte 8-8 (16 partite).
+   FATTO Waterloo (18 giugno 1815, Polvere da sparo): Francesi a ovest (40 Moschettieri, 10 Granatieri = la Guardia,
+   12 Ussari, 6 Cannoni), Alleati a est dietro la cresta di Mont-Saint-Jean e nelle 3 fattorie con le mura (Hougoumont,
+   La Haye Sainte, Papelotte; porta degli Alleati), 2 Cannoni sulla cresta. Regole: la cresta è bassa (niente gittata
+   doppia), 🌧️ fango nei primi 3 giri (Cannoni fermi, cavalleria a metà e senza carica), 🥁 colonne francesi (i
+   Moschettieri francesi vicini si muovono come nella carica), Prussiani al giro 24 dal bosco di Paris (20 Mo, 4 Us,
+   2 Cn, degli Alleati), «La Garde recule!» (senza Guardia vincono gli Alleati), Francesi vincono con 10 truppe oltre
+   la linea gialla. Bot contro bot: Francesi circa 1 su 4 (senza colonne e con 4 Cannoni alleati: sempre Alleati).
+   Da fare più avanti: Campaldino, poi quelle sul mare. Idea: un terreno «Collina» solo per le Battaglie (più dolce
+   della Montagna, disegnato verde).
+4. Assedio più immersivo: vedi la sezione «Idea: l'Assedio più immersivo» qui sotto. FATTO: truppe sulle torri,
+   torri in più, scale, torre d'assedio e petardo (Polvere). Fossato e ponte levatoio: insieme alla città da costruire.
+   Aspetto, suoni e racconto: forse in una chat apposta per il design.
+5. Assedi storici: Troia, Siracusa, Alesia, Gerusalemme 1099, Orléans, Vienna, Costantinopoli.
+6. La Storia.
+7. Due libri delle regole.
+8. Damamondo Regni (da progettare più avanti). Idee raccolte: biomi marini, cibo, stagioni, forme di governo, religioni, culture, commercio, dinastie, lingue, video.
+
+## Altro
+- Le lingue: un aggiornamento al mese.
+- Uscite a ritmo (Gennaio = Battaglia e Assedio).
+- Il nuovo aspetto del gioco va fatto in una chat a parte.
+
+## Idea: gli eserciti pronti (decisi insieme, da rimettere più avanti)
+Per la piccola (50 punti); nella media ×2, nella grande ×4. Nomi generici. Niente Assedio per ora.
+Si sceglie nel negozio durante lo schieramento: le truppe vanno nella riserva (quelle già in riserva tornano indietro).
+- Damamondo: ⚖️ Equilibrato 1 Carrarmato, 1 Elicottero, 10 Soldati · 🛡️ Difensivo 1 Elicottero, 35 Soldati ·
+  ⚔️ Assalto 1 Carrarmato, 25 Soldati · 🚁 Assalto aereo 3 Elicotteri, 5 Soldati
+- Antichità: ⚖️ Equilibrato 1 Catapulta, 3 Cavalieri, 5 Legionari, 10 Arcieri, 10 Spadaccini ·
+  🛡️ Difensivo 1 Catapulta, 13 Legionari, 16 Arcieri · ⚔️ Assalto 1 Elefante, 4 Cavalieri, 14 Spadaccini
+- Medioevo: ⚖️ Equilibrato 1 Trabucco, 4 Cavalieri, 1 Mago, 12 Balestrieri, 15 Fanti ·
+  🛡️ Difensivo 2 Trabucchi, 3 Maghi, 15 Balestrieri, 10 Fanti · ⚔️ Assalto 8 Cavalieri, 1 Mago, 5 Balestrieri, 18 Fanti ·
+  🐉 Il Drago 1 Drago, 2 Maghi, 9 Fanti (un Drago solo: media 1 Drago, 2 Maghi, 5 Cavalieri, 1 Trabucco, 12 Balestrieri, 24 Fanti;
+  grande 1 Drago, 4 Maghi, 15 Cavalieri, 3 Trabucchi, 35 Balestrieri, 49 Fanti)
+- Polvere da sparo: ⚖️ Equilibrato 1 Cannone, 1 Mongolfiera, 5 Ussari, 5 Granatieri, 25 Moschettieri ·
+  🛡️ Difensivo 2 Cannoni, 8 Granatieri, 30 Moschettieri · ⚔️ Assalto 1 Cannone, 12 Ussari, 8 Granatieri, 12 Moschettieri
+- Prove bot contro bot (150 partite, piccola): Difensivo quasi sempre primo, Assalto quasi sempre ultimo, Assalto aereo 18-0,
+  Drago 5-13. Ritocchi provati (più tiratori negli Assalti, 2 Elicotteri nell'Aereo): non cambiano quasi niente.
+- Ritirata (idea per Regni): tutto l'esercito lascia il campo, si salvano le truppe nella propria zona di partenza.
+
+## Idea: l'Assedio più immersivo (idee raccolte il 12 dicembre)
+Le idee del giocatore:
+- Torri sulle mura: si piazzano sulle mura della città, una truppa sopra per torre, con la gittata doppia.
+- Città da costruire: dentro case, campi coltivati e altri edifici.
+
+Le proposte di Claude:
+- Per chi attacca:
+  - Torre d'assedio: veicolo lento che porta truppe; quando arriva attaccato alle mura, chi c'è dentro scende oltre
+    le mura senza abbatterle (bilancia le torri di chi difende).
+  - Scale: la fanteria sale sulle mura, ma ci mette un turno intero e intanto è scoperta.
+  - Petardo (Polvere da sparo): una carica da attaccare a una porta per farla saltare.
+  - Bruciare i campi: si tolgono le scorte a chi difende.
+- Per chi difende: fossato (rallenta chi arriva) e ponte levatoio sulle porte.
+- Assedio per fame: con la città circondata, chi difende ha scorte per un certo numero di giri; granaio, campi e pozzo
+  le allungano; quando finiscono, la città si indebolisce a ogni giro.
+- La città costruita: ogni edificio deve servire a qualcosa nell'assedio.
+  Case: formano le strade (si combatte strada per strada fino alla piazza). Campi e granaio: scorte.
+  Pozzo: senza, le scorte finiscono prima. Caserma: i rinforzi entrano dentro la città.
+  Prima città già pronte secondo il numero mappa, poi un editor per costruirle durante lo schieramento, con i punti.
+- Aspetto e suoni: mura con crepe e macerie, la breccia resta visibile; fuoco e fumo; bandiere che cambiano colore
+  quando si prende la piazza; suoni di massi, porte che si spaccano, corno e campane; una musica per l'assedio.
+- Il racconto: la città ha un nome (per esempio «Rocca di Montefosco»); messaggi come «La porta nord cede!»;
+  alla fine un cronista racconta l'assedio.
+
+Ordine proposto:
+1. Truppe sulle torri.
+2. Torre d'assedio e scale (per bilanciare; meglio fare 1 e 2 insieme).
+3. Assedio per fame.
+4. Costruire la città (il lavoro più grande).
+
+Deciso e FATTO (16 dicembre), punti 1 e 2 insieme:
+- Torri in più: chi difende le fa nello schieramento su un pezzo di muro, 3 punti l'una, senza un massimo.
+- Una truppa a piedi per torre, gittata doppia (non si somma alla collina); da fuori metà danno, il corpo a corpo
+  da sotto non arriva (solo dalla scala o da dentro le mura). Salire e scendere costano una mossa.
+- Torre distrutta: chi c'è sopra cade dentro le mura e perde metà della vita.
+- Scale: fanteria di chi attacca entro 0,8 cm dal muro; prende mossa e sparo del turno, scoperta; il turno dopo scavalca.
+- Torre d'assedio: solo chi attacca, 6 punti, vita 3.000, lenta come l'Ariete, 6 truppe a piedi; attaccata alle mura
+  le fa scendere dentro la città.
+- Bot contro bot (168 assedi): chi attacca vince il 60% (prima il 63%); nelle città medie il 37% (prima il 54%).
+- Fame e città da costruire: si fanno nell'Assedio dopo, quando avremo deciso come funzionano in Damamondo Regni.
+- Petardo (FATTO 16 dicembre): il Petardiere (solo Polvere da sparo, chi attacca, 3 punti, vita 120) lo attacca a una
+  porta (mossa e sparo); se chi difende lo uccide nel suo turno non scoppia; al turno dopo si accende la miccia e alla
+  fine di quel turno la porta salta (100 di danno a chi è entro 1 cm, di tutti e due). Solo le porte.
+- Fossato e ponte levatoio: si fanno insieme alla città da costruire.
+

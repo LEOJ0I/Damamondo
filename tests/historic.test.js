@@ -1,0 +1,218 @@
+// 🧪 Le Battaglie storiche (js/historic.js): le Termopili e Zama
+const test = require('node:test'), assert = require('node:assert/strict');
+const load = require('./load');
+
+const newTE = (human) => { const DM = load(); const G = DM.newHist('termopili', human || [0, 1], 'normale'); return { DM, G }; };
+
+test('Termopili: il campo, gli eserciti già schierati, il muro dei Focesi con la porta, 40 giri', () => {
+  const { DM, G } = newTE();
+  assert.equal(DM.W, 40); assert.equal(DM.H, 28);
+  assert.deepEqual(G.names, ['Persiani', 'Greci']);
+  assert.equal(G.bat.hist, 'termopili'); assert.equal(G.bat.dep, false); assert.equal(G.bat.rounds, 40);
+  assert.equal(G.units.filter(u => u.o === 0).length, 76);
+  assert.equal(G.units.filter(u => u.o === 1).length, 33);
+  assert.equal(G.units.filter(u => u.o === 0 && u.path).length, 10);   // gli Immortali
+  assert.equal(G.units.filter(u => u.o === 1 && u.path).length, 5);    // i Focesi
+  assert.ok(G.walls.length >= 2 && G.walls.every(w => w.o === 1 && Math.abs(w.x1 - 24.6) < 1e-9));
+  assert.equal(G.walls.filter(w => w.gate).length, 1);
+  assert.deepEqual(G.players.map(q => q.pts), [0, 0]);   // non si compra niente
+  assert.equal(G.p, 0); assert.equal(G.round, 1);
+  // nessuna truppa sopra un'altra, nessuna in acqua o sulle rupi
+  for (const u of G.units) {
+    assert.ok(DM.baseSpeed(G, u.t, u.x, u.y, u.o) > 0, u.t + ' ' + u.x + ',' + u.y);
+    assert.ok(!DM.battleCrowd(G, u.t, u.o, u.x, u.y, u));
+  }
+});
+
+test('Termopili: le rupi non si passano; il sentiero per i Persiani si apre al giro 8 (i Greci lo usano sempre)', () => {
+  const { DM, G } = newTE();
+  const [x, y] = [23, 21.8];   // in mezzo al sentiero
+  assert.equal(DM.bAt(G, 30, 26), 'A');
+  assert.equal(DM.baseSpeed(G, 'S', 30, 26, 0), 0); assert.equal(DM.baseSpeed(G, 'S', 30, 26, 1), 0);
+  assert.equal(DM.baseSpeed(G, 'S', x, y, 0), 0);
+  assert.ok(DM.baseSpeed(G, 'S', x, y, 1) > 0);
+  assert.match(DM.histStatus(G), /sentiero dal giro 8/);
+  G.round = 8;
+  assert.ok(DM.baseSpeed(G, 'S', x, y, 0) > 0);
+  assert.match(DM.histStatus(G), /sentiero aperto/);
+});
+
+test('Termopili: nella porta del muro passano solo i Greci', () => {
+  const { DM, G } = newTE();
+  const g = G.walls.find(w => w.gate), wl = G.walls.find(w => !w.gate);
+  assert.ok(DM.wallBlocker(G, 0, g.x - .5, g.y, g.x + .5, g.y));
+  assert.equal(DM.wallBlocker(G, 1, g.x - .5, g.y, g.x + .5, g.y), null);
+  assert.ok(DM.wallBlocker(G, 1, wl.x - .5, wl.y, wl.x + .5, wl.y));
+});
+
+test('Termopili: al giro 8 il messaggio del sentiero; allo scadere dei giri vincono i Greci', () => {
+  const { DM, G } = newTE();
+  G.round = 7; G.p = 1;
+  assert.match(DM.endTurn(G), /Efialte/);
+  assert.equal(G.round, 8);
+  G.round = 40; G.p = 1;
+  const m = DM.endTurn(G);
+  assert.equal(G.phase, 'over'); assert.equal(G.winner, 1);
+  assert.match(m, /Vincono i Greci/);
+});
+
+test('Termopili: i Persiani vincono con 15 truppe oltre la Porta di levante, alla fine del loro turno', () => {
+  const { DM, G } = newTE();
+  const P = G.units.filter(u => u.o === 0 && DM.TROOPS[u.t].kind === 'land').slice(0, 15);
+  P.forEach((u, i) => { u.x = 36.3 + (i % 3) * .7; u.y = 10.5 + Math.floor(i / 3) * .7; });
+  assert.equal(DM.histPassed(G), 15);
+  const m = DM.endTurn(G);
+  assert.equal(G.phase, 'over'); assert.equal(G.winner, 0);
+  assert.match(m, /Vincono i Persiani/);
+});
+
+test('Termopili: si salva e si riapre (il campo, il sentiero, il muro)', () => {
+  const { DM, G } = newTE();
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(DM.histOf(H).id, 'termopili');
+  assert.equal(H.walls.length, G.walls.length);
+  assert.equal(H.units.filter(u => u.path).length, 15);
+  assert.equal(DM.baseSpeed(H, 'S', 23, 21.8, 0), 0);
+});
+
+test('Termopili: i bot giocano; gli Immortali aspettano all’imbocco del sentiero, poi lo prendono; i Greci restano nel passo', () => {
+  const { DM, G } = newTE([]);
+  let s = 7; DM.rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const end = DM.HIST.termopili.path[DM.HIST.termopili.path.length - 1];
+  for (let t = 0; t < 2 * 14 && G.phase === 'play'; t++) {
+    DM.botPlayTurn(G); if (G.phase === 'play') DM.endTurn(G);
+    if (G.round < 8) assert.ok(G.units.every(u => u.o !== 0 || !DM.histOnPath(G, u.x, u.y) || u.y <= DM.HIST.termopili.foot(u.x) + .3), 'nessun persiano sul sentiero prima del giro 8');
+  }
+  const imm = G.units.filter(u => u.o === 0 && u.path);
+  assert.ok(imm.some(u => u.x > 15 && u.y > 18), 'gli Immortali sono sul sentiero: ' + imm.map(u => u.x.toFixed(1) + ',' + u.y.toFixed(1)).join(' '));
+  assert.ok(G.units.filter(u => u.o === 1 && !u.path).every(u => u.x > 15), 'i Greci non escono dalla Porta di ponente');
+  assert.ok(end);
+});
+
+// ======== Zama ========
+const newZA = (human) => { const DM = load(); const G = DM.newHist('zama', human || [0, 1], 'normale'); return { DM, G }; };
+// un Romano (Arciere) tira a un Elefante: lo mette a tiro e spara
+const shootEl = (DM, G, el) => {
+  const a = G.units.find(u => u.o === 0 && u.t === 'F' && !u.s);
+  a.x = el.x - 1.5; a.y = el.y; G.shots = 0;
+  return DM.shootAt(G, a, { type: 'units', units: [el], lead: el });
+};
+
+test('Zama: il campo, gli eserciti già schierati, i tre corridoi davanti ai tre Elefanti', () => {
+  const { DM, G } = newZA();
+  assert.deepEqual(G.names, ['Romani', 'Cartaginesi']);
+  assert.equal(G.bat.hist, 'zama'); assert.equal(G.bat.rounds, 40); assert.equal(G.walls.length, 0);
+  assert.equal(G.units.filter(u => u.o === 0).length, 50);
+  assert.equal(G.units.filter(u => u.o === 1).length, 51);
+  const el = G.units.filter(u => u.t === 'T');
+  assert.equal(el.length, 3); assert.ok(el.every(u => u.o === 1));
+  // nei corridoi (all'altezza degli Elefanti) non c'è nessun Legionario romano
+  DM.HIST.zama.lanes.forEach(y => assert.ok(G.units.every(u => !(u.o === 0 && u.t === 'L' && Math.abs(u.y - y) < .45)), 'corridoio ' + y));
+  assert.match(DM.histStatus(G), /0\/5/);
+});
+
+test('Zama: al 5º colpo dei Romani l’Elefante va in panico; non obbedisce, scappa all’indietro e travolge anche i Cartaginesi', () => {
+  const { DM, G } = newZA();
+  const el = G.units.find(u => u.t === 'T');
+  for (let i = 1; i <= 4; i++) { assert.match(shootEl(DM, G, el), new RegExp(i + '/5')); }
+  assert.match(shootEl(DM, G, el), /panico/);
+  assert.ok(el.pn > G.round);
+  // un cartaginese proprio dietro l'Elefante
+  const c = G.units.find(u => u.o === 1 && u.t === 'S'); c.x = el.x + 1.2; c.y = el.y; const hp = c.hp;
+  const x0 = el.x, m = DM.endTurn(G);   // tocca ai Cartaginesi: l'Elefante scappa
+  assert.equal(G.p, 1);
+  assert.match(m, /scappano/);
+  assert.ok(el.x > x0 + 1, 'è scappato verso est');
+  assert.ok(!G.units.includes(c) || c.hp < hp, 'ha travolto il cartaginese');
+  assert.match(DM.moveUnit(G, el, el.x - 1, el.y), /panico/);
+  assert.match(DM.histStatus(G), /🎺/);
+  assert.equal(DM.histBadge(G, el), '🎺'); assert.equal(DM.histBadge(G, c), '');
+});
+
+test('Zama: si calma dopo 2 giri; al massimo 2 panici per Elefante', () => {
+  const { DM, G } = newZA();
+  const el = G.units.find(u => u.t === 'T');
+  for (let k = 0; k < 2; k++) {
+    G.p = 0;
+    for (let i = 0; i < 5; i++) shootEl(DM, G, el);
+    assert.ok(el.pn > G.round);
+    G.round = el.pn; G.p = 0;   // passati i 2 giri
+    assert.doesNotMatch(DM.moveUnit(G, el, el.x - .5, el.y) || '', /panico/);
+    G.units.filter(u => u.o === 0).forEach(u => { u.s = false; });
+  }
+  G.p = 0; el.hp = 3000;
+  const m = shootEl(DM, G, el);
+  assert.doesNotMatch(m, /si spaventa/);
+  assert.equal(el.pc, 2);
+  assert.match(DM.histStatus(G), /💪/);
+});
+
+test('Zama: si salva e si riapre; i bot giocano', () => {
+  const { DM, G } = newZA([]);
+  let s = 5; DM.rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  for (let t = 0; t < 2 * 6 && G.phase === 'play'; t++) { DM.botPlayTurn(G); if (G.phase === 'play') DM.endTurn(G); }
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(DM.histOf(H).id, 'zama');
+  assert.deepEqual(H.units.map(u => [u.t, u.fear || 0, u.pn || 0]), G.units.map(u => [u.t, u.fear || 0, u.pn || 0]));
+  assert.ok(G.units.some(u => u.o === 0 && u.x > 18) || G.units.some(u => u.o === 1 && u.x < 24), 'gli eserciti si sono mossi');
+});
+
+// ======== Waterloo ========
+const newWA = (human) => { const DM = load(); const G = DM.newHist('waterloo', human || [0, 1], 'normale'); return { DM, G }; };
+
+test('Waterloo: il campo, gli eserciti, le tre fattorie con le mura e la porta degli Alleati', () => {
+  const { DM, G } = newWA();
+  assert.deepEqual(G.names, ['Francesi', 'Alleati']); assert.equal(DM.mode, 'polvere');
+  assert.equal(G.units.filter(u => u.o === 0).length, 68);
+  assert.equal(G.units.filter(u => u.o === 1).length, 50);
+  assert.equal(G.units.filter(u => u.o === 0 && u.t === 'R').length, 10);   // la Guardia
+  assert.equal(G.walls.filter(w => w.gate).length, 3);
+  assert.ok(G.walls.every(w => w.o === 1));
+  const f = DM.HIST.waterloo.forts[1];   // La Haye Sainte: chi è dentro
+  assert.equal(G.units.filter(u => u.o === 1 && Math.abs(u.x - f.x) < f.w / 2 && Math.abs(u.y - f.y) < f.w / 2).length, 4);
+  assert.match(DM.histStatus(G), /fango[\s\S]*Prussiani dal giro 24[\s\S]*0\/10[\s\S]*Guardia 10/);
+});
+
+test('Waterloo: il fango (Cannoni fermi, cavalleria lenta), la cresta bassa, le colonne francesi', () => {
+  const { DM, G } = newWA();
+  const P = G.units.find(u => u.o === 0 && u.t === 'P');
+  assert.match(DM.moveUnit(G, P, P.x + .3, P.y), /fango/);
+  const K = G.units.find(u => u.o === 0 && u.t === 'K');
+  assert.equal(DM.speedAt(G, K, K.x + .5, K.y), 1.5);
+  assert.equal(DM.chargeOk(G, K), false);
+  // la cresta: niente gittata doppia
+  const S = G.units.find(u => u.o === 1 && u.t === 'S'); S.x = 28.5; S.y = 14; assert.equal(DM.bAt(G, S.x, S.y), 'M');
+  assert.equal(DM.stat(G, S)[1], 1.5);
+  // le colonne: i Moschettieri francesi vicini si muovono con una mossa sola
+  const col = G.units.filter(u => u.o === 0 && u.t === 'S').slice(0, 6);
+  assert.ok(col.every(u => DM.chargeOk(G, u)));
+  assert.equal(DM.chargeOk(G, G.units.find(u => u.o === 1 && u.t === 'S')), false);
+  G.round = 4; G.moved = 0;
+  const m = DM.groupMove(G, col, col[0].x + 1, col[0].y);
+  assert.match(m.msg, /colonne/); assert.equal(G.moved, 1);
+});
+
+test('Waterloo: al giro 24 arrivano i Prussiani (degli Alleati); senza la Guardia vincono gli Alleati', () => {
+  const { DM, G } = newWA();
+  G.round = 23; G.p = 1;
+  const m = DM.endTurn(G);
+  assert.match(m, /Prussiani/);
+  const pr = G.units.filter(u => u.pr);
+  assert.equal(pr.length, 26); assert.ok(pr.every(u => u.o === 1 && u.y > 22));
+  G.units = G.units.filter(u => !(u.o === 0 && u.t === 'R'));
+  G.p = 1;
+  const m2 = DM.endTurn(G);
+  assert.equal(G.phase, 'over'); assert.equal(G.winner, 1); assert.match(m2, /Garde recule/);
+});
+
+test('Waterloo: i Francesi vincono con 10 truppe oltre la linea; si salva e si riapre; i bot giocano', () => {
+  const { DM, G } = newWA([]);
+  let s = 3; DM.rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  for (let t = 0; t < 2 * 5 && G.phase === 'play'; t++) { DM.botPlayTurn(G); if (G.phase === 'play') DM.endTurn(G); }
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(DM.histOf(H).id, 'waterloo'); assert.equal(H.walls.length, G.walls.length);
+  assert.ok(G.units.filter(u => u.o === 0 && u.t === 'S').some(u => u.x > 18), 'i Francesi avanzano');
+  G.p = 0; G.units.filter(u => u.o === 0 && u.t === 'S').slice(0, 10).forEach((u, i) => { u.x = 36.5 + (i % 3) * .7; u.y = 10 + Math.floor(i / 3) * .8; });
+  const m = DM.endTurn(G);
+  assert.equal(G.phase, 'over'); assert.equal(G.winner, 0); assert.match(m, /Vincono i Francesi/);
+});

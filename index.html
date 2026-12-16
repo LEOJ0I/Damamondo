@@ -156,12 +156,8 @@
       <label class="row"><span>Animazioni e scosse dello schermo</span><input type="checkbox" id="setAnim" class="switch"></label>
       <label class="row"><span>Vibrazione<small id="setVibraNote"></small></span><input type="checkbox" id="setVibra" class="switch"></label>
       <label class="row"><span>Dettagli quando ingrandisci</span><input type="checkbox" id="setDetail" class="switch"></label>
+      <label class="row"><span>🤖 Turno dei bot veloce<small>I bot giocano senza pause. Si cambia anche durante il loro turno.</small></span><input type="checkbox" id="setBotFast" class="switch"></label>
       <label class="row"><span>💬 Chat scritta<small>Leggere e scrivere messaggi nelle partite online. I messaggi veloci restano sempre.</small></span><input type="checkbox" id="setChat" class="switch"></label>
-      <div id="setPrize" hidden>
-        <label class="row"><span>🎺 Sigla<small>Premi della mappa originale e dei trofei segreti</small></span>
-          <select id="setTheme"><option value="classica">Classica</option><option value="epica">Epica</option></select></label>
-        <label class="row" id="setGoldRow"><span>⭐ Capitale dorata<small>Per le persone, non per i bot</small></span><input type="checkbox" id="setGold" class="switch"></label>
-      </div>
       <label class="row" id="setLabRow" hidden><span>🧪 Laboratorio<small>Le modalità sperimentali, solo su questo dispositivo: ancora da provare, possono cambiare o sparire.</small></span><input type="checkbox" id="setLab" class="switch"></label>
       <small class="ver" id="setVersion"></small>
       <small class="ver" id="setLabNote" role="status"></small>
@@ -194,6 +190,7 @@
   <script src="js/turn.js"></script>
   <script src="js/battle.js"></script>
   <script src="js/siege.js"></script>
+  <script src="js/historic.js"></script>
   <script src="js/save.js"></script>
   <script src="js/bot.js"></script>
   <script src="js/scenario.js"></script>

@@ -11,6 +11,8 @@
     bombKind: '', berryKind: '', pz: null, choice: null, bridgeA: null, cargoQty: 0, cedeBTo: false, mineAt: null, rolling: false, bankQ: {}, bankFor: '', Z: 10,
     group: null, gshoot: false, gLast: null   // 🧪 Battaglia: il gruppo (truppe che si muovono e sparano insieme)
   };
+  // il turno dei bot più veloce: si ricorda nelle Impostazioni (lì si accende e si spegne anche fuori dal turno dei bot)
+  Object.defineProperty(ui, 'botFast', { get: () => !!DM.Prefs.get('botFast'), set: v => DM.Prefs.set({ botFast: !!v }), enumerable: true });
   const view = () => ({ sheets: $('oS').checked, biomes: $('oB').checked, terr: $('oR').checked, units: $('oU').checked, grid: $('oG').checked, detail: DM.Prefs.get('detail') !== false });
   const tapR = () => Math.max(.5, Math.min(1.5, 16 / ui.Z));   // circa 16 pixel, tra 0,5 e 1,5 cm
   const pcol = o => DM.PLAYER_COLORS[o];
@@ -161,18 +163,20 @@
     const gear = `<button type="button" class="hb gearbtn" data-settings aria-label="Impostazioni">${GEAR}</button>`;
     let who;
     if (G.phase === 'over' && G.bat && G.bat.draw) who = `<b>🤝 Pareggio!</b><small>Partita finita al giro ${G.round}</small>`;
-    else if (G.phase === 'over') who = winners() ? `<b>🏆 Vince l’alleanza!</b><small>${winners().map(o => `<span style="color:${pcol(o)}">${G.names[o]}</span>`).join(' · ')} · giro ${G.round}</small>` : `<b style="color:${pcol(G.winner)}">🏆 Vince ${G.names[G.winner]}!</b><small>Partita finita al giro ${G.round}</small>`;
+    else if (G.phase === 'over') who = winners() ? `<b>🏆 Vince l’alleanza!</b><small>${winners().map(o => `<span style="color:${pcol(o)}">${G.names[o]}</span>`).join(' · ')} · giro ${G.round}</small>` : `<b style="color:${pcol(G.winner)}">🏆 ${G.bat && G.bat.hist ? 'Vincono i' : 'Vince'} ${G.names[G.winner]}!</b><small>Partita finita al giro ${G.round}</small>`;
     else if (G.phase !== 'play') who = `<b>Preparazione</b><small>${G.phase === 'num' ? 'Quanti giocatori?' : G.names[G.p]}</small>`;
     else {
       const q = DM.cur(G);
       who = `<b style="color:${pcol(G.p)}"><i style="background:${(R => R && R.metal ? R.sw : pcol(G.p))(DM.lookOf(G, G.p) && DM.REWARDS[DM.lookOf(G, G.p).pcolor])}"></i>${G.names[G.p]}${DM.isBot(G, G.p) ? ' <span class="botmark" title="Bot">🤖</span>' : ''}${allyMark(G.p)}${DM.pioneerOf(G, G.p) ? ' <span class="pioneer" title="Pioniere 2026">🚀</span>' : ''}${DM.medalOf(G, G.p) ? ' ' + DM.medalOf(G, G.p) : ''}${DM.titleOf(G, G.p) ? ` <span class="ptitle">· ${DM.titleOf(G, G.p)}</span>` : ''}</b>` +
         (G.bat && G.bat.dep ? `<small>⚔️ Schieramento · ${pts(q.pts)}</small>` :   // 🧪 la Battaglia: prima si comprano e si schierano le truppe
-        `<small>${G.zb ? '🧟 Ondata' : 'Giro'} ${G.round}${G.bat ? '/' + G.bat.rounds : ''} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` + (G.bat ? ' · ⚔️ ' + pts(q.pts) : '') + (G.bat && G.bat.siege && DM.siegeStatus ? ' · ' + DM.siegeStatus(G) : '') +
+        `<small>${G.zb ? '🧟 Ondata' : 'Giro'} ${G.round}${G.bat && G.bat.rounds ? '/' + G.bat.rounds : ''} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` + (G.bat ? ' · ⚔️ ' + pts(q.pts) : '') + (G.bat && G.bat.siege && DM.siegeStatus ? ' · ' + DM.siegeStatus(G) : '') + (G.bat && G.bat.hist && DM.histStatus ? ' · ' + DM.histStatus(G) : '') +
         (q.noCap ? ' · <span class="warn">Senza Capitale!</span>' : '') + '</small>');
     }
+    if (online() && G.phase === 'play') who = who.replace('<small>', '<small><span id="netTimer" class="ntimer" hidden></span>');   // ⏱️ online: il tempo per turno (lo scrive DM.Online ogni mezzo secondo)
     // online: la chat (con i messaggi non letti)
     const chat = online() && DM.Chat ? `<button type="button" class="hb chatbtn" data-chat="open" aria-label="Chat">💬<b id="chatBadge" class="badge"${DM.Chat.unread ? '' : ' hidden'}>${DM.Chat.unread > 9 ? '9+' : DM.Chat.unread}</b></button>` : '';
     $('hud').innerHTML = menu + `<div class="who">${who}</div>` + chat + side + gear;
+    if (online() && DM.Online.tmTick) DM.Online.tmTick();   // (il tempo si vede subito, senza aspettare mezzo secondo)
   }
 
   function buttons() {
@@ -252,9 +256,10 @@
       const W = winners();
       f.innerHTML = W ? `<p class="msg">${ui.msg || ''}</p><div class="win"><b>🤝 🏆 Ha vinto l’alleanza!</b><small>${W.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ')} · ${G.round} giri</small></div>` +
         row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>' :
-        `<p class="msg">${ui.msg || ''}</p><div class="win"><b style="color:${pcol(G.winner)}">🏆 ${G.names[G.winner]} ha vinto!</b>` +
+        `<p class="msg">${ui.msg || ''}</p><div class="win"><b style="color:${pcol(G.winner)}">🏆 ${G.names[G.winner]} ${G.bat && G.bat.hist ? 'hanno' : 'ha'} vinto!</b>` +
         (G.bat ? `<small>${G.round} giri · ${(n => n + (n === 1 ? ' truppa' : ' truppe'))(G.units.filter(u => u.o === G.winner).length)} ancora in campo (${pts(DM.battleValue(G, G.winner, true))})</small></div>` :
         `<small>${G.round} giri · ${(n => n + (n === 1 ? ' edificio' : ' edifici'))(DM.sitesOf(G, G.winner).length)} · ${DM.fmtN(DM.moneyOf(G, G.winner))} soldi</small></div>`) +
+        (G.bat && G.bat.hist && DM.histOf(G) ? `<p class="hist"><b>📜 La storia vera</b><br>${DM.histOf(G).real}</p>` : '') +   // 🧪 Battaglie storiche: com'è andata davvero
         row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
       if (!ui.wonShown) { ui.wonShown = true; if (DM.Sfx) DM.Sfx.play('secretBig'); }
       return;
@@ -352,9 +357,11 @@
   function wallInfo(w) {
     const mine = w.o === G.p && !botNow(), q = DM.cur(G);
     let s = `<b style="color:${pcol(w.o)}">${DM.wallName ? DM.wallName(w) : 'Muro'}${w.up ? ' migliorato ❄️' : ''}</b> · vita ${DM.fmtN(w.hp)}/${DM.fmtN(w.mx)}`;
-    if (!mine) return s + '<br><small>Blocca le truppe di terra; si può colpire con qualsiasi truppa.</small>';
+    if (!mine) return s + '<br><small>Blocca le truppe di terra; si può colpire con qualsiasi truppa.' + (G.bat && G.bat.siege && DM.siegeWallNote && DM.siegeWallNote(G, w) ? ' ' + DM.siegeWallNote(G, w) : '') + '</small>';
     const b = [];
     if (w.up) b.push(btn('walltrig', '❄️ Fai scattare il congelamento', '', 'go'));
+    const sw = G.bat && G.bat.siege && DM.siegeWallActs ? DM.siegeWallActs(G, w) : [];   // 🧪 Assedio: altre torri
+    if (sw.length || (G.bat && G.bat.siege)) return s + row(sw.map(([k, label, no]) => btn('siegewall', label, k, no ? '' : 'go')).join('')) + '<small>' + (DM.siegeWallNote ? DM.siegeWallNote(G, w) : '') + '</small>';
     return s + row(b.join('')) + '<small>' + (w.up ? 'Il pezzo crolla e congela per 2 giri tutte le truppe entro 2 cm, anche le tue.' : 'Blocca le truppe di terra nemiche (gli Elicotteri volano sopra).') + '</small>';
   }
   function unitInfo(u, look) {
@@ -380,6 +387,7 @@
     const on = DM.aboard(G, v);
     const can = G.units.filter(u => u !== v && !DM.boardError(G, v, u));
     let h = T[v.t].riders ? `<br>In groppa: ${on.length ? DM.composition(on) : 'nessuno'} (${on.length} su ${DM.TROOP_CAP[v.t]})` + (v.zz ? ' · 💤 dorme nella Tana' : '')   // Medioevo: i Maghi in groppa al Drago
+      : T[v.t].seats ? `<br>A bordo: ${on.length ? DM.composition(on) : 'nessuno'} (${on.length} su ${T[v.t].seats} truppe a piedi)`   // 🧪 Assedio: la torre d'assedio
       : `<br>A bordo: ${on.length ? DM.composition(on) : 'nessuno'} (${DM.aboardPts(G, v)}/${DM.TROOP_CAP[v.t]} punti truppa)`;
     h += row(on.map(u => btn('unboard', 'Fai scendere ' + DM.trName(u.t, u.o), v.id + ':' + u.id)).join(''));
     h += row(can.map(u => btn('board', 'Fai salire ' + DM.trName(u.t, u.o) + (u.cg || DM.aboard(G, u).length ? ' (carico)' : ''), v.id + ':' + u.id)).join(''));
@@ -560,10 +568,13 @@
     $('ecoMsg').textContent = ui.msg && !/[<]/.test(ui.msg) ? ui.msg : '';
     $('bancoBox').hidden = true; $('ecoTab').textContent = 'Negozio';
     const live = G.phase === 'play' && !waitNet() && !botNow(), q = DM.cur(G), dep = G.bat.dep;
-    $('ecoT').innerHTML = `<div class="ecoHead">⚔️ Battaglia ${DM.battleSize(G).name.toLowerCase()}: <b>${pts(live ? q.pts : 0)}</b> da spendere</div>` +
+    $('ecoT').innerHTML = `<div class="ecoHead">${DM.isSiege && DM.isSiege(G) ? '🏰 Assedio' : '⚔️ Battaglia'} ${DM.battleSize(G).name.toLowerCase()}: <b>${pts(live ? q.pts : 0)}</b> da spendere</div>` +
+      (DM.isSiege && DM.isSiege(G) ? `<small class="sub">${DM.siegePointsText(G, viewer())}</small><br>` : '') +
       `<small>${dep ? 'Compra le truppe, poi mettile nella tua zona di partenza (📦 Riserva). Finché non premi «Pronto» puoi ridarle indietro: tornano i punti.' : 'I punti che avanzano sono i rinforzi: le truppe comprate adesso entrano dalla tua zona di partenza e si muovono dal turno dopo.'}</small>`;
-    const keys = DM.battleKeys(G);
-    $('shop').innerHTML = '<h4>Truppe</h4>' + keys.map(k => {
+    const keys = DM.battleKeys(G), inRes = live ? Object.values(q.res).reduce((t, n) => t + n, 0) : 0;
+    // «📍 Schiera da solo» (prima della battaglia, non nell'Assedio)
+    const ready = dep && !(DM.isSiege && DM.isSiege(G)) ? `<div class="item"><div class="what"><b>📍 Schiera da solo</b><div><small>Le truppe della riserva vanno nella tua zona di partenza: davanti chi combatte, dietro chi tira e chi cura.</small></div></div><button type="button" class="playonly${inRes ? ' go' : ''}" data-act="batauto"${live && inRes ? '' : ' disabled'}>Schiera</button></div>` : '';
+    $('shop').innerHTML = ready + '<h4>Truppe</h4>' + keys.map(k => {
       const pr = DM.battlePrice(k), why = live ? DM.battleBuyError(G, k) : 'non tocca a te', n = live ? q.res[k] || 0 : 0;
       return `<div class="item${why ? ' no' : ''}"><div class="what"><b>${DM.nameOf(k)}</b><div class="cost">${chip('⚔️ ' + pts(pr), 'gold')}${n ? chip('in riserva ' + n) : ''}</div>${why && live && !/abbastanza/.test(why) ? `<div class="soon">${why}</div>` : ''}</div>` +
         (dep && n ? `<button type="button" class="playonly" data-act="batsell" data-arg="${k}" aria-label="Ridai indietro ${DM.nameOf(k)}">−</button>` : '') +
@@ -711,6 +722,7 @@
     if (u.bn > 0) c.push(chip('🔥 brucia ancora ' + u.bn + ' turni'));
     if (u.oc) c.push(chip('in territorio nemico da ' + u.oc + ' giri'));
     if (u.cg && DM.cargoPts(u.cg) > 0) c.push(chip('📦 ' + DM.fmtInv(u.cg)));
+    if (G.bat && G.bat.siege && DM.siegeChip && DM.siegeChip(G, u)) c.push(chip(DM.siegeChip(G, u)));   // 🧪 Assedio: sulla torre, sulla scala
     if (u.o !== G.p) c.push(chip(G.names[u.o]));
     const head = `<div class="bt"><b style="color:${pcol(u.o)}">${u.g ? 'Esercito ' + u.an : DM.trName(u.t, u.o)}</b><small>${u.g ? DM.armyPts(A) + '/100 punti' : '❤ ' + DM.fmtN(u.hp) + '/' + DM.fmtN(t.hp)}</small></div>`;
     let h = head + `<div class="bc bs">${c.join('')}</div>`;
@@ -719,7 +731,7 @@
     if (G.bat && G.bat.dep) return h + `<div class="ba">${a('battake', '↩️', 'Togli')}${a('deselect', '✕', 'Lascia')}</div><div class="bw">Schieramento: «Togli» la rimette nella riserva. Le mosse e gli spari cominciano quando tutti sono pronti.</div>`;
     const why = DM.shootError(G, u), bt = [], heals = DM.canHeal && DM.canHeal(G, u), hwhy = heals ? DM.healError(G, u) : '';
     bt.push(a('movehint', '🦶', 'Muovi', left > 0 && !u.zz ? 'go' : 'dim'));
-    const noGun = heals && !u.g && !(t.dmg > 0);   // il Mago (Medioevo) e il Frate non combattono: niente Spara
+    const noGun = (heals || t.seats || t.petard) && !u.g && !(t.dmg > 0);   // (🧪 Assedio: nemmeno la torre d'assedio)   // il Mago (Medioevo) e il Frate non combattono: niente Spara
     if (!noGun) bt.push(heals && !u.g && T[u.t].magic ? a('shootu', '🔥', 'Fuoco', why ? 'dim' : '') : a('shootu', '🎯', 'Spara', why ? 'dim' : ''));
     if (heals) bt.push(a('healu', '✨', 'Cura', hwhy ? 'dim' : 'go'));   // il Mago (Medioevo): cura invece di sparare
     const boards = DM.canRaid && DM.canRaid(G, u), bwhy = boards ? DM.raidError(G, u) : '';
@@ -727,10 +739,13 @@
     if (u.g) { bt.push(a('armyadd', '➕', 'Aggiungi')); bt.push(a('more', '🚪', 'Fai uscire', ui.more ? 'on' : '')); }
     else if (!G.bat) bt.push(a('armyu', '🛡️', 'Esercito'));   // 🧪 Battaglia: niente eserciti
     else bt.push(a('groupu', '👥', 'Gruppo'));   // 🧪 Battaglia: muovere e sparare con più truppe insieme
+    const sAct = G.bat && G.bat.siege && DM.siegeActs ? DM.siegeActs(G, u) : [];   // 🧪 Assedio: sali sulla torre, la scala
+    sAct.forEach(([k, ico, label, no]) => bt.push(a('siegeact', ico, label, no ? 'dim' : 'go', k)));
     bt.push(a('deselect', '✕', 'Lascia'));
     const low = s => s.charAt(0).toLowerCase() + s.slice(1);
     return h + `<div class="ba">${bt.join('')}</div>` + (why && !ui.more && !noGun ? `<div class="bw">${u.zz ? '💤 ' + why : 'Spara: ' + low(why)}</div>` : '') + (heals && hwhy && !ui.more && !A.some(v => v.s) ? `<div class="bw">Cura: ${low(hwhy)}</div>` : '') +
-      (boards && bwhy && !ui.more && !A.some(v => v.s) && !why ? `<div class="bw">Arrembaggio: ${low(bwhy)}</div>` : '');
+      (boards && bwhy && !ui.more && !A.some(v => v.s) && !why ? `<div class="bw">Arrembaggio: ${low(bwhy)}</div>` : '') +
+      sAct.filter(z => z[3] && !ui.more).map(z => `<div class="bw">${z[2]}: ${low(z[3])}</div>`).join('');
   }
   // edificio appena scelto: se sopra non c'è posto per il fumetto, la mappa scende un po'
   function roomForBubble(s) {
@@ -1148,11 +1163,14 @@
     cardok: () => { const c = G.cardsShown && G.cardsShown.shift(); if (c) ui.cardFx = c; },   // dopo l'OK: l'animazione della carta
     upg: k => { resetModes(); ui.mode = 'upg'; ui.upgK = k; ui.msg = k === 'upg_ponte' ? 'Tocca il tuo ponte da portare al liv. 2 (serve un miglioramento per ogni cm).' : k === 'upg_mina' ? 'Tocca la tua mina da migliorare.' : 'Tocca il pezzo di muro da migliorare.'; },
     walltrig: () => { ui.msg = DM.triggerWall(G, ui.selW); ui.selW = null; },
+    siegewall: k => { ui.msg = DM.siegeWallAct(G, ui.selW, k); },   // 🧪 Assedio: altre torri (schieramento)
+    siegeact: k => { ui.msg = DM.siegeAct(G, ui.sel, k); },         // 🧪 Assedio: sali sulla torre, la scala
     moneyin: () => { ui.msg = DM.moveMoney(G, ui.selB, ui.moneyQty || 1000, true); },
     moneyout: () => { ui.msg = DM.moveMoney(G, ui.selB, ui.moneyQty || 1000, false); },
     buyk: k => { if (G.phase === 'play') ui.msg = DM.buy(G, ui.selB, k); },
     batbuy: k => { if (G.phase === 'play' && G.bat) ui.msg = DM.battleBuy(G, k); },   // 🧪 Battaglia: il negozio a punti
     batsell: k => { if (G.phase === 'play' && G.bat) ui.msg = DM.battleRefund(G, k); },
+    batauto: () => { if (G.phase === 'play' && G.bat) ui.msg = DM.battleAutoDeploy(G); },   // 🧪 Battaglia: «Schiera da solo»
     battake: () => { const u = ui.sel; if (!u || !G.bat) return; ui.msg = DM.battleTake(G, u); ui.sel = null; },
     bankq: a => { const [m, d] = a.split('|'), k = bankLots(ui.selB, m), n = ui.bankQ[m] || 1; ui.bankQ[m] = d === 'all' ? k : Math.max(1, Math.min(k, n + +d)); },
     banksell: m => { if (G.phase === 'play') { ui.msg = DM.sell(G, ui.selB, m, ui.bankQ[m] || 1); ui.bankQ = {}; } },
@@ -1161,8 +1179,8 @@
   };
 
   // azioni dei pulsanti che mostrano un'animazione (le altre: solo pannelli)
-  const FXK = { banksell: 'act', roadsend: 'act', allyleaveyes: 'act', revoke: 'act', buyk: 'act', moneyin: 'act', moneyout: 'act', upg: 'tap', walltrig: 'act', deployhere: 'act', upgrade: 'act', makecap: 'act', inside: 'act', choose: 'act', potion: 'act', cedebto: 'act', load: 'act', unload: 'act',
-    cedeto: 'act', cedenew: 'act', board: 'act', unboard: 'act', leave: 'act', batbuy: 'act', batsell: 'act', battake: 'act' };
+  const FXK = { banksell: 'act', roadsend: 'act', allyleaveyes: 'act', revoke: 'act', buyk: 'act', moneyin: 'act', moneyout: 'act', upg: 'tap', walltrig: 'act', siegewall: 'act', siegeact: 'act', deployhere: 'act', upgrade: 'act', makecap: 'act', inside: 'act', choose: 'act', potion: 'act', cedebto: 'act', load: 'act', unload: 'act',
+    cedeto: 'act', cedenew: 'act', board: 'act', unboard: 'act', leave: 'act', batbuy: 'act', batsell: 'act', battake: 'act', batauto: 'act' };
   function onAction(e) {
     const b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;
@@ -1190,6 +1208,15 @@
     if (DM.isBot(G, G.p)) focusBotHome(); else focus();
     return draw();
   }
+
+  // ⏱️ online: il tempo è scaduto, il turno passa (le mosse fatte restano); false se ora non si può (un dado che gira…)
+  DM.netEndTurn = () => {
+    if (!G || !online() || G.p !== DM.Online.seat || G.phase !== 'play' || ui.rolling || botNow() || waitNet()) return false;
+    const p0 = G.p, r0 = G.round, dep = G.bat && G.bat.dep && DM.battleDeployTimeUp ? DM.battleDeployTimeUp(G) : '';   // 🧪 schieramento: prima si schiera da solo
+    endTurn();
+    if (dep) ui.msg = '⏱️ Tempo scaduto: ' + dep + '. ' + (ui.msg || '');
+    return G.p !== p0 || G.round !== r0 || G.phase !== 'play';
+  };
 
   // ---------- Bot: giocano da soli, un'azione alla volta, con le animazioni ----------
   let botSeq = 0, botBusy = false;
@@ -1494,7 +1521,7 @@
       const t = toasts.shift(), r = DM.REWARDS[t.prize];
       let el = $('toast');
       if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-      el.innerHTML = `<span class="big">🏆</span><div><b>Trofeo sbloccato: ${t.name}!</b><small>🎁 ${r.name}${t.prize2 ? ' + ' + DM.REWARDS[t.prize2].name : ''}${r.kind === 'soon' ? ' (in arrivo)' : r.kind === 'theme' ? ' · sceglila nelle Impostazioni ⚙️' : ' · sceglilo in 🎨 Personalizza'}</small></div>`;
+      el.innerHTML = `<span class="big">🏆</span><div><b>Trofeo sbloccato: ${t.name}!</b><small>🎁 ${r.name}${t.prize2 ? ' + ' + DM.REWARDS[t.prize2].name : ''}${r.kind === 'soon' ? ' (in arrivo)' : r.kind === 'theme' ? ' · sceglila in 🎨 Personalizza' : ' · sceglilo in 🎨 Personalizza'}</small></div>`;
       el.hidden = false; toastOn = true;
       if (DM.Sfx) DM.Sfx.play('secret');
       setTimeout(() => { el.hidden = true; toastOn = false; setTimeout(nextToast, 250); }, 4200);

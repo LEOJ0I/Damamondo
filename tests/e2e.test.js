@@ -866,6 +866,8 @@ test('mappe segrete: numero 0 = la Terra di oggi, messaggio e Esploratore', asyn
   assert.equal(await page.locator('li.tr.ok').count(), 1);
   await page.click('.stack [data-m=personalizza]');
   assert.ok(await page.locator('[data-arg="ptitle:minatore"]').isDisabled(), 'premio non ancora vinto');
+  // la sigla sta qui (non più nelle Impostazioni): le sigle segrete non si vedono finché non si sbloccano (con la sola Classica niente scheda)
+  assert.equal(await page.locator('[data-arg^="theme:"]').count(), 0, 'niente sigle segrete in vista');
   await page.click('[data-arg="ptitle:esploratore"]');
   assert.equal(await page.locator('[data-arg="ptitle:esploratore"]').getAttribute('aria-pressed'), 'true');
   assert.equal(await ev(() => DM.Prefs.get('ptitle')), 'esploratore');
@@ -904,9 +906,14 @@ test('mappa originale: si sblocca con tutte le mappe segrete (numero 6), poi sig
   await page.click('.explorer[data-m=segreti]');
   assert.match(await page.locator('#menu').innerText(), /Sbloccata: la mappa originale\. Il suo numero\? 🎲 È la faccia del dado opposta a quella che fa eruttare i vulcani/);
   await shot('orig-esploratore-1');
-  // le Impostazioni non mostrano ancora i premi
+  // le Impostazioni non hanno i premi (sono in Personalizza), ma hanno il turno dei bot veloce
   await page.click('#menu [data-settings]');
-  assert.equal(await page.locator('#setPrize').isHidden(), true);
+  assert.equal(await page.locator('#setPrize').count(), 0);
+  assert.equal(await page.locator('#setGold').count(), 0);
+  await page.check('#setBotFast');
+  assert.equal(await ev(() => DM.ui.botFast), true);
+  await page.uncheck('#setBotFast');
+  assert.equal(await ev(() => DM.ui.botFast), false);
   await page.click('#setClose');
   await page.locator('[data-m=home]').first().click();
   await newFromMenu(2, 6);
@@ -918,27 +925,22 @@ test('mappa originale: si sblocca con tutte le mappe segrete (numero 6), poi sig
   await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
   await page.locator('[data-m=continua]').first().click();
   assert.equal(await ev(() => DM.game.map.secret), 'originale');
-  // premi nelle Impostazioni: sigla epica e capitale dorata
-  await page.click('#hud [data-settings]');
-  assert.equal(await page.locator('#setPrize').isHidden(), false);
-  assert.deepEqual(await page.locator('#setTheme option').evaluateAll(o => o.map(x => x.value)), ['classica', 'epica'], 'le sigle dei trofei segreti solo dopo averli vinti');
+  // premi (in Personalizza): sigla epica e capitale dorata
+  assert.deepEqual(await ev(() => DM.Music.themes.filter(DM.Music.themeOk)), ['classica', 'epica'], 'le sigle dei trofei segreti solo dopo averli vinti');
   // con i trofei segreti: Lampo, Leggenda e Spaziale (si sentono senza errori)
   const trof = await ev(() => localStorage.getItem('damamondo-trofei'));
   await ev(() => ['lampo', 'leggenda', 'spaziale'].forEach(id => DM.Trophies.unlock(id)));
-  await page.click('#setClose'); await page.click('#hud [data-settings]');
-  assert.deepEqual(await page.locator('#setTheme option').evaluateAll(o => o.map(x => x.value)), ['classica', 'epica', 'lampo', 'leggenda', 'spaziale']);
+  assert.deepEqual(await ev(() => DM.Music.themes.filter(DM.Music.themeOk)), ['classica', 'epica', 'lampo', 'leggenda', 'spaziale']);
   for (const t of ['lampo', 'leggenda', 'spaziale']) {
-    await page.selectOption('#setTheme', t);
+    await ev(t => DM.Music.setTheme(t), t);
     assert.equal(await ev(() => DM.Music.theme), t);
     const rms = await ev(async t => { const b = await DM.Music.render(6, [], null, t); const d = b.getChannelData(0); let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i]; return Math.sqrt(s / d.length); }, t);
     assert.ok(rms > .005, t + ' suona');
   }
   await ev(t => { if (t === null) localStorage.removeItem('damamondo-trofei'); else localStorage.setItem('damamondo-trofei', t); }, trof);
   assert.equal(await ev(() => DM.Music.theme), 'classica', 'senza il trofeo torna la sigla classica');
-  await page.selectOption('#setTheme', 'epica');
-  await page.check('#setGold');
+  await ev(() => { DM.Music.setTheme('epica'); DM.Prefs.set({ gold: true, pcap: '' }); });
   assert.deepEqual(await ev(() => [DM.Prefs.get('theme'), DM.Prefs.get('gold')]), ['epica', true]);
-  await page.click('#setClose');
   // la capitale dorata si disegna (anche nel disegno: un punto della stella è oro, non del colore del giocatore)
   const G = await ev(() => { const G = DM.game; return G.sites.filter(s => s.k === 'cap').length; });
   if (!G) {   // capitali non ancora messe: le mettono i bot per fare prima
@@ -963,7 +965,12 @@ test('mappa originale: si sblocca con tutte le mappe segrete (numero 6), poi sig
   await newFromMenu(2, 999999999999999);
   assert.deepEqual(await ev(() => [DM.game.seed, DM.game.map.symbol]), [999999999999999, true]);
   assert.doesNotMatch(await info(), /ultima parola/, 'col numero dei 9 niente indizio');
-  await page.click('#toMenu'); await page.click('.explorer[data-m=segreti]');
+  await page.click('#toMenu');
+  // in Personalizza: la Classica e la Epica, le altre (ancora chiuse) non si vedono
+  await ev(() => DM.showMenu('personalizza'));
+  assert.deepEqual(await page.locator('#menuBody [data-arg^="theme:"]').evaluateAll(b => b.map(x => x.dataset.arg)), ['theme:classica', 'theme:epica']);
+  await ev(() => DM.showMenu('home'));
+  await page.click('.explorer[data-m=segreti]');
   await ev(() => { localStorage.removeItem('damamondo-segreti'); DM.Prefs.set({ theme: 'classica', gold: false }); });
   await page.locator('[data-m=home]').first().click();
   assert.deepEqual(errors, []);
@@ -1769,6 +1776,117 @@ test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita o
   await ctx2.close();
 });
 
+test('🧪 multiplayer: Battaglia online (col Laboratorio del capo): l’amico la suggerisce, ognuno schiera senza vedere l’altro', async () => {
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const A = await ctx2.newPage(), B = await ctx2.newPage(), errs = [];
+  [A, B].forEach(p => p.on('pageerror', e => errs.push(e.message)));
+  for (const p of [A, B]) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); }
+  await A.evaluate(() => DM.Prefs.set({ lab: true }));   // il Laboratorio solo sul telefono del capo
+  for (const p of [A, B]) { await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
+  const until = (p, re, t) => p.waitForFunction(r => new RegExp(r).test(document.body.innerText), re.source, { timeout: t || 15000 });
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode');
+  const code = await A.locator('.roomcode').innerText();
+  await B.fill('#mcode', code); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  await until(B, /Tipo di partita/);
+  await B.click('[data-m=mtip][data-arg="bat:gt=battaglia"]');
+  await until(A, /propone: una Battaglia/);
+  await A.click('[data-m=mtipsi]');
+  await until(B, /Il campo/);
+  assert.equal(await B.locator('[data-m=mtip][data-arg="np=5"]').count(), 0, 'la Battaglia al massimo in 4');
+  await A.click('[data-m=mbat][data-arg="giri=pochi"]');
+  await until(B, /Al massimo 30 giri/);
+  await shot('battaglia-online-stanza', B);
+  await A.click('[data-m=mvia]');
+  for (const P of [A, B]) await P.waitForFunction(() => DM.game && DM.game.bat && DM.game.bat.dep, null, { timeout: 20000 });
+  assert.deepEqual(await B.evaluate(() => [DM.game.bat.k, DM.game.bat.rounds, DM.viewer(DM.game), DM.game.p]), ['piccola', 30, 1, 0]);
+  // il capo compra e schiera; l'amico non vede le sue truppe
+  await A.click('#hud [data-side=ecoP]');
+  for (let i = 0; i < 5; i++) await A.click('#shop [data-act=batbuy][data-arg=S]');
+  await A.click('#shop [data-act=batauto]');
+  await A.waitForFunction(() => DM.game.units.filter(u => u.o === 0).length === 5);
+  await A.click('#side .x');
+  await A.click('#end');
+  await until(B, /Tocca a te/);
+  assert.equal(await B.evaluate(() => DM.game.units.filter(u => u.o === 0).length), 5);
+  assert.equal(await B.evaluate(() => DM.game.units.filter(u => u.o === 0).every(u => DM.hiddenFrom(DM.game, u, 1))), true, 'lo schieramento dell’altro non si vede');
+  await B.click('#hud [data-side=ecoP]');
+  for (let i = 0; i < 5; i++) await B.click('#shop [data-act=batbuy][data-arg=S]');
+  await B.click('#shop [data-act=batauto]');
+  await B.waitForFunction(() => DM.game.units.filter(u => u.o === 1).length === 5);
+  await B.click('#side .x');
+  await B.click('#end');
+  for (const P of [A, B]) await P.waitForFunction(() => !DM.game.bat.dep, null, { timeout: 20000 });
+  const state = P => P.evaluate(() => DM.serialize(DM.game).replace(/"saved":\d+,/, ''));
+  await A.waitForFunction(() => !DM.botRunning || !DM.botRunning());
+  assert.equal(await state(A), await state(B));
+  assert.deepEqual(errs, []);
+  await ctx2.close();
+});
+
+test('🧪 multiplayer: Assedio online, in due: il capo attacca, l’amico difende; tutti e due sanno com’è la città', async () => {
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const A = await ctx2.newPage(), B = await ctx2.newPage(), errs = [];
+  [A, B].forEach(p => p.on('pageerror', e => errs.push(e.message)));
+  for (const p of [A, B]) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); }
+  await A.evaluate(() => DM.Prefs.set({ lab: true }));
+  for (const p of [A, B]) { await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
+  const until = (p, re, t) => p.waitForFunction(r => new RegExp(r).test(document.body.innerText), re.source, { timeout: t || 15000 });
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode');
+  const code = await A.locator('.roomcode').innerText();
+  await B.fill('#mcode', code); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  await A.click('[data-m=mnp][data-arg="3"]');
+  assert.ok(await A.locator('[data-m=mbat][data-arg="gt=assedio"]').isDisabled(), 'in Damamondo niente Assedio');
+  await A.click('[data-m=mmode][data-arg=medioevo]');
+  await A.click('[data-m=mbat][data-arg="gt=assedio"]');
+  await until(B, /La città è già circondata/);
+  assert.equal(await A.evaluate(() => DM.Online.room.np), 2, 'l’Assedio in due');
+  assert.equal(await A.locator('[data-m=mnp]').count(), 1);
+  await A.fill('#mseed', '10'); await A.dispatchEvent('#mseed', 'change');
+  await A.click('[data-m=mvia]');
+  for (const P of [A, B]) await P.waitForFunction(() => DM.game && DM.game.bat && DM.game.bat.siege, null, { timeout: 20000 });
+  await until(B, /La città è in pianura/);
+  assert.deepEqual(await B.evaluate(() => [DM.game.bat.siege.att, DM.game.bat.siege.def, DM.viewer(DM.game)]), [0, 1, 1]);
+  assert.deepEqual(errs, []);
+  await ctx2.close();
+});
+
+test('multiplayer: ⏱️ tempo per turno: si sceglie nella stanza, si vede in alto, allo scadere il turno passa (anche dal telefono dell’amico)', async () => {
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const A = await ctx2.newPage(), B = await ctx2.newPage(), errs = [];
+  [A, B].forEach(p => p.on('pageerror', e => errs.push(e.message)));
+  for (const p of [A, B]) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); }
+  await A.evaluate(() => DM.Prefs.set({ lab: true }));
+  for (const p of [A, B]) { await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
+  const until = (p, re, t) => p.waitForFunction(r => new RegExp(r).test(document.body.innerText), re.source, { timeout: t || 15000 });
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode');
+  assert.equal(await A.locator('select[data-mopt=tmr]').inputValue(), '2', 'all’inizio 2 minuti');
+  const code = await A.locator('.roomcode').innerText();
+  await B.fill('#mcode', code); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  await B.selectOption('select[data-mopt=tmr]', '1');
+  await until(A, /propone: ⏱️ Tempo per turno: 1 minuto/);
+  await A.click('[data-m=mtipsi]');
+  await B.waitForFunction(() => document.querySelector('select[data-mopt=tmr]').value === '1');
+  await A.click('[data-m=mbat][data-arg="gt=battaglia"]');
+  await until(B, /Per schierare il tempo è doppio/);
+  for (const P of [A, B]) await P.evaluate(() => { DM.NET_TIMER_MIN[1] = .05; });   // per la prova: 3 secondi (6 per schierare)
+  await A.click('[data-m=mvia]');
+  for (const P of [A, B]) await P.waitForFunction(() => DM.game && DM.game.bat && DM.game.bat.dep, null, { timeout: 20000 });
+  // tocca al capo: il tempo si vede anche sul telefono dell'amico; allo scadere il turno passa
+  await B.waitForFunction(() => { const t = document.getElementById('netTimer'); return t && !t.hidden && /⏱️ 0:0\d/.test(t.textContent); });
+  await until(B, /Giocatore 1: tempo scaduto, il turno passa/, 15000);
+  await B.waitForFunction(() => DM.game.p === 1, null, { timeout: 10000 });
+  assert.ok(await B.evaluate(() => DM.game.units.some(u => u.o === 0)), 'il capo non aveva comprato niente: l’esercito l’ha comprato e schierato il gioco');
+  // tocca all'amico: non fa niente, e il turno passa dal suo telefono
+  await A.waitForFunction(() => DM.game.p === 0 && !DM.game.bat.dep, null, { timeout: 20000 });
+  await until(A, /Giocatore 2: tempo scaduto, il turno passa/);
+  assert.match(await A.locator('#netTimer').innerText(), /⏱️ 0:0\d/);
+  assert.deepEqual(errs, []);
+  await ctx2.close();
+});
+
 test('multiplayer: chi si scollega rientra al suo posto; il capo riapre la partita salvata (collegamento di prova)', async () => {
   const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
@@ -1837,6 +1955,137 @@ test('macchina del tempo nell’Antichità: Roma contro Cartagine si vede anche 
   assert.deepEqual(await p.evaluate(() => [DM.mode, DM.isBot(DM.game, 2), DM.moveLimit(1), DM.game.units.some(u => u.o === 0 && u.t === 'T')]), ['antica', false, 8, true]);
   assert.deepEqual(errs, []);
   await ctx.close();
+});
+
+test('🧪 macchina del tempo, Battaglie storiche: i filtri (tipo ed epoca), le Termopili coi Greci; senza Laboratorio non ci sono', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  const toScen = async () => { await p.click('[data-m=gioca]'); await p.click('[data-m=locale]'); await p.click('[data-m=nuova]'); await p.click('[data-m=mode][data-arg=scenario]'); };
+  await toScen();
+  assert.equal(await p.locator('[data-m=tfil]').count(), 0);   // senza Laboratorio: niente filtri e niente battaglie
+  assert.equal(await p.locator('[data-m=scen][data-arg=termopili]').count(), 0);
+  // col Laboratorio
+  await p.evaluate(() => { DM.Prefs.set({ lab: true }); DM.showMenu('nuova'); });
+  assert.equal(await p.locator('[data-m=tfil]').count(), 4);
+  assert.equal(await p.locator('[data-m=efil]').count(), 5);
+  await p.click('[data-m=tfil][data-arg=battaglia]');
+  assert.deepEqual(await p.locator('[data-m=scen]').evaluateAll(b => b.map(x => x.dataset.arg)), ['termopili', 'zama', 'waterloo']);
+  await p.click('[data-m=efil][data-arg=medioevo]');
+  assert.match(await p.locator('#menuBody').innerText(), /non c’è ancora niente/);
+  await p.click('[data-m=tfil][data-arg=tutti]');
+  assert.ok((await p.locator('[data-m=scen]').evaluateAll(b => b.map(x => x.dataset.arg))).includes('francia1429'));
+  await p.click('[data-m=efil][data-arg=antica]');
+  const ids = await p.locator('[data-m=scen]').evaluateAll(b => b.map(x => x.dataset.arg));
+  assert.ok(ids.indexOf('termopili') === ids.indexOf('grecia480') + 1, ids.join());   // subito dopo la Grecia del 480 a.C.
+  await p.click('[data-m=scen][data-arg=termopili]');
+  const txt = await p.locator('#menuBody').innerText();
+  assert.match(txt, /Leonida[\s\S]*Da che parte stai\?[\s\S]*Persiani[\s\S]*Greci[\s\S]*Come si vince[\s\S]*giro 8/);
+  await shot('termopili-menu', p);
+  await p.click('[data-m=sside][data-arg="1"]');   // i Greci
+  await p.click('[data-m=iniziaScen]');
+  await p.waitForFunction(() => DM.game && DM.game.bat && DM.game.bat.hist === 'termopili' && !document.getElementById('game').hidden, null, { timeout: 60000 });
+  assert.deepEqual(await p.evaluate(() => [DM.mode, DM.isBot(DM.game, 0), DM.isBot(DM.game, 1), DM.game.names, DM.game.bat.dep]), ['antica', true, false, ['Persiani', 'Greci'], false]);
+  // prima muovono i Persiani (bot), poi tocca a te
+  await p.evaluate(() => { DM.ui.botFast = true; });
+  await p.waitForFunction(() => DM.game.p === 1 && !DM.botRunning(), null, { timeout: 120000 });
+  assert.match(await p.locator('#hud').innerText(), /Greci[\s\S]*Giro 1\/40[\s\S]*sentiero dal giro 8[\s\S]*🏁 0\/15/);
+  await shot('termopili-partita', p);
+  // la fine: la storia vera
+  await p.evaluate(() => { DM.game.round = 40; DM.ui.msg = DM.endTurn(DM.game); DM.redraw(); });
+  await p.waitForFunction(() => DM.game.phase === 'over');
+  assert.match(await p.locator('#info').innerText(), /Vincono i Greci[\s\S]*La storia vera[\s\S]*Efialte/);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 Battaglie storiche: Zama coi Romani; le trombe mandano in panico un Elefante', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+  await ctx.addInitScript(ids => { try { localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.click('[data-m=gioca]'); await p.click('[data-m=locale]'); await p.click('[data-m=nuova]'); await p.click('[data-m=mode][data-arg=scenario]');
+  const ids = await p.locator('[data-m=scen]').evaluateAll(b => b.map(x => x.dataset.arg));
+  assert.ok(ids.indexOf('zama') === ids.indexOf('roma218') + 1, ids.join());   // subito dopo Roma e Cartagine (218 a.C.)
+  await p.click('[data-m=scen][data-arg=zama]');
+  assert.match(await p.locator('#menuBody').innerText(), /Scipione[\s\S]*Romani[\s\S]*Cartaginesi[\s\S]*Come si vince[\s\S]*5º colpo/);
+  await p.click('[data-m=sside][data-arg="0"]');
+  await p.click('[data-m=iniziaScen]');
+  await p.waitForFunction(() => DM.game && DM.game.bat && DM.game.bat.hist === 'zama' && !document.getElementById('game').hidden, null, { timeout: 60000 });
+  assert.match(await p.locator('#hud').innerText(), /Romani[\s\S]*Giro 1\/40[\s\S]*🐘 0\/5 · 0\/5 · 0\/5/);
+  // cinque colpi su un Elefante: va in panico; al turno dei Cartaginesi scappa
+  const m = await p.evaluate(() => {
+    const G = DM.game, el = G.units.find(u => u.t === 'T'), out = [];
+    G.units.filter(u => u.o === 0 && u.t === 'F').slice(0, 5).forEach(a => { a.x = el.x - 1.5; a.y = el.y; out.push(DM.shootAt(G, a, { type: 'units', units: [el], lead: el })); });
+    DM.redraw(); return out.join(' ');
+  });
+  assert.match(m, /4\/5[\s\S]*panico/);
+  assert.match(await p.locator('#hud').innerText(), /🐘 🎺/);
+  await shot('zama-panico', p);
+  await p.evaluate(() => { DM.game.round = 40; DM.game.p = 1; DM.ui.msg = DM.endTurn(DM.game); DM.redraw(); });
+  await p.waitForFunction(() => DM.game.phase === 'over');
+  assert.match(await p.locator('#info').innerText(), /La storia vera[\s\S]*Massinissa/);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 Battaglie storiche: Waterloo con gli Alleati; il fango, le fattorie, la storia vera', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+  await ctx.addInitScript(ids => { try { localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.click('[data-m=gioca]'); await p.click('[data-m=locale]'); await p.click('[data-m=nuova]'); await p.click('[data-m=mode][data-arg=scenario]');
+  const ids = await p.locator('[data-m=scen]').evaluateAll(b => b.map(x => x.dataset.arg));
+  assert.ok(ids.indexOf('waterloo') === ids.indexOf('europa1812') + 1, ids.join());
+  await p.click('[data-m=scen][data-arg=waterloo]');
+  assert.match(await p.locator('#menuBody').innerText(), /Wellington[\s\S]*Francesi[\s\S]*Alleati[\s\S]*Come si vince[\s\S]*Garde recule/);
+  await p.click('[data-m=sside][data-arg="1"]');
+  await p.click('[data-m=iniziaScen]');
+  await p.waitForFunction(() => DM.game && DM.game.bat && DM.game.bat.hist === 'waterloo' && !document.getElementById('game').hidden, null, { timeout: 60000 });
+  assert.equal(await p.evaluate(() => DM.mode), 'polvere');
+  await p.evaluate(() => { DM.ui.botFast = true; });
+  await p.waitForFunction(() => DM.game.p === 1 && !DM.botRunning(), null, { timeout: 120000 });
+  assert.match(await p.locator('#hud').innerText(), /Alleati[\s\S]*fango[\s\S]*Prussiani dal giro 24[\s\S]*Guardia 10/);
+  await shot('waterloo-partita', p);
+  await p.evaluate(() => { DM.game.round = 40; DM.ui.msg = DM.endTurn(DM.game); DM.redraw(); });
+  await p.waitForFunction(() => DM.game.phase === 'over');
+  assert.match(await p.locator('#info').innerText(), /Vincono gli Alleati[\s\S]*La storia vera[\s\S]*Garde recule/);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 multiplayer: le Termopili online (col Laboratorio del capo): ognuno sceglie la sua parte', async () => {
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(ids => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} }, MAIL_IDS);
+  const A = await ctx2.newPage(), B = await ctx2.newPage(), errs = [];
+  [A, B].forEach(p => p.on('pageerror', e => errs.push(e.message)));
+  for (const p of [A, B]) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); }
+  await A.evaluate(() => DM.Prefs.set({ lab: true }));
+  for (const p of [A, B]) { await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
+  const until = (p, re, t) => p.waitForFunction(r => new RegExp(r).test(document.body.innerText), re.source, { timeout: t || 15000 });
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode');
+  const code = await A.locator('.roomcode').innerText();
+  await B.fill('#mcode', code); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  await A.click('[data-m=mmode][data-arg=scenario]');
+  await A.click('[data-m=msopt][data-arg="scen=termopili"]');
+  await until(B, /Chi guida quale parte\?[\s\S]*Persiani · 👑 Giocatore 1[\s\S]*Greci · 👤 Giocatore 2 \(tu\)/);
+  assert.match(await B.locator('#menuBody').innerText(), /Come si vince/);
+  await shot('termopili-online-stanza', B);
+  await A.click('[data-m=mvia]');
+  await A.waitForSelector('#game:not([hidden])'); await B.waitForSelector('#game:not([hidden])');
+  assert.deepEqual(await B.evaluate(() => [DM.Online.seat, DM.game.bat.hist, DM.game.names, DM.isBot(DM.game, 0), DM.isBot(DM.game, 1), DM.mode]), [1, 'termopili', ['Persiani', 'Greci'], false, false, 'antica']);
+  await until(B, /Come si vince|Greci vincono/);
+  // i Persiani (il capo) finiscono il turno: tocca ai Greci
+  await A.click('#end');
+  await B.waitForFunction(() => DM.game.p === 1, null, { timeout: 30000 });
+  const state = P => P.evaluate(() => DM.serialize(DM.game).replace(/"saved":\d+,/, ''));
+  assert.equal(await state(A), await state(B));
+  assert.deepEqual(errs, []);
+  await ctx2.close();
 });
 
 test('macchina del tempo: Nuova partita → Macchina del tempo → Europa 1941 col Regno Unito: la mappa vera, i bot giocano, poi tocca a te', async () => {
@@ -2143,8 +2392,8 @@ test('🧪 Battaglia: 👥 Gruppo (aggiungi le vicine, si muovono insieme, «Ann
   assert.match(await p.locator('#info').innerText(), /Gruppo: 3 truppe/);
   const c = before.reduce((a, q) => [a[0] + q[0] / 3, a[1] + q[1] / 3], [0, 0]);
   await tap(c[0] + 1, c[1]);
-  assert.match(await p.locator('#info').innerText(), /3 truppe del gruppo si muovono insieme/);
-  assert.equal(await p.evaluate(() => DM.game.moved), 3);
+  assert.match(await p.locator("#info").innerText(), /3 truppe del gruppo si muovono insieme[\s\S]*Carica: 3 truppe corpo a corpo vicine si muovono con 1 mossa sola/);
+  assert.equal(await p.evaluate(() => DM.game.moved), 1);   // 🧪 la carica: 3 Fanti vicini, una mossa sola
   const after = await mine();
   after.forEach((q, i) => assert.ok(Math.abs(q[0] - before[i][0] - 1) < .1 && Math.abs(q[1] - before[i][1]) < .1, 'tutte avanti di 1 cm, in formazione: ' + JSON.stringify([before, after])));
   await p.click('#undo');

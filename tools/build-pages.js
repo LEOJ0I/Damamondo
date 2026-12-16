@@ -8,14 +8,16 @@ const ROOT = path.join(__dirname, '..');
 const SITE = 'https://leoj0i.github.io/Damamondo/';
 
 function loadDM() {
-  for (const f of ['data', 'classic', 'map', 'game', 'territory', 'troops', 'combat', 'economy', 'buildings', 'transport', 'turn', 'save', 'rules']) {
+  for (const f of ['data', 'classic', 'map', 'game', 'territory', 'troops', 'combat', 'economy', 'buildings', 'transport', 'turn', 'save', 'rules',
+    'antica', 'medioevo', 'polvere', 'zombie', 'scenario-data', 'scenario', 'bot']) {
     require(path.join(ROOT, 'js', f + '.js'));
   }
+  globalThis.DM.setMode('normale');
   return globalThis.DM;
 }
 
 const INTRO = 'Damamondo è un gioco di strategia da tavolo per 2 o più giocatori ' +
-  'che si gioca su carta (4 fogli A4 con righello, dadi e perline) oppure sul telefono, a turni sullo stesso dispositivo, anche contro avversari guidati dal computer (bot, in tre livelli). ' +
+  'che si gioca su carta (4 fogli A4 con righello, dadi e perline) oppure sul telefono: a turni sullo stesso dispositivo, online con gli amici (con il codice di una stanza), anche contro avversari guidati dal computer (bot, in tre livelli). ' +
   'Ogni giocatore guida un popolo: costruisce città, porti e miniere, vende i minerali al Banco, addestra Soldati, Navi, ' +
   'Elicotteri e Carrarmati e conquista territori su una mappa di 60 × 42 cm con biomi, fiumi e vulcani.';
 const FACTS = 'Non si gioca a caselle: la mappa ha biomi con confini morbidi, le truppe si muovono liberamente e le distanze si misurano in centimetri con il righello. ' +
@@ -38,6 +40,23 @@ function htmlToText(html) {
     .replace(/&amp;/g, '&')
     .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+// le modalità, con le truppe prese dalle tabelle del gioco
+function modes(DM) {
+  const troops = m => { DM.setMode(m); const t = DM.TROOP_KEYS.split('').map(k => DM.TROOPS[k].name); return t.join(', '); };
+  const names = m => { DM.setMode(m); return [DM.NAMES.cap, DM.NAMES.bomba, DM.NAMES.superbomba]; };
+  const lines = [
+    `Damamondo (la modalità di sempre, nel mondo moderno): ${DM.TROOP_KEYS.length} truppe (${troops('normale')}).`,
+    `🏛️ Antichità: ${troops('antica')}; la Bomba diventa ${names('antica')[1]}, la Superbomba ${names('antica')[2]}; c'è il legno.`,
+    `🏰 Medioevo, con la magia: ${troops('medioevo')}; la Capitale è il ${names('medioevo')[0]}; il Cavaliere ha l'armatura.`,
+    `💥 Polvere da sparo (1600–1850): ${troops('polvere')}; la Capitale è la ${names('polvere')[0]}; ci sono 5 tesori da trovare.`,
+    `🧟 Zombie: da soli contro ondate di ${(DM.setMode('zombie'), Object.values(DM.ZOMBIES).map(z => z.name).join(', '))}; ogni 10 ondate arriva il Boss.`,
+    `⏳ Macchina del tempo: ${DM.SCENARIOS.length} scenari che cominciano in un posto e in un giorno veri, con gli stati già al loro posto (${DM.SCENARIOS.map(s => s.name).join('; ')}). Si sceglie uno stato, gli altri sono bot.`,
+    'Classico: Damamondo com\'era all\'inizio, senza miniere né biomi speciali; si sblocca trovando la mappa originale.'
+  ];
+  DM.setMode('normale');
+  return lines;
 }
 
 function build() {
@@ -97,21 +116,29 @@ Vince chi sconfigge tutti gli avversari: un giocatore è eliminato quando perde 
 
 ## Pagine
 
-- [Gioca a Damamondo](${SITE}): il gioco nel browser, pensato per il telefono (menu: Gioca → Locale, Regole)
+- [Gioca a Damamondo](${SITE}): il gioco nel browser, pensato per il telefono (menu: Gioca → Locale per giocare sullo stesso telefono, anche contro i bot; Gioca → Multiplayer per giocare online con gli amici; Gioca → Tutorial per imparare; Regole)
 - [Regole complete](${SITE}regole.html): il regolamento ufficiale con tutte le tabelle
 - [Regole in testo semplice](${SITE}llms-full.txt): lo stesso regolamento, in testo
 - [Regolamento in PDF](${SITE}Damamondo_Regolamento.pdf): lo stesso regolamento, da stampare
 
 ## In breve
 
-- Mappa di 60 × 42 cm (4 fogli A4), distanze in cm; biomi: Pianura, Deserto, Giungla, Palude, Tundra, Montagna, Alta montagna, fiumi e laghi, Vulcanico, Lavico, Glaciale, Banchisa.
-- 5 kit di partenza: Tribù, Minatori, Mercanti, Navigatori, Maghi.
-- 7 truppe: Soldato, Nave, Elicottero, Carrarmato, Carro, Nave Carro, Aereo Carro; eserciti e flotte fino a 100 punti.
+- Mappa di 60 × 42 cm (4 fogli A4), distanze in cm; biomi: ${['P', 'D', 'G', 'L', 'T', 'M', 'A', 'F', 'V', 'Z', 'H', 'I'].map(b => DM.BIOME_NAME[b]).join(', ')}.
+- ${Object.keys(DM.KITS).length} kit di partenza: ${Object.values(DM.KITS).map(k => k.name).join(', ')}.
+- ${DM.TROOP_KEYS.length} truppe: ${DM.TROOP_KEYS.split('').map(k => DM.TROOPS[k].name).join(', ')}; eserciti e flotte fino a 100 punti.
 - Niente caselle: biomi con confini morbidi, movimento libero, distanze in cm (i quadretti sono solo un aiuto per misurare).
 - Economia: soldi e materiali custoditi negli edifici, miniere con il dado (con il kit Maghi il minerale si sceglie), Carri per trasportare. Il Banco compra solo i minerali; tutto il resto si compra negli edifici.
 - Armi e oggetti: Bombe, Superbombe, bacche e pozioni.
+- Bot in tre livelli: ${Object.values(DM.BOT_LEVELS).join(', ')}.
+
+## Modalità
+
+${modes(DM).map(l => '- ' + l).join('\n')}
 `;
-  const full = `# Regole di Damamondo\n\n${INTRO}\n\n${FACTS}\n\n${NOT}\n\nFonte: ${SITE}regole.html\n\n${htmlToText(rules)}\n`;
+  // in fondo le regole delle altre modalità (come nel PDF; la Battaglia e l'Assedio del Laboratorio no)
+  const extra = ['anticaRulesHTML', 'medioevoRulesHTML', 'polvereRulesHTML', 'zombieRulesHTML', 'classicRulesHTML']
+    .map(f => htmlToText(DM[f]().replace(/ 🧪/g, ''))).join('\n\n');
+  const full = `# Regole di Damamondo\n\n${INTRO}\n\n${FACTS}\n\n${NOT}\n\nFonte: ${SITE}regole.html\n\n${htmlToText(rules)}\n\n# Le altre modalità\n\n${extra}\n`;
   const pages = { 'regole.html': regole, 'llms.txt': llms, 'llms-full.txt': full };
   const sw = serviceWorker(pages);
   pages['sw.js'] = sw.text;

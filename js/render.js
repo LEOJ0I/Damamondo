@@ -388,7 +388,7 @@
     cx.beginPath(); cx.moveTo(gx - k, gy); cx.lineTo(gx, gy + k * .22); cx.lineTo(gx + k, gy); cx.lineTo(gx, gy - k * .22); cx.closePath(); cx.fill();
     cx.restore();
   };
-  // capitale dorata: solo per le persone (non per i bot), se il premio è stato sbloccato e acceso nelle Impostazioni
+  // capitale dorata: solo per le persone (non per i bot), se il premio è stato sbloccato e acceso in Personalizza
   DM.goldCap = (G, o) => { const L = DM.lookOf && DM.lookOf(G, o); return !!(L && L.gold); };
   DM.siteSize = (s, Z) => { const sz = Math.max(1, 6 / Z); return s.k === 'tana' ? .9 * sz : s.k === 'grotta' ? .55 * sz : s.k === 'cap' ? .75 * sz : s.k === 'min' ? .4 * sz : ICON[s.k] ? .38 * sz : (s.k === 'citta' ? .55 : .35) * sz; };
   DM.drawSite = function (cx, G, s, Z, detail) {
@@ -526,6 +526,13 @@
       cx.save(); cx.font = 'bold ' + (ur * .7) + 'px sans-serif'; cx.lineWidth = ur * .14; cx.strokeStyle = '#111'; cx.fillStyle = '#fff';
       [['z', 1, -.9, .7], ['Z', 1.45, -1.45, 1]].forEach(([c, dx, dy, k]) => { cx.font = 'bold ' + (ur * .7 * k) + 'px sans-serif'; cx.strokeText(c, u.x + ur * dx, u.y + ur * dy); cx.fillText(c, u.x + ur * dx, u.y + ur * dy); });
       cx.restore();
+    }
+    const badge = !G.bat ? '' : G.bat.hist && DM.histBadge ? DM.histBadge(G, u) : G.bat.siege && DM.siegeBadge ? DM.siegeBadge(G, u) : '';   // (🧪 Assedio: la scala)
+    if (badge) {   // 🧪 Battaglie storiche: un segno sopra la truppa (a Zama la tromba sopra l'Elefante in panico)
+      const br = ur * .85, bx = u.x + ur * .9, by = u.y - ur * 1.25;
+      cx.fillStyle = '#fff8e1'; cx.strokeStyle = '#c62828'; cx.lineWidth = ur * .12;
+      cx.beginPath(); cx.arc(bx, by, br, 0, 7); cx.fill(); cx.stroke();
+      cx.fillStyle = '#111'; cx.font = (br * 1.25) + 'px sans-serif'; cx.fillText(badge, bx, by + br * .08);
     }
     const on = riders.length ? 0 : G.units.filter(v => v.carried && DM.armyOf(G, u).some(w => w.id === v.carried)).length;
     if (on) {   // quante truppe a bordo
@@ -672,11 +679,17 @@
       cx.setLineDash([.3, .22]); cx.strokeStyle = 'rgba(255,214,90,.9)'; cx.lineWidth = Math.max(.06, 2 * px);
       cx.beginPath(); cx.arc(S.cx, S.cy, DM.SIEGE_PLAZA, 0, 7); cx.stroke(); cx.setLineDash([]);
     }
+    if (G.bat && G.bat.hist && DM.histDraw) DM.histDraw(G, cx, px);   // 🧪 Battaglie storiche: il sentiero e la linea d'arrivo
     (G.walls || []).forEach(w => {
       cx.lineCap = 'butt';
       cx.strokeStyle = '#3d3329'; cx.lineWidth = w.tower ? .46 : .32; cx.beginPath(); cx.moveTo(w.x1, w.y1); cx.lineTo(w.x2, w.y2); cx.stroke();
       cx.strokeStyle = w.up ? '#8fdcff' : w.gate ? '#9b6a35' : '#9a8a78'; cx.lineWidth = w.tower ? .32 : .2; cx.stroke();
       if (w.gate) { cx.strokeStyle = '#5a3a1a'; cx.lineWidth = .05; cx.setLineDash([.12, .1]); cx.stroke(); cx.setLineDash([]); }   // le assi della porta
+      if (w.pet) {   // 🧪 Assedio: il petardo sulla porta (una campana scura); con la miccia accesa, la scintilla
+        cx.fillStyle = '#2b2b2b'; cx.beginPath(); cx.moveTo(w.x - .16, w.y + .14); cx.quadraticCurveTo(w.x - .16, w.y - .2, w.x, w.y - .2); cx.quadraticCurveTo(w.x + .16, w.y - .2, w.x + .16, w.y + .14); cx.closePath(); cx.fill();
+        cx.strokeStyle = '#c9a227'; cx.lineWidth = .04; cx.beginPath(); cx.moveTo(w.x, w.y - .2); cx.quadraticCurveTo(w.x + .1, w.y - .34, w.x + .2, w.y - .3); cx.stroke();
+        if (w.pet.lit) { cx.fillStyle = '#ff9800'; cx.beginPath(); cx.arc(w.x + .22, w.y - .31, .08, 0, 7); cx.fill(); cx.fillStyle = '#ffeb3b'; cx.beginPath(); cx.arc(w.x + .22, w.y - .31, .04, 0, 7); cx.fill(); }
+      }
       if (w.tower) { cx.fillStyle = '#7d6e5e'; cx.strokeStyle = '#3d3329'; cx.lineWidth = .06; cx.fillRect(w.x - .3, w.y - .3, .6, .6); cx.strokeRect(w.x - .3, w.y - .3, .6, .6); }
       cx.strokeStyle = pc[w.o]; cx.lineWidth = .07; cx.beginPath(); cx.moveTo(w.x1, w.y1); cx.lineTo(w.x2, w.y2); cx.stroke();
       if (ui.selW === w) { cx.strokeStyle = '#ffd54a'; cx.lineWidth = Math.max(.08, 2 * px); cx.beginPath(); cx.arc(w.x, w.y, .7, 0, 7); cx.stroke(); }

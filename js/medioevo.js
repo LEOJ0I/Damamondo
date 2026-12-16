@@ -5,7 +5,7 @@
 // La Bomba diventa la Pioggia di fuoco, la Superbomba la Pioggia di meteore (senza radioattività).
 // Regole nuove (in combat.js, valgono per tutte le modalità che le usano):
 //  - il Mago non combatte: cura (heal), +150 a ogni truppa tua o alleata entro 1 cm (le macchine no), doppio in Giungla, e comanda il Drago;
-//  - l'armatura del Cavaliere (armor): 30% di danno in meno da tutti, tranne dal Balestriere (bolt);
+//  - l'armatura del Cavaliere (armor): 30% di danno in meno da tutti, tranne dal Balestriere (bolt) e dalle macchine da guerra;
 //  - il Balestriere fa danno doppio al Drago (vsAir); il Drago incendia quello che colpisce (burnHit);
 //  - l'Ariete colpisce solo edifici, mura e ponti (siegeOnly);
 //  - il Drago si compra solo nella Tana del Drago (lair), uno per giocatore (max); porta in groppa fino a 3 Maghi (riders);
@@ -18,7 +18,7 @@
   // Lavico e Banchisa la metà (al millimetro, per difetto)
   const land = (P, D, G, L, T, M, A) => ({ P, D, G, L, T, M, A, H: P, V: P, Z: Math.floor(P * 5 + 1e-9) / 10, I: Math.floor(P * 5 + 1e-9) / 10 });
   const SPD = {
-    S: land(1.2, .4, .4, .4, .7, .7, .5),     // il fante: spada e scudo, un po' più lento del Balestriere
+    S: land(1.5, .5, .5, .5, .8, .8, .6),     // il fante: veloce come il Balestriere (se no il Balestriere arretra e spara, e il Fante non lo raggiunge mai)
     F: land(1.5, .5, .5, .5, .8, .8, .6),     // il balestriere
     K: land(2.5, .8, .5, .3, 1.2, .6, .3),    // i cavalli con l'armatura: veloci in pianura, lenti in palude e montagna
     P: land(.5, .2, .1, .1, .2, .2, .1),      // il trabucco: lentissimo
@@ -36,12 +36,12 @@
     S: { name: 'Fante', label: 'Fa', kind: 'land', range: .5, dmg: 100, hp: 150, land: SPD.S, melee: true },
     F: { name: 'Balestriere', label: 'Ba', kind: 'land', range: 2.5, dmg: 90, hp: 90, land: SPD.F, solo: true, bolt: true, vsAir: 2 },
     K: { name: 'Cavaliere in armatura', label: 'Cv', kind: 'land', range: .5, dmg: 200, hp: 300, land: SPD.K, melee: true, solo: true, armor: .7 },
-    P: { name: 'Trabucco', label: 'Tb', kind: 'land', range: 5, dmg: 400, hp: 600, land: SPD.P, siege: 2000 / 400, mech: true },   // 400 alle truppe, 2.000 agli edifici
+    P: { name: 'Trabucco', label: 'Tb', kind: 'land', range: 5, dmg: 400, hp: 600, land: SPD.P, siege: 2000 / 400, mech: true, area: { r: .5 } },   // area: cerchio di 1 cm (Battaglia e Assedio)   // 400 alle truppe, 2.000 agli edifici
     Q: { name: 'Ariete', label: 'At', kind: 'land', range: .5, dmg: 3000, hp: 2000, land: SPD.Q, melee: true, siege: 1, siegeOnly: true, mech: true },
     M: { name: 'Mago', label: 'Mg', kind: 'land', range: 0, dmg: 0, hp: 80, land: SPD.M, solo: true, magic: true, heal: 150, plural: 'Maghi' },
     // il Frate: solo negli scenari storici, al posto del Mago; non combatte, cura i feriti
     O: { name: 'Frate', label: 'Fr', kind: 'land', range: 0, dmg: 0, hp: 80, land: SPD.O, solo: true, heal: 150, plural: 'Frati' },
-    E: { name: 'Drago', label: 'Dr', kind: 'air', range: 2, dmg: 600, hp: 4000, air: 4.5, solo: true, burnHit: 2, max: 1, lair: 'grotta', tamer: 'M', riders: 'M' },
+    E: { name: 'Drago', label: 'Dr', kind: 'air', range: 2, dmg: 600, hp: 4000, air: 4.5, solo: true, burnHit: 2, area: { r: .75 }, max: 1, lair: 'grotta', tamer: 'M', riders: 'M' },
     C: { name: 'Carro coi cavalli', label: 'C', kind: 'land', range: 0, dmg: 0, hp: 3000, land: SPD.C, mech: true },
     N: { name: 'Drakkar', label: 'Dk', kind: 'sea', range: 1, dmg: 400, hp: 2000, sea: 3, river: 3, ice: 1, mech: true },
     X: { name: 'Cocca', label: 'Co', kind: 'sea', range: 0, dmg: 0, hp: 8000, sea: 3.5, river: 0, ice: 2, mech: true }
@@ -246,7 +246,7 @@
         box('ex', 'Un esercito di 4 Fanti feriti (vita 50 su ' + n(T.S.hp) + ') e 1 Mago sceglie ✨ Cura: ogni Fante torna a ' + n(T.S.hp) + '. Se sceglie 🎯 Spara, sparano i 4 Fanti e nessuno guarisce.') +
         art('Negli scenari storici della Macchina del tempo non ci sono le cose di fantasia: niente Mago, Drago e Pioggia di meteore. Al posto del Mago c’è il <b>Frate</b> (nel Medioevo i feriti li curavano frati e monaci): costa ' + cost('O') + ', ha ' + n(T.O.hp) + ' di vita, <b>non combatte</b> ma cura come il Mago (+' + n(T.O.heal) + ' di vita a chi è entro ' + dec(DM.HEAL_R) + ' cm). Si crea nel Castello del Re e nelle Città. Fuori dagli scenari storici il Frate non c’è.', 'Il Frate') +
         '<h4>Regole particolari</h4>' +
-        art('Il Cavaliere in armatura prende il 30% di danno in meno dai colpi delle truppe (' + n(Math.round(T.S.dmg * T.K.armor)) + ' invece di ' + n(T.S.dmg) + ' da un Fante), <b>tranne dal Balestriere</b>: i dardi della balestra passano l’armatura. Pioggia di fuoco e Pioggia di meteore lo colpiscono in pieno.', 'L’armatura') +
+        art('Il Cavaliere in armatura prende il 30% di danno in meno dai colpi delle truppe (' + n(Math.round(T.S.dmg * T.K.armor)) + ' invece di ' + n(T.S.dmg) + ' da un Fante), <b>tranne dal Balestriere e dal Trabucco</b>: i dardi della balestra e i massi passano l’armatura. Pioggia di fuoco e Pioggia di meteore lo colpiscono in pieno.', 'L’armatura') +
         '<h4>🐉 Il Drago e la sua Tana</h4>' +
         art('Il Balestriere fa <b>danno doppio al Drago</b> (' + n(T.F.dmg * T.F.vsAir) + '). Quello che il Drago colpisce prende fuoco e brucia per 2 turni, come sul Lavico. <b>Se ne può avere uno solo</b> e si compra solo nella sua Tana.', 'Il Drago') +
         art('La <b>' + DM.nameOf('grotta') + '</b> è una grotta: costa ' + cost('grotta') + ', ha ' + n(DM.BUILDING_HP.grotta) + ' di vita e se ne può avere <b>una sola</b>. Si compra in un negozio (va nella riserva, come gli altri edifici) e si costruisce sul tuo territorio <b>solo in Montagna, Alta montagna o nel Vulcanico</b>. È l’unico posto dove si compra il Drago: soldi, oro e ossidiana devono essere dentro la Tana (portali con un Carro o lungo una strada). Il Drago appena comprato <b>dorme</b> nella Tana. Il Drago che sta nella Tana <b>guarisce di ' + n(DM.LAIR_HEAL) + '</b> di vita all’inizio di ogni tuo turno.', 'La Tana del Drago') +

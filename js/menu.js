@@ -46,7 +46,7 @@
   const b = (m, label, cls, arg) => `<button type="button" class="big${cls ? ' ' + cls : ''}" data-m="${m}"${arg !== undefined ? ` data-arg="${arg}"` : ''}>${label}</button>`;
   const title = '<h1 class="title">DAMAMONDO</h1>';
   let msg = '', np = 2, asking = null, mode = 'normale', zlvl = 'normale';
-  let gtype = 'guerra', bsize = 'piccola', ring = false;   // 🧪 Tipo di partita (Guerra, Battaglia o Assedio), grandezza, città già circondata (Assedio)
+  let gtype = 'guerra', bsize = 'piccola', ring = false, giri = 'normali';   // 🧪 Tipo di partita (Guerra, Battaglia o Assedio), grandezza, città già circondata (Assedio)
   let scen = '', sides = [0], smulti = false, slvl = 'normale', sgoal = true, smcard = true;   // scenari: quale, gli stati guidati da persone (più di uno: più persone sullo stesso telefono), il livello dei bot   // mode: 'normale', 'zombie' o 'classico' (dopo la mappa originale); zlvl: livello degli zombi
   let who = ['', '', '', '', '', ''];   // per ogni giocatore: '' = persona, oppure il livello del bot
   // per ogni persona: 'me' = il tuo profilo, un numero = un altro profilo del telefono, 'guest' = amico ospite (col suo codice), '' = senza profilo
@@ -146,10 +146,17 @@
       const curSt = Object.keys(R).find(k => R[k].kind === 'style' && R[k].style === P.get('pstyle') && T.rewardOk(k)) || '';
       const styles = opt('pstyle', '', 'Normale', true, !curSt, '<canvas class="capprev" data-troops=""></canvas>') +
         of('style').map(k => opt('pstyle', k, cap1(R[k].name.replace('Stile ', '')), T.rewardOk(k), curSt === k, `<canvas class="capprev wide" data-troops="${R[k].style}"></canvas>`)).join('');
+      // la sigla (premi della mappa originale e dei trofei segreti): prima stava nelle Impostazioni
+      const TH = { classica: 'Classica', epica: '🎺 Epica', lampo: '⚡ Lampo', leggenda: '📜 Leggenda', spaziale: '🚀 Spaziale' }, M = DM.Music;
+      // solo quelle già sbloccate (sono segrete: quelle chiuse non si vedono); con la sola Classica la scheda non c'è
+      const okT = M ? M.themes.filter(t => TH[t] && M.themeOk(t)) : [];
+      const themes = okT.length > 1 ? okT.map(t =>
+        `<button type="button" class="look${M.theme === t ? ' on' : ''}" data-m="look" data-arg="theme:${t}" aria-pressed="${M.theme === t}"><span>${TH[t]}</span></button>`).join('') : '';
       return '<h2>🎨 Personalizza</h2><p class="note center"><small>Valgono per la prima persona di ogni partita (non per i bot).</small></p>' +
         `<div class="card"><b>Colore</b><div class="looks">${colors}</div></div>` +
         `<div class="card"><b>Titolo</b><small class="sub">Si legge accanto al tuo nome in partita.</small><div class="looks">${titles}</div></div>` +
         `<div class="card"><b>Capitale</b><div class="looks">${caps}</div></div>` + comet +
+        (themes ? `<div class="card"><b>Sigla</b><small class="sub">La musica del gioco. Musica sì o no e volume stanno nelle ⚙️ Impostazioni.</small><div class="looks">${themes}</div></div>` : '') +
         `<div class="card"><b>Fanteria</b><small class="sub">${T.rewardOk('stendardo') ? 'Premi del trofeo Fanteria.' : '🔒 Si sbloccano con il trofeo Fanteria.'}</small><div class="looks">${fant}</div></div>` +
         (DM.Secrets.hasOrig() ? `<div class="card"><b>Mappa (solo nel Classico)</b><small class="sub">Nelle partite Damamondo Classico la mappa si disegna così.</small><div class="looks">${maps}</div></div>` : '') +
         `<div class="card"><b>Stile delle truppe</b><small class="sub">Si vede ingrandendo la mappa.</small><div class="looks">${styles}</div>` +
@@ -170,7 +177,7 @@
       const chain = '<ol class="chain">' +
         step(all, true, all ? '🥇 Tutte le mappe segrete trovate' : `🗺️ Trova tutte le ${tot} mappe segrete (${n} di ${tot})`) +
         step(orig, all, orig ? `${O.emoji} Trovata ${O.name}!<small class="fact">💡 ${O.fact}</small>` : all ? '📜 Sbloccata: <b>la mappa originale</b>. Il suo numero? 🎲 È la faccia del dado opposta a quella che fa eruttare i vulcani…' : '🔒 ??? (si sblocca con tutte le mappe segrete)') +
-        step(orig, false, orig ? '🎺 Premi: la <b>sigla epica</b> e la <b>capitale dorata</b> (si accendono nelle Impostazioni ⚙️) e la modalità <b>Damamondo Classico</b> 🏛️ (in Nuova partita)' : '🔒 ??? (tre premi)') +
+        step(orig, false, orig ? '🎺 Premi: la <b>sigla epica</b> e la <b>capitale dorata</b> (si accendono in Personalizza 🎨) e la modalità <b>Damamondo Classico</b> 🏛️ (in Nuova partita)' : '🔒 ??? (tre premi)') +
         (orig ? step(true, false, '⭐ La mappa del simbolo si è spostata: ora è al numero più grande fatto di soli 9') : '') + '</ol>';
       return '<h2>🧭 Esploratore</h2><div class="card"><p class="center"><b>' + n + ' di ' + tot + '</b> mappe segrete trovate ' + md + '</p>' +
         '<p class="note"><small>🥉 con 3 · 🥈 con 7 · 🥇 con tutte. Si trovano scegliendo certi numeri mappa e certe opzioni in “Nuova partita”…</small></p>' +
@@ -221,7 +228,24 @@
       const segBtn = (on, k, v, t, hostAct) => `<button type="button"${host ? ` data-m="${hostAct}" data-arg="${v}"` : tip(k, v)} aria-pressed="${on}"${on ? ' class="on"' : ''}>${t}</button>`;
       const ON = DM.NET_OPTS, o = R.opts || {};
       const optSel = k => `<label>${ON[k][0]} <select data-mopt="${k}">${ON[k][1].map((t, v) => `<option value="${v}"${+o[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
-      const optKeys = R.mode === 'classico' ? ['isl'] : ['isl', 'hum', 'temp', 'comp', 'evt'];
+      const bt = O.batType(), bo = R.opts || {};   // 🧪 Battaglia e Assedio (col Laboratorio del capo)
+      const optKeys = bt !== 'guerra' ? [] : R.mode === 'classico' ? ['isl'] : ['isl', 'hum', 'temp', 'comp', 'evt'];
+      const batBtn = (k, v, t, on, off) => `<button type="button"${host ? ` data-m="mbat" data-arg="${k}=${v}"` : tip('bat:' + k, v)} aria-pressed="${on}"${on ? ' class="on"' : ''}${off ? ' disabled' : ''}>${t}</button>`;
+      const BS = DM.BATTLE_SIZES, bs = BS && BS[bo.bs] ? bo.bs : 'piccola', giri = DM.BATTLE_ROUNDS && DM.BATTLE_ROUNDS[bo.giri] ? bo.giri : 'normali';
+      const batCards = !R.lab || !DM.BATTLE_MODES || !DM.BATTLE_MODES.includes(R.mode) ? '' :
+        '<div class="card"><b>🧪 Tipo di partita</b><span class="seg wide" role="group" aria-label="Tipo di partita">' +
+          batBtn('gt', 'guerra', 'Guerra', bt === 'guerra') + batBtn('gt', 'battaglia', '⚔️ Battaglia', bt === 'battaglia') +
+          batBtn('gt', 'assedio', '🏰 Assedio', bt === 'assedio', !(DM.SIEGE_MODES && DM.SIEGE_MODES.includes(R.mode))) + '</span>' +
+          (bt === 'battaglia' ? '<small class="sub">Ognuno compra il suo esercito con i punti e lo schiera nella sua zona, senza vedere quello degli altri. Vince chi distrugge tutte le truppe nemiche (o, allo scadere dei giri, chi ne ha di più in campo). Al massimo ' + O.maxNp() + ' giocatori.</small>' :
+            bt === 'assedio' ? '<small class="sub">In due: il Giocatore 1 (' + capo + ') attacca, il Giocatore 2 difende la città con le mura.</small>' : '') + '</div>' +
+        (bt === 'guerra' ? '' : '<div class="card"><b>Grandezza</b><span class="seg wide" role="group" aria-label="Grandezza">' +
+          Object.keys(BS).map(k => batBtn('bs', k, BS[k].name, bs === k)).join('') + '</span>' +
+          `<small class="sub">${BS[bs].sz === 30 ? '1 foglio' : (BS[bs].sz / 30) ** 2 + ' fogli'} · ${bt === 'assedio' ? 'chi attacca ' + Math.round(BS[bs].pts * (bo.ring ? DM.SIEGE_RING : 1)) + ' punti, chi difende ' + Math.round(BS[bs].pts * DM.siegeDef(bs)) + ' (in pianura ' + Math.round(BS[bs].pts * DM.siegeDef(bs, 'pianura')) + ')' : BS[bs].pts + ' punti a testa'} · ${BS[bs].lim} mosse e ${BS[bs].lim} spari per turno</small></div>`) +
+        (bt === 'battaglia' ? '<div class="card"><b>Giri</b><span class="seg wide" role="group" aria-label="Quanti giri">' +
+          Object.keys(DM.BATTLE_ROUNDS).map(k => batBtn('giri', k, DM.BATTLE_ROUNDS[k].name, giri === k)).join('') + '</span>' +
+          `<small class="sub">${DM.battleRounds(bs, giri) ? 'Al massimo ' + DM.battleRounds(bs, giri) + ' giri.' : 'Senza limite: si combatte finché resta un esercito solo.'}</small></div>` : '') +
+        (bt === 'assedio' ? '<div class="card"><b>La città è già circondata?</b><span class="seg wide" role="group" aria-label="La città è già circondata">' +
+          batBtn('ring', 'no', 'No', !bo.ring) + batBtn('ring', 'si', 'Sì', !!bo.ring) + '</span></div>' : '');
       // suggerimenti arrivati (solo il capo li vede)
       const tips = host && O.tips.length ? '<div class="card tips"><b>💡 Suggerimenti</b>' + O.tips.map(t => `<div class="mrow"><i class="dot" style="background:${DM.PLAYER_COLORS[t.from]}"></i><span class="mwho"><b>${e(R.seats[t.from] ? R.seats[t.from].name : '?')}</b> propone: ${e(O.tipLabel(t.k, t.v))}</span>` +
         `<span class="mctl"><button type="button" class="go" data-m="mtipsi" data-arg="${t.id}">✅ Sì</button><button type="button" data-m="mtipno" data-arg="${t.id}">✖ No</button></span></div>`).join('') + '</div>' : '';
@@ -234,12 +258,15 @@
         (host ? '<div class="r">' + `<button type="button" data-m="mcopia">📋 Copia</button>` + (navigator.share ? `<button type="button" data-m="mcondividi">📤 Condividi</button>` : '') + '</div><small class="sub">Dallo ai tuoi amici: lo scrivono in “Entra con un codice”.</small>' : '') + '</div>' +
         '<div class="card"><b>Modalità</b>' + hint + '<span class="seg wide modes" role="group" aria-label="Modalità">' + modes.map(([k, t]) => segBtn(R.mode === k, 'mode', k, t, 'mmode')).join('') + '</span>' +
           (R.mode === 'antica' ? '<small class="sub">Truppe, armi e materiali dell’Antichità (vedi le Regole).</small>' : R.mode === 'medioevo' ? '<small class="sub">Truppe, magia e armi del Medioevo (vedi le Regole).</small>' : R.mode === 'polvere' ? '<small class="sub">Truppe, navi, tesori e armi della Polvere da sparo (vedi le Regole).</small>' : '') + '</div>' +
+        batCards +
         (R.mode === 'scenario' ? netScenario(R, O, host) :
-        '<div class="card"><b>Quanti giocatori?</b><div class="r">' + [2, 3, 4, 5, 6].map(n => `<button type="button" class="np${n === R.np ? ' on' : ''}"${host ? ` data-m="mnp" data-arg="${n}"` : tip('np', n)} aria-pressed="${n === R.np}">${n}</button>`).join('') + '</div></div>' +
+        '<div class="card"><b>Quanti giocatori?</b><div class="r">' + [2, 3, 4, 5, 6].filter(n => n <= O.maxNp()).map(n => `<button type="button" class="np${n === R.np ? ' on' : ''}"${host ? ` data-m="mnp" data-arg="${n}"` : tip('np', n)} aria-pressed="${n === R.np}">${n}</button>`).join('') + '</div></div>' +
         '<div class="card"><b>Chi gioca</b>' + R.seats.slice(0, R.np).map(seat).join('') + '</div>' +
-        '<div class="card"><b>La mappa</b><div class="opts">' + optKeys.map(optSel).join('') + '</div>' +
+        '<div class="card"><b>' + (bt === 'guerra' ? 'La mappa' : bt === 'assedio' ? 'La città' : 'Il campo') + '</b>' + '<div class="opts">' + optKeys.map(optSel).join('') + '</div>' +
           `<label>Numero mappa <input type="text" id="mseed" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="off" placeholder="a caso" value="${e(R.seed || '')}" aria-label="Numero mappa"></label>` +
           '<small>Vuoto = a caso. Stesse opzioni + stesso numero = stessa mappa.</small></div>') +
+        '<div class="card"><b>⏱️ Tempo per turno</b><div class="opts">' + optSel('tmr').replace(/^<label>[^<]*/, '<label>').replace('<select ', '<select aria-label="Tempo per turno" ') + '</div>' +
+          `<small>${+o.tmr ? 'Allo scadere il turno passa da solo: le mosse fatte restano.' + (bt !== 'guerra' ? ' Per schierare il tempo è doppio.' : '') : 'Si aspetta chi gioca, senza fretta.'}</small></div>` +
         chat +
         (host ? '<div class="stack">' + b('mvia', '▶ Inizia la partita', 'go') + `<small class="note center">${R.mode === 'scenario' ? 'Gli stati che nessuno ha scelto li guidano i bot.' : 'I posti ancora liberi diventano bot Normali.'}</small>` + b('mesci', 'Chiudi la stanza', 'back') + '</div>'
           : `<p class="note center">⏳ In attesa che ${capo} inizi la partita…</p><div class="stack">` + b('mesci', '🚪 Esci dalla stanza', 'back') + '</div>');
@@ -249,7 +276,7 @@
       const cards = l.map((s, i) => {
         const a = DM.saveSummary(s.text) || {};
         const state = a.phase === 'over' ? `🏆 finita al giro ${a.round}` : a.dep ? 'schieramento' : a.phase === 'play' ? `giro ${a.round} · tocca a ${a.turn}` : 'in preparazione';
-        const info = `<div><b>Partita ${i + 1}</b>${a.online ? ' · 🌐 Online' : ''}${a.scen ? ' · ⏳ Macchina del tempo' : ''}${a.classic ? ' · 🏛️ Classico' : ''}${a.antica ? ' · 🏛️ Antichità' : ''}${a.medioevo ? ' · 🏰 Medioevo' : ''}${a.polvere ? ' · 💥 Polvere da sparo' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}${a.bat ? (a.siege ? ' · 🏰 Assedio ' : ' · ⚔️ Battaglia ') + a.bat : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
+        const info = `<div><b>Partita ${i + 1}</b>${a.online ? ' · 🌐 Online' : ''}${a.scen ? ' · ⏳ Macchina del tempo' : ''}${a.classic ? ' · 🏛️ Classico' : ''}${a.antica && !a.hist ? ' · 🏛️ Antichità' : ''}${a.medioevo ? ' · 🏰 Medioevo' : ''}${a.polvere ? ' · 💥 Polvere da sparo' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}${a.hist && DM.HIST && DM.HIST[a.hist] ? ' · ⚔️ ' + DM.HIST[a.hist].label : a.bat ? (a.siege ? ' · 🏰 Assedio ' : ' · ⚔️ Battaglia ') + a.bat : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
         if (asking === s.id) return `<div class="card slot ask">${info}<p class="warn">Eliminare questa partita? Non si può tornare indietro.</p>` +
           `<div class="r">${b('eliminaSi', 'Sì, elimina', 'small danger', s.id)}${b('eliminaNo', 'No', 'small')}</div></div>`;
         return `<div class="card slot">${info}<div class="r">${b('continua', 'Continua', 'go', s.id)}${b('elimina', 'Elimina', 'small', s.id)}</div></div>`;
@@ -279,7 +306,7 @@
       '<div class="card" id="whoCard">' + whoCard() + '</div>') +
       (isBat() ? `<div class="card"><b>La mappa</b><div class="opts">
         <label>Numero mappa <input type="text" id="seed" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="a caso"></label>
-      </div><small>${isSiege() ? 'La città al centro, con le mura intorno: la forma delle mura e il terreno (in pianura, su una collina, col fiume accanto o con la palude intorno) vengono dal numero. Chi attacca ha più punti sulla collina (+' + Math.round((DM.SIEGE_GROUND_PTS.collina - 1) * 100) + '%) e col fiume (+' + Math.round((DM.SIEGE_GROUND_PTS.fiume - 1) * 100) + '%); col fiume e con la palude ci sono più giri. Lo stesso numero dà la stessa città.' : 'Un campo di battaglia: pianura, colline, boschi, paludi e spesso un fiume con i ponti. Lo stesso numero dà lo stesso campo.'}</small></div>` :
+      </div><small>${isSiege() ? 'La città al centro, con le mura intorno: la forma delle mura e il terreno (in pianura, su una collina, col fiume accanto o con la palude intorno) vengono dal numero. Con la palude ci sono più giri (lì ci si avvicina piano); in pianura chi difende ha più punti. Lo stesso numero dà la stessa città.' : 'Un campo di battaglia: pianura, colline, boschi, paludi e spesso un fiume con i ponti. Lo stesso numero dà lo stesso campo.'}</small></div>` :
       mode === 'classico' ? `<div class="card"><b>La mappa</b><div class="opts">
         <label>Mappa <select id="clmap"><option value="gen">Generata</option><option value="orig">La mappa originale</option></select></label>
         <label>Isole <select id="isl"><option value="0">Poche</option><option value="1" selected>Medie</option><option value="2">Tante</option></select></label>
@@ -296,7 +323,7 @@
       '<div class="stack">' + b('inizia', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>'),
     regole: () => '<div class="stack">' + b('home', '← Menu', 'back') + '</div><h2>Regolamento</h2>' +
       '<p class="center"><a href="regole.html" target="_blank" rel="noopener">Apri le regole in una pagina a parte (da stampare o condividere)</a></p>' +
-      '<div class="rules">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + (DM.anticaRulesHTML ? DM.anticaRulesHTML() : '') + (DM.medioevoRulesHTML ? DM.medioevoRulesHTML() : '') + (DM.polvereRulesHTML ? DM.polvereRulesHTML() : '') + (lab() && DM.battleRulesHTML ? DM.battleRulesHTML() : '') + (lab() && DM.siegeRulesHTML ? DM.siegeRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div>'
+      '<div class="rules">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + (DM.anticaRulesHTML ? DM.anticaRulesHTML() : '') + (DM.medioevoRulesHTML ? DM.medioevoRulesHTML() : '') + (DM.polvereRulesHTML ? DM.polvereRulesHTML() : '') + (lab() && DM.battleRulesHTML ? DM.battleRulesHTML() : '') + (lab() && DM.siegeRulesHTML ? DM.siegeRulesHTML() : '') + (lab() && DM.histRulesHTML ? DM.histRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div>'
   };
 
   // trofei che si vedono: quelli del Classico solo dopo averlo sbloccato
@@ -329,24 +356,26 @@
 
   // Multiplayer, Scenari: ognuno sceglie il suo stato (nessun doppione); gli stati liberi sono bot del capo
   function netScenario(R, O, host) {
-    const S = DM.scenarioById(R.scen) || DM.SCENARIOS[0], e = O.esc, o = R.opts || {}, L = DM.scenarioList(lab()).concat(DM.scenarioList(lab()).includes(S) ? [] : [S]);   // 🧪 gli scenari del Laboratorio: li sceglie solo un capo che l'ha acceso
+    const S = timeById(R.scen) || DM.SCENARIOS[0], e = O.esc, o = R.opts || {}, hist = !!(DM.HIST && DM.HIST[S.id]);   // 🧪 anche le battaglie storiche
+    const L = timeAll().concat(timeAll().some(z => z.id === S.id) ? [] : [{ id: S.id, label: hist ? '⚔️ ' + S.label : S.emoji + ' ' + S.name }]);   // 🧪 gli scenari del Laboratorio: li sceglie solo un capo che l'ha acceso
     const by = k => R.seats.findIndex(z => z.side === k && (z.kind === 'host' || z.kind === 'peer')), mine = R.seats[O.seat] && R.seats[O.seat].side;
     const rows = S.sides.map((sd, k) => {
       const i = by(k), z = R.seats[i], me = i === O.seat && i >= 0;
       const who = z ? (z.kind === 'host' ? '👑 ' : '👤 ') + e(z.name) + (me ? ' <i>(tu)</i>' : '') : `<small>🤖 bot ${e((DM.BOT_LEVELS || {})[R.lvl] || '')}</small>`;
       const ctl = !z ? `<button type="button" data-m="mside" data-arg="${k}">Scegli</button>` : '';
-      return `<div class="mrow${me ? ' me' : ''}"><i class="dot" style="background:${sd.col}"></i><span class="mwho"><b>${e(sd.name)}</b> · ${who}</span>${ctl ? `<span class="mctl">${ctl}</span>` : ''}</div>`;
+      return `<div class="mrow${me ? ' me' : ''}"><i class="dot" style="background:${sd.col || DM.PLAYER_COLORS[k]}"></i><span class="mwho"><b>${sd.flag ? sd.flag + ' ' : ''}${e(sd.name)}</b> · ${who}</span>${ctl ? `<span class="mctl">${ctl}</span>` : ''}</div>`;
     }).join('');
     const seg = (k, v, t, on) => `<button type="button"${host ? ` data-m="msopt" data-arg="${k}=${v}"` : ' disabled'} aria-pressed="${on}"${on ? ' class="on"' : ''}>${t}</button>`;
     return '<div class="card"><b>⏳ Dove e quando?</b><span class="seg wide dates" role="group" aria-label="Dove e quando">' +
-        L.map(z => seg('scen', z.id, z.emoji + ' ' + e(z.name), z.id === S.id)).join('') + `</span><small class="sub">${e(S.intro)}</small>${S.era ? eraNote(S) : ''}</div>` +
-      '<div class="card"><b>Chi guida quale stato?</b><small class="sub">Tocca «Scegli» per prendere uno stato libero.' + (mine !== undefined && mine >= 0 ? ' Il tuo: <b>' + e(S.sides[mine].name) + '</b>.' : '') + '</small>' + rows + '</div>' +
+        L.map(z => seg('scen', z.id, e(z.label), z.id === S.id)).join('') + `</span><small class="sub">${hist ? S.intro : e(S.intro)}</small>${hist ? '' : S.era ? eraNote(S) : ''}</div>` +
+      '<div class="card"><b>' + (hist ? 'Chi guida quale parte?' : 'Chi guida quale stato?') + '</b><small class="sub">Tocca «Scegli» per prendere ' + (hist ? 'una parte libera' : 'uno stato libero') + '.' + (mine !== undefined && mine >= 0 ? ' ' + (hist ? 'La tua' : 'Il tuo') + ': <b>' + e(S.sides[mine].name) + '</b>.' : '') + '</small>' + rows + '</div>' +
       '<div class="card"><b>Livello dei bot</b><span class="seg wide" role="group" aria-label="Livello dei bot">' +
         Object.keys(DM.BOT_LEVELS).map(k => seg('lvl', k, DM.BOT_LEVELS[k], R.lvl === k)).join('') + '</span>' +
+      (hist ? `</div><div class="card"><b>🏆 Come si vince</b><small class="sub">${S.rulesText}</small></div>` :
       '<b>🎯 Obiettivi segreti</b><span class="seg" role="group" aria-label="Obiettivi segreti">' + seg('goal', 1, 'Sì', !!o.goal) + seg('goal', 0, 'No', !o.goal) + '</span>' +
       `<small class="sub">${o.goal ? 'Ognuno pesca una carta obiettivo a caso, che vede solo sul suo telefono. Chi la completa fa vincere tutta la sua alleanza.' : 'Si vince solo eliminando i nemici.'}</small>` +
       (DM.scenAlps(S.id) ? '<b>🏔️ Carte della montagna</b><span class="seg" role="group" aria-label="Carte della montagna">' + seg('mcard', 1, 'Sì', o.mcard !== 0) + seg('mcard', 0, 'No', o.mcard === 0) + '</span>' +
-        `<small class="sub">${o.mcard !== 0 ? MCARD_ON : MCARD_OFF}</small>` : '') + '</div>';
+        `<small class="sub">${o.mcard !== 0 ? MCARD_ON : MCARD_OFF}</small>` : '') + '</div>');
   }
   // Scenari: quale scenario, quale stato giochi, il livello dei bot
   // "Prova la rete": quali strade funzionano da questo dispositivo (per capire perché due dispositivi non si collegano)
@@ -373,23 +402,52 @@
     let r; try { r = await DM.netCheck(); } catch (e) { r = { sig: false, casa: false, internet: false, ponte: false, msg: false }; }
     netChk = r; if (cur === 'multi') DM.showMenu('multi');
   }
+  // ⏳ la Macchina del tempo: le guerre (gli scenari) e, col Laboratorio, le battaglie storiche (subito dopo la guerra dello stesso periodo).
+  // Due filtri (solo col Laboratorio): il tipo (guerra, battaglia, assedio) e l'epoca
+  const TIME_TYPES = [['tutti', 'Tutti'], ['guerra', '🌍 Guerra'], ['battaglia', '⚔️ Battaglia'], ['assedio', '🏰 Assedio']];
+  const TIME_ERAS = [['tutte', 'Tutte'], ['antica', '🏛️ Antichità'], ['medioevo', '🏰 Medioevo'], ['polvere', '💥 Polvere da sparo'], ['moderna', '🏭 Moderna']];
+  let tFil = 'tutti', eFil = 'tutte';
+  function timeAll() {
+    const H = DM.histList ? DM.histList(lab()) : [], out = [], hist = h => ({ id: h.id, H: h, type: h.type, era: h.mode, label: '⚔️ ' + h.label });
+    DM.scenarioList(lab()).forEach(S => { out.push({ id: S.id, S, type: 'guerra', era: S.era || 'moderna', label: S.emoji + ' ' + S.name }); H.filter(h => h.after === S.id).forEach(h => out.push(hist(h))); });
+    H.filter(h => !out.some(z => z.id === h.id)).forEach(h => out.push(hist(h)));
+    return out;
+  }
+  const timeShown = () => timeAll().filter(z => (!lab() || tFil === 'tutti' || z.type === tFil) && (!lab() || eFil === 'tutte' || z.era === eFil));
+  const timeById = id => DM.scenarioById(id) || (DM.HIST && DM.HIST[id]) || null;
+  function timeFilters() {
+    if (!lab()) return '';
+    const seg = (act, L, cur, name) => `<span class="seg wide" role="group" aria-label="${name}">` + L.map(([k, t]) => `<button type="button" data-m="${act}" data-arg="${k}" aria-pressed="${cur === k}"${cur === k ? ' class="on"' : ''}>${t}</button>`).join('') + '</span>';
+    return '<div class="card"><b>🧪 Cerca</b><small class="sub">Tipo</small>' + seg('tfil', TIME_TYPES, tFil, 'Tipo') + '<small class="sub">Epoca</small>' + seg('efil', TIME_ERAS, eFil, 'Epoca').replace('seg wide', 'seg wide modes') + '</div>';
+  }
   function scenarioCards() {
-    const L = DM.scenarioList(lab()), S = L.find(z => z.id === scen) || L[0],   // all'inizio: la data più antica
+    const A = timeShown(), z0 = A.find(z => z.id === scen) || A[0],   // all'inizio: la data più antica
       e = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);   // 🧪 gli scenari antichi solo col Laboratorio
-    if (S.id !== scen) { scen = S.id; sides = [0]; }
+    if (!z0) return timeFilters() + '<div class="card"><p class="note">Con questi filtri non c’è ancora niente: prova un altro tipo o un’altra epoca.</p></div>';
+    if (z0.id !== scen) { scen = z0.id; sides = [0]; }
+    const dates = '<div class="card"><b>⏳ Dove e quando vuoi andare?</b><span class="seg wide dates" role="group" aria-label="Dove e quando">' +
+      A.map(z => `<button type="button" data-m="scen" data-arg="${z.id}" aria-pressed="${z.id === scen}"${z.id === scen ? ' class="on"' : ''}>${e(z.label)}</button>`).join('') + '</span>';
+    const who = '<div class="card"><b>Chi gioca?</b><span class="seg" role="group" aria-label="Chi gioca">' +
+        [[0, '👤 Solo io'], [1, '👥 Più persone']].map(([k, t]) => `<button type="button" data-m="smulti" data-arg="${k}" aria-pressed="${smulti === !!k}"${smulti === !!k ? ' class="on"' : ''}>${t}</button>`).join('') + '</span>';
+    const lvl = '<div class="card"><b>Livello dei bot</b><span class="seg wide" role="group" aria-label="Livello dei bot">' +
+        Object.keys(DM.BOT_LEVELS).map(k => `<button type="button" data-m="slvl" data-arg="${k}" aria-pressed="${slvl === k}"${slvl === k ? ' class="on"' : ''}>${DM.BOT_LEVELS[k]}</button>`).join('') + '</span></div>';
+    if (z0.H) {   // 🧪 una battaglia storica: gli eserciti già schierati, si sceglie da che parte stare
+      const H = z0.H;
+      return timeFilters() + dates + `<small class="sub">${H.intro}</small><small class="sub">Si gioca con le truppe dell’<b>🏛️ Antichità</b>, senza comprare niente: gli eserciti sono già schierati come nella storia vera.</small></div>` +
+        who + '<small class="sub">' + (smulti ? 'Giocate in due sullo stesso telefono, passandovelo a turno: ognuno tocca la sua parte.' : 'Guidi una parte, l’altra è un bot.') + '</small></div>' +
+        '<div class="card"><b>' + (smulti ? 'Quali parti guidate?' : 'Da che parte stai?') + '</b><div class="scenlist">' + H.sides.map((z, o) =>
+          `<button type="button" class="scenside${sides.includes(o) ? ' on' : ''}" data-m="sside" data-arg="${o}" aria-pressed="${sides.includes(o)}"><i class="dot" style="background:${DM.PLAYER_COLORS[o]}"></i><b>${z.flag} ${e(z.name)}</b><small>${e(z.desc)}</small></button>`).join('') + '</div></div>' +
+        lvl + `<div class="card"><b>🏆 Come si vince</b><small class="sub">${H.rulesText}</small></div>`;
+    }
+    const S = z0.S;
     const team = o => S.teams[o] ? S.sides.filter((z, i) => i !== o && S.teams[i] === S.teams[o]).map(z => z.name) : [];
-    return '<div class="card"><b>⏳ Dove e quando vuoi andare?</b><span class="seg wide dates" role="group" aria-label="Dove e quando">' +
-        L.map(z => `<button type="button" data-m="scen" data-arg="${z.id}" aria-pressed="${z.id === S.id}"${z.id === S.id ? ' class="on"' : ''}>${z.emoji} ${e(z.name)}</button>`).join('') +
-        `</span><small class="sub">${e(S.intro)}</small>${S.era ? eraNote(S) : ''}</div>` +
-      '<div class="card"><b>Chi gioca?</b><span class="seg" role="group" aria-label="Chi gioca">' +
-        [[0, '👤 Solo io'], [1, '👥 Più persone']].map(([k, t]) => `<button type="button" data-m="smulti" data-arg="${k}" aria-pressed="${smulti === !!k}"${smulti === !!k ? ' class="on"' : ''}>${t}</button>`).join('') +
-        '</span><small class="sub">' + (smulti ? 'Giocate in più persone sullo stesso telefono, passandovelo a turno: ognuno tocca lo stato che vuole guidare. Gli stati che nessuno sceglie sono bot. L’obiettivo segreto di ognuno si vede solo durante il suo turno.' : 'Guidi uno stato, tutti gli altri sono bot.') + '</small></div>' +
+    return timeFilters() + dates +
+        `<small class="sub">${e(S.intro)}</small>${S.era ? eraNote(S) : ''}</div>` +
+      who + '<small class="sub">' + (smulti ? 'Giocate in più persone sullo stesso telefono, passandovelo a turno: ognuno tocca lo stato che vuole guidare. Gli stati che nessuno sceglie sono bot. L’obiettivo segreto di ognuno si vede solo durante il suo turno.' : 'Guidi uno stato, tutti gli altri sono bot.') + '</small></div>' +
       '<div class="card"><b>' + (smulti ? 'Quali stati guidate?' : 'Quale stato vuoi guidare?') + '</b><div class="scenlist">' + S.sides.map((z, o) =>
         `<button type="button" class="scenside${sides.includes(o) ? ' on' : ''}" data-m="sside" data-arg="${o}" aria-pressed="${sides.includes(o)}"><i class="dot" style="background:${z.col}"></i><b>${e(z.name)}</b>` +
         `<small>${e(z.desc)}${team(o).length ? ' Alleati: ' + e(team(o).join(', ')) + '.' : ''}</small></button>`).join('') + '</div></div>' +
-      '<div class="card"><b>Livello dei bot</b><span class="seg wide" role="group" aria-label="Livello dei bot">' +
-        Object.keys(DM.BOT_LEVELS).map(k => `<button type="button" data-m="slvl" data-arg="${k}" aria-pressed="${slvl === k}"${slvl === k ? ' class="on"' : ''}>${DM.BOT_LEVELS[k]}</button>`).join('') + '</span></div>' +
-      (S.goals ? goalCard() : '') + (DM.scenAlps(S.id) ? mcardCard() : '');
+      lvl + (S.goals ? goalCard() : '') + (DM.scenAlps(S.id) ? mcardCard() : '');
   }
   // carte della montagna: sì / no (solo negli scenari con le Alpi)
   const MCARD_ON = 'Chi entra in Alta montagna (la cresta delle Alpi) pesca una carta della montagna: valanghe, bufere, frane, ma anche sentieri e cime da cui si vede lontano.', MCARD_OFF = 'Si attraversano le Alpi senza pescare carte.';
@@ -406,7 +464,23 @@
   }
   // quale epoca usa lo scenario
   function eraNote(S) { return S.era === 'antica' ? '<small class="sub">Si gioca nell’<b>🏛️ Antichità</b> (Legionari, Cavalieri, Elefanti, Catapulte e Triremi), con 8 mosse e 8 spari dal primo giro. Ogni giro sono 3 mesi: gli anni vanno all’indietro, verso Cristo.</small>' : S.era === 'medioevo' ? '<small class="sub">Si gioca nel <b>🏰 Medioevo</b> (Fanti, Balestrieri, Cavalieri in armatura, Trabucchi e Arieti), con 8 mosse e 8 spari dal primo giro. È uno scenario storico: niente Maghi e Draghi, ma i Frati che curano i feriti.</small>' : S.era === 'polvere' ? '<small class="sub">Si gioca nella <b>💥 Polvere da sparo</b> (Moschettieri, Ussari, Cannoni, Fregate e Vascelli), con 8 mosse e 8 spari dal primo giro.</small>' : ''; }
+  // 🧪 una battaglia storica
+  function startHist(H) {
+    $('menuBody').innerHTML = title + '<p class="msg center">Preparo il campo…</p>';
+    setTimeout(() => {
+      const G = DM.newHist(H.id, sides.slice(), slvl);
+      G.looks = G.players.map((q, i) => i === sides[0] ? { self: true } : null);
+      const me = DM.Profiles.me(); if (me) G.owner = me.id;
+      const slot = DM.Slots.create(DM.serialize(G));
+      DM.playGame(G, slot);
+      DM.ui.msg = `⚔️ <b>${H.label}</b>: ${sides.length > 1 ? 'guidate ' + sides.map(o => G.names[o]).join(' e ') : 'guidi i ' + G.names[sides[0]]}.<br>${H.intro}<br><small class="fact">🏆 ${H.rulesText}</small>` +
+        (slot ? '' : '<br>Attenzione: qui non riesco a salvare la partita nel telefono. Usa "Scarica file" in Salvataggi.');
+      DM.redraw();
+    }, 30);
+  }
   function startScenario() {
+    if (!timeShown().some(z => z.id === scen)) return;   // (con questi filtri non c'è niente)
+    if (DM.HIST && DM.HIST[scen]) return startHist(DM.HIST[scen]);
     $('menuBody').innerHTML = title + '<p class="msg center">Preparo la mappa…</p>';
     setTimeout(() => {
       const S = DM.scenarioById(scen), G = DM.newScenario(scen, sides.slice(), slvl, { goals: sgoal, mcards: smcard });   // 1812, 1860, 1861 nella Polvere da sparo, Roma nell'Antichità
@@ -482,13 +556,16 @@
         '<small class="sub">La partita di sempre: città, miniere, soldi e conquiste.</small>') + '</div>' +
       (isSiege() ? '<div class="card"><b>Grandezza</b><span class="seg wide" role="group" aria-label="Grandezza dell’assedio">' +
         seg('bsize', bsize, Object.keys(S).map(k => [k, S[k].name])) + '</span>' +
-        `<small class="sub">${z.sz === 30 ? '1 foglio' : (z.sz / 30) ** 2 + ' fogli'} (${z.sz} × ${Math.round(z.sz * .7)} cm) · mura larghe circa ${DM.SIEGE[bsize].r * 2} cm · chi attacca ${Math.round(z.pts * (ring ? DM.SIEGE_RING : 1))} punti, chi difende ${Math.round(z.pts * DM.siegeDef(bsize))} · ${z.lim} mosse e ${z.lim} spari per turno · ${DM.SIEGE[bsize].rounds} giri</small></div>` +
+        `<small class="sub">${z.sz === 30 ? '1 foglio' : (z.sz / 30) ** 2 + ' fogli'} (${z.sz} × ${Math.round(z.sz * .7)} cm) · mura larghe circa ${DM.SIEGE[bsize].r * 2} cm · chi attacca ${Math.round(z.pts * (ring ? DM.SIEGE_RING : 1))} punti, chi difende ${Math.round(z.pts * DM.siegeDef(bsize))} (in pianura ${Math.round(z.pts * DM.siegeDef(bsize, 'pianura'))}) · ${z.lim} mosse e ${z.lim} spari per turno · ${DM.SIEGE[bsize].rounds} giri</small></div>` +
         '<div class="card"><b>La città è già circondata?</b><span class="seg wide" role="group" aria-label="La città è già circondata">' +
         seg('ring', ring ? 'si' : 'no', [['no', 'No'], ['si', 'Sì']]) + '</span>' +
         `<small class="sub">${ring ? 'Chi attacca si schiera su tutti e quattro i lati, ma ha l’' + Math.round(DM.SIEGE_RING * 100) + '% dei punti.' : 'Chi attacca arriva da un lato solo, che sceglie lui mettendo la prima truppa.'}</small></div>` : '') +
       (gtype === 'battaglia' ? '<div class="card"><b>Grandezza</b><span class="seg wide" role="group" aria-label="Grandezza della battaglia">' +
         seg('bsize', bsize, Object.keys(S).map(k => [k, S[k].name])) + '</span>' +
-        `<small class="sub">${z.pts} punti a testa · ${z.sz === 30 ? '1 foglio' : (z.sz / 30) ** 2 + ' fogli'} (${z.sz} × ${Math.round(z.sz * .7)} cm) · ${z.lim} mosse e ${z.lim} spari per turno · al massimo ${z.rounds} giri</small></div>` : '');
+        `<small class="sub">${z.pts} punti a testa · ${z.sz === 30 ? '1 foglio' : (z.sz / 30) ** 2 + ' fogli'} (${z.sz} × ${Math.round(z.sz * .7)} cm) · ${z.lim} mosse e ${z.lim} spari per turno</small></div>` +
+        '<div class="card"><b>Giri</b><span class="seg wide" role="group" aria-label="Quanti giri">' +
+        seg('giri', giri, Object.keys(DM.BATTLE_ROUNDS).map(k => [k, DM.BATTLE_ROUNDS[k].name])) + '</span>' +
+        `<small class="sub">${DM.battleRounds(bsize, giri) ? 'Al massimo ' + DM.battleRounds(bsize, giri) + ' giri: allo scadere vince chi ha più punti di truppe in campo.' : 'Senza limite: si combatte finché resta un esercito solo.'}</small></div>` : '');
   }
 
   let cur = 'home', pmode = '';
@@ -519,7 +596,7 @@
       const raw = $('seed').value.trim(), seed = raw !== '' && isFinite(+raw) ? Math.max(0, Math.floor(+raw)) : Math.floor(Math.random() * 9999) + 1;
       np = Math.min(np, DM.BATTLE_MAX_PLAYERS);
       if (isSiege()) { np = 2; return startWith({ bat: bsize, sz: DM.BATTLE_SIZES[bsize].sz, mode, siege: true, ring }, seed); }   // 🧪 l'Assedio
-      return startWith({ bat: bsize, sz: DM.BATTLE_SIZES[bsize].sz, mode: mode === 'normale' ? undefined : mode }, seed);
+      return startWith({ bat: bsize, sz: DM.BATTLE_SIZES[bsize].sz, mode: mode === 'normale' ? undefined : mode, giri }, seed);
     }
     const cl = mode === 'classico' && DM.Secrets.hasOrig(), zm = mode === 'zombie';
     const opts = cl ? { isl: +$('isl').value, mode: 'classico' } : { isl: +$('isl').value, hum: +$('hum').value, temp: +$('tmp').value, comp: +$('cmp').value };
@@ -576,7 +653,7 @@
       if (G.map.secret && opts.mode !== 'classico') {   // mappa segreta trovata!
         const s2 = DM.secretInfo(G.map.secret), first = DM.Secrets.found(G.map.secret), n = DM.Secrets.list().length;
         if (DM.trophySecrets) DM.trophySecrets();
-        if (G.map.secret === 'originale') DM.ui.msg = `${s2.emoji} Hai trovato ${s2.name}!` + (first ? ' Premi sbloccati: la sigla epica 🎺 e la capitale dorata ⭐ (si accendono nelle Impostazioni ⚙️), e una modalità nuova: Damamondo Classico 🏛️ (in Nuova partita).' : '');
+        if (G.map.secret === 'originale') DM.ui.msg = `${s2.emoji} Hai trovato ${s2.name}!` + (first ? ' Premi sbloccati: la sigla epica 🎺 e la capitale dorata ⭐ (si accendono in Personalizza 🎨), e una modalità nuova: Damamondo Classico 🏛️ (in Nuova partita).' : '');
         else {
           const k = n - (DM.Secrets.hasOrig() ? 1 : 0), tot = DM.SECRETS.length;
           DM.ui.msg = `${s2.emoji} Hai trovato una mappa segreta: ${s2.name}!` + (first ? ` Mappe segrete trovate: ${k} di ${tot} ${DM.Secrets.medal(k)}` + (k === tot ? ' Hai sbloccato qualcosa: guarda nell’Esploratore 🧭' : '') : '');
@@ -599,6 +676,7 @@
     mnp: n => DM.Online.setNp(+n),
     mseat: a => { const [i, k] = a.split(':'); DM.Online.setSeat(+i, k, 'normale'); },
     mmode: m => DM.Online.setMode(m),
+    mbat: a => { const [k, v] = a.split('='); DM.Online.setBat(k, v); },
     mside: k => DM.Online.side(+k),
     msopt: a => { const [k, v] = a.split('='); DM.Online.setScenOpt(k, v); },
     mtip: a => { const [k, v] = a.split('='); DM.Online.suggest(k, k === 'np' ? +v : /^opt:/.test(k) ? +v : v); },
@@ -647,6 +725,7 @@
       if (g === 'pcomet') { if (!DM.Trophies.rewardOk('cometa')) return; DM.Prefs.set(Object.assign({ pcomet: !!k }, DM.Prefs.get('pcap') === 'cometa' ? { pcap: '' } : {})); if (DM.Sfx) DM.Sfx.play('capNew'); const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y); return; }
       if (g === 'pnames') { DM.Prefs.set({ pnames: !!k }); if (DM.Sfx) DM.Sfx.play('capNew'); const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y); return; }
       if (g === 'pbanner' || g === 'pmarch') { if (!DM.Trophies.rewardOk('stendardo')) return; DM.Prefs.set({ [g]: !!k }); if (DM.Sfx) DM.Sfx.play('capNew'); const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y); return; }
+      if (g === 'theme') { if (!DM.Music || !DM.Music.themeOk(k)) return; DM.Music.setTheme(k); if (DM.Sfx) DM.Sfx.play('capNew'); const y = window.scrollY; DM.showMenu('personalizza'); window.scrollTo(0, y); return; }
       if (k && k !== 'oro' && !DM.Trophies.rewardOk(k)) return;
       if (g === 'pcap') DM.Prefs.set({ pcap: k === 'oro' ? '' : k, gold: k === 'oro' });
       else if (g === 'pstyle') DM.Prefs.set({ pstyle: k ? DM.REWARDS[k].style : '' });
@@ -656,9 +735,11 @@
     },
     nuova: () => { np = 2; DM.showMenu('nuova'); },
     mode: m => { mode = m === 'classico' && DM.Secrets.hasOrig() ? 'classico' : m === 'zombie' || m === 'scenario' || (m === 'antica' || m === 'medioevo' || m === 'polvere') ? m : 'normale'; if (isSiege()) np = 2; if (isBat() && np > DM.BATTLE_MAX_PLAYERS) np = DM.BATTLE_MAX_PLAYERS; DM.showMenu('nuova'); },
-    scen: k => { if (DM.scenarioById(k)) { scen = k; sides = [0]; } DM.showMenu('nuova'); },
+    scen: k => { if (timeById(k)) { scen = k; sides = [0]; } DM.showMenu('nuova'); },
+    tfil: k => { if (TIME_TYPES.some(z => z[0] === k)) tFil = k; DM.showMenu('nuova'); },
+    efil: k => { if (TIME_ERAS.some(z => z[0] === k)) eFil = k; DM.showMenu('nuova'); },
     sside: k => {
-      const S = DM.scenarioById(scen), o = Math.max(0, Math.min(S.sides.length - 1, +k || 0));
+      const S = timeById(scen), o = Math.max(0, Math.min(S.sides.length - 1, +k || 0));
       if (!smulti) sides = [o];
       else if (!sides.includes(o)) sides = sides.concat(o).sort((a, b) => a - b);
       else if (sides.length > 1) sides = sides.filter(x => x !== o);   // almeno uno stato resta a una persona
@@ -673,6 +754,7 @@
     gtype: k => { gtype = k === 'battaglia' || k === 'assedio' ? k : 'guerra'; if (isSiege()) np = 2; if (isBat() && np > DM.BATTLE_MAX_PLAYERS) np = DM.BATTLE_MAX_PLAYERS; DM.showMenu('nuova'); },
     ring: k => { ring = k === 'si'; DM.showMenu('nuova'); },
     bsize: k => { bsize = DM.BATTLE_SIZES[k] ? k : 'piccola'; DM.showMenu('nuova'); },
+    giri: k => { giri = DM.BATTLE_ROUNDS[k] ? k : 'normali'; DM.showMenu('nuova'); },
     np: n => { np = +n; document.querySelectorAll('[data-m=np]').forEach(x => { x.classList.toggle('on', +x.dataset.arg === np); x.setAttribute('aria-pressed', +x.dataset.arg === np); }); redrawWho(); },
     who: a => { const [i, lvl] = a.split(':'); who[+i] = lvl; if (lvl) lastLvl[+i] = lvl; redrawWho(); },
     inizia: start,

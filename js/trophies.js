@@ -13,7 +13,7 @@
   };
   const read = () => { try { const o = JSON.parse(store.get() || '{}'); return { got: o.got || {}, st: o.st || {} }; } catch (e) { return { got: {}, st: {} }; } };
 
-  // premi: color (colore del giocatore), title (titolo), cap (aspetto della Capitale), theme (sigla, nelle Impostazioni), soon (arriva più avanti)
+  // premi: color (colore del giocatore), title (titolo), cap (aspetto della Capitale), theme (sigla, in Personalizza), soon (arriva più avanti)
   DM.REWARDS = {
     bronzo: { kind: 'color', name: 'Colore bronzo', col: '#a8692e', metal: true, sw: 'linear-gradient(135deg,#b0702f 0%,#f3c48f 30%,#b0702f 45%,#5a3010 75%,#b0702f 100%)' },   // metallico
     argento: { kind: 'color', name: 'Colore argento', col: '#8d99a6', metal: true, sw: 'linear-gradient(135deg,#a9b4bf 0%,#ffffff 30%,#a9b4bf 45%,#4c5763 75%,#a9b4bf 100%)' },

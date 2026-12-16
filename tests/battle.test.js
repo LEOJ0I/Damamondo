@@ -26,9 +26,9 @@ test('Battaglia: grandezze, misura della mappa, limiti di mosse e spari', () => 
   assert.notEqual(DM.moveLimit(1), 10);
 });
 
-test('Battaglia: i prezzi (costo diviso quello della truppa base, il Drago 35) e le truppe che non ci sono', () => {
+test('Battaglia: i prezzi (costo diviso quello della truppa base, il Drago 35, il Balestriere 2) e le truppe che non ci sono', () => {
   bgame('medioevo');
-  assert.deepEqual(['S', 'F', 'K', 'P', 'M', 'E'].map(DM.battlePrice), [1, 1, 3, 8, 3, 35]);
+  assert.deepEqual(['S', 'F', 'K', 'P', 'M', 'E'].map(DM.battlePrice), [1, 2, 3, 8, 3, 35]);
   let G = bgame('medioevo');
   const keys = DM.battleKeys(G);
   for (const t of ['C', 'X', 'Q']) assert.ok(!keys.includes(t), t + ' non si compra');   // Carro, Cocca (da carico), Ariete
@@ -199,6 +199,12 @@ test('Battaglia: ogni truppa occupa un cerchio; non si passa attraverso i nemici
   assert.ok(Math.hypot(g.x - f.x, g.y - f.y) >= .59);
   // chi vola passa sopra a tutti
   assert.ok(!DM.battleCrowd(G, 'E', 0, b.x, b.y, null), 'il Drago sopra al Fante');
+  // nessun posto (anche dopo aver sparato, quando la mossa non si può più annullare): resta dov'era e la mossa non conta
+  const h = DM.addUnit(G, 'S', 0, 12, 7), k = DM.addUnit(G, 'S', 0, 12.65, 7), m0 = G.moved;
+  h.s = 1;
+  assert.match(DM.moveUnit(G, h, 12.06, 7), /Lì non c’è posto/);
+  assert.deepEqual([h.x, h.y, G.moved], [12, 7, m0]);
+  assert.ok(Math.hypot(h.x - k.x, h.y - k.y) >= .6);
 });
 
 test('Battaglia: colline e boschi coprono la vista; dall’alto si vede; chi tira a parabola ci tira sopra', () => {
@@ -305,7 +311,42 @@ test('Battaglia: le schegge del Granatiere fanno metà danno ai nemici a terra v
   assert.equal(n.hp, hp[0] - 60); assert.equal(far.hp, hp[1]); assert.equal(f.hp, hp[2], 'gli amici no');
 });
 
-test('Battaglia: il gruppo si muove insieme tenendo la formazione (ognuna conta una mossa) e si annulla tutto insieme', () => {
+test('Battaglia: il quadrato senza eserciti (3 Moschettieri vicini) dimezza i colpi degli Ussari', () => {
+  const G = fight('polvere');
+  flat(G, 2, 2, 28, 18);
+  const us = DM.addUnit(G, 'K', 0, 10, 10), t = DM.addUnit(G, 'S', 1, 10.7, 10);
+  const tgt = () => DM.shootTargets(G, t.x, t.y).find(x => x.type === 'units' && x.units.includes(t));
+  assert.ok(!DM.inSquare(G, t), 'da solo no');
+  DM.addUnit(G, 'S', 1, 11.4, 10); DM.addUnit(G, 'S', 1, 10.7, 10.7);
+  assert.ok(DM.inSquare(G, t), 'con altri 2 Moschettieri vicini sì');
+  const hp = t.hp, r = DM.shootAt(G, us, tgt());
+  assert.match(r, /quadrato/);
+  assert.equal(hp - t.hp, DM.TROOPS.K.dmg / 2);
+});
+
+test('Battaglia: il danno ad area (Catapulta 2 cm, Trabucco 1 cm, Drago 1,5 cm, Cannone ovale dietro il bersaglio): metà danno ai vicini, mai ai propri', () => {
+  const near = (mode, t, d) => {   // un bersaglio a 3 cm, un nemico a d cm da lui (di lato), uno dei propri accanto
+    const G = fight(mode); flat(G, 2, 2, 28, 18); G.units = [];
+    const u = DM.addUnit(G, t, 0, 8, 10), a = DM.addUnit(G, 'S', 1, 11, 10), b = DM.addUnit(G, 'S', 1, 11, 10 + d), own = DM.addUnit(G, 'S', 0, 11, 10 - d);
+    return DM.areaHits(G, u, a).includes(b) && !DM.areaHits(G, u, a).includes(own);
+  };
+  // il cerchio dell'altro (0,3 cm di raggio) basta che tocchi l'area
+  assert.equal(near('antica', 'P', 1.25), true); assert.equal(near('antica', 'P', 1.4), false);
+  assert.equal(near('medioevo', 'P', .75), true); assert.equal(near('medioevo', 'P', .9), false);
+  assert.equal(near('medioevo', 'E', 1), true); assert.equal(near('medioevo', 'E', 1.15), false);
+  // il Cannone: chi sta dietro il bersaglio (nella direzione del tiro) sì, di lato o davanti no
+  const G = fight('polvere'); flat(G, 2, 2, 28, 18); G.units = [];
+  const c = DM.addUnit(G, 'P', 0, 6, 10), a = DM.addUnit(G, 'S', 1, 9, 10), back = DM.addUnit(G, 'S', 1, 10.5, 10), side = DM.addUnit(G, 'S', 1, 9, 11), front = DM.addUnit(G, 'S', 1, 8.2, 10);
+  assert.deepEqual(DM.areaHits(G, c, a), [back]);
+  const hp = back.hp, r = DM.shootAt(G, c, DM.shootTargets(G, a.x, a.y).find(x => x.type === 'units' && x.units.includes(a)));
+  assert.match(r, /Danno ad area: colpita anche 1 truppa vicina/);
+  assert.equal(hp - back.hp, Math.round(DM.stat(G, c)[0] / 2));
+  assert.equal(side.hp, DM.TROOPS.S.hp); assert.equal(front.hp, DM.TROOPS.S.hp);
+  // fuori dalla Battaglia niente danno ad area
+  assert.deepEqual(DM.areaHits({ units: G.units }, c, a), []);
+});
+
+test('Battaglia: il gruppo si muove insieme tenendo la formazione (ognuna conta una mossa, tranne la carica) e si annulla tutto insieme', () => {
   const G = fight('medioevo');
   flat(G, 2, 2, 28, 18);
   const a = DM.addUnit(G, 'S', 0, 6, 8), b = DM.addUnit(G, 'S', 0, 6, 9), c = DM.addUnit(G, 'F', 0, 5, 8.5), far = DM.addUnit(G, 'S', 0, 12, 4);
@@ -314,8 +355,8 @@ test('Battaglia: il gruppo si muove insieme tenendo la formazione (ognuna conta 
   assert.deepEqual(DM.groupGrow(G, [a], false).map(u => u.id).sort(), [a, b, c].map(u => u.id).sort());
   assert.deepEqual(DM.groupGrow(G, [a], true).map(u => u.id).sort(), [a, b].map(u => u.id).sort());
   const r = DM.groupMove(G, [a, b, c], 6.6, 8.5);
-  assert.equal(r.moved.length, 3); assert.equal(G.moved, 3);
-  assert.match(r.msg, /3 truppe del gruppo si muovono insieme/);
+  assert.equal(r.moved.length, 3); assert.equal(G.moved, 2);   // (i 2 Fanti vicini caricano: una mossa sola; il Balestriere la sua)
+  assert.match(r.msg, /3 truppe del gruppo si muovono insieme[\s\S]*Carica: 2 truppe/);
   // la formazione: le distanze tra loro restano le stesse
   assert.ok(Math.abs((b.y - a.y) - 1) < .05 && Math.abs((a.x - c.x) - 1) < .05, 'formazione');
   assert.ok(a.x > 6.2, 'si sono mosse');
@@ -325,7 +366,7 @@ test('Battaglia: il gruppo si muove insieme tenendo la formazione (ognuna conta 
   // mosse che non bastano: si muovono prima le più vicine alla meta, le altre restano ferme
   G.moved = DM.moveLimit(G.round) - 1;
   const r2 = DM.groupMove(G, [a, b, c, far], 13, 5);
-  assert.deepEqual(r2.moved, [far]);
+  assert.deepEqual(r2.moved.slice(), [far]); assert.equal(r2.moved.cost, 1);
   assert.match(r2.msg, /3 restano ferme: le mosse di questo turno sono finite/);
 });
 
@@ -346,4 +387,54 @@ test('Battaglia: il gruppo spara insieme; chi non arriva non spara; ci si ferma 
   assert.equal(r.fired.length, 1); assert.ok(!G.units.includes(e));
   assert.match(r.msg, /Il bersaglio non c’è più/);
   assert.match(DM.groupShoot(G, s.slice(0, 1).filter(u => u.s), DM.shootTargets(G, 25, 15)[0] || { type: 'units', units: [], lead: {} }).msg, /Nessuna truppa del gruppo può ancora sparare/);
+});
+
+test('Battaglia: i giri si scelgono (Pochi, Normali, Tanti, Senza limite); senza limite non scade mai', () => {
+  const g = (giri, k = 'piccola') => { const G = DM.newGame({ mode: 'medioevo', bat: k, sz: DM.BATTLE_SIZES[k].sz, giri }, 7); DM.setPlayers(G, 2); DM.battleSetup(G, k); return G; };
+  assert.deepEqual(['pochi', 'normali', 'tanti', 'senza', undefined].map(x => g(x).bat.rounds), [30, 60, 90, 0, 60]);
+  assert.deepEqual(['pochi', 'normali', 'tanti'].map(x => g(x, 'grande').bat.rounds), [50, 100, 150]);
+  // senza limite: si va oltre il giro 100 e la partita continua
+  const G = g('senza');
+  DM.battleBuy(G, 'S'); DM.deploy(G, 'S', ...spot(G)); DM.endTurn(G);
+  DM.battleBuy(G, 'S'); DM.deploy(G, 'S', ...spot(G)); DM.endTurn(G);
+  for (let i = 0; i < 230 && G.phase === 'play'; i++) DM.endTurn(G);
+  assert.equal(G.phase, 'play'); assert.ok(G.round > 100);
+  const H = g('pochi');
+  DM.battleBuy(H, 'S'); DM.deploy(H, 'S', ...spot(H)); DM.endTurn(H);
+  DM.battleBuy(H, 'S'); DM.deploy(H, 'S', ...spot(H)); DM.endTurn(H);
+  for (let i = 0; i < 70 && H.phase === 'play'; i++) DM.endTurn(H);
+  assert.equal(H.phase, 'over'); assert.equal(H.round, 31);
+});
+
+test('Battaglia: «Schiera da solo» mette la riserva nella zona di partenza (davanti chi combatte, dietro le macchine)', () => {
+  const G = bgame('medioevo', 'media');
+  [['P', 4], ['M', 6], ['F', 15], ['S', 20]].forEach(([t, n]) => { for (let i = 0; i < n; i++) DM.battleBuy(G, t); });   // (il Balestriere costa 2)
+  assert.match(DM.battleAutoDeploy(G), /45 truppe schierate/);
+  assert.equal(G.units.filter(u => u.o === 0).length, 45);
+  assert.ok(G.units.every(u => DM.inBattleZone(G, 0, u.x, u.y)), 'tutte nella zona di partenza');
+  const avg = t => { const L = G.units.filter(u => u.t === t); return L.reduce((s, u) => s + u.x, 0) / L.length; };
+  assert.ok(avg('S') > avg('P'), 'i Fanti davanti ai Trabucchi');
+  assert.match(DM.battleAutoDeploy(G), /non c’è nessuna truppa/);
+});
+
+// 🧪 la carica: chi combatte corpo a corpo, vicino, si muove a blocchi da 10 con una mossa sola
+test('la carica: 10 Fanti vicini con una mossa, i Balestrieri ognuno la sua; si annulla tutto; non nell’Assedio', () => {
+  const G = DM.newGame({ mode: 'medioevo', bat: 'piccola', sz: 30 }, 5); DM.setPlayers(G, 2); DM.battleSetup(G, 'piccola');
+  G.bat.dep = false; G.units.length = 0; G.p = 0; G.moved = 0;
+  const us = [];
+  for (let i = 0; i < 14; i++) us.push(DM.addUnit(G, i < 2 ? 'F' : i < 4 ? 'K' : 'S', 0, 8 + (i % 4) * .8, 8 + Math.floor(i / 4) * .8));
+  const x0 = us.map(u => [u.x, u.y]);
+  const r = DM.groupMove(G, us, 13, 9.2);
+  assert.match(r.msg, /Carica: 12 truppe/);
+  assert.equal(G.moved, 2 + 2);   // 2 Balestrieri + 2 blocchi (10 e 2)
+  assert.equal(r.moved.length, 14);
+  // i Cavalieri non scappano avanti: vanno quanto un Fante (1,2 cm in pianura)
+  us.filter(u => u.t === 'K').forEach(u => { const i = us.indexOf(u); assert.ok(Math.hypot(u.x - x0[i][0], u.y - x0[i][1]) <= DM.TROOPS.S.land.P + 1e-6); });
+  assert.match(DM.groupUndo(G, r.moved), /14 truppe tornano/);
+  assert.equal(G.moved, 0);
+  assert.deepEqual(us.map(u => [u.x, u.y]), x0);
+  // un Fante da solo non è una carica; nell'Assedio la carica non c'è
+  assert.deepEqual(DM.chargeChunks(G, [us[5]], 13, 9), []);
+  G.bat.siege = { att: 0, def: 1 };
+  assert.equal(DM.chargeOk(G, us[5]), false);
 });
