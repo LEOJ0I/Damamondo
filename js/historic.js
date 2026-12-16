@@ -22,11 +22,12 @@
     const D = DM.MODE_TABLES[mode], S = DM.MODE_TABLES[from], DX = DM.EXTRA_TABLES[mode], SX = DM.EXTRA_TABLES[from];
     if (!D || !S || !S.T.TROOPS[fromKey] || D.T.TROOPS[key]) return;
     D.T.TROOPS[key] = Object.assign({}, S.T.TROOPS[fromKey], { from: [from, fromKey], borrowed: true }, patch || {});
+    // le tabelle delle truppe (non quelle dei biomi: la P della Pianura non è la P del Cannone)
     if (DX && SX) Object.keys(SX).forEach(k => {
       if (k === 'TROOP_KEYS') return;
       const v = SX[k];
       if (typeof v === 'string' && typeof DX[k] === 'string' && v.includes(fromKey) && !DX[k].includes(key)) DX[k] += key;   // TUNDRA_RANGE (chi tira da lontano)
-      else if (v && typeof v === 'object' && !Array.isArray(v) && v[fromKey] !== undefined && DX[k] && typeof DX[k] === 'object') DX[k][key] = JSON.parse(JSON.stringify(v[fromKey]));
+      else if (v && typeof v === 'object' && !Array.isArray(v) && v[fromKey] !== undefined && DX[k] && typeof DX[k] === 'object' && Object.keys(v).every(t => S.T.TROOPS[t])) DX[k][key] = JSON.parse(JSON.stringify(v[fromKey]));
     });
   };
   // il Medioevo: l'Arciere (dall'Antichità; con la Y, perché la A è dell'Aereo Carro e il gioco la riconosce), il Cannone e la Grande Bombarda (dalla Polvere da sparo)

@@ -100,7 +100,7 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    della Montagna, disegnato verde).
 4. Assedio più immersivo: vedi la sezione «Idea: l'Assedio più immersivo» qui sotto. FATTO: truppe sulle torri,
    torri in più, scale, torre d'assedio e petardo (Polvere). Fossato e ponte levatoio: insieme alla città da costruire.
-   Aspetto, suoni e racconto: forse in una chat apposta per il design.
+   Aspetto, suoni e racconto: nella chat apposta per il design (vedi «L'aspetto del gioco» in fondo).
 5. Assedi storici: Troia, Siracusa, Alesia, Gerusalemme 1099, Orléans, Vienna, Costantinopoli.
    Ordine deciso: Gerusalemme → Costantinopoli → Vienna → Troia.
    FATTO Gerusalemme 1099 (js/historic.js, tipo «assedio», solo Laboratorio): le mura disegnate a mano (un poligono, porte
@@ -186,3 +186,40 @@ Deciso e FATTO (16 dicembre), punti 1 e 2 insieme:
   fine di quel turno la porta salta (100 di danno a chi è entro 1 cm, di tutti e due). Solo le porte.
 - Fossato e ponte levatoio: si fanno insieme alla città da costruire.
 
+## L'aspetto del gioco (chat del design: disegni, colori, schermate)
+Lavora sul ramo claude/optimistic-cannon-x7k1mh. Cambia solo come si vede il gioco, non le regole.
+
+Assedio, primo giro (FATTO 16 dicembre, approvato e salvato su GitHub):
+- File nuovo js/siegeart.js: solo disegno. In siege.js un solo ritocco: DM.siegeWallPlan, la pianta delle mura
+  com'era all'inizio (le regole non cambiano).
+- Crepe: un pezzo di muro, porta o torre sotto 3/4 della vita ha 1 crepa, sotto metà 2 (e i primi sassi ai piedi),
+  sotto un quarto 3 e manca un pezzo del bordo. Le porte hanno crepe e schegge di legno.
+- La breccia resta: dove un pezzo è crollato restano i due monconi, i sassi sparsi e la terra annerita; della porta
+  anche le assi spezzate; della torre più macerie. Si ricava dalla pianta, quindi resta anche dopo un salvataggio e online.
+- Fuoco e fumo: brucia la porta sotto il 60% (è di legno), il muro e la torre sotto il 30%; dalla breccia sale un filo
+  di fumo (dalla porta saltata ancora fiamme). La città: un fuoco in più ogni 11% di vita persa (al massimo 8),
+  e se è distrutta un grande incendio.
+- Bandiere: su ogni torre, col colore di chi difende; quella grande della piazza (accanto alla città) prende il colore
+  di chi attacca appena lui tiene la piazza; se la città cade, tutte col colore di chi ha vinto.
+- Fiamme, fumo e bandiere si muovono (sul canvas delle animazioni); con le animazioni spente si disegnano ferme.
+
+Assedio, secondo giro (FATTO 16 dicembre, approvato e salvato su GitHub):
+- Il crollo animato (js/fx.js): quando un pezzo di muro, porta o torre cade, trema, affonda e sparisce in una nuvola
+  di polvere; i sassi (della porta le assi) volano dai due lati; lo schermo trema un po' (di più per una torre).
+  Vale anche per i muri del gioco Classico.
+- La scala: una scala di legno vera dalla truppa fino in cima al muro.
+- La scala rifatta (approvata): si disegna SOPRA la pedina (un po' trasparente, col bordo scuro),
+  da fuori fino a dentro le mura, grande quanto la pedina; tolto il segno 🪜 (ripeteva la stessa cosa).
+- La torre d'assedio: un disegno nuovo (torre di assi con i merli, il ponte alzato e le ruote); quando tocca le mura
+  si vede il ponte abbassato di assi tra la torre e il muro.
+- Il Petardiere: un disegno nuovo (col tricorno e il petardo nero con la miccia accesa).
+- La città con le case vere dentro le mura: DECISO di aspettare. Si disegna quando la «città da costruire» sarà nelle
+  regole (case, strade, campi, granaio, pozzo, caserma), così il disegno segue come funziona davvero.
+
+Assedio, i suoni (FATTO 16 dicembre, approvati e salvati su GitHub; i preferiti: i crolli). Fatti dal browser come gli altri (js/sfx.js):
+- Colpo sul muro: un tonfo sordo con la polvere; sulla porta: una botta di legno che rimbomba.
+- Il muro che crolla: botta, rombo e sassi che rotolano (la torre più forte); la porta che si spacca: schiocco e assi.
+- Il petardo: ora si vede e si sente lo scoppio sulla porta (prima il gioco lo segnava ma le animazioni non lo usavano).
+- Il corno di guerra quando finisce lo schieramento e comincia l'assedio.
+- Le campane a martello quando chi attacca arriva a tenere la piazza; a festa, più lente, quando la città cade.
+- Idea per dopo: una musica apposta per l'assedio; il crepitio del fuoco.
