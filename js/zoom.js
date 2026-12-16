@@ -1,0 +1,386 @@
+// Damamondo – 🧪 Regni (prova): la mappa vista da vicino.
+// Col 🧪 Laboratorio acceso, il bottone 🔍 (sotto + e −) apre una mappa a parte: lo stesso mondo, 20 volte più vicino
+// (1 cm della mappa = 20 cm da vicino). Lo schermo si oscura un attimo e si rientra nella mappa ravvicinata; «⬅ Esci» torna indietro.
+// Per ora si guarda soltanto: il terreno con i suoi dettagli (erba, alberi, rocce, canne, onde), le città con le case e la piazza,
+// le miniere, gli accampamenti, i porti, le strade e le truppe. Gli edifici piccoli (campi, allevamenti) arriveranno qui.
+// Il terreno è quello della mappa (DM.bAt), con i bordi resi morbidi da un rumore fine: niente sorprese tra le due mappe.
+(function (DM) {
+  'use strict';
+  DM.ZOOM_K = 20;      // 1 cm della mappa = 20 cm da vicino
+  DM.ZOOM_CM = 24;     // pixel per «cm da vicino» allo zoom di partenza: 480 pixel per cm di mappa (5 volte lo zoom massimo di prima)
+  const TILE = .5;     // le tessere del terreno: 0,5 cm di mappa
+  const TEX = 160;     // «pixel» del terreno per cm di mappa (il terreno è a pixel, come la mappa)
+  const RES = 320;     // risoluzione delle tessere (pixel per cm di mappa): i dettagli sono più fini
+
+  // ---- rumore (sempre uguale per lo stesso punto) ----
+  const h2 = (i, j, s) => { let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  function vnoise(x, y, s) {
+    const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    const a = h2(i, j, s), b = h2(i + 1, j, s), c = h2(i, j + 1, s), d = h2(i + 1, j + 1, s);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+  DM.zoomNoise = vnoise;
+
+  // il bioma visto da vicino: quello della mappa, ma con i bordi morbidi (fuori dalla mappa è mare)
+  DM.zoomBiome = function (G, x, y) {
+    const wx = (vnoise(x * 9, y * 9, 1) - .5) * .14 + (vnoise(x * 40, y * 40, 2) - .5) * .045;
+    const wy = (vnoise(x * 9, y * 9, 7) - .5) * .14 + (vnoise(x * 40, y * 40, 8) - .5) * .045;
+    return DM.bAt(G, x + wx, y + wy) || DM.bAt(G, x, y) || 'S';
+  };
+
+  // le case di una città (posizioni sempre uguali): [x, y, larghezza, profondità, angolo, colore del tetto]
+  const ROOFS = ['#b5523b', '#a0442f', '#c46a3e', '#8b5a3c', '#9c4a36'];
+  DM.zoomCity = function (G, s) {
+    const cap = s.k === 'cap', R = cap ? .46 : .34, plaza = cap ? .1 : .075, n = cap ? 70 : 42, out = [];
+    for (let t = 0; t < n * 3 && out.length < n; t++) {
+      const a = h2(s.id, t, 11) * Math.PI * 2, d = plaza + .03 + Math.sqrt(h2(s.id, t, 12)) * (R - plaza - .03);
+      const x = s.x + Math.cos(a) * d, y = s.y + Math.sin(a) * d;
+      const k = DM.bAt(G, x, y);
+      if (!k || DM.WATER.includes(k)) continue;
+      const w = .032 + h2(s.id, t, 13) * .022, dd = .026 + h2(s.id, t, 14) * .014;
+      if (out.some(q => Math.hypot(q[0] - x, q[1] - y) < (w + q[2]) * .62)) continue;   // le case non si sovrappongono
+      out.push([x, y, w, dd, a + Math.PI / 2 + (h2(s.id, t, 15) - .5) * .5, ROOFS[Math.floor(h2(s.id, t, 16) * ROOFS.length)]]);
+    }
+    return { R, plaza, houses: out, streets: 4 + Math.floor(h2(s.id, 1, 17) * 3), rot: h2(s.id, 2, 18) * Math.PI };
+  };
+
+  if (typeof document === 'undefined') return;   // nelle prove senza browser basta il terreno
+
+  const $ = id => document.getElementById(id);
+  const V = { on: false, x: 30, y: 21, s: DM.ZOOM_K * DM.ZOOM_CM, tiles: new Map(), ver: -1, map: null, timer: 0 };
+  const SMIN = DM.ZOOM_K * DM.ZOOM_CM / 2, SMAX = DM.ZOOM_K * DM.ZOOM_CM * 2.5;
+  const rgb = hex => { const v = parseInt(hex.slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; };
+  const SAND = [233, 220, 166], DEEP = [38, 92, 150];
+  const LAND_SAND = 'PDGLT';
+
+  // ---- il terreno: una tessera alla volta (poi resta in memoria) ----
+  function tile(G, i, j) {
+    const sig = G.sites.map(q => q.id).join();   // un edificio nuovo o distrutto: le tessere si rifanno (niente alberi sotto le case)
+    if (V.map !== G.map || V.ver !== G.map.version || V.sig !== sig) { V.tiles.clear(); V.map = G.map; V.ver = G.map.version; V.sig = sig; }
+    const key = i + ',' + j;
+    let c = V.tiles.get(key);
+    if (c) return c;
+    if (V.tiles.size > 260) V.tiles.delete(V.tiles.keys().next().value);
+    const n = Math.round(TILE * TEX), x0 = i * TILE, y0 = j * TILE, st = 1 / TEX;
+    const small = document.createElement('canvas'); small.width = small.height = n;
+    const sg = small.getContext('2d'), im = sg.createImageData(n, n), d = im.data;
+    const pal = {};
+    DM.BIOMES.split('').forEach(k => { pal[k] = rgb(DM.BIOME_COLOR[k]); });
+    const water = k => DM.WATER.includes(k);
+    for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) {
+      const x = x0 + (px + .5) * st, y = y0 + (py + .5) * st;
+      const out = !DM.bAt(G, x, y);
+      const k = DM.zoomBiome(G, x, y);
+      let q = out ? DEEP : pal[k] || pal.S;
+      let f = 1 + (vnoise(x * 25, y * 25, 3) - .5) * .16 + (h2(Math.floor(x * TEX), Math.floor(y * TEX), 5) - .5) * .07, lift = 0;
+      if (!out) {
+        const near = r => [[r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => water(DM.zoomBiome(G, x + a, y + b)) !== water(k));
+        if (water(k)) { if (k === 'S' && near(.05)) lift = near(.022) ? 34 : 18; else if (k === 'S') f *= .94 + vnoise(x * 6, y * 6, 4) * .06; }
+        else if (near(.028)) { if (LAND_SAND.includes(k)) q = SAND.map((v, z) => (v * 2 + q[z]) / 3); else f *= .86; }
+      }
+      const o = (py * n + px) * 4;
+      d[o] = Math.min(255, q[0] * f + lift); d[o + 1] = Math.min(255, q[1] * f + lift); d[o + 2] = Math.min(255, q[2] * f + lift); d[o + 3] = 255;
+    }
+    sg.putImageData(im, 0, 0);
+    c = document.createElement('canvas'); c.width = c.height = Math.round(TILE * RES);
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false; g.drawImage(small, 0, 0, c.width, c.height);
+    g.setTransform(RES, 0, 0, RES, -x0 * RES, -y0 * RES);
+    decorate(g, G, x0, y0);
+    V.tiles.set(key, c);
+    return c;
+  }
+
+  // i dettagli del terreno (sempre negli stessi posti): erba, fiori, boschi, alberi, rocce, cactus, canne, onde, neve
+  function decorate(g, G, x0, y0) {
+    const step = .045, i0 = Math.floor(x0 / step) - 1, j0 = Math.floor(y0 / step) - 1, n = Math.ceil(TILE / step) + 2;
+    const items = [];
+    for (let j = j0; j < j0 + n; j++) for (let i = i0; i < i0 + n; i++) {
+      const r = h2(i, j, 21), x = (i + h2(i, j, 22)) * step, y = (j + h2(i, j, 23)) * step;
+      const k = DM.zoomBiome(G, x, y), wood = vnoise(x * 3, y * 3, 31);
+      items.push([y, x, k, r, wood, h2(i, j, 24)]);
+    }
+    // dove ci sono città, accampamenti, miniere e porti niente alberi, rocce e canne (l'erba sì)
+    const near = G.sites.filter(q => Math.abs(q.x - x0 - TILE / 2) < TILE + .6 && Math.abs(q.y - y0 - TILE / 2) < TILE + .6)
+      .map(q => [q.x, q.y, q.k === 'cap' ? .52 : q.k === 'citta' ? .4 : q.k === 'acc' ? .2 : .17]);
+    const free = (x, y) => !near.some(([a, b, r]) => Math.hypot(x - a, y - b) < r);
+    items.forEach(it => { it.push(!free(it[1], it[0])); });
+    items.sort((a, b) => a[0] - b[0]);   // da dietro a davanti: gli alberi più in basso coprono quelli più in alto
+    for (const [y, x, k, r, wood, r2, busy] of items) {
+      if (busy && k !== 'P') continue;
+      if (k === 'P') {
+        if (wood > .66 && r < .55) { if (!busy) tree(g, x, y, .022 + r2 * .01, '#3f7f36', '#5c9c48'); }
+        else if (r < .2) tuft(g, x, y, '#7fa64a');
+        else if (r < .225) flower(g, x, y, ['#fff', '#ffd54a', '#e57373', '#ba68c8'][Math.floor(r2 * 4)]);
+      } else if (k === 'G') {
+        if (r < .8) tree(g, x, y, .026 + r2 * .014, '#1f5e2b', '#2f7a38');
+      } else if (k === 'M') {
+        if (r < .14) rock(g, x, y, .016 + r2 * .016, '#7d6e5f');
+        else if (wood > .6 && r < .4) pine(g, x, y, .03, '#35603a');
+      } else if (k === 'A') {
+        if (r < .12) rock(g, x, y, .014 + r2 * .012, '#9a9aa3');
+        else if (r < .2) snow(g, x, y);
+      } else if (k === 'D') {
+        if (r < .025) cactus(g, x, y);
+        else if (r < .12) dune(g, x, y);
+      } else if (k === 'L') {
+        if (r < .35) reeds(g, x, y);
+        else if (r < .4) { g.fillStyle = 'rgba(40,110,100,.45)'; g.beginPath(); g.ellipse(x, y, .02, .01, 0, 0, 7); g.fill(); }
+      } else if (k === 'T') {
+        if (r < .08) pine(g, x, y, .024, '#4b6b55');
+        else if (r < .2) snow(g, x, y);
+      } else if (k === 'S' || k === 'F') {
+        if (r < (k === 'S' ? .07 : .12)) wave(g, x, y);
+      } else if (k === 'H' || k === 'I') {
+        if (r < .06) { g.strokeStyle = 'rgba(120,160,190,.5)'; g.lineWidth = .003; g.beginPath(); g.moveTo(x - .02, y); g.lineTo(x, y + .008); g.lineTo(x + .02, y - .004); g.stroke(); }
+      } else if (k === 'V' || k === 'Z') {
+        if (r < .12) rock(g, x, y, .014 + r2 * .01, k === 'V' ? '#3e2018' : '#7a2a10');
+        else if (k === 'V' && r < .17) { g.strokeStyle = 'rgba(255,110,30,.7)'; g.lineWidth = .004; g.beginPath(); g.moveTo(x - .015, y); g.lineTo(x + .015, y + .006); g.stroke(); }
+      }
+    }
+  }
+  function tree(g, x, y, r, dark, light) {
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x + r * .3, y + r * .55, r, r * .45, 0, 0, 7); g.fill();
+    g.fillStyle = '#5b3a1e'; g.fillRect(x - r * .12, y, r * .24, r * .5);
+    g.fillStyle = dark; g.beginPath(); g.arc(x, y - r * .2, r, 0, 7); g.fill();
+    g.fillStyle = light; g.beginPath(); g.arc(x - r * .3, y - r * .5, r * .5, 0, 7); g.fill();
+  }
+  function pine(g, x, y, r, col) {
+    g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(x + r * .25, y + r * .45, r * .6, r * .25, 0, 0, 7); g.fill();
+    g.fillStyle = col; g.beginPath(); g.moveTo(x, y - r * 1.3); g.lineTo(x + r * .6, y + r * .4); g.lineTo(x - r * .6, y + r * .4); g.closePath(); g.fill();
+    g.fillStyle = '#5b3a1e'; g.fillRect(x - r * .08, y + r * .4, r * .16, r * .25);
+  }
+  function tuft(g, x, y, col) {
+    g.strokeStyle = col; g.lineWidth = .0035; g.lineCap = 'round'; g.beginPath();
+    g.moveTo(x - .006, y); g.lineTo(x - .009, y - .014); g.moveTo(x, y); g.lineTo(x, y - .018); g.moveTo(x + .006, y); g.lineTo(x + .01, y - .013); g.stroke();
+  }
+  function flower(g, x, y, col) { g.fillStyle = col; g.beginPath(); g.arc(x, y, .005, 0, 7); g.fill(); g.fillStyle = '#ffeb3b'; g.beginPath(); g.arc(x, y, .002, 0, 7); g.fill(); }
+  function rock(g, x, y, r, col) {
+    g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x + r * .2, y + r * .45, r, r * .4, 0, 0, 7); g.fill();
+    g.fillStyle = col; g.beginPath(); g.moveTo(x - r, y + r * .3); g.lineTo(x - r * .6, y - r * .5); g.lineTo(x + r * .2, y - r * .8); g.lineTo(x + r, y); g.lineTo(x + r * .6, y + r * .4); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(x - r * .6, y - r * .5); g.lineTo(x + r * .2, y - r * .8); g.lineTo(x, y - r * .2); g.closePath(); g.fill();
+  }
+  function snow(g, x, y) { g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(x, y, .014, .006, 0, 0, 7); g.fill(); }
+  function cactus(g, x, y) {
+    g.strokeStyle = '#4f8a3c'; g.lineCap = 'round'; g.lineWidth = .009; g.beginPath(); g.moveTo(x, y + .015); g.lineTo(x, y - .02); g.stroke();
+    g.lineWidth = .006; g.beginPath(); g.moveTo(x, y - .002); g.lineTo(x - .01, y - .002); g.lineTo(x - .01, y - .012); g.moveTo(x, y + .004); g.lineTo(x + .009, y + .004); g.lineTo(x + .009, y - .007); g.stroke();
+  }
+  function dune(g, x, y) { g.strokeStyle = 'rgba(160,120,60,.35)'; g.lineWidth = .003; g.beginPath(); g.moveTo(x - .025, y); g.quadraticCurveTo(x, y - .012, x + .025, y); g.stroke(); }
+  function reeds(g, x, y) {
+    g.strokeStyle = '#3e6b3a'; g.lineWidth = .003; g.lineCap = 'round'; g.beginPath();
+    for (const d of [-.006, 0, .006]) { g.moveTo(x + d, y); g.lineTo(x + d * 1.6, y - .02 - Math.abs(d) * 1.5); }
+    g.stroke(); g.fillStyle = '#6d4c2f'; g.fillRect(x - .0015, y - .024, .003, .007);
+  }
+  function wave(g, x, y) { g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = .0035; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - .016, y); g.quadraticCurveTo(x - .008, y - .008, x, y); g.quadraticCurveTo(x + .008, y + .008, x + .016, y); g.stroke(); }
+
+  // ---- gli edifici grandi visti da vicino ----
+  function flag(g, x, y, h, col) {
+    g.strokeStyle = '#4a3a2a'; g.lineWidth = h * .06; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h); g.stroke();
+    g.fillStyle = col; g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + h * .55, y - h * .82); g.lineTo(x, y - h * .64); g.closePath(); g.fill();
+  }
+  function house(g, h) {
+    const [x, y, w, d, a, roof] = h;
+    g.save(); g.translate(x, y); g.rotate(a);
+    g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(-w / 2 + .006, -d / 2 + .007, w, d);
+    g.fillStyle = roof; g.fillRect(-w / 2, -d / 2, w, d);
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(-w / 2, 0, w, d / 2);   // la falda in ombra
+    g.strokeStyle = 'rgba(60,25,15,.7)'; g.lineWidth = .002; g.strokeRect(-w / 2, -d / 2, w, d);
+    g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(w / 2, 0); g.stroke();
+    g.restore();
+  }
+  function city(g, G, s, col) {
+    const C = DM.zoomCity(G, s);
+    // le vie: dalla piazza verso fuori
+    g.strokeStyle = '#cdb98f'; g.lineCap = 'round'; g.lineWidth = .028;
+    for (let i = 0; i < C.streets; i++) {   // ogni via finisce dove finisce la terra
+      const a = C.rot + i * Math.PI * 2 / C.streets;
+      let L = 0;
+      while (L < C.R * 1.05) { const k = DM.bAt(G, s.x + Math.cos(a) * (L + .02), s.y + Math.sin(a) * (L + .02)); if (!k || DM.WATER.includes(k)) break; L += .02; }
+      if (L > C.plaza) { g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x + Math.cos(a) * L, s.y + Math.sin(a) * L); g.stroke(); }
+    }
+    // la piazza
+    g.fillStyle = '#ddd0ad'; g.beginPath(); g.arc(s.x, s.y, C.plaza, 0, 7); g.fill();
+    g.strokeStyle = '#b9a67c'; g.lineWidth = .004; g.stroke();
+    C.houses.forEach(h => house(g, h));
+    // il palazzo (Capitale) o il municipio, col tetto del colore del giocatore e la bandiera
+    const w = s.k === 'cap' ? .1 : .065, d = s.k === 'cap' ? .07 : .045;
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(s.x - w / 2 + .008, s.y - d / 2 + .009, w, d);
+    g.fillStyle = '#efe6cf'; g.fillRect(s.x - w / 2, s.y - d / 2, w, d);
+    g.fillStyle = col; g.fillRect(s.x - w / 2 + .006, s.y - d / 2 + .006, w - .012, d - .012);
+    g.strokeStyle = '#fff'; g.lineWidth = .004; g.strokeRect(s.x - w / 2, s.y - d / 2, w, d);
+    if (s.k === 'cap') [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { g.fillStyle = '#d9cdb0'; g.beginPath(); g.arc(s.x + a * w / 2, s.y + b * d / 2, .014, 0, 7); g.fill(); g.strokeStyle = '#8f8063'; g.stroke(); });
+    flag(g, s.x, s.y - d / 2, .07, col);
+  }
+  function mine(g, G, s, col) {
+    g.fillStyle = '#8a7865'; g.beginPath(); g.ellipse(s.x, s.y, .14, .1, 0, 0, 7); g.fill();
+    g.fillStyle = '#6f5f4f'; g.beginPath(); g.ellipse(s.x - .02, s.y - .02, .1, .065, 0, 0, 7); g.fill();
+    g.fillStyle = '#1b140f'; g.beginPath(); g.moveTo(s.x - .04, s.y + .03); g.quadraticCurveTo(s.x, s.y - .06, s.x + .04, s.y + .03); g.closePath(); g.fill();
+    g.strokeStyle = '#5b3a1e'; g.lineWidth = .008; g.beginPath(); g.moveTo(s.x - .045, s.y + .032); g.quadraticCurveTo(s.x, s.y - .07, s.x + .045, s.y + .032); g.stroke();
+    g.strokeStyle = '#6b6b6b'; g.lineWidth = .004;   // i binari
+    [-.012, .012].forEach(dx => { g.beginPath(); g.moveTo(s.x + dx, s.y + .03); g.lineTo(s.x + dx * 2, s.y + .16); g.stroke(); });
+    g.fillStyle = '#7a5a33'; g.fillRect(s.x - .022, s.y + .09, .044, .03);   // il carrello
+    if (DM.SYMBOL && DM.SYMBOL[s.mt]) {   // il minerale: la sigla in un cartello
+      g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = .005; g.beginPath(); g.arc(s.x + .1, s.y - .07, .032, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = '#fff'; g.font = 'bold .036px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(DM.SYMBOL[s.mt], s.x + .1, s.y - .068);
+    }
+    flag(g, s.x + .07, s.y + .02, .06, col);
+  }
+  function camp(g, s, col) {
+    g.strokeStyle = '#7a5a33'; g.lineWidth = .006; g.setLineDash([.012, .008]); g.beginPath(); g.arc(s.x, s.y, .16, 0, 7); g.stroke(); g.setLineDash([]);
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3 + .3, x = s.x + Math.cos(a) * .095, y = s.y + Math.sin(a) * .095;
+      g.fillStyle = i % 2 ? '#e8dcc0' : col; g.beginPath(); g.moveTo(x - .03, y + .02); g.lineTo(x, y - .03); g.lineTo(x + .03, y + .02); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = .003; g.stroke();
+    }
+    g.fillStyle = '#ff9800'; g.beginPath(); g.arc(s.x, s.y, .016, 0, 7); g.fill(); g.fillStyle = '#ffeb3b'; g.beginPath(); g.arc(s.x, s.y, .008, 0, 7); g.fill();
+    flag(g, s.x, s.y - .02, .07, col);
+  }
+  function port(g, G, s, col) {
+    const d = DM.dockOf && DM.dockOf(G, s);
+    if (d) {   // il molo di legno, a assi
+      const L = Math.hypot(d[0] - s.x, d[1] - s.y), a = Math.atan2(d[1] - s.y, d[0] - s.x);
+      g.save(); g.translate(s.x, s.y); g.rotate(a);
+      g.fillStyle = '#8a6438'; g.fillRect(0, -.035, L, .07);
+      g.strokeStyle = 'rgba(60,35,15,.6)'; g.lineWidth = .003;
+      for (let t = .02; t < L; t += .025) { g.beginPath(); g.moveTo(t, -.035); g.lineTo(t, .035); g.stroke(); }
+      g.restore();
+    }
+    const [hx, hy] = d ? [d[0], d[1]] : [s.x, s.y];   // il magazzino: a terra, in cima al molo
+    g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(hx - .05 + .007, hy - .035 + .008, .1, .07);
+    g.fillStyle = '#a8673d'; g.fillRect(hx - .05, hy - .035, .1, .07);
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(hx - .05, hy, .1, .035);
+    flag(g, hx, hy - .035, .07, col);
+  }
+
+  // ---- disegno ----
+  function draw() {
+    const G = DM.game, cv = $('zc');
+    if (!V.on || !G || !cv) return;
+    const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const g = cv.getContext('2d'), s = V.s, x0 = V.x - W / 2 / s, y0 = V.y - H / 2 / s;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#265c96'; g.fillRect(0, 0, W, H);
+    g.imageSmoothingEnabled = false;
+    for (let j = Math.floor(y0 / TILE); j * TILE < y0 + H / s; j++) for (let i = Math.floor(x0 / TILE); i * TILE < x0 + W / s; i++) {
+      g.drawImage(tile(G, i, j), (i * TILE - x0) * s, (j * TILE - y0) * s, TILE * s + .5, TILE * s + .5);
+    }
+    g.imageSmoothingEnabled = true;
+    g.setTransform(dpr * s, 0, 0, dpr * s, -x0 * s * dpr, -y0 * s * dpr);
+    const vis = (x, y, r) => x + r > x0 && x - r < x0 + W / s && y + r > y0 && y - r < y0 + H / s;
+    // ponti e strade
+    (G.bridges || []).forEach(r => {
+      g.lineCap = 'butt'; g.strokeStyle = '#6d4c2f'; g.lineWidth = .1; g.beginPath(); g.moveTo(r.x1, r.y1); g.lineTo(r.x2, r.y2); g.stroke();
+      g.strokeStyle = '#a07a48'; g.lineWidth = .08; g.stroke();
+    });
+    (G.roads || []).forEach(r => {
+      const parts = r.parts || [[r.x1, r.y1, r.x2, r.y2]];
+      g.lineCap = 'round';
+      parts.forEach(p => { g.strokeStyle = '#9c8058'; g.lineWidth = .07; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[2], p[3]); g.stroke(); g.strokeStyle = '#cdb184'; g.lineWidth = .055; g.stroke(); });
+    });
+    (G.walls || []).forEach(w => { g.lineCap = 'butt'; g.strokeStyle = '#6b6257'; g.lineWidth = .06; g.beginPath(); g.moveTo(w.x1, w.y1); g.lineTo(w.x2, w.y2); g.stroke(); g.strokeStyle = '#a59c8e'; g.lineWidth = .045; g.stroke(); });
+    // gli edifici
+    const col = o => (DM.PLAYER_COLORS || [])[o] || '#888';
+    G.sites.forEach(st => {
+      if (!vis(st.x, st.y, .6)) return;
+      if (st.k === 'cap' || st.k === 'citta') city(g, G, st, col(st.o));
+      else if (st.k === 'min') mine(g, G, st, col(st.o));
+      else if (st.k === 'acc') camp(g, st, col(st.o));
+      else if (st.k === 'porto') port(g, G, st, col(st.o));
+      else {   // gli altri: il loro simbolo di sempre, piccolo
+        const k = 26 / (s * 1.2);
+        g.save(); g.translate(st.x, st.y); g.scale(k, k); g.translate(-st.x, -st.y);
+        DM.drawSite(g, G, st, 20, false); g.restore();
+      }
+    });
+    // le truppe: pedine piccole (come da lontano), dove sono
+    const me = DM.viewer ? DM.viewer(G) : G.p;
+    G.units.forEach(u => {
+      if (u.carried || !vis(u.x, u.y, .2) || (DM.hiddenFrom && DM.hiddenFrom(G, u, me))) return;
+      const k = 15 / (.42 * s);
+      g.save(); g.translate(u.x, u.y); g.scale(k, k); g.translate(-u.x, -u.y);
+      DM.drawUnit(g, G, u, 1000, true, {}); g.restore();
+    });
+    // i nomi delle città
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.9)'; g.fillStyle = '#3b2a1a';
+    G.sites.filter(st => (st.k === 'cap' || st.k === 'citta') && vis(st.x, st.y, .6)).forEach(st => {
+      const n = st.name || (G.story && G.story.nm && G.story.nm[st.id]) || (st.k === 'cap' ? 'Capitale di ' + G.names[st.o] : DM.nameOf(st.k)), R = st.k === 'cap' ? .46 : .34;
+      const x = (st.x - x0) * s, y = (st.y + R + .05 - y0) * s;
+      g.strokeText(n, x, y); g.fillText(n, x, y);
+    });
+    const t = $('zvt'); if (t) t.textContent = '🔍 Da vicino · ' + Math.round(s / DM.ZOOM_CM) + ' volte';
+  }
+  DM.zoomDraw = draw;
+
+  // ---- entrare e uscire (lo schermo si oscura un attimo) ----
+  function fade(then) {
+    const f = $('zfade');
+    if (!f) { then(); return; }
+    f.hidden = false; f.classList.remove('out'); void f.offsetWidth; f.classList.add('in');
+    setTimeout(() => { then(); f.classList.remove('in'); f.classList.add('out'); setTimeout(() => { f.hidden = true; f.classList.remove('out'); }, 260); }, 240);
+  }
+  function viewCenter() {
+    const G = DM.game, ui = DM.ui || {};
+    const pick = ui.selB && G.sites.includes(ui.selB) ? ui.selB : ui.sel && G.units.includes(ui.sel) ? ui.sel : null;
+    if (pick) return [pick.x, pick.y];
+    const v = $('vp'), cv = $('c');
+    if (!v || !cv || !ui.Z) return [DM.W / 2, DM.H / 2];
+    return [(v.scrollLeft + v.clientWidth / 2 - cv.offsetLeft) / ui.Z, (v.scrollTop + v.clientHeight / 2 - cv.offsetTop) / ui.Z];
+  }
+  const clamp = () => { V.x = Math.max(0, Math.min(DM.W, V.x)); V.y = Math.max(0, Math.min(DM.H, V.y)); };
+  DM.zoomOpen = function (x, y) {
+    if (!DM.game) return;
+    const c = x === undefined ? viewCenter() : [x, y];
+    fade(() => {
+      V.x = c[0]; V.y = c[1]; V.s = DM.ZOOM_K * DM.ZOOM_CM; clamp();
+      V.on = true; $('zv').hidden = false; draw();
+      clearInterval(V.timer); V.timer = setInterval(() => { if (!DM.game || $('game').hidden) DM.zoomClose(true); else draw(); }, 700);   // i bot e gli altri giocano intanto
+    });
+  };
+  DM.zoomClose = function (now) {
+    if (!V.on) return;
+    const end = () => {
+      V.on = false; clearInterval(V.timer); $('zv').hidden = true;
+      if (!now && DM.focusMap) DM.focusMap(V.x, V.y);   // si torna alla mappa nello stesso punto
+    };
+    if (now) end(); else fade(end);
+  };
+  DM.zoomState = () => ({ on: V.on, x: V.x, y: V.y, s: V.s });
+
+  // ---- muoversi: trascinare, due dita, rotellina, + e − ----
+  function zoomBy(f, px, py) {
+    const cv = $('zc'), W = cv.clientWidth, H = cv.clientHeight;
+    if (px === undefined) { px = W / 2; py = H / 2; }
+    const mx = V.x + (px - W / 2) / V.s, my = V.y + (py - H / 2) / V.s;
+    V.s = Math.max(SMIN, Math.min(SMAX, V.s * f));
+    V.x = mx - (px - W / 2) / V.s; V.y = my - (py - H / 2) / V.s; clamp(); draw();
+  }
+  function setup() {
+    const cv = $('zc');
+    if (!cv) return;
+    const pts = new Map();
+    let last = null;
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = null; });
+    cv.addEventListener('pointermove', e => {
+      if (!pts.has(e.pointerId)) return;
+      const old = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1) { V.x -= (e.clientX - old[0]) / V.s; V.y -= (e.clientY - old[1]) / V.s; clamp(); draw(); return; }
+      const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = cv.getBoundingClientRect();
+      if (last) zoomBy(d / last, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top);
+      last = d;
+    });
+    const up = e => { pts.delete(e.pointerId); last = null; };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomBy(Math.exp(-Math.max(-200, Math.min(200, e.deltaY)) / 300), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+    $('zvi').onclick = () => zoomBy(1.4); $('zvo').onclick = () => zoomBy(1 / 1.4);
+    $('zvx').onclick = () => DM.zoomClose();
+    $('zr').onclick = () => DM.zoomOpen();
+    window.addEventListener('resize', () => { if (V.on) draw(); });
+  }
+  // il bottone 🔍 c'è solo col 🧪 Laboratorio, nelle partite sulla mappa (non nelle Battaglie e negli Assedi)
+  const show = () => { const b = $('zr'), G = DM.game; if (b) b.hidden = !(DM.Prefs && DM.Prefs.get('lab') && G && !G.bat); };
+  const play0 = DM.playGame;
+  if (play0) DM.playGame = function () { DM.zoomClose(true); const r = play0.apply(this, arguments); show(); return r; };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
+})(globalThis.DM = globalThis.DM || {});

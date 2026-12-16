@@ -383,8 +383,60 @@ davvero (per esempio la crisi di successione). Tutto finisce nella Storia.
 - Le città custom: si entra nella città con lo zoom e si decide dove vanno le costruzioni. Si possono disegnare anche
   durante i turni degli altri (così nessuno aspetta), ma i cambiamenti diventano veri solo all'inizio del proprio
   turno.
-- Da decidere: da cosa si comincia. Due candidati: il cibo, e lo zoom con le città custom. Proposta di Claude: la
-  città custom con il cibo dentro (case = gente, campi = cibo, granai = scorte per l'inverno), così le costruzioni
-  hanno un motivo e il cibo si vede.
+- Si comincia dallo zoom e dal cibo (deciso il 16 dicembre). Lo zoom funziona ovunque sulla mappa, non solo sugli
+  edifici. Campi e allevamenti sono edifici piccoli (si vedono solo con lo zoom; senza zoom si vede la campagna
+  colorata) e si possono mettere dove si vuole, anche lontano dalle città. Gli edifici grandi (miniere,
+  accampamenti, porti) restano come oggi.
 - Il consiglio dei 5 (16 dicembre) aveva pensato a partite di una sera sullo stesso telefono e con un vincitore:
   quella parte del verdetto non vale. Vale l'idea che Regni deve dare scelte nuove, non solo cose da guardare.
+
+### Il cibo in Regni (dalla chat del 15-16 dicembre)
+Deciso:
+- Regni ha popolazione, cibo, stagioni e forse le rivolte (peste e morale no). Ogni numero nuovo deve cambiare una
+  scelta del giocatore, se no è un dato inutile.
+- Edifici pagati solo con i soldi (niente materiali). La città arriva con Case e Campi di base; si pagano Granaio,
+  Pozzo, Mercato, Caserma, Tempio, Torri e i livelli in più.
+- Ogni bioma ha il suo cibo, come le miniere.
+- Infiltrazioni fredde (quinto bioma marino): piccole chiazze nel mare profondo, lontano dalla costa. Danno cozze e
+  molluschi, un cibo pregiato. Si raccolgono con una stazione di pesca, che le navi nemiche possono attaccare.
+  Da decidere: vale il doppio per sfamare, oppure si vende caro?
+- 1 giro = mezzo mese: 6 giri = una stagione, 24 giri = un anno.
+
+Proposte (da decidere):
+- La popolazione: ogni città ha i suoi abitanti; la rendita dipende da quanti sono. Reclutare costa abitanti (per
+  esempio un Soldato 1.000). Chi conquista una città ne prende parte della gente; le bombe ne uccidono una parte.
+- Il cibo si produce coi Campi (di più in Pianura, meno in Palude e Deserto) e coi porti (pesca). Lo mangiano la gente
+  (la città cresce solo se c'è cibo) e le truppe (così l'esercito non può essere infinito). Si tiene nelle città e si
+  trasporta coi Carri. (Claude il 16 dicembre: meglio una scorta unica del regno; un campo produce solo se è nel
+  proprio territorio, non in terra nemica o occupata. Da decidere.)
+- Un solo totale di cibo, con un bonus per la varietà: più tipi = la gente cresce più in fretta o meno rivolte. Sullo
+  schermo il totale e le iconcine dei tipi. Cibi: Pianura grano (pane), Montagna patate, Palude riso, Giungla frutta,
+  Deserto datteri, mare e porti pesce, infiltrazioni fredde cozze.
+- Campi: tanto cibo, ma d'inverno niente (raccolto in estate e autunno); se il nemico ci passa sopra il raccolto si
+  rovina. Allevamenti: meno cibo ma uguale tutto l'anno; occupano più spazio; il nemico può razziare gli animali.
+  Pesca: media, tutto l'anno, meno con le tempeste d'inverno; le navi nemiche la bloccano.
+  Animali: Pianura mucche, Montagna pecore e capre, Deserto cammelli e capre, Tundra renne, vicino alle città maiali e
+  galline. Ogni cibo nuovo conta per la varietà.
+- Le stagioni: d'inverno i Campi non producono e nella Tundra ci si muove più piano.
+- L'assedio per fame viene da solo: una città circondata non riceve cibo, mangia le scorte (il Granaio le allunga);
+  finite quelle, la gente cala e le truppe dentro si indeboliscono. Chi attacca può bruciare i campi.
+- Le rivolte: una città affamata o appena conquistata può ribellarsi e diventare neutrale.
+- Legno e pietra (in Regni non c'è il dado: si possono avere più materiali, anche rari): proposta B leggera, pochi
+  materiali solo per gli edifici più grandi. Da decidere, perché va contro «edifici solo coi soldi».
+- Città custom col cibo dentro (case = gente, campi = cibo, granai = scorte per l'inverno).
+- Il trasporto (deciso il 16 dicembre): restano sempre le strade, come oggi (spostano istantaneamente soldi,
+  materiali e cibo tra gli edifici collegati). Proposta per gli edifici piccoli (campi, allevamenti): un campo vicino
+  a una strada o a un edificio collegato conta come collegato (i contadini portano il raccolto a piedi). Le distanze
+  delle regole si misurano sempre in cm della mappa normale, non di quella con lo zoom: la distanza giusta (circa
+  0,5 cm della mappa?) si decide quando si vede quanto è grande un campo. Un campo lontano da tutto produce lo
+  stesso, ma il cibo resta lì finché non arriva una strada o un Carro; se la strada è tagliata il cibo resta nei
+  campi e il nemico può razziarlo.
+
+### Lo zoom di Regni (primo passo FATTO il 16 dicembre, nel 🧪 Laboratorio)
+- Nel Laboratorio, in ogni partita sulla mappa, c'è il bottone 🔍 sotto i +/−: apre la mappa vista da vicino (20 volte
+  più grande, si può avvicinare o allontanare un po'). Si entra e si esce con un'animazione che oscura un attimo.
+- Da vicino si vedono il terreno dettagliato (alberi, pini, sassi, neve, dune, canne, onde), le città con case,
+  vie e piazza col palazzo, le miniere, gli accampamenti con le tende, i porti col molo, le strade e le truppe.
+- Per ora si guarda soltanto: niente costruzioni e le truppe non si muovono da vicino.
+- Le stagioni si fanno tutte insieme (non solo l'inverno), più avanti.
+- Prossimo passo: decidere quanto è grande un campo e la distanza dalla strada guardando lo zoom, poi «🌾 Costruisci».
