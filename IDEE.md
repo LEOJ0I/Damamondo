@@ -191,7 +191,8 @@ Assedio, primo giro (FATTO 16 dicembre, approvato e salvato su GitHub):
 Assedio, secondo giro (FATTO 16 dicembre, approvato e salvato su GitHub):
 - Il crollo animato (js/fx.js): quando un pezzo di muro, porta o torre cade, trema, affonda e sparisce in una nuvola
   di polvere; i sassi (della porta le assi) volano dai due lati; lo schermo trema un po' (di più per una torre).
-  Vale anche per i muri del gioco Classico.
+  Vale anche per i muri del gioco Classico. DECISO: il crollo e i suoni dei muri (colpo e crollo) valgono dappertutto,
+  non solo nell'Assedio del Laboratorio.
 - La scala: una scala di legno vera dalla truppa fino in cima al muro.
 - La scala rifatta (approvata): si disegna SOPRA la pedina (un po' trasparente, col bordo scuro),
   da fuori fino a dentro le mura, grande quanto la pedina; tolto il segno 🪜 (ripeteva la stessa cosa).
