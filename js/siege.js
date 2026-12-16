@@ -291,9 +291,9 @@
     if (!S || G.bat.dep || G.phase !== 'play' || G.p !== S.att) return endTurn0.apply(this, arguments);
     const held = DM.siegePlaza(G);
     S.hold = held ? S.hold + 1 : 0;
-    if (S.hold >= DM.SIEGE_HOLD) { DM.endGame(G, S.att); return '🏰 ' + G.names[S.att] + ' tiene la piazza della città per ' + DM.SIEGE_HOLD + ' turni di fila: la città è presa! Vince ' + G.names[S.att] + '.'; }
+    if (S.hold >= DM.SIEGE_HOLD) { DM.endGame(G, S.att); return S.winTxt || '🏰 ' + G.names[S.att] + ' tiene la piazza della città per ' + DM.SIEGE_HOLD + ' turni di fila: la città è presa! Vince ' + G.names[S.att] + '.'; }
     const msg = endTurn0.apply(this, arguments);
-    return (held ? '🏰 ' + G.names[S.att] + ' tiene la piazza: se la tiene anche alla fine del prossimo turno, la città è presa. ' : '') + msg;
+    return (held ? (S.holdTxt || '🏰 ' + G.names[S.att] + ' tiene la piazza: se la tiene anche alla fine del prossimo turno, la città è presa.') + ' ' : '') + msg;
   };
   const destroy0 = DM.destroySite;
   DM.destroySite = function (G, s) {
@@ -773,8 +773,9 @@
       if (!DM.aboard(G, u).length || DM.siegeTowerTouch(G, u)) return { hold: true };
       const w = G.walls.filter(w => w.o === S.def && plain(w)).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0];
       if (!w) return null;
-      const a = Math.atan2(w.y - S.cy, w.x - S.cx);
-      return { p: { x: w.x + Math.cos(a) * .55, y: w.y + Math.sin(a) * .55 }, keep: .05, score: 26 };
+      const a = Math.atan2(w.y - S.cy, w.x - S.cx), p = { x: w.x + Math.cos(a) * .55, y: w.y + Math.sin(a) * .55 };
+      if (Math.hypot(p.x - u.x, p.y - u.y) < 1.5) return { at: [p.x, p.y], score: 26 };   // l'ultimo pezzo: dritta alle mura (la strada a quadretti lì vicino non passa)
+      return { p, keep: .05, score: 26 };
     }
     if (u.o === S.att && foot(u.t) && T()[u.t].melee && !DM.siegeInside(S, u.x, u.y, 0)) {
       // l'assalto con le scale: quando una torre d'assedio è a meno di 3 cm dalle mura, chi combatte corpo a corpo lì vicino (entro 8 cm)

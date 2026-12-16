@@ -242,3 +242,67 @@ test('Gerusalemme: le mura disegnate a mano (4 porte coi nomi, la Torre di David
   assert.equal(H.walls.find(w => w.name === 'Torre di Davide').hp, 9000);
   assert.ok(DM.siegeInside(H.bat.siege, S.cx, S.cy, 0));
 });
+
+test('Gerusalemme: al giro 10 arrivano le due Torri d’assedio (6.000 di vita); col bot ci salgono i Fanti', () => {
+  const DM = load(), G = DM.newHist('gerusalemme', [1], 'normale');
+  G.round = 8; G.p = 1;
+  assert.doesNotMatch(DM.endTurn(G), /legno/);   // al giro 9 non ancora
+  assert.equal(G.units.filter(u => u.t === 'W').length, 0);
+  G.p = 1;
+  const msg = DM.endTurn(G);
+  assert.equal(G.round, 10); assert.equal(G.p, 0);
+  assert.match(msg, /🪵 È arrivato il legno: 2 Torri d’assedio/);
+  const W = G.units.filter(u => u.t === 'W');
+  assert.equal(W.length, 2);
+  assert.ok(W.every(v => v.hp === 6000 && v.mx === 6000 && v.o === 0));
+  assert.ok(W.some(v => v.y < 6) && W.some(v => v.y > 22));   // una a nord (Goffredo), una a sud (Raimondo)
+  assert.ok(W.every(v => DM.aboard(G, v).length === 6));       // i Crociati sono un bot: ci salgono subito
+  assert.equal(DM.endTurn(G).includes('legno'), false);           // una volta sola
+});
+
+test('Gerusalemme: il fuoco greco (un Trabucco fatimide brucia la Torre d’assedio per 1 giro, poi le pelli bagnate)', () => {
+  const DM = load(), G = DM.newHist('gerusalemme', [0, 1], 'normale');
+  G.units = G.units.filter(u => u.o === 1 && u.t === 'P').slice(0, 1);
+  const p = G.units[0], v = DM.addUnit(G, 'W', 0, p.x, p.y - 4); v.hp = v.mx = 6000;
+  G.round = 12; G.p = 1; G.shots = 0;
+  const msg = DM.shootAt(G, p, { type: 'units', units: [v], lead: v });
+  assert.ok(v.hp < 6000, msg);
+  assert.match(msg, /🔥 Il fuoco greco/);
+  assert.equal(v.fire, 13);
+  assert.equal(DM.histBadge(G, v), '🔥');
+  G.round = 13; G.p = 0;
+  assert.match(DM.moveUnit(G, v, v.x, v.y - .3), /brucia/);
+  // nello stesso giro non riprende fuoco (le pelli sono ancora bagnate)
+  G.p = 1; p.s = false; G.shots = 0;
+  assert.doesNotMatch(DM.shootAt(G, p, { type: 'units', units: [v], lead: v }), /fuoco greco/);
+  assert.equal(v.fire, 13);
+  G.round = 14; G.p = 0;
+  assert.doesNotMatch(DM.moveUnit(G, v, v.x, v.y - .3), /brucia/);
+  assert.equal(DM.histBadge(G, v), '');
+});
+
+test('Gerusalemme: si vince tenendo la piazza del Santo Sepolcro 2 turni; distruggere la città non basta; al giro 30 vincono i Fatimidi', () => {
+  const DM = load(), G = DM.newHist('gerusalemme', [0, 1], 'normale'), S = G.bat.siege;
+  G.units = G.units.filter(u => Math.hypot(u.x - S.cx, u.y - S.cy) > 3);
+  DM.addUnit(G, 'S', 0, S.cx + .5, S.cy);
+  assert.match(DM.endTurn(G), /I Crociati sono nella piazza del Santo Sepolcro/);
+  DM.endTurn(G);
+  assert.match(DM.endTurn(G), /Gerusalemme è presa! Vincono i Crociati/);
+  assert.equal(G.winner, 0);
+  const G2 = DM.newHist('gerusalemme', [0, 1], 'normale');
+  const r = DM.destroySite(G2, DM.siegeCity(G2));
+  assert.equal(G2.phase, 'play', r);
+  G2.round = 30; G2.p = 1;
+  assert.match(DM.endTurn(G2), /esercito egiziano[\s\S]*Vincono i Fatimidi/);
+  assert.equal(G2.winner, 1);
+});
+
+test('Gerusalemme: i bot giocano; prima del giro 10 i Crociati aspettano ai loro campi', () => {
+  const DM = load(), G = DM.newHist('gerusalemme', [], 'normale'), S = G.bat.siege;
+  let s = 7; DM.rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  for (let t = 0; t < 16 && G.phase === 'play'; t++) { DM.botPlayTurn(G); DM.endTurn(G); }
+  assert.equal(G.round, 9);
+  assert.ok(G.units.filter(u => u.o === 0).every(u => Math.abs(u.y - S.cy) > 8), 'i Crociati restano ai campi');
+  for (let t = 0; t < 120 && G.phase === 'play'; t++) { DM.botPlayTurn(G); if (G.phase === 'play') DM.endTurn(G); }
+  assert.equal(G.phase, 'over');
+});

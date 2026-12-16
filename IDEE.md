@@ -100,6 +100,12 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    torri in più, scale, torre d'assedio e petardo (Polvere). Fossato e ponte levatoio: insieme alla città da costruire.
    Aspetto, suoni e racconto: forse in una chat apposta per il design.
 5. Assedi storici: Troia, Siracusa, Alesia, Gerusalemme 1099, Orléans, Vienna, Costantinopoli.
+   Ordine deciso: Gerusalemme → Costantinopoli → Vienna → Troia.
+   FATTO Gerusalemme 1099 (js/historic.js, tipo «assedio», solo Laboratorio): le mura disegnate a mano (un poligono, porte
+   e torri coi nomi; la Torre di Davide con 9.000 di vita), la valle del Cedron (rupi), la valle di Hinnom (pendio), il Monte Sion.
+   59 Crociati contro 30 Fatimidi, 30 giri (arriva l'esercito egiziano). Si vince solo tenendo la piazza del Santo Sepolcro.
+   Al giro 10 due Torri d'assedio (6.000 di vita) ai campi di Goffredo e Raimondo; il fuoco greco (ferma la torre 1 giro,
+   il giro dopo non riprende fuoco). Bot contro bot: i Crociati vincono circa 6 volte su 10, quasi sempre agli ultimi giri.
 6. La Storia.
 7. Due libri delle regole.
 8. Damamondo Regni (da progettare più avanti). Idee raccolte: biomi marini, cibo, stagioni, forme di governo, religioni, culture, commercio, dinastie, lingue, video.

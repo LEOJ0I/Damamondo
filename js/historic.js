@@ -303,6 +303,8 @@
     // le mura: un poligono disegnato a mano (in cm); il centro è la piazza del Santo Sepolcro
     siege: {
       cx: 17.8, cy: 12.8, r: 6, shape: 'poly', rot: 0, k: 4, ground: 'collina', noRaze: true,
+      holdTxt: '✝️ I Crociati sono nella piazza del Santo Sepolcro: se la tengono anche alla fine del prossimo turno, Gerusalemme è presa.',
+      winTxt: '✝️ I Crociati tengono la piazza del Santo Sepolcro per 2 turni di fila: Gerusalemme è presa! Vincono i Crociati.',
       poly: [[13.6, 8.6], [19.4, 8.3], [25.2, 8], [25.4, 14], [25.8, 19.4], [21.5, 20.2], [14.6, 19.6], [14, 14]],
       gates: [{ name: 'Porta di Damasco', x: 18.6, y: 8.34 }, { name: 'Porta di Erode', x: 22.6, y: 8.13 }, { name: 'Porta di Giaffa', x: 13.85, y: 12.2 }, { name: 'Porta di Sion', x: 17.6, y: 19.86 }],
       towers: [{ x: 13.6, y: 8.6, name: 'Torre di Golia' }, { x: 25.2, y: 8, name: 'Torre delle Cicogne' }, { x: 25.8, y: 19.4 }, { x: 14.6, y: 19.6 }, { x: 25.4, y: 14 }, { x: 21.5, y: 20.2 },
@@ -317,14 +319,14 @@
       { name: 'Fatimidi', flag: '🌙', desc: 'Il governatore Iftikhar: 30 truppe dietro le mura, i Balestrieri sulle torri. Bisogna resistere fino al giro 30, quando arriva l’esercito egiziano.' }],
     armies: [
       // i Crociati: a nord Goffredo (con i due Roberti e Tancredi), a sud Raimondo di Tolosa
-      [{ t: 'F', n: 10, pts: block(14.8, 2.7, 10, 1, 1, 1) },
-        { t: 'S', n: 20, pts: block(14.8, 1.1, 10, 2, 1, .8) },
-        { t: 'K', n: 4, pts: [[12.8, 1.4], [12.8, 2.6], [26, 1.4], [26, 2.6]] },
-        { t: 'P', n: 1, pts: [[17.2, .7]] }, { t: 'Q', n: 1, pts: [[22.3, .7]] }, { t: 'O', n: 1, pts: [[19.7, .5]] },
-        { t: 'F', n: 6, pts: block(15.4, 25.4, 6, 1, 1, 1) },
-        { t: 'S', n: 12, pts: block(15.4, 26.2, 6, 2, 1, .8) },
-        { t: 'K', n: 2, pts: [[13.6, 26.4], [22.2, 26.4]] },
-        { t: 'P', n: 1, pts: [[16.2, 27.5]] }, { t: 'O', n: 1, pts: [[20.6, 27.6]] }],
+      [{ t: 'F', n: 10, pts: block(14.8, 2.1, 10, 1, 1, 1) },
+        { t: 'S', n: 20, pts: block(14.8, .6, 10, 2, 1, .75) },
+        { t: 'K', n: 4, pts: [[12.8, .8], [12.8, 2], [26, .8], [26, 2]] },
+        { t: 'P', n: 1, pts: [[11, 1.2]] }, { t: 'Q', n: 1, pts: [[28, 1.2]] }, { t: 'O', n: 1, pts: [[24.9, 2.1]] },
+        { t: 'F', n: 6, pts: block(14.4, 26, 6, 1, 1, 1) },
+        { t: 'S', n: 12, pts: block(14.4, 26.75, 6, 2, 1, .7) },
+        { t: 'K', n: 2, pts: [[12.6, 26.8], [21.2, 26.8]] },
+        { t: 'P', n: 1, pts: [[23.2, 27]] }, { t: 'O', n: 1, pts: [[20.4, 26.1]] }],
       // i Fatimidi: 6 Balestrieri sulle torri (la Torre di Davide, gli angoli, le porte di nord), gli altri dietro le mura
       [{ t: 'F', n: 6, tw: [[13.97, 13.7], [13.6, 8.6], [25.2, 8], [18.6, 8.34], [22.6, 8.13], [17.6, 19.86]] },
         { t: 'F', n: 6, pts: [[16, 9.5], [20.6, 9.3], [24.2, 9.3], [15.1, 15.8], [20.2, 18.9], [24.4, 17]] },
@@ -333,10 +335,11 @@
         { t: 'K', n: 4, pts: block(18.6, 13.2, 2, 2, 1, 1) },
         { t: 'P', n: 2, pts: [[20.2, 11.4], [18.4, 16.6]] }]
     ],
-    towersRound: 10,   // il giro in cui arrivano le torri d'assedio (il legno da Samaria)
+    towersRound: 10, towerHp: 6000,   // il giro in cui arrivano le torri d'assedio (il legno da Samaria)
+    camps: [{ x: 19.5, y: 3.6 }, { x: 18, y: 24.9 }],   // dove arrivano: al campo di Goffredo (nord) e a quello di Raimondo (sud)
     winDef: '⌛ È arrivato l’esercito egiziano: Gerusalemme ha resistito. Vincono i Fatimidi!',
     intro: 'Luglio 1099. Dopo tre anni di cammino dall’Europa, quello che resta dei <b>Crociati</b> arriva davanti a <b>Gerusalemme</b>: sono stanchi, hanno sete, e il caldo è terribile. La città è sulla sua collina, con mura alte e la <b>Torre di Davide</b>; la tiene il governatore <b>Iftikhar</b> per i <b>Fatimidi</b> d’Egitto, che hanno avvelenato i pozzi intorno. A nord si accampa <b>Goffredo di Buglione</b>, a sud, sul Monte Sion, <b>Raimondo di Tolosa</b>. Il legno per le torri d’assedio arriva da lontano. E dall’Egitto sta arrivando un esercito per liberare la città.',
-    rulesText: 'I Crociati vincono se tengono la <b>piazza del Santo Sepolcro</b> (una loro truppa entro 2 cm dal centro della città, nessun Fatimide entro 2 cm) alla fine di 2 loro turni di fila. Distruggere la città non basta. I Fatimidi vincono se resistono fino al giro 30 (arriva l’esercito egiziano) o se eliminano i Crociati. Valgono le regole dell’Assedio: la città è sulla collina, le torri, le scale. A est la <b>valle del Cedron</b> ha le rupi: non si passa. A ovest e a sud la <b>valle di Hinnom</b> è un pendio: si va piano. La <b>Torre di Davide</b>, accanto alla Porta di Giaffa, ha il doppio della vita delle altre torri. <b>🪵 Le torri d’assedio</b>: all’inizio del giro 10 arrivano due Torri d’assedio, una al campo di Goffredo (nord) e una al campo di Raimondo (sud). <b>🔥 Il fuoco greco</b>: quando un Trabucco fatimide colpisce una Torre d’assedio, la torre brucia e per 1 giro non si muove (le pelli bagnate nell’aceto spengono il fuoco).',
+    rulesText: 'I Crociati vincono se tengono la <b>piazza del Santo Sepolcro</b> (una loro truppa entro 2 cm dal centro della città, nessun Fatimide entro 2 cm) alla fine di 2 loro turni di fila. Distruggere la città non basta. I Fatimidi vincono se resistono fino al giro 30 (arriva l’esercito egiziano) o se eliminano i Crociati. Valgono le regole dell’Assedio: la città è sulla collina, le torri, le scale. A est la <b>valle del Cedron</b> ha le rupi: non si passa. A ovest e a sud la <b>valle di Hinnom</b> è un pendio: si va piano. La <b>Torre di Davide</b>, accanto alla Porta di Giaffa, ha il doppio della vita delle altre torri. <b>🪵 Le torri d’assedio</b>: all’inizio del giro 10 arrivano due Torri d’assedio, una al campo di Goffredo (nord) e una al campo di Raimondo (sud). Sono grandi e coperte di pelli: hanno il doppio della vita (6.000). <b>🔥 Il fuoco greco</b>: quando un Trabucco fatimide colpisce una Torre d’assedio, la torre brucia e per 1 giro non si muove. Le pelli bagnate nell’aceto spengono il fuoco: il giro dopo, la torre non riprende fuoco.',
     real: 'Nella storia vera il primo assalto (13 giugno), con poche scale, fallì. I Crociati aspettarono il legno, arrivato con le navi genovesi a Giaffa, e costruirono due grandi torri d’assedio. L’8 luglio fecero una processione a piedi nudi intorno alle mura. Nella notte del 13 luglio spostarono la torre di Goffredo verso un tratto di mura meno difeso, a nord-est. I Fatimidi lanciavano il fuoco greco, ma le torri erano coperte di pelli bagnate nell’aceto. Il 15 luglio la torre di Goffredo toccò le mura: i primi Crociati scesero in città e aprirono le porte. Raimondo, a sud, entrò poco dopo; Iftikhar si arrese nella Torre di Davide. Fu un massacro terribile. Poche settimane dopo, ad Ascalona, i Crociati sconfissero l’esercito egiziano.'
   };
   GE.biome = function (map, x, y) {
@@ -352,6 +355,57 @@
     return 'P';
   };
   GE.zones = o => o === 0 ? [{ x0: 12.5, x1: 26.5, y0: .3, y1: 3.2 }, { x0: 13.2, x1: 23, y0: 25, y1: 27.8 }] : [{ x0: 14.5, x1: 25, y0: 9, y1: 19 }];
+  // 🪵 le torri d'assedio: all'inizio del giro 10 (tocca ai Crociati) arrivano ai due campi. Se i Crociati sono un bot, ci salgono subito i Fanti più vicini
+  GE.onTurn = function (G) {
+    if (G.p !== GE.att || G.round < GE.towersRound || G.bat.wt) return '';
+    G.bat.wt = true;
+    const k = DM.SIEGE_WT.k;
+    let n = 0;
+    GE.camps.forEach(c => {
+      for (let r = 0; r < 4; r += .35) {
+        const a = [0, 1.6, 3.1, 4.7].find(a => !DM.battleCrowd(G, k, GE.att, c.x + Math.cos(a) * r, c.y + Math.sin(a) * r, null) && DM.baseSpeed(G, k, c.x + Math.cos(a) * r, c.y + Math.sin(a) * r, GE.att) > 0);
+        if (a === undefined) continue;
+        const u = DM.addUnit(G, k, GE.att, c.x + Math.cos(a) * r, c.y + Math.sin(a) * r);
+        if (u) { u.home = [u.x, u.y]; u.hp = u.mx = GE.towerHp; n++; }   // le torri grandi, coperte di pelli: il doppio della vita
+        break;
+      }
+    });
+    if (DM.isBot(G, GE.att)) DM.siegeBotLoad(G, GE.att);
+    return ' 🪵 È arrivato il legno: ' + (n === 1 ? 'una Torre d’assedio è pronta' : n + ' Torri d’assedio sono pronte') + ', al campo di Goffredo e al campo di Raimondo. Ognuna porta ' + DM.SIEGE_WT.seats + ' truppe a piedi fino alle mura.';
+  };
+  // 🔥 il fuoco greco: la Torre d'assedio colpita da un Trabucco fatimide brucia e per 1 giro non si muove
+  const burning = (G, u) => !!u.fire && G.round <= u.fire;
+  GE.onHit = function (G, u, hurt) {
+    if (u.o !== GE.def || u.t !== 'P') return '';
+    const W = hurt.filter(v => v.t === DM.SIEGE_WT.k && v.hp > 0 && (!v.fire || G.round > v.fire));   // il giro dopo il fuoco le pelli sono ancora bagnate: non riprende fuoco
+    W.forEach(v => { v.fire = G.round + 1; });
+    return W.length ? ' 🔥 Il fuoco greco: la Torre d’assedio brucia e per 1 giro non si muove (le pelli bagnate nell’aceto spengono il fuoco).' : '';
+  };
+  GE.noMove = (G, u) => burning(G, u) ? '🔥 La Torre d’assedio brucia: si muove di nuovo dal giro ' + (u.fire + 1) + '.' : '';
+  GE.badge = (G, u) => burning(G, u) ? '🔥' : '';
+  GE.chip = (G, u) => burning(G, u) ? '🔥 brucia: ferma fino al giro ' + u.fire : '';
+  GE.status = G => G.round < GE.towersRound ? '🪵 torri d’assedio dal giro ' + GE.towersRound : '';
+  // i bot: i Crociati aspettano le torri d'assedio ai loro campi (combattono chi arriva vicino); poi all'assalto come in ogni Assedio.
+  // I Fatimidi: chi tira da lontano va sulle torri (come in ogni Assedio), gli altri restano al loro posto finché i Crociati non sono vicini
+  GE.botGoal = function (G, u, E) {
+    if (u.carried || u.t === DM.SIEGE_WT.k) return null;
+    const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), st = DM.stat(G, u), fp = e => (DM.footprint(u.t) + DM.footprint(e.t)) / 2;
+    const e = E.filter(v => v.t && !v.k).sort((a, b) => d(a, u) - d(b, u))[0];
+    const close = !!e && d(u, e) <= st[1] + fp(e) + DM.baseSpeed(G, u.t, u.x, u.y, u.o) * 2;
+    const home = () => { if (!u.home) return null; const h = { x: u.home[0], y: u.home[1] }; return d(u, h) > 1.2 ? { p: h, keep: .3, score: 18 } : { hold: true }; };
+    if (u.o === GE.att) {
+      if (G.round < GE.towersRound) return close ? null : home();
+      // poi: le macchine fanno come in ogni Assedio; gli altri aspettano al campo finché una torre d'assedio non è a meno di 2,5 cm dalle mura
+      const t = DM.TROOPS[u.t], S = G.bat.siege, out = v => Math.hypot(v.x - S.cx, v.y - S.cy) - DM.siegeRho(S, Math.atan2(v.y - S.cy, v.x - S.cx));
+      if (t.siege && !t.siegeOnly) return null;
+      const W = G.units.filter(v => v.o === u.o && v.t === DM.SIEGE_WT.k);
+      if (!W.length || W.some(v => out(v) < 2.5) || out(u) < 2.5) return null;   // (senza più torri: all'assalto lo stesso)
+      return e && d(u, e) <= st[1] + fp(e) ? null : home();
+    }
+    if (u.tw || close) return null;
+    const t = DM.TROOPS[u.t];
+    return DM.siegeFoot(u.t) && !t.melee && t.dmg > 0 ? null : home();
+  };
   // il disegno: la Spianata del Tempio, i nomi (porte, torri, valli, campi)
   GE.draw = function (G, cx, px) {
     const S = GE.siege, T0 = GE.temple, font = Math.max(.42, 11 * px);
@@ -541,6 +595,7 @@
     return r;
   };
   DM.histBadge = (G, u) => { const H = DM.histOf(G); return H && H.badge ? H.badge(G, u) : ''; };
+  DM.histChip = (G, u) => { const H = DM.histOf(G); return H && H.chip ? H.chip(G, u) : ''; };
 
   // ---- chi vince ----
   const landT = u => !u.carried && DM.TROOPS[u.t] && DM.TROOPS[u.t].kind === 'land';
