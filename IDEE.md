@@ -327,9 +327,10 @@ Le regole (16 dicembre): nel Regolamento, solo col Laboratorio acceso, i capitol
 Nel racconto: «scoppiava la Guerra delle Paludi», «la guerra «Tempesta»» se il nome non dice cos'è.
 Gli eroi (FATTO il 16 dicembre): una truppa diventa eroe se abbatte almeno 5 truppe nemiche, se è l'unica a difendere
 una città assediata che resiste, o se è la più vicina quando si prende una capitale. Nome a caso secondo l'epoca (le
-persone nome e cognome, nel Medioevo «da» un posto; le donne solo come «la soldata»; i mezzi un nome di battaglia
+persone nome e cognome, nel Medioevo «da» un posto; niente truppe donne, deciso il 16 dicembre; i mezzi un nome di battaglia
 come «Tuono»). Si vede toccando la truppa (⭐) e nella Storia; se viene abbattuto «cadde in battaglia». Nessun effetto
-sul gioco. Regola T.7. In una partita coi bot vengono 3-6 eroi.
+sul gioco. Regola T.7. In una partita coi bot vengono 3-6 eroi. Se cade subito dopo la frase che lo racconta:
+«Ma poco dopo cadde in battaglia» (navi «fu affondata», elicotteri e aerei «fu abbattuto»), senza ripetere il nome.
 Da fare: online «solo
 quello che hai visto» (per ora durante la partita si legge tutto: sono comunque cose che si vedono sulla mappa).
 

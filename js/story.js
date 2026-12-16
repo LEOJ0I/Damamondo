@@ -77,39 +77,40 @@
   const cool = (G, a, b) => { const S = G.story; S.hot = S.hot.filter(p => p !== pair(a, b)); };
   // ---- gli eroi ----
   const NAMES = {
-    normale: [['Marco', 'Luca', 'Andrea', 'Paolo', 'Davide', 'Matteo', 'Simone', 'Giulia', 'Sara', 'Elena', 'Chiara', 'Anna', 'Francesca', 'Marta'],
+    normale: [['Marco', 'Luca', 'Andrea', 'Paolo', 'Davide', 'Matteo', 'Simone', 'Giorgio', 'Stefano', 'Roberto', 'Fabio', 'Alessandro', 'Pietro', 'Tommaso'],
       ['Bellini', 'Ferri', 'Galli', 'Conti', 'Rinaldi', 'Marchetti', 'Serra', 'Neri', 'Caruso', 'Fabbri', 'Testa', 'Villa', 'Monti', 'Sala']],
     antica: [['Gaio', 'Lucio', 'Marco', 'Quinto', 'Tito', 'Publio', 'Aulo', 'Servio', 'Gneo', 'Decimo'],
       ['Valerio', 'Cornelio', 'Fabio', 'Claudio', 'Emilio', 'Sempronio', 'Licinio', 'Fulvio', 'Manlio', 'Postumio']],
-    medioevo: [['Corrado', 'Ugolino', 'Bonifacio', 'Arnolfo', 'Rinaldo', 'Ildebrando', 'Folco', 'Bernardo', 'Matilde', 'Beatrice', 'Adelasia', 'Gualtiero', 'Oddone', 'Tancredi'], null],
-    polvere: [['Giovanni', 'Carlo', 'Luigi', 'Giuseppe', 'Antonio', 'Vittorio', 'Federico', 'Teresa', 'Maria', 'Lorenzo', 'Gaspare', 'Ignazio'],
+    medioevo: [['Corrado', 'Ugolino', 'Bonifacio', 'Arnolfo', 'Rinaldo', 'Ildebrando', 'Folco', 'Bernardo', 'Guido', 'Ruggero', 'Aldobrando', 'Gualtiero', 'Oddone', 'Tancredi'], null],
+    polvere: [['Giovanni', 'Carlo', 'Luigi', 'Giuseppe', 'Antonio', 'Vittorio', 'Federico', 'Alberto', 'Enrico', 'Lorenzo', 'Gaspare', 'Ignazio'],
       ['Moretti', 'Ferraris', 'Cattaneo', 'Barbieri', 'Fontana', 'Mancini', 'Bassi', 'Colombo', 'Gatti', 'Riva']]
   };
   const PEOPLE = { normale: 'S', classico: 'S', antica: 'SFLK', medioevo: 'SFKMOY', polvere: 'SRKD' };
   const BATTLE = ['Tuono', 'Tempesta', 'Saetta', 'Ardita', 'Indomita', 'Audace', 'Fortuna', 'Vittoria', 'Valorosa', 'Fulmine', 'Uragano', 'Leone'];
-  const WOMEN = /^(Giulia|Sara|Elena|Chiara|Anna|Francesca|Marta|Matilde|Beatrice|Adelasia|Teresa|Maria)$/;
   const FEM = /^(nave|trireme|catapulta|torre|cocca|fregata|mongolfiera|grande bombarda|balestra)/;
   const defArt = w => FEM.test(w) ? (/^[aeiou]/.test(w) ? 'l’' : 'la ') : /^[aeiou]/.test(w) ? 'l’' : /^(s[^aeiou]|z|gn|ps|x)/.test(w) ? 'lo ' : 'il ';
+  const heroWord = t => String(DM.TROOPS[t] ? DM.TROOPS[t].name : 'truppa').toLowerCase();
   // il nome di un eroe: «il soldato Marco Bellini», «il carrarmato «Tuono»»
   function heroName(G, u) {
     const S = G.story, mode = DM.mode === 'classico' ? 'normale' : DM.mode, used = new Set(Object.values(S.he).map(h => h.n));
     const people = (PEOPLE[DM.mode] || 'S').includes(u.t), N = NAMES[mode] || NAMES.normale;
-    let w = String(DM.TROOPS[u.t] ? DM.TROOPS[u.t].name : 'truppa').toLowerCase(), n = '', f = false;
-    for (let t = 0; t < 40 && (!n || used.has(defArt(w) + w + ' ' + n) || (f && w !== 'soldato')); t++) {
-      const h = hash(G.seed * 7 + u.id, t + 3), first = N[0][h % N[0].length];
-      f = people && WOMEN.test(first);   // una donna: «la soldata Giulia Serra» (le altre truppe hanno nomi da uomo)
-      n = !people ? '«' + BATTLE[h % BATTLE.length] + '»' : first + (N[1] ? ' ' + N[1][(h >>> 8) % N[1].length] : ' da ' + genPlace(h));
+    const w = heroWord(u.t);
+    let n = '';
+    for (let t = 0; t < 40 && (!n || used.has(defArt(w) + w + ' ' + n)); t++) {
+      const h = hash(G.seed * 7 + u.id, t + 3);
+      n = !people ? '«' + BATTLE[h % BATTLE.length] + '»' : N[0][h % N[0].length] + (N[1] ? ' ' + N[1][(h >>> 8) % N[1].length] : ' da ' + genPlace(h));
     }
-    if (f && w === 'soldato') return 'la soldata ' + n;
     return defArt(w) + w + ' ' + n;
   }
   const genPlace = h => A1[(h >>> 4) % A1.length] + A2[(h >>> 12) % A2.length];
+  DM.storyHeroName = heroName;
   function makeHero(G, u, e) {
     const S = G.story;
     if (!u || u.hn) return false;
     const hl = heroName(G, u);
     u.hn = hl;
-    S.he[u.id] = { n: hl, o: u.o };
+    const T0 = DM.TROOPS[u.t] || {};
+    S.he[u.id] = { n: hl, o: u.o, r: G.round, c: T0.sea ? 's' : T0.air ? 'a' : '', f: FEM.test(heroWord(u.t)) ? 1 : 0 };   // c: nave o aereo; f: femminile («la nave»)
     push(G, Object.assign({ k: 'hero', a: u.o, h: hl }, e));
     return true;
   }
@@ -242,7 +243,7 @@
       const h = S.he[id];
       if (h.x || G.units.some(v => String(v.id) === id)) return;
       h.x = 1;
-      if (!now.out[h.o]) push(G, { k: 'fall', a: h.o, h: h.n });
+      if (!now.out[h.o]) push(G, { k: 'fall', a: h.o, h: h.n, c: h.c || '', f: h.f || 0 });
     });
     if (G.phase === 'over' && !S.ev.some(e => e.k === 'win')) push(G, { k: 'win', a: G.winner, ws: G.winners ? G.winners.slice() : null });
   };
@@ -327,6 +328,12 @@
     heroCap: ['Tra le truppe che presero {N} si distinse {H}.', '{N} fu presa grazie a {H}.'],
     heroDef: ['Il merito fu di {H} di {B}, l’unica truppa rimasta a difendere {N}.', 'A difendere {N} c’era solo {H} di {B}, e bastò.'],
     fall: ['In battaglia {A} perse {H}.', 'Cadde in battaglia {H} di {A}.'],
+    fallS: ['{H} di {A} fu affondat{o}.', 'In battaglia {A} perse {H}, che andò a fondo.'],
+    fallA: ['{H} di {A} fu abbattut{o}.', 'In battaglia {A} perse {H}, abbattut{o} dal nemico.'],
+    // l'eroe cade subito dopo la frase che lo racconta: niente nome ripetuto
+    soon: ['Ma poco dopo cadde in battaglia.', 'Ma la sua fortuna durò poco: cadde presto in battaglia.', 'Ma non sopravvisse a lungo: poco dopo cadde in battaglia.'],
+    soonS: ['Ma poco dopo fu affondat{o}.', 'Ma la sua fortuna durò poco: andò presto a fondo.'],
+    soonA: ['Ma poco dopo fu abbattut{o}.', 'Ma la sua fortuna durò poco: presto fu abbattut{o}.'],
     peace: ['{A} e {B} firmarono {P}: finiva {W}.', 'Finiva {W}: {A} e {B} firmarono {P}.', 'Dopo tanto combattere, {A} e {B} firmarono {P}.'],
     win: ['Restava un solo stato, {A}: la vittoria era sua.', 'Non restava nessun altro: la vittoria era di {A}.'],
     winAl: ['Restavano solo alleati: {L} vinsero insieme.']
@@ -420,7 +427,7 @@
     const S = G.story;
     if (!S) return [];
     const ch = [];
-    let lastR = -1, para = null, n = 0, curY = 0;
+    let lastR = -1, para = null, n = 0, curY = 0, prevE = null;
     const seen = {}, warOf = {}, placeOf = {}, bseen = {};   // seen: i nomi delle guerre già usati («La seconda guerra di…»); warOf: il nome della guerra in corso tra due stati
     const names = lastNames = [];
     const st0 = S.ev.find(e => e.k === 'start'), capName = q => { const z = st0 && st0.st.find(c => c[0] === q); return z ? z[1] : G.names[q]; };
@@ -442,7 +449,7 @@
         s = c ? c + (lead.test(text) ? fill(G, text, e) : low(fill(G, text, e))) : fill(G, text, e);
         s = up(s);
       }
-      para.push(s); n++;
+      para.push(s); n++; prevE = e;
     };
     for (let i = 0; i < E.length; i++) {
       const e = E[i];
@@ -509,7 +516,11 @@
         say(Object.assign({}, e, { L: and(e.os.map(o => G.names[o])) }), pick(T.ally, i, e.r).replace('{P}', e.nm ? phrase('ally', e.nm) : low(nm)));
       }
       else if (e.k === 'hero') say(Object.assign({}, e, { b: e.a }), pick(e.w === 'kills' ? T.heroKills : e.w === 'cap' ? T.heroCap : T.heroDef, i, e.r).replace(/\{H\}/g, e.h));
-      else if (e.k === 'fall') say(e, pick(T.fall, i, e.r).replace(/\{H\}/g, e.h));
+      else if (e.k === 'fall') {
+        const X = e.c === 's' ? 'S' : e.c === 'a' ? 'A' : '', o = t => t.replace(/\{o\}/g, e.f ? 'a' : 'o');
+        if (prevE && prevE.k === 'hero' && prevE.h === e.h && prevE.r === e.r && e.r === lastR) { para.push(o(pick(T['soon' + X], i, e.r))); n++; prevE = e; }
+        else say(e, o(pick(T['fall' + X] || T.fall, i, e.r)).replace(/\{H\}/g, e.h));
+      }
       else if (e.k === 'siege') say(e, pick(e.ag ? T.siege2 : T.siege, i, e.r));
       else if (e.k === 'held') say(e, pick(T.held, i, e.r).replace('{m}', months(e.g)));
       else if (e.k === 'retreat') say(e, pick(e.to ? T.retreat : T.retreat0, i, e.r).replace('{D}', e.to));

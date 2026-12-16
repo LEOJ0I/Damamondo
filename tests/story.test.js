@@ -169,7 +169,7 @@ test('storia: gli eroi (chi abbatte tante truppe, chi difende da solo, chi prend
   const e = DM.addUnit(G, 'S', 1 - G.p, 30.6, 30); e.hp = 1;
   DM.shootAt(G, u, DM.shootTargets(G, e.x, e.y).find(t => t.type === 'units'));
   assert.equal(u.kl, DM.STORY_HERO);
-  assert.match(u.hn, /^(il soldato|la soldata) [A-Z][a-z]+ [A-Z][a-z]+$/);
+  assert.match(u.hn, /^il soldato [A-Z][a-z]+ [A-Z][a-z]+$/);
   assert.equal(ev('hero')[0].w, 'kills');
   assert.ok(G.story.ev.indexOf(ev('war')[0]) < G.story.ev.indexOf(ev('hero')[0]), 'prima la guerra, poi l’eroe');
   // un solo difensore durante l'assedio: se la città resiste è un eroe
@@ -192,6 +192,18 @@ test('storia: gli eroi (chi abbatte tante truppe, chi difende da solo, chi prend
   const txt = DM.storyText(G).map(x => x.paras.join(' ')).join(' ');
   assert.ok(txt.includes(u.hn) && txt.includes(n.hn) && txt.includes(d.hn));
   assert.doesNotMatch(txt, /undefined|\{[A-Za-z]+\}|NaN/);
+  // cade subito dopo essere diventato eroe: niente nome ripetuto; una nave «fu affondata»
+  const g2 = testGame({ np: 2 }); DM.storySetup(g2); DM.storyCheck(g2, -1);
+  const nv = DM.addUnit(g2, 'N', 0, 30, 30); nv.kl = DM.STORY_HERO - 1;
+  const e2 = DM.addUnit(g2, 'S', 1, 30.6, 30); e2.hp = 1;
+  DM.shootAt(g2, nv, DM.shootTargets(g2, e2.x, e2.y).find(t => t.type === 'units'));
+  assert.match(nv.hn, /^la nave «/);
+  g2.units = g2.units.filter(v => v !== nv); DM.storyCheck(g2, 0);
+  const t2 = DM.storyText(g2).map(x => x.paras.join(' ')).join(' ');
+  assert.match(t2, /Ma (poco dopo fu affondata|la sua fortuna durò poco: andò presto a fondo)\./);
+  assert.equal(t2.split(nv.hn).length - 1, 1, 'il nome una volta sola');
+  // niente truppe donne
+  for (let id = 1; id < 300; id++) assert.doesNotMatch(DM.storyHeroName(g2, { id, t: 'S', o: 0 }), /soldata|Giulia|Sara|Anna/);
   // i nomi cambiano con l'epoca
   const was = DM.mode;
   try {
