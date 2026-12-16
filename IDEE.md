@@ -108,9 +108,13 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    59 Crociati contro 30 Fatimidi, 30 giri (arriva l'esercito egiziano). Si vince solo tenendo la piazza del Santo Sepolcro.
    Al giro 10 due Torri d'assedio (6.000 di vita) ai campi di Goffredo e Raimondo; il fuoco greco (ferma la torre 1 giro,
    il giro dopo non riprende fuoco). Bot contro bot: i Crociati vincono circa 6 volte su 10, quasi sempre agli ultimi giri.
-   IN CORSO Costantinopoli 1453 (Medioevo + Arcieri, Cannoni e Grande Bombarda presi in prestito): fatto il campo con le
-   mura di Teodosio (fossato, muro esterno, muro interno). Da fare: Grande Bombarda (un giro sì e uno no), le navi al giro 12,
-   la Kerkoporta (un giro segreto tra il 15 e il 25), Giustiniani (se muore i Genovesi si ritirano), i bot.
+   FATTO Costantinopoli 1453 (Medioevo + Arcieri, Cannoni e Grande Bombarda presi in prestito): le mura di Teodosio
+   (fossato, muro esterno, muro interno più forte: vita 7.500, torri 9.000). Regole: Grande Bombarda un giro sì e uno no;
+   al giro 12 le navi sbarcano 6 Arcieri (senza Cannoni) sulla riva del Corno d'Oro; la Kerkoporta aperta in un giro
+   segreto tra il 15 e il 25; se muore Giustiniani i 6 Balestrieri genovesi si ritirano. Bot: i cannoni tirano prima
+   alle mura, la fanteria aspetta fuori tiro finché non c'è un varco. Tra bot circa 2 vittorie ottomane su 3, tardi.
+   Idea da decidere: le riparazioni notturne delle mura (per i Bizantini).
+   Prossimo: Vienna 1683.
 6. La Storia.
 7. Due libri delle regole.
 8. Damamondo Regni (da progettare più avanti). Idee raccolte: biomi marini, cibo, stagioni, forme di governo, religioni, culture, commercio, dinastie, lingue, video.

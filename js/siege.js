@@ -183,7 +183,7 @@
     for (let i = 0; i < n; i++) {
       const [x1, y1] = at(i * L / n), [x2, y2] = at((i + 1) * L / n);
       if ([[x1, y1], [x2, y2], [(x1 + x2) / 2, (y1 + y2) / 2]].some(([x, y]) => DM.WATER.includes(DM.bAt(G, x, y) || 'S'))) continue;
-      const gate = gates.has(i), tower = !gate && towers.has(i), nm = named.get(i), hp = nm && nm.hp || (gate ? DM.SIEGE_GATE : tower ? DM.SIEGE_TOWER : DM.WALL.hp);
+      const gate = gates.has(i), tower = !gate && towers.has(i), nm = named.get(i), hp = nm && nm.hp || (gate ? DM.SIEGE_GATE : tower ? S.towerHp || DM.SIEGE_TOWER : S.wallHp || DM.WALL.hp);   // (S.wallHp, S.towerHp: le mura più forti di un assedio storico)
       const w = { id: ++id, o: S.def, x1, y1, x2, y2, x: (x1 + x2) / 2, y: (y1 + y2) / 2, hp, mx: hp, up: false };
       if (gate) w.gate = true; if (tower) w.tower = true; if (nm && nm.name) w.name = nm.name;
       G.walls.push(w);

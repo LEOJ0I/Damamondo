@@ -310,11 +310,11 @@ test('Gerusalemme: i bot giocano; prima del giro 10 i Crociati aspettano ai loro
 test('le truppe prese in prestito: nel Medioevo l’Arciere (Antichità), il Cannone e la Grande Bombarda (Polvere); non si comprano', () => {
   const DM = load();
   DM.setMode('medioevo');
-  assert.equal(DM.TROOPS.A.name, 'Arciere'); assert.deepEqual(DM.TROOPS.A.from, ['antica', 'F']);
+  assert.equal(DM.TROOPS.Y.name, 'Arciere'); assert.deepEqual(DM.TROOPS.Y.from, ['antica', 'F']);
   assert.equal(DM.TROOPS.B.name, 'Cannone'); assert.equal(DM.TROOPS.B.range, 4);
   assert.equal(DM.TROOPS.G.name, 'Grande Bombarda'); assert.equal(DM.TROOPS.G.range, 6);
-  assert.ok(DM.TUNDRA_RANGE.includes('A'));   // chi tira da lontano, come nella sua epoca
-  assert.ok(!DM.TROOP_KEYS.includes('A') && !DM.TROOP_KEYS.includes('B') && !DM.TROOP_KEYS.includes('G'));
+  assert.ok(DM.TUNDRA_RANGE.includes('Y'));   // chi tira da lontano, come nella sua epoca
+  assert.ok(!DM.TROOP_KEYS.includes('Y') && !DM.TROOP_KEYS.includes('B') && !DM.TROOP_KEYS.includes('G'));
   const G = DM.newGame({ mode: 'medioevo', bat: 'media', sz: 60, siege: true }, 5);
   DM.setPlayers(G, 2); DM.battleSetup(G, 'media');
   assert.ok(!DM.battleKeys(G, 0).some(t => 'ABG'.includes(t)));
@@ -331,7 +331,7 @@ test('Costantinopoli: le mura di Teodosio (fossato, muro esterno, muro interno),
   assert.ok(G.walls.filter(w => w.outer && !w.gate && !w.tower).every(w => w.hp === 2000));
   assert.equal(G.walls.find(w => w.name === 'Kerkoporta').hp, 800);
   const n = o => { const c = {}; G.units.filter(u => u.o === o).forEach(u => c[u.t] = (c[u.t] || 0) + 1); return c; };
-  assert.deepEqual(n(0), { S: 28, A: 20, K: 8, B: 6, G: 1 });
+  assert.deepEqual(n(0), { S: 28, Y: 20, K: 8, B: 6, G: 1 });
   assert.deepEqual(n(1), { F: 10, S: 10, K: 3, B: 2 });
   assert.equal(G.units.filter(u => u.gius).length, 1);
   assert.equal(DM.bAt(G, 14.5, 12), 'L');   // il fossato
@@ -344,4 +344,51 @@ test('Costantinopoli: le mura di Teodosio (fossato, muro esterno, muro interno),
   const H = DM.deserialize(DM.serialize(G));
   assert.equal(H.walls.length, G.walls.length);
   assert.equal(H.units.filter(u => u.t === 'G').length, 1);
+});
+
+test('Costantinopoli: la Grande Bombarda tira un giro sì e uno no', () => {
+  const DM = load(), G = DM.newHist('costantinopoli', [0, 1], 'normale');
+  const b = G.units.find(u => u.t === 'G'), w = G.walls.filter(w => w.outer).sort((a, c) => DM.segD(b.x, b.y, a) - DM.segD(b.x, b.y, c))[0];
+  assert.equal(DM.shootError(G, b), '');
+  G.p = 0;
+  const tg = DM.shootTargets(G, w.x, w.y).find(t => t.type === 'wall' && t.w === w);
+  assert.ok(tg); DM.shootAt(G, b, tg);
+  assert.equal(b.reload, G.round + 1);
+  b.s = false; G.round++; assert.match(DM.shootError(G, b), /ricaricando/);
+  G.round++; assert.ok(!/ricaricando/.test(DM.shootError(G, b) || ''));
+});
+
+test('Costantinopoli: le navi al giro 12 (6 Arcieri), la Kerkoporta aperta per un giro, Giustiniani e i suoi Genovesi', () => {
+  const DM = load(), G = DM.newHist('costantinopoli', [0, 1], 'normale'), CO = DM.HIST.costantinopoli;
+  // le navi: 6 Arcieri e 2 Cannoni sbarcano sotto le mura del Corno d'Oro (una volta sola)
+  G.p = 0; G.round = 11; CO.onTurn(G);
+  assert.equal(G.units.filter(u => u.ship).length, 0);
+  G.round = 12; assert.match(CO.onTurn(G), /Corno d’Oro/);
+  const sh = G.units.filter(u => u.ship);
+  assert.deepEqual(sh.map(u => u.t), ['Y', 'Y', 'Y', 'Y', 'Y', 'Y']);
+  assert.ok(sh.every(u => u.x > 18 && u.y < 4.6 && DM.bAt(G, u.x, u.y) !== 'S'));
+  G.round = 13; CO.onTurn(G); assert.equal(G.units.filter(u => u.ship).length, 6);
+  // la Kerkoporta: un giro segreto tra il 15 e il 25; quel giro ci passano anche gli Ottomani
+  assert.ok(G.bat.kerk >= 15 && G.bat.kerk <= 25);
+  const k = G.walls.find(w => w.name === 'Kerkoporta');
+  assert.ok(DM.wallBlocks(G, 0, 13.6, k.y, 17.4, k.y));
+  G.round = G.bat.kerk; assert.match(CO.onTurn(G), /Kerkoporta/);
+  assert.ok(!DM.wallBlocks(G, 0, 13.6, k.y, 17.4, k.y));
+  G.round++; assert.ok(DM.wallBlocks(G, 0, 13.6, k.y, 17.4, k.y));
+  // Giustiniani: se muore, i 6 Balestrieri genovesi lasciano la battaglia
+  assert.equal(CO.check(G), '');
+  assert.equal(G.units.filter(u => u.gen).length, 6);
+  G.units = G.units.filter(u => !u.gius);
+  assert.match(CO.check(G), /Giustiniani/);
+  assert.equal(G.units.filter(u => u.gen).length, 0);
+  assert.equal(G.units.filter(u => u.o === 1).length, 25 - 1 - 6);
+  assert.equal(CO.check(G), '');
+});
+
+test('Costantinopoli: i bot giocano; all’inizio la fanteria ottomana aspetta fuori tiro, i cannoni tirano alle mura', () => {
+  const DM = load(), G = DM.newHist('costantinopoli', [], 'normale');
+  const S0 = G.units.filter(u => u.o === 0 && u.t === 'S').map(u => u.x), walls0 = G.walls.reduce((t, w) => t + w.hp, 0);
+  for (let t = 0; t < 8 && G.phase === 'play'; t++) { DM.botPlayTurn(G); DM.endTurn(G); }
+  assert.ok(G.units.filter(u => u.o === 0 && u.t === 'S' && u.home).every(u => u.x < Math.max(...S0) + .8));   // (senza home: l'artigliere di un Cannone caduto)
+  assert.ok(G.walls.reduce((t, w) => t + w.hp, 0) < walls0 - 5000);
 });

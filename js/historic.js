@@ -29,8 +29,8 @@
       else if (v && typeof v === 'object' && !Array.isArray(v) && v[fromKey] !== undefined && DX[k] && typeof DX[k] === 'object') DX[k][key] = JSON.parse(JSON.stringify(v[fromKey]));
     });
   };
-  // il Medioevo: l'Arciere (dall'Antichità), il Cannone e la Grande Bombarda (dalla Polvere da sparo)
-  DM.borrowTroop('medioevo', 'A', 'antica', 'F');
+  // il Medioevo: l'Arciere (dall'Antichità; con la Y, perché la A è dell'Aereo Carro e il gioco la riconosce), il Cannone e la Grande Bombarda (dalla Polvere da sparo)
+  DM.borrowTroop('medioevo', 'Y', 'antica', 'F');
   DM.borrowTroop('medioevo', 'B', 'polvere', 'P');
   DM.borrowTroop('medioevo', 'G', 'polvere', 'P', { name: 'Grande Bombarda', label: 'GB', range: 6, dmg: 600, hp: 2000, siege: 5000 / 600, max: 1, bombarda: true,
     land: { P: .2, D: .1, G: .1, L: .1, T: .1, M: .1, A: 0, H: .2, V: .2, Z: .1, I: .1 }, plural: 'Grandi Bombarde' });
@@ -459,7 +459,7 @@
     att: 0, def: 1,
     borrowed: 'Arcieri (dall’Antichità), Cannoni e la Grande Bombarda (dalla Polvere da sparo)',
     siege: {
-      cx: 31.4, cy: 11.8, r: 8, shape: 'poly', rot: 0, k: 4, ground: 'pianura', noRaze: true,
+      cx: 31.4, cy: 11.8, r: 8, shape: 'poly', rot: 0, k: 4, ground: 'pianura', noRaze: true, wallHp: 7500, towerHp: 9000, guns: true,   // il muro interno di Teodosio: alto e spesso (più vita del solito)
       holdTxt: '🌙 Gli Ottomani sono nella piazza di Santa Sofia: se la tengono anche alla fine del prossimo turno, Costantinopoli è presa.',
       winTxt: '🌙 Gli Ottomani tengono la piazza di Santa Sofia per 2 turni di fila: Costantinopoli è presa! Vincono gli Ottomani.',
       // il muro interno (e le mura sul mare): il poligono della città
@@ -476,18 +476,19 @@
     labels: [{ name: 'Corno d’Oro', x: 26, y: 2.3 }, { name: 'Galata', x: 28, y: .6 }, { name: 'Mar di Marmara', x: 26, y: 25.8 }, { name: 'Bosforo', x: 39.3, y: 19, v: 1 },
       { name: 'Palazzo delle Blacherne', x: 19.4, y: 5.6 }, { name: 'Mura di Teodosio', x: 15.4, y: 3.2 }, { name: 'Tenda del Sultano', x: 2.6, y: 14.6 }],
     chain: [[35, 6.4], [35.6, 1.3]],   // la catena del Corno d'Oro (solo disegnata)
-    sides: [{ name: 'Ottomani', flag: '🌙', desc: 'Il sultano Maometto II: 63 truppe, i Giannizzeri, 6 Cannoni e la Grande Bombarda di Orban. Al giro 12 le navi trascinate sui colli portano altre 8 truppe nel Corno d’Oro. Bisogna prendere Santa Sofia.' },
+    sides: [{ name: 'Ottomani', flag: '🌙', desc: 'Il sultano Maometto II: 63 truppe, i Giannizzeri, 6 Cannoni e la Grande Bombarda di Orban. Al giro 12 le navi trascinate sui colli portano altri 6 Arcieri nel Corno d’Oro. Bisogna prendere Santa Sofia.' },
       { name: 'Bizantini', flag: '✝️', desc: 'L’imperatore Costantino XI e i Genovesi di Giustiniani: 25 truppe dietro le tre file delle mura di Teodosio. Bisogna resistere fino al giro 40.' }],
     armies: [
-      // gli Ottomani: i Fanti (gli azap) davanti, gli Arcieri (anche i Giannizzeri) dietro, i Cavalieri (i sipahi) ai lati; i Cannoni e la Grande Bombarda
-      [{ t: 'S', n: 28, pts: block(9.6, 4.6, 2, 14, .7, 1.25) },
-        { t: 'A', n: 20, pts: block(8.2, 5.2, 2, 10, .7, 1.7) },
-        { t: 'K', n: 8, pts: block(5.4, 6.5, 2, 4, 1, 4) },
-        { t: 'B', n: 6, pts: [[7.2, 6.5], [7.2, 9.8], [7.2, 12.6], [7.2, 17], [7.2, 19.8], [7.2, 22.6]] },
-        { t: 'G', n: 1, pts: [[6.8, 14.6]] }],
-      // i Bizantini: i Balestrieri genovesi sulle torri (sopra tutto vicino a San Romano), i Fanti nel corridoio tra i due muri,
+      // gli Ottomani: davanti le batterie dei Cannoni e la Grande Bombarda (appena fuori tiro dalle torri), dietro i Fanti (gli azap),
+      // poi gli Arcieri (anche i Giannizzeri), in fondo i Cavalieri (i sipahi)
+      [{ t: 'S', n: 28, pts: block(8.4, 4.6, 2, 14, .7, 1.25) },
+        { t: 'Y', n: 20, pts: block(6.9, 5.2, 2, 10, .7, 1.7) },
+        { t: 'K', n: 8, pts: block(4.9, 6.5, 2, 4, .9, 4) },
+        { t: 'B', n: 6, pts: [[10.3, 6.5], [10.3, 9.8], [10.3, 12.6], [10.3, 17], [10.3, 19.8], [10.3, 22.6]] },
+        { t: 'G', n: 1, pts: [[9.5, 14.8]] }],
+      // i Bizantini: i 6 Balestrieri genovesi di Giustiniani sulle torri (sopra tutto vicino a San Romano), gli altri 4 in città, i Fanti nel corridoio tra i due muri,
       // Giustiniani (un Cavaliere) dietro la Porta di San Romano, 2 Cavalieri e 2 Cannoni in città
-      [{ t: 'F', n: 6, tw: [[16.35, 13.5], [16.35, 15.5], [16.27, 17.6], [16.49, 9.2], [16.49, 11.2], [16.38, 21]] },
+      [{ t: 'F', n: 6, gen: true, tw: [[16.35, 13.5], [16.35, 15.5], [16.27, 17.6], [16.49, 9.2], [16.49, 11.2], [16.38, 21]] },
         { t: 'F', n: 4, pts: [[17.2, 6.4], [17.3, 9], [17.1, 17.6], [17.2, 21]] },
         { t: 'S', n: 10, pts: [[15.85, 6.4], [15.85, 8.4], [15.9, 10.2], [15.9, 12], [15.8, 13.6], [15.8, 15.4], [15.7, 17.2], [15.7, 19.2], [15.75, 21], [15.8, 23]] },
         { t: 'K', n: 1, pts: [[17.6, 14.5]], gius: true },
@@ -496,7 +497,7 @@
     ],
     winDef: '⌛ Costantinopoli ha resistito fino all’arrivo della flotta veneziana. Vincono i Bizantini!',
     intro: 'Aprile 1453. Il giovane sultano <b>Maometto II</b> arriva sotto <b>Costantinopoli</b> con un esercito enorme. La città, ultima capitale dell’Impero romano d’oriente, ha le mura più famose del mondo, le <b>mura di Teodosio</b>: un fossato e due muri, uno dietro l’altro. Dentro l’imperatore <b>Costantino XI</b> ha pochi soldati, aiutati dai Genovesi di <b>Giovanni Giustiniani</b>. Ma il sultano ha una cosa nuova: i <b>cannoni</b>, e una bombarda gigante costruita dall’ungherese Orban. E una catena chiude il porto del Corno d’Oro… per ora.',
-    rulesText: 'Gli Ottomani vincono se tengono la <b>piazza di Santa Sofia</b> (una loro truppa entro 2 cm dal centro della città, nessun Bizantino entro 2 cm) alla fine di 2 loro turni di fila. Distruggere la città non basta. I Bizantini vincono se resistono fino al giro 40 (arriva la flotta veneziana) o se eliminano gli Ottomani. Valgono le regole dell’Assedio (le torri, le scale). <b>Le mura di Teodosio</b>: prima il fossato (si va piano, come in palude), poi il <b>muro esterno</b> (più basso: meno vita), poi un corridoio, poi il <b>muro interno</b>, alto e con tante torri. Sul Corno d’Oro e sul mare le mura si possono attaccare solo dall’acqua. Si gioca con le truppe del Medioevo, più gli Arcieri (dall’Antichità), i Cannoni e la <b>Grande Bombarda</b> (dalla Polvere da sparo).',
+    rulesText: 'Gli Ottomani vincono se tengono la <b>piazza di Santa Sofia</b> (una loro truppa entro 2 cm dal centro della città, nessun Bizantino entro 2 cm) alla fine di 2 loro turni di fila. Distruggere la città non basta. I Bizantini vincono se resistono fino al giro 40 (arriva la flotta veneziana) o se eliminano gli Ottomani. Valgono le regole dell’Assedio (le torri, le scale). <b>Le mura di Teodosio</b>: prima il fossato (si va piano, come in palude), poi il <b>muro esterno</b> (più basso: meno vita), poi un corridoio, poi il <b>muro interno</b>, alto e con tante torri. Il muro interno è più forte del solito (vita 7.500, le torri 9.000). Sul Corno d’Oro e sul mare le mura si possono attaccare solo dall’acqua. Si gioca con le truppe del Medioevo, più gli Arcieri (dall’Antichità), i Cannoni e la <b>Grande Bombarda</b> (dalla Polvere da sparo). Le regole speciali: <b>la Grande Bombarda</b> tira un giro sì e uno no (deve ricaricare); <b>le navi</b>: al giro 12 gli Ottomani sbarcano 6 Arcieri nel Corno d’Oro, sulla riva stretta sotto le mura del porto; <b>la Kerkoporta</b>: in un giro segreto tra il 15 e il 25 la porticina resta aperta, e per tutto quel giro ci passano anche gli Ottomani; <b>Giustiniani</b>: se muore il Cavaliere di Giustiniani, i suoi Genovesi (i 6 Balestrieri sulle torri) si ritirano e lasciano la battaglia.',
     real: 'Nella storia vera l’assedio durò quasi due mesi. I cannoni di Maometto aprivano brecce nelle mura ogni giorno, e ogni notte i difensori le chiudevano con legno, terra e botti. Il 22 aprile gli Ottomani trascinarono le loro navi su per i colli dietro Galata, fino dentro il Corno d’Oro, oltre la catena. All’alba del 29 maggio venne l’assalto finale: Giustiniani fu ferito e i suoi Genovesi si ritirarono; intanto alcuni Ottomani entrarono da una porticina rimasta aperta, la <b>Kerkoporta</b>. Costantino XI morì combattendo. Maometto II entrò in Santa Sofia, e da allora la città è la capitale degli Ottomani: oggi si chiama Istanbul.'
   };
   const coPoly = CO.siege.poly.concat([CO.siege.poly[0]]);
@@ -505,13 +506,82 @@
     if (DM.siegeInside(S, x, y, 0)) return 'P';   // la città
     // il mare: a est delle mura di terra, tutto quello che è più lontano di 1 cm dalle mura (tranne Galata, a nord del Corno d'Oro)
     if (x > 16.6 && polyD(coPoly, x, y) > 1) return y < 1.3 && x < 37.2 ? 'P' : 'S';
-    if (x > 12 && y < 4.5 && y > 1.3) return 'S';   // la fine del Corno d'Oro
+    if (x > 12 && x <= 16.6 && y < 4.5 && y > 1.3) return 'S';   // la fine del Corno d'Oro (più a est, sotto le mura del porto, una riva stretta: ci sbarcano le navi al giro 12)
     if (y > 24.85) return 'S';   // il mare di Marmara
     if (x >= CO.moat.x0 && x <= CO.moat.x1 && y > 4) return 'L';   // il fossato
     if (x > CO.moat.x0 - .8) return 'P';   // davanti alle mura: sgombro
     if (nz(x + 41, y + 17, .45) > .74 && Math.abs(x - 6.5) > 1.5) return 'G';   // qualche boschetto
-    if (nz(x + 11, y + 73, .3) > .68 && x < 11) return 'M';   // le colline dolci
+    if (nz(x + 11, y + 73, .3) > .68 && x < 4.5) return 'M';   // le colline dolci (lontane dalle mura: da lassù si tirerebbe il doppio più lontano)
     return 'P';
+  };
+  // ---- le regole speciali di Costantinopoli ----
+  CO.shipsRound = 12;
+  // 🚪 la Kerkoporta: il giro (segreto) in cui resta aperta, tra il 15 e il 25, viene dal numero della mappa
+  CO.setup = G => { G.bat.kerk = 15 + Math.floor(G.map.n.h(77, 5) * 11) % 11; };
+  const kerkGates = G => { const k = (G.walls || []).find(w => w.name === 'Kerkoporta'); return k ? (G.walls || []).filter(w => w.gate && Math.abs(w.y - k.y) < .6 && w.x < k.x + .1) : []; };
+  // ⛵ le navi trascinate sui colli: al giro 12 sbarcano nel Corno d'Oro, sotto le mura del porto
+  const northEdge = x => lerp([[16.4, 4.6], [22, 3.8], [28, 4.6], [33, 6.6]], x);
+  CO.onTurn = function (G) {
+    if (G.p !== CO.att) return '';
+    let m = '';
+    if (G.round >= CO.shipsRound && !G.bat.ships) {
+      G.bat.ships = true;
+      const want = ['Y', 'Y', 'Y', 'Y', 'Y', 'Y'];
+      let n = 0;
+      for (let x = 19; x <= 27.5 && n < want.length; x += .55) {
+        const y = northEdge(x) - .62, t = want[n];
+        if (!(DM.baseSpeed(G, t, x, y, CO.att) > 0) || DM.battleCrowd(G, t, CO.att, x, y, null) || (G.walls || []).some(w => DM.segD(x, y, w) < .42)) continue;
+        const u = DM.addUnit(G, t, CO.att, x, y); if (u) { u.ship = true; n++; }
+      }
+      m += ' ⛵ Le navi trascinate sui colli: gli Ottomani hanno portato le loro navi oltre la catena, dentro il Corno d’Oro! Sotto le mura del porto sbarcano ' + n + ' Arcieri.';
+    }
+    if (G.round === G.bat.kerk && !G.bat.kerkOpen) {
+      G.bat.kerkOpen = true;
+      kerkGates(G).forEach(w => { w.openR = G.round; });
+      m += ' 🚪 La <b>Kerkoporta</b> è rimasta aperta! Per tutto questo giro ci passano anche gli Ottomani (la porticina del muro interno e la porta del muro esterno davanti).';
+    }
+    return m;
+  };
+  // 🛡️ Giustiniani: se muore, i suoi Genovesi lo portano alle navi e lasciano la battaglia
+  CO.check = function (G) {
+    if (G.phase !== 'play' || G.bat.giusGone || G.units.some(u => u.gius && u.hp > 0)) return '';
+    G.bat.giusGone = true;
+    const n = G.units.filter(u => u.gen).length;
+    G.units = G.units.filter(u => !u.gen);
+    return ' 🛡️ <b>Giustiniani</b> è caduto! ' + (n ? 'I suoi Genovesi (' + n + ' Balestrieri) lo portano alle navi e lasciano la battaglia: la Porta di San Romano resta scoperta.' : 'I suoi Genovesi non ci sono più.');
+  };
+  // 💣 la Grande Bombarda: spara un giro sì e uno no (ci vuole tanto a ricaricarla)
+  const loading = (G, u) => u.t === 'G' && u.reload !== undefined && G.round <= u.reload;
+  CO.noShoot = (G, u) => loading(G, u) ? '⏳ La Grande Bombarda sta ricaricando: spara di nuovo al giro ' + (u.reload + 1) + '.' : '';
+  CO.afterShot = (G, u) => { if (u.t === 'G') u.reload = G.round + 1; };
+  CO.badge = (G, u) => loading(G, u) ? '⏳' : u.gius ? '🛡️' : '';
+  CO.chip = (G, u) => loading(G, u) ? '⏳ ricarica: spara di nuovo al giro ' + (u.reload + 1) : u.gius ? '🛡️ Giustiniani' : u.gen ? 'Genovese di Giustiniani' : '';
+  CO.status = G => [G.round < CO.shipsRound ? '⛵ navi dal giro ' + CO.shipsRound : '', (G.walls || []).some(w => w.openR === G.round) ? '🚪 Kerkoporta aperta' : '', G.bat.giusGone ? '' : '🛡️ Giustiniani'].filter(Boolean).join(' · ');
+  // i bot. Gli Ottomani: chi è vicino alla Kerkoporta aperta ci corre dentro; il resto come in ogni Assedio.
+  // I Bizantini: chi tira da lontano va sulle torri (come in ogni Assedio); gli altri al loro posto finché gli Ottomani non sono vicini
+  // un varco nel muro interno di terra: un pezzo che c'era all'inizio e non c'è più
+  const coInner = G => (G.walls || []).filter(w => !w.outer && w.o === CO.def && w.x < 17 && w.y > 4 && w.y < 25.2).map(w => w.id);
+  const coGap = G => { if (!G.bat.inner0) G.bat.inner0 = coInner(G); const now = new Set(coInner(G)); return G.bat.inner0.some(id => !now.has(id)); };
+  CO.botGoal = function (G, u, E) {
+    const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), st = DM.stat(G, u), fp = e => (DM.footprint(u.t) + DM.footprint(e.t)) / 2;
+    if (u.o === CO.att) {
+      const k = kerkGates(G).find(w => w.openR === G.round && !w.outer);
+      if (k && DM.TROOPS[u.t].melee && d(u, k) < 9) return { p: { x: k.x + 1.2, y: k.y }, keep: .3, score: 28 };
+      const t = DM.TROOPS[u.t];
+      if (t.siege || u.ship || !u.home || DM.siegeInside(CO.siege, u.x, u.y, 0)) return null;
+      // i Fanti, i Cavalieri e gli Arcieri aspettano all'accampamento, fuori tiro dalle torri (da lassù i Balestrieri tirano il doppio più lontano),
+      // finché i cannoni non hanno aperto un varco anche nel muro interno (o finché la Kerkoporta non è aperta)
+      if (!coGap(G) && !k) { const h = { x: u.home[0], y: u.home[1] }; return u.x > h.x + .6 ? { p: h, keep: .3, score: 19 } : { hold: true }; }
+      return null;
+    }
+    const e = E.filter(v => v.t && !v.k).sort((a, b) => d(a, u) - d(b, u))[0];
+    const close = !!e && d(u, e) <= st[1] + fp(e) + DM.baseSpeed(G, u.t, u.x, u.y, u.o) * 2;
+    if (u.tw || close) return null;
+    const t = DM.TROOPS[u.t];
+    if (DM.siegeFoot(u.t) && !t.melee && t.dmg > 0) return null;
+    if (!u.home) return null;
+    const h = { x: u.home[0], y: u.home[1] };
+    return d(u, h) > 1.2 ? { p: h, keep: .3, score: 18 } : { hold: true };
   };
   CO.zones = o => o === 0 ? [{ x0: 3, x1: 11, y0: 4.5, y1: 24 }] : [{ x0: 15.4, x1: 30, y0: 5, y1: 23 }];
   CO.draw = function (G, cx, px) {
@@ -522,6 +592,12 @@
     cx.font = 'bold ' + font + 'px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = font * .25; cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.fillStyle = '#3b2a1a';
     const say = (t, x, y) => { cx.strokeText(t, x, y); cx.fillText(t, x, y); };
     say('Santa Sofia', S.cx, S.cy - 1.1);
+    (G.walls || []).filter(w => w.openR === G.round).forEach(w => { cx.fillStyle = '#c62828'; say('🚪 aperta!', w.x - 1.6, w.y - .9); cx.fillStyle = '#3b2a1a'; });
+    if (G.bat && G.bat.ships) [[21, 2.4], [24.4, 2.2], [27.6, 2.6]].forEach(([x, y]) => {   // le navi nel Corno d'Oro
+      cx.fillStyle = '#6d4c2f'; cx.beginPath(); cx.moveTo(x - .7, y); cx.lineTo(x + .7, y); cx.lineTo(x + .45, y + .35); cx.lineTo(x - .45, y + .35); cx.closePath(); cx.fill();
+      cx.fillStyle = '#c62828'; cx.beginPath(); cx.moveTo(x, y - .05); cx.lineTo(x, y - .8); cx.lineTo(x + .45, y - .1); cx.closePath(); cx.fill();
+    });
+    cx.fillStyle = '#3b2a1a';
     (G.walls || []).filter(w => w.name && w.hp > 0).forEach(w => { const r = w.x < 17 ? -1 : 1; say(w.name, w.x + r * (1.3 + w.name.length * font * .25), w.y); });
     cx.font = 'italic bold ' + font + 'px serif';
     CO.labels.forEach(l => {
@@ -564,7 +640,7 @@
   const blocker0 = DM.wallBlocker;
   DM.wallBlocker = function (G, o, ax, ay, bx, by) {
     if (!DM.histOf(G)) return blocker0.apply(this, arguments);
-    return (G.walls || []).find(w => (w.o !== o || !w.gate) && DM.segCross(ax, ay, bx, by, w.x1, w.y1, w.x2, w.y2)) || null;
+    return (G.walls || []).find(w => (w.o !== o || !w.gate) && !(w.gate && w.openR === G.round) && DM.segCross(ax, ay, bx, by, w.x1, w.y1, w.x2, w.y2)) || null;   // (openR: la porta rimasta aperta, per quel giro passano tutti)
   };
 
   // ---- la preparazione: dopo battleSetup (i ponti), il muro e gli eserciti già al loro posto ----
@@ -608,7 +684,7 @@
         g.tw.slice(0, g.n).forEach(([x, y]) => {
           const w = (G.walls || []).filter(w => w.tower && w.o === o && !G.units.some(v => v.tw === w.id)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
           const u = w && DM.addUnit(G, g.t, o, w.x, w.y);
-          if (u) { u.tw = w.id; u.home = [w.x, w.y]; }
+          if (u) { u.tw = w.id; u.home = [w.x, w.y]; if (g.gen) u.gen = true; }
         });
         return;
       }
@@ -624,9 +700,10 @@
         if (!(DM.baseSpeed(G, g.t, x, y, o) > 0) || DM.bAt(G, x, y) === 'L' || DM.battleCrowd(G, g.t, o, x, y, null) || DM.wallBlocks && (G.walls || []).some(w => DM.segD(x, y, w) < .45)) continue;
         if (!g.at && !g.pts && H.coast && o === H.def && !(y > lerp(H.coast, x) && y < H.foot(x))) continue;
         const u = DM.addUnit(G, g.t, o, x, y); placed++;
-        if (u) { if (g.gius) u.gius = true; if (g.path) u.path = 1; u.home = [Math.round(x * 100) / 100, Math.round(y * 100) / 100]; }   // gli Immortali e i Focesi; il posto di ogni greco (per i bot)
+        if (u) { if (g.gius) u.gius = true; if (g.gen) u.gen = true; if (g.path) u.path = 1; u.home = [Math.round(x * 100) / 100, Math.round(y * 100) / 100]; }   // gli Immortali e i Focesi; il posto di ogni greco (per i bot)
       }
     }));
+    if (H.setup) H.setup(G);
     G.p = 0; G.round = 1; G.moved = 0; G.shots = 0;
     return H.intro;
   };
@@ -661,6 +738,18 @@
   DM.shootAt = function (G) {
     const msg = shootC0.apply(this, arguments), H = DM.histOf(G);
     return H && H.check ? msg + H.check(G) : msg;
+  };
+  // chi non può sparare (Costantinopoli: la Grande Bombarda che ricarica) e cosa succede dopo uno sparo (H.noShoot, H.afterShot)
+  const shootErr0 = DM.shootError;
+  DM.shootError = function (G, u) {
+    const e = shootErr0.apply(this, arguments), H = !e && u && DM.histOf(G);
+    return e || (H && H.noShoot && DM.armyOf(G, u).map(v => H.noShoot(G, v)).find(Boolean)) || '';
+  };
+  const shootS0 = DM.shootAt;
+  DM.shootAt = function (G, u) {
+    const H = DM.histOf(G), s0 = G.shots, msg = shootS0.apply(this, arguments);
+    if (H && H.afterShot && u && G.shots !== s0) DM.armyOf(G, u).forEach(v => H.afterShot(G, v));
+    return msg;
   };
   const frozenErr0 = DM.frozenError;
   DM.frozenError = function (G, A) {
