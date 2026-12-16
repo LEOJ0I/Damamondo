@@ -680,6 +680,7 @@
       cx.beginPath(); cx.arc(S.cx, S.cy, DM.SIEGE_PLAZA, 0, 7); cx.stroke(); cx.setLineDash([]);
     }
     if (G.bat && G.bat.hist && DM.histDraw) DM.histDraw(G, cx, px);   // 🧪 Battaglie storiche: il sentiero e la linea d'arrivo
+    if (G.bat && G.bat.siege && DM.siegeArtUnder) DM.siegeArtUnder(cx, G);   // 🧪 Assedio: le macerie delle brecce (siegeart.js)
     (G.walls || []).forEach(w => {
       cx.lineCap = 'butt';
       cx.strokeStyle = '#3d3329'; cx.lineWidth = w.tower ? .46 : .32; cx.beginPath(); cx.moveTo(w.x1, w.y1); cx.lineTo(w.x2, w.y2); cx.stroke();
@@ -694,6 +695,7 @@
       cx.strokeStyle = pc[w.o]; cx.lineWidth = .07; cx.beginPath(); cx.moveTo(w.x1, w.y1); cx.lineTo(w.x2, w.y2); cx.stroke();
       if (ui.selW === w) { cx.strokeStyle = '#ffd54a'; cx.lineWidth = Math.max(.08, 2 * px); cx.beginPath(); cx.arc(w.x, w.y, .7, 0, 7); cx.stroke(); }
     });
+    if (G.bat && G.bat.siege && DM.siegeArtOver) DM.siegeArtOver(cx, G, px);   // 🧪 Assedio: crepe (e, senza animazioni, fuoco e bandiere)
     const me = DM.viewer ? DM.viewer(G) : G.p;   // chi guarda (online: il mio posto, anche quando tocca a un altro)
     (G.mines || []).filter(m => m.o === me || (DM.allied && DM.allied(G, me, m.o))).forEach(m => {
       cx.setLineDash([.12, .1]); cx.strokeStyle = 'rgba(200,30,30,.6)'; cx.lineWidth = Math.max(.04, px); cx.beginPath(); cx.arc(m.x, m.y, DM.MINE_R || .75, 0, 7); cx.stroke(); cx.setLineDash([]);
@@ -764,6 +766,7 @@
         DM.drawUnit(cx, G, u, Z, detail, { picked, moved: u.o === G.p && u.m, alpha: ghost ? .18 : undefined });
       });
     }
+    if (G.bat && G.bat.siege && DM.siegeArtTop) DM.siegeArtTop(cx, G, px);   // 🧪 Assedio: le scale, sopra le pedine (siegeart.js)
     if (DM.drawWeather) DM.drawWeather(cx, G, px);   // Classico: notte, pioggia, nebbia, vento, tempesta, fiumi ghiacciati
     // Classico: le aree congelate, sopra le truppe (così quelle congelate si vedono "dentro il ghiaccio"), come un incantesimo: bordo luminoso, dentro azzurro trasparente con i fiocchi di neve
     (G.freezes || []).filter(z => z.until > G.round).forEach(z => {

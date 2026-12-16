@@ -147,7 +147,8 @@
     })[g];
   };
   // le mura: pezzi da circa 1 cm lungo la forma; le porte a distanze uguali; le torri agli angoli e accanto alle porte
-  DM.siegeWalls = function (G) {
+  // (dry: solo la pianta, senza costruirle)
+  DM.siegeWalls = function (G, dry) {
     const S = G.bat.siege, h = G.map.n.h, N = 720;
     const pts = ring(S, 0, N).concat([ring(S, 0, N)[0]]), acc = [0];
     for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
@@ -161,17 +162,25 @@
     const mean = far.reduce((t, v) => t + v, 0) / n;
     for (let i = 0; i < n; i++) if (far[i] > mean * 1.04 && [-2, -1, 1, 2].every(d => far[i] >= far[(i + d + n) % n])) towers.add(i);   // gli angoli (e le punte della stella)
     if (S.shape === 'tonda' || S.shape === 'lunga') [...gates].forEach((i, j, A) => { const nx = A[(j + 1) % A.length], span = (nx - i + n) % n || n; towers.add((i + Math.round(span / 2)) % n); });
-    G.walls = G.walls || [];
-    let id = G.walls.reduce((t, w) => Math.max(t, w.id), 0);
+    const out = [];
     for (let i = 0; i < n; i++) {
       const [x1, y1] = at(i * L / n), [x2, y2] = at((i + 1) * L / n);
       if ([[x1, y1], [x2, y2], [(x1 + x2) / 2, (y1 + y2) / 2]].some(([x, y]) => DM.WATER.includes(DM.bAt(G, x, y) || 'S'))) continue;
-      const gate = gates.has(i), tower = !gate && towers.has(i), hp = gate ? DM.SIEGE_GATE : tower ? DM.SIEGE_TOWER : DM.WALL.hp;
-      const w = { id: ++id, o: S.def, x1, y1, x2, y2, x: (x1 + x2) / 2, y: (y1 + y2) / 2, hp, mx: hp, up: false };
-      if (gate) w.gate = true; if (tower) w.tower = true;
-      G.walls.push(w);
+      const gate = gates.has(i), tower = !gate && towers.has(i);
+      out.push({ x1, y1, x2, y2, x: (x1 + x2) / 2, y: (y1 + y2) / 2, gate, tower });
     }
+    if (dry) return out;
+    G.walls = G.walls || [];
+    let id = G.walls.reduce((t, w) => Math.max(t, w.id), 0);
+    out.forEach(p => {
+      const hp = p.gate ? DM.SIEGE_GATE : p.tower ? DM.SIEGE_TOWER : DM.WALL.hp;
+      const w = { id: ++id, o: S.def, x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, x: p.x, y: p.y, hp, mx: hp, up: false };
+      if (p.gate) w.gate = true; if (p.tower) w.tower = true;
+      G.walls.push(w);
+    });
   };
+  // dove stavano le mura all'inizio (per il disegno: le brecce restano visibili anche dopo un salvataggio)
+  DM.siegeWallPlan = G => DM.siegeWalls(G, true);
   DM.wallName = w => w.gate ? 'Porta' : w.tower ? 'Torre' : 'Muro';
   DM.siegeCity = G => { const S = S0(G); return S ? G.sites.find(s => s.id === S.city) || null : null; };
 
@@ -390,7 +399,7 @@
     return [[k, k === 'torre' ? '♜' : '🪜', k === 'torre' ? 'Sali sulla torre' : 'Scala', DM.siegeActError(G, u, k)]];
   };
   // il segno sopra la truppa (sulla torre, sulla scala)
-  DM.siegeBadge = (G, u) => u.lad ? '🪜' : u.tw ? '♜' : u.pet ? '💥' : '';
+  DM.siegeBadge = (G, u) => u.tw ? '♜' : u.pet ? '💥' : '';   // (la scala si vede disegnata sopra la pedina: siegeart.js)
   DM.siegeChip = (G, u) => u.tw ? '♜ sulla torre' : u.lad ? '🪜 sulla scala' : '';
 
   // sulla torre: gittata doppia (come la carta «vista dalla cima»: non si somma alla collina)
