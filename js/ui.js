@@ -220,6 +220,7 @@
   function info() {
     const f = $('info');
     if (ui.rolling) return;
+    $('sheet').classList.toggle('kitbig', !!G && G.phase === 'kit' && DM.KITS.length > 1 && !botNow() && !waitNet());   // la scelta del kit: il riquadro grande
     if (!G || G.phase !== 'play' || botNow() || waitNet() || ui.pendingFile || ui.choice) quiet(false);   // qui il riquadro serve sempre
     if (botNow()) {   // turno di un bot: si guarda (e si può accelerare; se giocano solo bot, anche mettere in pausa)
       const all = allBots(), paused = all && ui.paused;
@@ -265,6 +266,13 @@
       return;
     }
     if (G.phase === 'num') { f.innerHTML = '<b>Quanti giocatori?</b>' + row([2, 3, 4, 5, 6].map(n => btn('players', n, n)).join('')); return; }
+    if (G.phase === 'kit' && DM.KITS.length > 1 && DM.kitCardsHTML) {   // i riquadri dei kit (kitcards.js); si sceglie col pulsante in fondo
+      if (ui.kitFor !== G.p) { ui.kitFor = G.p; ui.kitSel = 0; $('sheet').classList.remove('min'); }
+      const sel = Math.min(ui.kitSel || 0, DM.KITS.length - 1);
+      f.innerHTML = (ui.msg ? `<p class="msg">${ui.msg}</p>` : '') + DM.kitCardsHTML(sel, `<span style="color:${pcol(G.p)}">${G.names[G.p]}</span>, scegli il kit`, kitAll());
+      DM.kitCardsDraw(f, pcol(G.p));
+      return;
+    }
     if (G.phase === 'kit') {
       f.innerHTML = (ui.msg ? `<p class="msg">${ui.msg}</p>` : '') + `<b style="color:${pcol(G.p)}">${G.names[G.p]}</b>: scegli il kit` +
         row(DM.KITS.map((k, i) => btn('kit', k.name, i)).join('')) + `<small>${kitHelp()}</small>`;
@@ -345,6 +353,7 @@
       `<small>Al massimo ${DM.NAME_MAX} lettere.${st ? ' Lo vedranno tutti.' : ' Lascia vuoto per togliere il nome.'}</small>`;
   }
 
+  const kitAll = () => DM.isOld && DM.isOld() ? 'Tutti: ' + DM.nameOf('cap') + ' e 1 ' + DM.trName('C') + '.' : 'Tutti: Capitale con Aeroporto gratis e 1 Carro.';
   function kitHelp() {
     const old = DM.isOld && DM.isOld();   // Antichità e Medioevo: le truppe dell'epoca, niente Aeroporto
     const troops = old ? DM.TROOP_KEYS.split('').filter(t => t !== 'C').map(t => [t, '× ' + DM.trName(t)]) : [['S', 'Soldati'], ['N', 'Navi'], ['E', 'Elicotteri']];
@@ -1030,6 +1039,7 @@
   const ACT = {
     players: n => { DM.setPlayers(G, +n); },
     kit: i => { DM.chooseKit(G, +i); ui.msg = ''; },
+    kitsel: i => { ui.kitSel = +i; },   // tocca un riquadro: si vede la sua scheda
     leave: id => { ui.msg = DM.leaveArmy(G, DM.unitById(G, id)); },
     deployhere: t => { ui.msg = DM.deploy(G, t, ui.selB.x, ui.selB.y); },
     upgrade: () => { ui.msg = DM.upgradeCamp(G, ui.selB); },

@@ -208,3 +208,13 @@ Assedio, i suoni (FATTO 16 dicembre, approvati e salvati su GitHub; i preferiti:
 - Il corno di guerra quando finisce lo schieramento e comincia l'assedio.
 - Le campane a martello quando chi attacca arriva a tenere la piazza; a festa, più lente, quando la città cade.
 - Idea per dopo: una musica apposta per l'assedio; il crepitio del fuoco.
+
+Ridisegno di tutto il gioco (deciso il 16 dicembre): si parte dalla scelta del kit, che dà lo stile (schede col disegno
+e poche righe chiare); poi il negozio con lo stesso stile, poi le altre schermate.
+- Scelta del kit (FATTO 16 dicembre, versione B scelta tra due anteprime; salvato su GitHub dopo l'anteprima nel gioco):
+  file nuovo js/kitcards.js. Cinque riquadri col disegno (la città nello stile del kit e, nel tondo, una sua truppa;
+  nelle epoche antiche la truppa di quell'epoca), si tocca un riquadro e sotto compare la sua scheda (una frase e
+  le cose con cui si comincia, con le icone); il pulsante «Scegli …» resta sempre in vista. Il riquadro in basso
+  diventa grande mentre si sceglie. Zombie e Classico (un kit solo) restano come prima.
+  Attenzione: i disegni sono anche gli stili che si vincono coi trofei dei kit (da cambiare se confonde).
+- Prossimo: il negozio con i disegni delle truppe e vita, danno, gittata, velocità.
