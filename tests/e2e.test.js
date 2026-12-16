@@ -67,6 +67,8 @@ const pick = async k => {
 // le azioni che stanno nel fumetto dell'edificio (Strada, Bomba, Superbomba, Banco)
 const BUBBLE = { 'Collega con strada': '[data-act=roadmode]', 'Lancia Bomba': '[data-act=bombmode][data-arg=bomba]', 'Lancia Superbomba': '[data-act=bombmode][data-arg=superbomba]', 'Banco e acquisti': '[data-act=bank]', 'Deseleziona': '[data-act=deselect]' };
 const act = async (text) => {
+  const tile = page.locator('#info [data-act=kitsel]', { hasText: text });   // la scelta del kit: si tocca il riquadro, poi «Scegli …»
+  if (await tile.count()) { await tile.first().click(); await page.click('#info [data-act=kit]'); return; }
   const inInfo = page.locator('#info button', { hasText: text });
   if (await inInfo.count()) { await inInfo.first().click(); return; }
   if (BUBBLE[text] && await page.locator('#bubble:not([hidden]) ' + BUBBLE[text]).count()) {
@@ -978,6 +980,7 @@ test('mappa originale: si sblocca con tutte le mappe segrete (numero 6), poi sig
 
 test('computer: la mappa si trascina col mouse, e il trascinamento non conta come clic', async () => {
   await newFromMenu(2);
+  await page.click('#grip');   // la scelta del kit occupa quasi tutto lo schermo: si abbassa il riquadro per guardare la mappa
   for (let i = 0; i < 3; i++) await page.click('#zi');
   const box = await page.locator('#vp').boundingBox();
   const before = await ev(() => [document.getElementById('vp').scrollLeft, document.getElementById('vp').scrollTop, DM.ui.msg]);
@@ -999,6 +1002,7 @@ test('computer: la mappa si trascina col mouse, e il trascinamento non conta com
   assert.equal(await ev(() => DM.ui.Z), 96);
   assert.ok(Date.now() - t0 < 8000, 'ingrandire al massimo non è lento: ' + (Date.now() - t0) + ' ms');
   // un clic normale (senza trascinare) funziona ancora: dopo il kit, il clic prova a mettere la Capitale
+  await page.click('#grip');   // si riapre il riquadro per scegliere il kit
   await act('Tribù');
   await ev(() => { DM.ui.msg = 'prima'; });
   await page.mouse.click(cx, cy);
