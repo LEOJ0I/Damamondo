@@ -201,7 +201,7 @@ Assedio, secondo giro (FATTO 16 dicembre, approvato e salvato su GitHub):
 - La città con le case vere dentro le mura: DECISO di aspettare. Si disegna quando la «città da costruire» sarà nelle
   regole (case, strade, campi, granaio, pozzo, caserma), così il disegno segue come funziona davvero.
 
-Assedio, i suoni (16 dicembre) — DA APPROVARE (non ancora salvato su GitHub). Fatti dal browser come gli altri (js/sfx.js):
+Assedio, i suoni (FATTO 16 dicembre, approvati e salvati su GitHub; i preferiti: i crolli). Fatti dal browser come gli altri (js/sfx.js):
 - Colpo sul muro: un tonfo sordo con la polvere; sulla porta: una botta di legno che rimbomba.
 - Il muro che crolla: botta, rombo e sassi che rotolano (la torre più forte); la porta che si spacca: schiocco e assi.
 - Il petardo: ora si vede e si sente lo scoppio sulla porta (prima il gioco lo segnava ma le animazioni non lo usavano).
