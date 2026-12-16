@@ -304,7 +304,13 @@ grandi fatti». Ogni guerra ha un nome: la prima città presa o distrutta, se no
 già usato da un'altra guerra non si riusa; tra gli stessi due stati «la seconda guerra di…»); la fine la ripete
 («Generale Rosso vinse la guerra di Altaquercia»).
 Si legge col bottone 📜 in alto e alla fine («📜 Leggi la storia della partita»); si salva con la partita.
-Da fare: gli episodi (passo 2: ritirate, assedi, riconquiste), cambiare i nomi di guerre/paci/alleanze, online «solo
+FATTO anche il passo 2 (16 dicembre), gli episodi: l'assedio (almeno 3 truppe nemiche, più dei difensori, entro 2,5
+dalla città per almeno 4 giri = 2 mesi; «Ancora una volta … fu assediata»), la città che resiste (gli assedianti se ne
+vanno: «resistette per 9 mesi»), la città che cade dopo l'assedio («Dopo 3 mesi di assedio, … cadde»), la riconquista
+(una città che era già stata sua), la ritirata dopo una battaglia persa (le truppe rimaste si allontanano: verso una
+sua città, oltre il fiume, verso le montagne, nelle paludi, nella giungla, nel deserto…). I bot quasi non si ritirano:
+le ritirate escono soprattutto con le persone.
+Da fare: cambiare i nomi di guerre/paci/alleanze, online «solo
 quello che hai visto» (per ora durante la partita si legge tutto: sono comunque cose che si vedono sulla mappa), eroi.
 
 Dove si legge: bottone «📜 La storia» nel menu della partita; alla fine nel riassunto; si salva con la partita; più avanti

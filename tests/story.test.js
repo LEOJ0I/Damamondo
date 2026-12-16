@@ -44,9 +44,55 @@ test('storia: guerra, città prese, perdite, pace, alleanza; il racconto ha capi
   assert.match(ch[0].paras[0], /^Nella prima metà di marzo, /);
   const all = ch.map(x => x.title + ' ' + x.paras.join(' ')).join(' ');
   assert.match(all, /la guerra di \S/, 'la guerra ha un nome');
+  // due attacchi nello stesso giro senza dichiarazione: ognuno col suo nome
+  G.story.ev.push({ k: 'war', a: 2, b: 0, r: G.round }, { k: 'war', a: 2, b: 1, r: G.round });
+  assert.doesNotMatch(DM.storyText(G).map(x => x.paras.join(' ')).join(' '), /cominciava \.|scoppiava \.|cominciata \./);
   assert.ok(all.includes(tk.n), 'la città presa ha il suo nome nel racconto');
   assert.match(all, /pace/);
   assert.doesNotMatch(all, /undefined|\{[A-Za-z]+\}|NaN/);
+});
+
+test('storia: gli episodi (assedio, città che resiste, città che cade dopo l’assedio, riconquista, ritirata)', () => {
+  const G = testGame({ np: 3 });
+  DM.storySetup(G);
+  DM.storyCheck(G, -1);
+  const c = DM.addSite(G, 1, 'citta', 44, 22);
+  DM.storyCheck(G, -1);
+  const ev = k => G.story.ev.filter(e => e.k === k);
+  // 4 truppe nemiche intorno alla città per 4 giri: un assedio
+  let us = [0, 1, 2, 3].map(i => DM.addUnit(G, 'S', 0, 44 + Math.cos(i) * 1.5, 22 + Math.sin(i) * 1.5));
+  for (let i = 0; i < 5; i++) { G.round++; DM.storyCheck(G, -1); }
+  assert.equal(ev('siege').length, 1);
+  // se ne vanno: la città ha resistito
+  G.units = G.units.filter(u => !us.includes(u));
+  G.round += 2; DM.storyCheck(G, -1);
+  assert.equal(ev('held').length, 1);
+  // di nuovo, e questa volta cade
+  us = [0, 1, 2, 3].map(i => DM.addUnit(G, 'S', 0, 44 + Math.cos(i) * 1.5, 22 + Math.sin(i) * 1.5));
+  for (let i = 0; i < 5; i++) { G.round++; DM.storyCheck(G, -1); }
+  assert.ok(ev('siege')[1].ag, 'ancora una volta');
+  c.o = 0; G.round++; DM.storyCheck(G, 0);
+  assert.ok(ev('take')[0].sg >= 4, 'cadde dopo l’assedio');
+  G.units = G.units.filter(u => !us.includes(u)); DM.storyCheck(G, -1);
+  // la riprende chi l'aveva
+  c.o = 1; G.round++; DM.storyCheck(G, 1);
+  assert.ok(ev('take')[1].re, 'riconquista');
+  // una battaglia persa e poi la ritirata
+  const mine = [0, 1, 2, 3, 4].map(i => DM.addUnit(G, 'S', 2, 20 + i * .5, 30));
+  DM.storyCheck(G, -1);
+  G.units = G.units.filter(u => !mine.slice(0, 3).includes(u));
+  DM.storyCheck(G, 0);
+  assert.equal(ev('loss').length, 1);
+  mine.slice(3).forEach(u => { u.x = 20; u.y = 37; });
+  DM.storyCheck(G, 2);
+  assert.equal(ev('retreat').length, 1);
+  assert.equal(ev('retreat')[0].b, 2);
+  const txt = DM.storyText(G).map(x => x.paras.join(' ')).join(' ');
+  assert.match(txt, /assedi/);
+  assert.match(txt, /di assedio|resistette|resistito|l’assedio/);
+  assert.match(txt, /riconquistò|si riprese|tornò a/);
+  assert.match(txt, /ritirarono|ripiegarono/);
+  assert.doesNotMatch(txt, /undefined|\{[A-Za-z]+\}|NaN/);
 });
 
 test('storia: non c’è negli Zombie e nelle Battaglie; si salva; i bot giocano e il racconto si scrive', () => {
