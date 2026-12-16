@@ -639,7 +639,7 @@
         const A = DM.armyOf(G, u), kind = T[u.t].kind, st = DM.stat(G, u), strong = A.reduce((t, v) => t + v.hp, 0);
         let goal = null, score = 0, isMarch = false;
         // 🧪 Battaglie storiche: gli ordini della battaglia (gli Immortali per il sentiero, i Greci al loro posto)
-        const hg = G.bat && G.bat.hist && kind === 'land' && st[0] > 0 && !T[u.t].heal && DM.histBotGoal ? DM.histBotGoal(G, u, E) : null;
+        const hg = G.bat && G.bat.hist && kind === 'land' && (st[0] > 0 || T[u.t].petard) && !T[u.t].heal && DM.histBotGoal ? DM.histBotGoal(G, u, E) : null;
         const sgx = SG && DM.siegeBotGoal ? DM.siegeBotGoal(G, u) : null;   // 🧪 Assedio: le torri, le scale, la torre d'assedio
         // Polvere da sparo: i tesori. Un forziere che si vede (la Mongolfiera l'ha trovato): ci va la truppa di terra libera più vicina
         const gold = goldFor(u);

@@ -608,7 +608,274 @@
     cx.restore();
   };
 
-  DM.HIST = { termopili: TE, zama: ZA, waterloo: WA, gerusalemme: GE, costantinopoli: CO };
+  // ======== Vienna (luglio–settembre 1683): il terzo Assedio storico ========
+  // il campo: 40 × 28 cm, il nord in alto. La città è una stella di 8 bastioni (la fortezza «alla moderna» della Polvere da sparo),
+  // col fossato asciutto tutto intorno e il rivellino davanti alla Porta del Castello. A nord il Danubio, a nord-ovest il Kahlenberg
+  // e il bosco di Vienna (di lì arriva Sobieski), a sud-ovest l'accampamento ottomano. La piazza è Santo Stefano.
+  const viStar = (() => {   // i bastioni: per ognuno la spalla sinistra, la punta, la spalla destra
+    const cx = 24, cy = 12.5, P = [], T = [], d2r = Math.PI / 180;
+    for (let k = 0; k < 8; k++) {
+      const a = 22.5 + 45 * k, at = (b, R) => [Math.round((cx + Math.cos(b * d2r) * R) * 100) / 100, Math.round((cy + Math.sin(b * d2r) * R) * 100) / 100];
+      P.push(at(a - 10, 4.9), at(a, 6.3), at(a + 10, 4.9));
+      T.push({ a, tip: at(a, 6.3), l: at(a - 10, 4.9), r: at(a + 10, 4.9) });
+    }
+    return { P, T };
+  })();
+  const viB = a => viStar.T.find(b => b.a === a);   // il bastione all'angolo a (in gradi, 0 = est, 90 = sud)
+  const viPt = (p, extra) => Object.assign({ x: p[0], y: p[1] }, extra || {});
+  const VI = {
+    id: 'vienna', lab: true, name: 'Vienna', label: 'Vienna, settembre 1683', after: 'francia1429', year: 1683, date: 'Luglio – settembre 1683', emoji: '🦅', mode: 'polvere', type: 'assedio',
+    sz: 40, k: 'media', rounds: 40, seed: 1683,
+    att: 0, def: 1,
+    siege: {
+      cx: 24, cy: 12.5, r: 6, shape: 'poly', rot: 0, k: 4, ground: 'pianura', noRaze: true, guns: true,
+      holdTxt: '🌙 Gli Ottomani sono nella piazza di Santo Stefano: se la tengono anche alla fine del prossimo turno, Vienna è presa.',
+      winTxt: '🌙 Gli Ottomani tengono la piazza di Santo Stefano per 2 turni di fila: Vienna è presa! Vincono gli Ottomani.',
+      poly: viStar.P,
+      // le porte, sulle cortine tra un bastione e l'altro
+      gates: [{ name: 'Porta del Castello', x: 19.25, y: 12.5 }, { name: 'Porta degli Scozzesi', x: 20.64, y: 9.14 }, { name: 'Porta di Carinzia', x: 24, y: 17.25 },
+        { name: 'Porta di Stuben', x: 28.75, y: 12.5 }, { name: 'Torre Rossa', x: 24, y: 7.75 }],
+      // le torri: la punta di ogni bastione; sul lato dell'attacco anche le spalle
+      towers: viStar.T.map(b => viPt(b.tip, b.a === 157.5 ? { name: 'Bastione del Castello' } : b.a === 202.5 ? { name: 'Bastione Löwel' } : b.a === 247.5 ? { name: 'Bastione Mölker' } : {}))
+        .concat([viB(157.5).l, viB(157.5).r, viB(202.5).l, viB(202.5).r, viB(112.5).r, viB(247.5).l].map(p => viPt(p))),
+      // il rivellino: un piccolo forte a punta davanti alla Porta del Castello, tra i due bastioni dell'attacco
+      outer: [{ pts: [[17.75, 11.1], [16.1, 12.5], [17.75, 13.9]], hp: 3000, towerHp: 4500, towers: [{ x: 16.3, y: 12.5 }] }]
+    },
+    danube: [[0, .9], [10, 1.3], [16, 2.6], [20, 4.1], [24, 4.8], [29, 5.1], [33, 6.6], [37, 9.4], [40, 12.4]],   // la riva sud del Danubio (il canale)
+    labels: [{ name: 'Danubio', x: 33, y: 3.2 }, { name: 'Kahlenberg', x: 3.6, y: 3.4 }, { name: 'Bosco di Vienna', x: 4.6, y: 5.6 },
+      { name: 'Hofburg', x: 21.3, y: 14.4 }, { name: 'Accampamento ottomano', x: 7, y: 25.4 }, { name: 'Tenda di Kara Mustafa', x: 4.2, y: 22.6 }],
+    tent: { x: 4.2, y: 23.6 },
+    hills: [[11, 8.9, 1.1], [11, 16.1, 1.1], [15.5, 22.8, 1.1], [10.9, 12.5, .9]],   // le colline dove gli Ottomani mettono le batterie (da lassù i Cannoni tirano il doppio più lontano)
+    sides: [{ name: 'Ottomani', flag: '🌙', desc: 'Il gran visir Kara Mustafa: 58 truppe, i Giannizzeri, 4 Cannoni e 6 Petardieri (i minatori). Bisogna prendere Santo Stefano prima che arrivi Sobieski.' },
+      { name: 'Viennesi', flag: '🦅', desc: 'Il conte Starhemberg: 25 truppe sui bastioni e in città. Al giro 28 dal Kahlenberg arriva Sobieski con gli Ussari alati. Bisogna resistere.' }],
+    armies: [
+      // gli Ottomani: davanti i Cannoni (appena fuori tiro dai bastioni), dietro i Moschettieri (i Giannizzeri), i Granatieri e i Petardieri, in fondo gli Ussari (i sipahi)
+      [{ t: 'P', n: 4, pts: [[11, 8.9], [10.9, 12.5], [11, 16.1], [15.5, 22.8]] },
+        { t: 'S', n: 30, pts: block(8.6, 6.4, 2, 15, .8, 1.15) },
+        { t: 'R', n: 6, pts: block(7.4, 8.2, 1, 6, 0, 2.2) },
+        { t: 'D', n: 6, pts: block(7.4, 9.3, 1, 6, 0, 2.2) },
+        { t: 'K', n: 12, pts: block(5.2, 7.6, 2, 6, 1, 2.3) }],
+      // i Viennesi: 2 Cannoni sulle punte dei due bastioni dell'attacco e 2 di riserva in città, i Moschettieri sulle torri del lato dell'attacco e dietro le mura,
+      // i Granatieri dietro il Bastione del Castello e il Bastione Löwel, Starhemberg (un Ussaro) in mezzo
+      [{ t: 'P', n: 2, tw: [viB(157.5).tip, viB(202.5).tip] },
+        { t: 'P', n: 2, pts: [[21.3, 11.3], [21.3, 13.7]] },
+        { t: 'S', n: 6, tw: [viB(157.5).l, viB(157.5).r, viB(202.5).l, viB(202.5).r, viB(112.5).r, viB(247.5).l] },
+        { t: 'S', n: 10, pts: [[19.9, 11.4], [19.9, 13.6], [20.6, 15.7], [20.6, 9.3], [21.6, 17.2], [21.6, 7.9], [23, 16.5], [23, 8.5], [26.5, 10], [26.5, 15]] },
+        { t: 'R', n: 4, pts: [[21, 12.5], [21.7, 14.7], [21.7, 10.3], [22.4, 12.5]] },
+        { t: 'K', n: 1, pts: [[23.2, 12.5]] }]
+    ],
+    winDef: '⌛ Vienna ha resistito fino al giro 40. Vincono i Viennesi!',
+    intro: 'Luglio 1683. Il gran visir <b>Kara Mustafa</b> arriva sotto <b>Vienna</b> con il più grande esercito ottomano mai visto in Europa. La città è una fortezza moderna, a forma di stella: i <b>bastioni</b> sporgono uno accanto all’altro e si coprono a vicenda. Dentro il conte <b>Starhemberg</b> ha pochi soldati e i cittadini armati. Gli Ottomani hanno pochi cannoni grandi: per aprire le mura scavano <b>gallerie</b> sotto i bastioni e le riempiono di polvere da sparo. Intanto, lontano, il re di Polonia <b>Giovanni Sobieski</b> raduna un esercito di soccorso…',
+    rulesText: 'Gli Ottomani vincono se tengono la <b>piazza di Santo Stefano</b> (una loro truppa entro 2 cm dal centro della città, nessun Viennese entro 2 cm) alla fine di 2 loro turni di fila. Distruggere la città non basta. I Viennesi vincono se resistono fino al giro 40 o se eliminano gli Ottomani. Valgono le regole dell’Assedio (le torri, le scale, il petardo). <b>La fortezza a stella</b>: 8 bastioni a punta, con le torri sulle punte (e sulle spalle dal lato dell’attacco); tutto intorno il <b>fossato asciutto</b> (si va piano, come in palude); davanti alla Porta del Castello il <b>rivellino</b>, un piccolo forte a punta. Sul Danubio non si combatte. Si gioca con le truppe della Polvere da sparo. <b>Le colline</b> davanti alla città: lassù i Cannoni ottomani tirano il doppio più lontano. <b>⛏️ Le mine</b>: un Petardiere ottomano che resta fermo fuori dalle mura, entro 0,8 cm da un pezzo di muro (non una porta), scava una galleria: all’inizio di ogni turno degli Ottomani avanza (1/3, 2/3) e alla terza volta il pezzo salta in aria (chi è entro 1,2 cm prende 150 di danno). Se il Petardiere si muove la galleria è persa. <b>La contromina</b>: se una truppa viennese dentro le mura sta entro 1 cm da quel pezzo, trova la galleria e la mina non c’è più. <b>🦅 Sobieski</b>: all’inizio del giro 28 dal Kahlenberg (a nord-ovest) arrivano 12 Ussari alati, 10 Moschettieri e 2 Cannoni, guidati da chi ha i Viennesi; gli Ussari alati vicini caricano insieme, con una mossa sola. <b>La tenda di Kara Mustafa</b>: se all’inizio del turno dei Viennesi una loro truppa è entro 1 cm dalla tenda e nessun Ottomano è entro 1 cm, gli Ottomani scappano e vincono i Viennesi.',
+    real: 'Nella storia vera l’assedio durò due mesi, dal 14 luglio al 12 settembre 1683. I minatori ottomani scavavano gallerie sotto il Bastione del Castello e il Bastione Löwel e le facevano saltare; i Viennesi scavavano altre gallerie per trovarle e fermarle. All’inizio di settembre le mura erano quasi aperte e in città c’era la fame. Il 12 settembre Sobieski scese dal Kahlenberg con l’esercito polacco e imperiale: la carica dei suoi <b>Ussari alati</b> fu la più grande carica di cavalleria della storia. Gli Ottomani scapparono lasciando tutto l’accampamento, e Kara Mustafa fu punito dal sultano. Fu l’ultima volta che un esercito ottomano arrivò a Vienna.'
+  };
+  const viPoly = VI.siege.poly.concat([VI.siege.poly[0]]);
+  VI.biome = function (map, x, y) {
+    const nz = map.n.nz, S = VI.siege;
+    if (DM.siegeInside(S, x, y, 0)) return 'P';   // la città
+    if (y < lerp(VI.danube, x)) return 'F';       // il Danubio
+    const d = polyD(viPoly, x, y);
+    if (d < 1.3) return 'L';                       // il fossato asciutto, tutto intorno ai bastioni
+    if (d < 4.5) return 'P';                       // lo spiazzo davanti alle mura (le case dei sobborghi sono state bruciate)
+    if (VI.hills.some(h => Math.hypot(x - h[0], y - h[1]) < h[2] + (nz(x + 3, y + 9, .9) - .5) * .5)) return 'M';   // le colline delle batterie ottomane
+    if (x < 6.2 && y < 6.5 && nz(x + 5, y + 31, .5) > .45) return 'M';   // il Kahlenberg
+    if (x < 7 && y < 7 && nz(x + 41, y + 17, .45) > .45) return 'G';  // il bosco di Vienna (dietro il Kahlenberg)
+    if (nz(x + 23, y + 7, .45) > .8 && (x > 30 || y > 21)) return 'G';   // qualche boschetto, lontano dalle trincee
+    return 'P';
+  };
+  VI.zones = o => o === 0 ? [{ x0: 2.5, x1: 11, y0: 5.5, y1: 26 }] : [{ x0: 17, x1: 31, y0: 6, y1: 19 }];
+  VI.draw = function (G, cx, px) {
+    const S = VI.siege, font = Math.max(.42, 11 * px);
+    cx.save();
+    cx.font = 'bold ' + font + 'px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = font * .25; cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.fillStyle = '#3b2a1a';
+    const say = (t, x, y) => { cx.strokeText(t, x, y); cx.fillText(t, x, y); };
+    say('Santo Stefano', S.cx, S.cy - 1.1);
+    // la tenda di Kara Mustafa
+    const t = VI.tent;
+    cx.fillStyle = '#c62828'; cx.beginPath(); cx.moveTo(t.x - .55, t.y + .3); cx.lineTo(t.x, t.y - .45); cx.lineTo(t.x + .55, t.y + .3); cx.closePath(); cx.fill();
+    cx.fillStyle = '#f4e3b2'; cx.beginPath(); cx.moveTo(t.x - .12, t.y + .3); cx.lineTo(t.x, t.y); cx.lineTo(t.x + .12, t.y + .3); cx.closePath(); cx.fill();
+    cx.fillStyle = '#3b2a1a';
+    (G.walls || []).filter(w => w.name && w.hp > 0).forEach(w => {
+      const a = Math.atan2(w.y - S.cy, w.x - S.cx), d = 1.1 + Math.abs(Math.cos(a)) * w.name.length * font * .25;
+      say(w.name, w.x + Math.cos(a) * d, w.y + Math.sin(a) * 1.1);
+    });
+    cx.font = 'italic bold ' + font + 'px serif';
+    VI.labels.forEach(l => say(l.name, l.x, l.y));
+    cx.restore();
+  };
+
+  // ---- le regole speciali di Vienna ----
+  // ⛏️ le mine: un Petardiere ottomano fuori dalle mura, entro 0,8 cm da un pezzo di muro (non una porta), scava una galleria.
+  // All'inizio di ogni turno degli Ottomani: se è ancora lì, fermo, la galleria va avanti (1/3, 2/3); alla terza volta il pezzo salta.
+  // Se intanto una truppa viennese, dentro le mura, sta entro 1 cm da quel pezzo, la galleria è scoperta e non c'è più.
+  VI.mine = { r: .8, find: 1, turns: 3, blast: 1.2, dmg: 150 };
+  VI.sobRound = 28;
+  VI.sob = [{ t: 'K', n: 12 }, { t: 'S', n: 10 }, { t: 'P', n: 2 }];
+  VI.sobZone = { x0: 1, x1: 7.5, y0: 1.6, y1: 8 };
+  const viWall = (G, id) => (G.walls || []).find(w => w.id === id) || null;
+  const viMineWall = (G, u) => DM.siegeInside(VI.siege, u.x, u.y, 0) ? null : (G.walls || []).filter(w => w.o === VI.def && !w.gate && DM.segD(u.x, u.y, w) <= VI.mine.r + 1e-9)
+    .sort((a, b) => DM.segD(u.x, u.y, a) - DM.segD(u.x, u.y, b))[0] || null;
+  const viMiners = G => G.units.filter(u => u.o === VI.att && u.t === 'D' && u.hp > 0);
+  const viFinder = (G, w) => G.units.find(v => v.o === VI.def && v.hp > 0 && !v.carried && !v.tw && DM.siegeInside(VI.siege, v.x, v.y, 0) && DM.segD(v.x, v.y, w) <= VI.mine.find + 1e-9);
+  const viNear = (G, o, p, r) => G.units.filter(v => v.o === o && v.hp > 0 && !v.carried && Math.hypot(v.x - p.x, v.y - p.y) <= r + DM.footprint(v.t) / 2);
+  VI.onTurn = function (G) {
+    let m = '';
+    if (G.p === VI.att) {
+      // la tenda di Kara Mustafa: se una truppa viennese c'è arrivata e c'è ancora (nessun Ottomano accanto), gli Ottomani scappano
+      // (si guarda all'inizio del turno dei Viennesi: vedi sotto). Qui: le mine
+      viMiners(G).forEach(u => {
+        const w = u.mine && viWall(G, u.mine.w);
+        if (u.mine && (!w || u.x !== u.mine.x || u.y !== u.mine.y)) delete u.mine;   // si è mosso, o il muro non c'è più: la galleria è persa
+        if (u.mine && viFinder(G, w)) { delete u.mine; m += ' ⛏️ I Viennesi hanno trovato una galleria sotto ' + DM.wallName(w).replace(/^(Bastione|Torre|Muro|Porta)/, s0 => ({ Bastione: 'il Bastione', Torre: 'la torre', Muro: 'il muro', Porta: 'la porta' })[s0]) + ': la mina non c’è più!'; return; }
+        const w2 = u.mine ? w : viMineWall(G, u);
+        if (!w2) return;
+        if (!u.mine) { if (viFinder(G, w2)) return; u.mine = { w: w2.id, n: 0, x: u.x, y: u.y }; }
+        u.mine.n++;
+        if (u.mine.n < VI.mine.turns) { m += ' ⛏️ Una galleria ottomana avanza sotto le mura (' + u.mine.n + '/' + VI.mine.turns + ').'; return; }
+        // BUM: il pezzo di muro salta; chi sta vicino (tranne il minatore) prende danno
+        delete u.mine;
+        const hit = G.units.filter(v => v !== u && !v.carried && v.hp > 0 && DM.TROOPS[v.t].kind !== 'air' && Math.hypot(v.x - w2.x, v.y - w2.y) <= VI.mine.blast + DM.footprint(v.t) / 2 + 1e-9);
+        hit.forEach(v => { v.hp -= VI.mine.dmg; });
+        G.walls = G.walls.filter(z => z !== w2);
+        (G.boomFx = G.boomFx || []).push({ x: w2.x, y: w2.y });
+        const dead = DM.cleanupDead(G);
+        m += ' ⛏️💥 BUM! La mina fa saltare ' + (w2.tower ? 'una torre' : 'un pezzo di muro') + ': c’è una breccia!' + (hit.length ? ' ' + hit.length + (hit.length === 1 ? ' truppa era' : ' truppe erano') + ' troppo vicin' + (hit.length === 1 ? 'a' : 'e') + ' (' + VI.mine.dmg + ' di danno' + (dead.length ? ', ' + dead.length + (dead.length === 1 ? ' morta' : ' morte') : '') + ').' : '') + (DM.siegeFall ? DM.siegeFall(G) : '');
+      });
+      return m;
+    }
+    // 🦅 all'inizio del giro 28 (tocca ai Viennesi) arriva Sobieski dal Kahlenberg
+    if (G.round >= VI.sobRound && !G.bat.sob) {
+      G.bat.sob = true;
+      const z = VI.sobZone, spots = [];
+      for (let x = z.x1; x >= z.x0; x -= .4) for (let y = z.y0; y <= z.y1; y += .4) spots.push([x, y]);
+      let n = 0;
+      VI.sob.forEach(g => {
+        let placed = 0;
+        for (const [x, y] of spots) {
+          if (placed >= g.n) break;
+          if (!(DM.baseSpeed(G, g.t, x, y, VI.def) > 0) || DM.battleCrowd(G, g.t, VI.def, x, y, null) || G.units.some(e => e.o === VI.att && Math.hypot(e.x - x, e.y - y) < 1.5)) continue;
+          const u = DM.addUnit(G, g.t, VI.def, x, y); placed++; n++;
+          if (u) u.sob = true;
+        }
+      });
+      m += ' 🦅 Dal Kahlenberg scende <b>Sobieski</b>, re di Polonia, con gli <b>Ussari alati</b>: ' + n + ' truppe arrivano a nord-ovest! Gli Ussari alati vicini caricano insieme, con una mossa sola. Li guida chi ha i Viennesi.';
+    }
+    return m;
+  };
+  // 🏆 la tenda: all'inizio del turno dei Viennesi, se una loro truppa è entro 1 cm dalla tenda di Kara Mustafa (arrivata il turno prima e ancora lì)
+  // e nessun Ottomano è entro 1 cm, gli Ottomani scappano
+  VI.check = function (G) {
+    if (G.phase !== 'play' || G.p !== VI.def || G.bat.tentR === G.round) return '';
+    G.bat.tentR = G.round;
+    if (!viNear(G, VI.def, VI.tent, 1).length || viNear(G, VI.att, VI.tent, 1).length) return '';
+    DM.endGame(G, VI.def);
+    return ' 🦅 I Viennesi hanno preso la <b>tenda di Kara Mustafa</b>! Gli Ottomani scappano e lasciano tutto l’accampamento. Vincono i Viennesi!';
+  };
+  // gli Ussari alati di Sobieski caricano insieme (come le colonne di Waterloo, ma solo loro)
+  VI.column = (G, u) => !!u.sob && u.t === 'K';
+  VI.chargeTxt = '🪽 Carica degli Ussari alati: ';
+  VI.badge = (G, u) => u.mine ? '⛏️' : '';
+  VI.chip = (G, u) => u.mine ? '⛏️ mina ' + u.mine.n + '/' + VI.mine.turns : u.sob && u.t === 'K' ? '🪽 Ussaro alato di Sobieski' : u.sob ? 'di Sobieski' : '';
+  VI.status = G => [G.bat.sob ? '🦅 Sobieski è arrivato' : '🦅 Sobieski al giro ' + VI.sobRound, viMiners(G).some(u => u.mine) ? '⛏️ ' + viMiners(G).filter(u => u.mine).length + ' gallerie' : ''].filter(Boolean).join(' · ');
+  // i bot. Gli Ottomani: i Petardieri scavano sotto i bastioni dell'attacco (ognuno il suo pezzo); i Cannoni tirano alle mura;
+  // gli altri aspettano fuori tiro finché c'è una breccia, poi ci vanno dritti e corrono a Santo Stefano; arrivato Sobieski, i Cavalieri tornano a difendere la tenda.
+  // I Viennesi: chi è più vicino a una galleria la va a cercare; chi tira da lontano sulle torri; gli altri al riparo dalla parte est
+  // finché gli Ottomani non entrano in città, poi tutti a difendere la piazza; Sobieski: gli Ussari alati verso la tenda
+  const viMain = G => (G.walls || []).filter(w => !w.outer && w.o === VI.def).map(w => w.id);
+  const viGap = G => { if (!G.bat.main0) G.bat.main0 = viMain(G); const now = new Set(viMain(G)); return G.bat.main0.some(id => !now.has(id)); };
+  VI.setup = G => {   // le mura all'inizio (per sapere quando c'è una breccia, e dove)
+    G.bat.main0 = viMain(G);
+    G.bat.main0p = {}; (G.walls || []).filter(w => !w.outer && w.o === VI.def).forEach(w => { G.bat.main0p[w.id] = [w.x, w.y]; });
+  };
+  // la breccia più vicina: il punto appena dentro, dove c'era un pezzo che non c'è più
+  const viBreach = (G, u) => {
+    const now = new Set(viMain(G)), S = VI.siege;
+    const P = G.bat.main0.filter(id => !now.has(id)).map(id => G.bat.main0p[id]).filter(Boolean)
+      .sort((a, b) => Math.hypot(a[0] - u.x, a[1] - u.y) - Math.hypot(b[0] - u.x, b[1] - u.y))[0];
+    if (!P) return null;
+    const a = Math.atan2(S.cy - P[1], S.cx - P[0]);
+    return { x: P[0] + Math.cos(a) * 1.2, y: P[1] + Math.sin(a) * 1.2 };
+  };
+  VI.botGoal = function (G, u, E) {
+    const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), st = DM.stat(G, u), fp = e => (DM.footprint(u.t) + DM.footprint(e.t)) / 2, t = DM.TROOPS[u.t], S = VI.siege;
+    if (u.o === VI.att) {
+      // finché i Viennesi hanno Cannoni (sulle torri tirano a 8 cm; in città fanno strage nella breccia) si aspetta fuori tiro;
+      // dal giro 20 si va lo stesso (arriva Sobieski). Le batterie restano sulle colline finché sulle torri ci sono Cannoni, poi avanzano
+      const vg = v => v.o === VI.def && DM.TROOPS[v.t].siege && !v.sob, towerGuns = G.units.some(v => vg(v) && v.tw);
+      const guns = G.round < 20 && G.units.some(vg);
+      const wait = () => { if (!u.home) return null; const h = { x: u.home[0], y: u.home[1] }; return u.x > h.x + .6 ? { p: h, keep: .3, score: 19 } : { hold: true }; };
+      if (u.t === 'D') {
+        if (u.mine || viMineWall(G, u)) return { hold: true };
+        if (guns) return wait();
+        const C = { x: 17.2, y: 12.5 };   // l'attacco: il Bastione del Castello e il Bastione Löwel
+        const P = (G.walls || []).filter(w => w.o === VI.def && !w.gate && !w.outer && w.x < 21).sort((a, b) => d(a, C) - d(b, C));
+        const team = viMiners(G).sort((a, b) => a.id - b.id), w = P.filter(w => !viMiners(G).some(v => v !== u && v.mine && v.mine.w === w.id))[team.indexOf(u)] || P[0];
+        if (!w) return null;
+        const a = Math.atan2(w.y - S.cy, w.x - S.cx);
+        return { p: { x: w.x + Math.cos(a) * .55, y: w.y + Math.sin(a) * .55 }, keep: .05, score: 25 };
+      }
+      if (t.siege && towerGuns && DM.bAt(G, u.x, u.y) === 'M' && (G.walls || []).some(w => w.o === VI.def && DM.segD(u.x, u.y, w) <= st[1])) return { hold: true };   // le batterie restano sulle colline
+      if (t.siege) return null;
+      if (DM.siegeInside(S, u.x, u.y, 0)) {   // dentro: alla piazza di Santo Stefano (chi ha un nemico vicino combatte)
+        const e = E.filter(v => v.t && !v.k).sort((a, b) => d(a, u) - d(b, u))[0];
+        if (e && d(u, e) <= st[1] + fp(e) + DM.baseSpeed(G, u.t, u.x, u.y, u.o)) return null;
+        const C = { x: S.cx, y: S.cy };
+        return d(u, C) > 1.2 ? { p: C, keep: .8, score: 22 } : { hold: true };
+      }
+      if (G.bat.sob && u.t === 'K') {   // la guardia della tenda
+        const near = E.filter(e => e.t && d(e, u) <= st[1] + fp(e) + 2);
+        if (near.length) return null;
+        const g = { x: VI.tent.x + 1, y: VI.tent.y - .6 };
+        return d(u, g) > 1.5 ? { p: g, keep: .5, score: 24 } : { hold: true };
+      }
+      if (guns || !viGap(G)) return wait();
+      // c'è una breccia: dritti dentro (senza aspettare il resto dell'esercito), poi si combatte
+      const e = E.filter(v => v.t && !v.k).sort((a, b) => d(a, u) - d(b, u))[0];
+      if (e && d(u, e) <= st[1] + fp(e) + DM.baseSpeed(G, u.t, u.x, u.y, u.o) * 1.5) return null;
+      const g = viBreach(G, u);
+      return g && d(u, g) > 1 ? { p: g, keep: .4, score: 21 - d(u, g) * .1 } : null;   // prima chi è davanti (fa posto)
+    }
+    if (u.sob) {   // Sobieski: gli Ussari alati verso la tenda; gli altri combattono chi trovano
+      if (u.t === 'K') { const e = E.filter(v => v.t && d(v, u) <= st[1] + fp(v)); return e.length ? null : { p: VI.tent, keep: .3, score: 26 }; }
+      return null;
+    }
+    // la contromina: il Viennese più vicino (non sulle torri, non i Cannoni) va dentro le mura accanto alla galleria
+    const mines = viMiners(G).filter(v => v.mine).map(v => viWall(G, v.mine.w)).filter(Boolean);
+    if (mines.length && !u.tw && !t.siege) {
+      const free = G.units.filter(v => v.o === VI.def && !v.tw && !v.sob && !DM.TROOPS[v.t].siege && DM.siegeInside(S, v.x, v.y, 0));
+      for (const w of mines) {
+        if (viFinder(G, w)) continue;
+        const who = free.sort((a, b) => d(a, w) - d(b, w))[0];
+        if (who !== u) continue;
+        const a = Math.atan2(S.cy - w.y, S.cx - w.x);
+        return { p: { x: w.x + Math.cos(a) * .6, y: w.y + Math.sin(a) * .6 }, keep: .05, score: 27 };
+      }
+    }
+    const e = E.filter(v => v.t && !v.k).sort((a, b) => d(a, u) - d(b, u))[0];
+    const close = !!e && d(u, e) <= st[1] + fp(e) + DM.baseSpeed(G, u.t, u.x, u.y, u.o) * 2;
+    if (u.tw) return null;
+    // il riparo: sotto il bombardamento chi è in città (non sulle torri) aspetta dalla parte est, lontano dai Cannoni;
+    // quando gli Ottomani entrano in città corre a difendere la piazza di Santo Stefano
+    const C = { x: S.cx, y: S.cy };
+    // gli Ottomani sono in città: tutti a difendere la piazza di Santo Stefano (chi ha un nemico vicino combatte)
+    if (G.units.some(v => v.o === VI.att && !DM.TROOPS[v.t].siege && DM.siegeInside(S, v.x, v.y, 0))) {
+      if (close) return null;
+      return d(u, C) > 1.2 ? { p: C, keep: .8, score: 22 } : { hold: true };
+    }
+    if (u.home && DM.siegeInside(S, u.x, u.y, 0) && !t.siege) {
+      let p = { x: 25.6 + (u.home[0] - 19.9) * .35, y: S.cy + (u.home[1] - S.cy) * .8 };
+      for (let k = 0; k < 6 && !DM.siegeInside(S, p.x, p.y, .6); k++) p = { x: (p.x + S.cx) / 2, y: (p.y + S.cy) / 2 };
+      return d(u, p) > .8 ? { p, keep: .3, score: 18 } : { hold: true };
+    }
+    if (t.siege && u.home) { const h = { x: u.home[0], y: u.home[1] }; return d(u, h) > 1 ? { p: h, keep: .3, score: 18 } : { hold: true }; }   // i Cannoni di riserva restano dietro le mura dell'attacco
+    if (close) return null;
+    if (DM.siegeClimb(u.t) && !t.melee && t.dmg > 0) return null;   // sulle torri
+    if (!u.home) return null;
+    const h = { x: u.home[0], y: u.home[1] };
+    return d(u, h) > 1.2 ? { p: h, keep: .3, score: 18 } : { hold: true };
+  };
+
+  DM.HIST = { termopili: TE, zama: ZA, waterloo: WA, gerusalemme: GE, costantinopoli: CO, vienna: VI };
   DM.histOf = G => (G && G.map && G.map.bat && G.map.bat.hist && DM.HIST[G.map.bat.hist]) || null;
 
   // ---- il campo ----
@@ -782,7 +1049,7 @@
   const group0 = DM.groupMove;
   DM.groupMove = function (G) {
     const r = group0.apply(this, arguments), H = DM.histOf(G);
-    const fix = m => m.replace('⚔️ Carica: ', '🥁 Carica e colonne: ').replace('truppe corpo a corpo vicine', 'truppe vicine');
+    const fix = m => H && H.chargeTxt ? m.replace('⚔️ Carica: ', H.chargeTxt) : m.replace('⚔️ Carica: ', '🥁 Carica e colonne: ').replace('truppe corpo a corpo vicine', 'truppe vicine');
     if (!H || !H.column) return r;
     if (typeof r === 'string') return fix(r);
     if (r && typeof r.msg === 'string') r.msg = fix(r.msg);
