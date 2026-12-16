@@ -306,7 +306,7 @@ test('Assedio: sulla torre una truppa a piedi tira il doppio più lontano; da fu
   const a = DM.addUnit(G, 'F', S.def, ix, iy), k = DM.addUnit(G, 'K', S.def, ...inward(S, w, 1.6));
   assert.equal(DM.stat(G, a)[1], DM.TROOPS.F.range);
   assert.deepEqual(DM.siegeActs(G, a).map(z => z[0]), ['torre']);
-  assert.match(DM.siegeActError(G, k, 'torre'), /a piedi/, 'il Cavaliere no');
+  assert.match(DM.siegeActError(G, k, 'torre'), /cavalli/, 'il Cavaliere no');
   const m0 = G.moved;
   assert.match(DM.siegeAct(G, a, 'torre'), /sulla torre/);
   assert.ok(a.tw === w.id && a.x === w.x && a.m && G.moved === m0 + 1);
@@ -325,6 +325,36 @@ test('Assedio: sulla torre una truppa a piedi tira il doppio più lontano; da fu
   assert.ok(!a.tw && DM.siegeInside(S, a.x, a.y, 0));
   DM.undoMove(G, a);
   assert.ok(a.tw === w.id && a.x === w.x, 'annullata la discesa, è di nuovo sulla torre');
+});
+
+test('Assedio: sulla torre salgono anche le macchine da guerra (gittata doppia), non l’Ariete', () => {
+  const G = fight(sgame('medioevo', 'piccola')), S = G.bat.siege;
+  const T = G.walls.filter(w => w.tower), w = T[0], w2 = T[1];
+  clearAround(G, w.x, w.y, 3); clearAround(G, w2.x, w2.y, 3);
+  G.p = S.def;
+  const m = DM.addUnit(G, 'P', S.def, ...inward(S, w, .9)), q = DM.addUnit(G, 'Q', S.def, ...inward(S, w2, .9));
+  assert.deepEqual(DM.siegeActs(G, m).map(z => z[0]), ['torre']);
+  assert.match(DM.siegeActError(G, q, 'torre'), /Ariete/);
+  assert.match(DM.siegeAct(G, m, 'torre'), /sulla torre/);
+  assert.equal(m.tw, w.id);
+  assert.equal(DM.stat(G, m)[1], DM.TROOPS.P.range * 2);
+});
+
+test('Assedio: nello schieramento chi difende mette una truppa (o una macchina) direttamente su una torre libera', () => {
+  const G = sgame('medioevo', 'piccola'), S = G.bat.siege;
+  assert.equal(G.p, S.def);
+  const T = G.walls.filter(w => w.tower), n = G.units.length;
+  DM.battleBuy(G, 'F'); assert.match(DM.deploy(G, 'F', T[0].x, T[0].y), /sulla torre/);
+  const u = G.units[n];
+  assert.ok(u && u.tw === T[0].id && u.x === T[0].x && u.y === T[0].y);
+  DM.battleBuy(G, 'P'); assert.match(DM.deploy(G, 'P', T[1].x + .2, T[1].y), /sulla torre/);
+  assert.equal(G.units[G.units.length - 1].tw, T[1].id);
+  // la torre è già occupata: la truppa si mette dentro le mura come sempre
+  DM.battleBuy(G, 'F'); DM.deploy(G, 'F', T[0].x, T[0].y);
+  assert.equal(G.units.filter(v => v.tw === T[0].id).length, 1);
+  // i cavalli no: si schierano come sempre
+  DM.battleBuy(G, 'K'); assert.ok(!/sulla torre/.test(DM.deploy(G, 'K', T[2].x, T[2].y)));
+  assert.ok(!G.units.some(v => v.t === 'K' && v.tw));
 });
 
 test('Assedio: annullare la salita; se la torre crolla, chi c’è sopra cade dentro le mura e perde metà della vita', () => {

@@ -392,3 +392,25 @@ test('Costantinopoli: i bot giocano; all’inizio la fanteria ottomana aspetta f
   assert.ok(G.units.filter(u => u.o === 0 && u.t === 'S' && u.home).every(u => u.x < Math.max(...S0) + .8));   // (senza home: l'artigliere di un Cannone caduto)
   assert.ok(G.walls.reduce((t, w) => t + w.hp, 0) < walls0 - 5000);
 });
+
+test('Vienna: la fortezza a stella (8 bastioni, il fossato, il rivellino), le porte, gli eserciti; si salva e si riapre', () => {
+  const DM = load(), G = DM.newHist('vienna', [0, 1], 'normale'), S = G.bat.siege;
+  assert.deepEqual(G.names, ['Ottomani', 'Viennesi']);
+  assert.equal(G.bat.rounds, 40); assert.equal(DM.mode, 'polvere');
+  assert.equal(S.poly.length, 24);   // 8 bastioni × (spalla, punta, spalla)
+  assert.deepEqual(G.walls.filter(w => w.gate && w.name).map(w => w.name).sort(), ['Porta degli Scozzesi', 'Porta del Castello', 'Porta di Carinzia', 'Porta di Stuben', 'Torre Rossa']);
+  assert.ok(['Bastione del Castello', 'Bastione Löwel', 'Bastione Mölker'].every(n => G.walls.some(w => w.tower && w.name === n)));
+  assert.ok(G.walls.some(w => w.outer), 'il rivellino');
+  const n = o => { const c = {}; G.units.filter(u => u.o === o).forEach(u => c[u.t] = (c[u.t] || 0) + 1); return c; };
+  assert.deepEqual(n(0), { P: 4, S: 30, R: 6, D: 6, K: 12 });
+  assert.deepEqual(n(1), { P: 4, S: 16, R: 4, K: 1 });
+  assert.equal(G.units.filter(u => u.o === 1 && u.t === 'P' && u.tw).length, 4, 'i Cannoni sulle punte dei bastioni');
+  assert.ok(G.units.filter(u => u.o === 1).every(u => u.tw || DM.siegeInside(S, u.x, u.y, 0)));
+  assert.equal(DM.bAt(G, 24, 2), 'F');      // il Danubio
+  assert.equal(DM.bAt(G, 24, 12.5), 'P');   // Santo Stefano
+  const b = G.walls.find(w => w.name === 'Bastione del Castello'), a = Math.atan2(b.y - S.cy, b.x - S.cx);
+  assert.equal(DM.bAt(G, b.x + Math.cos(a) * .7, b.y + Math.sin(a) * .7), 'L');   // il fossato
+  const H = DM.deserialize(DM.serialize(G));
+  assert.equal(H.walls.length, G.walls.length);
+  assert.equal(H.units.filter(u => u.tw).length, G.units.filter(u => u.tw).length);
+});

@@ -114,7 +114,15 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    segreto tra il 15 e il 25; se muore Giustiniani i 6 Balestrieri genovesi si ritirano. Bot: i cannoni tirano prima
    alle mura, la fanteria aspetta fuori tiro finché non c'è un varco. Tra bot circa 2 vittorie ottomane su 3, tardi.
    Idea da decidere: le riparazioni notturne delle mura (per i Bizantini).
-   Prossimo: Vienna 1683.
+   IN CORSO Vienna 1683 (Polvere da sparo, senza prestiti): fatto il campo (fortezza a stella di 8 bastioni, fossato
+   asciutto, rivellino davanti alla Porta del Castello, Danubio, Kahlenberg, tenda di Kara Mustafa). Ottomani 58 (30
+   Moschettieri, 12 Ussari, 6 Granatieri, 4 Cannoni, 6 Petardieri), Viennesi 25 (16 Moschettieri, 4 Granatieri, 4
+   Cannoni sui bastioni, Starhemberg = un Ussaro normale). Da fare: le mine (3 turni fermo attaccato al bastione, il pezzo
+   salta; visibili; una truppa viennese dentro le mura entro 1 cm la trova), Sobieski al giro 28 dal Kahlenberg (12 Ussari
+   alati, 10 Moschettieri, 2 Cannoni, la carica insieme), la vittoria (Santo Stefano 2 turni / giro 40 / la tenda di
+   Kara Mustafa), i bot. Niente dissenteria, niente Tartari.
+   Assedio (deciso): sulle torri salgono anche le macchine da guerra (gittata doppia come le truppe; non l'Ariete);
+   nello schieramento chi difende mette una truppa direttamente su una torre libera toccandola.
 6. La Storia.
 7. Due libri delle regole.
 8. Damamondo Regni (da progettare più avanti). Idee raccolte: biomi marini, cibo, stagioni, forme di governo, religioni, culture, commercio, dinastie, lingue, video.

@@ -608,7 +608,100 @@
     cx.restore();
   };
 
-  DM.HIST = { termopili: TE, zama: ZA, waterloo: WA, gerusalemme: GE, costantinopoli: CO };
+  // ======== Vienna (luglio–settembre 1683): il terzo Assedio storico ========
+  // il campo: 40 × 28 cm, il nord in alto. La città è una stella di 8 bastioni (la fortezza «alla moderna» della Polvere da sparo),
+  // col fossato asciutto tutto intorno e il rivellino davanti alla Porta del Castello. A nord il Danubio, a nord-ovest il Kahlenberg
+  // e il bosco di Vienna (di lì arriva Sobieski), a sud-ovest l'accampamento ottomano. La piazza è Santo Stefano.
+  const viStar = (() => {   // i bastioni: per ognuno la spalla sinistra, la punta, la spalla destra
+    const cx = 24, cy = 12.5, P = [], T = [], d2r = Math.PI / 180;
+    for (let k = 0; k < 8; k++) {
+      const a = 22.5 + 45 * k, at = (b, R) => [Math.round((cx + Math.cos(b * d2r) * R) * 100) / 100, Math.round((cy + Math.sin(b * d2r) * R) * 100) / 100];
+      P.push(at(a - 10, 4.9), at(a, 6.3), at(a + 10, 4.9));
+      T.push({ a, tip: at(a, 6.3), l: at(a - 10, 4.9), r: at(a + 10, 4.9) });
+    }
+    return { P, T };
+  })();
+  const viB = a => viStar.T.find(b => b.a === a);   // il bastione all'angolo a (in gradi, 0 = est, 90 = sud)
+  const viPt = (p, extra) => Object.assign({ x: p[0], y: p[1] }, extra || {});
+  const VI = {
+    id: 'vienna', lab: true, name: 'Vienna', label: 'Vienna, settembre 1683', after: 'francia1429', year: 1683, date: 'Luglio – settembre 1683', emoji: '🦅', mode: 'polvere', type: 'assedio',
+    sz: 40, k: 'media', rounds: 40, seed: 1683,
+    att: 0, def: 1,
+    siege: {
+      cx: 24, cy: 12.5, r: 6, shape: 'poly', rot: 0, k: 4, ground: 'pianura', noRaze: true,
+      holdTxt: '🌙 Gli Ottomani sono nella piazza di Santo Stefano: se la tengono anche alla fine del prossimo turno, Vienna è presa.',
+      winTxt: '🌙 Gli Ottomani tengono la piazza di Santo Stefano per 2 turni di fila: Vienna è presa! Vincono gli Ottomani.',
+      poly: viStar.P,
+      // le porte, sulle cortine tra un bastione e l'altro
+      gates: [{ name: 'Porta del Castello', x: 19.25, y: 12.5 }, { name: 'Porta degli Scozzesi', x: 20.64, y: 9.14 }, { name: 'Porta di Carinzia', x: 24, y: 17.25 },
+        { name: 'Porta di Stuben', x: 28.75, y: 12.5 }, { name: 'Torre Rossa', x: 24, y: 7.75 }],
+      // le torri: la punta di ogni bastione; sul lato dell'attacco anche le spalle
+      towers: viStar.T.map(b => viPt(b.tip, b.a === 157.5 ? { name: 'Bastione del Castello' } : b.a === 202.5 ? { name: 'Bastione Löwel' } : b.a === 247.5 ? { name: 'Bastione Mölker' } : {}))
+        .concat([viB(157.5).l, viB(157.5).r, viB(202.5).l, viB(202.5).r, viB(112.5).r, viB(247.5).l].map(p => viPt(p))),
+      // il rivellino: un piccolo forte a punta davanti alla Porta del Castello, tra i due bastioni dell'attacco
+      outer: [{ pts: [[17.75, 11.1], [16.1, 12.5], [17.75, 13.9]], hp: 3000, towerHp: 4500, towers: [{ x: 16.3, y: 12.5 }] }]
+    },
+    danube: [[0, .9], [10, 1.3], [16, 2.6], [20, 4.1], [24, 4.8], [29, 5.1], [33, 6.6], [37, 9.4], [40, 12.4]],   // la riva sud del Danubio (il canale)
+    labels: [{ name: 'Danubio', x: 33, y: 3.2 }, { name: 'Kahlenberg', x: 3.6, y: 3.4 }, { name: 'Bosco di Vienna', x: 4.6, y: 5.6 },
+      { name: 'Hofburg', x: 21.3, y: 14.4 }, { name: 'Accampamento ottomano', x: 7, y: 25.4 }, { name: 'Tenda di Kara Mustafa', x: 4.2, y: 22.6 }],
+    tent: { x: 4.2, y: 23.6 },
+    sides: [{ name: 'Ottomani', flag: '🌙', desc: 'Il gran visir Kara Mustafa: 58 truppe, i Giannizzeri, 4 Cannoni e 6 Petardieri (i minatori). Bisogna prendere Santo Stefano prima che arrivi Sobieski.' },
+      { name: 'Viennesi', flag: '🦅', desc: 'Il conte Starhemberg: 25 truppe sui bastioni e in città. Al giro 28 dal Kahlenberg arriva Sobieski con gli Ussari alati. Bisogna resistere.' }],
+    armies: [
+      // gli Ottomani: davanti i Cannoni (appena fuori tiro dai bastioni), dietro i Moschettieri (i Giannizzeri), i Granatieri e i Petardieri, in fondo gli Ussari (i sipahi)
+      [{ t: 'P', n: 4, pts: [[9.3, 8.6], [9.3, 12.5], [9.3, 16.4], [10.6, 20.6]] },
+        { t: 'S', n: 30, pts: block(7.3, 6.4, 2, 15, .8, 1.15) },
+        { t: 'R', n: 6, pts: block(6.1, 8.2, 1, 6, 0, 2.2) },
+        { t: 'D', n: 6, pts: block(6.1, 9.3, 1, 6, 0, 2.2) },
+        { t: 'K', n: 12, pts: block(3.9, 7.6, 2, 6, 1, 2.3) }],
+      // i Viennesi: i Cannoni sulle punte dei bastioni, i Moschettieri sulle torri del lato dell'attacco e dietro le mura,
+      // i Granatieri dietro il Bastione del Castello e il Bastione Löwel, Starhemberg (un Ussaro) in mezzo
+      [{ t: 'P', n: 4, tw: [viB(157.5).tip, viB(202.5).tip, viB(112.5).tip, viB(247.5).tip] },
+        { t: 'S', n: 6, tw: [viB(157.5).l, viB(157.5).r, viB(202.5).l, viB(202.5).r, viB(112.5).r, viB(247.5).l] },
+        { t: 'S', n: 10, pts: [[19.9, 11.4], [19.9, 13.6], [20.6, 15.7], [20.6, 9.3], [21.6, 17.2], [21.6, 7.9], [23, 16.5], [23, 8.5], [26.5, 10], [26.5, 15]] },
+        { t: 'R', n: 4, pts: [[21, 12.5], [21.7, 14.7], [21.7, 10.3], [22.4, 12.5]] },
+        { t: 'K', n: 1, pts: [[23.2, 12.5]] }]
+    ],
+    winDef: '⌛ Vienna ha resistito fino al giro 40. Vincono i Viennesi!',
+    intro: 'Luglio 1683. Il gran visir <b>Kara Mustafa</b> arriva sotto <b>Vienna</b> con il più grande esercito ottomano mai visto in Europa. La città è una fortezza moderna, a forma di stella: i <b>bastioni</b> sporgono uno accanto all’altro e si coprono a vicenda. Dentro il conte <b>Starhemberg</b> ha pochi soldati e i cittadini armati. Gli Ottomani hanno pochi cannoni grandi: per aprire le mura scavano <b>gallerie</b> sotto i bastioni e le riempiono di polvere da sparo. Intanto, lontano, il re di Polonia <b>Giovanni Sobieski</b> raduna un esercito di soccorso…',
+    rulesText: 'Gli Ottomani vincono se tengono la <b>piazza di Santo Stefano</b> (una loro truppa entro 2 cm dal centro della città, nessun Viennese entro 2 cm) alla fine di 2 loro turni di fila. Distruggere la città non basta. I Viennesi vincono se resistono fino al giro 40 o se eliminano gli Ottomani. Valgono le regole dell’Assedio (le torri, le scale, il petardo). <b>La fortezza a stella</b>: 8 bastioni a punta, con le torri sulle punte (e sulle spalle dal lato dell’attacco); tutto intorno il <b>fossato asciutto</b> (si va piano, come in palude); davanti alla Porta del Castello il <b>rivellino</b>, un piccolo forte a punta. Sul Danubio non si combatte. Si gioca con le truppe della Polvere da sparo.',
+    real: 'Nella storia vera l’assedio durò due mesi, dal 14 luglio al 12 settembre 1683. I minatori ottomani scavavano gallerie sotto il Bastione del Castello e il Bastione Löwel e le facevano saltare; i Viennesi scavavano altre gallerie per trovarle e fermarle. All’inizio di settembre le mura erano quasi aperte e in città c’era la fame. Il 12 settembre Sobieski scese dal Kahlenberg con l’esercito polacco e imperiale: la carica dei suoi <b>Ussari alati</b> fu la più grande carica di cavalleria della storia. Gli Ottomani scapparono lasciando tutto l’accampamento, e Kara Mustafa fu punito dal sultano. Fu l’ultima volta che un esercito ottomano arrivò a Vienna.'
+  };
+  const viPoly = VI.siege.poly.concat([VI.siege.poly[0]]);
+  VI.biome = function (map, x, y) {
+    const nz = map.n.nz, S = VI.siege;
+    if (DM.siegeInside(S, x, y, 0)) return 'P';   // la città
+    if (y < lerp(VI.danube, x)) return 'F';       // il Danubio
+    const d = polyD(viPoly, x, y);
+    if (d < 1.3) return 'L';                       // il fossato asciutto, tutto intorno ai bastioni
+    if (d < 4.5) return 'P';                       // lo spiazzo davanti alle mura (le case dei sobborghi sono state bruciate)
+    if (x < 6.2 && y < 6.5 && nz(x + 5, y + 31, .5) > .45) return 'M';   // il Kahlenberg
+    if (x < 7 && y < 7 && nz(x + 41, y + 17, .45) > .45) return 'G';  // il bosco di Vienna (dietro il Kahlenberg)
+    if (nz(x + 23, y + 7, .45) > .8 && (x > 30 || y > 21)) return 'G';   // qualche boschetto, lontano dalle trincee
+    return 'P';
+  };
+  VI.zones = o => o === 0 ? [{ x0: 2.5, x1: 11, y0: 5.5, y1: 26 }] : [{ x0: 17, x1: 31, y0: 6, y1: 19 }];
+  VI.draw = function (G, cx, px) {
+    const S = VI.siege, font = Math.max(.42, 11 * px);
+    cx.save();
+    cx.font = 'bold ' + font + 'px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = font * .25; cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.fillStyle = '#3b2a1a';
+    const say = (t, x, y) => { cx.strokeText(t, x, y); cx.fillText(t, x, y); };
+    say('Santo Stefano', S.cx, S.cy - 1.1);
+    // la tenda di Kara Mustafa
+    const t = VI.tent;
+    cx.fillStyle = '#c62828'; cx.beginPath(); cx.moveTo(t.x - .55, t.y + .3); cx.lineTo(t.x, t.y - .45); cx.lineTo(t.x + .55, t.y + .3); cx.closePath(); cx.fill();
+    cx.fillStyle = '#f4e3b2'; cx.beginPath(); cx.moveTo(t.x - .12, t.y + .3); cx.lineTo(t.x, t.y); cx.lineTo(t.x + .12, t.y + .3); cx.closePath(); cx.fill();
+    cx.fillStyle = '#3b2a1a';
+    (G.walls || []).filter(w => w.name && w.hp > 0).forEach(w => {
+      const a = Math.atan2(w.y - S.cy, w.x - S.cx), d = 1.1 + Math.abs(Math.cos(a)) * w.name.length * font * .25;
+      say(w.name, w.x + Math.cos(a) * d, w.y + Math.sin(a) * 1.1);
+    });
+    cx.font = 'italic bold ' + font + 'px serif';
+    VI.labels.forEach(l => say(l.name, l.x, l.y));
+    cx.restore();
+  };
+
+  DM.HIST = { termopili: TE, zama: ZA, waterloo: WA, gerusalemme: GE, costantinopoli: CO, vienna: VI };
   DM.histOf = G => (G && G.map && G.map.bat && G.map.bat.hist && DM.HIST[G.map.bat.hist]) || null;
 
   // ---- il campo ----
