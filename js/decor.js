@@ -795,6 +795,8 @@
     c.strokeStyle = '#fff';
   };
   DM.drawTroopIcon = function (c, t, x, y, r, style, col) {
+    const ex = DM.extraIcon && DM.extraIcon(t);   // disegni aggiunti da altri file (🧪 Assedio: torre d'assedio, Petardiere)
+    if (ex) { c.save(); c.translate(x, y); c.scale(r, r); c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; ex(c, col || '#888'); c.restore(); return; }
     if (DM.isPolvere && DM.isPolvere()) {
       const w = POLVERE_FROM[t], f = POLVERE_ICONS[t] || (w && (w[0] === 'antica' ? ANTICA_ICONS[w[1]] : w[0] === 'medioevo' ? MEDIOEVO_ICONS[w[1]] : STYLE_ICONS[w[0]][w[1]]));
       if (f) { c.save(); c.translate(x, y); c.scale(r, r); c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; f(c, col || '#888'); c.restore(); return; }

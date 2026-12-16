@@ -296,6 +296,36 @@
       for (let i = 0; i < 5; i++) puff(c, s.x + (i - 2) * z * .45, s.y + z * .3 - p * z * .8, z * (.45 + p * .5), '#a39e93', .55 * (1 - p));
     });
   }
+  // un pezzo di muro (porta, torre) che crolla: trema, si abbassa e sparisce nella polvere; i sassi (o le assi) volano dai due lati
+  function wallFall(R, w, delay) {
+    const dx = w.x2 - w.x1, dy = w.y2 - w.y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    const wood = !!w.gate, big = !!w.tower;
+    const deb = parts(big ? 22 : 14, () => ({ t: rnd(.05, .95), s: rnd(-1, 1), v: rnd(.4, 1.2), r: rnd(.5, 1), a: rnd(0, TAU) }));
+    const dust = parts(big ? 9 : 6, i => ({ t: (i + .5) / (big ? 9 : 6), s: rnd(-.3, .3), r: rnd(.8, 1.2) }));
+    R.sfx('crumble', null, delay);
+    return R.anim(big ? 1.5 : 1.2, (c, p, F) => {
+      const K = Math.max(.5, minCm(F, 26));
+      if (p < .45) {   // il muro trema e affonda
+        const q = p / .45, j = (1 - q) * .06;
+        c.save(); c.globalAlpha = 1 - q; c.translate(rnd(-j, j), q * .25);
+        c.lineCap = 'butt'; c.strokeStyle = '#3d3329'; c.lineWidth = big ? .46 : .32; c.beginPath(); c.moveTo(w.x1, w.y1); c.lineTo(w.x2, w.y2); c.stroke();
+        c.strokeStyle = wood ? '#9b6a35' : '#9a8a78'; c.lineWidth = big ? .32 : .2; c.stroke();
+        if (big) { c.fillStyle = '#7d6e5e'; c.fillRect(w.x - .3, w.y - .3, .6, .6); }
+        c.restore();
+      }
+      deb.forEach(d => {   // i pezzi volano fuori e ricadono
+        const e = easeOut(Math.min(1, p * 1.6)), x = w.x1 + dx * d.t + nx * d.s * K * 1.3 * d.v * e, y = w.y1 + dy * d.t + ny * d.s * K * 1.3 * d.v * e - Math.sin(Math.min(1, p * 1.6) * Math.PI) * K * .35 * d.v;
+        c.globalAlpha = p < .8 ? 1 : (1 - p) / .2;
+        if (wood) { c.strokeStyle = '#5a3a1a'; c.lineWidth = .06; c.beginPath(); c.moveTo(x - Math.cos(d.a + p * 6) * .15, y - Math.sin(d.a + p * 6) * .15); c.lineTo(x + Math.cos(d.a + p * 6) * .15, y + Math.sin(d.a + p * 6) * .15); c.stroke(); }
+        else { c.fillStyle = '#8d7f70'; c.beginPath(); c.arc(x, y, .07 * d.r * (big ? 1.4 : 1), 0, TAU); c.fill(); }
+        c.globalAlpha = 1;
+      });
+      dust.forEach(d => {   // la nuvola di polvere che si allarga e svanisce
+        const x = w.x1 + dx * d.t + nx * d.s, y = w.y1 + dy * d.t + ny * d.s - p * K * .4;
+        puff(c, x, y, K * (.25 + p * .7) * d.r * (big ? 1.3 : 1), wood ? '#8a7a66' : '#b3a998', .75 * (1 - p));
+      });
+    }, delay);
+  }
   // esplosione: lampo, palla di fuoco, onda d'urto, schegge, fumo. big = Superbomba
   function explosion(R, x, y, big, rocks) {
     const deb = parts((big ? 26 : 14) * (rocks ? 2 : 1), () => ({ a: rnd(0, TAU), v: rnd(.5, 1.2), r: rnd(.5, 1) * (rocks ? 1.8 : 1) }));
@@ -1008,18 +1038,19 @@
     return {
       units: new Map(G.units.map(u => [u.id, { ref: u, x: u.x, y: u.y, hp: u.hp, carried: u.carried, g: u.g, o: u.o, s: u.s }])),
       sites: new Map(G.sites.map(s => [s.id, { ref: s, k: s.k, hp: s.hp, o: s.o, mon: s.inv.mon, mat: Object.assign({}, s.inv.mat) }])),
+      walls: new Set(G.walls || []),
       bridges: new Set(G.bridges), roads: new Set(G.roads), rad: G.rad.length,
       terr: G.terr.slice(), p: G.p, round: G.round, erupt: G.map.erupt.length,
       cells: kind === 'turn' ? G.map.cells.slice() : null,
       noCap: G.players.map(q => !!q.noCap),
-      sig: JSON.stringify([G.units, G.sites, G.roads, G.bridges, G.rad, G.moved, G.shots, G.berried, G.p, G.round, G.players, G.phase, G.np])
+      sig: JSON.stringify([G.units, G.sites, G.roads, G.bridges, G.rad, G.moved, G.shots, G.berried, G.p, G.round, G.players, G.phase, G.np, (G.walls || []).length])
     };
   };
   const berryCount = mat => Object.keys(mat).filter(k => k.startsWith('bacca_')).reduce((t, k) => t + (mat[k] || 0), 0);
 
   // Cosa è cambiato: elenco di "fatti" da animare
   function changes(G, a) {
-    const out = { moved: [], born: [], dead: [], hurt: [], healed: [], built: [], gone: [], upgraded: [], newCap: [], lostCap: [], money: [], berries: [], ores: [], bridges: [], roads: [], terr: [], boarded: 0, cargo: 0 };
+    const out = { moved: [], born: [], dead: [], hurt: [], healed: [], built: [], gone: [], walls: [], upgraded: [], newCap: [], lostCap: [], money: [], berries: [], ores: [], bridges: [], roads: [], terr: [], boarded: 0, cargo: 0 };
     const now = new Map(G.units.map(u => [u.id, u]));
     a.units.forEach((b, id) => {
       const u = now.get(id);
@@ -1050,6 +1081,7 @@
     });
     G.sites.forEach(s => { if (!a.sites.has(s.id)) out.built.push(s); });
     G.bridges.forEach(b => { if (!a.bridges.has(b)) out.bridges.push(b); });
+    if (a.walls) { const W = new Set(G.walls || []); a.walls.forEach(w => { if (!W.has(w)) out.walls.push(w); }); }   // pezzi di muro crollati
     G.roads.forEach(r => { if (!a.roads.has(r)) out.roads.push(r); });
     const terrBy = {};
     for (let i = 0; i < G.terr.length; i++) if (G.terr[i] !== a.terr[i] && G.terr[i] >= 0) (terrBy[G.terr[i]] = terrBy[G.terr[i]] || []).push(i);
@@ -1071,7 +1103,7 @@
   // x: dettagli dell'azione (chi spara, da dove parte la bomba, il dado…)
   FX.react = function (G, kind, a, x, commit, msg) {
     x = x || {};
-    const changed = JSON.stringify([G.units, G.sites, G.roads, G.bridges, G.rad, G.moved, G.shots, G.berried, G.p, G.round, G.players, G.phase, G.np]) !== a.sig;
+    const changed = JSON.stringify([G.units, G.sites, G.roads, G.bridges, G.rad, G.moved, G.shots, G.berried, G.p, G.round, G.players, G.phase, G.np, (G.walls || []).length]) !== a.sig;
     const ch = changes(G, a);
     FX.log.push(kind); if (FX.log.length > 30) FX.log.shift();
     if (!changed && kind !== 'tap' && kind !== 'turn') { if (msg) DM.Sfx.play('error'); FX.finish(); commit(); return Promise.resolve(); }
@@ -1160,6 +1192,7 @@
       ch.upgraded.forEach(s => { R.sfx('upgrade'); jobs.push(construct(R, G, s, .9)); });
       ch.newCap.forEach(s => { R.sfx('capNew'); jobs.push(sparkle(R, s.x, s.y, '#ffd54a', 14, 1.2)); });
       ch.gone.forEach(s => jobs.push(crumble(R, G, s)));
+      if (ch.walls.length) { R.shake(ch.walls.some(w => w.tower) ? 8 : 5, .5); ch.walls.forEach((w, i) => jobs.push(wallFall(R, w, i * .12))); }
       if (ch.lostCap.length) { R.sfx('capLost', null, .3); R.buzz('capLost'); }
       if (ch.dead.length) { R.sfx('death', null, .1); ch.dead.forEach(b => jobs.push(poof(R, b.x, b.y))); }
       ch.hurt.forEach(h => { const q = h.u || h.s; jobs.push(R.anim(1.1, (c, p, F) => text(c, F, q.x, q.y, '−' + DM.fmtN(h.d), '#ff6b5b', p), .1)); });

@@ -178,6 +178,67 @@
     F.forEach(f => smoke(cx, f.x, f.y, f.r, t, f.seed, px, f.smoke));
     F.filter(f => !f.smoke).forEach(f => flame(cx, f.x, f.y, f.r, t, f.seed, px));
   }
+  // ---------- scale e torre d'assedio ----------
+  const closest = (w, x, y) => {   // il punto del muro più vicino
+    const dx = w.x2 - w.x1, dy = w.y2 - w.y1, t = Math.max(0, Math.min(1, ((x - w.x1) * dx + (y - w.y1) * dy) / (dx * dx + dy * dy || 1)));
+    return [w.x1 + dx * t, w.y1 + dy * t];
+  };
+  // una scala di legno: due montanti e i pioli, dalla truppa fino in cima al muro
+  function ladder(cx, x1, y1, x2, y2, wd) {
+    const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy * wd, ny = ux * wd;
+    cx.lineCap = 'round';
+    cx.strokeStyle = 'rgba(0,0,0,.3)'; cx.lineWidth = .1; cx.beginPath(); cx.moveTo(x1 + .05, y1 + .05); cx.lineTo(x2 + .05, y2 + .05); cx.stroke();   // l'ombra
+    cx.strokeStyle = '#7a4f24'; cx.lineWidth = .055;
+    cx.beginPath(); cx.moveTo(x1 + nx, y1 + ny); cx.lineTo(x2 + nx, y2 + ny); cx.moveTo(x1 - nx, y1 - ny); cx.lineTo(x2 - nx, y2 - ny); cx.stroke();
+    cx.strokeStyle = '#a8743c'; cx.lineWidth = .04; cx.beginPath();
+    for (let d = .12; d < L - .05; d += .16) { const x = x1 + ux * d, y = y1 + uy * d; cx.moveTo(x + nx, y + ny); cx.lineTo(x - nx, y - ny); }
+    cx.stroke();
+  }
+  function climbers(cx, G) {
+    const S = S0(G);
+    G.units.forEach(u => {
+      if (u.hp <= 0 || u.carried) return;
+      if (u.lad) {   // la scala appoggiata al muro
+        const w = (G.walls || []).find(z => z.id === u.lad);
+        if (!w) return;
+        const [mx, my] = closest(w, u.x, u.y), a = Math.atan2(my - u.y, mx - u.x);
+        ladder(cx, u.x, u.y, mx + Math.cos(a) * .5, my + Math.sin(a) * .5, .13);   // la cima spunta oltre il muro (la truppa copre il piede)
+      }
+      if (u.t === (DM.SIEGE_WT && DM.SIEGE_WT.k) && u.o === S.att && DM.siegeTowerTouch) {   // la torre d'assedio attaccata alle mura: il ponte abbassato
+        const w = DM.siegeTowerTouch(G, u);
+        if (!w) return;
+        const [mx, my] = closest(w, u.x, u.y), a = Math.atan2(my - u.y, mx - u.x), ca = Math.cos(a), sa = Math.sin(a), b = .22;
+        cx.fillStyle = '#8a5a2b'; cx.strokeStyle = '#3a2614'; cx.lineWidth = .03;
+        cx.beginPath(); cx.moveTo(u.x - sa * b, u.y + ca * b); cx.lineTo(mx - sa * b, my + ca * b); cx.lineTo(mx + sa * b, my - ca * b); cx.lineTo(u.x + sa * b, u.y - ca * b); cx.closePath(); cx.fill(); cx.stroke();
+        cx.beginPath();
+        for (let d = .1; d < Math.hypot(mx - u.x, my - u.y); d += .1) { const x = u.x + ca * d, y = u.y + sa * d; cx.moveTo(x - sa * b, y + ca * b); cx.lineTo(x + sa * b, y - ca * b); }
+        cx.stroke();
+      }
+    });
+  }
+  // i disegni delle truppe dell'Assedio (in un cerchio di raggio 1, bianco su colore del giocatore)
+  const ICONS = {
+    W(c, col) {   // torre d'assedio: alta, di assi, con le pelli bagnate davanti, il ponte in cima e le ruote
+      c.beginPath(); c.moveTo(-.36, .42); c.lineTo(-.28, -.5); c.lineTo(.28, -.5); c.lineTo(.36, .42); c.closePath(); c.fill();
+      c.fillStyle = col; [-.28, -.02, .24].forEach(py => c.fillRect(-.3, py, .6, .05));   // le assi
+      c.fillRect(-.06, -.4, .12, .16); c.fillStyle = '#fff';   // la finestrella
+      c.lineWidth = .07; c.beginPath(); c.moveTo(.28, -.5); c.lineTo(.62, -.72); c.stroke();   // il ponte alzato
+      c.lineWidth = .03; c.beginPath(); c.moveTo(.62, -.72); c.lineTo(.3, -.2); c.stroke();   // la corda
+      c.beginPath(); c.moveTo(-.36, -.5); c.lineTo(-.28, -.66); c.lineTo(-.14, -.5); c.lineTo(0, -.66); c.lineTo(.14, -.5); c.lineTo(.28, -.66); c.lineTo(.36, -.5); c.closePath(); c.fill();   // i merli
+      [-.24, .24].forEach(px => { c.beginPath(); c.arc(px, .5, .13, 0, 7); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(px, .5, .04, 0, 7); c.fill(); c.fillStyle = '#fff'; });
+    },
+    D(c, col) {   // Petardiere: col tricorno, porta il petardo (la campana nera con la miccia)
+      c.beginPath(); c.arc(-.18, -.42, .15, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(-.48, -.5); c.lineTo(-.18, -.72); c.lineTo(.12, -.5); c.quadraticCurveTo(-.18, -.58, -.48, -.5); c.fill();
+      c.beginPath(); c.moveTo(-.36, -.24); c.lineTo(.02, -.24); c.lineTo(0, .3); c.lineTo(-.34, .3); c.closePath(); c.fill();
+      c.lineWidth = .1; c.beginPath(); c.moveTo(-.26, .3); c.lineTo(-.3, .62); c.moveTo(-.08, .3); c.lineTo(-.04, .62); c.stroke();
+      c.fillStyle = '#222'; c.beginPath(); c.moveTo(.1, .28); c.quadraticCurveTo(.1, -.22, .36, -.22); c.quadraticCurveTo(.62, -.22, .62, .28); c.closePath(); c.fill();
+      c.strokeStyle = '#fff'; c.lineWidth = .04; c.stroke();
+      c.strokeStyle = '#f1c40f'; c.lineWidth = .05; c.beginPath(); c.moveTo(.36, -.22); c.quadraticCurveTo(.46, -.46, .6, -.42); c.stroke();
+      c.fillStyle = '#ff9800'; c.beginPath(); c.arc(.62, -.43, .07, 0, 7); c.fill();
+    }
+  };
+  DM.extraIcon = t => { const d = DM.TROOPS && DM.TROOPS[t]; return d && d.siegeTower ? ICONS.W : d && d.petard ? ICONS.D : null; };
   const animOn = () => !!(DM.FX && DM.FX.on);
 
   // ---------- i ganci per render.js e fx.js ----------
@@ -191,6 +252,7 @@
     if (!S0(G)) return;
     cx.save();
     (G.walls || []).forEach(w => damage(cx, w));
+    climbers(cx, G);
     if (!animOn() || G.bat.dep) live(G, cx, 0, px);
     cx.restore();
   };
