@@ -404,7 +404,8 @@ test('Vienna: la fortezza a stella (8 bastioni, il fossato, il rivellino), le po
   const n = o => { const c = {}; G.units.filter(u => u.o === o).forEach(u => c[u.t] = (c[u.t] || 0) + 1); return c; };
   assert.deepEqual(n(0), { P: 4, S: 30, R: 6, D: 6, K: 12 });
   assert.deepEqual(n(1), { P: 4, S: 16, R: 4, K: 1 });
-  assert.equal(G.units.filter(u => u.o === 1 && u.t === 'P' && u.tw).length, 4, 'i Cannoni sulle punte dei bastioni');
+  assert.equal(G.units.filter(u => u.o === 1 && u.t === 'P' && u.tw).length, 2, '2 Cannoni sulle punte dei bastioni dell’attacco, 2 di riserva in città');
+  assert.equal(G.bat.main0.length, G.walls.filter(w => !w.outer && w.o === 1).length);   // le mura all'inizio (per le brecce)
   assert.ok(G.units.filter(u => u.o === 1).every(u => u.tw || DM.siegeInside(S, u.x, u.y, 0)));
   assert.equal(DM.bAt(G, 24, 2), 'F');      // il Danubio
   assert.equal(DM.bAt(G, 24, 12.5), 'P');   // Santo Stefano
@@ -413,4 +414,73 @@ test('Vienna: la fortezza a stella (8 bastioni, il fossato, il rivellino), le po
   const H = DM.deserialize(DM.serialize(G));
   assert.equal(H.walls.length, G.walls.length);
   assert.equal(H.units.filter(u => u.tw).length, G.units.filter(u => u.tw).length);
+});
+
+// Vienna: un Petardiere accanto a un pezzo di muro (fuori), nessun Viennese vicino
+const viMiner = (DM, G) => {
+  const S = G.bat.siege, w = G.walls.filter(z => !z.outer && !z.gate && !z.tower && z.x < 21).sort((p, q) => Math.hypot(p.x - 18.9, p.y - 15) - Math.hypot(q.x - 18.9, q.y - 15))[0], a = Math.atan2(w.y - S.cy, w.x - S.cx);
+  const u = G.units.find(v => v.o === 0 && v.t === 'D');
+  u.x = w.x + Math.cos(a) * .55; u.y = w.y + Math.sin(a) * .55;
+  G.units = G.units.filter(v => v === u || v.o === 0 || v.tw || Math.hypot(v.x - w.x, v.y - w.y) > 2);
+  return { u, w };
+};
+
+test('Vienna: la mina (3 turni accanto al muro: il pezzo salta) e la contromina (un Viennese dentro, entro 1 cm, la trova)', () => {
+  const DM = load(), G = DM.newHist('vienna', [0, 1], 'normale'), VI = DM.HIST.vienna;
+  const { u, w } = viMiner(DM, G);
+  G.p = 0;
+  assert.match(VI.onTurn(G), /galleria ottomana avanza.*\(1\/3\)/);
+  assert.equal(u.mine.w, w.id); assert.equal(VI.badge(G, u), '⛏️');
+  assert.match(VI.onTurn(G), /\(2\/3\)/);
+  assert.match(VI.status(G), /1 gallerie/);
+  const near = DM.addUnit(G, 'S', 0, w.x + .3, w.y + .3), hp0 = near.hp;   // un Ottomano troppo vicino prende il danno dell'esplosione
+  assert.match(VI.onTurn(G), /BUM!.*breccia/);
+  assert.ok(!G.walls.includes(w), 'il pezzo di muro è saltato');
+  assert.equal(near.hp, hp0 - VI.mine.dmg);
+  assert.ok(!u.mine);
+  // se il Petardiere si muove la galleria è persa
+  const H = DM.newHist('vienna', [0, 1], 'normale'), m = viMiner(DM, H);
+  H.p = 0; VI.onTurn(H); assert.ok(m.u.mine);
+  m.u.x -= .3; VI.onTurn(H); assert.ok(!m.u.mine || m.u.mine.n === 1, 'ricomincia da capo');
+  // la contromina: un Viennese dentro le mura, entro 1 cm dal pezzo, trova la galleria
+  const K = DM.newHist('vienna', [0, 1], 'normale'), q = viMiner(DM, K), S = K.bat.siege;
+  K.p = 0; VI.onTurn(K); assert.equal(q.u.mine.n, 1);
+  const a = Math.atan2(S.cy - q.w.y, S.cx - q.w.x);
+  DM.addUnit(K, 'S', 1, q.w.x + Math.cos(a) * .6, q.w.y + Math.sin(a) * .6);
+  assert.match(VI.onTurn(K), /hanno trovato una galleria/);
+  assert.ok(!q.u.mine);
+  assert.ok(K.walls.includes(q.w));
+});
+
+test('Vienna: al giro 28 arriva Sobieski (24 truppe dal Kahlenberg, gli Ussari alati caricano insieme); la tenda di Kara Mustafa', () => {
+  const DM = load(), G = DM.newHist('vienna', [0, 1], 'normale'), VI = DM.HIST.vienna;
+  G.p = 1; G.round = 27; VI.onTurn(G);
+  assert.equal(G.units.filter(u => u.sob).length, 0);
+  G.round = 28; assert.match(VI.onTurn(G), /Sobieski/);
+  const sob = G.units.filter(u => u.sob), c = {}; sob.forEach(u => c[u.t] = (c[u.t] || 0) + 1);
+  assert.deepEqual(c, { K: 12, S: 10, P: 2 });
+  assert.ok(sob.every(u => u.o === 1 && u.x <= VI.sobZone.x1 + .01 && u.y <= VI.sobZone.y1 + .01));
+  assert.ok(sob.filter(u => u.t === 'K').every(u => VI.column(G, u)));
+  assert.ok(!G.units.filter(u => !u.sob).some(u => VI.column(G, u)));
+  assert.match(VI.status(G), /Sobieski è arrivato/);
+  G.round = 29; VI.onTurn(G); assert.equal(G.units.filter(u => u.sob).length, 24, 'arriva una volta sola');
+  // la tenda: un Viennese accanto, nessun Ottomano accanto, all'inizio del turno dei Viennesi
+  G.units = G.units.filter(u => Math.hypot(u.x - VI.tent.x, u.y - VI.tent.y) > 2);
+  const k = sob.find(u => u.t === 'K'); k.x = VI.tent.x + .4; k.y = VI.tent.y;
+  G.p = 0; assert.equal(VI.check(G), '');
+  const o = DM.addUnit(G, 'S', 0, VI.tent.x - .4, VI.tent.y);
+  G.p = 1; assert.equal(VI.check(G), '', 'c’è ancora un Ottomano accanto alla tenda');
+  G.units = G.units.filter(u => u !== o); G.round++;
+  assert.match(VI.check(G), /tenda di Kara Mustafa/);
+  assert.equal(G.phase, 'over'); assert.equal(G.winner, 1);
+});
+
+test('Vienna: i bot giocano; i Petardieri e la fanteria aspettano i cannoni, i Viennesi in città si riparano', () => {
+  const DM = load(), G = DM.newHist('vienna', [], 'normale'), S = G.bat.siege;
+  const walls0 = G.walls.reduce((t, w) => t + w.hp, 0);
+  for (let t = 0; t < 8 && G.phase === 'play'; t++) { DM.botPlayTurn(G); DM.endTurn(G); }
+  assert.ok(G.units.filter(u => u.o === 0 && u.t === 'S' && u.home).every(u => u.x < u.home[0] + 1.2), 'la fanteria ottomana aspetta fuori tiro');
+  assert.ok(G.walls.reduce((t, w) => t + w.hp, 0) < walls0 - 3000, 'i cannoni tirano alle mura');
+  const inside = G.units.filter(u => u.o === 1 && !u.tw && !DM.TROOPS[u.t].siege && DM.siegeInside(S, u.x, u.y, 0));
+  assert.ok(inside.length > 4 && inside.filter(u => u.x > S.cx).length >= inside.length * .7, 'i Viennesi in città aspettano dalla parte est');
 });
