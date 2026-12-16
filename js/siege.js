@@ -44,7 +44,20 @@
   const S0 = G => G && G.bat && G.bat.siege;
 
   // ---- la forma delle mura: la distanza dal centro in ogni direzione ----
+  // le mura disegnate a mano (le Battaglie storiche): un poligono (i punti in cm), si guarda dove il raggio dal centro lo incontra
+  function polyRho(P, cx, cy, a) {
+    const dx = Math.cos(a), dy = Math.sin(a);
+    let best = Infinity;
+    for (let i = 0; i < P.length; i++) {
+      const [ax, ay] = P[i], [bx, by] = P[(i + 1) % P.length], ex = bx - ax, ey = by - ay, den = dx * ey - dy * ex;
+      if (Math.abs(den) < 1e-12) continue;
+      const t = ((ax - cx) * ey - (ay - cy) * ex) / den, s = ((ax - cx) * dy - (ay - cy) * dx) / den;
+      if (t > 0 && s >= -1e-9 && s <= 1 + 1e-9) best = Math.min(best, t);
+    }
+    return best < Infinity ? best : 0;
+  }
   function rho(S, a) {
+    if (S.shape === 'poly') return polyRho(S.poly, S.cx, S.cy, a);
     const f = a - S.rot, r = S.r;
     if (S.shape === 'quadrata') return r * .9 / Math.max(Math.abs(Math.cos(f)), Math.abs(Math.sin(f)));
     if (S.shape === 'stella') {   // lati dritti tra le punte (lontane 1,12 r) e le rientranze (0,78 r)
@@ -150,38 +163,62 @@
   // (dry: solo la pianta, senza costruirle)
   DM.siegeWalls = function (G, dry) {
     const S = G.bat.siege, h = G.map.n.h, N = 720;
-    const pts = ring(S, 0, N).concat([ring(S, 0, N)[0]]), acc = [0];
+    const pts = S.poly ? S.poly.concat([S.poly[0]]) : ring(S, 0, N).concat([ring(S, 0, N)[0]]), acc = [0];
     for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     const L = acc[acc.length - 1], n = Math.max(8, Math.round(L));
     const at = s => { let j = 1; while (j < acc.length - 1 && acc[j] < s) j++; const f = (s - acc[j - 1]) / ((acc[j] - acc[j - 1]) || 1); return [pts[j - 1][0] + (pts[j][0] - pts[j - 1][0]) * f, pts[j - 1][1] + (pts[j][1] - pts[j - 1][1]) * f]; };
     const g = DM.SIEGE[G.bat.k].gates, off = h(45, 11);
-    const gates = new Set(Array.from({ length: g }, (_, i) => Math.round((i + off) * n / g) % n));
+    const near = p => { let b = 0, bd = Infinity; for (let i = 0; i < n; i++) { const [x, y] = at((i + .5) * L / n), d = Math.hypot(x - p.x, y - p.y); if (d < bd) { bd = d; b = i; } } return b; };
+    const named = new Map();   // le mura disegnate a mano: le porte e le torri coi loro nomi
+    const gates = S.poly ? new Set(S.gates.map(p => { const i = near(p); named.set(i, p); return i; }))
+      : new Set(Array.from({ length: g }, (_, i) => Math.round((i + off) * n / g) % n));
     const far = Array.from({ length: n }, (_, i) => { const [x, y] = at((i + .5) * L / n); return Math.hypot(x - S.cx, y - S.cy); });
     const towers = new Set();
     gates.forEach(i => { towers.add((i + 1) % n); towers.add((i + n - 1) % n); });
     const mean = far.reduce((t, v) => t + v, 0) / n;
-    for (let i = 0; i < n; i++) if (far[i] > mean * 1.04 && [-2, -1, 1, 2].every(d => far[i] >= far[(i + d + n) % n])) towers.add(i);   // gli angoli (e le punte della stella)
+    if (S.poly) (S.towers || []).forEach(p => { const i = near(p); if (!gates.has(i)) { towers.add(i); if (p.name) named.set(i, p); } });
+    else for (let i = 0; i < n; i++) if (far[i] > mean * 1.04 && [-2, -1, 1, 2].every(d => far[i] >= far[(i + d + n) % n])) towers.add(i);   // gli angoli (e le punte della stella)
     if (S.shape === 'tonda' || S.shape === 'lunga') [...gates].forEach((i, j, A) => { const nx = A[(j + 1) % A.length], span = (nx - i + n) % n || n; towers.add((i + Math.round(span / 2)) % n); });
     const out = [];
     for (let i = 0; i < n; i++) {
       const [x1, y1] = at(i * L / n), [x2, y2] = at((i + 1) * L / n);
       if ([[x1, y1], [x2, y2], [(x1 + x2) / 2, (y1 + y2) / 2]].some(([x, y]) => DM.WATER.includes(DM.bAt(G, x, y) || 'S'))) continue;
-      const gate = gates.has(i), tower = !gate && towers.has(i);
-      out.push({ x1, y1, x2, y2, x: (x1 + x2) / 2, y: (y1 + y2) / 2, gate, tower });
+      const gate = gates.has(i), tower = !gate && towers.has(i), nm = named.get(i), hp = nm && nm.hp || (gate ? DM.SIEGE_GATE : tower ? S.towerHp || DM.SIEGE_TOWER : S.wallHp || DM.WALL.hp);   // (S.wallHp, S.towerHp: le mura più forti di un assedio storico)
+      const p = { x1, y1, x2, y2, x: (x1 + x2) / 2, y: (y1 + y2) / 2, gate, tower, hp };
+      if (nm && nm.name) p.name = nm.name;
+      out.push(p);
     }
+    // le altre file di mura (le Battaglie storiche: il muro esterno di Costantinopoli): linee aperte, con le loro porte e torri
+    (S.outer || []).forEach(Lw => {
+      const P = Lw.pts, ac = [0];
+      for (let i = 1; i < P.length; i++) ac.push(ac[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+      const LL = ac[ac.length - 1], m = Math.max(2, Math.round(LL));
+      const at2 = s => { let j = 1; while (j < ac.length - 1 && ac[j] < s) j++; const f = (s - ac[j - 1]) / ((ac[j] - ac[j - 1]) || 1); return [P[j - 1][0] + (P[j][0] - P[j - 1][0]) * f, P[j - 1][1] + (P[j][1] - P[j - 1][1]) * f]; };
+      const nr = p => { let b = 0, bd = Infinity; for (let i = 0; i < m; i++) { const [x, y] = at2((i + .5) * LL / m), d = Math.hypot(x - p.x, y - p.y); if (d < bd) { bd = d; b = i; } } return b; };
+      const gs = new Map(), ts = new Map();
+      (Lw.gates || []).forEach(p => gs.set(nr(p), p));
+      gs.forEach((p, i) => [i - 1, i + 1].forEach(j => { if (j >= 0 && j < m && !gs.has(j)) ts.set(j, {}); }));   // le torri accanto alle porte
+      (Lw.towers || []).forEach(p => { const i = nr(p); if (!gs.has(i)) ts.set(i, p); });
+      for (let i = 0; i < m; i++) {
+        const [x1, y1] = at2(i * LL / m), [x2, y2] = at2((i + 1) * LL / m), g = gs.get(i), t = !g && ts.get(i);
+        const hp = g ? g.hp || DM.SIEGE_GATE : t ? t.hp || Lw.towerHp || DM.SIEGE_TOWER : Lw.hp || DM.WALL.hp;
+        const p = { x1, y1, x2, y2, x: (x1 + x2) / 2, y: (y1 + y2) / 2, gate: !!g, tower: !!t, hp, outer: true };
+        if ((g || t || {}).name) p.name = (g || t).name;
+        out.push(p);
+      }
+    });
     if (dry) return out;
     G.walls = G.walls || [];
     let id = G.walls.reduce((t, w) => Math.max(t, w.id), 0);
     out.forEach(p => {
-      const hp = p.gate ? DM.SIEGE_GATE : p.tower ? DM.SIEGE_TOWER : DM.WALL.hp;
-      const w = { id: ++id, o: S.def, x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, x: p.x, y: p.y, hp, mx: hp, up: false };
-      if (p.gate) w.gate = true; if (p.tower) w.tower = true;
+      const w = { id: ++id, o: S.def, x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2, x: p.x, y: p.y, hp: p.hp, mx: p.hp, up: false };
+      if (p.gate) w.gate = true; if (p.tower) w.tower = true; if (p.name) w.name = p.name; if (p.outer) w.outer = true;
       G.walls.push(w);
     });
   };
   // dove stavano le mura all'inizio (per il disegno: le brecce restano visibili anche dopo un salvataggio)
   DM.siegeWallPlan = G => DM.siegeWalls(G, true);
-  DM.wallName = w => w.gate ? 'Porta' : w.tower ? 'Torre' : 'Muro';
+  DM.wallName = w => w.name || (w.gate ? 'Porta' : w.tower ? 'Torre' : 'Muro');
   DM.siegeCity = G => { const S = S0(G); return S ? G.sites.find(s => s.id === S.city) || null : null; };
 
   // chi difende esce e rientra solo dalle porte; chi attacca non passa mai (come i muri di sempre)
@@ -283,14 +320,14 @@
     if (!S || G.bat.dep || G.phase !== 'play' || G.p !== S.att) return endTurn0.apply(this, arguments);
     const held = DM.siegePlaza(G);
     S.hold = held ? S.hold + 1 : 0;
-    if (S.hold >= DM.SIEGE_HOLD) { DM.endGame(G, S.att); return '🏰 ' + G.names[S.att] + ' tiene la piazza della città per ' + DM.SIEGE_HOLD + ' turni di fila: la città è presa! Vince ' + G.names[S.att] + '.'; }
+    if (S.hold >= DM.SIEGE_HOLD) { DM.endGame(G, S.att); return S.winTxt || '🏰 ' + G.names[S.att] + ' tiene la piazza della città per ' + DM.SIEGE_HOLD + ' turni di fila: la città è presa! Vince ' + G.names[S.att] + '.'; }
     const msg = endTurn0.apply(this, arguments);
-    return (held ? '🏰 ' + G.names[S.att] + ' tiene la piazza: se la tiene anche alla fine del prossimo turno, la città è presa. ' : '') + msg;
+    return (held ? (S.holdTxt || '🏰 ' + G.names[S.att] + ' tiene la piazza: se la tiene anche alla fine del prossimo turno, la città è presa.') + ' ' : '') + msg;
   };
   const destroy0 = DM.destroySite;
   DM.destroySite = function (G, s) {
     const S = S0(G), msg = destroy0.apply(this, arguments);
-    if (S && s && s.id === S.city && G.phase === 'play') { DM.endGame(G, S.att); return msg + ' 🏰 La città è distrutta: vince ' + G.names[S.att] + '!'; }
+    if (S && s && s.id === S.city && G.phase === 'play' && !S.noRaze) { DM.endGame(G, S.att); return msg + ' 🏰 La città è distrutta: vince ' + G.names[S.att] + '!'; }
     return msg;
   };
   const timeUp0 = DM.battleTimeUp;
@@ -765,8 +802,9 @@
       if (!DM.aboard(G, u).length || DM.siegeTowerTouch(G, u)) return { hold: true };
       const w = G.walls.filter(w => w.o === S.def && plain(w)).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0];
       if (!w) return null;
-      const a = Math.atan2(w.y - S.cy, w.x - S.cx);
-      return { p: { x: w.x + Math.cos(a) * .55, y: w.y + Math.sin(a) * .55 }, keep: .05, score: 26 };
+      const a = Math.atan2(w.y - S.cy, w.x - S.cx), p = { x: w.x + Math.cos(a) * .55, y: w.y + Math.sin(a) * .55 };
+      if (Math.hypot(p.x - u.x, p.y - u.y) < 1.5) return { at: [p.x, p.y], score: 26 };   // l'ultimo pezzo: dritta alle mura (la strada a quadretti lì vicino non passa)
+      return { p, keep: .05, score: 26 };
     }
     if (u.o === S.att && foot(u.t) && T()[u.t].melee && !DM.siegeInside(S, u.x, u.y, 0)) {
       // l'assalto con le scale: quando una torre d'assedio è a meno di 3 cm dalle mura, chi combatte corpo a corpo lì vicino (entro 8 cm)

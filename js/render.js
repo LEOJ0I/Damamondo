@@ -527,7 +527,7 @@
       [['z', 1, -.9, .7], ['Z', 1.45, -1.45, 1]].forEach(([c, dx, dy, k]) => { cx.font = 'bold ' + (ur * .7 * k) + 'px sans-serif'; cx.strokeText(c, u.x + ur * dx, u.y + ur * dy); cx.fillText(c, u.x + ur * dx, u.y + ur * dy); });
       cx.restore();
     }
-    const badge = !G.bat ? '' : G.bat.hist && DM.histBadge ? DM.histBadge(G, u) : G.bat.siege && DM.siegeBadge ? DM.siegeBadge(G, u) : '';   // (🧪 Assedio: la scala)
+    const badge = !G.bat ? '' : (G.bat.hist && DM.histBadge ? DM.histBadge(G, u) : '') || (G.bat.siege && DM.siegeBadge ? DM.siegeBadge(G, u) : '');   // (🧪 Assedio: la scala)
     if (badge) {   // 🧪 Battaglie storiche: un segno sopra la truppa (a Zama la tromba sopra l'Elefante in panico)
       const br = ur * .85, bx = u.x + ur * .9, by = u.y - ur * 1.25;
       cx.fillStyle = '#fff8e1'; cx.strokeStyle = '#c62828'; cx.lineWidth = ur * .12;

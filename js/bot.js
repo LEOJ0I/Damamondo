@@ -602,7 +602,9 @@
       own().forEach(u => { const key = u.g ? 'g' + u.g : 'u' + u.id; if (!seen.has(key) && !u.m) { seen.add(key); out.push(u); } });
       return out;
     };
-    const enemies = () => G.units.filter(u => foe(u) && !u.carried && visible(u)).concat(G.sites.filter(s => foe(s) && !s.par));
+    // 🧪 Assedi storici: dove distruggere la città non fa vincere, la città non è un bersaglio
+    function razeOk(s) { return !(G.bat && G.bat.siege && G.bat.siege.noRaze && s.id === G.bat.siege.city); }
+    const enemies = () => G.units.filter(u => foe(u) && !u.carried && visible(u)).concat(G.sites.filter(s => foe(s) && !s.par && razeOk(s)));
     // 🧪 Battaglia: dove andare se non si vede nessuno (la zona di partenza dei nemici, all'altezza di chi si muove)
     const SG = G.bat && G.bat.siege;   // 🧪 l'Assedio (js/siege.js)
     const battleGoals = () => SG ? [{ x: SG.cx, y: SG.cy }] : G.players.map((q2, o2) => o2).filter(o2 => o2 !== o && !G.players[o2].out && !(DM.allied && DM.allied(G, o, o2)))
@@ -832,7 +834,7 @@
       let moved = false;
       const x0 = u.x, y0 = u.y;
       for (const g of alt) if ((r = attempt(G, () => DM.moveUnit(G, u, g[0], g[1])))) {
-        if (G.bat && Math.hypot(u.x - x0, u.y - y0) < Math.min(.5, DM.baseSpeed(G, u.t, x0, y0, u.o) * .6, DM.baseSpeed(G, u.t, u.x, u.y, u.o) * .6) && G.units.includes(u) && /annullata/.test(DM.undoMove(G, u))) continue;   // 🧪 Battaglia: un passo di pochi millimetri non vale una mossa (le mosse vanno a chi avanza davvero; nei boschi e nelle paludi il passo è più corto)
+        if (G.bat && Math.hypot(u.x - x0, u.y - y0) < Math.min(.5, DM.baseSpeed(G, u.t, x0, y0, u.o) * .6, DM.baseSpeed(G, u.t, u.x, u.y, u.o) * .6) && G.units.includes(u) && !(DM.siegeTowerTouch && DM.siegeTowerTouch(G, u)) && /annullata/.test(DM.undoMove(G, u))) continue;   // 🧪 Battaglia: un passo di pochi millimetri non vale una mossa (le mosse vanno a chi avanza davvero; nei boschi e nelle paludi il passo è più corto). Ma la torre d'assedio che arriva a toccare le mura sì
         step++; moved = true; if (u.t === 'C') cartMoves++; yield say(r, 'act', g); break;
       }
       if (!moved) DM.armyOf(G, u).forEach(v => skip.add(v.id));
@@ -1139,10 +1141,10 @@
         if (DM.shootError(G, u) || rnd() > L.shootP) continue;
         const A = DM.armyOf(G, u), R = Math.max(...A.map(v => DM.stat(G, v)[1])), dmg = A.reduce((t, v) => t + DM.stat(G, v)[0], 0);
         const E = G.units.filter(e => foe(e) && !e.carried && visible(e) && dist(e, u) <= R + (G.bat ? (DM.footprint(u.t) + DM.footprint(e.t)) / 2 : 0)).sort((a, b) => ((a.hp <= dmg ? 0 : 1) - (b.hp <= dmg ? 0 : 1)) || a.hp - b.hp)
-          .concat(G.sites.filter(s => foe(s) && !s.par && dist(s, u) <= R).sort((a, b) => a.hp - b.hp));
+          .concat(G.sites.filter(s => foe(s) && !s.par && razeOk(s) && dist(s, u) <= R).sort((a, b) => a.hp - b.hp));
         // le mura: chi combatte corpo a corpo e le macchine da assedio prima aprono un varco nel muro tra loro e la città nemica più vicina
         const breach = wallToBreach(u, A, R);
-        if (breach && !(G.bat && G.bat.hist && E.some(e => e.t))) E.unshift(breach);   // (🧪 Battaglie storiche: prima i nemici a tiro, poi il muro)
+        if (breach && !(G.bat && G.bat.hist && E.some(e => e.t) && !(G.bat.siege && G.bat.siege.guns && T[u.t].siege))) E.unshift(breach);   // (🧪 Battaglie storiche: prima i nemici a tiro, poi il muro; a Costantinopoli i cannoni tirano prima alle mura)
         if (G.bat && G.bat.siege && T[u.t].siege) E.sort((a, b) => (b.k ? 1 : 0) - (a.k ? 1 : 0));   // 🧪 Assedio: le macchine prima la città (se è a tiro), poi le mura
         if (G.bat && T[u.t].area && DM.areaHits && !breach) { const n = new Map(); E.forEach(e => { if (e.t && !e.k) n.set(e, DM.areaHits(G, u, e).length); }); E.sort((a, b) => (n.get(b) || 0) - (n.get(a) || 0)); }   // 🧪 il danno ad area: dove ci sono più nemici vicini
         // tutti e due: prima le macchine nemiche a tiro che tirano lontano; l'Ariete (fa male solo alle mura) solo quando è vicino alle mura

@@ -13,6 +13,8 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 - I punti dell'Assedio (e i prezzi delle truppe) non si cambiano senza decidere insieme. "Non partire subito" = prima spiegare.
 - Nei testi del gioco "istantaneamente", mai "teletrasporto".
 - Idee nuove nel 🧪 Laboratorio. I confini seguono fiumi e creste.
+- Negli scenari storici (guerre, battaglie, assedi) conta la storia vera: se una truppa c'era davvero e nel gioco esiste in
+  un'altra epoca, si prende da lì (DM.borrowTroop in js/historic.js: con la sua icona, non si compra nei negozi).
 - Notifica alla fine dei lavori lunghi.
 
 ## Fatto (dicembre 2026)
@@ -100,6 +102,19 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    torri in più, scale, torre d'assedio e petardo (Polvere). Fossato e ponte levatoio: insieme alla città da costruire.
    Aspetto, suoni e racconto: nella chat apposta per il design (vedi «L'aspetto del gioco» in fondo).
 5. Assedi storici: Troia, Siracusa, Alesia, Gerusalemme 1099, Orléans, Vienna, Costantinopoli.
+   Ordine deciso: Gerusalemme → Costantinopoli → Vienna → Troia.
+   FATTO Gerusalemme 1099 (js/historic.js, tipo «assedio», solo Laboratorio): le mura disegnate a mano (un poligono, porte
+   e torri coi nomi; la Torre di Davide con 9.000 di vita), la valle del Cedron (rupi), la valle di Hinnom (pendio), il Monte Sion.
+   59 Crociati contro 30 Fatimidi, 30 giri (arriva l'esercito egiziano). Si vince solo tenendo la piazza del Santo Sepolcro.
+   Al giro 10 due Torri d'assedio (6.000 di vita) ai campi di Goffredo e Raimondo; il fuoco greco (ferma la torre 1 giro,
+   il giro dopo non riprende fuoco). Bot contro bot: i Crociati vincono circa 6 volte su 10, quasi sempre agli ultimi giri.
+   FATTO Costantinopoli 1453 (Medioevo + Arcieri, Cannoni e Grande Bombarda presi in prestito): le mura di Teodosio
+   (fossato, muro esterno, muro interno più forte: vita 7.500, torri 9.000). Regole: Grande Bombarda un giro sì e uno no;
+   al giro 12 le navi sbarcano 6 Arcieri (senza Cannoni) sulla riva del Corno d'Oro; la Kerkoporta aperta in un giro
+   segreto tra il 15 e il 25; se muore Giustiniani i 6 Balestrieri genovesi si ritirano. Bot: i cannoni tirano prima
+   alle mura, la fanteria aspetta fuori tiro finché non c'è un varco. Tra bot circa 2 vittorie ottomane su 3, tardi.
+   Idea da decidere: le riparazioni notturne delle mura (per i Bizantini).
+   Prossimo: Vienna 1683.
 6. La Storia.
 7. Due libri delle regole.
 8. Damamondo Regni (da progettare più avanti). Idee raccolte: biomi marini, cibo, stagioni, forme di governo, religioni, culture, commercio, dinastie, lingue, video.
