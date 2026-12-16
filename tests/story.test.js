@@ -216,6 +216,34 @@ test('storia: gli eroi (chi abbatte tante truppe, chi difende da solo, chi prend
   } finally { DM.setMode(was); }
 });
 
+test('storia: racconta solo quello che tutti vedono (Sottomarini nascosti, mine)', () => {
+  const G = testGame({ np: 2 });
+  DM.storySetup(G); DM.storyCheck(G, -1);
+  const ev = k => G.story.ev.filter(e => e.k === k);
+  DM.addSite(G, 1, 'citta', 44, 22); DM.storyCheck(G, -1);
+  // 4 Sottomarini nascosti intorno alla città: nessun assedio
+  const subs = [0, 1, 2, 3].map(i => DM.addUnit(G, 'U', 0, 44 + Math.cos(i) * 1.5, 22 + Math.sin(i) * 1.5));
+  assert.ok(DM.hiddenFrom(G, subs[0], 1), 'nascosti');
+  for (let i = 0; i < 6; i++) { G.round++; DM.storyCheck(G, -1); }
+  assert.equal(ev('siege').length, 0);
+  G.units = G.units.filter(u => !subs.includes(u)); DM.storyCheck(G, -1);
+  // assedio vero, difeso solo da un Sottomarino nascosto: la città resiste ma niente eroe
+  const sub = DM.addUnit(G, 'U', 1, 44.4, 22.4);
+  const us = [0, 1, 2, 3].map(i => DM.addUnit(G, 'S', 0, 44 + Math.cos(i) * 1.5, 22 + Math.sin(i) * 1.5));
+  for (let i = 0; i < 6; i++) { G.round++; DM.storyCheck(G, -1); }
+  assert.equal(ev('siege').length, 1, 'il Sottomarino nascosto non conta tra i difensori');
+  G.units = G.units.filter(u => !us.includes(u));
+  G.round += 2; DM.storyCheck(G, -1);
+  assert.equal(ev('held').length, 1);
+  assert.ok(!sub.hn && !ev('hero').length, 'un Sottomarino nascosto non diventa eroe');
+  // le mine: le truppe saltano nel turno di chi ci passa sopra, e non è una battaglia
+  const m = [0, 1, 2].map(i => DM.addUnit(G, 'S', 1, 20 + i, 35));
+  DM.storyCheck(G, -1);
+  G.units = G.units.filter(u => !m.includes(u)); DM.storyCheck(G, 1);
+  assert.equal(ev('loss').length, 0);
+  assert.doesNotMatch(DM.storyText(G).map(x => x.paras.join(' ')).join(' '), /[Ss]ottomarin/);
+});
+
 test('storia: non c’è negli Zombie e nelle Battaglie; si salva; i bot giocano e il racconto si scrive', () => {
   const Z = testGame({ np: 2 }); Z.zb = { o: 1 }; DM.storySetup(Z); assert.ok(!Z.story);
   const R = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 11);

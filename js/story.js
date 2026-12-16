@@ -148,14 +148,16 @@
     S.rt = S.rt.filter(b => !b.done && b.b !== who);
   }
   // gli assedi: truppe nemiche intorno a una città giro dopo giro
+  // la Storia racconta solo quello che tutti possono vedere: una truppa nascosta a p (un Sottomarino) non conta
+  const secret = (G, id, p) => { const u = DM.hiddenFrom && G.units.find(v => v.id === id); return !!(u && DM.hiddenFrom(G, u, p)); };
   function sieges(G, now) {
     const S = G.story;
     now.s.forEach(z => {
       const c = G.sites.find(q => q.id === z[0]);
       if (!c) return;
       const cnt = {};
-      now.up.forEach(q => { if (foes(G, q[1], z[1]) && Math.hypot(q[2] - c.x, q[3] - c.y) <= SIEGE_R) cnt[q[1]] = (cnt[q[1]] || 0) + 1; });
-      const def = now.up.filter(q => (q[1] === z[1] || (DM.allied && DM.allied(G, q[1], z[1]))) && Math.hypot(q[2] - c.x, q[3] - c.y) <= SIEGE_R).length;
+      now.up.forEach(q => { if (foes(G, q[1], z[1]) && Math.hypot(q[2] - c.x, q[3] - c.y) <= SIEGE_R && !secret(G, q[0], z[1])) cnt[q[1]] = (cnt[q[1]] || 0) + 1; });
+      const def = now.up.filter(q => (q[1] === z[1] || (DM.allied && DM.allied(G, q[1], z[1]))) && Math.hypot(q[2] - c.x, q[3] - c.y) <= SIEGE_R && !now.out.some((x, o) => !x && o !== z[1] && foes(G, o, z[1]) && secret(G, q[0], o))).length;
       const best = Object.keys(cnt).map(Number).filter(o => cnt[o] >= 3 && cnt[o] > def).sort((p, q) => cnt[q] - cnt[p])[0];
       let sg = S.sg[z[0]];
       if (best !== undefined) {
@@ -165,7 +167,7 @@
       } else if (sg && G.round - sg.last >= 2) {   // gli assedianti se ne sono andati: la città ha resistito
         if (sg.said && !now.out[sg.b]) {
           push(G, { k: 'held', a: sg.a, b: sg.b, n: z[3], g: sg.last - sg.r0 });
-          const def = G.units.filter(v => !v.carried && v.o === sg.b && Math.hypot(v.x - c.x, v.y - c.y) <= SIEGE_R);
+          const def = G.units.filter(v => !v.carried && v.o === sg.b && Math.hypot(v.x - c.x, v.y - c.y) <= SIEGE_R && !secret(G, v.id, sg.a));
           if (def.length === 1) makeHero(G, def[0], { w: 'def', n: z[3] }) || push(G, { k: 'hero', w: 'def', a: sg.b, h: def[0].hn, n: z[3], ag: 1 });
         }
         delete S.sg[z[0]];
@@ -204,7 +206,7 @@
         if (!G.dip) hostile(G, z[1], o[1]);
         const e = push(G, { k: 'take', a: z[1], b: o[1], n: z[3], cap: o[2] === 'cap' }), had = S.own[z[0]] || [];
         if (e.cap) {   // chi ha preso la capitale: la truppa più vicina
-          const c = G.sites.find(q => q.id === z[0]), by = c && G.units.filter(v => !v.carried && v.o === z[1] && Math.hypot(v.x - c.x, v.y - c.y) <= 3).sort((p, q) => Math.hypot(p.x - c.x, p.y - c.y) - Math.hypot(q.x - c.x, q.y - c.y))[0];
+          const c = G.sites.find(q => q.id === z[0]), by = c && G.units.filter(v => !v.carried && v.o === z[1] && Math.hypot(v.x - c.x, v.y - c.y) <= 3 && !secret(G, v.id, o[1])).sort((p, q) => Math.hypot(p.x - c.x, p.y - c.y) - Math.hypot(q.x - c.x, q.y - c.y))[0];
           if (by) makeHero(G, by, { w: 'cap', n: z[3] }) || push(G, { k: 'hero', w: 'cap', a: z[1], h: by.hn, n: z[3], ag: 1 });
         }
         if (had.includes(z[1])) e.re = 1;   // era già sua: una riconquista
@@ -355,7 +357,7 @@
     const art = (text, title) => `<p class="art"><b>T.${++an}</b> ${title ? `<b>${title}.</b> ` : ''}${text}</p>`;
     return '<section class="rule" id="regT"><h3>📜 La Storia 🧪</h3>' +
       art('Si sceglie in «Nuova partita», alla voce «🧪 📜 Scrivi la storia» (solo col 🧪 Laboratorio acceso), anche nel Multiplayer (col Laboratorio di chi crea la stanza), in Damamondo, nelle epoche e nel Classico. Non cambia le regole: racconta soltanto. Non c’è nello Zombie, nella Macchina del tempo, nella Battaglia e nell’Assedio (lì c’è già il loro racconto).', 'Che cos’è') +
-      art('Il gioco scrive la partita come un libro di storia, solo con cose successe davvero: gli stati e le loro capitali, le città fondate, prese e distrutte, le guerre, le battaglie (da ' + DM.STORY_LOSS + ' truppe perse in un turno; tante di fila diventano «una lunga serie di battaglie»), gli assedi (truppe nemiche intorno a una città per almeno 2 mesi), le città che resistono, le riconquiste, le ritirate dopo una battaglia persa, le alleanze, le paci, chi viene sconfitto e chi vince.', 'Cosa racconta') +
+      art('Il gioco scrive la partita come un libro di storia, solo con cose successe davvero: gli stati e le loro capitali, le città fondate, prese e distrutte, le guerre, le battaglie (da ' + DM.STORY_LOSS + ' truppe perse in un turno; tante di fila diventano «una lunga serie di battaglie»), gli assedi (truppe nemiche intorno a una città per almeno 2 mesi), le città che resistono, le riconquiste, le ritirate dopo una battaglia persa, le alleanze, le paci, chi viene sconfitto e chi vince. Racconta solo quello che tutti possono vedere sulla mappa: i Sottomarini nascosti e le mine non ci finiscono, così la storia non svela segreti (anche online, dove la leggono tutti).', 'Cosa racconta') +
       art('Un giro è mezzo mese: la partita comincia nella prima metà di marzo del primo anno, 6 giri sono una stagione e 24 un anno. Il racconto ha un capitolo per ogni anno.', 'Il tempo') +
       art('Si legge col bottone <b>📜</b> in alto, durante la partita, e alla fine con «📜 Leggi la storia della partita». Si salva insieme alla partita.', 'Dove si legge') +
       art('La storia usa i nomi che dai al tuo stato e alle tue città (nella Capitale, sotto «Altro»). Le città senza nome ne ricevono uno inventato.', 'I nomi delle città') +

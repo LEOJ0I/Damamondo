@@ -125,6 +125,8 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    Mustafa). Bot: la fanteria ottomana aspetta che i cannoni aprano una breccia, poi va dritta a Santo Stefano; i
    Viennesi in città si riparano a est e difendono la piazza. Tra bot circa metà e metà, quasi sempre dopo Sobieski.
    Niente dissenteria, niente Tartari.
+   Le scritte dei posti (in tutte le battaglie storiche) si disegnano sopra muri e truppe; «Santo Stefano» sta sopra
+   il cerchio della piazza (16 dicembre).
    Assedio (deciso): sulle torri salgono anche le macchine da guerra (gittata doppia come le truppe; non l'Ariete);
    nello schieramento chi difende mette una truppa direttamente su una torre libera toccandola.
 6. La Storia (Aprile): vedi la sezione «Idea: la Storia» qui sotto.
@@ -331,8 +333,10 @@ persone nome e cognome, nel Medioevo «da» un posto; niente truppe donne, decis
 come «Tuono»). Si vede toccando la truppa (⭐) e nella Storia; se viene abbattuto «cadde in battaglia». Nessun effetto
 sul gioco. Regola T.7. In una partita coi bot vengono 3-6 eroi. Se cade subito dopo la frase che lo racconta:
 «Ma poco dopo cadde in battaglia» (navi «fu affondata», elicotteri e aerei «fu abbattuto»), senza ripetere il nome.
-Da fare: online «solo
-quello che hai visto» (per ora durante la partita si legge tutto: sono comunque cose che si vedono sulla mappa).
+Online (FATTO il 16 dicembre, in modo più semplice): in Damamondo la mappa è aperta, quindi la Storia è una sola,
+uguale per tutti, e racconta solo quello che tutti possono vedere: i Sottomarini nascosti non contano negli assedi e
+non diventano eroi; le truppe saltate su una mina non sono una battaglia. Se un giorno arriva una modalità con la
+nebbia vera (forse Regni), lì si farà la storia di ognuno.
 
 Dove si legge: bottone «📜 La storia» nel menu della partita; alla fine nel riassunto; si salva con la partita; più avanti
 un «Libro delle storie» nel profilo. Forse un filtro «solo le guerre» se diventa troppo lunga.
