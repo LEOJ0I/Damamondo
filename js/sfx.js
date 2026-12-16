@@ -223,13 +223,42 @@
     secret: (c, o, t) => fanfare(c, o, t, false),
     // la mappa originale (o tutte le 14): la fanfara più lunga, con una seconda salita
     secretBig: (c, o, t) => fanfare(c, o, t, true),
+    // 🧪 Assedio: colpo sul muro di pietra (tonfo sordo e polvere) e sulla porta di legno (botta che rimbomba)
+    stoneHit: (c, o, t) => { L().drum(c, o, t, 120, 45, .3, .35); hiss(c, o, t, { dur: .35, vol: .12, type: 'lowpass', f: 900, f1: 200 }); knock(c, o, t + .05, 180, .06); },
+    woodHit: (c, o, t) => { tone(c, o, t, { f0: 160, f1: 95, type: 'triangle', vol: .22, rel: .25 }); knock(c, o, t, 320, .12); hiss(c, o, t, { dur: .12, vol: .1, f: 1400, q: 1.2 }); },
+    // il muro che crolla: botta, rombo lungo e i sassi che rotolano (la torre più grossa); la porta che si spacca: schianto di legno
+    wallCrash: (c, o, t, { big } = {}) => {
+      L().drum(c, o, t, 90, 30, big ? .45 : .35, big ? 1.4 : 1);
+      hiss(c, o, t, { dur: big ? 1.8 : 1.3, vol: big ? .26 : .2, type: 'lowpass', f: 1500, f1: 120, a: .01 });
+      for (let i = 0; i < (big ? 12 : 8); i++) knock(c, o, t + .1 + Math.random() * (big ? 1.3 : .9), 80 + Math.random() * 160, .08 + Math.random() * .05);
+    },
+    gateBreak: (c, o, t) => {
+      hiss(c, o, t, { dur: .18, vol: .3, f: 2600, q: .6 });   // lo schiocco
+      for (let i = 0; i < 5; i++) tone(c, o, t + .02 + i * .05, { f0: 260 - i * 25 + Math.random() * 40, f1: 90, type: 'sawtooth', vol: .05, rel: .12 });   // il legno che si spezza
+      L().drum(c, o, t + .05, 110, 40, .3, .7);
+      for (let i = 0; i < 6; i++) knock(c, o, t + .25 + Math.random() * .6, 200 + Math.random() * 160, .07);   // le assi che cadono
+    },
+    // il corno di guerra all'inizio dell'assedio: due note lunghe e basse (la seconda sale)
+    horn: (c, o, t) => {
+      [[50, 0, .9], [57, 1.05, 1.5]].forEach(([m, d, l]) => {
+        tone(c, o, t + d, { f0: hz(m) * .97, f1: hz(m), glide: .15, type: 'sawtooth', vol: .07, a: .12, hold: l, rel: .5 });
+        tone(c, o, t + d, { f0: hz(m), type: 'triangle', vol: .14, a: .1, hold: l, rel: .6 });
+        tone(c, o, t + d, { f0: hz(m - 12), type: 'sine', vol: .1, a: .15, hold: l, rel: .6 });
+      });
+    },
+    // le campane della città: a martello quando il nemico arriva in piazza, a festa (più lente e piene) quando la città cade
+    bells: (c, o, t, { big } = {}) => {
+      const bell = (tt, f, v) => { [1, 2.4, 3, 4.2, 5.4].forEach((k, i) => tone(c, o, tt, { f0: f * k, vol: v / (i + 1.3), a: .003, rel: big ? 2.2 - i * .3 : 1.3 - i * .2 })); };
+      const n = big ? 8 : 6, step = big ? .42 : .26;
+      for (let i = 0; i < n; i++) bell(t + i * step, big ? [440, 392, 349, 294][i % 4] : (i % 2 ? 587 : 659), big ? .11 : .09);
+    },
     capNew: (c, o, t) => { [62, 66, 69, 74].forEach((m, i) => tone(c, o, t + i * .11, { f0: hz(m), type: 'triangle', vol: .11, rel: i === 3 ? .7 : .2 })); ting(c, o, t + .33, hz(86), .07); }
   };
 
   // Bilanciamento: quanto alzare ogni effetto (misurato registrandoli: così si sentono tutti a un volume simile)
   const GAIN = { click: 1.6, move: 7, berryThrow: 9, death: 3.2, road: 3.2, upgrade: 3.2, diceRoll: 3.6, coins: 3.4, potion: 3.2, cargo: 3.2,
     select: 3, error: 2.6, deploy: 2.8, board: 2.8, berryGrow: 3.2, bombFly: 2.6, superFly: 2.6, berrySplat: 2.6, shot: 2.4, impact: 2.2,
-    conquer: 2.4, build: 2.2, crumble: 2.4, diceStop: 2.2, mine: 2.2, capNew: 2.4, secret: .7, secretBig: .65, army: 2, turn: 1.8, capLost: 1.4, bombBoom: 1.15, superBoom: 1, erupt: .95, magicShot: 2.4, magicFly: 2.6, magicBoom: 1.6, fuseFly: 2.6, rocks: 2.2, coinShot: 2.4, chestFly: 2.6, chestBoom: 1.4, arrowShot: 2.4, rockFly: 2.6, thunder: 1, fire: 2.2, axeShot: 2.4, sword: 2.4, hooves: 2.6, elephant: 2.4, catapult: 2.4, thud: 2.2, shield: 2.4 };
+    conquer: 2.4, build: 2.2, crumble: 2.4, diceStop: 2.2, mine: 2.2, capNew: 2.4, stoneHit: 2.4, woodHit: 2.4, wallCrash: 2, gateBreak: 2, horn: 1.1, bells: 1.8, secret: .7, secretBig: .65, army: 2, turn: 1.8, capLost: 1.4, bombBoom: 1.15, superBoom: 1, erupt: .95, magicShot: 2.4, magicFly: 2.6, magicBoom: 1.6, fuseFly: 2.6, rocks: 2.2, coinShot: 2.4, chestFly: 2.6, chestBoom: 1.4, arrowShot: 2.4, rockFly: 2.6, thunder: 1, fire: 2.2, axeShot: 2.4, sword: 2.4, hooves: 2.6, elephant: 2.4, catapult: 2.4, thud: 2.2, shield: 2.4 };
   function voice(c, name) { const g = c.createGain(); g.gain.value = GAIN[name] || 2; g.connect(output(c)); return g; }
 
   // Vibrazione (millisecondi: vibra, pausa, vibra…)

@@ -198,4 +198,13 @@ Assedio, secondo giro (FATTO 16 dicembre, approvato e salvato su GitHub):
 - La torre d'assedio: un disegno nuovo (torre di assi con i merli, il ponte alzato e le ruote); quando tocca le mura
   si vede il ponte abbassato di assi tra la torre e il muro.
 - Il Petardiere: un disegno nuovo (col tricorno e il petardo nero con la miccia accesa).
-- Prossime idee per l'aspetto: la città con le case vere dentro le mura, suoni (massi, porta che si spacca, corno, campane).
+- La città con le case vere dentro le mura: DECISO di aspettare. Si disegna quando la «città da costruire» sarà nelle
+  regole (case, strade, campi, granaio, pozzo, caserma), così il disegno segue come funziona davvero.
+
+Assedio, i suoni (16 dicembre) — DA APPROVARE (non ancora salvato su GitHub). Fatti dal browser come gli altri (js/sfx.js):
+- Colpo sul muro: un tonfo sordo con la polvere; sulla porta: una botta di legno che rimbomba.
+- Il muro che crolla: botta, rombo e sassi che rotolano (la torre più forte); la porta che si spacca: schiocco e assi.
+- Il petardo: ora si vede e si sente lo scoppio sulla porta (prima il gioco lo segnava ma le animazioni non lo usavano).
+- Il corno di guerra quando finisce lo schieramento e comincia l'assedio.
+- Le campane a martello quando chi attacca arriva a tenere la piazza; a festa, più lente, quando la città cade.
+- Idea per dopo: una musica apposta per l'assedio; il crepitio del fuoco.
