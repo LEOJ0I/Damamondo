@@ -193,7 +193,7 @@ Assedio, secondo giro (FATTO 16 dicembre, approvato e salvato su GitHub):
   di polvere; i sassi (della porta le assi) volano dai due lati; lo schermo trema un po' (di più per una torre).
   Vale anche per i muri del gioco Classico.
 - La scala: una scala di legno vera dalla truppa fino in cima al muro.
-- La scala rifatta (DA APPROVARE, non ancora su GitHub): si disegna SOPRA la pedina (un po' trasparente, col bordo scuro),
+- La scala rifatta (approvata): si disegna SOPRA la pedina (un po' trasparente, col bordo scuro),
   da fuori fino a dentro le mura, grande quanto la pedina; tolto il segno 🪜 (ripeteva la stessa cosa).
 - La torre d'assedio: un disegno nuovo (torre di assi con i merli, il ponte alzato e le ruote); quando tocca le mura
   si vede il ponte abbassato di assi tra la torre e il muro.
