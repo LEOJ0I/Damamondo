@@ -228,7 +228,7 @@
       const vel = t => t.kind === 'sea' ? dec(t.sea) + ' in mare' + (t.river ? ', ' + dec(t.river) + ' sui fiumi' : '') : t.kind === 'air' ? dec(t.air) + ' dappertutto' : dec(t.land.P);
       const landK = K.filter(k => T[k].kind === 'land');
       const where = k => T[k].lair ? 'solo ' + DM.nameOf(T[k].lair) : T[k].kind === 'sea' ? 'Porto' : ['cap', 'citta', 'acc'].filter(s => DM.SPAWNS[s].includes(k)).map(s => ({ cap: 'Castello', citta: 'Città', acc: 'Accampamento' })[s]).join(', ');
-      return '<section class="rule" id="regM"><h3>🏰 Modalità Medioevo</h3>' + art('Il Medioevo si sceglie in «Nuova partita» (o nella stanza online). Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
+      return '<section class="rule" id="regM"><h3>🏰 Modalità Medioevo</h3>' + art('Il Medioevo si sceglie in «Nuova partita» (o nella stanza online), alla voce «Epoca». Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
         art('La Giungla qui si chiama <b>Foresta</b>: stesse regole (e la sua bacca è la bacca di foresta).', 'La Foresta') +
         art('Non ci sono le cose moderne: niente Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine. Al loro posto ci sono le truppe della tabella, con la magia del Mago e il Drago; sul mare navigano Drakkar e Cocche e il Carro è tirato dai cavalli.', 'Niente cose moderne') +
         table(['Truppa', 'Gittata (cm)', 'Danno', 'Vita', 'Velocità (cm)', 'Note'], K.map(k => { const t = T[k]; return [t.name, t.range ? dec(t.range) : '–', t.dmg ? n(t.dmg) : '–', n(t.hp), vel(t), note[k]]; })) +

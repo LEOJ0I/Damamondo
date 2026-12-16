@@ -70,7 +70,7 @@
     let an = 0;
     const art = (text, title) => `<p class="art"><b>G.${++an}</b> ${title ? `<b>${title}.</b> ` : ''}${text}</p>`;
     return '<section class="rule" id="regG"><h3>⚔️ Guerra e pace 🧪</h3>' +
-      art('Si sceglie in «Nuova partita», alla voce «🧪 Guerra e pace» (solo col 🧪 Laboratorio acceso), anche nel Multiplayer (col Laboratorio di chi crea la stanza), in Damamondo, nelle epoche e nel Classico. Non c’è nello Zombie, nella Macchina del tempo, nella Battaglia e nell’Assedio.', 'Dove si gioca') +
+      art('C’è sempre quando il 🧪 Laboratorio è acceso, anche nel Multiplayer (col Laboratorio di chi crea la stanza), in Damamondo, nelle epoche e nel Classico. Non c’è nello Zombie, nella Macchina del tempo, nella Battaglia e nell’Assedio.', 'Dove si gioca') +
       art('All’inizio della partita nessuno è in guerra. Finché due stati non sono in guerra non si sparano, non si bombardano, non si conquistano le città e il territorio, non si fa l’arrembaggio e le mine dell’uno non scoppiano sotto le truppe dell’altro.', 'All’inizio, la pace') +
       art('Nella tua Capitale, sotto «Altro», c’è il riquadro <b>⚔️ Guerra e pace</b>: dice con chi sei in guerra e con chi in pace. «Dichiara guerra» chiede una conferma e poi vale subito: lo sanno tutti. A un alleato non si dichiara guerra: prima bisogna uscire dall’alleanza.', 'Dichiarare guerra') +
       art('«Proponi la pace» manda una richiesta all’altro stato: la pace c’è solo se accetta. Con la pace la guerra finisce, e per attaccarsi di nuovo bisogna dichiararla un’altra volta.', 'Fare la pace') +

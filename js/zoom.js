@@ -379,7 +379,7 @@
     window.addEventListener('resize', () => { if (V.on) draw(); });
   }
   // il bottone 🔍 c'è solo col 🧪 Laboratorio, nelle partite sulla mappa (non nelle Battaglie e negli Assedi)
-  const show = () => { const b = $('zr'), G = DM.game; if (b) b.hidden = !(DM.Prefs && DM.Prefs.get('lab') && G && !G.bat); };
+  const show = () => { const b = $('zr'), G = DM.game; if (b) b.hidden = !(DM.Prefs && DM.Prefs.get('lab') && G && G.regni && !G.bat); };   // 🧪 lo zoom c'è solo in 👑 Regni
   const play0 = DM.playGame;
   if (play0) DM.playGame = function () { DM.zoomClose(true); const r = play0.apply(this, arguments); show(); return r; };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();

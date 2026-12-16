@@ -440,3 +440,13 @@ Proposte (da decidere):
 - Per ora si guarda soltanto: niente costruzioni e le truppe non si muovono da vicino.
 - Le stagioni si fanno tutte insieme (non solo l'inverno), più avanti.
 - Prossimo passo: decidere quanto è grande un campo e la distanza dalla strada guardando lo zoom, poi «🌾 Costruisci».
+- Deciso il 16 dicembre: 👑 Regni è una modalità vera in «Nuova partita» (solo col 🧪 Laboratorio, anche online),
+  con l'Epoca da scegliere. Il 🔍 c'è solo in Regni. In Regni niente Battaglia e Assedio come tipo di partita.
+- Campo 0,15 × 0,10 cm, allevamento 0,20 × 0,15 cm (cm della mappa normale). Distanza dalla strada: 0,3 o 0,5 cm,
+  da decidere con la foto di prova.
+
+## Il menu (deciso il 16 dicembre)
+- Le epoche non sono più nella «Modalità»: si scelgono nella card «Epoca» (Moderna, Antichità, Medioevo, Polvere da
+  sparo), in Damamondo e in Regni, come «Tipo di partita» per Guerra, Battaglia e Assedio.
+- Col 🧪 Laboratorio guerra e pace e la Storia ci sono sempre (non si possono togliere), tranne Zombie, Macchina del
+  tempo, Battaglia e Assedio.
