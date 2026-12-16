@@ -95,6 +95,71 @@ test('storia: gli episodi (assedio, città che resiste, città che cade dopo l�
   assert.doesNotMatch(txt, /undefined|\{[A-Za-z]+\}|NaN/);
 });
 
+test('storia: i nomi di guerre, paci, alleanze e battaglie (si votano; chi vince decide da solo; i bot non votano)', () => {
+  const G = testGame({ np: 3 });
+  DM.storySetup(G); DM.dipSetup(G);
+  DM.storyCheck(G, -1);
+  const find = k => DM.storyNames(G).find(z => G.story.ev[z.i].k === k);
+  // una guerra in corso tra due persone: si vota, devono dire di sì tutti e due
+  DM.declareWar(G, 0, 1); DM.storyCheck(G, 0);
+  const w = find('war');
+  assert.ok(w && /^La guerra /.test(w.name));
+  assert.deepEqual(DM.storyNameRight(G, w.i, 0), { to: [1], need: 1 });
+  assert.equal(DM.storyNameRight(G, w.i, 2), null, 'chi non c’entra non la nomina');
+  assert.match(DM.storyAskName(G, 0, w.i, 'Guerra delle Paludi'), /Richiesta mandata/);
+  const r = DM.reqsFor(G, 1).find(z => z.k === 'name');
+  assert.match(DM.reqText(G, r), /propone un nuovo nome per «La guerra .*»: «<b>Guerra delle Paludi<\/b>»/);
+  assert.match(DM.answerReq(G, r.id, 1, true), /ora si chiama «Guerra delle Paludi»/);
+  const txt = () => DM.storyText(G).map(x => x.paras.join(' ')).join(' ');
+  assert.match(txt(), /cominciava la Guerra delle Paludi/);
+  // un no: con due persone il nome non passa
+  DM.storyAskName(G, 1, w.i, 'Grande Guerra');
+  assert.match(DM.answerReq(G, DM.reqsFor(G, 0).find(z => z.k === 'name').id, 0, false), /non è passato/);
+  assert.equal(G.story.ev[w.i].nm, 'Guerra delle Paludi');
+  assert.match(DM.storyAskName(G, 0, w.i, 'p<b>'), /Richiesta/, 'il nome si pulisce');
+  G.reqs = [];
+  // alleanza: 2 entra con 0; la guerra ora è di tre persone, basta la maggior parte
+  DM.askAlly(G, 0, 2); DM.answerReq(G, G.reqs.find(z => z.k === 'ally').id, 2, true);
+  DM.storyCheck(G, -1);
+  assert.deepEqual(DM.storyNameRight(G, w.i, 0), { to: [1, 2], need: 1 });
+  DM.storyAskName(G, 0, w.i, 'La guerra lunga');
+  const r2 = G.reqs.find(z => z.k === 'name');
+  assert.match(DM.answerReq(G, r2.id, 1, false), /si aspettano gli altri/);
+  assert.match(DM.answerReq(G, r2.id, 2, true), /ora si chiama «La guerra lunga»/);
+  assert.match(txt(), /cominciava la guerra lunga/);
+  const al = find('ally');
+  assert.ok(al && /^Il patto di /.test(al.name));
+  assert.match(txt(), /il patto di /);
+  // pace: la firmano in due e ha un nome
+  DM.askPeace(G, 0, 1); DM.answerReq(G, G.reqs.find(z => z.k === 'peace').id, 1, true);
+  DM.storyCheck(G, -1);
+  const pc = find('peace');
+  assert.ok(pc && /^La pace di /.test(pc.name));
+  assert.deepEqual(DM.storyNameRight(G, pc.i, 1), { to: [0], need: 1 });
+  // battaglia: decide da solo chi l'ha vinta
+  DM.declareWar(G, 1, 0); DM.storyCheck(G, 1);
+  const us = [0, 1, 2, 3].map(i => DM.addUnit(G, 'S', 0, 30 + i * .3, 30));
+  DM.storyCheck(G, -1);
+  G.units = G.units.filter(u => !us.includes(u));
+  DM.storyCheck(G, 1);
+  const bt = find('loss');
+  assert.ok(bt && /^La battaglia (di|del|della|delle|dei) /.test(bt.name), bt && bt.name);
+  assert.equal(DM.storyNameRight(G, bt.i, 0), null);
+  assert.match(DM.storyAskName(G, 1, bt.i, 'Battaglia del Ponte'), /ora si chiama «Battaglia del Ponte»/);
+  assert.match(txt(), /la Battaglia del Ponte/);
+  // la guerra finisce con uno stato eliminato: decide da solo chi ha vinto
+  const w2 = DM.storyNames(G).filter(z => G.story.ev[z.i].k === 'war').pop();
+  G.players[0].out = true; DM.storyCheck(G, 1);
+  assert.deepEqual(DM.storyNameRight(G, w2.i, 1), { alone: true });
+  assert.equal(DM.storyNameRight(G, w2.i, 0), null);
+  // i bot non votano: in guerra con un bot si decide da soli
+  const B = testGame({ np: 2 }); DM.setBot(B, 1, 'normale'); DM.storySetup(B); DM.dipSetup(B); DM.storyCheck(B, -1);
+  const bw = DM.storyNames(B).find(z => B.story.ev[z.i].k === 'war');
+  assert.deepEqual(DM.storyNameRight(B, bw.i, 0), { alone: true });
+  assert.equal(DM.storyNameRight(B, bw.i, 1), null);
+  assert.doesNotMatch(txt(), /undefined|\{[A-Za-z]+\}|NaN/);
+});
+
 test('storia: non c’è negli Zombie e nelle Battaglie; si salva; i bot giocano e il racconto si scrive', () => {
   const Z = testGame({ np: 2 }); Z.zb = { o: 1 }; DM.storySetup(Z); assert.ok(!Z.story);
   const R = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 11);

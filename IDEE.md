@@ -310,7 +310,19 @@ vanno: «resistette per 9 mesi»), la città che cade dopo l'assedio («Dopo 3 m
 (una città che era già stata sua), la ritirata dopo una battaglia persa (le truppe rimaste si allontanano: verso una
 sua città, oltre il fiume, verso le montagne, nelle paludi, nella giungla, nel deserto…). I bot quasi non si ritirano:
 le ritirate escono soprattutto con le persone.
-Da fare: cambiare i nomi di guerre/paci/alleanze, online «solo
+FATTO anche i nomi (16 dicembre, deciso insieme): guerre, paci, alleanze e battaglie hanno un nome del gioco («La guerra
+di Altaquercia», «La pace di Roccasole», «Il patto di Fonteverde», «La battaglia del fiume»: la città più vicina, se no il
+fiume o il bioma; «La seconda battaglia di…»). Si cambia dalla finestra 📜, riquadro «✏️ I nomi», nel proprio turno:
+- una guerra finita con uno stato eliminato: decide da solo chi ha vinto;
+- una guerra in corso o finita con la pace: si vota tra chi la combatte (i due stati e i loro alleati); arriva la
+  richiesta come per le alleanze; chi propone conta come sì; passa se dice di sì più della metà (in due: tutti e due;
+  2 contro 2 non basta); una proposta alla volta, la nuova toglie la vecchia;
+- paci e alleanze: votano chi le ha firmate; battaglie: decide da solo chi l'ha vinta;
+- i bot non votano (se l'unica persona sei tu, decidi da solo); gli stati eliminati non votano;
+- a partita finita (non online) chi ha vinto può ancora cambiare i nomi delle sue vittorie;
+- un nome nuovo lo sanno tutti (notizia 📜); stesso filtro delle parolacce dei nomi degli stati; fino a 40 lettere.
+Nel racconto: «scoppiava la Guerra delle Paludi», «la guerra «Tempesta»» se il nome non dice cos'è.
+Da fare: online «solo
 quello che hai visto» (per ora durante la partita si legge tutto: sono comunque cose che si vedono sulla mappa), eroi.
 
 Dove si legge: bottone «📜 La storia» nel menu della partita; alla fine nel riassunto; si salva con la partita; più avanti

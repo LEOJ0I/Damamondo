@@ -547,7 +547,7 @@
       if (asked.has(k)) return;
       asked.add(k);
       const who = me.length > 1 ? `<small>Per <b style="color:${pcol(o)}">${G.names[o]}</b>:</small> ` : '';
-      DM.announce({ key: 'req' + r.id + ':' + o, icon: r.k === 'ally' ? '🤝' : r.k === 'use' ? '🙏' : r.k === 'peace' ? '🕊️' : '🏆', text: who + DM.reqText(G, r),
+      DM.announce({ key: 'req' + r.id + ':' + o, icon: r.k === 'ally' ? '🤝' : r.k === 'use' ? '🙏' : r.k === 'peace' ? '🕊️' : r.k === 'name' ? '📜' : '🏆', text: who + DM.reqText(G, r),
         btns: [['Rifiuta', () => answer(r.id, o, false)], ['Accetta', () => answer(r.id, o, true), 'go']] });
     }));
   }
@@ -1236,21 +1236,62 @@
   }
 
   // ---------- 📜 la Storia (🧪 Laboratorio) ----------
-  function openStory() {
+  let storyEdit = -1, storyMsg = '';
+  // chi può dare i nomi da questo telefono, adesso: chi è di turno (online: solo nel proprio turno); a partita finita
+  // (non online) chi ha vinto una guerra o una battaglia, da solo (le votazioni non ci sono più)
+  function storyEditors() {
+    if (G.phase === 'play') return !waitNet() && !botNow() && !DM.isBot(G, G.p) ? [G.p] : [];
+    if (G.phase === 'over' && !online()) return localHumans();
+    return [];
+  }
+  // ✏️ i nomi di guerre, paci, alleanze e battaglie che si possono cambiare da qui
+  function storyNamesUI() {
+    if (!DM.storyNames) return '';
+    const eds = storyEditors();
+    let h = '';
+    DM.storyNames(G).forEach(z => {
+      const o = eds.find(q => { const R = DM.storyNameRight(G, z.i, q); return R && (R.alone || G.phase === 'play'); });
+      if (o === undefined) return;
+      const R = DM.storyNameRight(G, z.i, o), pend = (G.reqs || []).find(r => r.k === 'name' && r.ev === z.i);
+      const how = R.alone ? (eds.length > 1 ? 'decide ' + G.names[o] : 'decidi tu') : 'votano anche ' + R.to.map(q => G.names[q]).join(', ') + ': serve la maggior parte';
+      h += `<div class="storyname"><b>${esc(z.name)}</b> <small>(${esc(how)})</small>` +
+        (pend ? `<br><small>Proposta in attesa: «${esc(pend.nm)}» (di ${esc(G.names[pend.from])})</small>` : '') +
+        (storyEdit === z.i ? `<div class="r"><input id="storyNameIn" maxlength="${DM.STORY_NAME_MAX}" value="${esc(z.name)}" aria-label="Il nuovo nome"><button type="button" class="go" data-storysend="${z.i}:${o}">${R.alone ? 'Cambia' : 'Proponi'}</button></div>`
+          : `<div class="r"><button type="button" data-storyname="${z.i}">✏️ Cambia il nome</button></div>`) + '</div>';
+    });
+    return h ? '<h3>✏️ I nomi</h3><p class="sub">Il nome di una guerra lo decide chi l’ha vinta; finché è in corso (o se finisce con la pace) si vota tra chi la combatte. Le paci e le alleanze: chi le ha firmate. Le battaglie: chi le ha vinte.</p>' + h : '';
+  }
+  function openStory(keep) {
     if (!G || !G.story || !DM.storyText) return;
+    if (!keep) { storyEdit = -1; storyMsg = ''; }
     const C = DM.storyText(G);
     $('storyBody').innerHTML = (C.length && C[0].paras.length ? '' : '<p class="sub">La storia comincia quando comincia la partita.</p>') +
       C.map(c => `<h3>${esc(c.title)}</h3>` + c.paras.map(p => `<p>${esc(p)}</p>`).join('')).join('') +
+      storyNamesUI() + (storyMsg ? `<p class="msg">${esc(storyMsg)}</p>` : '') +
       '<p class="sub">Dai un nome al tuo stato e alle tue città (nella Capitale, sotto «Altro»): la storia userà i tuoi nomi.</p>';
     $('story').hidden = false;
-    const x = $('story').querySelector('[data-storyx]'); if (x) x.focus();
+    const inp = $('storyNameIn');
+    if (inp) { inp.focus(); inp.select(); return; }
+    if (!keep) { const x = $('story').querySelector('[data-storyx]'); if (x) x.focus(); }
   }
   DM.openStory = openStory;
+  function storySend(b) {
+    const [i, o] = b.dataset.storysend.split(':').map(Number), inp = $('storyNameIn');
+    storyMsg = DM.storyAskName(G, o, i, inp ? inp.value : '');
+    storyEdit = -1;
+    seenNews();
+    openStory(true);
+    render();
+  }
   document.addEventListener('click', e => {
     const st = $('story');
     if (!st || st.hidden) return;
+    const ed = e.target.closest('[data-storyname]'), sd = e.target.closest('[data-storysend]');
+    if (ed) { storyEdit = +ed.dataset.storyname; storyMsg = ''; openStory(true); return; }
+    if (sd) { storySend(sd); return; }
     if (e.target.closest('[data-storyx]') || e.target === st) st.hidden = true;
   });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'storyNameIn') { const b = $('story').querySelector('[data-storysend]'); if (b) { e.preventDefault(); storySend(b); } } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('story') && !$('story').hidden) $('story').hidden = true; });
 
   // ---------- Barra dei comandi ----------

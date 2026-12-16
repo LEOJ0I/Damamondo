@@ -71,6 +71,14 @@
     push(G, { k: 'war', a, b });
   }
   const cool = (G, a, b) => { const S = G.story; S.hot = S.hot.filter(p => p !== pair(a, b)); };
+  // il posto di una battaglia: la città più vicina, se no il fiume o il bioma («di Altavalle», «del fiume», «delle montagne»)
+  const PLACE = { M: 'delle montagne', A: 'delle montagne', L: 'della palude', G: 'della giungla', D: 'del deserto', T: 'della tundra', H: 'dei ghiacci', I: 'dei ghiacci', S: 'del mare', F: 'del fiume', P: 'della pianura', V: 'del vulcano', Z: 'del vulcano' };
+  function placeName(G, x, y) {
+    const c = G.sites.filter(z => CITY.includes(z.k) && Math.hypot(z.x - x, z.y - y) <= 5).sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0];
+    if (c) return 'di ' + siteName(G, c);
+    for (let i = 0; i < 8; i++) for (const r of [1, 1.5]) if (DM.bAt(G, x + Math.cos(i * Math.PI / 4) * r, y + Math.sin(i * Math.PI / 4) * r) === 'F') return 'del fiume';
+    return PLACE[DM.bAt(G, x, y)] || 'della pianura';
+  }
   // una ritirata: almeno 2 truppe che erano vicino alla battaglia persa ora sono lontane; verso dove
   function retreats(G, who, was, now) {
     const S = G.story, at = new Map(now.up.map(q => [q[0], q]));
@@ -161,10 +169,15 @@
     if (who >= 0) now.u.forEach((n, o) => {
       const d = (was.u[o] || 0) - n;
       if (o !== who && d >= DM.STORY_LOSS && !now.out[o]) {
-        hostile(G, who, o); push(G, { k: 'loss', a: who, b: o, n: d });
-        // dove: in mezzo alle truppe perse (per vedere se le altre poi si ritirano)
+        hostile(G, who, o);
+        const e = push(G, { k: 'loss', a: who, b: o, n: d });
+        // dove: in mezzo alle truppe perse (il nome della battaglia; e per vedere se le altre poi si ritirano)
         const ids = new Set(now.up.map(q => q[0])), lost = (was.up || []).filter(q => q[1] === o && !ids.has(q[0]));
-        if (lost.length) S.rt.push({ a: who, b: o, x: lost.reduce((t, q) => t + q[2], 0) / lost.length, y: lost.reduce((t, q) => t + q[3], 0) / lost.length, r: G.round });
+        if (lost.length) {
+          const x = lost.reduce((t, q) => t + q[2], 0) / lost.length, y = lost.reduce((t, q) => t + q[3], 0) / lost.length;
+          e.pl = placeName(G, x, y);
+          S.rt.push({ a: who, b: o, x, y, r: G.round });
+        }
       }
     });
     // le ritirate: nel suo turno, chi ha appena perso una battaglia porta via le truppe rimaste lì vicino
@@ -230,13 +243,15 @@
     newcap: ['{A} spostò la capitale a {N}.', '{N} divenne la nuova capitale di {A}.'],
     raze: ['{A} rase al suolo {N}, città di {B}.', '{N}, città di {B}, fu distrutta da {A}.'],
     raze0: ['{N}, città di {B}, andò distrutta.'],
+    lossN: ['{A} vinse {W}: {B} perse {n} truppe.', 'Fu {W}: {B} perse {n} truppe contro {A}.', 'Ci fu {W}, e la vinse {A}: {B} perse {n} truppe.'],
+    lossBigN: ['Ci fu {W}, terribile: {A} distrusse ben {n} truppe di {B}.', 'Fu {W}, una strage: {B} perse {n} truppe contro {A}.'],
     loss: ['In una battaglia {A} distrusse {n} truppe di {B}.', '{B} perse {n} truppe contro {A}.', 'Le truppe di {A} ebbero la meglio: {B} ne perse {n}.'],
     lossBig: ['Ci fu una battaglia terribile: {A} distrusse ben {n} truppe di {B}.', 'Fu una strage: {B} perse {n} truppe contro {A}.'],
     out: ['{A} vinse {W}: di {B} non restava più niente.', 'Fu la fine per {B}: tutte le sue terre erano perdute, e {A} aveva vinto.'],
     out0: ['Fu la fine per {B}: non restava più niente del suo stato.', 'Lo stato di {B} scomparve dalla mappa.'],
     series: ['cominciò una lunga serie di {k} battaglie tra {A} e {B}, che durò fino {fine}: {B} perse {nb} truppe, {A} {na}.',
       'scoppiarono {k} battaglie tra {A} e {B}, una dopo l’altra, fino {fine}: alla fine {B} aveva perso {nb} truppe e {A} {na}.'],
-    ally: ['{L} strinsero un’alleanza.', '{L} decisero di combattere insieme: nacque un’alleanza.', 'Fu firmato un patto: {L} ora erano alleati.'],
+    ally: ['{L} firmarono {P} e diventarono alleati.', '{L} decisero di combattere insieme e strinsero {P}.', '{L} strinsero {P}: ora erano alleati.'],
     leave: ['{A} uscì dall’alleanza con {B}.', 'L’alleanza tra {A} e {B} si ruppe: fu {A} ad andarsene.'],
     siege: ['Le truppe di {A} misero sotto assedio {N}, città di {B}.', 'Da settimane le truppe di {A} stringevano d’assedio {N}.', '{N}, città di {B}, era assediata dalle truppe di {A}.'],
     siege2: ['Ancora una volta {N} fu assediata dalle truppe di {A}.', 'Di nuovo {N} era sotto assedio: c’erano le truppe di {A}.'],
@@ -245,7 +260,7 @@
     retake: ['{A} riconquistò {N}.', '{A} si riprese {N}, che era stata sua.', '{N} tornò a {A}.'],
     retreat: ['Dopo la sconfitta, le truppe di {B} si ritirarono {D}.', 'Le truppe di {B} ripiegarono {D}.', 'Battute, le truppe di {B} si ritirarono {D}.'],
     retreat0: ['Dopo la sconfitta, le truppe di {B} si ritirarono.', 'Battute, le truppe di {B} ripiegarono.'],
-    peace: ['{A} e {B} fecero la pace.', 'Dopo tanto combattere, {A} e {B} firmarono la pace.', 'Finì {W}: {A} e {B} fecero la pace.'],
+    peace: ['{A} e {B} firmarono {P}: finiva {W}.', 'Finiva {W}: {A} e {B} firmarono {P}.', 'Dopo tanto combattere, {A} e {B} firmarono {P}.'],
     win: ['Restava un solo stato, {A}: la vittoria era sua.', 'Non restava nessun altro: la vittoria era di {A}.'],
     winAl: ['Restavano solo alleati: {L} vinsero insieme.']
   };
@@ -254,20 +269,80 @@
   // il nome della guerra: un nome dato (G.story.wn) o la prima città presa o distrutta, o la capitale di chi è stato attaccato
   // (un nome già usato da un'altra guerra tra altri stati non si riusa; tra gli stessi due: «la seconda guerra di…»)
   function warName(G, w, from, seen) {
-    const S = G.story, pk = pair(w.a, w.b), key = pk + '@' + w.r;
-    if (S.wn && S.wn[key]) return S.wn[key];
+    const S = G.story, pk = pair(w.a, w.b);
     const free = n => !seen[n] || seen[n].pk === pk;
     const st = S.ev.find(e => e.k === 'start'), cap = o => { const z = st && st.st.find(q => q[0] === o); return z && 'La guerra di ' + z[1]; };
     const cand = S.ev.slice(from).filter(e => (e.k === 'take' || e.k === 'raze') && pair(e.a, e.b) === pk).map(e => 'La guerra di ' + e.n).concat([cap(w.b), cap(w.a)]);
     return cand.find(n => n && free(n)) || 'La guerra tra ' + G.names[w.a] + ' e ' + G.names[w.b];
   }
+  // ---- i nomi che danno i giocatori (guerre, paci, alleanze, battaglie): e.nm sull'evento ----
+  DM.STORY_NAME_MAX = 40;
+  DM.storyClean = function (t) {
+    t = String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f<>&"`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, DM.STORY_NAME_MAX).trim();
+    if (t && DM.chatClean && DM.chatClean(t).includes('★')) return '';
+    return t;
+  };
+  // come si dice nel racconto un nome dato da un giocatore: «la Grande Guerra», «la guerra «Guerra delle Paludi»»…
+  const ART = /^(il|lo|la|i|gli|le)\s|^l['’]/i;
+  const WORD = { war: ['guerra', 'la '], peace: ['pace', 'la '], loss: ['battaglia', 'la '], ally: ['patto', 'il '] };
+  function phrase(k, n) {
+    if (ART.test(n)) return low(n);
+    if (new RegExp('^' + WORD[k][0], 'i').test(n)) return WORD[k][1] + n;
+    if (k === 'ally' && /^alleanza/i.test(n)) return 'l’' + n;
+    return WORD[k][1] + WORD[k][0] + ' «' + n + '»';
+  }
+  const NTH = ['seconda', 'terza', 'quarta', 'quinta'];
+  let lastNames = [];
+  // chi può cambiare il nome dell'evento i: { alone: true } (decide da solo), { to: chi vota, need: quanti sì servono } o null
+  // guerra finita con uno stato eliminato: chi ha vinto; se no (in corso, finita con la pace) votano le persone della
+  // guerra (i due stati e i loro alleati); paci e alleanze: chi le ha firmate; battaglie: chi l'ha vinta. I bot non votano.
+  DM.storyNameRight = function (G, i, o) {
+    const S = G.story, e = S && S.ev[i];
+    if (!e || !['war', 'peace', 'ally', 'loss'].includes(e.k)) return null;
+    const alive = q => !!G.players[q] && !G.players[q].out, human = q => !(DM.isBot && DM.isBot(G, q));
+    const me = q => q === o && alive(q) && human(q) ? { alone: true } : null;
+    if (e.k === 'loss') return me(e.a);
+    let P;
+    if (e.k === 'war') {
+      const pk = pair(e.a, e.b), end = S.ev.slice(i + 1).find(z => (z.k === 'out' && (z.b === e.a || z.b === e.b)) || (z.k === 'peace' && pair(z.a, z.b) === pk) || (z.k === 'ally' && z.os.includes(e.a) && z.os.includes(e.b)));
+      if (end && end.k === 'out') return me(end.b === e.a ? e.b : e.a);
+      P = [e.a, e.b].concat(...[e.a, e.b].map(q => DM.allies ? DM.allies(G, q) : []));
+    } else P = e.k === 'peace' ? [e.a, e.b] : e.os;
+    const H = [...new Set(P)].filter(q => alive(q) && human(q));
+    if (!H.includes(o)) return null;
+    return H.length === 1 ? { alone: true } : { to: H.filter(q => q !== o), need: Math.floor(H.length / 2) };
+  };
+  // i nomi che si leggono nella storia: [{ i, k, name }]
+  DM.storyNames = G => { DM.storyText(G); return lastNames; };
+  DM.storyItemName = (G, i) => { const z = DM.storyNames(G).find(q => q.i === i); return z ? z.name : ''; };
+  DM.storySetName = function (G, i, n) {
+    const was = DM.storyItemName(G, i), e = G.story.ev[i];
+    e.nm = n;
+    return DM.addNews ? DM.addNews(G, '📜', was + ' ora si chiama «' + n + '».') : '';
+  };
+  // o propone (o, se può, mette subito) un nome nuovo
+  DM.storyAskName = function (G, o, i, raw) {
+    if (!G.story || G.phase === 'num' || G.phase === 'kit' || G.phase === 'cap') return '';
+    const n = DM.storyClean(raw);
+    if (!n) return 'Questo nome non va bene: scegline un altro.';
+    if (!DM.storyNames(G).some(z => z.i === i)) return 'Questo non ha un nome da cambiare.';
+    const R = DM.storyNameRight(G, i, o);
+    if (!R) return 'Non puoi cambiare questo nome.';
+    if (G.story.ev[i].nm === n) return 'Si chiama già così.';
+    if (R.alone) return DM.storySetName(G, i, n);
+    if (G.phase !== 'play') return 'La partita è finita: non si vota più.';
+    G.reqs = (G.reqs || []).filter(r => !(r.k === 'name' && r.ev === i));   // una proposta alla volta: la vecchia decade
+    return DM.makeReq(G, { k: 'name', from: o, ev: i, nm: n, to: R.to, need: R.need, no: [] });
+  };
   // [{ title, paras: [testo…] }]
   DM.storyText = function (G) {
     const S = G.story;
     if (!S) return [];
     const ch = [];
     let lastR = -1, para = null, n = 0, curY = 0;
-    const seen = {}, warOf = {};   // warOf: il nome della guerra in corso tra due stati   // i nomi delle guerre già usati («La seconda guerra di…»)
+    const seen = {}, warOf = {}, placeOf = {}, bseen = {};   // seen: i nomi delle guerre già usati («La seconda guerra di…»); warOf: il nome della guerra in corso tra due stati
+    const names = lastNames = [];
+    const st0 = S.ev.find(e => e.k === 'start'), capName = q => { const z = st0 && st0.st.find(c => c[0] === q); return z ? z[1] : G.names[q]; };
     const E = S.ev;
     const say = (e, text) => {
       if (!text) return;
@@ -302,8 +377,12 @@
         let W = '';
         if (same.length === 1) {   // il nome della guerra; lo stesso nome un'altra volta: «la seconda guerra di…»
           const base = warName(G, e, i, seen), k = (seen[base] = { pk: pair(e.a, e.b), k: seen[base] ? seen[base].k + 1 : 1 }).k;
-          W = low(k > 1 ? base.replace(/^La guerra/, 'La ' + ['seconda', 'terza', 'quarta', 'quinta'][Math.min(k - 2, 3)] + ' guerra') : base);
+          const nm = k > 1 ? base.replace(/^La guerra/, 'La ' + NTH[Math.min(k - 2, 3)] + ' guerra') : base;
+          W = e.nm ? phrase('war', e.nm) : low(nm);
           warOf[pair(e.a, e.b)] = W;
+          const pm = /^La guerra di (.+)$/.exec(base);
+          placeOf[pair(e.a, e.b)] = pm ? pm[1] : capName(e.a);
+          names.push({ i, k: 'war', name: e.nm || nm });
         }
         const B = and(same.map(w => G.names[w.b]));
         say(e, pick(same.length > 1 && e.d ? T.warAll : e.d ? T.warD : T.war, i, e.r).replace('{B}', B).replace('{W}', W));
@@ -325,7 +404,16 @@
         // tante battaglie di fila tra gli stessi due stati: una frase sola, con le perdite di tutti e due
         const same = [e], pk = pair(e.a, e.b);
         while (E[i + 1] && E[i + 1].k === 'loss' && pair(E[i + 1].a, E[i + 1].b) === pk) same.push(E[++i]);
-        if (same.length < 3) { same.forEach((z, j) => say(Object.assign({}, z, { n2: String(z.n) }), pick(z.n >= 8 ? T.lossBig : T.loss, i - same.length + 1 + j, z.r))); continue; }
+        if (same.length < 3) {
+          same.forEach((z, j) => {
+            const zi = i - same.length + 1 + j;
+            if (!z.pl) { say(Object.assign({}, z, { n2: String(z.n) }), pick(z.n >= 8 ? T.lossBig : T.loss, zi, z.r)); return; }
+            const base = 'La battaglia ' + z.pl, k = bseen[base] = (bseen[base] || 0) + 1, nm = k > 1 ? base.replace(/^La battaglia/, 'La ' + NTH[Math.min(k - 2, 3)] + ' battaglia') : base;
+            names.push({ i: zi, k: 'loss', name: z.nm || nm });
+            say(Object.assign({}, z, { n2: String(z.n) }), pick(z.n >= 8 ? T.lossBigN : T.lossN, zi, z.r).replace('{W}', z.nm ? phrase('loss', z.nm) : low(nm)));
+          });
+          continue;
+        }
         const lost = o => same.filter(z => z.b === o).reduce((t, z) => t + z.n, 0), b = lost(e.b) >= lost(e.a) ? e.b : e.a, a = b === e.b ? e.a : e.b;
         const end = same[same.length - 1].r, na = lost(a);
         const txt = pick(T.series, i, e.r).replace('{k}', same.length).replace('{fine}', (DM.storyDate(end).y === DM.storyDate(e.r).y ? shortDate(end) : DM.storyDateText(end)).replace(/^nella /, 'alla ')).replace('{nb}', lost(b)).replace('{na}', na ? 'ne perse ' + na : 'quasi nessuna');
@@ -334,12 +422,21 @@
         continue;
       }
       else if (e.k === 'out') say(e, pick(e.a >= 0 ? T.out : T.out0, i, e.r).replace('{W}', warOf[pair(e.a, e.b)] || 'la guerra'));
-      else if (e.k === 'ally') say(Object.assign({}, e, { L: and(e.os.map(o => G.names[o])) }), pick(T.ally, i, e.r));
+      else if (e.k === 'ally') {
+        const nm = 'Il patto di ' + capName(e.os[0]);
+        names.push({ i, k: 'ally', name: e.nm || nm });
+        say(Object.assign({}, e, { L: and(e.os.map(o => G.names[o])) }), pick(T.ally, i, e.r).replace('{P}', e.nm ? phrase('ally', e.nm) : low(nm)));
+      }
       else if (e.k === 'siege') say(e, pick(e.ag ? T.siege2 : T.siege, i, e.r));
       else if (e.k === 'held') say(e, pick(T.held, i, e.r).replace('{m}', months(e.g)));
       else if (e.k === 'retreat') say(e, pick(e.to ? T.retreat : T.retreat0, i, e.r).replace('{D}', e.to));
       else if (e.k === 'leave') say(e, pick(T.leave, i, e.r));
-      else if (e.k === 'peace') { say(e, pick(T.peace, i, e.r).replace('{W}', warOf[pair(e.a, e.b)] || 'la guerra')); delete warOf[pair(e.a, e.b)]; }
+      else if (e.k === 'peace') {
+        const pk = pair(e.a, e.b), nm = 'La pace di ' + (placeOf[pk] || capName(e.a));
+        names.push({ i, k: 'peace', name: e.nm || nm });
+        say(e, pick(T.peace, i, e.r).replace('{W}', warOf[pk] || 'la guerra').replace('{P}', e.nm ? phrase('peace', e.nm) : low(nm)));
+        delete warOf[pk];
+      }
       else if (e.k === 'win') say(Object.assign({}, e, { L: e.ws ? and(e.ws.map(o => G.names[o])) : '' }), pick(e.ws ? T.winAl : T.win, i, e.r));
     }
     return ch.filter(c => c.paras.length).map(c => ({ title: c.title, paras: c.paras.map(p => p.join(' ')) }));

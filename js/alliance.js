@@ -77,7 +77,7 @@
   };
 
   // ---- richieste ----
-  const KIND = { ally: 'l’alleanza', use: 'il permesso', win: 'la vittoria insieme', peace: 'la pace' };
+  const KIND = { ally: 'l’alleanza', use: 'il permesso', win: 'la vittoria insieme', peace: 'la pace', name: 'il nuovo nome' };
   function makeReq(G, r) {
     tidy(G);
     G.reqs = G.reqs || [];
@@ -88,6 +88,7 @@
     G.reqs.push(r);
     return 'Richiesta mandata a ' + list(G, r.to) + ': aspetta la risposta.';
   }
+  DM.makeReq = makeReq;   // (📜 la Storia: i nomi di guerre, paci, alleanze si votano)
   // alleanza: i due gruppi (giocatore da solo o squadra) diventano una squadra sola; devono dire di sì tutti gli altri
   DM.askAlly = function (G, from, to) {
     if (!alive(G, from) || !alive(G, to) || from === to) return 'Giocatore non valido.';
@@ -116,16 +117,18 @@
       if (r.k === 'use') { const s = DM.siteById(G, r.s); return !!s && s.o === r.to[0] && !DM.canUseSite(G, r.from, s); }
       if (r.k === 'win') return DM.onlyAllies(G) && r.to.every(o => DM.allied(G, r.from, o));
       if (r.k === 'peace') return inWar(G, r.from, r.b);
+      if (r.k === 'name') { const R = DM.storyNameRight && DM.storyNameRight(G, r.ev, r.from); return !!R && !R.alone && r.to.every(o => R.to.includes(o)); }
       return false;
     });
     if (!G.reqs.length) delete G.reqs;
   }
   DM.tidyReqs = tidy;
   // le richieste che aspettano la risposta di o
-  DM.reqsFor = (G, o) => (G.reqs || []).filter(r => r.to.includes(o) && !r.ok.includes(o));
+  DM.reqsFor = (G, o) => (G.reqs || []).filter(r => r.to.includes(o) && !r.ok.includes(o) && !(r.no || []).includes(o));
   DM.reqText = function (G, r) {
     if (r.k === 'ally') return '<b>' + esc(G.names[r.from]) + '</b> chiede di fare un’alleanza' + (r.to.length > 1 ? ' (con ' + esc(list(G, r.to)) + ')' : '') + '. Tra alleati non ci si conquista e non ci si spara, e gli edifici si usano insieme.';
     if (r.k === 'use') { const s = DM.siteById(G, r.s); return '<b>' + esc(G.names[r.from]) + '</b> chiede di usare il tuo ' + (s ? DM.nameOf(s.k) : 'edificio') + ' (finché non togli il permesso).'; }
+    if (r.k === 'name') return '<b>' + esc(G.names[r.from]) + '</b> propone un nuovo nome per «' + esc(DM.storyItemName ? DM.storyItemName(G, r.ev) : '') + '»: «<b>' + esc(r.nm) + '</b>».' + (r.to.length > 1 ? ' Il nome cambia se dice di sì la maggior parte.' : '');
     if (r.k === 'peace') return '<b>' + esc(G.names[r.from]) + '</b> propone la pace: la guerra finisce, e per attaccarvi di nuovo bisognerà dichiarare guerra.';
     return '<b>' + esc(G.names[r.from]) + '</b> propone di vincere insieme: la partita finisce e vince l’alleanza.';
   };
@@ -133,7 +136,21 @@
   DM.answerReq = function (G, id, by, yes) {
     tidy(G);
     const r = (G.reqs || []).find(z => z.id === id);
-    if (!r || !r.to.includes(by) || r.ok.includes(by)) return '';
+    if (!r || !r.to.includes(by) || r.ok.includes(by) || (r.no || []).includes(by)) return '';
+    if (r.k === 'name') {   // 📜 i nomi: basta la maggior parte (chi propone conta come sì; i bot non votano)
+      if (!yes) {
+        r.no.push(by);
+        if (r.no.length <= r.to.length - r.need) return 'Hai detto di no: si aspettano gli altri.';
+        G.reqs = G.reqs.filter(z => z !== r); tidy(G);
+        return DM.addNews(G, '🚫', 'Il nome «' + r.nm + '» proposto da ' + G.names[r.from] + ' non è passato.', [r.from].concat(r.to));
+      }
+      r.ok.push(by);
+      if (r.ok.length < r.need) return 'Hai detto di sì: si aspettano gli altri.';
+      G.reqs = G.reqs.filter(z => z !== r);
+      const m = DM.storySetName(G, r.ev, r.nm);
+      tidy(G);
+      return m;
+    }
     if (!yes) {
       G.reqs = G.reqs.filter(z => z !== r); tidy(G);
       return DM.addNews(G, '🚫', G.names[by] + ' ha detto di no a ' + KIND[r.k] + ' di ' + G.names[r.from] + '.', [r.from, by]);
