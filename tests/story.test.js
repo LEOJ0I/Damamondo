@@ -177,3 +177,14 @@ test('storia: non c’è negli Zombie e nelle Battaglie; si salva; i bot giocano
   assert.ok(txt.length > 100);
   assert.doesNotMatch(txt, /undefined|\{[A-Za-z]+\}|NaN|Città \d/);
 });
+
+test('storia e guerra e pace: i capitoli delle Regole (solo nel Laboratorio, mai nelle pagine pubbliche)', () => {
+  const T = DM.storyRulesHTML(), W = DM.dipRulesHTML();
+  assert.match(T, /id="regT"[\s\S]*📜 La Storia 🧪[\s\S]*mezzo mese[\s\S]*✏️ I nomi/);
+  assert.match(W, /id="regG"[\s\S]*Guerra e pace 🧪[\s\S]*Dichiara guerra[\s\S]*Proponi la pace/);
+  const fs = require('fs'), path = require('path');
+  for (const f of ['regole.html', 'llms.txt', 'llms-full.txt']) {
+    const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    assert.doesNotMatch(t, /Laboratorio|Scrivi la storia|regT|regG/, f + ': il Laboratorio resta segreto');
+  }
+});

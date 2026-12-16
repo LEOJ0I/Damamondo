@@ -275,6 +275,19 @@
     const cand = S.ev.slice(from).filter(e => (e.k === 'take' || e.k === 'raze') && pair(e.a, e.b) === pk).map(e => 'La guerra di ' + e.n).concat([cap(w.b), cap(w.a)]);
     return cand.find(n => n && free(n)) || 'La guerra tra ' + G.names[w.a] + ' e ' + G.names[w.b];
   }
+  // ---- il capitolo delle Regole (🧪: si legge nel menu Regole solo col Laboratorio acceso) ----
+  DM.storyRulesHTML = function () {
+    let an = 0;
+    const art = (text, title) => `<p class="art"><b>T.${++an}</b> ${title ? `<b>${title}.</b> ` : ''}${text}</p>`;
+    return '<section class="rule" id="regT"><h3>📜 La Storia 🧪</h3>' +
+      art('Si sceglie in «Nuova partita», alla voce «🧪 📜 Scrivi la storia» (solo col 🧪 Laboratorio acceso), anche nel Multiplayer (col Laboratorio di chi crea la stanza), in Damamondo, nelle epoche e nel Classico. Non cambia le regole: racconta soltanto. Non c’è nello Zombie, nella Macchina del tempo, nella Battaglia e nell’Assedio (lì c’è già il loro racconto).', 'Che cos’è') +
+      art('Il gioco scrive la partita come un libro di storia, solo con cose successe davvero: gli stati e le loro capitali, le città fondate, prese e distrutte, le guerre, le battaglie (da ' + DM.STORY_LOSS + ' truppe perse in un turno; tante di fila diventano «una lunga serie di battaglie»), gli assedi (truppe nemiche intorno a una città per almeno 2 mesi), le città che resistono, le riconquiste, le ritirate dopo una battaglia persa, le alleanze, le paci, chi viene sconfitto e chi vince.', 'Cosa racconta') +
+      art('Un giro è mezzo mese: la partita comincia nella prima metà di marzo del primo anno, 6 giri sono una stagione e 24 un anno. Il racconto ha un capitolo per ogni anno.', 'Il tempo') +
+      art('Si legge col bottone <b>📜</b> in alto, durante la partita, e alla fine con «📜 Leggi la storia della partita». Si salva insieme alla partita.', 'Dove si legge') +
+      art('La storia usa i nomi che dai al tuo stato e alle tue città (nella Capitale, sotto «Altro»). Le città senza nome ne ricevono uno inventato.', 'I nomi delle città') +
+      art('Guerre, paci, alleanze e battaglie hanno un nome dato dal gioco («La guerra di Altavalle», «La pace di Roccasole», «Il patto di Fonteverde», «La battaglia del fiume»). Si cambia nella finestra 📜, riquadro «✏️ I nomi», nel proprio turno. Una guerra finita con uno stato eliminato la rinomina da solo chi l’ha vinta; una guerra in corso o finita con la pace si vota tra chi la combatte (i due stati e i loro alleati): chi propone conta come sì e il nome cambia se dice di sì più della metà (in due, tutti e due). Le paci e le alleanze le votano chi le ha firmate; una battaglia la rinomina da solo chi l’ha vinta. I bot e gli stati sconfitti non votano. Un nome nuovo lo sanno tutti.', 'I nomi di guerre, paci, alleanze e battaglie') +
+      '</section>';
+  };
   // ---- i nomi che danno i giocatori (guerre, paci, alleanze, battaglie): e.nm sull'evento ----
   DM.STORY_NAME_MAX = 40;
   DM.storyClean = function (t) {

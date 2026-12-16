@@ -9,6 +9,7 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 - Mostrare un'anteprima delle cose nuove e aspettare l'ok.
 - Spiegare bene ogni modifica prima di farla; dire sempre la propria opinione.
 - "Dimmi solo" / "non fare niente" = solo rispondere, nessuna modifica.
+- Se "vai pure" arriva prima di cominciare un lavoro, alla fine si salva su GitHub direttamente (dopo le prove), con l'anteprima.
 - Salvare su GitHub solo dopo "vai pure"; niente PR. Anche "va bene" vuol dire salvare, ma va letto nel contesto ("vai pure" è più chiaro).
 - I punti dell'Assedio (e i prezzi delle truppe) non si cambiano senza decidere insieme. "Non partire subito" = prima spiegare.
 - Nei testi del gioco "istantaneamente", mai "teletrasporto".
@@ -321,6 +322,8 @@ fiume o il bioma; «La seconda battaglia di…»). Si cambia dalla finestra 📜
 - i bot non votano (se l'unica persona sei tu, decidi da solo); gli stati eliminati non votano;
 - a partita finita (non online) chi ha vinto può ancora cambiare i nomi delle sue vittorie;
 - un nome nuovo lo sanno tutti (notizia 📜); stesso filtro delle parolacce dei nomi degli stati; fino a 40 lettere.
+Le regole (16 dicembre): nel Regolamento, solo col Laboratorio acceso, i capitoli «⚔️ Guerra e pace 🧪» (G.1-G.6) e
+«📜 La Storia 🧪» (T.1-T.6); mai in regole.html, llms.txt e llms-full.txt (c'è una prova che lo controlla).
 Nel racconto: «scoppiava la Guerra delle Paludi», «la guerra «Tempesta»» se il nome non dice cos'è.
 Da fare: online «solo
 quello che hai visto» (per ora durante la partita si legge tutto: sono comunque cose che si vedono sulla mappa), eroi.

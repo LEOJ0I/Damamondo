@@ -8,6 +8,8 @@ cambiare le regole o di proporre cose nuove.
   «Non partire subito» = prima spiegare. «Dimmi solo» / «non fare niente» = solo rispondere, nessuna modifica.
 - **Anteprima.** Mostra un'anteprima delle cose nuove (foto dal browser) e aspetta l'ok.
 - **Salvare su GitHub solo dopo l'ok:** «vai pure», «salva pure» (anche «va bene», ma va letto nel contesto).
+  Se l'utente dice «vai pure» per cominciare un lavoro, alla fine si salva direttamente (dopo le prove), e si mostra
+  comunque l'anteprima.
   Niente Pull Request: le fa l'utente. Mai forzare il push; se il ramo è indietro, unire main.
 - **Provare sempre:** `npm test` e `npm run test:browser`. Dopo modifiche al JS: `npm run pagine` (rifà regole.html,
   llms.txt, llms-full.txt, sw.js, js/version.js). Se cambiano le regole delle epoche: `npm run pdf`
