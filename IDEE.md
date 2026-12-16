@@ -424,3 +424,10 @@ Proposte (da decidere):
 - Legno e pietra (in Regni non c'è il dado: si possono avere più materiali, anche rari): proposta B leggera, pochi
   materiali solo per gli edifici più grandi. Da decidere, perché va contro «edifici solo coi soldi».
 - Città custom col cibo dentro (case = gente, campi = cibo, granai = scorte per l'inverno).
+- Il trasporto (deciso il 16 dicembre): restano sempre le strade, come oggi (spostano istantaneamente soldi,
+  materiali e cibo tra gli edifici collegati). Proposta per gli edifici piccoli (campi, allevamenti): un campo vicino
+  a una strada o a un edificio collegato conta come collegato (i contadini portano il raccolto a piedi). Le distanze
+  delle regole si misurano sempre in cm della mappa normale, non di quella con lo zoom: la distanza giusta (circa
+  0,5 cm della mappa?) si decide quando si vede quanto è grande un campo. Un campo lontano da tutto produce lo
+  stesso, ma il cibo resta lì finché non arriva una strada o un Carro; se la strada è tagliata il cibo resta nei
+  campi e il nemico può razziarlo.
