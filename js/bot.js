@@ -589,6 +589,7 @@
     if (L.mines) yield* mines();
 
     // 7) cure (Medioevo: il Mago), arrembaggi (Polvere da sparo: la Fregata), spari e bombe (prima di muoversi, con chi è già in portata)
+    if (G.bat && G.bat.siege && DM.siegeBotActs) for (const z of DM.siegeBotActs(G, o)) yield say({ msg: z.msg }, 'act', [z.x, z.y]);   // 🧪 Assedio: torri, scale, torre d'assedio
     yield* heals();
     yield* boards();
     yield* shootAll();
@@ -637,6 +638,7 @@
         let goal = null, score = 0, isMarch = false;
         // 🧪 Battaglie storiche: gli ordini della battaglia (gli Immortali per il sentiero, i Greci al loro posto)
         const hg = G.bat && G.bat.hist && kind === 'land' && st[0] > 0 && !T[u.t].heal && DM.histBotGoal ? DM.histBotGoal(G, u, E) : null;
+        const sgx = SG && DM.siegeBotGoal ? DM.siegeBotGoal(G, u) : null;   // 🧪 Assedio: le torri, le scale, la torre d'assedio
         // Polvere da sparo: i tesori. Un forziere che si vede (la Mongolfiera l'ha trovato): ci va la truppa di terra libera più vicina
         const gold = goldFor(u);
         const onlyCarts = !own().some(v => T[v.t].kind === 'land' && v.t !== 'C');
@@ -684,6 +686,8 @@
           }
         } else if (hg) {
           if (hg.p) { goal = () => pathTo(u, hg.p, hg.keep); score = hg.score; }   // ({ hold: true }: resta dov'è)
+        } else if (sgx) {
+          if (sgx.p) { goal = () => pathTo(u, sgx.p, sgx.keep); score = sgx.score; } else if (sgx.at) { goal = sgx.at; score = sgx.score; }
         } else if (SG && kind === 'land' && st[0] > 0 && !T[u.t].heal && (o === SG.def || T[u.t].siege)) {
           const g = siegeGoal(u, st);   // 🧪 Assedio: chi difende sta dentro le mura; le macchine e gli Arieti vanno alle mura (o alla città)
           if (g) { goal = g.goal; score = g.score; }
@@ -835,6 +839,7 @@
     }
     // 9) di nuovo cure, arrembaggi e spari, con chi si è avvicinato
     yield* mount();
+    if (G.bat && G.bat.siege && DM.siegeBotActs) for (const z of DM.siegeBotActs(G, o)) yield say({ msg: z.msg }, 'act', [z.x, z.y]);   // 🧪 Assedio: torri, scale, torre d'assedio
     yield* heals();
     yield* boards();
     yield* shootAll();
@@ -1157,7 +1162,8 @@
       if (G.bat && G.bat.siege) {   // 🧪 Assedio: il pezzo a tiro (prima le porte, poi il più rovinato), finché le mura chiudono la strada alla città
         const city = DM.siegeCity(G);
         if (!city || !DM.wallBetween(G, o, u.x, u.y, city.x, city.y)) return null;
-        return (G.walls || []).filter(w => foe(w) && DM.segD(u.x, u.y, w) <= R).sort((a, b) => ((b.gate ? 1 : 0) - (a.gate ? 1 : 0)) || a.hp - b.hp)[0] || null;
+        const manned = w => T[u.t].siege && !T[u.t].siegeOnly && w.tower && DM.siegeTowerUnit && DM.siegeTowerUnit(G, w) ? 1 : 0;   // le macchine: prima le torri con qualcuno sopra (crollando, chi c'è sopra cade)
+        return (G.walls || []).filter(w => foe(w) && DM.segD(u.x, u.y, w) <= R).sort((a, b) => (manned(b) - manned(a)) || ((b.gate ? 1 : 0) - (a.gate ? 1 : 0)) || a.hp - b.hp)[0] || null;
       }
       if (G.bat && G.bat.hist) {   // 🧪 Battaglie storiche: il muro tra chi attacca e la sua meta (prima la porta, poi il più rovinato)
         const dst = DM.histDest && DM.histDest(G, o);

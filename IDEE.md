@@ -96,7 +96,8 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    la linea gialla. Bot contro bot: Francesi circa 1 su 4 (senza colonne e con 4 Cannoni alleati: sempre Alleati).
    Da fare più avanti: Campaldino, poi quelle sul mare. Idea: un terreno «Collina» solo per le Battaglie (più dolce
    della Montagna, disegnato verde).
-4. Assedio più immersivo.
+4. Assedio più immersivo: vedi la sezione «Idea: l'Assedio più immersivo» qui sotto. FATTO: truppe sulle torri,
+   torri in più, scale e torre d'assedio. Poi: petardo (Polvere), fossato e ponte levatoio, aspetto, suoni e racconto.
 5. Assedi storici: Troia, Siracusa, Alesia, Gerusalemme 1099, Orléans, Vienna, Costantinopoli.
 6. La Storia.
 7. Due libri delle regole.
@@ -123,3 +124,45 @@ Si sceglie nel negozio durante lo schieramento: le truppe vanno nella riserva (q
 - Prove bot contro bot (150 partite, piccola): Difensivo quasi sempre primo, Assalto quasi sempre ultimo, Assalto aereo 18-0,
   Drago 5-13. Ritocchi provati (più tiratori negli Assalti, 2 Elicotteri nell'Aereo): non cambiano quasi niente.
 - Ritirata (idea per Regni): tutto l'esercito lascia il campo, si salvano le truppe nella propria zona di partenza.
+
+## Idea: l'Assedio più immersivo (idee raccolte il 12 dicembre)
+Le idee del giocatore:
+- Torri sulle mura: si piazzano sulle mura della città, una truppa sopra per torre, con la gittata doppia.
+- Città da costruire: dentro case, campi coltivati e altri edifici.
+
+Le proposte di Claude:
+- Per chi attacca:
+  - Torre d'assedio: veicolo lento che porta truppe; quando arriva attaccato alle mura, chi c'è dentro scende oltre
+    le mura senza abbatterle (bilancia le torri di chi difende).
+  - Scale: la fanteria sale sulle mura, ma ci mette un turno intero e intanto è scoperta.
+  - Petardo (Polvere da sparo): una carica da attaccare a una porta per farla saltare.
+  - Bruciare i campi: si tolgono le scorte a chi difende.
+- Per chi difende: fossato (rallenta chi arriva) e ponte levatoio sulle porte.
+- Assedio per fame: con la città circondata, chi difende ha scorte per un certo numero di giri; granaio, campi e pozzo
+  le allungano; quando finiscono, la città si indebolisce a ogni giro.
+- La città costruita: ogni edificio deve servire a qualcosa nell'assedio.
+  Case: formano le strade (si combatte strada per strada fino alla piazza). Campi e granaio: scorte.
+  Pozzo: senza, le scorte finiscono prima. Caserma: i rinforzi entrano dentro la città.
+  Prima città già pronte secondo il numero mappa, poi un editor per costruirle durante lo schieramento, con i punti.
+- Aspetto e suoni: mura con crepe e macerie, la breccia resta visibile; fuoco e fumo; bandiere che cambiano colore
+  quando si prende la piazza; suoni di massi, porte che si spaccano, corno e campane; una musica per l'assedio.
+- Il racconto: la città ha un nome (per esempio «Rocca di Montefosco»); messaggi come «La porta nord cede!»;
+  alla fine un cronista racconta l'assedio.
+
+Ordine proposto:
+1. Truppe sulle torri.
+2. Torre d'assedio e scale (per bilanciare; meglio fare 1 e 2 insieme).
+3. Assedio per fame.
+4. Costruire la città (il lavoro più grande).
+
+Deciso e FATTO (16 dicembre), punti 1 e 2 insieme:
+- Torri in più: chi difende le fa nello schieramento su un pezzo di muro, 3 punti l'una, senza un massimo.
+- Una truppa a piedi per torre, gittata doppia (non si somma alla collina); da fuori metà danno, il corpo a corpo
+  da sotto non arriva (solo dalla scala o da dentro le mura). Salire e scendere costano una mossa.
+- Torre distrutta: chi c'è sopra cade dentro le mura e perde metà della vita.
+- Scale: fanteria di chi attacca entro 0,8 cm dal muro; prende mossa e sparo del turno, scoperta; il turno dopo scavalca.
+- Torre d'assedio: solo chi attacca, 6 punti, vita 3.000, lenta come l'Ariete, 6 truppe a piedi; attaccata alle mura
+  le fa scendere dentro la città.
+- Bot contro bot (168 assedi): chi attacca vince il 60% (prima il 63%); nelle città medie il 37% (prima il 54%).
+- Fame e città da costruire: si fanno nell'Assedio dopo, quando avremo deciso come funzionano in Damamondo Regni.
+

@@ -357,9 +357,11 @@
   function wallInfo(w) {
     const mine = w.o === G.p && !botNow(), q = DM.cur(G);
     let s = `<b style="color:${pcol(w.o)}">${DM.wallName ? DM.wallName(w) : 'Muro'}${w.up ? ' migliorato ❄️' : ''}</b> · vita ${DM.fmtN(w.hp)}/${DM.fmtN(w.mx)}`;
-    if (!mine) return s + '<br><small>Blocca le truppe di terra; si può colpire con qualsiasi truppa.</small>';
+    if (!mine) return s + '<br><small>Blocca le truppe di terra; si può colpire con qualsiasi truppa.' + (G.bat && G.bat.siege && DM.siegeWallNote && DM.siegeWallNote(G, w) ? ' ' + DM.siegeWallNote(G, w) : '') + '</small>';
     const b = [];
     if (w.up) b.push(btn('walltrig', '❄️ Fai scattare il congelamento', '', 'go'));
+    const sw = G.bat && G.bat.siege && DM.siegeWallActs ? DM.siegeWallActs(G, w) : [];   // 🧪 Assedio: altre torri
+    if (sw.length || (G.bat && G.bat.siege)) return s + row(sw.map(([k, label, no]) => btn('siegewall', label, k, no ? '' : 'go')).join('')) + '<small>' + (DM.siegeWallNote ? DM.siegeWallNote(G, w) : '') + '</small>';
     return s + row(b.join('')) + '<small>' + (w.up ? 'Il pezzo crolla e congela per 2 giri tutte le truppe entro 2 cm, anche le tue.' : 'Blocca le truppe di terra nemiche (gli Elicotteri volano sopra).') + '</small>';
   }
   function unitInfo(u, look) {
@@ -385,6 +387,7 @@
     const on = DM.aboard(G, v);
     const can = G.units.filter(u => u !== v && !DM.boardError(G, v, u));
     let h = T[v.t].riders ? `<br>In groppa: ${on.length ? DM.composition(on) : 'nessuno'} (${on.length} su ${DM.TROOP_CAP[v.t]})` + (v.zz ? ' · 💤 dorme nella Tana' : '')   // Medioevo: i Maghi in groppa al Drago
+      : T[v.t].seats ? `<br>A bordo: ${on.length ? DM.composition(on) : 'nessuno'} (${on.length} su ${T[v.t].seats} truppe a piedi)`   // 🧪 Assedio: la torre d'assedio
       : `<br>A bordo: ${on.length ? DM.composition(on) : 'nessuno'} (${DM.aboardPts(G, v)}/${DM.TROOP_CAP[v.t]} punti truppa)`;
     h += row(on.map(u => btn('unboard', 'Fai scendere ' + DM.trName(u.t, u.o), v.id + ':' + u.id)).join(''));
     h += row(can.map(u => btn('board', 'Fai salire ' + DM.trName(u.t, u.o) + (u.cg || DM.aboard(G, u).length ? ' (carico)' : ''), v.id + ':' + u.id)).join(''));
@@ -719,6 +722,7 @@
     if (u.bn > 0) c.push(chip('🔥 brucia ancora ' + u.bn + ' turni'));
     if (u.oc) c.push(chip('in territorio nemico da ' + u.oc + ' giri'));
     if (u.cg && DM.cargoPts(u.cg) > 0) c.push(chip('📦 ' + DM.fmtInv(u.cg)));
+    if (G.bat && G.bat.siege && DM.siegeChip && DM.siegeChip(G, u)) c.push(chip(DM.siegeChip(G, u)));   // 🧪 Assedio: sulla torre, sulla scala
     if (u.o !== G.p) c.push(chip(G.names[u.o]));
     const head = `<div class="bt"><b style="color:${pcol(u.o)}">${u.g ? 'Esercito ' + u.an : DM.trName(u.t, u.o)}</b><small>${u.g ? DM.armyPts(A) + '/100 punti' : '❤ ' + DM.fmtN(u.hp) + '/' + DM.fmtN(t.hp)}</small></div>`;
     let h = head + `<div class="bc bs">${c.join('')}</div>`;
@@ -727,7 +731,7 @@
     if (G.bat && G.bat.dep) return h + `<div class="ba">${a('battake', '↩️', 'Togli')}${a('deselect', '✕', 'Lascia')}</div><div class="bw">Schieramento: «Togli» la rimette nella riserva. Le mosse e gli spari cominciano quando tutti sono pronti.</div>`;
     const why = DM.shootError(G, u), bt = [], heals = DM.canHeal && DM.canHeal(G, u), hwhy = heals ? DM.healError(G, u) : '';
     bt.push(a('movehint', '🦶', 'Muovi', left > 0 && !u.zz ? 'go' : 'dim'));
-    const noGun = heals && !u.g && !(t.dmg > 0);   // il Mago (Medioevo) e il Frate non combattono: niente Spara
+    const noGun = (heals || t.seats) && !u.g && !(t.dmg > 0);   // (🧪 Assedio: nemmeno la torre d'assedio)   // il Mago (Medioevo) e il Frate non combattono: niente Spara
     if (!noGun) bt.push(heals && !u.g && T[u.t].magic ? a('shootu', '🔥', 'Fuoco', why ? 'dim' : '') : a('shootu', '🎯', 'Spara', why ? 'dim' : ''));
     if (heals) bt.push(a('healu', '✨', 'Cura', hwhy ? 'dim' : 'go'));   // il Mago (Medioevo): cura invece di sparare
     const boards = DM.canRaid && DM.canRaid(G, u), bwhy = boards ? DM.raidError(G, u) : '';
@@ -735,10 +739,13 @@
     if (u.g) { bt.push(a('armyadd', '➕', 'Aggiungi')); bt.push(a('more', '🚪', 'Fai uscire', ui.more ? 'on' : '')); }
     else if (!G.bat) bt.push(a('armyu', '🛡️', 'Esercito'));   // 🧪 Battaglia: niente eserciti
     else bt.push(a('groupu', '👥', 'Gruppo'));   // 🧪 Battaglia: muovere e sparare con più truppe insieme
+    const sAct = G.bat && G.bat.siege && DM.siegeActs ? DM.siegeActs(G, u) : [];   // 🧪 Assedio: sali sulla torre, la scala
+    sAct.forEach(([k, ico, label, no]) => bt.push(a('siegeact', ico, label, no ? 'dim' : 'go', k)));
     bt.push(a('deselect', '✕', 'Lascia'));
     const low = s => s.charAt(0).toLowerCase() + s.slice(1);
     return h + `<div class="ba">${bt.join('')}</div>` + (why && !ui.more && !noGun ? `<div class="bw">${u.zz ? '💤 ' + why : 'Spara: ' + low(why)}</div>` : '') + (heals && hwhy && !ui.more && !A.some(v => v.s) ? `<div class="bw">Cura: ${low(hwhy)}</div>` : '') +
-      (boards && bwhy && !ui.more && !A.some(v => v.s) && !why ? `<div class="bw">Arrembaggio: ${low(bwhy)}</div>` : '');
+      (boards && bwhy && !ui.more && !A.some(v => v.s) && !why ? `<div class="bw">Arrembaggio: ${low(bwhy)}</div>` : '') +
+      sAct.filter(z => z[3] && !ui.more).map(z => `<div class="bw">${z[2]}: ${low(z[3])}</div>`).join('');
   }
   // edificio appena scelto: se sopra non c'è posto per il fumetto, la mappa scende un po'
   function roomForBubble(s) {
@@ -1156,6 +1163,8 @@
     cardok: () => { const c = G.cardsShown && G.cardsShown.shift(); if (c) ui.cardFx = c; },   // dopo l'OK: l'animazione della carta
     upg: k => { resetModes(); ui.mode = 'upg'; ui.upgK = k; ui.msg = k === 'upg_ponte' ? 'Tocca il tuo ponte da portare al liv. 2 (serve un miglioramento per ogni cm).' : k === 'upg_mina' ? 'Tocca la tua mina da migliorare.' : 'Tocca il pezzo di muro da migliorare.'; },
     walltrig: () => { ui.msg = DM.triggerWall(G, ui.selW); ui.selW = null; },
+    siegewall: k => { ui.msg = DM.siegeWallAct(G, ui.selW, k); },   // 🧪 Assedio: altre torri (schieramento)
+    siegeact: k => { ui.msg = DM.siegeAct(G, ui.sel, k); },         // 🧪 Assedio: sali sulla torre, la scala
     moneyin: () => { ui.msg = DM.moveMoney(G, ui.selB, ui.moneyQty || 1000, true); },
     moneyout: () => { ui.msg = DM.moveMoney(G, ui.selB, ui.moneyQty || 1000, false); },
     buyk: k => { if (G.phase === 'play') ui.msg = DM.buy(G, ui.selB, k); },
@@ -1170,7 +1179,7 @@
   };
 
   // azioni dei pulsanti che mostrano un'animazione (le altre: solo pannelli)
-  const FXK = { banksell: 'act', roadsend: 'act', allyleaveyes: 'act', revoke: 'act', buyk: 'act', moneyin: 'act', moneyout: 'act', upg: 'tap', walltrig: 'act', deployhere: 'act', upgrade: 'act', makecap: 'act', inside: 'act', choose: 'act', potion: 'act', cedebto: 'act', load: 'act', unload: 'act',
+  const FXK = { banksell: 'act', roadsend: 'act', allyleaveyes: 'act', revoke: 'act', buyk: 'act', moneyin: 'act', moneyout: 'act', upg: 'tap', walltrig: 'act', siegewall: 'act', siegeact: 'act', deployhere: 'act', upgrade: 'act', makecap: 'act', inside: 'act', choose: 'act', potion: 'act', cedebto: 'act', load: 'act', unload: 'act',
     cedeto: 'act', cedenew: 'act', board: 'act', unboard: 'act', leave: 'act', batbuy: 'act', batsell: 'act', battake: 'act', batauto: 'act' };
   function onAction(e) {
     const b = e.target.closest('[data-act]');

@@ -773,6 +773,16 @@
     }
   };
   const POLVERE_FROM = { K: ['antica', 'K'], C: ['medioevo', 'C'], B: ['vichingo', 'A'], X: ['mercanti', 'X'] };
+  // 🧪 Assedio: la torre d'assedio (in tutte e tre le epoche): alta, di legno, coi merli, il ponte in cima, i piani e le ruote
+  ANTICA_ICONS.W = MEDIOEVO_ICONS.W = POLVERE_ICONS.W = function (c, col) {
+    c.beginPath(); c.moveTo(-.36, .44); c.lineTo(-.27, -.58); c.lineTo(.27, -.58); c.lineTo(.36, .44); c.closePath(); c.fill();
+    [-.29, -.07, .15].forEach(px => c.fillRect(px, -.72, .14, .16));   // i merli
+    c.fillStyle = col; c.fillRect(-.12, -.5, .24, .22);   // il ponte, in alto
+    c.fillRect(-.3, -.18, .6, .05); c.fillRect(-.33, .12, .66, .05);   // i piani
+    c.fillStyle = '#fff'; c.strokeStyle = col; c.lineWidth = .05;
+    [-.24, .24].forEach(px => { c.beginPath(); c.arc(px, .52, .13, 0, 7); c.fill(); c.stroke(); });
+    c.strokeStyle = '#fff';
+  };
   DM.drawTroopIcon = function (c, t, x, y, r, style, col) {
     if (DM.isPolvere && DM.isPolvere()) {
       const w = POLVERE_FROM[t], f = POLVERE_ICONS[t] || (w && (w[0] === 'antica' ? ANTICA_ICONS[w[1]] : w[0] === 'medioevo' ? MEDIOEVO_ICONS[w[1]] : STYLE_ICONS[w[0]][w[1]]));
