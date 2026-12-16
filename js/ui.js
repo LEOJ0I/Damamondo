@@ -385,7 +385,7 @@
     if (look) return s + '<br><small>Truppa di ' + G.names[u.o] + allyMark(u.o) + '.</small>';
     if (u.o === G.p && u.g && !ui.mode) s += '<div class="r"><small>Fai uscire una truppa:</small>' + A.map(v => btn('leave', DM.trName(v.t, v.o) + ' ' + v.hp, v.id)).join('') + '</div>';
     if (u.o === G.p && !u.g) s += transportUI(u);
-    if (u.o !== G.p) s += DM.allied && DM.allied(G, G.p, u.o) ? '<br><small>🤝 Truppa di un tuo alleato (' + G.names[u.o] + ').</small>' : '<br><small>Truppa avversaria.</small>';
+    if (u.o !== G.p) s += DM.allied && DM.allied(G, G.p, u.o) ? '<br><small>🤝 Truppa di un tuo alleato (' + G.names[u.o] + ').</small>' : DM.noWar && DM.noWar(G, G.p, u.o) ? '<br><small>🕊️ Truppa di ' + G.names[u.o] + ': non siete in guerra.</small>' : '<br><small>Truppa avversaria.</small>';
     else if (u === ui.sel && !ui.mode) s += row(btn('deselect', 'Deseleziona'));
     return s;
   }
@@ -438,7 +438,7 @@
       `<input type="number" id="mq" value="${ui.moneyQty || 1000}" min="1000" step="1000" inputmode="numeric" aria-label="Soldi da spostare">` +
       btn('moneyin', 'Porta qui dalla Capitale') + btn('moneyout', 'Manda alla Capitale'));
     if (ui.cedeBTo) h += row('<small>Cedi a:</small>' + G.names.map((n, o) => o !== G.p && !G.players[o].out ? btn('cedebto', n, o) : '').join('') + btn('cancel', 'Annulla'));
-    h += roadUI(s) + cargoUI(s) + permUI(s) + (s.k === 'cap' ? allianceUI() : '');
+    h += roadUI(s) + cargoUI(s) + permUI(s) + (s.k === 'cap' ? dipUI() + allianceUI() : '');
     return h + '<small>Per far entrare una truppa: selezionala e tocca l’edificio.</small>';
   }
 
@@ -501,7 +501,7 @@
     if (al.length) h += '<br><small>Alleati: ' + al.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ') + '. Non vi conquistate e non vi sparate; gli edifici si usano insieme.</small>';
     else h += '<br><small>Con un alleato non vi conquistate, non vi sparate e usate gli edifici l’uno dell’altro. Mettetevi d’accordo anche in chat!</small>';
     DM.reqsFor(G, me).forEach(r => { h += '<p class="req">' + DM.reqText(G, r) + '</p>' + row(btn('reqans', 'Rifiuta', r.id + ':' + me + ':0') + btn('reqans', 'Accetta', r.id + ':' + me + ':1', 'go')); });
-    const wait = (G.reqs || []).filter(r => r.from === me);
+    const wait = (G.reqs || []).filter(r => r.from === me && r.k !== 'peace');
     if (wait.length) h += '<br><small>⏳ Aspetti la risposta: ' + wait.map(r => (r.k === 'ally' ? 'alleanza con ' + G.names[r.b] : r.k === 'use' ? 'permesso da ' + G.names[r.to[0]] : 'vittoria insieme')).join(', ') + '.</small>';
     const b = others.map(o => btn('askally', 'Chiedi alleanza a ' + G.names[o], o));
     if (al.length && DM.onlyAllies(G)) b.unshift(btn('askwin', '🏆 Proponi di vincere insieme', '', 'go'));
@@ -509,6 +509,25 @@
     // uscire chiede conferma (al posto dei pulsanti, così si vede subito)
     h += ui.allyLeave ? '<p class="req">Esci dall’alleanza? Lo sapranno tutti, e le tue truppe dentro gli edifici degli alleati (e le loro nei tuoi) escono subito.</p>' + row(btn('allyleaveyes', 'Sì, esco', '', 'warn') + btn('allyleaveno', 'No')) : row(b.join(''));
     return h + '</div>';
+  }
+  // 🧪 guerra e pace: nella tua Capitale, con chi sei in guerra; dichiarare guerra (chiede conferma) e proporre la pace
+  function dipUI() {
+    if (!G.dip || G.phase !== 'play') return '';
+    const me = G.p, rest = G.players.map((q, i) => i).filter(i => i !== me && !G.players[i].out && !DM.allied(G, me, i));
+    if (!rest.length) return '';
+    const war = rest.filter(o => DM.dipWar(G, me, o)), calm = rest.filter(o => !DM.dipWar(G, me, o));
+    const nm = o => `<b style="color:${pcol(o)}">${esc(G.names[o])}</b>`;
+    let h = '<div class="ally"><b>⚔️ Guerra e pace</b><br><small>' +
+      (war.length ? 'In guerra con ' + war.map(nm).join(', ') + '. ' : 'Non sei in guerra con nessuno. ') +
+      (calm.length ? 'In pace con ' + calm.map(nm).join(', ') + ': non vi sparate e non vi conquistate finché qualcuno non dichiara guerra.' : '') + '</small>';
+    const wait = (G.reqs || []).filter(r => r.from === me && r.k === 'peace');
+    if (wait.length) h += '<br><small>⏳ Aspetti la risposta: la pace con ' + wait.map(r => esc(G.names[r.b])).join(', ') + '.</small>';
+    if (ui.dipWar !== undefined && calm.includes(ui.dipWar)) {
+      return h + '<p class="req">Dichiari guerra a ' + nm(ui.dipWar) + '? Vale subito e lo sapranno tutti.</p>' + row(btn('dipwaryes', 'Sì, guerra', ui.dipWar, 'warn') + btn('dipwarno', 'No')) + '</div>';
+    }
+    const b = calm.map(o => btn('dipwar', '⚔️ Dichiara guerra a ' + esc(G.names[o]), o, 'warn'))
+      .concat(war.filter(o => !DM.isBot(G, o)).map(o => btn('dippeace', '🕊️ Proponi la pace a ' + esc(G.names[o]), o)));
+    return h + (b.length ? row(b.join('')) : '') + '</div>';
   }
   // le richieste per chi gioca su questo telefono (Accetta / Rifiuta sullo schermo) e gli avvisi per tutti
   const asked = new Set();
@@ -527,7 +546,7 @@
       if (asked.has(k)) return;
       asked.add(k);
       const who = me.length > 1 ? `<small>Per <b style="color:${pcol(o)}">${G.names[o]}</b>:</small> ` : '';
-      DM.announce({ key: 'req' + r.id + ':' + o, icon: r.k === 'ally' ? '🤝' : r.k === 'use' ? '🙏' : '🏆', text: who + DM.reqText(G, r),
+      DM.announce({ key: 'req' + r.id + ':' + o, icon: r.k === 'ally' ? '🤝' : r.k === 'use' ? '🙏' : r.k === 'peace' ? '🕊️' : '🏆', text: who + DM.reqText(G, r),
         btns: [['Rifiuta', () => answer(r.id, o, false)], ['Accetta', () => answer(r.id, o, true), 'go']] });
     }));
   }
@@ -1064,6 +1083,11 @@
     allyleave: () => { ui.allyLeave = true; },
     allyleaveyes: () => { ui.allyLeave = false; ui.msg = DM.leaveAlliance(G, G.p); seenNews(); },
     allyleaveno: () => { ui.allyLeave = false; },
+    // 🧪 guerra e pace
+    dipwar: o => { ui.dipWar = +o; },
+    dipwarno: () => { delete ui.dipWar; },
+    dipwaryes: o => { delete ui.dipWar; ui.msg = DM.declareWar(G, G.p, +o); seenNews(); },
+    dippeace: o => { ui.msg = DM.askPeace(G, G.p, +o); },
     revoke: a => { const [id, o] = a.split(':'); const s = DM.siteById(G, id); if (s && s.o === G.p) { ui.msg = DM.revokePerm(G, s, +o); seenNews(); } },
     reqans: a => { const [id, o, y] = a.split(':').map(Number); answer(id, o, !!y); return true; },
     bombmode: k => {

@@ -286,6 +286,11 @@ Le guerre (deciso il 16 dicembre, prima nel 🧪 Laboratorio, nel normale e nel 
   Porto Ventoso», «La pace di Altavalle», «Il patto di Altavalle»); chi ha vinto (o chi ha firmato) può cambiarlo quando
   vuole dalla Storia. Online la partita non aspetta nessuno. Il nome della guerra diventa il titolo del capitolo.
 - Cambia le regole: quando esce dal Laboratorio va nel regolamento e si rifà il PDF.
+- FATTO (16 dicembre, 🧪 Laboratorio): in Nuova partita «🧪 Guerra e pace» (Sì/No, anche online col Laboratorio del capo;
+  non nello Zombie, nella Macchina del tempo, in Battaglia e Assedio). Nella Capitale, sotto «Altro», il riquadro «⚔️ Guerra
+  e pace»: con chi sei in guerra e in pace, «Dichiara guerra» (chiede conferma) e «Proponi la pace». Senza guerra non si
+  spara, non si bombarda, non si conquista, niente arrembaggio e le mine non scoppiano. Un'alleanza finisce la guerra;
+  chi esce da un'alleanza è in pace. I nomi delle guerre e delle paci arrivano con la Storia.
 
 Dove si legge: bottone «📜 La storia» nel menu della partita; alla fine nel riassunto; si salva con la partita; più avanti
 un «Libro delle storie» nel profilo. Forse un filtro «solo le guerre» se diventa troppo lunga.

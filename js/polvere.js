@@ -133,7 +133,7 @@
 
   // ---- l'arrembaggio: la Fregata prende una nave nemica ferita ----
   DM.RAID_R = .5;
-  const foeOf = (G, o) => o !== G.p && !(DM.allied && DM.allied(G, G.p, o));
+  const foeOf = (G, o) => o !== G.p && !(DM.allied && DM.allied(G, G.p, o)) && !(DM.noWar && DM.noWar(G, G.p, o));   // (🧪 senza guerra niente arrembaggio)
   const maxHp = u => u.mx || DM.TROOPS[u.t].hp;
   const boarders = (G, A) => A.filter(v => DM.TROOPS[v.t].board && !v.carried);
   // la nave nemica che si può prendere (la più vicina a una Fregata dell'esercito), se c'è

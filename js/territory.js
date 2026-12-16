@@ -58,7 +58,7 @@
       // Il territorio di un alleato non si conquista.
       // Un bot che passa nella terra di uno stato neutrale (in pace) non la conquista: la pace la rompe solo chi lo decide.
       const calm = DM.atPeace && DM.atPeace(G, u.o, c) && DM.isBot && DM.isBot(G, u.o);
-      if (c >= 0 && c !== u.o && !(DM.allied && DM.allied(G, u.o, c)) && !calm) {
+      if (c >= 0 && c !== u.o && !(DM.allied && DM.allied(G, u.o, c)) && !calm && !(DM.noWar && DM.noWar(G, u.o, c))) {   // (🧪 guerra e pace: senza guerra non si conquista)
         if (u.ocO !== undefined && u.ocO !== c) u.oc = 0;   // è passata nel territorio di un altro giocatore: si ricomincia a contare
         u.ocO = c;
         u.oc = (u.oc || 0) + 1;

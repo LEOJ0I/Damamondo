@@ -20,10 +20,10 @@
   const QUICK = DM.QUICK_CHAT = ['Ciao! 👋', 'Pronto! 👍', 'Dai, inizia! ▶️', 'Aspetta un attimo ⏳', 'Buona fortuna! 🍀', 'Ok!', 'Bella mossa! 👏', 'Ops! 😅', '😀', '😂', '😎', '🤖', '🔥', '🏆'];
   const labOn = () => !!(DM.Prefs && DM.Prefs.get('lab'));   // 🧪 il Laboratorio (Impostazioni) acceso
   const cleanSeed = v => String(v == null ? '' : v).replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 15);
-  const OPTS = { isl: [0, 2], hum: [0, 4], temp: [0, 4], comp: [0, 4], evt: [0, 1], tmr: [0, 3] };   // opzioni della mappa (min, max)
+  const OPTS = { isl: [0, 2], hum: [0, 4], temp: [0, 4], comp: [0, 4], evt: [0, 1], tmr: [0, 3], dip: [0, 1] };   // opzioni della mappa (min, max)
   const OPT_NAMES = { isl: ['Isole', ['Poche', 'Medie', 'Tante']], hum: ['Umidità', ['Bassa', 'Medio bassa', 'Media', 'Medio alta', 'Alta']], temp: ['Temperatura', ['Calda', 'Medio calda', 'Media', 'Medio fredda', 'Fredda']],
     comp: ['Varietà dei biomi', ['Semplicissima', 'Semplice', 'Media', 'Estrema', 'Estremissima']], evt: ['Eventi', ['No', 'Sì']],
-    tmr: ['⏱️ Tempo per turno', ['Nessuno', '1 minuto', '2 minuti', '5 minuti']] };
+    tmr: ['⏱️ Tempo per turno', ['Nessuno', '1 minuto', '2 minuti', '5 minuti']], dip: ['🧪 Guerra e pace', ['No', 'Sì']] };
   const TIMER_MIN = DM.NET_TIMER_MIN = [0, 1, 2, 5];   // il tempo per turno (minuti); nello schieramento di Battaglia e Assedio il doppio
   const TIMER_WARN = 30000;         // negli ultimi 30 secondi il tempo diventa rosso (e suona una volta)
   DM.NET_OPTS = OPT_NAMES;
@@ -744,6 +744,7 @@
         if (s.kind === 'bot') { DM.setBot(G, i, s.lvl); G.looks.push(null); return; }
         G.names[i] = s.name; G.looks.push(s.look || null);
       });
+      if (R.lab && o.dip) DM.dipSetup(G);   // 🧪 guerra e pace (col Laboratorio del capo)
       this.launch(G, special);
     },
     // 🧪 Battaglia e Assedio: il campo viene dalla grandezza e dal numero (niente mappe segrete: lì non ci sono)

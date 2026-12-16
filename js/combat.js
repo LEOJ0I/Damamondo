@@ -93,6 +93,7 @@
     if (!tg) return 'Tocca un bersaglio avversario (truppa, edificio o ponte).';
     const tgo = tg.type === 'units' ? tg.lead.o : tg.type === 'site' ? tg.s.o : tg.type === 'bridge' ? tg.b.o : tg.w.o;
     if (DM.allied && DM.allied(G, G.p, tgo)) return 'È un tuo alleato: per attaccarlo esci prima dall’alleanza.';
+    if (DM.peaceError && DM.peaceError(G, G.p, tgo)) return DM.peaceError(G, G.p, tgo);   // 🧪 guerra e pace: prima si dichiara guerra
     const war = () => DM.breakPeace ? DM.breakPeace(G, G.p, tgo) : '';   // sparare a un neutrale: entra in guerra
     const A = DM.armyOf(G, u), lim = DM.shotLimit(G.round), maxShooters = A.length > 1 ? 2 * lim : 1;
     const inRange = (q, d) => d <= q.st[1] + 1e-9;
@@ -251,6 +252,10 @@
     if (!tg && !area) return 'Tocca un bersaglio (truppa, edificio o ponte).';
     const tx = tg ? tg.x : x, ty = tg ? tg.y : y;
     if (Math.hypot(tx - site.x, ty - site.y) > R) return 'Fuori portata: massimo ' + R + ' cm da questo edificio.';
+    if (G.dip && DM.peaceError) {   // 🧪 guerra e pace: la Bomba non può colpire chi non è in guerra con te
+      const p = [...new Set(DM.bombOwners(G, site, k, tg, x, y))].find(o => DM.peaceError(G, site.o, o));
+      if (p !== undefined) return DM.peaceError(G, site.o, p);
+    }
     site.inv.mat[k]--;
     G.shots += B.shots;
     if (DM.trophyEvent) DM.trophyEvent(G, 'bomb', { o: site.o });
@@ -286,7 +291,7 @@
     return r + DM.vehicleNote(dead);
   };
   // i neutrali (in pace) che si colpirebbero: per chiedere conferma
-  DM.peaceHit = (G, o, os) => DM.atPeace ? [...new Set(os)].filter(x => DM.atPeace(G, o, x)) : [];
+  DM.peaceHit = (G, o, os) => DM.neutralPeace ? [...new Set(os)].filter(x => DM.neutralPeace(G, o, x)) : [];
   // di chi sono le cose che la Bomba colpirebbe
   DM.bombOwners = function (G, site, k, tg, x, y) {
     const B = DM.BOMB[k], area = k === 'superbomba' ? B.radius : B.area || 0, tx = tg ? tg.x : x, ty = tg ? tg.y : y;
