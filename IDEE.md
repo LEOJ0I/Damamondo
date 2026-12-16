@@ -174,7 +174,7 @@ Deciso e FATTO (16 dicembre), punti 1 e 2 insieme:
 ## L'aspetto del gioco (chat del design: disegni, colori, schermate)
 Lavora sul ramo claude/optimistic-cannon-x7k1mh. Cambia solo come si vede il gioco, non le regole.
 
-Assedio, primo giro (16 dicembre) — DA APPROVARE (anteprima mostrata, non ancora salvato su GitHub):
+Assedio, primo giro (FATTO 16 dicembre, approvato e salvato su GitHub):
 - File nuovo js/siegeart.js: solo disegno. In siege.js un solo ritocco: DM.siegeWallPlan, la pianta delle mura
   com'era all'inizio (le regole non cambiano).
 - Crepe: un pezzo di muro, porta o torre sotto 3/4 della vita ha 1 crepa, sotto metà 2 (e i primi sassi ai piedi),
