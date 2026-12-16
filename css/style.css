@@ -413,6 +413,7 @@ ul.profs li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; jus
 /* fine partita */
 .win { margin: 6px 0 10px; font-size: 20px; }
 .win small { display: block; font-size: 14px; opacity: .8; margin-top: 2px; }
+.hist { font-size: 14px; line-height: 1.45; text-align: left; margin: 4px 0 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 214, 90, .12); }
 
 /* ---- Tutorial: il Generale, la freccia che saltella e il cerchio che pulsa ---- */
 .tutbox { position: fixed; left: 50%; transform: translateX(-50%); z-index: 85; width: min(420px, calc(100vw - 24px));
@@ -543,3 +544,21 @@ details.mute button { margin: 4px 6px 0 0; min-height: 38px; }
 .bubble .bs { display: flex; flex-wrap: wrap; }
 .bubble .bs .chip.gold { grid-column: auto; }
 .bubble .bw { margin-top: 5px; font-size: 12px; opacity: .85; }
+
+/* la scelta del kit: riquadri col disegno e la scheda del kit toccato (js/kitcards.js) */
+.sheet.kitbig { max-height: 82vh; max-height: 82dvh; }
+.kitpick h3 { margin: 0 2px 1px; font-size: 19px; }
+.kitpick .sub { margin: 0 2px 8px; opacity: .7; font-size: 13px; }
+.kitpick .kgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 14px; margin: 0 14px 10px; }
+#info .kitpick .kt { position: relative; display: block; min-height: 0; padding: 5px 4px 4px; border: 2px solid color-mix(in srgb, var(--bd) 70%, transparent); border-radius: 14px; background: var(--pn); color: var(--fg); text-align: center; font: inherit; }
+#info .kitpick .kt.on { border-color: var(--ac); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ac) 28%, transparent); }
+.kitpick .kt canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 10px; }
+.kitpick .kt b { display: block; margin-top: 3px; font-size: 14px; }
+.kitpick .kt .ok { position: absolute; top: -8px; right: -7px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 99px; background: var(--ac); color: #fff; font: 900 13px/1 system-ui, sans-serif; }
+.kitpick .kdet { padding: 8px 11px 10px; border: 1px solid color-mix(in srgb, var(--bd) 70%, transparent); border-radius: 14px; background: var(--pn); }
+.kitpick .kdet > b { font-size: 17px; }
+.kitpick .kdet > span { display: block; margin: 1px 0 7px; opacity: .8; font-size: 13.5px; }
+.kitpick .ch { display: flex; flex-wrap: wrap; gap: 5px; }
+.kitpick .ch em { font-style: normal; font-size: 12.5px; padding: 2px 9px; border-radius: 99px; background: color-mix(in srgb, var(--fg) 7%, transparent); white-space: nowrap; }
+.kitpick .all { display: block; margin: 7px 2px; opacity: .75; }
+#info .kitpick .kgo { position: sticky; bottom: 0; display: block; width: 100%; min-height: 50px; border-radius: 14px; font-size: 17px; font-weight: 800; box-shadow: 0 -6px 14px color-mix(in srgb, var(--bg) 70%, transparent); }   /* sempre in vista, anche se il riquadro scorre */

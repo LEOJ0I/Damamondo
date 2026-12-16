@@ -276,7 +276,7 @@
       const cards = l.map((s, i) => {
         const a = DM.saveSummary(s.text) || {};
         const state = a.phase === 'over' ? `🏆 finita al giro ${a.round}` : a.dep ? 'schieramento' : a.phase === 'play' ? `giro ${a.round} · tocca a ${a.turn}` : 'in preparazione';
-        const info = `<div><b>Partita ${i + 1}</b>${a.online ? ' · 🌐 Online' : ''}${a.scen ? ' · ⏳ Macchina del tempo' : ''}${a.classic ? ' · 🏛️ Classico' : ''}${a.antica ? ' · 🏛️ Antichità' : ''}${a.medioevo ? ' · 🏰 Medioevo' : ''}${a.polvere ? ' · 💥 Polvere da sparo' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}${a.bat ? (a.siege ? ' · 🏰 Assedio ' : ' · ⚔️ Battaglia ') + a.bat : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
+        const info = `<div><b>Partita ${i + 1}</b>${a.online ? ' · 🌐 Online' : ''}${a.scen ? ' · ⏳ Macchina del tempo' : ''}${a.classic ? ' · 🏛️ Classico' : ''}${a.antica && !a.hist ? ' · 🏛️ Antichità' : ''}${a.medioevo ? ' · 🏰 Medioevo' : ''}${a.polvere ? ' · 💥 Polvere da sparo' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}${a.hist && DM.HIST && DM.HIST[a.hist] ? ' · ⚔️ ' + DM.HIST[a.hist].label : a.bat ? (a.siege ? ' · 🏰 Assedio ' : ' · ⚔️ Battaglia ') + a.bat : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
         if (asking === s.id) return `<div class="card slot ask">${info}<p class="warn">Eliminare questa partita? Non si può tornare indietro.</p>` +
           `<div class="r">${b('eliminaSi', 'Sì, elimina', 'small danger', s.id)}${b('eliminaNo', 'No', 'small')}</div></div>`;
         return `<div class="card slot">${info}<div class="r">${b('continua', 'Continua', 'go', s.id)}${b('elimina', 'Elimina', 'small', s.id)}</div></div>`;
@@ -323,7 +323,7 @@
       '<div class="stack">' + b('inizia', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>'),
     regole: () => '<div class="stack">' + b('home', '← Menu', 'back') + '</div><h2>Regolamento</h2>' +
       '<p class="center"><a href="regole.html" target="_blank" rel="noopener">Apri le regole in una pagina a parte (da stampare o condividere)</a></p>' +
-      '<div class="rules">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + (DM.anticaRulesHTML ? DM.anticaRulesHTML() : '') + (DM.medioevoRulesHTML ? DM.medioevoRulesHTML() : '') + (DM.polvereRulesHTML ? DM.polvereRulesHTML() : '') + (lab() && DM.battleRulesHTML ? DM.battleRulesHTML() : '') + (lab() && DM.siegeRulesHTML ? DM.siegeRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div>'
+      '<div class="rules">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + (DM.anticaRulesHTML ? DM.anticaRulesHTML() : '') + (DM.medioevoRulesHTML ? DM.medioevoRulesHTML() : '') + (DM.polvereRulesHTML ? DM.polvereRulesHTML() : '') + (lab() && DM.battleRulesHTML ? DM.battleRulesHTML() : '') + (lab() && DM.siegeRulesHTML ? DM.siegeRulesHTML() : '') + (lab() && DM.histRulesHTML ? DM.histRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div>'
   };
 
   // trofei che si vedono: quelli del Classico solo dopo averlo sbloccato
@@ -356,24 +356,26 @@
 
   // Multiplayer, Scenari: ognuno sceglie il suo stato (nessun doppione); gli stati liberi sono bot del capo
   function netScenario(R, O, host) {
-    const S = DM.scenarioById(R.scen) || DM.SCENARIOS[0], e = O.esc, o = R.opts || {}, L = DM.scenarioList(lab()).concat(DM.scenarioList(lab()).includes(S) ? [] : [S]);   // 🧪 gli scenari del Laboratorio: li sceglie solo un capo che l'ha acceso
+    const S = timeById(R.scen) || DM.SCENARIOS[0], e = O.esc, o = R.opts || {}, hist = !!(DM.HIST && DM.HIST[S.id]);   // 🧪 anche le battaglie storiche
+    const L = timeAll().concat(timeAll().some(z => z.id === S.id) ? [] : [{ id: S.id, label: hist ? (S.type === 'assedio' ? '🏰 ' : '⚔️ ') + S.label : S.emoji + ' ' + S.name }]);   // 🧪 gli scenari del Laboratorio: li sceglie solo un capo che l'ha acceso
     const by = k => R.seats.findIndex(z => z.side === k && (z.kind === 'host' || z.kind === 'peer')), mine = R.seats[O.seat] && R.seats[O.seat].side;
     const rows = S.sides.map((sd, k) => {
       const i = by(k), z = R.seats[i], me = i === O.seat && i >= 0;
       const who = z ? (z.kind === 'host' ? '👑 ' : '👤 ') + e(z.name) + (me ? ' <i>(tu)</i>' : '') : `<small>🤖 bot ${e((DM.BOT_LEVELS || {})[R.lvl] || '')}</small>`;
       const ctl = !z ? `<button type="button" data-m="mside" data-arg="${k}">Scegli</button>` : '';
-      return `<div class="mrow${me ? ' me' : ''}"><i class="dot" style="background:${sd.col}"></i><span class="mwho"><b>${e(sd.name)}</b> · ${who}</span>${ctl ? `<span class="mctl">${ctl}</span>` : ''}</div>`;
+      return `<div class="mrow${me ? ' me' : ''}"><i class="dot" style="background:${sd.col || DM.PLAYER_COLORS[k]}"></i><span class="mwho"><b>${sd.flag ? sd.flag + ' ' : ''}${e(sd.name)}</b> · ${who}</span>${ctl ? `<span class="mctl">${ctl}</span>` : ''}</div>`;
     }).join('');
     const seg = (k, v, t, on) => `<button type="button"${host ? ` data-m="msopt" data-arg="${k}=${v}"` : ' disabled'} aria-pressed="${on}"${on ? ' class="on"' : ''}>${t}</button>`;
     return '<div class="card"><b>⏳ Dove e quando?</b><span class="seg wide dates" role="group" aria-label="Dove e quando">' +
-        L.map(z => seg('scen', z.id, z.emoji + ' ' + e(z.name), z.id === S.id)).join('') + `</span><small class="sub">${e(S.intro)}</small>${S.era ? eraNote(S) : ''}</div>` +
-      '<div class="card"><b>Chi guida quale stato?</b><small class="sub">Tocca «Scegli» per prendere uno stato libero.' + (mine !== undefined && mine >= 0 ? ' Il tuo: <b>' + e(S.sides[mine].name) + '</b>.' : '') + '</small>' + rows + '</div>' +
+        L.map(z => seg('scen', z.id, e(z.label), z.id === S.id)).join('') + `</span><small class="sub">${hist ? S.intro : e(S.intro)}</small>${hist ? '' : S.era ? eraNote(S) : ''}</div>` +
+      '<div class="card"><b>' + (hist ? 'Chi guida quale parte?' : 'Chi guida quale stato?') + '</b><small class="sub">Tocca «Scegli» per prendere ' + (hist ? 'una parte libera' : 'uno stato libero') + '.' + (mine !== undefined && mine >= 0 ? ' ' + (hist ? 'La tua' : 'Il tuo') + ': <b>' + e(S.sides[mine].name) + '</b>.' : '') + '</small>' + rows + '</div>' +
       '<div class="card"><b>Livello dei bot</b><span class="seg wide" role="group" aria-label="Livello dei bot">' +
         Object.keys(DM.BOT_LEVELS).map(k => seg('lvl', k, DM.BOT_LEVELS[k], R.lvl === k)).join('') + '</span>' +
+      (hist ? `</div><div class="card"><b>🏆 Come si vince</b><small class="sub">${S.rulesText}</small></div>` :
       '<b>🎯 Obiettivi segreti</b><span class="seg" role="group" aria-label="Obiettivi segreti">' + seg('goal', 1, 'Sì', !!o.goal) + seg('goal', 0, 'No', !o.goal) + '</span>' +
       `<small class="sub">${o.goal ? 'Ognuno pesca una carta obiettivo a caso, che vede solo sul suo telefono. Chi la completa fa vincere tutta la sua alleanza.' : 'Si vince solo eliminando i nemici.'}</small>` +
       (DM.scenAlps(S.id) ? '<b>🏔️ Carte della montagna</b><span class="seg" role="group" aria-label="Carte della montagna">' + seg('mcard', 1, 'Sì', o.mcard !== 0) + seg('mcard', 0, 'No', o.mcard === 0) + '</span>' +
-        `<small class="sub">${o.mcard !== 0 ? MCARD_ON : MCARD_OFF}</small>` : '') + '</div>';
+        `<small class="sub">${o.mcard !== 0 ? MCARD_ON : MCARD_OFF}</small>` : '') + '</div>');
   }
   // Scenari: quale scenario, quale stato giochi, il livello dei bot
   // "Prova la rete": quali strade funzionano da questo dispositivo (per capire perché due dispositivi non si collegano)
@@ -400,23 +402,52 @@
     let r; try { r = await DM.netCheck(); } catch (e) { r = { sig: false, casa: false, internet: false, ponte: false, msg: false }; }
     netChk = r; if (cur === 'multi') DM.showMenu('multi');
   }
+  // ⏳ la Macchina del tempo: le guerre (gli scenari) e, col Laboratorio, le battaglie storiche (subito dopo la guerra dello stesso periodo).
+  // Due filtri (solo col Laboratorio): il tipo (guerra, battaglia, assedio) e l'epoca
+  const TIME_TYPES = [['tutti', 'Tutti'], ['guerra', '🌍 Guerra'], ['battaglia', '⚔️ Battaglia'], ['assedio', '🏰 Assedio']];
+  const TIME_ERAS = [['tutte', 'Tutte'], ['antica', '🏛️ Antichità'], ['medioevo', '🏰 Medioevo'], ['polvere', '💥 Polvere da sparo'], ['moderna', '🏭 Moderna']];
+  let tFil = 'tutti', eFil = 'tutte';
+  function timeAll() {
+    const H = DM.histList ? DM.histList(lab()) : [], out = [], hist = h => ({ id: h.id, H: h, type: h.type, era: h.mode, label: (h.type === 'assedio' ? '🏰 ' : '⚔️ ') + h.label });
+    DM.scenarioList(lab()).forEach(S => { out.push({ id: S.id, S, type: 'guerra', era: S.era || 'moderna', label: S.emoji + ' ' + S.name }); H.filter(h => h.after === S.id).forEach(h => out.push(hist(h))); });
+    H.filter(h => !out.some(z => z.id === h.id)).forEach(h => out.push(hist(h)));
+    return out;
+  }
+  const timeShown = () => timeAll().filter(z => (!lab() || tFil === 'tutti' || z.type === tFil) && (!lab() || eFil === 'tutte' || z.era === eFil));
+  const timeById = id => DM.scenarioById(id) || (DM.HIST && DM.HIST[id]) || null;
+  function timeFilters() {
+    if (!lab()) return '';
+    const seg = (act, L, cur, name) => `<span class="seg wide" role="group" aria-label="${name}">` + L.map(([k, t]) => `<button type="button" data-m="${act}" data-arg="${k}" aria-pressed="${cur === k}"${cur === k ? ' class="on"' : ''}>${t}</button>`).join('') + '</span>';
+    return '<div class="card"><b>🧪 Cerca</b><small class="sub">Tipo</small>' + seg('tfil', TIME_TYPES, tFil, 'Tipo') + '<small class="sub">Epoca</small>' + seg('efil', TIME_ERAS, eFil, 'Epoca').replace('seg wide', 'seg wide modes') + '</div>';
+  }
   function scenarioCards() {
-    const L = DM.scenarioList(lab()), S = L.find(z => z.id === scen) || L[0],   // all'inizio: la data più antica
+    const A = timeShown(), z0 = A.find(z => z.id === scen) || A[0],   // all'inizio: la data più antica
       e = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);   // 🧪 gli scenari antichi solo col Laboratorio
-    if (S.id !== scen) { scen = S.id; sides = [0]; }
+    if (!z0) return timeFilters() + '<div class="card"><p class="note">Con questi filtri non c’è ancora niente: prova un altro tipo o un’altra epoca.</p></div>';
+    if (z0.id !== scen) { scen = z0.id; sides = [0]; }
+    const dates = '<div class="card"><b>⏳ Dove e quando vuoi andare?</b><span class="seg wide dates" role="group" aria-label="Dove e quando">' +
+      A.map(z => `<button type="button" data-m="scen" data-arg="${z.id}" aria-pressed="${z.id === scen}"${z.id === scen ? ' class="on"' : ''}>${e(z.label)}</button>`).join('') + '</span>';
+    const who = '<div class="card"><b>Chi gioca?</b><span class="seg" role="group" aria-label="Chi gioca">' +
+        [[0, '👤 Solo io'], [1, '👥 Più persone']].map(([k, t]) => `<button type="button" data-m="smulti" data-arg="${k}" aria-pressed="${smulti === !!k}"${smulti === !!k ? ' class="on"' : ''}>${t}</button>`).join('') + '</span>';
+    const lvl = '<div class="card"><b>Livello dei bot</b><span class="seg wide" role="group" aria-label="Livello dei bot">' +
+        Object.keys(DM.BOT_LEVELS).map(k => `<button type="button" data-m="slvl" data-arg="${k}" aria-pressed="${slvl === k}"${slvl === k ? ' class="on"' : ''}>${DM.BOT_LEVELS[k]}</button>`).join('') + '</span></div>';
+    if (z0.H) {   // 🧪 una battaglia storica: gli eserciti già schierati, si sceglie da che parte stare
+      const H = z0.H;
+      return timeFilters() + dates + `<small class="sub">${H.intro}</small><small class="sub">Si gioca con le truppe ${({ antica: 'dell’<b>🏛️ Antichità</b>', medioevo: 'del <b>🏰 Medioevo</b>', polvere: 'della <b>💥 Polvere da sparo</b>' })[H.mode] || ''}${H.borrowed ? ', più ' + H.borrowed : ''}, senza comprare niente: gli eserciti sono già schierati come nella storia vera.</small></div>` +
+        who + '<small class="sub">' + (smulti ? 'Giocate in due sullo stesso telefono, passandovelo a turno: ognuno tocca la sua parte.' : 'Guidi una parte, l’altra è un bot.') + '</small></div>' +
+        '<div class="card"><b>' + (smulti ? 'Quali parti guidate?' : 'Da che parte stai?') + '</b><div class="scenlist">' + H.sides.map((z, o) =>
+          `<button type="button" class="scenside${sides.includes(o) ? ' on' : ''}" data-m="sside" data-arg="${o}" aria-pressed="${sides.includes(o)}"><i class="dot" style="background:${DM.PLAYER_COLORS[o]}"></i><b>${z.flag} ${e(z.name)}</b><small>${e(z.desc)}</small></button>`).join('') + '</div></div>' +
+        lvl + `<div class="card"><b>🏆 Come si vince</b><small class="sub">${H.rulesText}</small></div>`;
+    }
+    const S = z0.S;
     const team = o => S.teams[o] ? S.sides.filter((z, i) => i !== o && S.teams[i] === S.teams[o]).map(z => z.name) : [];
-    return '<div class="card"><b>⏳ Dove e quando vuoi andare?</b><span class="seg wide dates" role="group" aria-label="Dove e quando">' +
-        L.map(z => `<button type="button" data-m="scen" data-arg="${z.id}" aria-pressed="${z.id === S.id}"${z.id === S.id ? ' class="on"' : ''}>${z.emoji} ${e(z.name)}</button>`).join('') +
-        `</span><small class="sub">${e(S.intro)}</small>${S.era ? eraNote(S) : ''}</div>` +
-      '<div class="card"><b>Chi gioca?</b><span class="seg" role="group" aria-label="Chi gioca">' +
-        [[0, '👤 Solo io'], [1, '👥 Più persone']].map(([k, t]) => `<button type="button" data-m="smulti" data-arg="${k}" aria-pressed="${smulti === !!k}"${smulti === !!k ? ' class="on"' : ''}>${t}</button>`).join('') +
-        '</span><small class="sub">' + (smulti ? 'Giocate in più persone sullo stesso telefono, passandovelo a turno: ognuno tocca lo stato che vuole guidare. Gli stati che nessuno sceglie sono bot. L’obiettivo segreto di ognuno si vede solo durante il suo turno.' : 'Guidi uno stato, tutti gli altri sono bot.') + '</small></div>' +
+    return timeFilters() + dates +
+        `<small class="sub">${e(S.intro)}</small>${S.era ? eraNote(S) : ''}</div>` +
+      who + '<small class="sub">' + (smulti ? 'Giocate in più persone sullo stesso telefono, passandovelo a turno: ognuno tocca lo stato che vuole guidare. Gli stati che nessuno sceglie sono bot. L’obiettivo segreto di ognuno si vede solo durante il suo turno.' : 'Guidi uno stato, tutti gli altri sono bot.') + '</small></div>' +
       '<div class="card"><b>' + (smulti ? 'Quali stati guidate?' : 'Quale stato vuoi guidare?') + '</b><div class="scenlist">' + S.sides.map((z, o) =>
         `<button type="button" class="scenside${sides.includes(o) ? ' on' : ''}" data-m="sside" data-arg="${o}" aria-pressed="${sides.includes(o)}"><i class="dot" style="background:${z.col}"></i><b>${e(z.name)}</b>` +
         `<small>${e(z.desc)}${team(o).length ? ' Alleati: ' + e(team(o).join(', ')) + '.' : ''}</small></button>`).join('') + '</div></div>' +
-      '<div class="card"><b>Livello dei bot</b><span class="seg wide" role="group" aria-label="Livello dei bot">' +
-        Object.keys(DM.BOT_LEVELS).map(k => `<button type="button" data-m="slvl" data-arg="${k}" aria-pressed="${slvl === k}"${slvl === k ? ' class="on"' : ''}>${DM.BOT_LEVELS[k]}</button>`).join('') + '</span></div>' +
-      (S.goals ? goalCard() : '') + (DM.scenAlps(S.id) ? mcardCard() : '');
+      lvl + (S.goals ? goalCard() : '') + (DM.scenAlps(S.id) ? mcardCard() : '');
   }
   // carte della montagna: sì / no (solo negli scenari con le Alpi)
   const MCARD_ON = 'Chi entra in Alta montagna (la cresta delle Alpi) pesca una carta della montagna: valanghe, bufere, frane, ma anche sentieri e cime da cui si vede lontano.', MCARD_OFF = 'Si attraversano le Alpi senza pescare carte.';
@@ -433,7 +464,23 @@
   }
   // quale epoca usa lo scenario
   function eraNote(S) { return S.era === 'antica' ? '<small class="sub">Si gioca nell’<b>🏛️ Antichità</b> (Legionari, Cavalieri, Elefanti, Catapulte e Triremi), con 8 mosse e 8 spari dal primo giro. Ogni giro sono 3 mesi: gli anni vanno all’indietro, verso Cristo.</small>' : S.era === 'medioevo' ? '<small class="sub">Si gioca nel <b>🏰 Medioevo</b> (Fanti, Balestrieri, Cavalieri in armatura, Trabucchi e Arieti), con 8 mosse e 8 spari dal primo giro. È uno scenario storico: niente Maghi e Draghi, ma i Frati che curano i feriti.</small>' : S.era === 'polvere' ? '<small class="sub">Si gioca nella <b>💥 Polvere da sparo</b> (Moschettieri, Ussari, Cannoni, Fregate e Vascelli), con 8 mosse e 8 spari dal primo giro.</small>' : ''; }
+  // 🧪 una battaglia storica
+  function startHist(H) {
+    $('menuBody').innerHTML = title + '<p class="msg center">Preparo il campo…</p>';
+    setTimeout(() => {
+      const G = DM.newHist(H.id, sides.slice(), slvl);
+      G.looks = G.players.map((q, i) => i === sides[0] ? { self: true } : null);
+      const me = DM.Profiles.me(); if (me) G.owner = me.id;
+      const slot = DM.Slots.create(DM.serialize(G));
+      DM.playGame(G, slot);
+      DM.ui.msg = `${H.type === 'assedio' ? '🏰' : '⚔️'} <b>${H.label}</b>: ${sides.length > 1 ? 'guidate ' + sides.map(o => G.names[o]).join(' e ') : 'guidi i ' + G.names[sides[0]]}.<br>${H.intro}<br><small class="fact">🏆 ${H.rulesText}</small>` +
+        (slot ? '' : '<br>Attenzione: qui non riesco a salvare la partita nel telefono. Usa "Scarica file" in Salvataggi.');
+      DM.redraw();
+    }, 30);
+  }
   function startScenario() {
+    if (!timeShown().some(z => z.id === scen)) return;   // (con questi filtri non c'è niente)
+    if (DM.HIST && DM.HIST[scen]) return startHist(DM.HIST[scen]);
     $('menuBody').innerHTML = title + '<p class="msg center">Preparo la mappa…</p>';
     setTimeout(() => {
       const S = DM.scenarioById(scen), G = DM.newScenario(scen, sides.slice(), slvl, { goals: sgoal, mcards: smcard });   // 1812, 1860, 1861 nella Polvere da sparo, Roma nell'Antichità
@@ -688,9 +735,11 @@
     },
     nuova: () => { np = 2; DM.showMenu('nuova'); },
     mode: m => { mode = m === 'classico' && DM.Secrets.hasOrig() ? 'classico' : m === 'zombie' || m === 'scenario' || (m === 'antica' || m === 'medioevo' || m === 'polvere') ? m : 'normale'; if (isSiege()) np = 2; if (isBat() && np > DM.BATTLE_MAX_PLAYERS) np = DM.BATTLE_MAX_PLAYERS; DM.showMenu('nuova'); },
-    scen: k => { if (DM.scenarioById(k)) { scen = k; sides = [0]; } DM.showMenu('nuova'); },
+    scen: k => { if (timeById(k)) { scen = k; sides = [0]; } DM.showMenu('nuova'); },
+    tfil: k => { if (TIME_TYPES.some(z => z[0] === k)) tFil = k; DM.showMenu('nuova'); },
+    efil: k => { if (TIME_ERAS.some(z => z[0] === k)) eFil = k; DM.showMenu('nuova'); },
     sside: k => {
-      const S = DM.scenarioById(scen), o = Math.max(0, Math.min(S.sides.length - 1, +k || 0));
+      const S = timeById(scen), o = Math.max(0, Math.min(S.sides.length - 1, +k || 0));
       if (!smulti) sides = [o];
       else if (!sides.includes(o)) sides = sides.concat(o).sort((a, b) => a - b);
       else if (sides.length > 1) sides = sides.filter(x => x !== o);   // almeno uno stato resta a una persona

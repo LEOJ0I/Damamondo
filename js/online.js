@@ -8,6 +8,8 @@
 // si accende con localStorage 'damamondo-net' = 'bc'.
 (function (DM) {
   'use strict';
+  // la Macchina del tempo: uno scenario o (🧪, solo col Laboratorio) una battaglia storica (js/historic.js)
+  const scenById = id => DM.scenarioById(id) || (DM.HIST && DM.HIST[id]) || null;
   const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // senza lettere che si confondono (O/0, I/1)
   const PREFIX = 'damamondo-stanza-';
   const newCode = () => Array.from({ length: 4 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
@@ -515,11 +517,11 @@
       const R = this.room, people = () => R.seats.map((z, i) => z.kind === 'host' || z.kind === 'peer' ? i : -1).filter(i => i >= 0);
       if (m === 'scenario' && DM.SCENARIOS && DM.SCENARIOS.length) {
         // scenari: ci sono tanti posti quanti stati; ogni persona sceglie il suo stato, gli altri sono bot
-        R.scen = DM.scenarioById(R.scen) && (!DM.scenarioById(R.scen).lab || labOn()) ? R.scen : DM.scenarioList(labOn())[0].id;   // all'inizio: la data più antica   // 🧪 gli scenari del Laboratorio solo col Laboratorio del capo
+        R.scen = scenById(R.scen) && (!scenById(R.scen).lab || labOn()) ? R.scen : DM.scenarioList(labOn())[0].id;   // all'inizio: la data più antica   // 🧪 gli scenari del Laboratorio solo col Laboratorio del capo
         R.lvl = R.lvl || 'normale';
         if (R.opts.goal === undefined) R.opts.goal = 1;
         R.mode = 'scenario';
-        R.np = DM.scenarioById(R.scen).sides.length;
+        R.np = scenById(R.scen).sides.length;
         while (R.seats.length < R.np) R.seats.push({ kind: 'open' });
         R.seats.forEach((z, i) => { if (z.kind === 'bot') R.seats[i] = { kind: 'open' }; delete R.seats[i].side; });
         people().forEach(i => { R.seats[i].side = this.freeSide(); });
@@ -567,13 +569,13 @@
     },
     // scenari: il primo stato che nessuno ha ancora scelto
     freeSide() {
-      const S = DM.scenarioById(this.room.scen), used = this.room.seats.map(z => z.side);
+      const S = scenById(this.room.scen), used = this.room.seats.map(z => z.side);
       for (let k = 0; S && k < S.sides.length; k++) if (!used.includes(k)) return k;
       return 0;
     },
     // scenari: la persona al posto i sceglie lo stato k (se nessun altro l'ha già preso)
     pickSide(i, k) {
-      const R = this.room, S = R && DM.scenarioById(R.scen), z = R && R.seats[i];
+      const R = this.room, S = R && scenById(R.scen), z = R && R.seats[i];
       if (this.role !== 'host' || this.inGame || !S || !z || (z.kind !== 'host' && z.kind !== 'peer') || !Number.isInteger(k) || k < 0 || k >= S.sides.length) return;
       if (R.seats.some((q, j) => j !== i && q.side === k)) return;
       z.side = k;
@@ -587,9 +589,9 @@
     setScenOpt(k, v) {   // capo: il livello dei bot e gli obiettivi segreti
       if (this.role !== 'host' || this.room.mode !== 'scenario') return;
       if (k === 'lvl' && DM.BOT_LEVELS && DM.BOT_LEVELS[v]) this.room.lvl = v;
-      if (k === 'scen' && DM.scenarioById(v) && (!DM.scenarioById(v).lab || labOn()) && v !== this.room.scen) {   // un'altra data: gli stati cambiano, ognuno riprende il primo libero
+      if (k === 'scen' && scenById(v) && (!scenById(v).lab || labOn()) && v !== this.room.scen) {   // un'altra data: gli stati cambiano, ognuno riprende il primo libero
         const R = this.room;
-        R.scen = v; R.np = DM.scenarioById(v).sides.length;
+        R.scen = v; R.np = scenById(v).sides.length;
         while (R.seats.length < R.np) R.seats.push({ kind: 'open' });
         R.seats.forEach(z => { delete z.side; });
         R.seats.forEach(z => { if (z.kind === 'host' || z.kind === 'peer') z.side = this.freeSide(); });
@@ -643,7 +645,7 @@
     addTip(from, k, v) {   // capo
       if (!this.tipOk(k, v) || this.inGame) return;
       if (k === 'mode' && v === 'classico' && !(DM.Secrets && DM.Secrets.hasOrig())) return;
-      if (k === 'scen' && DM.scenarioById(v) && DM.scenarioById(v).lab && !labOn()) return;
+      if (k === 'scen' && scenById(v) && scenById(v).lab && !labOn()) return;
       if (/^bat:/.test(k) && !labOn()) return;   // 🧪 Battaglia e Assedio solo col Laboratorio del capo
       this.tips = this.tips.filter(t => !(t.from === from && t.k === k)).concat([{ id: ++this.tipId, from, k, v }]).slice(-6);
       if (DM.Sfx) DM.Sfx.play('select');
@@ -764,11 +766,12 @@
     },
     // scenari: ogni persona guida lo stato che ha scelto; i posti diventano gli stati (gli altri: bot)
     startScenario() {
-      const R = this.room, S = DM.scenarioById(R.scen);
+      const R = this.room, S = scenById(R.scen);
       const people = R.seats.map((z, i) => ({ z, i })).filter(q => q.z.kind === 'host' || q.z.kind === 'peer');
       people.forEach(q => { if (!(q.z.side >= 0 && q.z.side < S.sides.length) || people.some(p => p !== q && p.z.side === q.z.side && p.i < q.i)) q.z.side = undefined; });
       people.forEach(q => { if (q.z.side === undefined) { const used = people.map(p => p.z.side); q.z.side = S.sides.findIndex((sd, k) => !used.includes(k)); } });
-      const G = DM.newScenario(R.scen, people.map(q => q.z.side), R.lvl || 'normale', { goals: !!R.opts.goal, mcards: R.opts.mcard !== 0 });
+      const G = DM.HIST && DM.HIST[R.scen] ? DM.newHist(R.scen, people.map(q => q.z.side), R.lvl || 'normale')   // 🧪 una battaglia storica
+        : DM.newScenario(R.scen, people.map(q => q.z.side), R.lvl || 'normale', { goals: !!R.opts.goal, mcards: R.opts.mcard !== 0 });
       const seats = S.sides.map(sd => ({ kind: 'bot', name: sd.name, lvl: R.lvl || 'normale' }));
       people.forEach(q => {
         seats[q.z.side] = q.z;
@@ -778,6 +781,7 @@
       R.seats = seats; R.np = seats.length;
       G.looks = seats.map(z => z.kind === 'bot' ? null : z.look || null);
       this.launch(G, false);
+      if (G.bat && G.bat.hist && DM.histOf(G)) this.tell('⚔️', DM.histOf(G).rulesText);   // 🧪 come si vince, per tutti
     },
     launch(G, special) {
       const R = this.room;
@@ -801,7 +805,7 @@
     botIn(o, name) {
       const G = DM.game;
       if (!G || !G.players[o] || G.players[o].out) return;
-      DM.setBot(G, o, 'normale'); if (!G.scen) G.names[o] = name;   // (negli scenari il nome è quello dello stato)
+      DM.setBot(G, o, 'normale'); if (!G.scen && !(G.bat && G.bat.hist)) G.names[o] = name;   // (negli scenari e nelle battaglie storiche il nome è quello dello stato)
       this.force = true;
     },
     // capo: chi è scollegato tocca a lui → lo fa giocare un bot (finché non rientra)
@@ -821,7 +825,7 @@
       s.kind = 'peer'; s.peer = c.peer; delete s.temp;
       if (DM.announce) DM.announce.clear('away');
       this.conns[c.peer] = { c, seat: i, code: '' };
-      if (G && DM.isBot(G, i)) { G.bots[i] = null; if (!G.scen) G.names[i] = s.name; }
+      if (G && DM.isBot(G, i)) { G.bots[i] = null; if (!G.scen && !(G.bat && G.bat.hist)) G.names[i] = s.name; }
       c.send({ t: 'yes', seat: i, tok: s.tok, code: this.room.code });
       this.share();
       this.tmSend(this.conns[c.peer]);
@@ -853,7 +857,8 @@
       if (!ok) { this.role = ''; this.status = 'Non riesco a riaprire la stanza, riprova.'; this.changed(); return false; }
       const kinds = N.seats || [];
       const hs = N.hs || 0;   // il mio posto (negli scenari: il mio stato)
-      this.room = { code, mode: G.scen ? 'scenario' : ['classico', 'antica', 'medioevo', 'polvere'].includes(G.map.opts.mode) ? G.map.opts.mode : 'normale', scen: G.scen || '', lvl: 'normale', np: G.np, opts: N.opts || {}, chat: [], seats: Array.from({ length: G.np }, (_, i) => {
+      const hist = G.bat && G.bat.hist;   // 🧪 una battaglia storica: come gli scenari
+      this.room = { code, mode: G.scen || hist ? 'scenario' : ['classico', 'antica', 'medioevo', 'polvere'].includes(G.map.opts.mode) ? G.map.opts.mode : 'normale', scen: G.scen || hist || '', lvl: 'normale', np: G.np, opts: N.opts || {}, chat: [], seats: Array.from({ length: G.np }, (_, i) => {
         if (i === hs) return { kind: 'host', name: (kinds[i] && kinds[i].n) || G.names[i], look: G.looks && G.looks[i] };
         const k = kinds[i] || {};
         if (k.h && toks[i]) {   // era una persona: aspetta che rientri (intanto, se è il suo turno, il capo può far giocare un bot)

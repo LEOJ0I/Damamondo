@@ -13,6 +13,8 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 - I punti dell'Assedio (e i prezzi delle truppe) non si cambiano senza decidere insieme. "Non partire subito" = prima spiegare.
 - Nei testi del gioco "istantaneamente", mai "teletrasporto".
 - Idee nuove nel 🧪 Laboratorio. I confini seguono fiumi e creste.
+- Negli scenari storici (guerre, battaglie, assedi) conta la storia vera: se una truppa c'era davvero e nel gioco esiste in
+  un'altra epoca, si prende da lì (DM.borrowTroop in js/historic.js: con la sua icona, non si compra nei negozi).
 - Notifica alla fine dei lavori lunghi.
 
 ## Fatto (dicembre 2026)
@@ -53,8 +55,18 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
   Deciso di provare il Balestriere a 2 punti, ma prima misurato: non serve (anche 50 Fanti contro 25 Balestrieri: 0-12),
   quindi NON messo. Trovato invece un difetto del bot: chi combatte corpo a corpo si fermava 1,2 cm dal nemico
   e non colpiva mai (ora va dritto negli ultimi passi e colpisce). Il problema vero: con 10 mosse per turno
-  e 20 Fanti, metà dei Fanti non si muove mai; i Balestrieri sparano senza muoversi. DA DECIDERE: una regola nuova
-  (per esempio la «carica»: più truppe vicine si muovono insieme con una mossa sola).
+  e 20 Fanti, metà dei Fanti non si muove mai; i Balestrieri sparano senza muoversi.
+  FATTO la «carica» (deciso insieme): nel gruppo, chi combatte corpo a corpo (anche la cavalleria, non le macchine), vicino
+  (entro 1 cm), fino a 10, si muove con UNA mossa; la strada è lunga al massimo quanto la velocità in pianura del più lento.
+  Non nell'Assedio. Anche i bot caricano. Termopili: Persiani 6, Greci 2 (prima 5-3), i Persiani si muovono quasi tutti.
+  MA i Fanti perdono ancora sempre contro i Balestrieri (50 contro 25: 0-12; 12 Cavalieri contro 48 Balestrieri: 0-12).
+  Il motivo vero: i Balestrieri sono più veloci dei Fanti (1,5 contro 1,2) e ogni turno arretrano di un passo e sparano;
+  i Fanti non li raggiungono mai. Provata la carica che corre (×1,5): quasi niente (1-11). DA DECIDERE una regola su chi
+  tira da lontano (per esempio: chi si muove spara meno lontano o a metà danno; chi ha un nemico addosso non spara).
+  Provato (solo nelle prove, il gioco non cambia) il Fante più veloce: a 1,5 i 50 Fanti battono 25 Balestrieri 9-3,
+  ma a parità di numero vincono ancora i Balestrieri (50-50: 2-10; 30-30: 0-12); a 1,8 come a 1,5.
+  DECISO: il Fante del Medioevo va a 1,5 dappertutto (come il Balestriere, anche negli altri biomi);
+  il Balestriere costa 2 punti solo in Battaglia e Assedio. La carica: entro 1 cm (non 2). Regole e PDF rifatti.
 
 ## Prossimi passi, in ordine
 1. Finire la Battaglia: FATTO numero di giri (Pochi, Normali, Tanti, Senza limite) e «📍 Schiera da solo».
@@ -62,9 +74,58 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    La ritirata: solo se Battaglia e Assedio entrano in Damamondo Regni.
    FATTO: ⏱️ tempo per turno online (Nessuno, 1, 2, 5 minuti; all'inizio 2): lo conta il telefono del capo; allo scadere
    il turno passa (le mosse fatte restano); per schierare il tempo è doppio e chi non ha schierato si schiera da solo.
-2. Battaglie storiche: Termopili, Zama, Campaldino, Lepanto, Invincibile Armata, Waterloo.
-4. Assedio più immersivo (Marzo, con gli assedi storici): vedi la sezione «Idea: l'Assedio più immersivo» qui sotto.
+2. Battaglie storiche: Termopili, Zama, Campaldino, Waterloo; Lepanto e Invincibile Armata per ultime (sul mare).
+   FATTO le Termopili (js/historic.js, solo Laboratorio): campo 40 × 28 disegnato a mano (mare, rupi che non si passano,
+   tre porte, muro dei Focesi con la porta dei Greci, l'Asopo con 2 ponti, il sentiero di Anopea che si apre ai Persiani
+   al giro 8). Persiani 76 truppe (36 Arcieri, 24 Spadaccini di cui 10 Immortali, 10 Legionari, 6 Cavalieri), Greci 33.
+   Vittoria: i Greci tenendo fino al giro 40; i Persiani con 15 truppe oltre la Porta di levante o eliminando i Greci.
+   Racconto all'inizio, «📜 la storia vera» alla fine. Nella Macchina del tempo con due filtri (Tipo ed Epoca),
+   anche online (ognuno sceglie la sua parte). Bot contro bot (8 partite): Persiani 5, Greci 3, sempre all'ultimo.
+   Nomi delle truppe: quelli normali dell'Antichità.
+   FATTO Zama (202 a.C.): pianura 40 × 28 con colline basse agli angoli. Romani 50 truppe (10 Veliti = Arcieri,
+   30 Legionari in manipoli con 3 corridoi, 4 + 6 Cavalieri di Lelio e Massinissa), Cartaginesi 51 (3 Elefanti davanti
+   ai corridoi, mercenari, Cartaginesi, 12 veterani, 3 + 3 Cavalieri). Vittoria normale della Battaglia.
+   🎺 Le trombe (DECISO: 5 colpi, solo a Zama): ogni colpo dei Romani spaventa l'Elefante; al 5º va in panico per 2 giri,
+   non obbedisce e all'inizio del turno cartaginese scappa 2,5 cm verso est travolgendo chi trova (400 danni, anche ai
+   Cartaginesi). Al massimo 2 panici per Elefante. Bot contro bot: senza trombe Cartaginesi 6-0; panico senza limite
+   Romani 6-0; una volta sola 2-12; al massimo 2 volte 8-8 (16 partite).
+   FATTO Waterloo (18 giugno 1815, Polvere da sparo): Francesi a ovest (40 Moschettieri, 10 Granatieri = la Guardia,
+   12 Ussari, 6 Cannoni), Alleati a est dietro la cresta di Mont-Saint-Jean e nelle 3 fattorie con le mura (Hougoumont,
+   La Haye Sainte, Papelotte; porta degli Alleati), 2 Cannoni sulla cresta. Regole: la cresta è bassa (niente gittata
+   doppia), 🌧️ fango nei primi 3 giri (Cannoni fermi, cavalleria a metà e senza carica), 🥁 colonne francesi (i
+   Moschettieri francesi vicini si muovono come nella carica), Prussiani al giro 24 dal bosco di Paris (20 Mo, 4 Us,
+   2 Cn, degli Alleati), «La Garde recule!» (senza Guardia vincono gli Alleati), Francesi vincono con 10 truppe oltre
+   la linea gialla. Bot contro bot: Francesi circa 1 su 4 (senza colonne e con 4 Cannoni alleati: sempre Alleati).
+   Da fare più avanti: Campaldino, poi quelle sul mare. Idea: un terreno «Collina» solo per le Battaglie (più dolce
+   della Montagna, disegnato verde).
+4. Assedio più immersivo: vedi la sezione «Idea: l'Assedio più immersivo» qui sotto. FATTO: truppe sulle torri,
+   torri in più, scale, torre d'assedio e petardo (Polvere). Fossato e ponte levatoio: insieme alla città da costruire.
+   Aspetto, suoni e racconto: nella chat apposta per il design (vedi «L'aspetto del gioco» in fondo).
 5. Assedi storici: Troia, Siracusa, Alesia, Gerusalemme 1099, Orléans, Vienna, Costantinopoli.
+   Ordine deciso: Gerusalemme → Costantinopoli → Vienna → Troia.
+   FATTO Gerusalemme 1099 (js/historic.js, tipo «assedio», solo Laboratorio): le mura disegnate a mano (un poligono, porte
+   e torri coi nomi; la Torre di Davide con 9.000 di vita), la valle del Cedron (rupi), la valle di Hinnom (pendio), il Monte Sion.
+   59 Crociati contro 30 Fatimidi, 30 giri (arriva l'esercito egiziano). Si vince solo tenendo la piazza del Santo Sepolcro.
+   Al giro 10 due Torri d'assedio (6.000 di vita) ai campi di Goffredo e Raimondo; il fuoco greco (ferma la torre 1 giro,
+   il giro dopo non riprende fuoco). Bot contro bot: i Crociati vincono circa 6 volte su 10, quasi sempre agli ultimi giri.
+   FATTO Costantinopoli 1453 (Medioevo + Arcieri, Cannoni e Grande Bombarda presi in prestito): le mura di Teodosio
+   (fossato, muro esterno, muro interno più forte: vita 7.500, torri 9.000). Regole: Grande Bombarda un giro sì e uno no;
+   al giro 12 le navi sbarcano 6 Arcieri (senza Cannoni) sulla riva del Corno d'Oro; la Kerkoporta aperta in un giro
+   segreto tra il 15 e il 25; se muore Giustiniani i 6 Balestrieri genovesi si ritirano. Bot: i cannoni tirano prima
+   alle mura, la fanteria aspetta fuori tiro finché non c'è un varco. Tra bot circa 2 vittorie ottomane su 3, tardi.
+   Idea da decidere: le riparazioni notturne delle mura (per i Bizantini).
+   FATTO Vienna 1683 (Polvere da sparo, senza prestiti): fortezza a stella di 8 bastioni, fossato asciutto, rivellino
+   davanti alla Porta del Castello, Danubio, Kahlenberg, colline per le batterie ottomane (gittata doppia), tenda di Kara
+   Mustafa. Ottomani 58 (30 Moschettieri, 12 Ussari, 6 Granatieri, 4 Cannoni, 6 Petardieri), Viennesi 25 (16
+   Moschettieri, 4 Granatieri, 4 Cannoni: 2 sulle punte dei bastioni dell'attacco e 2 di riserva in città, Starhemberg =
+   un Ussaro normale). Le mine (3 turni fermo accanto al muro, il pezzo salta, 150 di danno entro 1,2 cm; visibili; un
+   Viennese dentro le mura entro 1 cm la trova), Sobieski al giro 28 dal Kahlenberg (12 Ussari alati, 10 Moschettieri,
+   2 Cannoni, gli Ussari alati caricano insieme), la vittoria (Santo Stefano 2 turni / giro 40 / la tenda di Kara
+   Mustafa). Bot: la fanteria ottomana aspetta che i cannoni aprano una breccia, poi va dritta a Santo Stefano; i
+   Viennesi in città si riparano a est e difendono la piazza. Tra bot circa metà e metà, quasi sempre dopo Sobieski.
+   Niente dissenteria, niente Tartari.
+   Assedio (deciso): sulle torri salgono anche le macchine da guerra (gittata doppia come le truppe; non l'Ariete);
+   nello schieramento chi difende mette una truppa direttamente su una torre libera toccandola.
 6. La Storia (Aprile): vedi la sezione «Idea: la Storia» qui sotto.
 7. Due libri delle regole.
 8. Damamondo Regni (da progettare più avanti). Idee raccolte: biomi marini, cibo, stagioni, forme di governo, religioni, culture, commercio, dinastie, lingue, video.
@@ -91,7 +152,7 @@ Si sceglie nel negozio durante lo schieramento: le truppe vanno nella riserva (q
   Drago 5-13. Ritocchi provati (più tiratori negli Assalti, 2 Elicotteri nell'Aereo): non cambiano quasi niente.
 - Ritirata (idea per Regni): tutto l'esercito lascia il campo, si salvano le truppe nella propria zona di partenza.
 
-## Idea: l'Assedio più immersivo (idee raccolte il 12 dicembre, regole ancora da decidere)
+## Idea: l'Assedio più immersivo (idee raccolte il 12 dicembre)
 Le idee del giocatore:
 - Torri sulle mura: si piazzano sulle mura della città, una truppa sopra per torre, con la gittata doppia.
 - Città da costruire: dentro case, campi coltivati e altri edifici.
@@ -121,11 +182,68 @@ Ordine proposto:
 3. Assedio per fame.
 4. Costruire la città (il lavoro più grande).
 
-Da decidere:
-- Le torri in più si comprano con i punti (per esempio 3 o 4 l'una), con un massimo per grandezza?
-- Se la torre viene distrutta, la truppa sopra prende danno o muore?
-- Chi sta sulla torre si può colpire col corpo a corpo da sotto?
-- Salire e scendere costa una mossa?
+Deciso e FATTO (16 dicembre), punti 1 e 2 insieme:
+- Torri in più: chi difende le fa nello schieramento su un pezzo di muro, 3 punti l'una, senza un massimo.
+- Una truppa a piedi per torre, gittata doppia (non si somma alla collina); da fuori metà danno, il corpo a corpo
+  da sotto non arriva (solo dalla scala o da dentro le mura). Salire e scendere costano una mossa.
+- Torre distrutta: chi c'è sopra cade dentro le mura e perde metà della vita.
+- Scale: fanteria di chi attacca entro 0,8 cm dal muro; prende mossa e sparo del turno, scoperta; il turno dopo scavalca.
+- Torre d'assedio: solo chi attacca, 6 punti, vita 3.000, lenta come l'Ariete, 6 truppe a piedi; attaccata alle mura
+  le fa scendere dentro la città.
+- Bot contro bot (168 assedi): chi attacca vince il 60% (prima il 63%); nelle città medie il 37% (prima il 54%).
+- Fame e città da costruire: si fanno nell'Assedio dopo, quando avremo deciso come funzionano in Damamondo Regni.
+- Petardo (FATTO 16 dicembre): il Petardiere (solo Polvere da sparo, chi attacca, 3 punti, vita 120) lo attacca a una
+  porta (mossa e sparo); se chi difende lo uccide nel suo turno non scoppia; al turno dopo si accende la miccia e alla
+  fine di quel turno la porta salta (100 di danno a chi è entro 1 cm, di tutti e due). Solo le porte.
+- Fossato e ponte levatoio: si fanno insieme alla città da costruire.
+
+## L'aspetto del gioco (chat del design: disegni, colori, schermate)
+Lavora sul ramo claude/optimistic-cannon-x7k1mh. Cambia solo come si vede il gioco, non le regole.
+
+Assedio, primo giro (FATTO 16 dicembre, approvato e salvato su GitHub):
+- File nuovo js/siegeart.js: solo disegno. In siege.js un solo ritocco: DM.siegeWallPlan, la pianta delle mura
+  com'era all'inizio (le regole non cambiano).
+- Crepe: un pezzo di muro, porta o torre sotto 3/4 della vita ha 1 crepa, sotto metà 2 (e i primi sassi ai piedi),
+  sotto un quarto 3 e manca un pezzo del bordo. Le porte hanno crepe e schegge di legno.
+- La breccia resta: dove un pezzo è crollato restano i due monconi, i sassi sparsi e la terra annerita; della porta
+  anche le assi spezzate; della torre più macerie. Si ricava dalla pianta, quindi resta anche dopo un salvataggio e online.
+- Fuoco e fumo: brucia la porta sotto il 60% (è di legno), il muro e la torre sotto il 30%; dalla breccia sale un filo
+  di fumo (dalla porta saltata ancora fiamme). La città: un fuoco in più ogni 11% di vita persa (al massimo 8),
+  e se è distrutta un grande incendio.
+- Bandiere: su ogni torre, col colore di chi difende; quella grande della piazza (accanto alla città) prende il colore
+  di chi attacca appena lui tiene la piazza; se la città cade, tutte col colore di chi ha vinto.
+- Fiamme, fumo e bandiere si muovono (sul canvas delle animazioni); con le animazioni spente si disegnano ferme.
+
+Assedio, secondo giro (FATTO 16 dicembre, approvato e salvato su GitHub):
+- Il crollo animato (js/fx.js): quando un pezzo di muro, porta o torre cade, trema, affonda e sparisce in una nuvola
+  di polvere; i sassi (della porta le assi) volano dai due lati; lo schermo trema un po' (di più per una torre).
+  Vale anche per i muri del gioco Classico.
+- La scala: una scala di legno vera dalla truppa fino in cima al muro.
+- La scala rifatta (approvata): si disegna SOPRA la pedina (un po' trasparente, col bordo scuro),
+  da fuori fino a dentro le mura, grande quanto la pedina; tolto il segno 🪜 (ripeteva la stessa cosa).
+- La torre d'assedio: un disegno nuovo (torre di assi con i merli, il ponte alzato e le ruote); quando tocca le mura
+  si vede il ponte abbassato di assi tra la torre e il muro.
+- Il Petardiere: un disegno nuovo (col tricorno e il petardo nero con la miccia accesa).
+- La città con le case vere dentro le mura: DECISO di aspettare. Si disegna quando la «città da costruire» sarà nelle
+  regole (case, strade, campi, granaio, pozzo, caserma), così il disegno segue come funziona davvero.
+
+Assedio, i suoni (FATTO 16 dicembre, approvati e salvati su GitHub; i preferiti: i crolli). Fatti dal browser come gli altri (js/sfx.js):
+- Colpo sul muro: un tonfo sordo con la polvere; sulla porta: una botta di legno che rimbomba.
+- Il muro che crolla: botta, rombo e sassi che rotolano (la torre più forte); la porta che si spacca: schiocco e assi.
+- Il petardo: ora si vede e si sente lo scoppio sulla porta (prima il gioco lo segnava ma le animazioni non lo usavano).
+- Il corno di guerra quando finisce lo schieramento e comincia l'assedio.
+- Le campane a martello quando chi attacca arriva a tenere la piazza; a festa, più lente, quando la città cade.
+- Idea per dopo: una musica apposta per l'assedio; il crepitio del fuoco.
+
+Ridisegno di tutto il gioco (deciso il 16 dicembre): si parte dalla scelta del kit, che dà lo stile (schede col disegno
+e poche righe chiare); poi il negozio con lo stesso stile, poi le altre schermate.
+- Scelta del kit (FATTO 16 dicembre, versione B scelta tra due anteprime; salvato su GitHub dopo l'anteprima nel gioco):
+  file nuovo js/kitcards.js. Cinque riquadri col disegno (la città nello stile del kit e, nel tondo, una sua truppa;
+  nelle epoche antiche la truppa di quell'epoca), si tocca un riquadro e sotto compare la sua scheda (una frase e
+  le cose con cui si comincia, con le icone); il pulsante «Scegli …» resta sempre in vista. Il riquadro in basso
+  diventa grande mentre si sceglie. Zombie e Classico (un kit solo) restano come prima.
+  Attenzione: i disegni sono anche gli stili che si vincono coi trofei dei kit (da cambiare se confonde).
+- Prossimo: il negozio con i disegni delle truppe e vita, danno, gittata, velocità.
 
 ## Idea: la Storia (decisa insieme il 13-15 dicembre, da fare nel 🧪 Laboratorio)
 Il racconto della partita, scritto come un libro di storia, con i nomi che il giocatore dà a stati, città, edifici.

@@ -18,7 +18,7 @@
   // Lavico e Banchisa la metà (al millimetro, per difetto)
   const land = (P, D, G, L, T, M, A) => ({ P, D, G, L, T, M, A, H: P, V: P, Z: Math.floor(P * 5 + 1e-9) / 10, I: Math.floor(P * 5 + 1e-9) / 10 });
   const SPD = {
-    S: land(1.2, .4, .4, .4, .7, .7, .5),     // il fante: spada e scudo, un po' più lento del Balestriere
+    S: land(1.5, .5, .5, .5, .8, .8, .6),     // il fante: veloce come il Balestriere (se no il Balestriere arretra e spara, e il Fante non lo raggiunge mai)
     F: land(1.5, .5, .5, .5, .8, .8, .6),     // il balestriere
     K: land(2.5, .8, .5, .3, 1.2, .6, .3),    // i cavalli con l'armatura: veloci in pianura, lenti in palude e montagna
     P: land(.5, .2, .1, .1, .2, .2, .1),      // il trabucco: lentissimo
