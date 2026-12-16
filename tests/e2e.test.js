@@ -2409,3 +2409,37 @@ test('🧪 Battaglia: 👥 Gruppo (aggiungi le vicine, si muovono insieme, «Ann
   assert.deepEqual(errs, []);
   await ctx.close();
 });
+
+test('🧪 Regni (prova): il bottone 🔍 apre la mappa vista da vicino (20 volte), si trascina, «Esci» torna alla mappa; senza Laboratorio non c’è', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  const start = () => p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.p = 0; DM.playGame(G, null);
+  });
+  await start();
+  assert.ok(await p.locator('#zr').isHidden(), 'senza Laboratorio niente 🔍');
+  await p.evaluate(() => DM.Prefs.set({ lab: true }));
+  await start();
+  await p.evaluate(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); });
+  await p.click('#zr');
+  await p.waitForFunction(() => DM.zoomState().on && !document.getElementById('zv').hidden);
+  const z0 = await p.evaluate(() => DM.zoomState()), cap = await p.evaluate(() => { const c = DM.capitalOf(DM.game, 0); return [c.x, c.y]; });
+  assert.ok(Math.hypot(z0.x - cap[0], z0.y - cap[1]) < .01, 'si entra sulla Capitale scelta');
+  assert.equal(z0.s, 20 * 24);
+  assert.match(await p.locator('#zvt').innerText(), /20 volte/);
+  // si trascina: il centro si sposta
+  const box = await p.locator('#zc').boundingBox();
+  await p.mouse.move(box.x + 200, box.y + 300); await p.mouse.down(); await p.mouse.move(box.x + 100, box.y + 300, { steps: 4 }); await p.mouse.up();
+  assert.ok((await p.evaluate(() => DM.zoomState().x)) > z0.x, 'trascinando a sinistra si va a destra');
+  await shot('regni-zoom', p);
+  await p.click('#zvx');
+  await p.waitForFunction(() => !DM.zoomState().on && document.getElementById('zv').hidden);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});

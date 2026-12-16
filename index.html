@@ -69,7 +69,15 @@
   <div class="zoom">
     <button type="button" id="zi" aria-label="Ingrandisci">+</button>
     <button type="button" id="zo" aria-label="Rimpicciolisci">−</button>
+    <button type="button" id="zr" aria-label="Guarda da vicino" hidden>🔍</button>
   </div>
+  <!-- 🧪 Regni (prova): la mappa vista da vicino (js/zoom.js) -->
+  <div id="zv" class="zv" hidden>
+    <canvas id="zc" aria-label="La mappa vista da vicino"></canvas>
+    <div class="zvbar"><button type="button" id="zvx">⬅ Esci</button><span id="zvt"></span></div>
+    <div class="zoom zvz"><button type="button" id="zvi" aria-label="Ingrandisci">+</button><button type="button" id="zvo" aria-label="Rimpicciolisci">−</button></div>
+  </div>
+  <div id="zfade" class="zfade" hidden></div>
 
   <div class="dock">
     <div class="sheet" id="sheet">
@@ -214,6 +222,7 @@
   <script src="js/fx.js"></script>
   <script src="js/cardfx.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/zoom.js"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/announce.js"></script>
   <script src="js/chat.js"></script>

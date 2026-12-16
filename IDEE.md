@@ -431,3 +431,12 @@ Proposte (da decidere):
   0,5 cm della mappa?) si decide quando si vede quanto è grande un campo. Un campo lontano da tutto produce lo
   stesso, ma il cibo resta lì finché non arriva una strada o un Carro; se la strada è tagliata il cibo resta nei
   campi e il nemico può razziarlo.
+
+### Lo zoom di Regni (primo passo FATTO il 16 dicembre, nel 🧪 Laboratorio)
+- Nel Laboratorio, in ogni partita sulla mappa, c'è il bottone 🔍 sotto i +/−: apre la mappa vista da vicino (20 volte
+  più grande, si può avvicinare o allontanare un po'). Si entra e si esce con un'animazione che oscura un attimo.
+- Da vicino si vedono il terreno dettagliato (alberi, pini, sassi, neve, dune, canne, onde), le città con case,
+  vie e piazza col palazzo, le miniere, gli accampamenti con le tende, i porti col molo, le strade e le truppe.
+- Per ora si guarda soltanto: niente costruzioni e le truppe non si muovono da vicino.
+- Le stagioni si fanno tutte insieme (non solo l'inverno), più avanti.
+- Prossimo passo: decidere quanto è grande un campo e la distanza dalla strada guardando lo zoom, poi «🌾 Costruisci».
