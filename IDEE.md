@@ -98,7 +98,7 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    della Montagna, disegnato verde).
 4. Assedio più immersivo: vedi la sezione «Idea: l'Assedio più immersivo» qui sotto. FATTO: truppe sulle torri,
    torri in più, scale, torre d'assedio e petardo (Polvere). Fossato e ponte levatoio: insieme alla città da costruire.
-   Aspetto, suoni e racconto: forse in una chat apposta per il design.
+   Aspetto, suoni e racconto: nella chat apposta per il design (vedi «L'aspetto del gioco» in fondo).
 5. Assedi storici: Troia, Siracusa, Alesia, Gerusalemme 1099, Orléans, Vienna, Costantinopoli.
 6. La Storia.
 7. Due libri delle regole.
@@ -171,3 +171,21 @@ Deciso e FATTO (16 dicembre), punti 1 e 2 insieme:
   fine di quel turno la porta salta (100 di danno a chi è entro 1 cm, di tutti e due). Solo le porte.
 - Fossato e ponte levatoio: si fanno insieme alla città da costruire.
 
+## L'aspetto del gioco (chat del design: disegni, colori, schermate)
+Lavora sul ramo claude/optimistic-cannon-x7k1mh. Cambia solo come si vede il gioco, non le regole.
+
+Assedio, primo giro (16 dicembre) — DA APPROVARE (anteprima mostrata, non ancora salvato su GitHub):
+- File nuovo js/siegeart.js: solo disegno. In siege.js un solo ritocco: DM.siegeWallPlan, la pianta delle mura
+  com'era all'inizio (le regole non cambiano).
+- Crepe: un pezzo di muro, porta o torre sotto 3/4 della vita ha 1 crepa, sotto metà 2 (e i primi sassi ai piedi),
+  sotto un quarto 3 e manca un pezzo del bordo. Le porte hanno crepe e schegge di legno.
+- La breccia resta: dove un pezzo è crollato restano i due monconi, i sassi sparsi e la terra annerita; della porta
+  anche le assi spezzate; della torre più macerie. Si ricava dalla pianta, quindi resta anche dopo un salvataggio e online.
+- Fuoco e fumo: brucia la porta sotto il 60% (è di legno), il muro e la torre sotto il 30%; dalla breccia sale un filo
+  di fumo (dalla porta saltata ancora fiamme). La città: un fuoco in più ogni 11% di vita persa (al massimo 8),
+  e se è distrutta un grande incendio.
+- Bandiere: su ogni torre, col colore di chi difende; quella grande della piazza (accanto alla città) prende il colore
+  di chi attacca appena lui tiene la piazza; se la città cade, tutte col colore di chi ha vinto.
+- Fiamme, fumo e bandiere si muovono (sul canvas delle animazioni); con le animazioni spente si disegnano ferme.
+- Prossime idee per l'aspetto: il crollo animato quando un pezzo cade (polvere e sassi che volano), le scale e la torre
+  d'assedio disegnate meglio, la città con le case vere dentro le mura, suoni (massi, porta che si spacca, corno, campane).

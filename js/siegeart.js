@@ -1,0 +1,202 @@
+// Damamondo – l'aspetto dell'Assedio (🧪 Laboratorio): solo disegno, le regole non sanno niente di questo file.
+//  - Crepe sulle mura: più il pezzo è rovinato, più crepe (sotto 3/4, 1/2 e 1/4 della vita); sotto metà vita
+//    cadono i primi sassi ai piedi del muro, sotto un quarto manca un pezzo di merlo.
+//  - La breccia resta: dove c'era un pezzo di muro (o una porta, o una torre) restano le macerie e i monconi.
+//    Si ricava dalla pianta delle mura (DM.siegeWallPlan), quindi resta anche dopo un salvataggio o online.
+//  - Fuoco e fumo: brucia la porta molto rovinata (è di legno), il muro e la torre quasi distrutti, la città quando perde vita
+//    (più fuochi più è rovinata); dalle brecce sale un filo di fumo.
+//  - Bandiere: su ogni torre e sulla piazza, col colore di chi difende; quella della piazza prende il colore di chi attacca
+//    quando lui tiene la piazza; se la città cade, tutte.
+// Le parti che si muovono (fiamme, fumo, bandiere al vento) le disegna il canvas delle animazioni a ogni fotogramma;
+// con le animazioni spente si disegnano ferme sulla mappa.
+(function (DM) {
+  'use strict';
+  const TAU = Math.PI * 2;
+  // un numero "a caso" ma sempre uguale per lo stesso pezzo (0..1)
+  const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  const S0 = G => G && G.bat && G.bat.siege;
+  const near = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 1e-3;
+
+  // la pianta delle mura (si calcola una volta per assedio)
+  const plans = new WeakMap();
+  function plan(G) {
+    const S = S0(G);
+    if (!S || !DM.siegeWallPlan) return [];
+    let p = plans.get(S);
+    if (!p) { try { p = DM.siegeWallPlan(G); } catch (e) { p = []; } plans.set(S, p); }
+    return p;
+  }
+  // i pezzi che non ci sono più: le brecce
+  DM.siegeBreaches = function (G) {
+    const W = G.walls || [];
+    return plan(G).filter(p => !W.some(w => near(w, p)));
+  };
+
+  // ---------- macerie, monconi e crepe (ferme, sulla mappa) ----------
+  const STONE = ['#8d7f70', '#9a8a78', '#7a6c5d', '#a99a87', '#6b5e51'];
+  function stone(cx, x, y, r, a, col) {
+    cx.fillStyle = col; cx.beginPath();
+    for (let k = 0; k < 5; k++) { const b = a + k * TAU / 5, rr = r * (.7 + .3 * hash(x * 31 + y * 17 + k)); k ? cx.lineTo(x + Math.cos(b) * rr, y + Math.sin(b) * rr) : cx.moveTo(x + Math.cos(b) * rr, y + Math.sin(b) * rr); }
+    cx.closePath(); cx.fill();
+    cx.strokeStyle = 'rgba(40,30,22,.55)'; cx.lineWidth = r * .25; cx.stroke();
+  }
+  // le macerie di un pezzo crollato: terra bruciata, sassi sparsi, i due monconi, e per la porta le assi spezzate
+  function rubble(cx, p, i) {
+    const dx = p.x2 - p.x1, dy = p.y2 - p.y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    cx.save();
+    cx.fillStyle = 'rgba(55,42,30,.25)';   // la terra annerita
+    cx.beginPath(); cx.ellipse(p.x, p.y, L * .6, .34, Math.atan2(dy, dx), 0, TAU); cx.fill();
+    // i monconi: un pezzetto di muro rotto a ogni estremità, con il bordo seghettato
+    [[p.x1, p.y1, 1], [p.x2, p.y2, -1]].forEach(([x, y, s], k) => {
+      const l = .14 + .1 * hash(i * 7 + k), ex = x + ux * s * l, ey = y + uy * s * l, j = .06 * s;
+      cx.fillStyle = p.gate ? '#6e5a44' : '#9a8a78'; cx.strokeStyle = '#3d3329'; cx.lineWidth = .04;
+      cx.beginPath();
+      cx.moveTo(x + nx * .14, y + ny * .14); cx.lineTo(ex + nx * .14 - ux * j, ey + ny * .14 - uy * j);
+      cx.lineTo(ex + nx * .03 + ux * j, ey + ny * .03 + uy * j); cx.lineTo(ex - nx * .06 - ux * j, ey - ny * .06 - uy * j);
+      cx.lineTo(ex - nx * .14 + ux * j * .5, ey - ny * .14 + uy * j * .5); cx.lineTo(x - nx * .14, y - ny * .14);
+      cx.closePath(); cx.fill(); cx.stroke();
+    });
+    // i sassi: tanti, sparsi da tutte e due le parti (di più verso fuori, dove è caduto il muro)
+    const n = p.tower ? 22 : 15;
+    for (let k = 0; k < n; k++) {
+      const h1 = hash(i * 53 + k), h2 = hash(i * 91 + k * 3), h3 = hash(i * 13 + k * 7);
+      const t = .12 + h1 * .76, off = (h2 - .4) * (p.tower ? 1.1 : .8), r = .05 + h3 * (p.tower ? .11 : .08);
+      stone(cx, p.x1 + dx * t + nx * off, p.y1 + dy * t + ny * off, r, h2 * TAU, STONE[(i + k) % STONE.length]);
+    }
+    if (p.gate) {   // le assi della porta, spezzate e un po' bruciate
+      for (let k = 0; k < 5; k++) {
+        const h1 = hash(i * 3 + k * 11), h2 = hash(i * 5 + k * 17), t = .2 + h1 * .6, off = (h2 - .5) * .7, a = Math.atan2(dy, dx) + (h2 - .5) * 2;
+        const x = p.x1 + dx * t + nx * off, y = p.y1 + dy * t + ny * off, l = .18 + h1 * .12;
+        cx.strokeStyle = k % 2 ? '#5a3a1a' : '#2e2016'; cx.lineWidth = .06; cx.lineCap = 'round';
+        cx.beginPath(); cx.moveTo(x - Math.cos(a) * l, y - Math.sin(a) * l); cx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); cx.stroke();
+      }
+    }
+    cx.restore();
+  }
+  // una crepa: una riga a zigzag che attraversa il muro
+  function crack(cx, w, t, seed, wood) {
+    const dx = w.x2 - w.x1, dy = w.y2 - w.y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+    const half = w.tower ? .16 : .1, x0 = w.x1 + dx * t, y0 = w.y1 + dy * t;
+    cx.strokeStyle = wood ? '#2b1a0c' : '#2a2018'; cx.lineWidth = .035; cx.lineJoin = 'round'; cx.lineCap = 'round';
+    cx.beginPath();
+    for (let k = 0; k <= 4; k++) {
+      const s = -half + 2 * half * k / 4, z = (hash(seed + k) - .5) * .14;
+      const x = x0 + nx * s + ux * z, y = y0 + ny * s + uy * z;
+      k ? cx.lineTo(x, y) : cx.moveTo(x, y);
+    }
+    cx.stroke();
+    const k = 1 + Math.floor(hash(seed + 9) * 3), s = -half + 2 * half * k / 4, z = (hash(seed + k) - .5) * .14;   // un ramo
+    cx.lineWidth = .022; cx.beginPath(); cx.moveTo(x0 + nx * s + ux * z, y0 + ny * s + uy * z); cx.lineTo(x0 + nx * (s + .05) + ux * (z + .12), y0 + ny * (s + .05) + uy * (z + .12)); cx.stroke();
+  }
+  function damage(cx, w) {
+    const f = w.hp / (w.mx || 1);
+    if (f >= .75) return;
+    const n = f < .25 ? 3 : f < .5 ? 2 : 1, wood = !!w.gate;
+    for (let k = 0; k < n; k++) crack(cx, w, .18 + .64 * hash(w.id * 7 + k * 13), w.id * 31 + k * 5, wood);
+    if (w.tower && f < .5) {   // la torre: una crepa anche sul quadrato
+      cx.strokeStyle = '#2a2018'; cx.lineWidth = .03; cx.beginPath(); cx.moveTo(w.x - .3, w.y - .1); cx.lineTo(w.x - .1, w.y); cx.lineTo(w.x - .05, w.y + .18); cx.lineTo(w.x + .08, w.y + .3); cx.stroke();
+    }
+    if (f < .5) {   // i primi sassi caduti ai piedi del muro
+      const dx = w.x2 - w.x1, dy = w.y2 - w.y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+      for (let k = 0; k < (f < .25 ? 6 : 3); k++) {
+        const t = .15 + .7 * hash(w.id * 19 + k), s = (hash(w.id * 23 + k) < .5 ? -1 : 1) * (.24 + .12 * hash(w.id + k * 5));
+        stone(cx, w.x1 + dx * t + nx * s, w.y1 + dy * t + ny * s, .045 + .03 * hash(w.id * 3 + k), k, wood ? '#6e5a44' : STONE[k % STONE.length]);
+      }
+    }
+    if (f < .25) {   // manca un pezzo: un morso scuro sul bordo
+      const t = .3 + .4 * hash(w.id * 41), dx = w.x2 - w.x1, dy = w.y2 - w.y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, s = w.tower ? .18 : .1;
+      cx.fillStyle = 'rgba(30,22,16,.75)'; cx.beginPath(); cx.arc(w.x1 + dx * t + nx * s, w.y1 + dy * t + ny * s, .09, 0, TAU); cx.fill();
+    }
+  }
+
+  // ---------- fuoco, fumo e bandiere (si muovono) ----------
+  // dove brucia: { x, y, r: grandezza, smoke: solo fumo }
+  function fires(G) {
+    const S = S0(G), out = [];
+    (G.walls || []).forEach(w => {
+      const f = w.hp / (w.mx || 1);
+      if (w.gate ? f < .6 : f < .3) out.push({ x: w.x, y: w.y, r: w.gate ? 1 : .8, seed: w.id });
+    });
+    DM.siegeBreaches(G).forEach((p, i) => out.push({ x: p.x, y: p.y, r: p.gate ? .8 : .7, smoke: !p.gate, seed: 500 + i }));
+    const c = DM.siegeCity && DM.siegeCity(G), R = Math.min(S.r * .45, 2.2);
+    const lost = c ? 1 - c.hp / (c.mx || 1) : 1, n = Math.min(8, Math.floor(lost * 9));
+    for (let k = 0; k < n; k++) {
+      let a = k * 2.39996 + 1;
+      const d = R * (.35 + .6 * hash(k * 7 + 3));
+      if (Math.cos(a) > .3 && Math.sin(a) < .2) a += 1.6;   // non sotto la bandiera della piazza
+      out.push({ x: S.cx + Math.cos(a) * d, y: S.cy + Math.sin(a) * d, r: .9 + .5 * hash(k), seed: 900 + k });
+    }
+    if (!c) out.push({ x: S.cx, y: S.cy, r: 1.8, seed: 999 });   // la città distrutta: un grande incendio
+    return out;
+  }
+  function flame(cx, x, y, r, t, seed, px) {
+    const s = Math.max(r * .26, 6 * px), fl = 1 + .18 * Math.sin(t * 11 + seed) + .1 * Math.sin(t * 17 + seed * 2), sw = .25 * Math.sin(t * 7 + seed);
+    const g = (col, k) => {
+      const h = s * 1.5 * fl * k, b = s * .55 * k;
+      cx.fillStyle = col; cx.beginPath(); cx.moveTo(x - b, y);
+      cx.quadraticCurveTo(x - b * 1.1, y - h * .5, x + sw * b, y - h); cx.quadraticCurveTo(x + b * 1.1, y - h * .5, x + b, y);
+      cx.quadraticCurveTo(x, y + b * .6, x - b, y); cx.fill();
+    };
+    cx.save(); cx.globalAlpha = .18 + .05 * Math.sin(t * 9 + seed); cx.fillStyle = '#ff9a3c'; cx.beginPath(); cx.arc(x, y - s * .5, s * 1.05, 0, TAU); cx.fill(); cx.restore();   // il bagliore
+    g('#d8431b', 1); g('#ff9a1f', .7); g('#ffe36b', .38);
+  }
+  function smoke(cx, x, y, r, t, seed, px, thin) {
+    const n = thin ? 3 : 5, s = Math.max(r * .13, 3.5 * px);
+    for (let k = 0; k < n; k++) {
+      const ph = (t * (thin ? .18 : .25) + k / n + hash(seed)) % 1, rr = s * (.5 + ph * (thin ? 1.3 : 2));
+      const xx = x + ph * s * 3 + Math.sin(t * 1.3 + k + seed) * s * .3, yy = y - s * 1.5 - ph * s * (thin ? 7 : 11);
+      cx.fillStyle = thin ? 'rgba(160,155,150,' + (.28 * (1 - ph)).toFixed(3) + ')' : 'rgba(70,66,62,' + (.32 * (1 - ph) * Math.min(1, ph * 5)).toFixed(3) + ')';
+      cx.beginPath(); cx.arc(xx, yy, rr, 0, TAU); cx.fill();
+    }
+  }
+  // una bandiera: l'asta e il drappo che ondeggia (sempre grande almeno qualche pixel)
+  function flag(cx, x, y, h, col, t, seed, px, big) {
+    h = Math.max(h, (big ? 26 : 16) * px);
+    const fw = h * (big ? .62 : .55), fh = h * (big ? .4 : .36), top = y - h;
+    cx.strokeStyle = '#3a2a1a'; cx.lineWidth = Math.max(h * .05, 1.4 * px); cx.lineCap = 'round';
+    cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x, top); cx.stroke();
+    cx.fillStyle = '#c9a227'; cx.beginPath(); cx.arc(x, top, Math.max(h * .045, 1.3 * px), 0, TAU); cx.fill();
+    const N = 8, wave = i => Math.sin(t * 5 - i * 1.1 + seed) * fh * .16 * (i / N);
+    cx.beginPath(); cx.moveTo(x, top);
+    for (let i = 1; i <= N; i++) cx.lineTo(x + fw * i / N, top + wave(i));
+    for (let i = N; i >= 0; i--) cx.lineTo(x + fw * i / N, top + fh + wave(i));
+    cx.closePath(); cx.fillStyle = col; cx.fill();
+    cx.strokeStyle = 'rgba(0,0,0,.45)'; cx.lineWidth = Math.max(h * .02, .8 * px); cx.stroke();
+    if (big) { cx.fillStyle = 'rgba(255,255,255,.85)'; cx.beginPath(); cx.arc(x + fw * .45, top + fh * .5 + wave(4), fh * .2, 0, TAU); cx.fill(); }   // lo stemma
+  }
+  function flags(G) {
+    const S = S0(G), pc = DM.PLAYER_COLORS, won = G.phase === 'over' && G.winner === S.att;
+    const def = won ? pc[S.att] : pc[S.def], plaza = won || S.hold > 0 ? pc[S.att] : pc[S.def];
+    const out = (G.walls || []).filter(w => w.tower).map(w => ({ x: w.x + .26, y: w.y - .26, h: .75, col: def, seed: w.id }));
+    out.push({ x: S.cx + .55, y: S.cy - .1, h: 1.3, col: plaza, seed: 7, big: true });   // accanto alla città, sulla piazza
+    return out;
+  }
+  // tutto quello che si muove, al tempo t (secondi)
+  function live(G, cx, t, px) {
+    flags(G).forEach(f => flag(cx, f.x, f.y, f.h, f.col, t, f.seed, px, f.big));
+    const F = fires(G);
+    F.forEach(f => smoke(cx, f.x, f.y, f.r, t, f.seed, px, f.smoke));
+    F.filter(f => !f.smoke).forEach(f => flame(cx, f.x, f.y, f.r, t, f.seed, px));
+  }
+  const animOn = () => !!(DM.FX && DM.FX.on);
+
+  // ---------- i ganci per render.js e fx.js ----------
+  // sotto le mura: le macerie delle brecce
+  DM.siegeArtUnder = function (cx, G) {
+    if (!S0(G)) return;
+    plan(G).forEach((p, i) => { if (!(G.walls || []).some(w => near(w, p))) rubble(cx, p, i); });
+  };
+  // sopra le mura: le crepe; con le animazioni spente anche fuoco, fumo e bandiere (fermi)
+  DM.siegeArtOver = function (cx, G, px) {
+    if (!S0(G)) return;
+    cx.save();
+    (G.walls || []).forEach(w => damage(cx, w));
+    if (!animOn() || G.bat.dep) live(G, cx, 0, px);
+    cx.restore();
+  };
+  // a ogni fotogramma (canvas delle animazioni): fuoco, fumo e bandiere al vento
+  DM.siegeLive = function (G) {
+    if (!S0(G) || G.bat.dep || !G.walls) return null;
+    return (cx, t, F) => live(G, cx, t, 1 / F.Z);
+  };
+})(globalThis.DM = globalThis.DM || {});
