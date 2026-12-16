@@ -368,3 +368,23 @@ In Regni (più avanti): dinastie e re (il giocatore è lo Stato), con soprannomi
 «il Conquistatore», «il Breve»); personaggi come piccoli easter egg (il pittore che dipinge la vittoria, l'esploratrice,
 il fornaio famoso, il predicatore contro le tasse come campanello d'allarme). Effetti sul gioco solo dove servono
 davvero (per esempio la crisi di successione). Tutto finisce nella Storia.
+
+## Damamondo Regni: cos'è (deciso il 16 dicembre)
+- È la modalità più immersiva: il secondo obiettivo di Damamondo. Partita semi-infinita o infinita, che imita la vita
+  vera: ognuno crea il suo mondo, con le sue politiche e la sua storia, insieme agli amici.
+- Non c'è sempre un vincitore: si gioca per far vivere il proprio regno, non solo per eliminare gli altri.
+- Non è pensato per più persone sullo stesso telefono: si gioca in tante sessioni, ognuno sul suo dispositivo.
+  Serve un posto dove il mondo resta salvato anche quando tutti hanno chiuso l'app (oggi l'online è tra telefoni
+  collegati insieme): è la scelta tecnica di base, da pensare presto.
+- Restare neutrali (come la Svizzera) è un modo vero di giocare: per far crescere l'economia, per accontentare il
+  popolo, o perché ci si diverte a disegnare le proprie città.
+- Tante novità per renderlo immersivo: cibo, città custom, culture, religioni, personaggi importanti, dinastie e re,
+  e il resto delle idee raccolte (punto 8 dei prossimi passi, e «In Regni» nella sezione della Storia).
+- Le città custom: si entra nella città con lo zoom e si decide dove vanno le costruzioni. Si possono disegnare anche
+  durante i turni degli altri (così nessuno aspetta), ma i cambiamenti diventano veri solo all'inizio del proprio
+  turno.
+- Da decidere: da cosa si comincia. Due candidati: il cibo, e lo zoom con le città custom. Proposta di Claude: la
+  città custom con il cibo dentro (case = gente, campi = cibo, granai = scorte per l'inverno), così le costruzioni
+  hanno un motivo e il cibo si vede.
+- Il consiglio dei 5 (16 dicembre) aveva pensato a partite di una sera sullo stesso telefono e con un vincitore:
+  quella parte del verdetto non vale. Vale l'idea che Regni deve dare scelte nuove, non solo cose da guardare.
