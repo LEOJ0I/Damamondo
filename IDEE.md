@@ -914,6 +914,9 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
 - **Il bot** deve saper attaccare e difendere negli assedi.
 - **I passi:** 1) gli eserciti visti da vicino nello zoom; 2) l'assedio completo (zona, mosse e spari, come finisce,
   rinforzi, terzi giocatori, più assedi insieme), con anteprime a metà; 3) il bot che sa assediare e difendere.
+- **La Battaglia in Regni:** per ora no (deciso il 17 dicembre). Gli eserciti che si incontrano combattono sulla mappa
+  grande come adesso. Dopo il passo 2 se ne riparla: con lo stesso sistema della zona si potrebbe fare una battaglia
+  in campo aperto **a scelta** («⚔️ Combattiamo qui»), mai obbligatoria.
 
 ### 👑 Dinastie, re e personaggi (chat del 15 dicembre; da fare)
 **Deciso:**
