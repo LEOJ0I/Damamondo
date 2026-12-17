@@ -80,9 +80,8 @@
   DM.fieldLabel = (k, food) => isCityB(k) || k === 'reti' ? DM.FIELD[k].name : (k === 'campo' ? 'Campo di ' : 'Allevamento di ') + food;
   // la città che c'è intorno (una tua Città o la Capitale, con dentro il punto)
   const CITY_IN = CITY_IN0, PLAZA = { cap: .1, citta: .075 };
-  const cityR = s => CITY_IN[s.k] * grow(s);   // il raggio della zona dove si costruisce
-  DM.cityR = s => CITY_IN[s.k] ? cityR(s) : 0;
-  const cityAt = (G, x, y, o) => G.sites.find(s => (o === undefined || s.o === o) && CITY_IN[s.k] && Math.hypot(s.x - x, s.y - y) < cityR(s)) || null;
+  // 🔷 il confine della città (dove si costruisce) è in js/forma.js: un cerchio, una forma della lista o disegnato
+  const cityAt = (G, x, y, o) => G.sites.find(s => (o === undefined || s.o === o) && CITY_IN[s.k] && Math.hypot(s.x - x, s.y - y) < DM.cityR(s, G) + .01 && DM.inCity(G, s, x, y)) || null;
   DM.cityAt = cityAt;
   DM.cityOfField = (G, f) => f.c !== undefined ? DM.siteById(G, f.c) : null;
   // gli edifici di una città (granaio, pozzo, mercato…)
@@ -136,11 +135,16 @@
       if (DM.terrAt(G, px, py) !== G.p) return { err: 'Devi costruire dentro il tuo territorio.' };
     }
     // (17 dicembre) Campi e Allevamenti anche dentro le tue città, dove vuoi: basta non coprire la piazza
-    const inCity = G.sites.find(z => z.o === G.p && CITY_IN[z.k] && rectDist(f, z.x, z.y) < siteR(z) + .02);
-    if (inCity && !F.sea) { const hl = DM.hallOf(inCity); if (rectDist(f, hl[0], hl[1]) < PLAZA[inCity.k] + .01) return { err: 'Così copri la piazza: allontanalo un po’.' }; }
-    // non a cavallo del giro delle mura: o tutto dentro la città o tutto fuori
-    if (!F.sea && G.sites.some(z => CITY_IN[z.k] && P.some(q => Math.hypot(q[0] - z.x, q[1] - z.y) < cityR(z) + .03) && P.some(q => Math.hypot(q[0] - z.x, q[1] - z.y) > cityR(z) - .03))) return { err: 'Così sei sul giro delle mura: mettilo tutto dentro la città o tutto fuori.' };
-    const s = G.sites.find(z => !(z === inCity && !F.sea) && rectDist(f, z.x, z.y) < siteR(z) + .02);
+    const near = G.sites.filter(z => CITY_IN[z.k] && Math.hypot(z.x - x, z.y - y) < DM.cityR(z, G) + .4);
+    const inCity = F.sea ? null : near.find(z => z.o === G.p && DM.inCity(G, z, x, y));
+    if (inCity) { const hl = DM.hallOf(inCity); if (rectDist(f, hl[0], hl[1]) < PLAZA[inCity.k] + .01) return { err: 'Così copri la piazza: allontanalo un po’.' }; }
+    // non a cavallo del confine (il giro delle mura): o tutto dentro la città o tutto fuori
+    if (!F.sea) for (const z of near) {
+      const poly = DM.cityPoly(G, z), ins = P.map(q => DM.pip(poly, q[0], q[1]));
+      if (ins.some(Boolean) && (ins.some(v => !v) || P.some(q => DM.polyEdgeDist(poly, q[0], q[1]) < .03))) return z === inCity || z.o === G.p ? { err: 'Così sei sul giro delle mura: mettilo tutto dentro la città o tutto fuori.' } : { err: 'Troppo vicino a un edificio (' + DM.nameOf(z.k) + ').' };
+      if (!ins.some(Boolean) && P.some(q => DM.polyEdgeDist(poly, q[0], q[1]) < .03)) return { err: 'Così sei sul giro delle mura: mettilo tutto dentro la città o tutto fuori.' };
+    }
+    const s = G.sites.find(z => !(CITY_IN[z.k] && !F.sea) && rectDist(f, z.x, z.y) < siteR(z) + .02);
     if (s) return { err: 'Troppo vicino a ' + (s.o === G.p ? 'un tuo edificio' : 'un edificio') + ' (' + DM.nameOf(s.k) + ').' };
     if (roadSegs(G).some(q => segRectDist(f, q) < .045)) return { err: 'Così copri la strada: spostalo un po’.' };
     if ((G.bridges || []).concat(G.walls || []).some(r => segRectDist(f, [r.x1, r.y1, r.x2, r.y2]) < .05)) return { err: 'Così copri un ponte o un muro: spostalo un po’.' };
@@ -157,7 +161,7 @@
     for (const [px, py] of P) {
       const b = biome(G, px, py);
       if (!b || DM.WATER.includes(b)) return { err: 'Qui c’è l’acqua.' };
-      if (Math.hypot(px - s.x, py - s.y) > cityR(s)) return { err: 'Esce dalla città: avvicinalo al centro.' };
+      if (!DM.inCity(G, s, px, py) || DM.cityEdgeDist(G, s, px, py) < DM.CITY_EDGE) return { err: 'Esce dalla città: avvicinalo al centro.' };
     }
     const hl = DM.hallOf(s);
     if (rectDist(f, hl[0], hl[1]) < PLAZA[s.k] + .01) return { err: 'Così copri la piazza: allontanalo un po’.' };
@@ -181,7 +185,7 @@
     if (!G.regni || !s || !CITY_IN[s.k]) return { err: 'Si sposta solo nelle Città e nella Capitale di Regni.' };
     if (s.o !== G.p) return { err: 'Non è tuo.' };
     const P = PLAZA[s.k];
-    if (Math.hypot(x - s.x, y - s.y) + P > cityR(s) - .02) return { err: 'La piazza uscirebbe dalla città: avvicinalo al centro.' };
+    if (!DM.inCity(G, s, x, y) || DM.cityEdgeDist(G, s, x, y) < P + .02) return { err: 'La piazza uscirebbe dalla città: avvicinalo al centro.' };
     for (let i = 0; i <= 8; i++) {
       const a = i / 8 * Math.PI * 2, px = x + Math.cos(a) * P * (i ? 1 : 0), py = y + Math.sin(a) * P * (i ? 1 : 0), b = biome(G, px, py);
       if (!b || DM.WATER.includes(b)) return { err: 'Qui la piazza finirebbe nell’acqua.' };
@@ -204,7 +208,7 @@
     const hl = DM.hallOf(s);
     (G.fields || []).filter(z => z.c === s.id && z.k === 'quart' && rectDist(DM.fieldRect(z), hl[0], hl[1]) < PLAZA[s.k] + .01).forEach(z => {
       const p0 = G.p; G.p = s.o;
-      for (let r = PLAZA[s.k] + .09; r < cityR(s) - .05; r += .02) {
+      for (let r = PLAZA[s.k] + .09; r < DM.cityR(s, G) - .05; r += .02) {
         let ok = false;
         for (let i = 0; i < 24 && !ok; i++) {
           const a = i / 24 * Math.PI * 2, nx = s.x + Math.cos(a) * r, ny = s.y + Math.sin(a) * r;
@@ -533,7 +537,7 @@
     let miss = 0;
     for (let q = 0; q < FD.quartBase[s.k]; q++) {
       let done = false;
-      for (let r = PLAZA[s.k] + .09; r < cityR(s) - .05 && !done; r += .02) for (let i = 0; i < 24 && !done; i++) {
+      for (let r = PLAZA[s.k] + .09; r < DM.cityR(s, G) - .05 && !done; r += .02) for (let i = 0; i < 24 && !done; i++) {
         const a = i / 24 * Math.PI * 2 + r * 9 + s.id, x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r, ang = a + Math.PI / 2;
         if (DM.fieldCheck(G, 'quart', x, y, ang).err) continue;
         const id = G.fields.reduce((m, z) => Math.max(m, z.id), 0) + 1;
@@ -747,7 +751,7 @@
   // i bot mettono campi vicino alle loro città, finché non bastano (2 a turno al massimo)
   // un bot mette un edificio nella sua città (se ha i soldi e trova il posto)
   function botCity(G, s, k) {
-    for (let r = PLAZA[s.k] + .07; r < cityR(s) - .05; r += .03) for (let i = 0; i < 16; i++) {
+    for (let r = PLAZA[s.k] + .07; r < DM.cityR(s, G) - .05; r += .03) for (let i = 0; i < 16; i++) {
       const a = i / 16 * Math.PI * 2 + r * 7, x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r;
       if (DM.fieldCheck(G, k, x, y, 0).err) continue;
       return !DM.placeField(G, k, x, y, 0).err;

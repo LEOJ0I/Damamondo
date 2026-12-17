@@ -2,8 +2,9 @@
 // 🔧 Officina (fino a 3 per città): ripara la città, gli edifici collegati e le mura; costruire in città costa il 20% in meno.
 // 🪖 Caserma (1 per città): riposo delle truppe vicine (+10% di vita a giro) e schieramento fino a 1,5 cm.
 // 📐 Ampliamento (nessun limite, ogni volta costa 5.000 in più): la zona della città +25%, +5.000 di vita.
-// 🧱 Mura della città: pezzi piccoli sull'anello intorno alla città (1.000 l'uno, 1.500 di vita); dove passa una strada
+// 🧱 Mura della città: pezzi piccoli sul confine della città (1.000 l'uno, 1.500 di vita); dove passa una strada
 //    c'è una Porta. Le tue truppe passano, i nemici no (come le mura di sempre). Con l'anello chiuso la città è «murata».
+//    Dopo un Ampliamento o una forma nuova le mura vecchie restano dove sono (si vede la storia della città).
 // ⚓ ✈️ Navi ferme nel Porto e aerei fermi nell'Aeroporto si riparano del 10% a giro.
 // Le regole dei Quartieri, dei Granai e del Mercato sono in js/regni.js.
 (function (DM) {
@@ -37,85 +38,127 @@
     if (e) return { err: e };
     const cost = DM.ampCost(G, s);
     if (!DM.pay(invsOf(G, s), cost)) return { err: 'Servono ' + cost.map(DM.costText).join(' oppure ') + ' in questa città (o negli edifici collegati).' };
+    retire(G, s);   // 🧱 le mura che c'erano restano dove sono (le mura vecchie): si costruisce intorno
     s.amp = (s.amp || 0) + 1;
     s.mx = DM.maxHp(s) + DM.AMP.hp; s.hp += DM.AMP.hp;
-    refit(G, s);
-    return { msg: '📐 ' + nm(s) + ' si allarga: c’è più posto per costruire (' + Math.round(s.amp * 25) + '% in più) e +' + DM.fmtN(DM.AMP.hp) + ' di vita. Il prossimo Ampliamento costa ' + DM.fmtN(DM.ampCost(G, s)[0].m) + ' soldi.' };
+    return { msg: '📐 ' + nm(s) + ' si allarga: c’è più posto per costruire (' + Math.round(s.amp * 25) + '% in più) e +' + DM.fmtN(DM.AMP.hp) + ' di vita.' + (s.old && s.old.some(r => r.rg === curRg(s) - 1) ? ' 🧱 Le mura vecchie restano dove sono: il confine nuovo è più in là.' : '') + ' Il prossimo Ampliamento costa ' + DM.fmtN(DM.ampCost(G, s)[0].m) + ' soldi.' };
   };
 
   // ======== 🧱 le Mura della città ========
-  const ringN = s => Math.max(8, Math.round(2 * Math.PI * DM.cityR(s) / DM.CWALL.len));
-  const slotPts = (s, i) => {
-    const R = DM.cityR(s), N = ringN(s), a0 = 2 * Math.PI * i / N, a1 = 2 * Math.PI * (i + 1) / N;
-    return [s.x + Math.cos(a0) * R, s.y + Math.sin(a0) * R, s.x + Math.cos(a1) * R, s.y + Math.sin(a1) * R];
+  // Gli anelli: quello di adesso (s.rg, sul confine della città) e quelli vecchi (s.old: dopo un Ampliamento o una
+  // forma nuova le mura che c'erano restano dove sono, come le mura vecchie delle città vere; i buchi si possono ancora
+  // chiudere). Ogni anello è diviso in pezzi lunghi circa 1 mm; agli angoli della forma il pezzo si spezza.
+  const curRg = s => s.rg || 0;
+  const ringOf = (G, s, rg) => {
+    if (rg === undefined || rg === curRg(s)) return DM.cityOutline(G, s);
+    const r = (s.old || []).find(q => q.rg === rg);
+    return r ? (r.o || (r.o = { pts: r.p, brk: r.b || [] })) : null;
   };
+  const SL = new WeakMap();
+  function slotsOf(O) {
+    if (!O) return [];
+    if (SL.has(O)) return SL.get(O);
+    const P = O.pts, n = P.length, out = [];
+    const cor = O.brk && O.brk.length ? O.brk.slice().sort((a, b) => a - b) : [0];
+    cor.forEach((c0, j) => {
+      const c1 = cor.length === 1 ? c0 + n : cor[(j + 1) % cor.length] + (j + 1 === cor.length ? n : 0), R = [];
+      for (let i = c0; i <= c1; i++) R.push(P[i % n]);
+      const cum = [0];
+      for (let i = 1; i < R.length; i++) cum.push(cum[i - 1] + Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]));
+      const L = cum[cum.length - 1], m = Math.max(1, Math.round(L / DM.CWALL.len));
+      const at = t => { let i = 1; while (i < cum.length - 1 && cum[i] < t) i++; const u = (t - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1); return [R[i - 1][0] + (R[i][0] - R[i - 1][0]) * u, R[i - 1][1] + (R[i][1] - R[i - 1][1]) * u]; };
+      for (let k = 0; k < m; k++) { const a = at(L * k / m), b = at(L * (k + 1) / m); out.push([+a[0].toFixed(4), +a[1].toFixed(4), +b[0].toFixed(4), +b[1].toFixed(4)]); }
+    });
+    SL.set(O, out);
+    return out;
+  }
+  const slotsFor = (G, s, rg) => slotsOf(ringOf(G, s, rg));
   const roadParts = G => [].concat(...(G.roads || []).map(r => r.parts || [[r.x1, r.y1, r.x2, r.y2]]));
   const isGate = (G, q) => roadParts(G).some(p => DM.segCross(q[0], q[1], q[2], q[3], p[0], p[1], p[2], p[3]));
   const wet = (G, x, y) => { const b = DM.bAt(G, x, y); return !b || DM.WATER.includes(b); };
   const slotWet = (G, q) => wet(G, (q[0] + q[2]) / 2, (q[1] + q[3]) / 2);
+  const wRg = w => w.rg || 0;
   DM.cityWalls = (G, s) => (G.walls || []).filter(w => w.cw === s.id);
-  // il pezzo d'anello più vicino a (x, y): { s, i, q } (in una tua città)
+  DM.ringWalls = (G, s, rg) => DM.cityWalls(G, s).filter(w => wRg(w) === (rg === undefined ? curRg(s) : rg));
+  DM.cityRings = (G, s) => [curRg(s)].concat((s.old || []).map(r => r.rg));
+  DM.ringSlots = slotsFor;
+  // il pezzo d'anello più vicino a (x, y), anche degli anelli vecchi: { s, rg, i, q, w } (in una tua città)
   DM.wallSlotAt = function (G, x, y) {
-    const s = (G.sites || []).filter(z => isCity(z) && z.o === G.p).map(z => [z, Math.abs(Math.hypot(x - z.x, y - z.y) - DM.cityR(z))]).filter(p => p[1] < DM.CWALL.snap).sort((a, b) => a[1] - b[1])[0];
-    if (!s) return null;
-    const c = s[0], N = ringN(c), a = (Math.atan2(y - c.y, x - c.x) + 2 * Math.PI) % (2 * Math.PI), i = Math.floor(a / (2 * Math.PI) * N) % N;
-    return { s: c, i, q: slotPts(c, i) };
+    let best = null, bd = DM.CWALL.snap;
+    (G.sites || []).filter(z => isCity(z) && z.o === G.p && Math.hypot(x - z.x, y - z.y) < DM.cityR(z, G) * 1.2 + 1).forEach(z => {
+      DM.cityRings(G, z).forEach(rg => slotsFor(G, z, rg).forEach((q, i) => {
+        const d = DM.segD(x, y, { x1: q[0], y1: q[1], x2: q[2], y2: q[3] });
+        if (d < bd) { bd = d; best = { s: z, rg, i, q }; }
+      }));
+    });
+    if (best) best.w = DM.ringWalls(G, best.s, best.rg).find(w => w.ci === best.i) || null;
+    return best;
   };
-  DM.cityWallError = function (G, s, i) {
+  DM.cityWallError = function (G, s, i, rg) {
     if (!on(G)) return 'Le mura della città ci sono solo in Regni.';
     if (!isCity(s) || s.o !== G.p) return 'Le mura vanno intorno a una tua Città o alla tua Capitale.';
-    if (DM.cityWalls(G, s).some(w => w.ci === i)) return 'Qui il muro c’è già.';
-    const q = slotPts(s, i);
+    if (rg === undefined) rg = curRg(s);
+    const q = slotsFor(G, s, rg)[i];
+    if (!q) return 'Qui non c’è il giro delle mura.';
+    if (DM.ringWalls(G, s, rg).some(w => w.ci === i)) return 'Qui il muro c’è già.';
     if (slotWet(G, q)) return 'Qui c’è l’acqua: dal mare i nemici a piedi non entrano lo stesso.';
-    const fl = (G.fields || []).find(f => DM.FIELD[f.k] && !DM.FIELD[f.k].city && !DM.FIELD[f.k].sea && DM.segRectDist(Object.assign({ w: DM.FIELD[f.k].w, h: DM.FIELD[f.k].h }, f), q) < .03);
-    if (fl) return 'Qui c’è ' + (fl.k === 'campo' ? 'un Campo' : 'un Allevamento') + ': spostalo o toglilo prima.';
+    const fl = (G.fields || []).find(f => DM.FIELD[f.k] && !DM.FIELD[f.k].sea && DM.segRectDist(Object.assign({ w: DM.FIELD[f.k].w, h: DM.FIELD[f.k].h }, f), q) < (DM.FIELD[f.k].city ? .012 : .03));
+    if (fl) return 'Qui c’è ' + (fl.k === 'campo' ? 'un Campo' : fl.k === 'all' ? 'un Allevamento' : DM.FIELD[fl.k].fem ? 'l’' + DM.FIELD[fl.k].name : 'il ' + DM.FIELD[fl.k].name) + ': spostalo o toglilo prima.';
     if (G.units.some(u => u.o !== G.p && !u.carried && DM.segD(u.x, u.y, { x1: q[0], y1: q[1], x2: q[2], y2: q[3] }) < .05)) return 'C’è un nemico proprio lì.';
     return '';
   };
-  function addWall(G, s, i) {
-    const q = slotPts(s, i);
+  function addWall(G, s, i, rg) {
+    const q = slotsFor(G, s, rg)[i];
     G.walls = G.walls || [];
     const id = G.walls.reduce((t, w) => Math.max(t, w.id), 0) + 1;
     const w = { id, o: s.o, x1: q[0], y1: q[1], x2: q[2], y2: q[3], x: (q[0] + q[2]) / 2, y: (q[1] + q[3]) / 2, hp: DM.CWALL.hp, mx: DM.CWALL.hp, up: false, cw: s.id, ci: i };
+    if (rg) w.rg = rg;
     if (isGate(G, q)) w.gate = true;
     G.walls.push(w);
     return w;
   }
-  DM.buildCityWall = function (G, s, i) {
-    const e = DM.cityWallError(G, s, i);
+  const ringWord = (s, rg) => rg === curRg(s) ? 'L’anello' : 'L’anello vecchio';
+  DM.buildCityWall = function (G, s, i, rg) {
+    if (rg === undefined) rg = curRg(s);
+    const e = DM.cityWallError(G, s, i, rg);
     if (e) return { err: e };
     if (!DM.pay(invsOf(G, s), [{ m: DM.CWALL.m, r: {} }])) return { err: 'Servono ' + DM.fmtN(DM.CWALL.m) + ' soldi in questa città (o negli edifici collegati).' };
-    const w = addWall(G, s, i);
-    return { w, msg: (w.gate ? '🚪 Porta costruita (qui passa una strada)' : '🧱 Pezzo di mura costruito') + ' (' + DM.fmtN(DM.CWALL.m) + ' soldi).' + (DM.cityWalled(G, s) ? ' 🏰 L’anello è chiuso: ' + nm(s) + ' è murata!' : ' Mancano ' + DM.ringMissing(G, s).length + ' pezzi per chiudere l’anello.') };
+    const w = addWall(G, s, i, rg), miss = DM.ringMissing(G, s, rg).length;
+    return { w, msg: (w.gate ? '🚪 Porta costruita (qui passa una strada)' : '🧱 Pezzo di mura costruito') + ' (' + DM.fmtN(DM.CWALL.m) + ' soldi).' + (!miss ? ' 🏰 ' + ringWord(s, rg) + ' è chiuso' + (rg === curRg(s) ? ': ' + nm(s) + ' è murata!' : '.') : ' Mancano ' + miss + ' pezzi per chiudere ' + ringWord(s, rg).toLowerCase() + '.') };
   };
-  // i pezzi che mancano per chiudere l'anello (l'acqua conta come chiusa)
-  DM.ringMissing = (G, s) => { const N = ringN(s), have = new Set(DM.cityWalls(G, s).map(w => w.ci)), out = []; for (let i = 0; i < N; i++) if (!have.has(i) && !slotWet(G, slotPts(s, i))) out.push(i); return out; };
-  DM.cityWalled = (G, s) => isCity(s) && DM.cityWalls(G, s).length > 0 && DM.ringMissing(G, s).length === 0;
-  DM.ringCost = (G, s) => DM.ringMissing(G, s).length * DM.CWALL.m;
-  DM.buildCityRing = function (G, s) {
+  // i pezzi che mancano per chiudere un anello (l'acqua conta come chiusa)
+  DM.ringMissing = (G, s, rg) => { if (rg === undefined) rg = curRg(s); const have = new Set(DM.ringWalls(G, s, rg).map(w => w.ci)), out = []; slotsFor(G, s, rg).forEach((q, i) => { if (!have.has(i) && !slotWet(G, q)) out.push(i); }); return out; };
+  DM.cityWalled = (G, s) => isCity(s) && DM.ringWalls(G, s).length > 0 && DM.ringMissing(G, s).length === 0;
+  DM.ringCost = (G, s, rg) => DM.ringMissing(G, s, rg).length * DM.CWALL.m;
+  DM.buildCityRing = function (G, s, rg) {
     if (!on(G)) return { err: 'Le mura della città ci sono solo in Regni.' };
     if (!isCity(s) || s.o !== G.p) return { err: 'Le mura vanno intorno a una tua Città o alla tua Capitale.' };
-    const list = DM.ringMissing(G, s).filter(i => !DM.cityWallError(G, s, i));
-    if (!list.length) return { err: DM.ringMissing(G, s).length ? 'Dove mancano i pezzi c’è un nemico o un Campo: liberali prima.' : 'L’anello è già chiuso.' };
+    if (rg === undefined) rg = curRg(s);
+    const list = DM.ringMissing(G, s, rg).filter(i => !DM.cityWallError(G, s, i, rg));
+    if (!list.length) return { err: DM.ringMissing(G, s, rg).length ? 'Dove mancano i pezzi c’è un nemico, un Campo o un edificio: liberali prima.' : 'L’anello è già chiuso.' };
     const m = list.length * DM.CWALL.m;
     if (!DM.pay(invsOf(G, s), [{ m, r: {} }])) return { err: 'Per chiudere l’anello servono ' + DM.fmtN(m) + ' soldi (' + list.length + ' pezzi da ' + DM.fmtN(DM.CWALL.m) + ') in questa città o negli edifici collegati.' };
-    const ws = list.map(i => addWall(G, s, i)), g = ws.filter(w => w.gate).length;
-    return { msg: '🧱 ' + ws.length + ' pezzi di mura' + (g ? ' (' + g + (g === 1 ? ' Porta' : ' Porte') + ')' : '') + ' per ' + DM.fmtN(m) + ' soldi.' + (DM.cityWalled(G, s) ? ' 🏰 ' + nm(s) + ' è murata!' : ' Ne mancano ancora ' + DM.ringMissing(G, s).length + ' (c’è un nemico o un Campo).') };
+    const ws = list.map(i => addWall(G, s, i, rg)), g = ws.filter(w => w.gate).length, miss = DM.ringMissing(G, s, rg).length;
+    return { msg: '🧱 ' + ws.length + ' pezzi di mura' + (g ? ' (' + g + (g === 1 ? ' Porta' : ' Porte') + ')' : '') + ' per ' + DM.fmtN(m) + ' soldi.' + (!miss ? ' 🏰 ' + ringWord(s, rg) + ' è chiuso' + (rg === curRg(s) ? ': ' + nm(s) + ' è murata!' : '.') : ' Ne mancano ancora ' + miss + ' (c’è un nemico, un Campo o un edificio).') };
   };
-  // dopo un Ampliamento le mura si spostano sull'anello nuovo (più largo: restano dei buchi da chiudere)
-  function refit(G, s) {
-    const N = ringN(s), used = new Set();
-    DM.cityWalls(G, s).forEach(w => {
-      const a = (Math.atan2(w.y - s.y, w.x - s.x) + 2 * Math.PI) % (2 * Math.PI);
-      let i = Math.floor(a / (2 * Math.PI) * N) % N;
-      while (used.has(i)) i = (i + 1) % N;
-      used.add(i);
-      const q = slotPts(s, i);
-      Object.assign(w, { x1: q[0], y1: q[1], x2: q[2], y2: q[3], x: (q[0] + q[2]) / 2, y: (q[1] + q[3]) / 2, ci: i });
-      if (isGate(G, q)) w.gate = true; else delete w.gate;
-    });
+  // 🔨 abbattere un pezzo di mura della tua città: gratis
+  DM.razeCityWall = function (G, w) {
+    if (!on(G)) return { err: 'Le mura della città ci sono solo in Regni.' };
+    const s = w && DM.siteById(G, w.cw);
+    if (!s || s.o !== G.p) return { err: 'Puoi abbattere solo le mura delle tue città.' };
+    G.walls = G.walls.filter(z => z !== w);
+    if (wRg(w) !== curRg(s) && !DM.ringWalls(G, s, wRg(w)).length) s.old = (s.old || []).filter(r => r.rg !== wRg(w));   // l'anello vecchio è sparito
+    if (s.old && !s.old.length) delete s.old;
+    return { msg: '🔨 ' + (w.gate ? 'Porta abbattuta' : 'Pezzo di mura abbattuto') + ' (gratis).' };
+  };
+  // dopo un Ampliamento o una forma nuova: l'anello di adesso diventa un anello vecchio (se ha almeno un pezzo)
+  function retire(G, s, O) {
+    if (!DM.ringWalls(G, s).length) return;
+    O = O || DM.cityOutline(G, s); const rg = curRg(s);
+    s.old = (s.old || []).concat([{ rg, p: O.pts.map(p => [p[0], p[1]]), b: (O.brk || []).slice() }]);
+    s.rg = Math.max(rg, ...s.old.map(r => r.rg)) + 1;
   }
-  DM.cityWallRefit = refit;
+  DM.cityWallsRetire = retire;
   // le mura seguono la città: chi la conquista le prende, se è distrutta crollano
   function syncWalls(G) {
     if (!G.walls) return;

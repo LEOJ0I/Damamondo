@@ -130,12 +130,30 @@ test('Città: le Mura a pezzi (1.000 l’uno, 1.500 di vita); la Porta dove pass
   // i nemici non attraversano l'anello, le truppe di casa sì
   assert.ok(DM.wallBetween(G, 1, cap.x + R + .5, cap.y + .2, cap.x, cap.y + .05));
   assert.ok(!DM.wallBetween(G, 0, cap.x + R + .5, cap.y + .2, cap.x, cap.y + .05));
-  // l'Ampliamento sposta le mura sull'anello nuovo (restano buchi da chiudere)
-  const n0 = DM.cityWalls(G, cap).length;
-  DM.amplia(G, cap);
-  assert.equal(DM.cityWalls(G, cap).length, n0);
-  assert.ok(DM.cityWalls(G, cap).every(w => Math.abs(Math.hypot(w.x1 - cap.x, w.y1 - cap.y) - DM.cityR(cap)) < 1e-6));
+  // dopo l'Ampliamento le mura vecchie restano dove sono; il confine nuovo è più in là e va murato da capo
+  const old = DM.cityWalls(G, cap).map(w => [w.x1, w.y1, w.x2, w.y2].join()), n0 = old.length;
+  const am = DM.amplia(G, cap);
+  assert.match(am.msg, /mura vecchie restano/);
+  assert.deepEqual(DM.cityWalls(G, cap).map(w => [w.x1, w.y1, w.x2, w.y2].join()), old);
+  assert.equal(cap.old.length, 1);
+  assert.equal(DM.ringWalls(G, cap).length, 0);
   assert.equal(DM.cityWalled(G, cap), false);
+  assert.ok(DM.cityWalls(G, cap).every(w => DM.inCity(G, cap, w.x, w.y)), 'le mura vecchie ora sono dentro la città');
+  // si mura il confine nuovo: due anelli, il nemico deve romperne due (i Campi di partenza, ora sul confine, si tolgono)
+  const blk = DM.ringMissing(G, cap).map(i => DM.cityWallError(G, cap, i)).filter(Boolean);
+  assert.ok(blk.every(e => /Campo|Allevamento/.test(e)), blk.join());
+  G.fields = G.fields.filter(f => DM.FIELD[f.k].city);
+  assert.ok(!DM.buildCityRing(G, cap).err);
+  assert.equal(DM.cityWalled(G, cap), true);
+  assert.equal(DM.cityWalls(G, cap).length, n0 + DM.ringSlots(G, cap).length);
+  // 🔨 abbattere è gratis; un buco nelle mura vecchie si può richiudere
+  const w0 = DM.ringWalls(G, cap, 0)[3], m2 = cap.inv.mon;
+  assert.match(DM.razeCityWall(G, w0).msg, /abbattut/);
+  assert.equal(cap.inv.mon, m2);
+  const sl2 = DM.wallSlotAt(G, w0.x, w0.y);
+  assert.equal(sl2.rg, 0); assert.equal(sl2.w, null);
+  assert.ok(!DM.buildCityWall(G, cap, sl2.i, sl2.rg).err);
+  assert.equal(DM.ringMissing(G, cap, 0).length, 0);
   // chi conquista la città prende le mura; se la città sparisce, crollano
   cap.o = 1; DM.syncWalls(G);
   assert.ok(DM.cityWalls(G, cap).every(w => w.o === 1));

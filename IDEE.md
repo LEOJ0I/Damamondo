@@ -611,6 +611,31 @@ Il limite di ogni edificio (quanti in una città), come ha chiesto il giocatore:
   se c'è un nemico vicino.
 - Scartati: la Caserma che fa i veterani; i Muratori (ora si chiamano **Officina**, deciso dal giocatore).
 
+#### 🔷 La forma della città e le mura vecchie (decise e FATTE il 17 dicembre, nel 🧪 Laboratorio; js/forma.js)
+- **Le mura vecchie restano** (idea del giocatore: «si vede l'espansione della città, la sua storia»): dopo un
+  Ampliamento o una forma nuova le mura che c'erano restano dove sono, con le Porte e i buchi. I buchi si possono ancora
+  chiudere (nello zoom l'anello vecchio è la linea gialla); il nemico che rompe le mura nuove trova ancora quelle
+  vecchie. Ogni pezzo si può **🔨 abbattere gratis**. Così le «mura interne» vengono da sole, crescendo.
+- **Il confine della città** (dove si mettono gli edifici della città, e dove vanno le mura) non è più sempre un
+  cerchio. Dal Municipio nello zoom, «🔷 Forma»: si sceglie dalla lista (⭕ cerchio, ⬜ quadrato, ▭ rettangolo,
+  🔺 triangolo, ⬟ pentagono, ⬡ esagono, 🥚 ovale) e si gira con ↻, oppure **✏️ si disegna col dito sulla mappa**
+  (idea del giocatore: così vedi quanto è grande). Lo spazio è sempre lo stesso.
+- **Il disegno**: il gioco raddrizza le righe tremolanti, **tiene le curve vere** (lisce, come col compasso),
+  riconosce le forme (quasi un quadrato → un quadrato preciso), al massimo **20 lati** (deciso dal giocatore: 12 erano
+  pochi; una curva conta un lato). Non vanno: le righe che si incrociano (un 8), i pezzi troppo stretti per un
+  Quartiere, la piazza fuori, meno del 40%. Mentre disegni vedi la percentuale.
+- **La tolleranza** (decisa dal giocatore): fino al **110%** va bene (ti sei sbagliato un po'); più grande no: «📏
+  Rimpicciolisci» (stessa forma) o «✏️ Ridisegna». Più piccola: il gioco chiede «ti avanza ancora il 20%, la vuoi
+  tenere così?». **Lo spazio che avanza non si perde**: l'Ampliamento aggiunge sempre il 25% giusto, e lo riprendi
+  cambiando forma.
+- **Il prezzo** (deciso dal giocatore): la prima forma gratis, poi ogni cambio **30.000**. Gli altri edifici della città
+  devono stare dentro la forma nuova (se no «spostalo prima»); i **Quartieri si spostano da soli** se c'è posto.
+- **🌊 Sul mare conta solo la terra** (idea del giocatore: metà città sprecata in acqua): la città si allarga sulla
+  terra finché lo spazio per costruire è quello giusto (al massimo 1,6 volte più larga). Il lato sul mare non ha
+  bisogno di mura.
+- Le mura seguono la forma: sui lati dritti pezzi dritti, negli angoli si spezzano, sulle curve seguono la curva.
+- I bot tengono il cerchio.
+
 ### ⛪ Religioni, culture, classi sociali e governo (idee della chat del 14-15 dicembre, da decidere)
 Le idee sono del giocatore, il «come» è una proposta di Claude. Da fare nell'ultima fase di Regni, dopo popolazione,
 cibo e stagioni, perché si appoggiano su contentezza e rivolte.
