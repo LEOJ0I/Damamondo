@@ -686,6 +686,9 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   aiutano da dentro (difese più deboli, porte che si aprono, o una rivolta a tuo favore). Ci vogliono tanti giri; il
   padrone può espellerli, ma la sua città diventa meno contenta; non funziona su una Capitale molto unita. Una
   «guerra silenziosa».
+- Quando arrivano coloni stranieri, il padrone della città **sceglie se accoglierli**. Se dice sì guadagna abitanti,
+  una caratteristica della loro cultura e magari soldi pagati per entrare, ma nella sua città cresce la cultura di chi
+  li ha mandati. Se dice no non rischia niente e non guadagna niente. (La legge Integrazione li fa ambientare prima.)
 
 **Classi sociali** (la contentezza cambia per classe; **decise il 17 dicembre: 5 classi**)
 
@@ -698,28 +701,64 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
 | 👑 Nobili | terre, corte e governo: **stanno a casa, non vanno in guerra** | meno tasse, e alla fine colpo di stato |
 
 - I Guerrieri sono un'idea del giocatore (prima l'esercito era dei Nobili): così ogni classe ha il suo ruolo.
+- **Idea del giocatore (17 dicembre, da decidere): una sesta classe, quella religiosa.** Il nome va scelto (proposte
+  di Claude: 🙏 Sacerdoti, il più chiaro; oppure Clero). Proposta di Claude: si lega alle religioni e al Tempio;
+  contenta = la religione si diffonde e il regno è più unito; scontenta = proteste nelle piazze, la religione si
+  diffonde più piano e le altre classi si arrabbiano un po' anche loro. Da fare insieme alle religioni.
 - **La contentezza si mostra con barre più faccine:** una barra per classe, colorata (verde, giallo, rosso), con la
   faccina in fondo: 😀 sopra il 60%, 😐 tra il 30% e il 60%, 😠 sotto il 30%. La barra dice quanto, la faccina dice
   a colpo d'occhio com'è messa.
 - Una classe molto scontenta per tanti giri fa scoppiare la rivolta: così le rivolte hanno una causa chiara.
 - La fame fa scendere la contentezza (vedi il cibo).
 
-**Governo e leggi** (collegati alle classi)
-- Forme di governo storiche, non ideologie di oggi: Monarchia, Repubblica, Governo militare, Repubblica dei mercanti
-  (come Venezia). Cambiare governo costa qualche giro di disordini.
-- Idea del giocatore: in Repubblica non sei più capo assoluto. Le decisioni grandi (guerra, leggi, tasse) passano dal
-  Parlamento, che vota secondo la contentezza delle classi. Elezioni una volta all'anno (24 giri): se perdi, per
-  qualche giro il governo è debole, ma non perdi mai il regno. Il decreto d'urgenza scavalca il Parlamento, ma tutti
-  diventano meno contenti. In Monarchia e Governo militare comandi tutto tu, ma rischi rivolte e colpi di stato.
-- Solo 3 leggi attive, ognuna è uno scambio: Leva obbligatoria, Tasse alte, Razionamento, Libero commercio, Lavori
-  pubblici (e Tolleranza / Cultura unica).
+**📜 Le leggi e il governo** (chat del 14-15 dicembre; tutto da decidere: l'idea è del giocatore, «leggi e ideologia
+dello stato», il «come» è una proposta di Claude)
+
+*L'idea*
+- Governo e leggi accontentano qualcuno e scontentano qualcun altro: non c'è la scelta giusta in assoluto, devi
+  scegliere chi tenere contento a seconda di cosa ti serve. Ti senti un re che deve tenere insieme il regno.
+- Ogni legge è uno scambio: un vantaggio e un prezzo.
+- Solo 3 leggi attive alla volta, per non riempire il gioco di numeri.
+
+*Le leggi proposte*
+- ⚔️ **Leva obbligatoria:** più truppe e più economiche, ma meno lavoratori.
+- 💰 **Tasse alte:** più soldi, ma la gente è meno contenta.
+- 🍞 **Razionamento:** si mangia meno d'inverno, ma la gente si arrabbia.
+- 🛤️ **Libero commercio:** prezzi migliori, ma i lavoratori sono meno contenti.
+- 🏗️ **Lavori pubblici:** edifici più economici, ma servono più soldi ogni giro.
+- 🤝 **Tolleranza:** tutti sono contenti, ma l'unità del regno cresce piano (la cultura nelle città conquistate cambia
+  più lentamente).
+- 📜 **Cultura unica imposta:** l'unità cresce più in fretta, ma i popoli conquistati si arrabbiano e le rivolte
+  aumentano. (Nella storia: Roma tollerava i culti dei popoli conquistati e resse a lungo; gli imperi che imponevano
+  tutto avevano spesso rivolte.)
+- 🏛️ **Integrazione:** i coloni stranieri accolti prendono più in fretta la cultura della città che li accoglie. Il
+  rischio cala, ma anche un po' dei loro vantaggi (vedi i Coloni).
+- Proposte di Claude (17 dicembre, da decidere): Tolleranza e Cultura unica sono il contrario una dell'altra, quindi
+  non si possono avere attive insieme; il Razionamento forse vale tutto l'anno ma con meno rabbia (solo d'inverno è
+  difficile da ricordare).
+
+*Chi può cambiare le leggi (dipende dal governo)*
+- Le ideologie di oggi (tipo comunismo o fascismo) no, perché fanno sembrare il gioco di parte. Ci sono le forme di
+  governo storiche: Monarchia, Repubblica, Governo militare, Repubblica dei mercanti (come Venezia).
+- 👑 **Monarchia** e ⚔️ **Governo militare:** cambi le leggi da solo, subito. Il rischio sono le rivolte e i colpi di
+  stato.
+- 🏛️ **Repubblica** e 💰 **Repubblica dei mercanti** (idea del giocatore: in Repubblica non sei più capo assoluto):
+  le decisioni grandi passano dal Parlamento (o Senato): cambiare una legge, alzare le tasse, dichiarare guerra. Il
+  Parlamento vota secondo la contentezza delle classi sociali: se sono contente approvano quasi tutto, se sono
+  arrabbiate dicono no. Elezioni una volta all'anno (24 giri): se perdi, per qualche giro il governo è debole e puoi
+  fare meno cose, ma non perdi mai il regno. Il decreto d'urgenza scavalca il Parlamento, ma tutti diventano meno
+  contenti.
+- Cambiare governo si può, ma costa qualche giro di disordini.
+
+*Quando:* le leggi si appoggiano su contentezza, classi sociali e rivolte (vedi il piano di Regni: si ideano insieme).
 
 **Nomi**
 - In Regni dai il nome anche a cultura, eserciti («l'Armata del Nord») e mezzi (navi, carrarmati). Le truppe a piedi
   hanno un nome a caso. I nomi sono facoltativi; online serve un filtro per le parolacce.
 
 **Il rischio**
-- Troppi numeri: per questo una faccina per classe e solo 3 leggi. I bot dovranno imparare a usare tutto questo.
+- Troppi numeri (governo, leggi, 5 classi, popolazione, cibo, stagioni): per questo solo 3 leggi e una barra con la
+  faccina per classe. I bot dovranno imparare a usare tutto questo (e a scegliere bene le leggi).
 
 ### 🛒 Il Carro con il cibo (FATTO il 17 dicembre, nel 🧪 Laboratorio)
 - In Regni un mezzo che porta merci (Carro, Nave Carro…) porta anche il cibo: 1 punto di carico = 2 t, un Carro pieno
@@ -882,11 +921,18 @@ Portaerei e Genio più avanti (il Genio con le Mura a pezzi). **Centrale nuclear
 1. Le truppe nuove (FATTO).
 2. Gli edifici della seconda ondata: Muratori, Caserma, Mura a pezzi (l'edificio Medici è tolto).
 3. Contentezza e classi sociali (spostata prima dell'Assedio il 17 dicembre: è più piccola e non dipende dall'Assedio).
+   Prima si ideano insieme, a parole, **la rivolta, le leggi e la contentezza** (sono tre pezzi dello stesso
+   meccanismo: ogni legge fa arrabbiare qualche classe, e le classi arrabbiate fanno le rivolte). Poi si costruiscono
+   contentezza e leggi insieme, e dopo la rivolta.
 4. L'Assedio dentro Regni (vedi sotto).
 5. Culture, religioni, leggi, governo, dinastie.
 6. I bot che sanno fare tutto, e una partita di prova.
 - La città customizzata «non manca tanto»: non è più un lavoro grande a parte.
 - Le rotte commerciali: non ancora.
+- **Dopo tutto il resto (idee del giocatore, 17 dicembre):** giocatori nuovi che arrivano durante la partita (i
+  giocatori aumentano); gli stati fantoccio; un rivoluzionario che prova a fare la rivoluzione in uno stato che c'è
+  già, per fare il suo stato o ricreare quello che c'era. Per questo la rivolta va pensata già in modo che una città
+  ribelle, più avanti, possa diventare un giocatore nuovo (un bot) invece che solo neutrale.
 
 **L'Assedio dentro Regni (deciso il 17 dicembre):** le battaglie **non** sono forzate (in Regni non si gioca una
 Battaglia a parte ogni volta che due eserciti si incontrano). L'Assedio invece sì, per l'immersione: **una città con le
