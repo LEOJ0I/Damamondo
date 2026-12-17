@@ -701,14 +701,45 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
 | 👑 Nobili | terre, corte e governo: **stanno a casa, non vanno in guerra** | meno tasse, e alla fine colpo di stato |
 
 - I Guerrieri sono un'idea del giocatore (prima l'esercito era dei Nobili): così ogni classe ha il suo ruolo.
-- **Idea del giocatore (17 dicembre, da decidere): una sesta classe, quella religiosa.** Il nome va scelto (proposte
-  di Claude: 🙏 Sacerdoti, il più chiaro; oppure Clero). Proposta di Claude: si lega alle religioni e al Tempio;
+- **Idea del giocatore (17 dicembre): una sesta classe, i 🙏 Sacerdoti** (nome deciso: «sacerdoti» c'erano in tante
+  religioni antiche, Egitto, Roma, Maya; «Clero» no, perché fa pensare alla Chiesa cristiana). Si lega alle religioni e al Tempio;
   contenta = la religione si diffonde e il regno è più unito; scontenta = proteste nelle piazze, la religione si
   diffonde più piano e le altre classi si arrabbiano un po' anche loro. Da fare insieme alle religioni.
 - **La contentezza si mostra con barre più faccine:** una barra per classe, colorata (verde, giallo, rosso), con la
   faccina in fondo: 😀 sopra il 60%, 😐 tra il 30% e il 60%, 😠 sotto il 30%. La barra dice quanto, la faccina dice
   a colpo d'occhio com'è messa.
-- Una classe molto scontenta per tanti giri fa scoppiare la rivolta: così le rivolte hanno una causa chiara.
+- **La contentezza è per città** (deciso il 17 dicembre): le 6 barre stanno nel pannello di ogni città; nella
+  schermata del regno si vede la media.
+- Una classe molto scontenta fa scoppiare la rivolta: così le rivolte hanno una causa chiara (vedi sotto).
+
+**🔥 La rivolta** (ideata il 17 dicembre)
+- **Da dove nasce:** ogni città ha la sua barra della **rabbia**. Sale con le classi scontente della città e con le
+  cose di quella città: la fame, essere appena conquistata, una cultura diversa dalla tua, la lontananza dalla
+  Capitale, un assedio per fame. Una città lontana, conquistata e affamata si arrabbia prima della Capitale.
+- **Quasi inaspettata, ma non ingiusta:** quando la rabbia entra nel rosso arriva l'avviso «⚠️ Disordini a …»
+  (magari con un personaggio: «Il predicatore Barno parla contro le tasse nelle piazze»). Da lì la rivolta può
+  scoppiare **dopo 1, 2 o 3 giri, a caso**: almeno 1 giro per reagire c'è sempre, ma non sai quanto tempo hai.
+- **Quando scoppia:** nella città compaiono i **ribelli**, truppe vere di un colore a parte (circa 1 Soldato ogni 500
+  abitanti). La città non produce più (niente soldi, niente cibo dai campi). Se i ribelli restano padroni della città
+  per 3 giri, la città **diventa indipendente** (per ora neutrale).
+- **Come si spegne:** **con la forza** (batti i ribelli: subito, ma quella classe si arrabbia ancora di più e le altre
+  città lo vedono) oppure **con le buone** (togli la legge che dà fastidio, abbassi le tasse, mandi cibo col Carro:
+  se la rabbia esce dal rosso, dopo 2 giri i ribelli tornano a casa da soli).
+- **Ogni classe si ribella a modo suo** (si fa subito):
+  🌾 Contadini: la rivolta con i ribelli in città; ⚒️ Lavoratori: prima lo sciopero (miniere ferme), poi la rivolta;
+  💰 Mercanti: se ne vanno (molti meno soldi, niente ribelli armati); 🙏 Sacerdoti: proteste che fanno salire la
+  rabbia nelle città vicine; ⚔️ Guerrieri: ammutinamento (alcune tue truppe passano ai ribelli); 👑 Nobili: colpo di
+  stato nella Capitale (il governo cambia da solo e le leggi si azzerano, ma **non perdi mai il regno**).
+- **La Capitale** non diventa mai indipendente: lì al massimo il colpo di stato.
+- **Riprendersi una città ribelle:** come una città qualsiasi (se ha le mura, con l'Assedio).
+- **La rivolta dei coloni:** lo Stato che ha mandato i coloni, se la sua cultura nella città supera il 30%, può dare
+  l'ordine con «📣 Chiama la rivolta». I ribelli sono dalla sua parte e, se vincono, la città **passa a lui**. Più
+  avanti (con gli stati fantoccio) potrà anche farla diventare uno stato alleato.
+- **Per ora i ribelli li comanda un bot.** Più avanti (dopo tutto, vedi il piano di Regni): online compare un posto
+  libero «🔥 I Ribelli di …» che un giocatore vero può prendere entrando nella stanza (si parte da come si rientra
+  dopo essersi scollegati); sullo stesso telefono il gioco chiede «Chi comanda i ribelli? 🤖 Bot / 🙋 Un giocatore
+  nuovo»; se i ribelli vincono, la città diventa il suo stato e gioca come gli altri (può anche riprendersi le città
+  del suo vecchio stato). Un giocatore nuovo potrà anche entrare come rivoluzionario in una città molto arrabbiata.
 - La fame fa scendere la contentezza (vedi il cibo).
 
 **📜 Le leggi e il governo** (chat del 14-15 dicembre; tutto da decidere: l'idea è del giocatore, «leggi e ideologia
