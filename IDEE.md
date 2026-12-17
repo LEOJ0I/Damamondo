@@ -882,6 +882,35 @@ Mura si conquista solo vincendo l'Assedio**, giocato con le truppe vere che sono
 della modalità, e le perdite restano anche dopo; se l'attaccante perde, si ritira. Le città senza mura si conquistano
 come adesso. Va un po' adattato rispetto alla modalità Assedio.
 
+**⚔️ Come si gioca l'Assedio in Regni (deciso il 17 dicembre, da fare):**
+- **Prima** si fanno gli eserciti visti da vicino nello zoom forte (pedine come nella Battaglia), **poi** l'Assedio.
+- **Si gioca nello zoom forte, non è uno scenario nuovo.** Intorno alla città assediata c'è una **zona delimitata**
+  (la città più 3 cm): chi ci sta dentro fa parte dell'assedio. Se scorri verso un altro posto, vedi solo il bordo
+  della zona.
+- **Parte da solo:** quando una truppa di terra **finisce la mossa** entro 3 cm da una città nemica (in guerra) con
+  un anello di mura chiuso (anche le mura vecchie). Arriva una notifica a tutti e due. Chi passa soltanto non fa
+  partire niente.
+- **Non blocca la partita e non ha un limite di giri:** resta aperto per più turni. Nel tuo turno entrare in un
+  assedio costa **1 mossa** della mappa grande, e dentro hai un tot di **mosse e spari** per quel turno (un altro
+  assedio costa un'altra mossa). Intanto continui a giocare anche nella mappa grande.
+- **Quante mosse e spari:** come le grandezze della modalità Assedio: **piccolo** 10 mosse e 10 spari, **medio** e
+  **grande** di più (con la zona più grande). Si sceglie all'inizio della partita. I numeri esatti si decidono insieme.
+- **Dentro la zona** le truppe si muovono solo nello zoom; nella mappa grande si vedono come un unico grande esercito.
+- **Chi è assediato** può rispondere o ignorare l'assedio e continuare la sua partita. **Niente difesa automatica.**
+- **Come finisce:**
+  - chi attacca **conquista la piazza** → prende la città;
+  - chi attacca **distrugge il Municipio** → prende la città, ma deve comprare un Municipio nuovo;
+  - chi attacca **si ritira** o **non ha più truppe nella zona** → l'assedio finisce, la città resta a chi difende.
+- **Rinforzi:** tutti possono mandarne (anche chi difende, da un'altra città). Entrano nello zoom dal lato da cui
+  arrivano sulla mappa grande.
+- **Terzi giocatori:** se entri nella zona ti arriva un avviso («Attenzione: stai entrando in un assedio. Sicuro di
+  voler passare di qua?») e scegli se confermare o annullare. Se confermi, entri anche tu: puoi passare oltre, aiutare
+  qualcuno o fare il guastafeste. **Se spari a qualcuno con cui eri in pace, diventa guerra.**
+- **Più assedi** possono essere aperti nello stesso momento.
+- **Le perdite restano** sulla mappa grande, anche i danni alle mura.
+- **L'assedio per fame** (quello che c'è già) continua a funzionare insieme.
+- **Il bot** deve saper attaccare e difendere negli assedi.
+
 ### 👑 Dinastie, re e personaggi (chat del 15 dicembre; da fare)
 **Deciso:**
 - Le dinastie si tengono. Il dubbio del giocatore («per avere una dinastia il re, cioè io, deve morire: è strano»)
