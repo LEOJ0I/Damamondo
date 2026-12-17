@@ -226,7 +226,13 @@
 
   // ---- il disegno (in cm: chi chiama ha già messo la scala) ----
   const CROP_COL = { grano: ['#e4c35a', '#c9a640'], patate: ['#8fae55', '#6f8f3c'], riso: ['#9fd08a', '#79b06a'], frutta: ['#5f9e45', '#3f7a30'], datteri: ['#c8b06a', '#8a9a4a'], uva: ['#7ea24e', '#5b3d6e'] };
-  DM.fieldColor = f => f.k === 'all' ? '#93c763' : (CROP_COL[f.f] || CROP_COL.grano)[0];
+  // 🗓️ i colori cambiano con la stagione: si semina (terra e germogli), il grano giallo, i campi mietuti, la neve
+  const SEASON_CROP = { pri: ['#8a6a44', '#7fb35a'], aut: ['#d8c48a', '#b39a62'], inv: ['#e9eef1', '#cfd8de'] };
+  const SEASON_GRASS = { aut: '#b7c56c', inv: '#e3eaec' };
+  const seNow = () => DM.game && DM.seasonNow ? DM.seasonNow(DM.game) : '';
+  const rowCrop = f => f.f === 'grano' || f.f === 'patate' || f.f === 'riso';
+  const cropCol = f => { const se = seNow(); return (rowCrop(f) && SEASON_CROP[se]) || (f.f === 'uva' && se === 'inv' && SEASON_CROP.inv) || CROP_COL[f.f] || CROP_COL.grano; };
+  DM.fieldColor = f => f.k === 'all' ? SEASON_GRASS[seNow()] || '#93c763' : cropCol(f)[0];
   // detail: da vicino (solchi, recinto, animali); se no una macchia di colore
   DM.drawField = function (g, f, detail, ghost) {
     const F = DM.FIELD[f.k], w = F.w, h = F.h, col = (DM.PLAYER_COLORS || [])[f.o] || '#888';
@@ -238,7 +244,7 @@
     }
     if (F.city) { drawCityB(g, f.k, w, h, col); g.restore(); return; }
     if (f.k === 'campo') {
-      const c = CROP_COL[f.f] || CROP_COL.grano;
+      const c = cropCol(f);
       g.fillStyle = '#7a5a34'; g.fillRect(-w / 2 - .006, -h / 2 - .006, w + .012, h + .012);
       g.fillStyle = c[0]; g.fillRect(-w / 2, -h / 2, w, h);
       g.strokeStyle = c[1]; g.lineWidth = .006;
@@ -251,7 +257,7 @@
         }
       }
     } else {
-      g.fillStyle = '#93c763'; g.fillRect(-w / 2, -h / 2, w, h);
+      g.fillStyle = DM.fieldColor(f); g.fillRect(-w / 2, -h / 2, w, h);
       g.strokeStyle = '#7a5a34'; g.lineWidth = .007; g.setLineDash([.016, .009]); g.strokeRect(-w / 2, -h / 2, w, h); g.setLineDash([]);
       g.fillStyle = '#8a5a3a'; g.fillRect(w / 2 - .055, -h / 2 + .012, .045, .032);   // la stalla, col tetto del colore del giocatore
       g.fillStyle = col; g.fillRect(w / 2 - .057, -h / 2 + .01, .049, .011);
@@ -313,9 +319,11 @@
   // tonnellate a giro (1 giro = mezzo mese). Una persona mangia circa 1 kg al giorno; una pedina è un reparto (~330 uomini).
   DM.FOOD = {
     eat: .015, pop: { cap: 6000, citta: 3000, acc: 300 }, troop: 5,
-    keep: 6, start: 6,                                   // un edificio tiene 6 giri del suo consumo; si comincia con 6 giri di scorta
+    keep: 6, start: 8, startGiri: 12,                    // un edificio tiene 6 giri del suo consumo; si comincia con 8 giri di scorta (nei primi 12 giri ci stanno)
     keepGranaio: 18, growPozzo: .02, sell: 100,          // col Granaio 18 giri; col Pozzo cresce del 2%; il Mercato: soldi per tonnellata
-    campo: { pri: 24, est: 24, aut: 12, inv: 0 },        // un Campo in Pianura (circa 90 ettari)
+    campo: { pri: 8, est: 20, aut: 32, inv: 0 },         // un Campo in Pianura (circa 90 ettari): si semina, cresce, il raccolto, niente
+    patateInv: 6,                                        // d'inverno le patate (Montagna) si conservano: 6 t
+    allPri: 2,                                           // in primavera nascono i piccoli: gli Allevamenti 2 t in più
     biome: { P: 1, M: .8, L: 1.2, V: 1.1 }, flat: { G: 14, D: 10 },   // Giungla e Deserto: niente inverno, uguale tutto l'anno
     all: 6, allT: 10, pesca: 12, pescaInv: 6,          // le renne della Tundra danno di più (10 t)
     hold: { campo: 30, all: 10, allT: 15 },              // il cibo che un campo non collegato tiene al massimo (il resto si perde)
@@ -333,13 +341,14 @@
     return { mon, year, se, icon: SEASON[se][0], name: SEASON[se][1], label: SEASON[se][0] + ' ' + MONTHS[mon][0].toUpperCase() + MONTHS[mon].slice(1) + ', anno ' + year };
   };
   const seasonOf = (G, r) => DM.regniDate(G, r).se;
+  DM.seasonNow = G => G && G.regni && G.phase === 'play' ? seasonOf(G) : '';   // per i disegni: '' fuori da Regni
   const toWinter = G => { let n = 0; while (n < 24 && seasonOf(G, (G.round || 1) + n) !== 'inv') n++; return n; };
   const POP = k => FD.pop[k] || 0;
   const popSite = s => !!FD.pop[s.k] && !s.par;
   const mainOf = (G, s) => s && s.par ? DM.siteById(G, s.par) || s : s;
   const needOf = s => (s.pop || 0) * FD.eat;
   let G0 = null;   // la partita del turno di cibo (per sapere se la città ha il Granaio)
-  const keepOf = s => G0 && DM.cityHas(G0, s, 'granaio') ? FD.keepGranaio : FD.keep;
+  const keepOf = s => G0 && DM.cityHas(G0, s, 'granaio') ? FD.keepGranaio : G0 && (G0.round || 1) <= FD.startGiri ? FD.start : FD.keep;   // all'inizio ci stanno gli 8 giri di scorta
   const cap = s => needOf(s) * keepOf(s);
   const r1 = v => Math.round(v * 10) / 10;
   DM.fmtT = v => (v >= 100 ? DM.fmtN(Math.round(v)) : String(r1(v)).replace('.', ',')) + ' t';
@@ -347,8 +356,9 @@
   // quanto produce un campo in questa stagione
   DM.fieldYield = function (G, f, se) {
     const b = biome(G, f.x, f.y);
-    if (f.k === 'all') return b === 'T' ? FD.allT : FD.all;
+    if (f.k === 'all') return (b === 'T' ? FD.allT : FD.all) + (se === 'pri' ? FD.allPri : 0);
     if (FD.flat[b]) return FD.flat[b];
+    if (b === 'M' && se === 'inv') return FD.patateInv;
     return FD.campo[se] * (FD.biome[b] || 1);
   };
   // le reti: gli edifici con la gente (Capitale, Città, Accampamenti) collegati dalle strade
@@ -587,11 +597,12 @@
     if (!n && foodCart(G, u)) return load + ' · 🍞 mangia dal Carro dei viveri';
     return load + (n ? ' · 🍞 mangia dalla sua città' + (u.fame ? ' (ha fame!)' : '') : ' · 🍞 lontana da casa: scorta per ' + (u.sc === undefined ? FD.away : u.sc) + ' giri' + (u.fame ? ' (ha fame!)' : ''));
   };
-  // D'inverno nella Tundra ci si muove più piano (la metà)
+  // D'inverno a terra ci si muove più piano: Tundra, Montagna e Alta montagna × 0,75, Glaciale (le bufere) × 0,5
+  DM.WINTER_SLOW = { T: .75, M: .75, A: .75, H: .5 };
   const speedAt0 = DM.speedAt;
   if (speedAt0) DM.speedAt = function (G, u, x, y) {
-    const v = speedAt0.apply(this, arguments);
-    return G && G.regni && seasonOf(G) === 'inv' && DM.bAt(G, x, y) === 'T' ? Math.max(.1, Math.round(v * 5) / 10) : v;
+    const v = speedAt0.apply(this, arguments), k = G && G.regni && v > 0 && seasonOf(G) === 'inv' && DM.TROOPS[u.t] && DM.TROOPS[u.t].kind === 'land' ? DM.WINTER_SLOW[DM.bAt(G, x, y)] : 0;
+    return k ? Math.max(.05, Math.round(v * k * 100) / 100) : v;
   };
 
   // i bot mettono campi vicino alle loro città, finché non bastano (2 a turno al massimo)

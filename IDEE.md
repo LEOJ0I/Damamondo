@@ -474,16 +474,16 @@ Proposte (da decidere):
 - I bot costruiscono campi da soli (2 a turno, fino a 8 per la Capitale e 4 per Città).
 
 ### 🍞 Il cibo e 🗓️ le stagioni in Regni (FATTO il 17 dicembre, nel 🧪 Laboratorio; numeri del consiglio dei 5)
-- Le stagioni sono regole, non ancora disegni. Si comincia a **marzo dell'anno 1**; 2 giri = 1 mese, 6 giri = una
+- Le stagioni (regole e disegni: vedi sotto «Le stagioni fatte bene»). Si comincia a **marzo dell'anno 1**; 2 giri = 1 mese, 6 giri = una
   stagione (🌸 primavera mar-mag, ☀️ estate giu-ago, 🍂 autunno set-nov, ❄️ inverno dic-feb). Si vede in alto vicino al Giro.
 - **Abitanti:** Capitale 6.000, Città 3.000, Accampamento 300. **Ognuno mangia 15 kg a giro** (deciso dall'utente:
   il cibo dipende dagli abitanti, città per città): la Capitale 90 t, la Città 45 t. Le truppe 5 t a giro.
-- **Campo:** 24 t a giro in primavera ed estate, 12 in autunno, 0 d'inverno (Montagna ×0,8, Palude ×1,2,
-  Vulcanico ×1,1; Giungla 14 e Deserto 10 tutto l'anno). **Allevamento:** 6 t a giro, sempre (le renne della
+- **Campo:** 8 t a giro in primavera, 20 in estate, 32 in autunno, 0 d'inverno (cambiato il 17 dicembre, vedi sotto; Montagna ×0,8, Palude ×1,2,
+  Vulcanico ×1,1; Giungla 14 e Deserto 10 tutto l'anno). **Allevamento:** 6 t a giro (8 in primavera; le renne della
   Tundra 10 t, deciso il 17 dicembre). **Porto:** pesca 12 t (6 d'inverno).
 - Un campo non collegato tiene il cibo fino a un massimo: Campo 30 t, Allevamento 10 t (renne 15 t); il resto si
   perde. Così serve collegarlo (o il Carro), e il Granaio avrà senso.
-- La città nasce con **6 giri di scorta** e con i **Campi di base** gratis (Capitale 2 Campi + 1 Allevamento, Città
+- La città nasce con **8 giri di scorta** (nei primi 12 giri ne tiene 8, poi 6) e con i **Campi di base** gratis (Capitale 2 Campi + 1 Allevamento, Città
   1 + 1; dove il Campo non si può, come nella Tundra, un Allevamento). Una scorta tiene al massimo 6 giri: il resto va perso
   (il Granaio, da fare, terrà di più).
 - Le città collegate dalle strade mettono il cibo insieme. Un campo non collegato tiene il cibo lì (arriverà quando
@@ -497,10 +497,44 @@ Proposte (da decidere):
 - Più avanti, con la contentezza del popolo (e le classi sociali), con la fame scende anche quella.
 - Le truppe vicino a una tua città o a una tua strada mangiano dalla città; lontane hanno una scorta per 6 giri, poi
   hanno fame e perdono un decimo della vita a giro.
-- Avviso 3 giri prima dell'inverno se la scorta è bassa. D'inverno nella Tundra ci si muove alla metà.
+- Avviso 3 giri prima dell'inverno se la scorta è bassa. D'inverno ci si muove più piano (vedi sotto).
 - **In Regni niente pozioni** (deciso dall'utente: tutte nascoste per ora); più avanti cose vere: Medici, Muratori.
 - Da fare: Granaio, Pozzo, Mercato (le cozze si vendono), il Carro che porta il cibo dei campi lontani, la
   contentezza, le stagioni disegnate.
+
+### 🗓️ Le stagioni fatte bene (dalla chat del 13-15 dicembre; FATTO il 17 dicembre, nel 🧪 Laboratorio)
+**Deciso (chat del 13-15 dicembre):** 1 giro = mezzo mese, 6 giri = una stagione, 24 giri = un anno. Si comincia a
+marzo dell'anno 1 (primavera), il primo inverno arriva verso il giro 19. La stagione è la stessa su tutta la mappa.
+
+**Cosa fa ogni stagione:**
+- 🌸 **Primavera:** si semina, i campi danno poco; nascono gli animali piccoli (gli allevamenti danno di più).
+- ☀️ **Estate:** i campi crescono; la stagione buona per la guerra.
+- 🍂 **Autunno:** il raccolto, i campi danno il massimo.
+- ❄️ **Inverno:** niente raccolto; si vive di scorte e di allevamenti; il pesce e le patate di Montagna diventano
+  preziosi; in Montagna, Tundra e sui ghiacci ci si muove più piano.
+
+**I numeri (decisi il 17 dicembre):**
+| | 🌸 Primavera | ☀️ Estate | 🍂 Autunno | ❄️ Inverno |
+|---|---|---|---|---|
+| Campo (a giro) | 8 t | 20 t | 32 t | 0 (patate di Montagna 6 t) |
+| Allevamento | 8 t | 6 t | 6 t | 6 t |
+| Renne della Tundra | 12 t | 10 t | 10 t | 10 t |
+| Pesca (Porto) | 12 t | 12 t | 12 t | 6 t |
+In un anno il Campo dà quanto prima (360 t), ma tutto spostato verso l'autunno: chi non mette da parte, d'inverno
+soffre. Giungla (14 t) e Deserto (10 t) restano uguali tutto l'anno.
+- **Scorta all'inizio:** la città nasce con 8 giri di scorta, e nei primi 12 giri la scorta tiene fino a 8 giri
+  (dopo 6; il Granaio 18). Così il primo inverno si può passare.
+- **La velocità d'inverno** (solo le truppe di terra, sopra la velocità del bioma che c'è già): Tundra, Montagna e
+  Alta montagna ×0,75; Glaciale ×0,5.
+- **I disegni:** nello zoom la primavera ha i prati più verdi con tanti fiori e i campi seminati (terra con le file
+  verdi); l'estate i campi gialli e l'erba un po' secca; l'autunno gli alberi arancioni, l'erba dorata e i campi
+  mietuti; l'inverno la neve sui prati, sulle montagne e sui pini, gli alberi spogli e i campi bianchi. Sulla mappa
+  normale una velatura leggera: bianca d'inverno, dorata d'autunno.
+
+**Proposte (da decidere):** la legge Razionamento (si mangia meno, il popolo è meno contento); la Storia con le date
+vere; più avanti Regni attraverso le epoche.
+**Da tenere d'occhio:** con 24 giri all'anno la popolazione cresce piano; l'inverno di 6 giri si deve sentire ma non
+punire troppo.
 
 ### 🏗️ Gli edifici di Regni (proposta del 17 dicembre; la prima ondata FATTA il 17 dicembre nel 🧪 Laboratorio)
 - Regola comune: si pagano solo coi soldi; uno per tipo in ogni città; si mettono dallo zoom vicino al centro della

@@ -558,6 +558,7 @@
       cx.drawImage(th ? th.det : DM.detailLayer(G.map), 0, 0, DM.W, DM.H);
       cx.globalAlpha = 1;
     }
+    if (G.regni && view.biomes && DM.seasonLayer) { const L = DM.seasonLayer(G); if (L) cx.drawImage(L, 0, 0, DM.W, DM.H); }   // 🧪 👑 la stagione
     if (view.terr || G.scen) cx.drawImage(territoryImage(G, view.terr ? 110 : 70), 0, 0, DM.W, DM.H);   // negli scenari gli stati si vedono sempre (più leggeri)
     // 🧪 la Battaglia: l'ombra su quello che le truppe di chi guarda non vedono (le truppe nemiche lì dentro non si vedono)
     if (G.bat && !G.bat.dep && G.phase === 'play' && DM.battleFog) {

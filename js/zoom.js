@@ -57,7 +57,8 @@
 
   // ---- il terreno: una tessera alla volta (poi resta in memoria) ----
   function tile(G, i, j) {
-    const sig = G.sites.map(q => q.id).join() + '|' + (G.fields || []).map(f => f.id).join();   // un edificio o un campo nuovo o distrutto: le tessere si rifanno (niente alberi sotto le case e i campi)
+    V.se = DM.seasonNow ? DM.seasonNow(G) : '';   // 🗓️ 👑 Regni: la stagione cambia i colori e i dettagli
+    const sig = G.sites.map(q => q.id).join() + '|' + (G.fields || []).map(f => f.id).join() + '|' + V.se;   // un edificio o un campo nuovo o distrutto: le tessere si rifanno (niente alberi sotto le case e i campi)
     if (V.map !== G.map || V.ver !== G.map.version || V.sig !== sig) { V.tiles.clear(); V.map = G.map; V.ver = G.map.version; V.sig = sig; }
     const key = i + ',' + j;
     let c = V.tiles.get(key);
@@ -80,6 +81,7 @@
         if (water(k)) { if (k === 'S' && near(.05)) lift = near(.022) ? 34 : 18; else if (k === 'S') f *= .94 + vnoise(x * 6, y * 6, 4) * .06; }
         else if (near(.028)) { if (LAND_SAND.includes(k)) q = SAND.map((v, z) => (v * 2 + q[z]) / 3); else f *= .86; }
       }
+      if (!out && V.se && !water(k)) q = seasonTint(q, k, V.se);
       const o = (py * n + px) * 4;
       d[o] = Math.min(255, q[0] * f + lift); d[o + 1] = Math.min(255, q[1] * f + lift); d[o + 2] = Math.min(255, q[2] * f + lift); d[o + 3] = 255;
     }
@@ -93,6 +95,15 @@
     return c;
   }
 
+  // 🗓️ le stagioni sul terreno: la neve d'inverno (non su Deserto e Giungla), l'erba dorata d'autunno e secca d'estate
+  const SNOW = [236, 241, 245], SNOW_MIX = { P: .62, M: .55, T: .55, L: .35, V: .3 };
+  const SEASON_MIX = { aut: { P: [[196, 160, 80], .24], G: [[170, 130, 60], .12] }, est: { P: [[200, 195, 110], .12] }, pri: { P: [[110, 190, 90], .08] } };
+  function seasonTint(q, k, se) {
+    const m = (c, t) => q.map((v, z) => v * (1 - t) + c[z] * t);
+    if (se === 'inv') return SNOW_MIX[k] ? m(SNOW, SNOW_MIX[k]) : q;
+    const S = SEASON_MIX[se] && SEASON_MIX[se][k];
+    return S ? m(S[0], S[1]) : q;
+  }
   // i dettagli del terreno (sempre negli stessi posti): erba, fiori, boschi, alberi, rocce, cactus, canne, onde, neve
   function decorate(g, G, x0, y0) {
     const step = .045, i0 = Math.floor(x0 / step) - 1, j0 = Math.floor(y0 / step) - 1, n = Math.ceil(TILE / step) + 2;
@@ -114,9 +125,10 @@
     for (const [y, x, k, r, wood, r2, busy] of items) {
       if (busy && k !== 'P') continue;
       if (k === 'P') {
-        if (wood > .66 && r < .55) { if (!busy) tree(g, x, y, .022 + r2 * .01, '#3f7f36', '#5c9c48'); }
-        else if (r < .2) tuft(g, x, y, '#7fa64a');
-        else if (r < .225) flower(g, x, y, ['#fff', '#ffd54a', '#e57373', '#ba68c8'][Math.floor(r2 * 4)]);
+        const se = V.se;   // gli alberi: arancioni d'autunno, spogli e innevati d'inverno; più fiori in primavera
+        if (wood > .66 && r < .55) { if (!busy) { const tc = se === 'aut' ? ['#b8642a', '#e0a040'] : se === 'inv' ? ['#7a6655', '#f2f5f7'] : ['#3f7f36', '#5c9c48']; tree(g, x, y, .022 + r2 * .01, tc[0], tc[1]); } }
+        else if (r < .2) { if (se !== 'inv') tuft(g, x, y, se === 'aut' ? '#a89a4a' : '#7fa64a'); }
+        else if (r < (se === 'pri' ? .3 : se === 'est' ? .225 : 0)) flower(g, x, y, ['#fff', '#ffd54a', '#e57373', '#ba68c8'][Math.floor(r2 * 4)]);
       } else if (k === 'G') {
         if (r < .8) tree(g, x, y, .026 + r2 * .014, '#1f5e2b', '#2f7a38');
       } else if (k === 'M') {
@@ -154,6 +166,7 @@
     g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(x + r * .25, y + r * .45, r * .6, r * .25, 0, 0, 7); g.fill();
     g.fillStyle = col; g.beginPath(); g.moveTo(x, y - r * 1.3); g.lineTo(x + r * .6, y + r * .4); g.lineTo(x - r * .6, y + r * .4); g.closePath(); g.fill();
     g.fillStyle = '#5b3a1e'; g.fillRect(x - r * .08, y + r * .4, r * .16, r * .25);
+    if (V.se === 'inv') { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y - r * 1.3); g.lineTo(x + r * .3, y - r * .45); g.lineTo(x - r * .3, y - r * .45); g.closePath(); g.fill(); }   // la neve sui pini
   }
   function tuft(g, x, y, col) {
     g.strokeStyle = col; g.lineWidth = .0035; g.lineCap = 'round'; g.beginPath();
@@ -473,6 +486,27 @@
       if (!now && DM.focusMap) DM.focusMap(V.x, V.y);   // si torna alla mappa nello stesso punto
     };
     if (now) end(); else fade(end);
+  };
+  // 🗓️ 👑 Regni: sulla mappa normale una velatura leggera della stagione (bianca d'inverno, dorata d'autunno)
+  const SL = { key: '', c: null };
+  const LAYER_A = { inv: { P: .45, M: .42, T: .4, L: .3, V: .25 }, aut: { P: .2, G: .1 }, est: { P: .08 } };
+  const LAYER_C = { inv: [240, 245, 250], aut: [205, 145, 50], est: [225, 205, 95] };
+  DM.seasonLayer = function (G) {
+    const se = DM.seasonNow ? DM.seasonNow(G) : '';
+    if (!LAYER_A[se]) return null;
+    const key = se + '|' + (G.map && G.map.version) + '|' + DM.W + 'x' + DM.H + '|' + (G.map && G.map.seed);
+    if (SL.key === key && SL.c) return SL.c;
+    const R = 6, w = Math.round(DM.W * R), h = Math.round(DM.H * R), c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data, A = LAYER_A[se], C = LAYER_C[se];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const a = A[DM.bAt(G, (x + .5) / R, (y + .5) / R)];
+      if (!a) continue;
+      const o = (y * w + x) * 4; d[o] = C[0]; d[o + 1] = C[1]; d[o + 2] = C[2]; d[o + 3] = Math.round(a * 255);
+    }
+    g.putImageData(im, 0, 0);
+    SL.key = key; SL.c = c;
+    return c;
   };
   DM.zoomState = () => ({ on: V.on, x: V.x, y: V.y, s: V.s, mode: V.mode || '', check: V.check || null });
 

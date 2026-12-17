@@ -88,22 +88,22 @@ test('Regni, calendario: si comincia a marzo dell’anno 1; 6 giri a stagione, l
   assert.equal(DM.regniDate(G, 25).se, 'pri');
 });
 
-test('Regni, cibo: la Capitale nasce con 6.000 abitanti, 6 giri di scorta e i Campi di base; mangia 90 t a giro', () => {
+test('Regni, cibo: la Capitale nasce con 6.000 abitanti, 8 giri di scorta e i Campi di base; mangia 90 t a giro', () => {
   const G = play(regni()), cap = capOf(G, 0);
   assert.equal(cap.pop, 6000);
-  assert.equal(Math.round(cap.cibo), 540);
+  assert.equal(Math.round(cap.cibo), 720);
   const base = G.fields.filter(f => f.o === 0 && f.base);
   assert.equal(base.filter(f => f.k === 'campo').length, 2);
   assert.equal(base.filter(f => f.k === 'all').length, 1);
   assert.ok(base.every(f => DM.fieldLinked(G, f)), 'i Campi di base sono collegati');
   const I = DM.foodInfo(G, cap);
-  assert.equal(I.giri, 6);
+  assert.equal(I.giri, 8);
   assert.equal(I.need, 90);
-  assert.equal(I.prod, 24 + 24 + 6, 'in primavera: 2 Campi da 24 t e 1 Allevamento da 6 t');
+  assert.equal(I.prod, 8 + 8 + 8, 'in primavera: 2 Campi da 8 t (si semina) e 1 Allevamento da 8 t (nascono i piccoli)');
   // un giro: 540 + 54 − 90 (e le truppe vicine mangiano 5 t ciascuna)
   const near = G.units.filter(u => u.o === 0 && Math.hypot(u.x - cap.x, u.y - cap.y) < 1).length;
   DM.foodTurn(G, 0);
-  assert.equal(Math.round(cap.cibo), 540 + 54 - 90 - 5 * near);
+  assert.equal(Math.round(cap.cibo), 720 + 24 - 90 - 5 * near);
 });
 
 test('Regni, cibo: d’inverno i campi non producono; la città affamata perde abitanti (e rendita), poi torna a crescere', () => {
@@ -177,6 +177,7 @@ test('Regni, edifici: il Granaio va dentro la città (fuori dalla piazza), uno s
 
 test('Regni, edifici: col Granaio la scorta tiene 18 giri, col Pozzo si cresce del 2%, il Mercato vende quello che avanza', () => {
   const G = play(regni()), cap = capOf(G, 0);
+  G.round = 13;   // autunno (nei primi 12 giri ci stanno 8 giri di scorta)
   const pop0 = cap.pop; cap.cibo = 1e6; DM.foodTurn(G, 0);
   assert.equal(Math.round(cap.cibo), Math.round(pop0 * .015 * 6), 'senza Granaio: 6 giri');
   let p = spot(G, cap, 'granaio'); DM.placeField(G, 'granaio', p[0], p[1], 0);
@@ -221,6 +222,7 @@ test('Regni, Carro: prende il cibo da un campo non collegato; le truppe lontane 
   let far = null;
   for (let d = 1.1; d < 4 && !far; d += .1) { const c = DM.fieldCheck(G, 'campo', cap.x, cap.y + d, 0); if (!c.err && !c.linked) far = d; }
   const f = DM.placeField(G, 'campo', cap.x, cap.y + far, 0).f;
+  G.round = 13;   // autunno: il raccolto (32 t a giro)
   DM.foodTurn(G, 0); DM.foodTurn(G, 0);
   assert.equal(f.st, 30, 'il campo pieno tiene 30 t');
   const c = DM.addUnit(G, 'C', 0, cap.x + .2, cap.y + far);
@@ -331,4 +333,20 @@ test('Regni, scambio: un bot accetta se gli conviene e ha la merce, se no rifiut
   const r2 = DM.proposeTrade(G, d, 1, a, { k: 'mon', q: 1000 });
   assert.match(r2.msg, /accetta/);
   assert.equal(r2.t.ub, b.id);
+});
+
+test('Regni, stagioni: i campi seguono le stagioni (8, 20, 32, 0), le patate d’inverno 6 t, gli Allevamenti in primavera 8 t; d’inverno più lenti', () => {
+  const G = play(regni()), f = { k: 'campo', x: 0, y: 0 }, a = { k: 'all', x: 0, y: 0 };
+  const b0 = DM.bAt, z0 = DM.zoomBiome; let B = 'P'; DM.bAt = () => B; DM.zoomBiome = () => B;
+  try {
+    assert.deepEqual(['pri', 'est', 'aut', 'inv'].map(se => DM.fieldYield(G, f, se)), [8, 20, 32, 0]);
+    assert.deepEqual(['pri', 'est'].map(se => DM.fieldYield(G, a, se)), [8, 6]);
+    B = 'M'; assert.equal(DM.fieldYield(G, f, 'inv'), 6, 'le patate si conservano');
+    const u = DM.addUnit(G, 'S', 0, 1, 1);
+    G.round = 19;   // dicembre
+    B = 'T'; assert.equal(DM.speedAt(G, u, 1, 1), .6, 'Tundra d’inverno: 0,8 × 0,75');
+    B = 'H'; assert.equal(DM.speedAt(G, u, 1, 1), .75, 'Glaciale d’inverno: 1,5 × 0,5');
+    B = 'P'; assert.equal(DM.speedAt(G, u, 1, 1), 1.5);
+    G.round = 7; B = 'H'; assert.equal(DM.speedAt(G, u, 1, 1), 1.5, 'd’estate normale');
+  } finally { DM.bAt = b0; DM.zoomBiome = z0; }
 });
