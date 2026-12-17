@@ -738,6 +738,7 @@ i mezzi temono i Fanti anticarro, chi vola teme Contraerea e Caccia, i Fanti tem
 - **Il Lanciarazzi non salta il turno** (non convinceva): invece non può tirare a chi è a meno di 1,5 cm (regola di
   Claude, scelta dal giocatore). Così ha bisogno di qualcuno davanti che lo protegga.
 - **Il Caccia fa 200 a terra** (non 0). **Il Carrarmato leggero ha anche lui il colpo su 2 truppe.**
+- **Il Bombardiere:** bombardamento a tappeto su 3 truppe (deciso il 17 dicembre).
 
 | Truppa | Vita | Danno | Gittata | Velocità | Costo |
 |---|---|---|---|---|---|
@@ -748,14 +749,16 @@ i mezzi temono i Fanti anticarro, chi vola teme Contraerea e Caccia, i Fanti tem
 | Carrarmato pesante | 6.000 | 2.500 su 2 truppe (2.500 + 1.250) | 2,5 | 0,7 × Carrarmato | 200.000 + 2 t titanio, 2.500 l petrolio, 15 t piombo |
 | Lanciarazzi multiplo | 1.000 | 600 su 4 truppe; non sotto 1,5 cm | 5 | come il Carrarmato | 90.000 + 2 t ferro, 1.000 l petrolio, 12 t piombo |
 | Contraerea | 1.500 | 1.000 a chi vola, 50 a terra | 4 | come il Carrarmato | 60.000 + 1,5 t ferro, 800 l petrolio, 8 t piombo |
-| ✈️ Caccia | 1.500 | 1.000 a chi vola, 200 a terra | 4 | 10 (velocissimo) | 120.000 + 1 t titanio, 2.000 l petrolio, 6 t piombo |
-| 💣 Bombardiere | 2.000 | 400 alle truppe, ×5 a edifici, mura e ponti (2.000) | 2 | 6 | 150.000 + 1,5 t titanio, 3.000 l petrolio, 10 t piombo |
+| ✈️ Caccia | 2.500 | 1.000 a chi vola, 200 a terra | 4 | 10 (velocissimo) | 100.000 + 1 t titanio, 2.000 l petrolio, 6 t piombo |
+| 💣 Bombardiere | 2.500 | 400 su 3 truppe (bombardamento a tappeto), ×5 a edifici, mura e ponti (2.000) | 2 | 6 | 150.000 + 1,5 t titanio, 3.000 l petrolio, 10 t piombo |
 
 - Fanti anticarro, Medici, Carrarmati, Lanciarazzi e Contraerea si comprano in Capitale, Città e Accampamenti;
   **Caccia e Bombardiere nell'Aeroporto** e nascono dentro l'Aeroporto.
-- **Caccia e Bombardiere tornano all'Aeroporto da soli:** a fine turno, se sono a più di 6 cm (Caccia) o 10 cm
-  (Bombardiere) dal loro Aeroporto più vicino, ci tornano istantaneamente. Senza Aeroporto finiscono il carburante e
-  precipitano (proposta di Claude).
+- ~~Caccia e Bombardiere tornano all'Aeroporto se sono troppo lontani (6 e 10 cm), senza Aeroporto precipitano~~:
+  **tolto il 17 dicembre** (al giocatore non convinceva: il Caccia era legato all'Aeroporto e inutile; l'Elicottero
+  non aveva la regola). Ora si comprano e nascono solo nell'Aeroporto (serve la pista, il nemico ha un motivo per
+  attaccarlo), poi vanno dove vogliono, come l'Elicottero. Scartata anche l'Intercettazione del Caccia (senza il limite
+  non serve; si può aggiungere più avanti).
 - Il Medico cura solo chi va a piedi (Soldati, Fanti anticarro, Medici), suoi o alleati; non cura i mezzi.
 - I bot comprano le truppe nuove guardando i nemici: tanti mezzi → Fanti anticarro; chi vola → Contraerea (e Caccia se
   hanno un Aeroporto); tanti fanti → Lanciarazzi; poi Medici e Carrarmati leggeri (il Difficile anche i pesanti e i
@@ -765,8 +768,10 @@ i mezzi temono i Fanti anticarro, chi vola teme Contraerea e Caccia, i Fanti tem
   Medici restano vive quasi il triplo delle truppe. Duelli a parità di soldi (400.000): i Fanti anticarro battono tutti
   i mezzi ma perdono coi Soldati; il Lanciarazzi batte Soldati e Fanti da lontano ma perde col Carrarmato vicino; la
   Contraerea batte gli Elicotteri; il Carrarmato pesante batte quello normale 26 a 14; il leggero pareggia quasi.
-  **Da decidere:** il Caccia (3 per 360.000) perde contro 5 Elicotteri (375.000) quasi sempre: è troppo caro o troppo
-  fragile. Proposta: vita 2.500, oppure prezzo 90.000.
+  Il Caccia (3 per 360.000) perdeva contro 5 Elicotteri: **deciso il 17 dicembre** prezzo 100.000 e vita 2.500 (un
+  misto delle due proposte). Il Bombardiere: vita 2.500 e colpisce 3 truppe. Nuovi duelli: 4 Caccia battono sempre
+  5 Elicotteri e 2 Bombardieri, perdono con la Contraerea e i Carrarmati; il Bombardiere resta debole contro le truppe
+  (il suo lavoro sono città, mura e ponti: 4.000 a turno in due).
 
 **Seconda ondata delle truppe:** Medico e Bombardiere FATTI subito (il giocatore ha chiesto di farli insieme).
 Portaerei e Genio più avanti (il Genio con le Mura a pezzi). **Centrale nucleare:** dopo.

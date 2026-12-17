@@ -29,8 +29,8 @@
       H: { name: 'Carrarmato pesante', label: 'CP', kind: 'land', range: 2.5, dmg: 2500, hp: 6000, land: scale(TK, .7), veh: true, multi: [1, .5] },
       m: { name: 'Lanciarazzi multiplo', label: 'LR', kind: 'land', range: 5, minRange: 1.5, dmg: 600, hp: 1000, land: TK, veh: true, multi: [1, 1, 1, 1] },
       W: { name: 'Contraerea', label: 'CA', kind: 'land', range: 4, dmg: 50, hp: 1500, land: TK, veh: true, vsAir: 20 },
-      J: { name: 'Caccia', label: 'Cc', kind: 'air', range: 4, dmg: 200, hp: 1500, air: 10, vsAir: 5, base: 6 },
-      b: { name: 'Bombardiere', label: 'Bo', kind: 'air', range: 2, dmg: 400, hp: 2000, air: 6, siege: 5, base: 10 }
+      J: { name: 'Caccia', label: 'Cc', kind: 'air', range: 4, dmg: 200, hp: 2500, air: 10, vsAir: 5, base: true },
+      b: { name: 'Bombardiere', label: 'Bo', kind: 'air', range: 2, dmg: 400, hp: 2500, air: 6, siege: 5, base: true, multi: [1, 1, 1] }
     });
     Object.assign(DM.COST, {
       I: [{ m: 10000, r: { rame: 2, piombo: 2 } }],
@@ -39,7 +39,7 @@
       H: [{ m: 200000, r: { titanio: 2000, petrolio: 2500, piombo: 15 } }],
       m: [{ m: 90000, r: { ferro: 2000, petrolio: 1000, piombo: 12 } }],
       W: [{ m: 60000, r: { ferro: 1500, petrolio: 800, piombo: 8 } }],
-      J: [{ m: 120000, r: { titanio: 1000, petrolio: 2000, piombo: 6 } }],
+      J: [{ m: 100000, r: { titanio: 1000, petrolio: 2000, piombo: 6 } }],
       b: [{ m: 150000, r: { titanio: 1500, petrolio: 3000, piombo: 10 } }]
     });
     ['cap', 'citta', 'acc'].forEach(k => { if (DM.SPAWNS[k] !== undefined && !DM.SPAWNS[k].includes('I')) DM.SPAWNS[k] += 'IDYHmW'; });
@@ -84,8 +84,8 @@
       H: 'vita ' + n(t.hp) + ' · ' + n(t.dmg) + ' di danno, colpisce 2 truppe · gittata 2,5 · lento',
       m: 'vita ' + n(t.hp) + ' · colpisce 4 truppe con ' + n(t.dmg) + ' · gittata 5, ma non sotto 1,5 cm',
       W: 'vita ' + n(t.hp) + ' · ' + n(t.dmg * t.vsAir) + ' a chi vola, ' + t.dmg + ' a terra · gittata 4',
-      J: 'vita ' + n(t.hp) + ' · ' + n(t.dmg * t.vsAir) + ' a chi vola, ' + t.dmg + ' a terra · torna all’Aeroporto se è a più di ' + t.base + ' cm',
-      b: 'vita ' + n(t.hp) + ' · ' + t.dmg + ' alle truppe, ' + n(t.dmg * t.siege) + ' a edifici, mura e ponti · torna all’Aeroporto se è a più di ' + t.base + ' cm'
+      J: 'vita ' + n(t.hp) + ' · ' + n(t.dmg * t.vsAir) + ' a chi vola, ' + t.dmg + ' a terra · velocissimo · nasce nell’Aeroporto',
+      b: 'vita ' + n(t.hp) + ' · ' + t.dmg + ' su 3 truppe, ' + n(t.dmg * t.siege) + ' a edifici, mura e ponti · nasce nell’Aeroporto'
     }[k];
   };
 
@@ -116,31 +116,8 @@
     return out;
   };
 
-  // ---- Caccia e Bombardiere: a fine turno, se sono troppo lontani dal loro Aeroporto più vicino, ci tornano da soli ----
-  DM.planesHome = function (G, p) {
-    if (!regni(G)) return '';
-    const msgs = [];
-    G.units.filter(u => u.o === p && !u.carried && u.hp > 0 && T()[u.t] && T()[u.t].base).forEach(u => {
-      const a = G.sites.filter(s => s.o === p && s.k === 'aer').sort((x, y) => Math.hypot(x.x - u.x, x.y - u.y) - Math.hypot(y.x - u.x, y.y - u.y))[0];
-      if (!a) { u.hp = 0; u.lost = true; msgs.push('✈️ ' + DM.trName(u.t, u.o) + ' senza Aeroporto: finisce il carburante e precipita.'); return; }
-      if (Math.hypot(a.x - u.x, a.y - u.y) <= T()[u.t].base + 1e-9) return;
-      if (u.g) {   // esce dall'esercito (se ne resta uno solo, l'esercito si scioglie)
-        const g = u.g; u.g = 0; u.an = 0;
-        const rest = G.units.filter(v => v.g === g);
-        if (rest.length < 2) rest.forEach(v => { v.g = 0; v.an = 0; });
-      }
-      u.x = u.px = a.x; u.y = u.py = a.y;
-      msgs.push('✈️ ' + DM.trName(u.t, u.o) + ' torna all’Aeroporto.');
-    });
-    if (msgs.length) DM.cleanupDead(G);
-    return msgs.length ? ' ' + msgs.join(' ') : '';
-  };
-  const endTurn0 = DM.endTurn;
-  DM.endTurn = function (G) {
-    const home = G && G.phase === 'play' ? DM.planesHome(G, G.p) : '';
-    const r = endTurn0.apply(this, arguments);
-    return home ? (r || '') + home : r;
-  };
+  // Caccia e Bombardiere: si comprano e nascono solo nell'Aeroporto (base), poi vanno dove vogliono, come l'Elicottero
+  // (17 dicembre: tolto il ritorno all'Aeroporto a fine turno)
 
   // ---- i disegni (ingrandendo) ----
   const ICONS = {

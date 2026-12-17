@@ -91,7 +91,7 @@ test('Contraerea e Caccia: 1.000 a chi vola, poco a terra', () => {
   assert.match(DM.shoot(G, j, s.x, s.y), /200 danni/);
 });
 
-test('Bombardiere: 400 alle truppe, 2.000 agli edifici', () => {
+test('Bombardiere: 400 su 3 truppe, 2.000 agli edifici', () => {
   const G = regni();
   const z = DM.addSite(G, 1, 'acc', 38, 25), b = DM.addUnit(G, 'b', 0, 37, 25), s = DM.addUnit(G, 'S', 1, 38, 26);
   s.hp = 5000;
@@ -100,6 +100,12 @@ test('Bombardiere: 400 alle truppe, 2.000 agli edifici', () => {
   assert.equal(z.hp, hp0 - 2000);
   ready(G);
   assert.match(DM.shoot(G, b, s.x, s.y), /400 danni/);
+  // il bombardamento a tappeto: 3 truppe da 400
+  ready(G);
+  const g = [0, 1, 2, 3].map(() => DM.addUnit(G, 'T', 1, 38, 24));
+  army(...g);
+  assert.match(DM.shoot(G, b, 38, 24), /1\.200 danni/);
+  assert.equal(g.filter(u => u.hp < 3500).length, 3);
 });
 
 test('Medico: cura 50 chi va a piedi (anche sé stesso), non i mezzi; non spara', () => {
@@ -136,19 +142,16 @@ test('Gradi: dopo 3 colpi Veterano (+10%), dopo 8 Élite (+25%)', () => {
   assert.equal(s2.gr, undefined);
 });
 
-test('Caccia e Bombardiere: a fine turno, se troppo lontani, tornano all’Aeroporto; senza Aeroporto precipitano', () => {
+test('Caccia e Bombardiere: nascono nell’Aeroporto ma poi vanno dove vogliono (niente ritorno, niente caduta)', () => {
   const G = regni();
-  const a = DM.addSite(G, 0, 'aer', 20, 20);
-  const j = DM.addUnit(G, 'J', 0, 25, 20), j2 = DM.addUnit(G, 'J', 0, 28, 20), b = DM.addUnit(G, 'b', 0, 28, 20);
-  const msg = DM.endTurn(G);
-  assert.match(msg, /torna all’Aeroporto/);
-  assert.deepEqual([j.x, j.y], [25, 20], 'entro 6 cm resta');
-  assert.deepEqual([j2.x, j2.y], [a.x, a.y], 'a 8 cm torna');
-  assert.deepEqual([b.x, b.y], [28, 20], 'il Bombardiere arriva fino a 10 cm');
-  G.p = 0;
   G.sites = G.sites.filter(s => !(s.o === 0 && s.k === 'aer'));
-  assert.match(DM.endTurn(G), /precipita/);
-  assert.ok(!G.units.includes(j));
+  const j = DM.addUnit(G, 'J', 0, 40, 20), b = DM.addUnit(G, 'b', 0, 40, 25);
+  assert.equal(j.hp, 2500); assert.equal(b.hp, 2500);
+  assert.equal(DM.COST.J[0].m, 100000);
+  const msg = DM.endTurn(G);
+  assert.doesNotMatch(msg, /Aeroporto|precipita/);
+  assert.deepEqual([j.x, j.y, b.x, b.y], [40, 20, 40, 25]);
+  assert.ok(G.units.includes(j) && G.units.includes(b));
 });
 
 test('Bot: contro tanti mezzi i Fanti anticarro, contro chi vola la Contraerea', () => {
