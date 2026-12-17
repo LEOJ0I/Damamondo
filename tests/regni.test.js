@@ -198,3 +198,60 @@ test('Regni, edifici: chi conquista la città li prende; se la città sparisce s
   G.sites = G.sites.filter(s => s !== cap); DM.syncCity(G);
   assert.ok(!G.fields.includes(f));
 });
+
+// ---- 🛒 il Carro con il cibo ----
+test('Regni, Carro: carica cibo dalla città (40 t al massimo), lo scarica in un’altra città (anche di un altro giocatore)', () => {
+  const G = play(regni()), cap = capOf(G, 0), cap1 = capOf(G, 1);
+  const c = DM.addUnit(G, 'C', 0, cap.x + .5, cap.y);
+  const c0 = cap.cibo;
+  assert.match(DM.loadFood(G, c, cap), /Caricate 40 t/);
+  assert.equal(c.cg.cibo, 40);
+  assert.equal(DM.cargoPts(c.cg), 20, '40 t = 20 punti: pieno');
+  assert.equal(Math.round(cap.cibo), Math.round(c0 - 40));
+  assert.match(DM.loadFood(G, c, cap), /spazio/);
+  // il cibo si scarica fin dove ci sta: la scorta della Capitale è quasi piena
+  cap1.cibo -= 25;
+  c.x = cap1.x + .5; c.y = cap1.y;
+  assert.match(DM.unloadFood(G, c, cap1), /Consegnate a .* 25 t di cibo .*15 t restano/);
+  assert.equal(c.cg.cibo, 15);
+});
+
+test('Regni, Carro: prende il cibo da un campo non collegato; le truppe lontane mangiano dal Carro', () => {
+  const G = play(regni()), cap = capOf(G, 0);
+  let far = null;
+  for (let d = 1.1; d < 4 && !far; d += .1) { const c = DM.fieldCheck(G, 'campo', cap.x, cap.y + d, 0); if (!c.err && !c.linked) far = d; }
+  const f = DM.placeField(G, 'campo', cap.x, cap.y + far, 0).f;
+  DM.foodTurn(G, 0); DM.foodTurn(G, 0);
+  assert.equal(f.st, 30, 'il campo pieno tiene 30 t');
+  const c = DM.addUnit(G, 'C', 0, cap.x + .2, cap.y + far);
+  assert.ok(DM.fieldsNear(G, c).includes(f));
+  assert.match(DM.loadFieldFood(G, c), /Caricate dai campi 30 t/);
+  assert.ok(!f.st);
+  // lontano da casa: la truppa vicina al Carro mangia da lì e non consuma la sua scorta
+  const u = DM.addUnit(G, 'S', 0, 25, 20); c.x = 25.3; c.y = 20;
+  DM.foodTurn(G, 0);
+  assert.equal(u.sc, 6);
+  assert.ok(c.cg.cibo <= 20, 'il Carro e la truppa hanno mangiato 5 t ciascuno');
+  assert.match(DM.unitFoodText(G, u), /mangia dal Carro/);
+});
+
+// ---- 🏛️ il Municipio (Palazzo nella Capitale) ----
+test('Regni, Municipio: si sposta dentro la città (gratis la prima volta, poi 2.000 soldi) e la piazza lo segue', () => {
+  const G = play(regni()), cap = capOf(G, 0), m0 = cap.inv.mon;
+  assert.equal(DM.hallName(cap), 'Palazzo');
+  assert.deepEqual(DM.hallOf(cap), [cap.x, cap.y]);
+  assert.match(DM.hallCheck(G, cap, cap.x + .4, cap.y).err, /uscirebbe/);
+  let ok = null;
+  for (let r = .12; r < .3 && !ok; r += .02) for (let i = 0; i < 12 && !ok; i++) { const x = cap.x + Math.cos(i) * r, y = cap.y + Math.sin(i) * r; if (!DM.hallCheck(G, cap, x, y).err) ok = [x, y]; }
+  assert.ok(ok);
+  const r = DM.moveHall(G, cap, ok[0], ok[1]);
+  assert.ok(!r.err, r.err);
+  assert.equal(cap.inv.mon, m0, 'la prima volta è gratis');
+  assert.ok(Math.hypot(DM.hallOf(cap)[0] - ok[0], DM.hallOf(cap)[1] - ok[1]) < .01);
+  assert.equal(DM.hallAt(G, ok[0], ok[1]), cap);
+  DM.moveHall(G, cap, cap.x, cap.y);
+  assert.equal(cap.inv.mon, m0 - 2000, 'la seconda volta costa 2.000 soldi');
+  assert.ok(!cap.mz, 'di nuovo al centro');
+  // un Granaio non può stare sulla piazza nuova
+  G.p = 1; assert.match(DM.hallCheck(G, cap, cap.x, cap.y).err, /Non è tuo/);
+});

@@ -585,3 +585,45 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
 
 **Il rischio**
 - Troppi numeri: per questo una faccina per classe e solo 3 leggi. I bot dovranno imparare a usare tutto questo.
+
+### 🛒 Il Carro con il cibo (FATTO il 17 dicembre, nel 🧪 Laboratorio)
+- In Regni un mezzo che porta merci (Carro, Nave Carro…) porta anche il cibo: 1 punto di carico = 2 t, un Carro pieno
+  40 t. «Carica cibo» dalla scorta di una tua città; «Scarica cibo» in una tua città o in quella di un altro
+  giocatore (regalo o scambio), fin dove ci sta la scorta (il resto resta sul Carro).
+- «🌾 Carica dai campi»: un tuo mezzo entro 0,3 cm da un tuo campo non collegato prende il cibo che c'è dentro.
+- Le truppe lontane da casa con un tuo mezzo carico di cibo entro 1 cm mangiano da lì (5 t a giro) e non consumano la
+  loro scorta: un esercito con il Carro dei viveri sta via più a lungo; se il nemico prende il Carro, prende il cibo.
+
+### 🏛️ Il Municipio (FATTO il 17 dicembre, nel 🧪 Laboratorio)
+- Ogni Città ha il suo Municipio e la Capitale il suo Palazzo (Castello nel Medioevo, Reggia nell'Antichità): arriva
+  gratis con la città, non si compra un secondo e non si toglie. Per ora fa solo da piazza (più avanti: leggi e
+  Parlamento).
+- Nello zoom lo tocchi e «↔️ Sposta»: dentro la città, la piazza e le vie lo seguono, le case si rifanno intorno.
+  Gratis la prima volta, poi 2.000 soldi. Gli edifici della città stanno fuori dalla piazza.
+- Per le regole la città resta dov'è (truppe, strade e distanze contano dal punto di sempre): cambia com'è fatta
+  dentro. Se un giorno ci sarà l'assedio dentro la città, la piazza da difendere sarà quella nuova.
+
+### 🏪 Il Deposito e lo scambio sicuro (idee della chat del 15 dicembre, da fare dopo; tutto da decidere)
+Le idee sono del giocatore, il «come» è una proposta di Claude. Nel riassunto si chiamava «Mercato» (prima «deposito
+di scambio»): deciso il 17 dicembre di chiamarlo **Deposito**, perché il Mercato è l'edificio della città che vende
+il cibo in più. Solo in Regni (il normale si gioca anche su carta: i Carri che vanno da soli non si possono fare).
+- **Perché:** nel Damamondo normale si può già scambiare (un Carro scarica soldi e materiali negli edifici degli
+  altri), ma si basa sulla fiducia, si fa a mano e quasi nessuno lo nota. Lo scambio istantaneo era già stato
+  rifiutato: la merce viaggia sempre davvero, con Carri e navi.
+- **Lo scambio sicuro:** 1) la proposta: scegli un giocatore e proponi per esempio «500 ferro per 20.000 soldi»
+  (anche il cibo); l'altro accetta o rifiuta (anche i bot); si sceglie in quale Deposito incontrarsi. 2) Il viaggio:
+  tutti e due mandano i Carri con la merce. 3) Chi arriva per primo scarica e la merce resta bloccata (nessuno dei
+  due la può prendere). 4) Quando arrivano tutti e due le merci si scambiano e ognuno riporta a casa sul suo Carro
+  la merce dell'altro. 5) Se un Carro viene distrutto lo scambio salta e la merce nel Deposito torna a chi l'aveva
+  portata; anche al ritorno i Carri si possono attaccare (conviene scortarli).
+- **I Carri dello scambio non contano nel limite di mosse** (idea del giocatore), con regole contro gli imbrogli: si
+  muovono da soli verso il punto d'incontro; portano solo la merce dello scambio, niente truppe; non combattono; se
+  li prendi in mano per fare altro tornano a contare come mosse e lo scambio salta.
+- **Il Deposito** (edificio grande sulla mappa, proposta 15.000 soldi): il punto d'incontro; si può costruire anche
+  vicino al confine; lo può usare chi non è in guerra con te; si può attaccare (se un nemico lo conquista o lo
+  distrugge, la merce bloccata dentro è persa). Da qui partono le rotte commerciali; la cultura Mercantile ci
+  guadagna di più.
+- **Le rotte commerciali** (dopo lo scambio sicuro): uno scambio che si ripete da solo, un Carro o una nave fa avanti
+  e indietro finché uno dei due non lo interrompe; si può attaccare lungo la strada (pirateria e blocchi navali).
+- **Filtro parolacce** per i nomi: un'opzione all'inizio della partita, sì / no; online la sceglie chi crea la
+  partita.

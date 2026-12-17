@@ -140,13 +140,50 @@
       if (!b || DM.WATER.includes(b)) return { err: 'Qui c’è l’acqua.' };
       if (Math.hypot(px - s.x, py - s.y) > CITY_IN[s.k]) return { err: 'Esce dalla città: avvicinalo al centro.' };
     }
-    if (rectDist(f, s.x, s.y) < PLAZA[s.k] + .01) return { err: 'Così copri la piazza: allontanalo un po’ dal centro.' };
+    const hl = DM.hallOf(s);
+    if (rectDist(f, hl[0], hl[1]) < PLAZA[s.k] + .01) return { err: 'Così copri la piazza: allontanalo un po’.' };
     if (DM.cityHas(G, s, k)) return { err: 'Questa città ha già il suo ' + DM.FIELD[k].name + '.' };
     if (roadSegs(G).some(q => segRectDist(f, q) < .04)) return { err: 'Così copri la strada: spostalo un po’.' };
     const other = (G.fields || []).find(z => overlap(f, DM.fieldRect(z), .008));
     if (other) return { err: 'C’è già ' + (isCityB(other.k) ? 'il ' + DM.FIELD[other.k].name : other.k === 'campo' ? 'un Campo' : 'un Allevamento') + ': spostalo un po’.' };
     return { linked: true, food: [DM.FIELD[k].name, DM.FIELD[k].ico], city: s };
   }
+  // ======== 🏛️ il Municipio (17 dicembre): arriva gratis con la città; dove lo sposti, la piazza lo segue ========
+  // Per le regole la città resta dov'è: cambia solo com'è fatta dentro (piazza, vie, case, dove c'è posto per gli edifici).
+  DM.HALL_MOVE = 2000;   // spostarlo: gratis la prima volta, poi 2.000 soldi
+  DM.PLAZA_R = PLAZA;
+  DM.hallOf = s => s && s.mz ? [s.x + s.mz[0], s.y + s.mz[1]] : [s.x, s.y];
+  // il nome: nella Capitale Palazzo (Castello nel Medioevo, Reggia nell'Antichità), nelle Città Municipio
+  DM.hallName = s => s.k !== 'cap' ? 'Municipio' : DM.isMedioevo && DM.isMedioevo() ? 'Castello' : DM.isAntica && DM.isAntica() ? 'Reggia' : 'Palazzo';
+  DM.hallCost = s => s.mzN ? DM.HALL_MOVE : 0;
+  DM.hallCheck = function (G, s, x, y) {
+    if (!G.regni || !s || !CITY_IN[s.k]) return { err: 'Si sposta solo nelle Città e nella Capitale di Regni.' };
+    if (s.o !== G.p) return { err: 'Non è tuo.' };
+    const P = PLAZA[s.k];
+    if (Math.hypot(x - s.x, y - s.y) + P > CITY_IN[s.k] - .02) return { err: 'La piazza uscirebbe dalla città: avvicinalo al centro.' };
+    for (let i = 0; i <= 8; i++) {
+      const a = i / 8 * Math.PI * 2, px = x + Math.cos(a) * P * (i ? 1 : 0), py = y + Math.sin(a) * P * (i ? 1 : 0), b = biome(G, px, py);
+      if (!b || DM.WATER.includes(b)) return { err: 'Qui la piazza finirebbe nell’acqua.' };
+    }
+    const f = (G.fields || []).find(z => z.c === s.id && rectDist(DM.fieldRect(z), x, y) < P + .01);
+    if (f) return { err: 'Lì c’è il ' + DM.FIELD[f.k].name + ': la piazza non ci sta.' };
+    return { ok: 1, cost: DM.hallCost(s) };
+  };
+  DM.moveHall = function (G, s, x, y) {
+    const c = DM.hallCheck(G, s, x, y);
+    if (c.err) return c;
+    if (c.cost) {
+      const P = payFrom(G, s.x, s.y);
+      if (!P || !DM.pay(P.invs, [{ m: c.cost, r: {} }])) return { err: 'Servono ' + DM.fmtN(c.cost) + ' soldi in questa città o negli edifici collegati.' };
+    }
+    s.mz = [+(x - s.x).toFixed(3), +(y - s.y).toFixed(3)];
+    if (Math.hypot(s.mz[0], s.mz[1]) < .005) delete s.mz;
+    s.mzN = (s.mzN || 0) + 1;
+    return { msg: '🏛️ ' + DM.hallName(s) + ' spostato: la piazza l’ha seguito.' + (c.cost ? ' (' + DM.fmtN(c.cost) + ' soldi)' : ' (la prima volta è gratis; le prossime ' + DM.fmtN(DM.HALL_MOVE) + ' soldi)') };
+  };
+  // il Municipio toccato nello zoom: la piazza
+  DM.hallAt = (G, x, y) => G.regni ? G.sites.find(s => CITY_IN[s.k] && Math.hypot(DM.hallOf(s)[0] - x, DM.hallOf(s)[1] - y) < PLAZA[s.k]) || null : null;
+
   // i soldi: dal tuo edificio più vicino e da quelli collegati a lui con le strade
   function payFrom(G, x, y) {
     const mine = G.sites.filter(s => s.o === G.p && s.inv);
@@ -411,7 +448,11 @@
     G.units.filter(u => u.o === o && !u.carried).forEach(u => {
       const n = unitNet(G, N, u);
       if (n) { if (!eaters.has(n)) eaters.set(n, []); eaters.get(n).push(u); }
-      else { u.sc = (u.sc === undefined ? FD.away : u.sc) - 1; if (u.sc < 0) { u.sc = 0; hungryU.push(u); } }
+      else {
+        const cv = foodCart(G, u);   // 🛒 un Carro di viveri vicino: mangia da lì
+        if (cv) { cv.cg.cibo = r1(cv.cg.cibo - FD.troop); u.sc = FD.away; return; }
+        u.sc = (u.sc === undefined ? FD.away : u.sc) - 1; if (u.sc < 0) { u.sc = 0; hungryU.push(u); }
+      }
     });
     // si mangia: prima la gente, poi le truppe; il resto si divide tra le città della rete (quello che non ci sta si perde)
     N.forEach(n => {
@@ -462,6 +503,68 @@
     return msgs.length ? ' ' + msgs.join(' ') : '';
   };
   DM.fieldHold = (G, f) => f.k === 'all' ? (biome(G, f.x, f.y) === 'T' ? FD.hold.allT : FD.hold.all) : FD.hold.campo;
+  // ======== 🛒 il Carro con il cibo (17 dicembre): 1 punto di carico = 2 t; un Carro pieno porta 40 t ========
+  FD.perPoint = 2; FD.cartNear = 1; FD.fieldReach = .3;
+  const cargoPts0 = DM.cargoPts;
+  if (cargoPts0) DM.cargoPts = g => cargoPts0(g) + (g && g.cibo > 0 ? Math.ceil(g.cibo / FD.perPoint - 1e-9) : 0);
+  // quante tonnellate ci stanno ancora nel mezzo
+  DM.foodRoom = c => {
+    const g = c.cg || { mon: 0, mat: {} }, cur = g.cibo || 0, pts = DM.cargoPts(g) - (cur > 0 ? Math.ceil(cur / FD.perPoint - 1e-9) : 0);
+    return Math.max(0, (DM.CARGO_CAP[c.t] - pts) * FD.perPoint - cur);
+  };
+  const cg = c => c.cg || (c.cg = { mon: 0, mat: {} });
+  const fmtQ = q => DM.fmtT(r1(q));
+  // un tuo mezzo con il cibo vicino a una truppa lontana da casa (anche il Carro stesso)
+  function foodCart(G, u) {
+    return G.units.find(c => c.o === u.o && !c.carried && c.cg && c.cg.cibo >= FD.troop && Math.hypot(c.x - u.x, c.y - u.y) <= FD.cartNear) || null;
+  }
+  DM.foodCart = foodCart;
+  const okCart = (G, c) => G.regni && c && DM.CARGO_CAP[c.t] && c.o === G.p;
+  // carica dalla scorta di una tua città (o Accampamento)
+  DM.loadFood = function (G, c, site, qty) {
+    if (!okCart(G, c)) return 'Serve un tuo mezzo che porta merci.';
+    const s = mainOf(G, site);
+    if (!s || s.o !== c.o || !popSite(s)) return 'Il cibo si carica dalla scorta delle tue città.';
+    if (Math.hypot(c.x - s.x, c.y - s.y) > FD.cartNear) return 'Il veicolo deve essere entro 1 cm dalla città.';
+    const n = r1(Math.min(s.cibo || 0, DM.foodRoom(c), qty > 0 ? qty : Infinity));
+    if (n < .1) return 'Non c’è spazio (o niente cibo da caricare).';
+    s.cibo -= n; cg(c).cibo = r1((c.cg.cibo || 0) + n);
+    return 'Caricate ' + fmtQ(n) + ' di cibo.';
+  };
+  // scarica nella scorta di una città (tua o di un altro: un regalo o la sua parte di uno scambio), fin dove ci sta
+  DM.unloadFood = function (G, c, site, qty) {
+    if (!c || !c.cg || !(c.cg.cibo > 0) || c.o !== G.p) return 'Niente cibo da scaricare.';
+    const s = mainOf(G, site);
+    if (!s || !popSite(s) || s.pop === undefined) return 'Il cibo si scarica in una Città, una Capitale o un Accampamento.';
+    if (Math.hypot(c.x - s.x, c.y - s.y) > FD.cartNear) return 'Il veicolo deve essere entro 1 cm dalla città.';
+    G0 = G;
+    const room = Math.max(0, cap(s) - (s.cibo || 0)), n = r1(Math.min(c.cg.cibo, room, qty > 0 ? qty : Infinity));
+    if (n < .1) return 'La scorta di questa città è piena' + (DM.cityHas(G, s, 'granaio') ? '.' : ' (un Granaio ne tiene di più).');
+    c.cg.cibo = r1(c.cg.cibo - n); s.cibo = (s.cibo || 0) + n;
+    return (s.o !== c.o ? '🎁 Consegnate a ' + G.names[s.o] + ' ' : 'Scaricate ') + fmtQ(n) + ' di cibo' + (c.cg.cibo > 0 ? ' (la scorta è piena: ' + fmtQ(c.cg.cibo) + ' restano sul Carro).' : '.');
+  };
+  // carica il cibo di un tuo campo non collegato (il Carro entro 0,3 cm dal campo)
+  DM.fieldsNear = (G, c) => (G.fields || []).filter(f => f.o === c.o && !isCityB(f.k) && f.st > 0 && rectDist(DM.fieldRect(f), c.x, c.y) <= FD.fieldReach);
+  DM.loadFieldFood = function (G, c) {
+    if (!okCart(G, c)) return 'Serve un tuo mezzo che porta merci.';
+    const list = DM.fieldsNear(G, c);
+    if (!list.length) return 'Vicino (entro 0,3 cm) non ci sono tuoi campi con del cibo dentro.';
+    let tot = 0;
+    list.forEach(f => { const n = r1(Math.min(f.st, DM.foodRoom(c))); if (n <= 0) return; f.st = r1(f.st - n); if (f.st <= 0) delete f.st; cg(c).cibo = r1((c.cg.cibo || 0) + n); tot += n; });
+    return tot > 0 ? 'Caricate dai campi ' + fmtQ(tot) + ' di cibo.' : 'Il Carro è pieno.';
+  };
+  // «Scarica tutto» scarica anche il cibo (se l'edificio ha una scorta)
+  const unload0 = DM.unloadCargo;
+  if (unload0) DM.unloadCargo = function (G, c, site, m, qty) {
+    const food = G && G.regni && !m && c && c.cg && c.cg.cibo > 0;
+    const r = unload0.apply(this, arguments);
+    if (!food) return r;
+    const s = mainOf(G, site);
+    if (!s || !popSite(s)) return r;
+    const f = DM.unloadFood(G, c, s);
+    return r === 'Niente da scaricare.' ? f : r + ' ' + f;
+  };
+
   // per lo schermo: la scorta di un edificio (in giri) e il resto
   DM.foodInfo = function (G, s) {
     s = mainOf(G, s);
@@ -480,7 +583,9 @@
   DM.unitFoodText = function (G, u) {
     if (!G.regni || u.carried) return '';
     const n = unitNet(G, nets(G, u.o), u);
-    return n ? ' · 🍞 mangia dalla sua città' + (u.fame ? ' (ha fame!)' : '') : ' · 🍞 lontana da casa: scorta per ' + (u.sc === undefined ? FD.away : u.sc) + ' giri' + (u.fame ? ' (ha fame!)' : '');
+    const load = '';
+    if (!n && foodCart(G, u)) return load + ' · 🍞 mangia dal Carro dei viveri';
+    return load + (n ? ' · 🍞 mangia dalla sua città' + (u.fame ? ' (ha fame!)' : '') : ' · 🍞 lontana da casa: scorta per ' + (u.sc === undefined ? FD.away : u.sc) + ' giri' + (u.fame ? ' (ha fame!)' : ''));
   };
   // D'inverno nella Tundra ci si muove più piano (la metà)
   const speedAt0 = DM.speedAt;

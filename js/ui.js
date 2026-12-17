@@ -385,10 +385,14 @@
       (G.regni && DM.unitFoodText && u.o === (DM.viewer ? DM.viewer(G) : G.p) ? DM.unitFoodText(G, u) : '');
     const hs = A.filter(v => v.hn).map(v => v.hn);   // 📜 gli eroi (🧪 la Storia)
     if (hs.length) s += '<br>⭐ ' + (hs.length > 1 ? 'Eroi: ' : 'Eroe: ') + hs.map(esc).join(', ');
-    if (u.cg) s += '<br>Carico: ' + DM.fmtInv(u.cg) + ` (${DM.cargoPts(u.cg)}/${DM.CARGO_CAP[u.t]} punti)`;
+    if (u.cg) s += '<br>Carico: ' + DM.fmtInv(u.cg) + (u.cg.cibo > 0 ? ' · 🌾 ' + DM.fmtT(u.cg.cibo) + ' di cibo' : '') + ` (${DM.cargoPts(u.cg)}/${DM.CARGO_CAP[u.t]} punti)`;
     if (look) return s + '<br><small>Truppa di ' + G.names[u.o] + allyMark(u.o) + '.</small>';
     if (u.o === G.p && u.g && !ui.mode) s += '<div class="r"><small>Fai uscire una truppa:</small>' + A.map(v => btn('leave', DM.trName(v.t, v.o) + ' ' + v.hp, v.id)).join('') + '</div>';
     if (u.o === G.p && !u.g) s += transportUI(u);
+    if (u.o === G.p && G.regni && DM.fieldsNear && DM.CARGO_CAP[u.t] && DM.fieldsNear(G, u).length) {   // 🧪 👑 il cibo dei campi lontani
+      const t = DM.fieldsNear(G, u).reduce((a, f) => a + f.st, 0);
+      s += row(btn('fieldfood', '🌾 Carica dai campi (' + DM.fmtT(t) + ')', u.id));
+    }
     if (u.o !== G.p) s += DM.allied && DM.allied(G, G.p, u.o) ? '<br><small>🤝 Truppa di un tuo alleato (' + G.names[u.o] + ').</small>' : DM.noWar && DM.noWar(G, G.p, u.o) ? '<br><small>🕊️ Truppa di ' + G.names[u.o] + ': non siete in guerra.</small>' : '<br><small>Truppa avversaria.</small>';
     else if (u === ui.sel && !ui.mode) s += row(btn('deselect', 'Deseleziona'));
     return s;
@@ -466,8 +470,11 @@
     return `<div class="cargo">${own ? '' : `<b>🎁 Consegna a ${G.names[s.o]}</b><small> (regali e scambi: si scarica, non si carica)</small><br>`}<label>Quantità (vuoto = il massimo): <input type="number" id="cq" min="0" inputmode="numeric" value="${ui.cargoQty || ''}"></label>` +
       cars.map(c => {
         const g = c.cg || { mon: 0, mat: {} }, on = ['mon'].concat(DM.ITEMS).filter(m => m === 'mon' ? g.mon > 0 : g.mat[m] > 0);
-        return `<div><b>${DM.trName(c.t, c.o)}</b> ${DM.cargoPts(g)}/${DM.CARGO_CAP[c.t]} punti · ${DM.fmtInv(g)}` +
-          row(here.filter(m => DM.canLoad(c, m)).map(m => btn('load', 'Carica ' + lab(m), c.id + ':' + m)).join('') + on.map(m => btn('unload', 'Scarica ' + lab(m), c.id + ':' + m)).join('') + (on.length ? btn('unload', 'Scarica tutto', c.id + ':') : '')) + '</div>';
+        // 🧪 👑 Regni: il cibo (dalla scorta delle tue città; si scarica in tutte le città)
+        const fi = G.regni && DM.foodInfo ? DM.foodInfo(G, s) : null, fc = g.cibo > 0;
+        const food = fi ? (own && fi.cibo >= .1 && DM.foodRoom(c) >= .1 ? btn('loadfood', 'Carica cibo', c.id) : '') + (fc ? btn('unloadfood', 'Scarica cibo', c.id) : '') : '';
+        return `<div><b>${DM.trName(c.t, c.o)}</b> ${DM.cargoPts(g)}/${DM.CARGO_CAP[c.t]} punti · ${DM.fmtInv(g)}${fc ? ' · 🌾 ' + DM.fmtT(g.cibo) + ' di cibo' : ''}` +
+          row(here.filter(m => DM.canLoad(c, m)).map(m => btn('load', 'Carica ' + lab(m), c.id + ':' + m)).join('') + food + on.map(m => btn('unload', 'Scarica ' + lab(m), c.id + ':' + m)).join('') + (on.length ? btn('unload', 'Scarica tutto', c.id + ':') : '')) + '</div>';
       }).join('') + '</div>';
   }
 
@@ -1142,6 +1149,9 @@
     cedebto: o => { ui.msg = DM.cedeSite(G, ui.selB, +o); ui.cedeBTo = false; ui.selB = null; },
     load: a => { const [id, m] = a.split(':'); ui.msg = DM.loadCargo(G, DM.unitById(G, id), ui.selB, m, ui.cargoQty); },
     unload: a => { const [id, m] = a.split(':'); ui.msg = DM.unloadCargo(G, DM.unitById(G, id), ui.selB, m || undefined, ui.cargoQty); },
+    loadfood: id => { ui.msg = DM.loadFood(G, DM.unitById(G, id), ui.selB, ui.cargoQty); },
+    unloadfood: id => { ui.msg = DM.unloadFood(G, DM.unitById(G, id), ui.selB, ui.cargoQty); },
+    fieldfood: id => { ui.msg = DM.loadFieldFood(G, DM.unitById(G, id)); },
     cedekeep: () => { ui.keep = !ui.keep; },
     cedesnap: () => {
       const cd = ui.cede; cd.noSnap = !cd.noSnap;

@@ -32,16 +32,18 @@
   const ROOFS = ['#b5523b', '#a0442f', '#c46a3e', '#8b5a3c', '#9c4a36'];
   DM.zoomCity = function (G, s) {
     const cap = s.k === 'cap', R = cap ? .46 : .34, plaza = cap ? .1 : .075, n = cap ? 70 : 42, out = [];
-    for (let t = 0; t < n * 3 && out.length < n; t++) {
-      const a = h2(s.id, t, 11) * Math.PI * 2, d = plaza + .03 + Math.sqrt(h2(s.id, t, 12)) * (R - plaza - .03);
+    const hx = s.mz ? s.x + s.mz[0] : s.x, hy = s.mz ? s.y + s.mz[1] : s.y;   // 🏛️ il Municipio (e la piazza) spostato (👑 Regni)
+    for (let t = 0; t < n * 4 && out.length < n; t++) {
+      const a = h2(s.id, t, 11) * Math.PI * 2, d = s.mz ? .03 + Math.sqrt(h2(s.id, t, 12)) * (R - .03) : plaza + .03 + Math.sqrt(h2(s.id, t, 12)) * (R - plaza - .03);
       const x = s.x + Math.cos(a) * d, y = s.y + Math.sin(a) * d;
+      if (s.mz && Math.hypot(x - hx, y - hy) < plaza + .03) continue;
       const k = DM.bAt(G, x, y);
       if (!k || DM.WATER.includes(k)) continue;
       const w = .032 + h2(s.id, t, 13) * .022, dd = .026 + h2(s.id, t, 14) * .014;
       if (out.some(q => Math.hypot(q[0] - x, q[1] - y) < (w + q[2]) * .62)) continue;   // le case non si sovrappongono
       out.push([x, y, w, dd, a + Math.PI / 2 + (h2(s.id, t, 15) - .5) * .5, ROOFS[Math.floor(h2(s.id, t, 16) * ROOFS.length)]]);
     }
-    return { R, plaza, houses: out, streets: 4 + Math.floor(h2(s.id, 1, 17) * 3), rot: h2(s.id, 2, 18) * Math.PI };
+    return { R, plaza, houses: out, streets: 4 + Math.floor(h2(s.id, 1, 17) * 3), rot: h2(s.id, 2, 18) * Math.PI, hx, hy };
   };
 
   if (typeof document === 'undefined') return;   // nelle prove senza browser basta il terreno
@@ -195,26 +197,34 @@
     const C = DM.zoomCity(G, s);
     // le vie: dalla piazza verso fuori
     g.strokeStyle = '#cdb98f'; g.lineCap = 'round'; g.lineWidth = .028;
-    for (let i = 0; i < C.streets; i++) {   // ogni via finisce dove finisce la terra
+    const X = C.hx, Y = C.hy;   // la piazza e il palazzo: dove sta il Municipio
+    for (let i = 0; i < C.streets; i++) {   // ogni via finisce dove finisce la terra (o la città)
       const a = C.rot + i * Math.PI * 2 / C.streets;
       let L = 0;
-      while (L < C.R * 1.05) { const k = DM.bAt(G, s.x + Math.cos(a) * (L + .02), s.y + Math.sin(a) * (L + .02)); if (!k || DM.WATER.includes(k)) break; L += .02; }
-      if (L > C.plaza) { g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x + Math.cos(a) * L, s.y + Math.sin(a) * L); g.stroke(); }
+      while (L < 1.2) {
+        const px = X + Math.cos(a) * (L + .02), py = Y + Math.sin(a) * (L + .02), k = DM.bAt(G, px, py);
+        if (!k || DM.WATER.includes(k) || Math.hypot(px - s.x, py - s.y) > C.R * 1.05) break;
+        L += .02;
+      }
+      if (L > C.plaza) { g.beginPath(); g.moveTo(X, Y); g.lineTo(X + Math.cos(a) * L, Y + Math.sin(a) * L); g.stroke(); }
     }
     // la piazza
-    g.fillStyle = '#ddd0ad'; g.beginPath(); g.arc(s.x, s.y, C.plaza, 0, 7); g.fill();
+    g.fillStyle = '#ddd0ad'; g.beginPath(); g.arc(X, Y, C.plaza, 0, 7); g.fill();
     g.strokeStyle = '#b9a67c'; g.lineWidth = .004; g.stroke();
     // 🏗️ le case sotto un edificio della città (Granaio, Pozzo, Mercato) lasciano il posto
     const cb = (G.fields || []).filter(f => f.c === s.id && DM.fieldRectDist);
     C.houses.forEach(h => { if (!cb.some(f => DM.fieldRectDist(f, h[0], h[1]) < h[2] * .85)) house(g, h); });
     // il palazzo (Capitale) o il municipio, col tetto del colore del giocatore e la bandiera
-    const w = s.k === 'cap' ? .1 : .065, d = s.k === 'cap' ? .07 : .045;
-    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(s.x - w / 2 + .008, s.y - d / 2 + .009, w, d);
-    g.fillStyle = '#efe6cf'; g.fillRect(s.x - w / 2, s.y - d / 2, w, d);
-    g.fillStyle = col; g.fillRect(s.x - w / 2 + .006, s.y - d / 2 + .006, w - .012, d - .012);
-    g.strokeStyle = '#fff'; g.lineWidth = .004; g.strokeRect(s.x - w / 2, s.y - d / 2, w, d);
-    if (s.k === 'cap') [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { g.fillStyle = '#d9cdb0'; g.beginPath(); g.arc(s.x + a * w / 2, s.y + b * d / 2, .014, 0, 7); g.fill(); g.strokeStyle = '#8f8063'; g.stroke(); });
-    flag(g, s.x, s.y - d / 2, .07, col);
+    hall(g, s.k, X, Y, col);
+  }
+  function hall(g, k, X, Y, col) {
+    const w = k === 'cap' ? .1 : .065, d = k === 'cap' ? .07 : .045;
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(X - w / 2 + .008, Y - d / 2 + .009, w, d);
+    g.fillStyle = '#efe6cf'; g.fillRect(X - w / 2, Y - d / 2, w, d);
+    g.fillStyle = col; g.fillRect(X - w / 2 + .006, Y - d / 2 + .006, w - .012, d - .012);
+    g.strokeStyle = '#fff'; g.lineWidth = .004; g.strokeRect(X - w / 2, Y - d / 2, w, d);
+    if (k === 'cap') [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { g.fillStyle = '#d9cdb0'; g.beginPath(); g.arc(X + a * w / 2, Y + b * d / 2, .014, 0, 7); g.fill(); g.strokeStyle = '#8f8063'; g.stroke(); });
+    flag(g, X, Y - d / 2, .07, col);
   }
   function mine(g, G, s, col) {
     g.fillStyle = '#8a7865'; g.beginPath(); g.ellipse(s.x, s.y, .14, .1, 0, 0, 7); g.fill();
@@ -301,8 +311,8 @@
       else if (st.k === 'acc') camp(g, st, col(st.o));
       else if (st.k === 'porto') port(g, G, st, col(st.o));
       else {   // gli altri: il loro simbolo di sempre, piccolo
-        const k = 26 / (s * 1.2);
-        g.save(); g.translate(st.x, st.y); g.scale(k, k); g.translate(-st.x, -st.y);
+        const k = 26 / (s * 1.2), pr = st.par && DM.siteById(G, st.par), h = pr && pr.mz && DM.hallOf ? DM.hallOf(pr) : null;   // dentro la città: sul palazzo (anche spostato)
+        g.save(); if (h) g.translate(h[0] - st.x, h[1] - st.y); g.translate(st.x, st.y); g.scale(k, k); g.translate(-st.x, -st.y);
         DM.drawSite(g, G, st, 20, false); g.restore();
       }
     });
@@ -324,6 +334,16 @@
       if (DM.FIELD[V.k].city) { const s0 = G.sites.find(z => z.o === G.p && (z.k === 'cap' || z.k === 'citta') && Math.hypot(z.x - V.x, z.y - V.y) < 1.2); if (s0) { g.strokeStyle = 'rgba(70,210,100,.8)'; g.lineWidth = 3 / s; g.setLineDash([10 / s, 6 / s]); g.beginPath(); g.arc(s0.x, s0.y, s0.k === 'cap' ? .44 : .32, 0, 7); g.stroke(); g.setLineDash([]); } }   // dove si può: dentro la città
       g.save(); g.translate(V.x, V.y); g.rotate(a); g.strokeStyle = c.err ? '#d9342b' : c.linked ? '#1f9a43' : '#e8860c'; g.lineWidth = 4 / s;
       g.strokeRect(-R.w / 2 - .01, -R.h / 2 - .01, R.w + .02, R.h + .02); g.restore();
+    }
+    // 🏛️ il Municipio che stai spostando: la piazza nuova al centro dello schermo
+    if (V.mode === 'hall' && V.selM) {
+      const sm = V.selM, c = DM.hallCheck(G, sm, V.x, V.y), P = DM.PLAZA_R[sm.k];
+      V.check = c;
+      g.save(); g.globalAlpha = .8;
+      g.fillStyle = '#ddd0ad'; g.beginPath(); g.arc(V.x, V.y, P, 0, 7); g.fill();
+      hall(g, sm.k, V.x, V.y, col(sm.o)); g.restore();
+      g.strokeStyle = c.err ? '#d9342b' : '#1f9a43'; g.lineWidth = 4 / s; g.beginPath(); g.arc(V.x, V.y, P + .01, 0, 7); g.stroke();
+      g.strokeStyle = 'rgba(70,210,100,.8)'; g.lineWidth = 3 / s; g.setLineDash([10 / s, 6 / s]); g.beginPath(); g.arc(sm.x, sm.y, sm.k === 'cap' ? .44 : .32, 0, 7); g.stroke(); g.setLineDash([]);
     }
     // i nomi delle città
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -376,6 +396,14 @@
       html = '<button type="button" data-z="rot" aria-label="Gira">↻</button><button type="button" class="go" data-z="put">✅ Metti qui</button><button type="button" data-z="off">✖ Basta</button>';
       const c = V.check || {};
       if (!V.msg) msg = c.err ? '🟥 ' + c.err : (c.linked ? '🟩 ' : '🟧 ') + c.food[1] + ' ' + DM.fieldLabel(V.k, c.food[0]) + (DM.FIELD[V.k].city ? ': ' + DM.FIELD[V.k].what + '.' : c.linked ? ': collegato.' : ': non collegato, il cibo resterà qui finché non arriva una strada o un Carro.');
+    } else if (V.mode === 'hall' && V.selM) {
+      html = '<button type="button" class="go" data-z="hallput">✅ Mettilo qui</button><button type="button" data-z="off">✖ Basta</button>';
+      const c = V.check || {};
+      if (!V.msg) msg = c.err ? '🟥 ' + c.err : '🟩 La piazza va qui' + (c.cost ? ' (' + DM.fmtN(c.cost) + ' soldi).' : ' (gratis: è la prima volta).');
+    } else if (V.selM && G.sites.includes(V.selM)) {
+      const sm = V.selM, mine = sm.o === G.p && canAct(G), cost = DM.hallCost(sm);
+      html = (mine ? `<button type="button" data-z="hall">↔️ Sposta<small>${cost ? DM.fmtN(cost) + ' soldi' : 'gratis'}</small></button>` : '') + '<button type="button" data-z="desel">✖</button>';
+      if (!msg) msg = '🏛️ ' + DM.hallName(sm) + ' di ' + G.names[sm.o] + ': qui c’è la piazza della città.' + (mine ? ' Se lo sposti, la piazza e le vie lo seguono.' : '');
     } else if (V.selF) {
       const f = V.selF, mine = f.o === G.p && canAct(G);
       html = (mine ? '<button type="button" data-z="del">🗑️ Togli</button>' : '') + '<button type="button" data-z="desel">✖</button>';
@@ -386,7 +414,7 @@
     if (m) { m.hidden = !msg; if (m.textContent !== msg) m.innerHTML = esc(msg); }
   }
   const ZACT = {
-    build: () => { V.mode = 'pick'; V.selF = null; V.msg = ''; },
+    build: () => { V.mode = 'pick'; V.selF = null; V.selM = null; V.msg = ''; },
     k: k => { V.k = k; V.mode = 'place'; V.rot = 0; V.auto = true; V.msg = ''; },
     rot: () => { V.rot = ((V.rot || 0) + Math.PI / 6) % Math.PI; V.msg = ''; },
     put: () => {
@@ -395,8 +423,14 @@
       if (!r.err) { if (DM.Sfx) DM.Sfx.play('select'); if (DM.redraw) DM.redraw(); }
     },
     off: () => { V.mode = ''; V.msg = ''; },
+    hall: () => { const h = DM.hallOf(V.selM); V.mode = 'hall'; V.x = h[0]; V.y = h[1]; V.msg = ''; },
+    hallput: () => {
+      const r = DM.moveHall(DM.game, V.selM, V.x, V.y);
+      V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg;
+      if (!r.err) { V.mode = ''; if (DM.Sfx) DM.Sfx.play('select'); if (DM.redraw) DM.redraw(); }
+    },
     del: () => { const G = DM.game; V.msg = DM.removeField(G, V.selF); V.selF = null; if (DM.redraw) DM.redraw(); },
-    desel: () => { V.selF = null; V.msg = ''; }
+    desel: () => { V.selF = null; V.selM = null; V.msg = ''; }
   };
   DM.zoomAct = (k, arg) => { if (ZACT[k]) { ZACT[k](arg); draw(); } };
   // un tocco sulla mappa (senza trascinare): si sceglie un campo
@@ -404,7 +438,7 @@
     const G = DM.game, cv = $('zc');
     if (!G || V.mode) return;
     const x = V.x + (px - cv.clientWidth / 2) / V.s, y = V.y + (py - cv.clientHeight / 2) / V.s;
-    V.selF = DM.fieldAt(G, x, y); V.msg = ''; draw();
+    V.selF = DM.fieldAt(G, x, y); V.selM = !V.selF && DM.hallAt ? DM.hallAt(G, x, y) : null; V.msg = ''; draw();
   }
 
   // ---- entrare e uscire (lo schermo si oscura un attimo) ----
