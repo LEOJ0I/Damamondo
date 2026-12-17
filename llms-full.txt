@@ -573,7 +573,7 @@ Giro | L'insieme dei turni di tutti i giocatori.
 
 ## 🏛️ Modalità Antichità
 
-A.1 Che cos’è. L’Antichità si sceglie in «Nuova partita» (o nella stanza online). Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.
+A.1 Che cos’è. L’Antichità si sceglie in «Nuova partita» (o nella stanza online), alla voce «Epoca». Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.
 
 A.2 La Foresta. La Giungla qui si chiama Foresta: stesse regole (e la sua bacca è la bacca di foresta).
 
@@ -712,7 +712,7 @@ Importante: Gli stili delle truppe (trofei) nell’Antichità non si vedono: ogn
 
 ## 🏰 Modalità Medioevo
 
-M.1 Che cos’è. Il Medioevo si sceglie in «Nuova partita» (o nella stanza online). Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.
+M.1 Che cos’è. Il Medioevo si sceglie in «Nuova partita» (o nella stanza online), alla voce «Epoca». Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.
 
 M.2 La Foresta. La Giungla qui si chiama Foresta: stesse regole (e la sua bacca è la bacca di foresta).
 
@@ -882,7 +882,7 @@ Importante: Gli stili delle truppe (trofei) nel Medioevo non si vedono: ogni tru
 
 ## 💥 Modalità Polvere da sparo
 
-P.1 Che cos’è. La Polvere da sparo (dal 1600 al 1850 circa) si sceglie in «Nuova partita» (o nella stanza online). Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.
+P.1 Che cos’è. La Polvere da sparo (dal 1600 al 1850 circa) si sceglie in «Nuova partita» (o nella stanza online), alla voce «Epoca». Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.
 
 P.2 Niente cose moderne. Non ci sono le cose moderne: niente Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine. Al loro posto ci sono le truppe della tabella; l’unica che vola è la Mongolfiera. Sul mare navigano Fregate, Vascelli di linea e Galeoni da carico e il Carro è tirato dai cavalli. La Capitale si chiama Reggia.
 Truppa | Gittata (cm) | Danno | Vita | Velocità (cm) | Note

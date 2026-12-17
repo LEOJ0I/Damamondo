@@ -174,7 +174,7 @@
       const note = { S: 'corpo a corpo', F: 'tira da lontano', L: 'corpo a corpo; lo scudo dimezza i colpi degli Arcieri', K: 'corpo a corpo; veloce in Pianura', T: 'corpo a corpo', P: 'tira da lontano; ' + n(T.P.dmg * T.P.siege) + ' di danno a edifici, ponti e mura', C: 'trasporta', N: 'può colpire i ponti', X: 'trasporta' };
       const vel = t => t.kind === 'sea' ? dec(t.sea) + ' in mare' + (t.river ? ', ' + dec(t.river) + ' sui fiumi' : '') : dec(t.land.P);
       const land = K.filter(k => T[k].kind === 'land');
-      return '<section class="rule" id="regA"><h3>🏛️ Modalità Antichità</h3>' + art('L’Antichità si sceglie in «Nuova partita» (o nella stanza online). Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
+      return '<section class="rule" id="regA"><h3>🏛️ Modalità Antichità</h3>' + art('L’Antichità si sceglie in «Nuova partita» (o nella stanza online), alla voce «Epoca». Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
         art('La Giungla qui si chiama <b>Foresta</b>: stesse regole (e la sua bacca è la bacca di foresta).', 'La Foresta') +
         art('Non ci sono le cose moderne: niente Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine. Al loro posto ci sono le truppe della tabella; sul mare navigano Triremi e Navi da carico e il Carro è tirato dai buoi.', 'Niente cose moderne') +
         table(['Truppa', 'Gittata (cm)', 'Danno', 'Vita', 'Velocità (cm)', 'Note'], K.map(k => { const t = T[k]; return [t.name, t.range ? dec(t.range) : '–', t.dmg ? n(t.dmg) : '–', n(t.hp), vel(t), note[k]]; })) +

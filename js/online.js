@@ -529,7 +529,10 @@
         const ps = people();
         if (R.mode === 'scenario' && ps.some(i => i >= 6)) { this.status = 'Ci sono più di 6 persone: questa modalità ne vuole al massimo 6.'; this.changed(); return; }
         if (R.mode === 'scenario') { R.np = Math.max(2, ...ps.map(i => i + 1)); R.seats.forEach(z => { delete z.side; }); R.seats.length = Math.max(R.np, 2); }
-        R.mode = m === 'classico' && DM.Secrets && DM.Secrets.hasOrig() ? 'classico' : (m === 'antica' || m === 'medioevo' || m === 'polvere') ? m : 'normale';
+        const EP = ['normale', 'antica', 'medioevo', 'polvere'], ep = EP.includes(R.mode) ? R.mode : 'normale';
+        // i bottoni della Modalità (Damamondo, Classico, 🧪 👑 Regni) e quelli dell'Epoca (normale = Moderna, antica, medioevo, polvere)
+        if (m === 'regni' || m === 'damamondo' || m === 'classico') R.opts.regni = m === 'regni' && labOn() ? 1 : 0;
+        R.mode = m === 'classico' && DM.Secrets && DM.Secrets.hasOrig() ? 'classico' : EP.includes(m) ? m : ep;
       }
       this.fixBat();
       this.share();
@@ -538,7 +541,7 @@
     // room.opts.gt: 'guerra' | 'battaglia' | 'assedio'; bs: la grandezza; giri (Battaglia); ring: la città già circondata (Assedio)
     batType() {
       const R = this.room, gt = R && R.opts && R.opts.gt;
-      if (!R || !R.lab || R.mode === 'scenario') return 'guerra';
+      if (!R || !R.lab || R.mode === 'scenario' || (R.opts && R.opts.regni)) return 'guerra';
       if (gt === 'assedio' && DM.SIEGE_MODES && DM.SIEGE_MODES.includes(R.mode)) return 'assedio';
       if (gt === 'battaglia' && DM.BATTLE_MODES && DM.BATTLE_MODES.includes(R.mode)) return 'battaglia';
       return 'guerra';
@@ -615,7 +618,7 @@
     // ---- i suggerimenti: chi è entrato propone, il capo dice sì o no ----
     // k: 'mode' | 'np' | 'opt:isl'… | 'bot:2' (v = livello o 'open')
     tipOk(k, v) {
-      if (k === 'mode') return v === 'normale' || v === 'classico' || v === 'scenario' || v === 'antica' || v === 'medioevo' || v === 'polvere';
+      if (k === 'mode') return v === 'normale' || v === 'damamondo' || v === 'regni' || v === 'classico' || v === 'scenario' || v === 'antica' || v === 'medioevo' || v === 'polvere';
       if (k === 'np') return +v >= 2 && +v <= 6;
       if (k === 'seed') return typeof v === 'string' && cleanSeed(v) === v;
       if (/^opt:/.test(k)) { const o = OPTS[k.slice(4)]; return !!o && +v >= o[0] && +v <= o[1]; }
@@ -624,7 +627,7 @@
       return false;
     },
     tipLabel(k, v) {
-      if (k === 'mode') return 'modalità ' + (v === 'classico' ? 'Classico' : v === 'scenario' ? 'Macchina del tempo' : v === 'antica' ? 'Antichità' : v === 'medioevo' ? 'Medioevo' : v === 'polvere' ? 'Polvere da sparo' : 'Damamondo');
+      if (k === 'mode') return ({ classico: 'modalità Classico', scenario: 'modalità Macchina del tempo', damamondo: 'modalità Damamondo', regni: 'modalità 👑 Regni', normale: 'epoca Moderna', antica: 'epoca Antichità', medioevo: 'epoca Medioevo', polvere: 'epoca Polvere da sparo' })[v] || 'modalità Damamondo';
       if (k === 'np') return v + ' giocatori';
       if (k === 'seed') return v === '' ? 'mappa a caso' : 'mappa numero ' + v;
       if (/^opt:/.test(k)) { const [n, L] = OPT_NAMES[k.slice(4)]; return n + ': ' + L[+v]; }
@@ -646,6 +649,7 @@
       if (!this.tipOk(k, v) || this.inGame) return;
       if (k === 'mode' && v === 'classico' && !(DM.Secrets && DM.Secrets.hasOrig())) return;
       if (k === 'scen' && scenById(v) && scenById(v).lab && !labOn()) return;
+      if (k === 'mode' && v === 'regni' && !labOn()) return;
       if (/^bat:/.test(k) && !labOn()) return;   // 🧪 Battaglia e Assedio solo col Laboratorio del capo
       this.tips = this.tips.filter(t => !(t.from === from && t.k === k)).concat([{ id: ++this.tipId, from, k, v }]).slice(-6);
       if (DM.Sfx) DM.Sfx.play('select');
@@ -744,8 +748,8 @@
         if (s.kind === 'bot') { DM.setBot(G, i, s.lvl); G.looks.push(null); return; }
         G.names[i] = s.name; G.looks.push(s.look || null);
       });
-      if (R.lab && o.dip) DM.dipSetup(G);   // 🧪 guerra e pace (col Laboratorio del capo)
-      if (R.lab && o.sto) DM.storySetup(G);   // 🧪 📜 la Storia
+      if (R.lab) { DM.dipSetup(G); DM.storySetup(G); }   // 🧪 col Laboratorio del capo: guerra e pace e la Storia ci sono sempre
+      if (R.lab && o.regni) G.regni = 1;   // 🧪 👑 Regni
       this.launch(G, special);
     },
     // 🧪 Battaglia e Assedio: il campo viene dalla grandezza e dal numero (niente mappe segrete: lì non ci sono)

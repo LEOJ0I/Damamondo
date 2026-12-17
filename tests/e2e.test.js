@@ -2286,7 +2286,7 @@ test('🧪 Assedio (Laboratorio): solo nelle epoche antiche; chi difende (bot) s
   await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
   for (const m of ['gioca', 'locale', 'nuova']) await p.click(`[data-m=${m}]`);
   assert.ok(await p.locator('[data-m=gtype][data-arg=assedio]').isDisabled(), 'in Damamondo niente Assedio');
-  await p.click('[data-m=mode][data-arg=medioevo]');
+  await p.click('[data-m=epoch][data-arg=medioevo]');
   await p.click('[data-m=gtype][data-arg=assedio]');
   assert.equal(await p.locator('[data-m=np]').count(), 1, 'solo in due');
   assert.match(await p.locator('#menuBody').innerText(), /chi attacca 50 punti, chi difende 35/);
@@ -2326,7 +2326,7 @@ test('🧪 Battaglia (Laboratorio): Tipo di partita → Battaglia contro un bot;
   p.on('pageerror', e => errs.push(e.message));
   await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
   for (const m of ['gioca', 'locale', 'nuova']) await p.click(`[data-m=${m}]`);
-  await p.click('[data-m=mode][data-arg=polvere]');
+  await p.click('[data-m=epoch][data-arg=polvere]');
   await p.click('[data-m=gtype][data-arg=battaglia]');
   assert.equal(await p.locator('[data-m=np]').count(), 3, 'da 2 a 4 giocatori');
   assert.equal(await p.locator('#isl').count(), 0, 'niente opzioni della mappa, solo il numero');
@@ -2370,7 +2370,7 @@ test('🧪 Battaglia: 👥 Gruppo (aggiungi le vicine, si muovono insieme, «Ann
   p.on('pageerror', e => errs.push(e.message));
   await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
   for (const m of ['gioca', 'locale', 'nuova']) await p.click(`[data-m=${m}]`);
-  await p.click('[data-m=mode][data-arg=medioevo]');
+  await p.click('[data-m=epoch][data-arg=medioevo]');
   await p.click('[data-m=gtype][data-arg=battaglia]');
   await p.click('[data-m=who][data-arg^="1:"]:has-text("Bot")');
   await p.fill('#seed', '5');
@@ -2416,16 +2416,19 @@ test('🧪 Regni (prova): il bottone 🔍 apre la mappa vista da vicino (20 volt
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message));
   await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
-  const start = () => p.evaluate(() => {
+  const start = regni => p.evaluate(regni => {
     const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    if (regni) G.regni = 1;
     DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
     let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
     G.bots[0] = null; G.p = 0; DM.playGame(G, null);
-  });
-  await start();
+  }, regni);
+  await start(true);
   assert.ok(await p.locator('#zr').isHidden(), 'senza Laboratorio niente 🔍');
   await p.evaluate(() => DM.Prefs.set({ lab: true }));
-  await start();
+  await start(false);
+  assert.ok(await p.locator('#zr').isHidden(), 'fuori da Regni niente 🔍');
+  await start(true);
   await p.evaluate(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); });
   await p.click('#zr');
   await p.waitForFunction(() => DM.zoomState().on && !document.getElementById('zv').hidden);
@@ -2440,6 +2443,75 @@ test('🧪 Regni (prova): il bottone 🔍 apre la mappa vista da vicino (20 volt
   await shot('regni-zoom', p);
   await p.click('#zvx');
   await p.waitForFunction(() => !DM.zoomState().on && document.getElementById('zv').hidden);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 👑 Regni nel menu: è una modalità, l’Epoca si sceglie a parte; guerra e pace e la storia ci sono sempre; il 🔍 solo in Regni', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  for (const m of ['gioca', 'locale', 'nuova']) await p.click(`[data-m=${m}]`);
+  assert.equal(await p.locator('[data-m=mode][data-arg=antica]').count(), 0, 'le epoche non sono più nella Modalità');
+  assert.equal(await p.locator('[data-m=epoch]').count(), 4);
+  assert.equal(await p.locator('#dip, #sto').count(), 0, 'niente scelte per guerra e pace e la storia');
+  await p.click('[data-m=mode][data-arg=regni]');
+  assert.equal(await p.locator('[data-m=gtype]').count(), 0, 'in Regni niente Battaglia e Assedio');
+  assert.equal(await p.locator('[data-m=epoch][data-arg=normale]').getAttribute('aria-pressed'), 'true', 'l’epoca Moderna');
+  await p.click('[data-m=epoch][data-arg=medioevo]');
+  assert.equal(await p.locator('[data-m=mode][data-arg=regni]').getAttribute('aria-pressed'), 'true', 'cambiando epoca si resta in Regni');
+  await p.click('[data-m=who][data-arg^="1:"]:has-text("Bot")');
+  if (await p.locator('#evt').count()) await p.selectOption('#evt', '0');
+  await p.click('[data-m=inizia]');
+  await p.waitForFunction(() => DM.game && !document.getElementById('game').hidden, null, { timeout: 60000 });
+  assert.deepEqual(await p.evaluate(() => [DM.game.regni, DM.game.dip, !!DM.game.story, DM.game.map.opts.mode]), [1, 1, true, 'medioevo']);
+  assert.ok(await p.locator('#zr').isVisible(), 'in Regni c’è il 🔍');
+  // la partita salvata si chiama Regni
+  await p.click('#toMenu'); await p.click('[data-m=gioca]'); await p.click('[data-m=locale]');
+  assert.match(await p.locator('#menuBody').innerText(), /👑 Regni/);
+  assert.match(await p.locator('#menuBody').innerText(), /🏰 Medioevo/);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 👑 Regni: nello zoom «🌾 Costruisci» mette un Campo (bordo verde, soldi pagati), toccandolo si toglie', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  // un posto buono per un campo vicino alla Capitale
+  const at = await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.p = 0; G.regni = 1; DM.playGame(G, null);
+    const c = DM.capitalOf(G, 0);
+    for (let r = .6; r < 1.5; r += .05) for (let a = 0; a < 6.28; a += .2) { const x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r; if (!DM.fieldCheck(G, 'campo', x, y, DM.fieldAngle(G, x, y)).err) return [x, y, c.inv.mon]; }
+    return null;
+  });
+  assert.ok(at, 'c’è un posto per il campo');
+  await p.evaluate(([x, y]) => DM.zoomOpen(x, y), at);
+  await p.waitForFunction(() => DM.zoomState().on && !document.getElementById('zv').hidden);
+  await p.click('#zvb [data-z=build]');
+  assert.ok(await p.locator("#zvb [data-z=k][data-arg=granaio]").isVisible(), "c’è anche il Granaio");
+  await p.click('#zvb [data-z=k][data-arg=campo]');
+  await p.waitForFunction(() => DM.zoomState().mode === 'place');
+  assert.match(await p.locator('#zvm').innerText(), /Campo di/);
+  await p.click('#zvb [data-z=put]');
+  await p.waitForFunction(() => (DM.game.fields || []).length === 1);
+  assert.match(await p.locator('#zvm').innerText(), /costruito \(2\.000 soldi\)/);
+  assert.equal(await p.evaluate(() => DM.capitalOf(DM.game, 0).inv.mon), at[2] - 2000);
+  await p.click('#zvb [data-z=put]');
+  assert.match(await p.locator('#zvm').innerText(), /C’è già un Campo/, 'due nello stesso posto no');
+  await p.click('#zvb [data-z=off]');
+  // si tocca il campo (al centro dello schermo) e si toglie
+  const box = await p.locator('#zc').boundingBox();
+  await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await p.click('#zvb [data-z=del]');
+  await p.waitForFunction(() => DM.game.fields.length === 0);
   assert.deepEqual(errs, []);
   await ctx.close();
 });

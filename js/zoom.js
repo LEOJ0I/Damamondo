@@ -32,16 +32,18 @@
   const ROOFS = ['#b5523b', '#a0442f', '#c46a3e', '#8b5a3c', '#9c4a36'];
   DM.zoomCity = function (G, s) {
     const cap = s.k === 'cap', R = cap ? .46 : .34, plaza = cap ? .1 : .075, n = cap ? 70 : 42, out = [];
-    for (let t = 0; t < n * 3 && out.length < n; t++) {
-      const a = h2(s.id, t, 11) * Math.PI * 2, d = plaza + .03 + Math.sqrt(h2(s.id, t, 12)) * (R - plaza - .03);
+    const hx = s.mz ? s.x + s.mz[0] : s.x, hy = s.mz ? s.y + s.mz[1] : s.y;   // 🏛️ il Municipio (e la piazza) spostato (👑 Regni)
+    for (let t = 0; t < n * 4 && out.length < n; t++) {
+      const a = h2(s.id, t, 11) * Math.PI * 2, d = s.mz ? .03 + Math.sqrt(h2(s.id, t, 12)) * (R - .03) : plaza + .03 + Math.sqrt(h2(s.id, t, 12)) * (R - plaza - .03);
       const x = s.x + Math.cos(a) * d, y = s.y + Math.sin(a) * d;
+      if (s.mz && Math.hypot(x - hx, y - hy) < plaza + .03) continue;
       const k = DM.bAt(G, x, y);
       if (!k || DM.WATER.includes(k)) continue;
       const w = .032 + h2(s.id, t, 13) * .022, dd = .026 + h2(s.id, t, 14) * .014;
       if (out.some(q => Math.hypot(q[0] - x, q[1] - y) < (w + q[2]) * .62)) continue;   // le case non si sovrappongono
       out.push([x, y, w, dd, a + Math.PI / 2 + (h2(s.id, t, 15) - .5) * .5, ROOFS[Math.floor(h2(s.id, t, 16) * ROOFS.length)]]);
     }
-    return { R, plaza, houses: out, streets: 4 + Math.floor(h2(s.id, 1, 17) * 3), rot: h2(s.id, 2, 18) * Math.PI };
+    return { R, plaza, houses: out, streets: 4 + Math.floor(h2(s.id, 1, 17) * 3), rot: h2(s.id, 2, 18) * Math.PI, hx, hy };
   };
 
   if (typeof document === 'undefined') return;   // nelle prove senza browser basta il terreno
@@ -55,7 +57,9 @@
 
   // ---- il terreno: una tessera alla volta (poi resta in memoria) ----
   function tile(G, i, j) {
-    const sig = G.sites.map(q => q.id).join();   // un edificio nuovo o distrutto: le tessere si rifanno (niente alberi sotto le case)
+    V.se = DM.seasonNow ? DM.seasonNow(G) : '';   // 🗓️ 👑 Regni: la stagione cambia i colori e i dettagli
+    V.me = DM.viewer ? DM.viewer(G) : G.p;
+    const sig = G.sites.map(q => q.id).join() + '|' + (G.fields || []).map(f => f.id).join() + '|' + V.se + '|' + (DM.seaSig ? DM.seaSig(G, V.me) : '');   // un edificio o un campo nuovo o distrutto: le tessere si rifanno (niente alberi sotto le case e i campi)
     if (V.map !== G.map || V.ver !== G.map.version || V.sig !== sig) { V.tiles.clear(); V.map = G.map; V.ver = G.map.version; V.sig = sig; }
     const key = i + ',' + j;
     let c = V.tiles.get(key);
@@ -76,8 +80,11 @@
       if (!out) {
         const near = r => [[r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => water(DM.zoomBiome(G, x + a, y + b)) !== water(k));
         if (water(k)) { if (k === 'S' && near(.05)) lift = near(.022) ? 34 : 18; else if (k === 'S') f *= .94 + vnoise(x * 6, y * 6, 4) * .06; }
+        else if (G.regni && DM.isCliff && near(.07) && DM.isCliff(G, x + jit(x, y, 53) * .5, y + jit(x, y, 54) * .5)) { q = CLIFF.map((v, z) => (v * 3 + q[z]) / 4); f *= .9 + vnoise(x * 40, y * 40, 9) * .2; }   // 🪨 la scogliera
         else if (near(.028)) { if (LAND_SAND.includes(k)) q = SAND.map((v, z) => (v * 2 + q[z]) / 3); else f *= .86; }
+        if (k === 'S' && G.regni && DM.seaKind) { const sk = SEA_MIX[seaK(G, x, y)]; if (sk) q = q.map((v, z) => v * (1 - sk[1]) + sk[0][z] * sk[1]); }   // 🧪 👑 i biomi marini
       }
+      if (!out && V.se && !water(k)) q = seasonTint(q, k, V.se);
       const o = (py * n + px) * 4;
       d[o] = Math.min(255, q[0] * f + lift); d[o + 1] = Math.min(255, q[1] * f + lift); d[o + 2] = Math.min(255, q[2] * f + lift); d[o + 3] = 255;
     }
@@ -91,6 +98,21 @@
     return c;
   }
 
+  // 🧪 👑 i biomi marini di Regni: acque basse chiare, profondo scuro, corallo turchese, Posidonia verde scuro; le scogliere grigie
+  const SEA_MIX = { basse: [[110, 190, 225], .3], prof: [[24, 70, 130], .35], cor: [[70, 205, 200], .55], pos: [[40, 115, 90], .5] };
+  const CLIFF = [112, 106, 100];
+  // i bordi dei biomi marini mossi (la griglia è di 2 mm: da vicino sembrerebbero scalini)
+  const jit = (x, y, k) => (vnoise(x * 7, y * 7, k) - .5) * .3 + (vnoise(x * 22, y * 22, k + 1) - .5) * .08;
+  const seaK = (G, x, y) => DM.seaKind(G, x + jit(x, y, 51), y + jit(x, y, 52));
+  // 🗓️ le stagioni sul terreno: la neve d'inverno (non su Deserto e Giungla), l'erba dorata d'autunno e secca d'estate
+  const SNOW = [236, 241, 245], SNOW_MIX = { P: .62, M: .55, T: .55, L: .35, V: .3 };
+  const SEASON_MIX = { aut: { P: [[196, 160, 80], .24], G: [[170, 130, 60], .12] }, est: { P: [[200, 195, 110], .12] }, pri: { P: [[110, 190, 90], .08] } };
+  function seasonTint(q, k, se) {
+    const m = (c, t) => q.map((v, z) => v * (1 - t) + c[z] * t);
+    if (se === 'inv') return SNOW_MIX[k] ? m(SNOW, SNOW_MIX[k]) : q;
+    const S = SEASON_MIX[se] && SEASON_MIX[se][k];
+    return S ? m(S[0], S[1]) : q;
+  }
   // i dettagli del terreno (sempre negli stessi posti): erba, fiori, boschi, alberi, rocce, cactus, canne, onde, neve
   function decorate(g, G, x0, y0) {
     const step = .045, i0 = Math.floor(x0 / step) - 1, j0 = Math.floor(y0 / step) - 1, n = Math.ceil(TILE / step) + 2;
@@ -103,19 +125,24 @@
     // dove ci sono città, accampamenti, miniere e porti niente alberi, rocce e canne (l'erba sì)
     const near = G.sites.filter(q => Math.abs(q.x - x0 - TILE / 2) < TILE + .6 && Math.abs(q.y - y0 - TILE / 2) < TILE + .6)
       .map(q => [q.x, q.y, q.k === 'cap' ? .52 : q.k === 'citta' ? .4 : q.k === 'acc' ? .2 : .17]);
-    const free = (x, y) => !near.some(([a, b, r]) => Math.hypot(x - a, y - b) < r);
+    const fl = (G.fields || []).filter(f => Math.abs(f.x - x0 - TILE / 2) < TILE + .3 && Math.abs(f.y - y0 - TILE / 2) < TILE + .3).map(f => {
+      const R = DM.fieldRect(f); R.w += .05; R.h += .05; return R; });
+    const inRect = (R, x, y) => { const c = Math.cos(-R.a), sn = Math.sin(-R.a), dx = x - R.x, dy = y - R.y; return Math.abs(dx * c - dy * sn) < R.w / 2 && Math.abs(dx * sn + dy * c) < R.h / 2; };
+    const free = (x, y) => !near.some(([a, b, r]) => Math.hypot(x - a, y - b) < r) && !fl.some(R => inRect(R, x, y));
     items.forEach(it => { it.push(!free(it[1], it[0])); });
     items.sort((a, b) => a[0] - b[0]);   // da dietro a davanti: gli alberi più in basso coprono quelli più in alto
     for (const [y, x, k, r, wood, r2, busy] of items) {
       if (busy && k !== 'P') continue;
       if (k === 'P') {
-        if (wood > .66 && r < .55) { if (!busy) tree(g, x, y, .022 + r2 * .01, '#3f7f36', '#5c9c48'); }
-        else if (r < .2) tuft(g, x, y, '#7fa64a');
-        else if (r < .225) flower(g, x, y, ['#fff', '#ffd54a', '#e57373', '#ba68c8'][Math.floor(r2 * 4)]);
+        const se = V.se;   // gli alberi: arancioni d'autunno, spogli e innevati d'inverno; più fiori in primavera
+        if (wood > .66 && r < .55) { if (!busy) { const tc = se === 'aut' ? ['#b8642a', '#e0a040'] : se === 'inv' ? ['#7a6655', '#f2f5f7'] : ['#3f7f36', '#5c9c48']; tree(g, x, y, .022 + r2 * .01, tc[0], tc[1]); } }
+        else if (r < .2) { if (se !== 'inv') tuft(g, x, y, se === 'aut' ? '#a89a4a' : '#7fa64a'); }
+        else if (r < (se === 'pri' ? .3 : se === 'est' ? .225 : 0)) flower(g, x, y, ['#fff', '#ffd54a', '#e57373', '#ba68c8'][Math.floor(r2 * 4)]);
       } else if (k === 'G') {
         if (r < .8) tree(g, x, y, .026 + r2 * .014, '#1f5e2b', '#2f7a38');
       } else if (k === 'M') {
-        if (r < .14) rock(g, x, y, .016 + r2 * .016, '#7d6e5f');
+        if (G.regni && r < .4 && DM.isCliff && DM.isCliff(G, x + jit(x, y, 53) * .5, y + jit(x, y, 54) * .5)) rock(g, x, y, .014 + r2 * .014, '#6b645c');   // 🪨 la scogliera
+        else if (r < .14) rock(g, x, y, .016 + r2 * .016, '#7d6e5f');
         else if (wood > .6 && r < .4) pine(g, x, y, .03, '#35603a');
       } else if (k === 'A') {
         if (r < .12) rock(g, x, y, .014 + r2 * .012, '#9a9aa3');
@@ -130,12 +157,47 @@
         if (r < .08) pine(g, x, y, .024, '#4b6b55');
         else if (r < .2) snow(g, x, y);
       } else if (k === 'S' || k === 'F') {
-        if (r < (k === 'S' ? .07 : .12)) wave(g, x, y);
+        const sk = k === 'S' && G.regni && DM.seaKind ? seaK(G, x, y) : '';
+        if (sk === 'cor' && r < .45) coral(g, x, y, r2);
+        else if (sk === 'pos' && r < .5) seagrass(g, x, y, r2);
+        else if (r < (k === 'S' ? .07 : .12)) wave(g, x, y);
       } else if (k === 'H' || k === 'I') {
         if (r < .06) { g.strokeStyle = 'rgba(120,160,190,.5)'; g.lineWidth = .003; g.beginPath(); g.moveTo(x - .02, y); g.lineTo(x, y + .008); g.lineTo(x + .02, y - .004); g.stroke(); }
       } else if (k === 'V' || k === 'Z') {
         if (r < .12) rock(g, x, y, .014 + r2 * .01, k === 'V' ? '#3e2018' : '#7a2a10');
         else if (k === 'V' && r < .17) { g.strokeStyle = 'rgba(255,110,30,.7)'; g.lineWidth = .004; g.beginPath(); g.moveTo(x - .015, y); g.lineTo(x + .015, y + .006); g.stroke(); }
+      }
+    }
+    if (G.regni && DM.seaSpots) DM.seaSpots(G, V.me).forEach((sp, i) => { if (Math.abs(sp.x - x0 - TILE / 2) < TILE / 2 + .4 && Math.abs(sp.y - y0 - TILE / 2) < TILE / 2 + .4) seaSpot(g, sp, i + 1); });
+  }
+  // 🧪 👑 il mare di Regni: i rametti del corallo, i nastri della Posidonia, le chiazze (cozze e sorgenti)
+  function coral(g, x, y, r) {
+    const c = ['#ff7f6e', '#ffb14a', '#ff9ec7', '#f05a7e'][Math.floor(r * 4)];
+    g.strokeStyle = c; g.lineWidth = .0045; g.lineCap = 'round';
+    for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i - 1) * .6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * .014, y + Math.sin(a) * .014); g.stroke(); }
+    g.fillStyle = c; g.beginPath(); g.arc(x, y, .004, 0, 7); g.fill();
+  }
+  function seagrass(g, x, y, r) {
+    g.strokeStyle = r < .5 ? 'rgba(30,90,60,.85)' : 'rgba(50,120,70,.8)'; g.lineWidth = .0035; g.lineCap = 'round';
+    for (let i = 0; i < 4; i++) { const ox = (i - 1.5) * .005; g.beginPath(); g.moveTo(x + ox, y + .01); g.quadraticCurveTo(x + ox + .006, y, x + ox - .002, y - .012); g.stroke(); }
+  }
+  function seaSpot(g, s, seed) {
+    const vent = s.t === 'v';
+    g.fillStyle = vent ? 'rgba(45,25,20,.3)' : 'rgba(20,35,55,.28)';   // la macchia scura, a pezzi sovrapposti (non un ovale perfetto)
+    for (let i = 0; i < 9; i++) { const a = h2(i, seed, 43) * 7, d = h2(i, seed, 44) * .14; g.beginPath(); g.ellipse(s.x + Math.cos(a) * d, s.y + Math.sin(a) * d * .7, .1 + h2(i, seed, 45) * .1, .07 + h2(i, seed, 46) * .07, a, 0, 7); g.fill(); }
+    for (let i = 0; i < 26; i++) {
+      const a = h2(i, seed, 41) * 7, d = Math.sqrt(h2(i, seed, 42)) * .22, x = s.x + Math.cos(a) * d, y = s.y + Math.sin(a) * d * .75;
+      if (vent) {   // i camini e il fumo nero
+        if (i % 3) continue;
+        g.fillStyle = '#4a3a32'; g.beginPath(); g.moveTo(x - .012, y + .012); g.lineTo(x - .004, y - .02); g.lineTo(x + .004, y - .02); g.lineTo(x + .012, y + .012); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(20,20,20,.55)'; g.beginPath(); g.arc(x + .006, y - .032, .012, 0, 7); g.arc(x + .014, y - .05, .016, 0, 7); g.fill();
+        g.fillStyle = '#ff7a2a'; g.beginPath(); g.arc(x, y - .02, .003, 0, 7); g.fill();
+      } else if (i % 2) {   // le cozze
+        g.fillStyle = '#1d1d2b'; g.beginPath(); g.ellipse(x, y, .009, .005, a, 0, 7); g.fill();
+        g.strokeStyle = '#7d8aa0'; g.lineWidth = .0015; g.stroke();
+      } else {   // le conchiglie e le bollicine
+        g.fillStyle = '#f1ead8'; g.beginPath(); g.arc(x, y, .004, 0, 7); g.fill();
+        g.strokeStyle = 'rgba(230,250,255,.7)'; g.lineWidth = .0015; g.beginPath(); g.arc(x + .01, y - .012, .004, 0, 7); g.stroke();
       }
     }
   }
@@ -149,6 +211,7 @@
     g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(x + r * .25, y + r * .45, r * .6, r * .25, 0, 0, 7); g.fill();
     g.fillStyle = col; g.beginPath(); g.moveTo(x, y - r * 1.3); g.lineTo(x + r * .6, y + r * .4); g.lineTo(x - r * .6, y + r * .4); g.closePath(); g.fill();
     g.fillStyle = '#5b3a1e'; g.fillRect(x - r * .08, y + r * .4, r * .16, r * .25);
+    if (V.se === 'inv') { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y - r * 1.3); g.lineTo(x + r * .3, y - r * .45); g.lineTo(x - r * .3, y - r * .45); g.closePath(); g.fill(); }   // la neve sui pini
   }
   function tuft(g, x, y, col) {
     g.strokeStyle = col; g.lineWidth = .0035; g.lineCap = 'round'; g.beginPath();
@@ -192,24 +255,34 @@
     const C = DM.zoomCity(G, s);
     // le vie: dalla piazza verso fuori
     g.strokeStyle = '#cdb98f'; g.lineCap = 'round'; g.lineWidth = .028;
-    for (let i = 0; i < C.streets; i++) {   // ogni via finisce dove finisce la terra
+    const X = C.hx, Y = C.hy;   // la piazza e il palazzo: dove sta il Municipio
+    for (let i = 0; i < C.streets; i++) {   // ogni via finisce dove finisce la terra (o la città)
       const a = C.rot + i * Math.PI * 2 / C.streets;
       let L = 0;
-      while (L < C.R * 1.05) { const k = DM.bAt(G, s.x + Math.cos(a) * (L + .02), s.y + Math.sin(a) * (L + .02)); if (!k || DM.WATER.includes(k)) break; L += .02; }
-      if (L > C.plaza) { g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x + Math.cos(a) * L, s.y + Math.sin(a) * L); g.stroke(); }
+      while (L < 1.2) {
+        const px = X + Math.cos(a) * (L + .02), py = Y + Math.sin(a) * (L + .02), k = DM.bAt(G, px, py);
+        if (!k || DM.WATER.includes(k) || Math.hypot(px - s.x, py - s.y) > C.R * 1.05) break;
+        L += .02;
+      }
+      if (L > C.plaza) { g.beginPath(); g.moveTo(X, Y); g.lineTo(X + Math.cos(a) * L, Y + Math.sin(a) * L); g.stroke(); }
     }
     // la piazza
-    g.fillStyle = '#ddd0ad'; g.beginPath(); g.arc(s.x, s.y, C.plaza, 0, 7); g.fill();
+    g.fillStyle = '#ddd0ad'; g.beginPath(); g.arc(X, Y, C.plaza, 0, 7); g.fill();
     g.strokeStyle = '#b9a67c'; g.lineWidth = .004; g.stroke();
-    C.houses.forEach(h => house(g, h));
+    // 🏗️ le case sotto un edificio della città (Granaio, Pozzo, Mercato) lasciano il posto
+    const cb = (G.fields || []).filter(f => f.c === s.id && DM.fieldRectDist);
+    C.houses.forEach(h => { if (!cb.some(f => DM.fieldRectDist(f, h[0], h[1]) < h[2] * .85)) house(g, h); });
     // il palazzo (Capitale) o il municipio, col tetto del colore del giocatore e la bandiera
-    const w = s.k === 'cap' ? .1 : .065, d = s.k === 'cap' ? .07 : .045;
-    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(s.x - w / 2 + .008, s.y - d / 2 + .009, w, d);
-    g.fillStyle = '#efe6cf'; g.fillRect(s.x - w / 2, s.y - d / 2, w, d);
-    g.fillStyle = col; g.fillRect(s.x - w / 2 + .006, s.y - d / 2 + .006, w - .012, d - .012);
-    g.strokeStyle = '#fff'; g.lineWidth = .004; g.strokeRect(s.x - w / 2, s.y - d / 2, w, d);
-    if (s.k === 'cap') [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { g.fillStyle = '#d9cdb0'; g.beginPath(); g.arc(s.x + a * w / 2, s.y + b * d / 2, .014, 0, 7); g.fill(); g.strokeStyle = '#8f8063'; g.stroke(); });
-    flag(g, s.x, s.y - d / 2, .07, col);
+    hall(g, s.k, X, Y, col);
+  }
+  function hall(g, k, X, Y, col) {
+    const w = k === 'cap' ? .1 : .065, d = k === 'cap' ? .07 : .045;
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(X - w / 2 + .008, Y - d / 2 + .009, w, d);
+    g.fillStyle = '#efe6cf'; g.fillRect(X - w / 2, Y - d / 2, w, d);
+    g.fillStyle = col; g.fillRect(X - w / 2 + .006, Y - d / 2 + .006, w - .012, d - .012);
+    g.strokeStyle = '#fff'; g.lineWidth = .004; g.strokeRect(X - w / 2, Y - d / 2, w, d);
+    if (k === 'cap') [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { g.fillStyle = '#d9cdb0'; g.beginPath(); g.arc(X + a * w / 2, Y + b * d / 2, .014, 0, 7); g.fill(); g.strokeStyle = '#8f8063'; g.stroke(); });
+    flag(g, X, Y - d / 2, .07, col);
   }
   function mine(g, G, s, col) {
     g.fillStyle = '#8a7865'; g.beginPath(); g.ellipse(s.x, s.y, .14, .1, 0, 0, 7); g.fill();
@@ -268,6 +341,14 @@
     g.imageSmoothingEnabled = true;
     g.setTransform(dpr * s, 0, 0, dpr * s, -x0 * s * dpr, -y0 * s * dpr);
     const vis = (x, y, r) => x + r > x0 && x - r < x0 + W / s && y + r > y0 && y - r < y0 + H / s;
+    // 🧪 👑 Regni: mentre costruisci, la zona collegata (0,3 cm dalle tue strade e dai tuoi edifici); poi i Campi e gli Allevamenti
+    if (V.mode === 'place') zone(g, G, cv, dpr, s, x0, y0);
+    if (DM.syncCity) DM.syncCity(G);
+    (G.fields || []).forEach(f => { if (!DM.FIELD[f.k].city && vis(f.x, f.y, .2)) DM.drawField(g, f, true); });
+    if (V.selF && G.fields && G.fields.includes(V.selF)) {
+      const f = V.selF, R = DM.fieldRect(f);
+      g.save(); g.translate(f.x, f.y); g.rotate(f.a || 0); g.strokeStyle = '#fff'; g.lineWidth = 3 / s; g.setLineDash([8 / s, 5 / s]); g.strokeRect(-R.w / 2 - .012, -R.h / 2 - .012, R.w + .024, R.h + .024); g.restore();
+    } else V.selF = null;
     // ponti e strade
     (G.bridges || []).forEach(r => {
       g.lineCap = 'butt'; g.strokeStyle = '#6d4c2f'; g.lineWidth = .1; g.beginPath(); g.moveTo(r.x1, r.y1); g.lineTo(r.x2, r.y2); g.stroke();
@@ -288,11 +369,13 @@
       else if (st.k === 'acc') camp(g, st, col(st.o));
       else if (st.k === 'porto') port(g, G, st, col(st.o));
       else {   // gli altri: il loro simbolo di sempre, piccolo
-        const k = 26 / (s * 1.2);
-        g.save(); g.translate(st.x, st.y); g.scale(k, k); g.translate(-st.x, -st.y);
+        const k = 26 / (s * 1.2), pr = st.par && DM.siteById(G, st.par), h = pr && pr.mz && DM.hallOf ? DM.hallOf(pr) : null;   // dentro la città: sul palazzo (anche spostato)
+        g.save(); if (h) g.translate(h[0] - st.x, h[1] - st.y); g.translate(st.x, st.y); g.scale(k, k); g.translate(-st.x, -st.y);
         DM.drawSite(g, G, st, 20, false); g.restore();
       }
     });
+    // 🏗️ gli edifici delle città (sopra le vie e le case)
+    (G.fields || []).forEach(f => { if (DM.FIELD[f.k].city && vis(f.x, f.y, .2)) DM.drawField(g, f, true); });
     // le truppe: pedine piccole (come da lontano), dove sono
     const me = DM.viewer ? DM.viewer(G) : G.p;
     G.units.forEach(u => {
@@ -301,6 +384,25 @@
       g.save(); g.translate(u.x, u.y); g.scale(k, k); g.translate(-u.x, -u.y);
       DM.drawUnit(g, G, u, 1000, true, {}); g.restore();
     });
+    // il campo che stai mettendo: al centro dello schermo; il bordo verde (collegato), arancione (non collegato) o rosso (non si può)
+    if (V.mode === 'place') {
+      const a = ghostAngle(G), c = DM.fieldCheck(G, V.k, V.x, V.y, a), R = DM.FIELD[V.k];
+      V.check = c; V.a = a;
+      DM.drawField(g, { k: V.k, x: V.x, y: V.y, a, o: G.p, f: c.food ? c.food[0] : V.k === 'campo' ? 'grano' : 'mucche' }, true, true);
+      if (DM.FIELD[V.k].city) { const s0 = G.sites.find(z => z.o === G.p && (z.k === 'cap' || z.k === 'citta') && Math.hypot(z.x - V.x, z.y - V.y) < 1.2); if (s0) { g.strokeStyle = 'rgba(70,210,100,.8)'; g.lineWidth = 3 / s; g.setLineDash([10 / s, 6 / s]); g.beginPath(); g.arc(s0.x, s0.y, s0.k === 'cap' ? .44 : .32, 0, 7); g.stroke(); g.setLineDash([]); } }   // dove si può: dentro la città
+      g.save(); g.translate(V.x, V.y); g.rotate(a); g.strokeStyle = c.err ? '#d9342b' : c.linked ? '#1f9a43' : '#e8860c'; g.lineWidth = 4 / s;
+      g.strokeRect(-R.w / 2 - .01, -R.h / 2 - .01, R.w + .02, R.h + .02); g.restore();
+    }
+    // 🏛️ il Municipio che stai spostando: la piazza nuova al centro dello schermo
+    if (V.mode === 'hall' && V.selM) {
+      const sm = V.selM, c = DM.hallCheck(G, sm, V.x, V.y), P = DM.PLAZA_R[sm.k];
+      V.check = c;
+      g.save(); g.globalAlpha = .8;
+      g.fillStyle = '#ddd0ad'; g.beginPath(); g.arc(V.x, V.y, P, 0, 7); g.fill();
+      hall(g, sm.k, V.x, V.y, col(sm.o)); g.restore();
+      g.strokeStyle = c.err ? '#d9342b' : '#1f9a43'; g.lineWidth = 4 / s; g.beginPath(); g.arc(V.x, V.y, P + .01, 0, 7); g.stroke();
+      g.strokeStyle = 'rgba(70,210,100,.8)'; g.lineWidth = 3 / s; g.setLineDash([10 / s, 6 / s]); g.beginPath(); g.arc(sm.x, sm.y, sm.k === 'cap' ? .44 : .32, 0, 7); g.stroke(); g.setLineDash([]);
+    }
     // i nomi delle città
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.9)'; g.fillStyle = '#3b2a1a';
@@ -308,10 +410,102 @@
       const n = st.name || (G.story && G.story.nm && G.story.nm[st.id]) || (st.k === 'cap' ? 'Capitale di ' + G.names[st.o] : DM.nameOf(st.k)), R = st.k === 'cap' ? .46 : .34;
       const x = (st.x - x0) * s, y = (st.y + R + .05 - y0) * s;
       g.strokeText(n, x, y); g.fillText(n, x, y);
+      const I = DM.foodInfo && DM.foodInfo(G, st);   // 🍞 gli abitanti e, sulle tue città, la scorta
+      if (I) {
+        const own = st.o === me, t = '👥 ' + DM.fmtN(I.pop) + (own ? ' · 🌾 ' + (I.giri > 24 ? '24+' : I.giri) + ' giri' : '');
+        g.font = 'bold 13px sans-serif'; g.strokeText(t, x, y + 18); g.fillStyle = own ? I.col : '#3b2a1a'; g.fillText(t, x, y + 18);
+        g.fillStyle = '#3b2a1a'; g.font = 'bold 15px sans-serif';
+      }
     });
     const t = $('zvt'); if (t) t.textContent = '🔍 Da vicino · ' + Math.round(s / DM.ZOOM_CM) + ' volte';
+    bar(G);
   }
   DM.zoomDraw = draw;
+  function zone(g, G, cv, dpr, s, x0, y0) {
+    const o = V.zcv || (V.zcv = document.createElement('canvas'));
+    if (o.width !== cv.width || o.height !== cv.height) { o.width = cv.width; o.height = cv.height; }
+    const h = o.getContext('2d'), Z = DM.fieldZone(G, G.p), L = DM.FIELD_LINK;
+    h.setTransform(1, 0, 0, 1, 0, 0); h.globalCompositeOperation = 'source-over'; h.clearRect(0, 0, o.width, o.height);
+    h.setTransform(dpr * s, 0, 0, dpr * s, -x0 * s * dpr, -y0 * s * dpr);
+    h.fillStyle = h.strokeStyle = '#000'; h.lineCap = 'round'; h.lineWidth = 2 * L;
+    Z.segs.forEach(q => { h.beginPath(); h.moveTo(q[0], q[1]); h.lineTo(q[2], q[3]); h.stroke(); });
+    Z.sites.forEach(([x, y, r]) => { h.beginPath(); h.arc(x, y, r + L, 0, 7); h.fill(); });
+    h.setTransform(1, 0, 0, 1, 0, 0); h.globalCompositeOperation = 'source-in'; h.fillStyle = 'rgba(70,210,100,.24)'; h.fillRect(0, 0, o.width, o.height);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(o, 0, 0); g.restore();
+  }
+
+  // ---- 🌾 Costruisci (👑 Regni): Campi e Allevamenti ----
+  // V.mode: '' (si guarda), 'pick' (scegli cosa), 'place' (il campo fantasma al centro); V.selF: il campo toccato
+  const canAct = G => !!(G && G.regni && G.phase === 'play' && !G.winner && !G.bat && (!DM.viewer || DM.viewer(G) === G.p) && !(G.bots && G.bots[G.p]));
+  const ghostAngle = G => (V.auto ? DM.fieldAngle(G, V.x, V.y) : 0) + (V.rot || 0);
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function bar(G) {
+    const b = $('zvb'), m = $('zvm');
+    if (!b) return;
+    if (!canAct(G) && V.mode) { V.mode = ''; }
+    let html = '', msg = V.msg || '';
+    if (V.mode === 'pick') {
+      html = `<button type="button" data-z="k" data-arg="campo">🌾 Campo<small>${DM.fmtN(DM.FIELD.campo.m)} soldi</small></button>` +
+        `<button type="button" data-z="k" data-arg="all">🐄 Allevamento<small>${DM.fmtN(DM.FIELD.all.m)} soldi</small></button>` +
+        (DM.FIELD.reti ? `<button type="button" data-z="k" data-arg="reti">🎣 Reti da pesca<small>${DM.fmtN(DM.FIELD.reti.m)} soldi</small></button>` : '') +
+        (DM.CITY_B || []).map(k => `<button type="button" data-z="k" data-arg="${k}">${DM.FIELD[k].ico} ${DM.FIELD[k].name}<small>${DM.fmtN(DM.FIELD[k].m)} soldi</small></button>`).join('') +
+        '<button type="button" data-z="off">✖</button>';
+      if (!msg) msg = 'Che cosa costruisci? Campi e Allevamenti fuori dalla città (quello che si coltiva dipende dal terreno); le Reti in acqua davanti alla tua costa; Granaio, Pozzo e Mercato dentro la città, uno per tipo.';
+    } else if (V.mode === 'place') {
+      html = '<button type="button" data-z="rot" aria-label="Gira">↻</button><button type="button" class="go" data-z="put">✅ Metti qui</button><button type="button" data-z="off">✖ Basta</button>';
+      const c = V.check || {};
+      if (!V.msg) msg = c.err ? '🟥 ' + c.err : (c.linked ? '🟩 ' : '🟧 ') + c.food[1] + ' ' + DM.fieldLabel(V.k, c.food[0]) + (DM.FIELD[V.k].city ? ': ' + DM.FIELD[V.k].what + '.' : c.linked ? ': collegato.' : ': non collegato, il cibo resterà qui finché non arriva una strada o un Carro.') + (V.k === 'reti' && !c.err && DM.fishYield ? ' ' + (DM.SEA_NAME[DM.seaKind(G, V.x, V.y)] || '💧 Fiume o lago') + ': ' + DM.fmtT(DM.fishYield(G, { x: V.x, y: V.y }, DM.seasonNow(G))) + ' a giro.' : '');
+    } else if (V.mode === 'hall' && V.selM) {
+      html = '<button type="button" class="go" data-z="hallput">✅ Mettilo qui</button><button type="button" data-z="off">✖ Basta</button>';
+      const c = V.check || {};
+      if (!V.msg) msg = c.err ? '🟥 ' + c.err : '🟩 La piazza va qui' + (c.cost ? ' (' + DM.fmtN(c.cost) + ' soldi).' : ' (gratis: è la prima volta).');
+    } else if (V.selM && G.sites.includes(V.selM)) {
+      const sm = V.selM, mine = sm.o === G.p && canAct(G), cost = DM.hallCost(sm);
+      html = (mine ? `<button type="button" data-z="hall">↔️ Sposta<small>${cost ? DM.fmtN(cost) + ' soldi' : 'gratis'}</small></button>` : '') + '<button type="button" data-z="desel">✖</button>';
+      if (!msg) msg = '🏛️ ' + DM.hallName(sm) + ' di ' + G.names[sm.o] + ': qui c’è la piazza della città.' + (mine ? ' Se lo sposti, la piazza e le vie lo seguono.' : '');
+    } else if (V.selF) {
+      const f = V.selF, mine = f.o === G.p && canAct(G);
+      html = (mine ? '<button type="button" data-z="del">🗑️ Togli</button>' : '') + '<button type="button" data-z="desel">✖</button>';
+      if (!msg && DM.FIELD[f.k].city) msg = DM.FIELD[f.k].ico + ' ' + DM.FIELD[f.k].name + ' di ' + G.names[f.o] + ': ' + DM.FIELD[f.k].what + '.';
+      if (!msg) msg = DM.fieldLabel(f.k, f.f) + ' di ' + G.names[f.o] + (DM.fieldLinked(G, f) ? ' · collegato' : ' · non collegato' + (f.o === G.p && DM.fieldHold ? ' · dentro ' + DM.fmtT(f.st || 0) + ' di ' + DM.fmtT(DM.fieldHold(G, f)) + ((f.st || 0) >= DM.fieldHold(G, f) ? ' (pieno: il resto si perde)' : '') : ''));
+    } else if (canAct(G)) html = '<button type="button" class="go" data-z="build">🌾 Costruisci</button>';
+    if (b.dataset.k !== html) { b.dataset.k = html; b.innerHTML = html; b.hidden = !html; }
+    if (m) { m.hidden = !msg; if (m.textContent !== msg) m.innerHTML = esc(msg); }
+  }
+  // 🧪 👑 toccando il mare di Regni: che mare è (e le chiazze vicine)
+  function seaMsg(G, x, y) {
+    const sp = (DM.seaSpots ? DM.seaSpots(G, V.me) : []).find(p => Math.hypot(p.x - x, p.y - y) < .4);
+    if (sp) return sp.t === 'c' ? '🦪 Infiltrazione fredda: qui vivono cozze e molluschi. Sopra ci va la Stazione di pesca (10 t di cozze a giro).' : '🌋 Sorgente idrotermale (la vedi solo tu): sopra ci va la Miniera sottomarina (rame, argento e oro).';
+    if (DM.isCliff(G, x, y)) return '🪨 Scogliera: qui non si fa il Porto; le navi troppo vicine si rovinano.';
+    return DM.seaText(G, x, y);
+  }
+  const ZACT = {
+    build: () => { V.mode = 'pick'; V.selF = null; V.selM = null; V.msg = ''; },
+    k: k => { V.k = k; V.mode = 'place'; V.rot = 0; V.auto = true; V.msg = ''; },
+    rot: () => { V.rot = ((V.rot || 0) + Math.PI / 6) % Math.PI; V.msg = ''; },
+    put: () => {
+      const G = DM.game, r = DM.placeField(G, V.k, V.x, V.y, ghostAngle(G));
+      V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg;
+      if (!r.err) { if (DM.Sfx) DM.Sfx.play('select'); if (DM.redraw) DM.redraw(); }
+    },
+    off: () => { V.mode = ''; V.msg = ''; },
+    hall: () => { const h = DM.hallOf(V.selM); V.mode = 'hall'; V.x = h[0]; V.y = h[1]; V.msg = ''; },
+    hallput: () => {
+      const r = DM.moveHall(DM.game, V.selM, V.x, V.y);
+      V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg;
+      if (!r.err) { V.mode = ''; if (DM.Sfx) DM.Sfx.play('select'); if (DM.redraw) DM.redraw(); }
+    },
+    del: () => { const G = DM.game; V.msg = DM.removeField(G, V.selF); V.selF = null; if (DM.redraw) DM.redraw(); },
+    desel: () => { V.selF = null; V.selM = null; V.msg = ''; }
+  };
+  DM.zoomAct = (k, arg) => { if (ZACT[k]) { ZACT[k](arg); draw(); } };
+  // un tocco sulla mappa (senza trascinare): si sceglie un campo
+  function tapAt(px, py) {
+    const G = DM.game, cv = $('zc');
+    if (!G || V.mode) return;
+    const x = V.x + (px - cv.clientWidth / 2) / V.s, y = V.y + (py - cv.clientHeight / 2) / V.s;
+    V.selF = DM.fieldAt(G, x, y); V.selM = !V.selF && DM.hallAt ? DM.hallAt(G, x, y) : null; V.msg = !V.selF && !V.selM && DM.seaText ? seaMsg(G, x, y) : ''; draw();
+  }
 
   // ---- entrare e uscire (lo schermo si oscura un attimo) ----
   function fade(then) {
@@ -333,7 +527,7 @@
     if (!DM.game) return;
     const c = x === undefined ? viewCenter() : [x, y];
     fade(() => {
-      V.x = c[0]; V.y = c[1]; V.s = DM.ZOOM_K * DM.ZOOM_CM; clamp();
+      V.x = c[0]; V.y = c[1]; V.s = DM.ZOOM_K * DM.ZOOM_CM; V.mode = ''; V.selF = null; V.msg = ''; clamp();
       V.on = true; $('zv').hidden = false; draw();
       clearInterval(V.timer); V.timer = setInterval(() => { if (!DM.game || $('game').hidden) DM.zoomClose(true); else draw(); }, 700);   // i bot e gli altri giocano intanto
     });
@@ -346,7 +540,28 @@
     };
     if (now) end(); else fade(end);
   };
-  DM.zoomState = () => ({ on: V.on, x: V.x, y: V.y, s: V.s });
+  // 🗓️ 👑 Regni: sulla mappa normale una velatura leggera della stagione (bianca d'inverno, dorata d'autunno)
+  const SL = { key: '', c: null };
+  const LAYER_A = { inv: { P: .45, M: .42, T: .4, L: .3, V: .25 }, aut: { P: .2, G: .1 }, est: { P: .08 } };
+  const LAYER_C = { inv: [240, 245, 250], aut: [205, 145, 50], est: [225, 205, 95] };
+  DM.seasonLayer = function (G) {
+    const se = DM.seasonNow ? DM.seasonNow(G) : '';
+    if (!LAYER_A[se]) return null;
+    const key = se + '|' + (G.map && G.map.version) + '|' + DM.W + 'x' + DM.H + '|' + (G.map && G.map.seed);
+    if (SL.key === key && SL.c) return SL.c;
+    const R = 6, w = Math.round(DM.W * R), h = Math.round(DM.H * R), c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data, A = LAYER_A[se], C = LAYER_C[se];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const a = A[DM.bAt(G, (x + .5) / R, (y + .5) / R)];
+      if (!a) continue;
+      const o = (y * w + x) * 4; d[o] = C[0]; d[o + 1] = C[1]; d[o + 2] = C[2]; d[o + 3] = Math.round(a * 255);
+    }
+    g.putImageData(im, 0, 0);
+    SL.key = key; SL.c = c;
+    return c;
+  };
+  DM.zoomState = () => ({ on: V.on, x: V.x, y: V.y, s: V.s, mode: V.mode || '', check: V.check || null });
 
   // ---- muoversi: trascinare, due dita, rotellina, + e − ----
   function zoomBy(f, px, py) {
@@ -361,25 +576,31 @@
     if (!cv) return;
     const pts = new Map();
     let last = null;
-    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = null; });
+    let down = null;
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = null; down = pts.size === 1 ? [e.clientX, e.clientY, 0] : null; });
     cv.addEventListener('pointermove', e => {
       if (!pts.has(e.pointerId)) return;
       const old = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pts.size === 1) { V.x -= (e.clientX - old[0]) / V.s; V.y -= (e.clientY - old[1]) / V.s; clamp(); draw(); return; }
+      if (down) down[2] = Math.max(down[2], Math.hypot(e.clientX - down[0], e.clientY - down[1]));
+      if (pts.size === 1) { V.x -= (e.clientX - old[0]) / V.s; V.y -= (e.clientY - old[1]) / V.s; if (V.mode === 'place') V.msg = ''; clamp(); draw(); return; }
       const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = cv.getBoundingClientRect();
       if (last) zoomBy(d / last, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top);
       last = d;
     });
-    const up = e => { pts.delete(e.pointerId); last = null; };
+    const up = e => {
+      if (e.type === 'pointerup' && down && down[2] < 8 && pts.size === 1) { const r = cv.getBoundingClientRect(); tapAt(e.clientX - r.left, e.clientY - r.top); }
+      pts.delete(e.pointerId); last = null; down = null;
+    };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomBy(Math.exp(-Math.max(-200, Math.min(200, e.deltaY)) / 300), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
     $('zvi').onclick = () => zoomBy(1.4); $('zvo').onclick = () => zoomBy(1 / 1.4);
     $('zvx').onclick = () => DM.zoomClose();
     $('zr').onclick = () => DM.zoomOpen();
+    const zb = $('zvb'); if (zb) zb.addEventListener('click', e => { const t = e.target.closest('[data-z]'); if (t) DM.zoomAct(t.dataset.z, t.dataset.arg); });
     window.addEventListener('resize', () => { if (V.on) draw(); });
   }
   // il bottone 🔍 c'è solo col 🧪 Laboratorio, nelle partite sulla mappa (non nelle Battaglie e negli Assedi)
-  const show = () => { const b = $('zr'), G = DM.game; if (b) b.hidden = !(DM.Prefs && DM.Prefs.get('lab') && G && !G.bat); };
+  const show = () => { const b = $('zr'), G = DM.game; if (b) b.hidden = !(DM.Prefs && DM.Prefs.get('lab') && G && G.regni && !G.bat); };   // 🧪 lo zoom c'è solo in 👑 Regni
   const play0 = DM.playGame;
   if (play0) DM.playGame = function () { DM.zoomClose(true); const r = play0.apply(this, arguments); show(); return r; };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
