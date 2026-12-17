@@ -480,7 +480,7 @@ Proposte (da decidere):
   il cibo dipende dagli abitanti, città per città): la Capitale 90 t, la Città 45 t. Le truppe 5 t a giro.
 - **Campo:** 8 t a giro in primavera, 20 in estate, 32 in autunno, 0 d'inverno (cambiato il 17 dicembre, vedi sotto; Montagna ×0,8, Palude ×1,2,
   Vulcanico ×1,1; Giungla 14 e Deserto 10 tutto l'anno). **Allevamento:** 6 t a giro (8 in primavera; le renne della
-  Tundra 10 t, deciso il 17 dicembre). **Porto:** pesca 12 t (6 d'inverno).
+  Tundra 10 t, deciso il 17 dicembre). **Pesca:** con le Reti da pesca (dal 17 dicembre il Porto non pesca più: vedi i biomi marini).
 - Un campo non collegato tiene il cibo fino a un massimo: Campo 30 t, Allevamento 10 t (renne 15 t); il resto si
   perde. Così serve collegarlo (o il Carro), e il Granaio avrà senso.
 - La città nasce con **8 giri di scorta** (nei primi 12 giri ne tiene 8, poi 6) e con i **Campi di base** gratis (Capitale 2 Campi + 1 Allevamento, Città
@@ -519,7 +519,7 @@ marzo dell'anno 1 (primavera), il primo inverno arriva verso il giro 19. La stag
 | Campo (a giro) | 8 t | 20 t | 32 t | 0 (patate di Montagna 6 t) |
 | Allevamento | 8 t | 6 t | 6 t | 6 t |
 | Renne della Tundra | 12 t | 10 t | 10 t | 10 t |
-| Pesca (Porto) | 12 t | 12 t | 12 t | 6 t |
+| Reti da pesca (acque basse) | 12 t | 12 t | 12 t | 6 t |
 In un anno il Campo dà quanto prima (360 t), ma tutto spostato verso l'autunno: chi non mette da parte, d'inverno
 soffre. Giungla (14 t) e Deserto (10 t) restano uguali tutto l'anno.
 - **Scorta all'inizio:** la città nasce con 8 giri di scorta, e nei primi 12 giri la scorta tiene fino a 8 giri
@@ -680,3 +680,73 @@ il cibo in più. Solo in Regni (il normale si gioca anche su carta: i Carri che 
   e indietro finché uno dei due non lo interrompe; si può attaccare lungo la strada (pirateria e blocchi navali).
 - **Filtro parolacce** per i nomi: un'opzione all'inizio della partita, sì / no; online la sceglie chi crea la
   partita.
+
+### 🌊 I biomi marini di Regni (idea del giocatore e del cugino, chat del 14 dicembre; FATTI il 17 dicembre, nel 🧪 Laboratorio)
+Prima il mare era tutto uguale, la terra aveva tanti biomi. Regola: ogni bioma nuovo deve cambiare qualcosa nel gioco,
+non solo il colore. Regni è la modalità complicata e immersiva: **7 biomi**, ognuno con un ruolo diverso.
+**Solo in Regni** (deciso il 17 dicembre): la mappa delle altre modalità non cambia. I biomi si calcolano dalla mappa
+che c'è già (js/mare.js). Il Fiume e la Banchisa restano come sono.
+
+| Bioma | Dove | Cosa fa |
+|---|---|---|
+| 🏖️ Acque basse | entro 1 cm dalla costa | le navi grandi (da carico, Vascello) ×0,6; il Sottomarino si vede; Reti 12 t |
+| 🌊 Mare profondo | il resto | tutte le navi ×1,2; il Sottomarino è nascosto; 4 t |
+| 🪸 Barriera corallina | chiazze nelle acque basse vicino a Giungla e Deserto | navi ×0,5 e -200 di vita a giro; Reti 16 t; non si costruisce niente |
+| 🌿 Posidonia | chiazze nelle acque basse vicino a Pianura e Montagna | Reti 8 t, +1 ogni giro intatta, fino a 18 (deciso dall'utente: 18); i colpi dal mare agli edifici vicini (entro 1 cm) fanno **più** danni, ×1,25 (deciso dall'utente); una battaglia in mare o una costruzione lì vicino la rovina: si riparte da 8 |
+| 🦪 Infiltrazioni fredde | 3-6 chiazze nel profondo, si vedono | la Stazione di pesca: 10 t di cozze a giro |
+| 🌋 Sorgenti idrotermali | 2-4 chiazze nel profondo, **nascoste** | le trova un Sottomarino che passa entro 1 cm (nelle epoche senza: una nave); le vede solo chi le ha trovate; sopra la Miniera sottomarina |
+| 🪨 Scogliere | tratti di costa: quasi sempre su Montagna, Alta montagna e Glaciale, spesso nella Tundra (i fiordi), qualche volta in Pianura e Deserto | niente Porto; le navi entro 0,3 cm perdono 200 di vita a giro (non nel tuo Porto) |
+
+D'inverno la pesca è la metà. Fiumi e laghi: Reti 6 t.
+- Le scogliere solo su Montagna non c'erano quasi mai (nelle nostre mappe le montagne stanno all'interno): per questo
+  anche Glaciale, Tundra e, più rare, Pianura e Deserto. In Damamondo si scende dalle navi solo dentro un tuo Porto,
+  quindi «non si sbarca» vuol dire «niente Porto lì»: per invadere bisogna trovare una spiaggia, come in Normandia.
+- **Il Porto** è uguale a Damamondo normale: non pesca più (deciso dall'utente). Si pesca con:
+  - **🎣 Reti da pesca** (piccole, 3.000 soldi): ferme come un campo, si mettono dallo zoom in acqua davanti alla tua
+    costa (entro 1 cm dal tuo territorio). Il pesce arriva con le strade come quello dei campi; se no resta nelle
+    Reti (fino a 20 t) e lo prende un Carro o una Nave Carro. Non sul corallo.
+  - **🦪 Stazione di pesca** (grande, 15.000 soldi): sopra un'Infiltrazione fredda. Le barche portano le cozze al tuo
+    Porto più vicino collegato a una città.
+  - **⛏️ Miniera sottomarina** (grande, 15.000 soldi, deciso dall'utente tra 10.000 e 15.000): sopra una sorgente che
+    hai trovato; il dado sceglie rame (1-3), argento (4-5) o oro (6), con le quantità delle miniere, ogni 5 giri.
+  - La Stazione e la Miniera si vedono e si possono attaccare. Si prendono con le navi: una tua nave entro 0,6 cm e
+    nessun suo difensore entro 2 cm. Per questo serve una flotta per difenderle (si combatte in mare anche lontano
+    dalle città).
+- **Le cozze** (deciso dall'utente): un cibo caro, sfamano come il resto (non di più) ma servono per la varietà del
+  cibo (quando la faremo: le città che le mangiano sono già segnate). Se avanzano, il Mercato le vende al triplo.
+- I disegni: nello zoom acque basse chiare, profondo scuro, corallo turchese con i rametti rosa e arancioni, la
+  Posidonia verde scuro con i nastri, le infiltrazioni con le cozze e le bollicine, le sorgenti (solo se le hai
+  trovate) con i camini e il fumo nero, le scogliere grigie con le rocce. Sulla mappa normale le sfumature.
+- **Per dopo:** il petrolio con le piattaforme sulle piane abissali del profondo; forse i noduli di manganese.
+- **In sospeso** (solo idee): nessuno.
+- **Scartati:** Mangrovie (sarebbero una Banchisa calda), Laguna, Corrente marina, Mare in burrasca, Estuario,
+  Montagne sottomarine, Foreste di alghe (troppo simili alla Posidonia), mare con fondo roccioso.
+
+### 👑 Dinastie, re e personaggi (chat del 15 dicembre; da fare)
+**Deciso:**
+- Le dinastie si tengono. Il dubbio del giocatore («per avere una dinastia il re, cioè io, deve morire: è strano»)
+  si risolve così: **il giocatore non è il re, è lo Stato** (il regno, la casata). I sovrani sono personaggi che si
+  succedono, e vengono scritti nella Storia.
+- I personaggi si tengono, e non tutti devono avere effetti: possono essere piccoli easter egg per capire come sta il
+  popolo e cosa fa, per rendere tutto più immersivo. Stessa cosa per re e dinastie. Gli effetti solo dove servono davvero.
+
+**Come (proposte di Claude, da decidere):**
+- Ogni sovrano ha una caratteristica (per esempio «saggio»: popolo più contento; «guerriero»: truppe più forti). Quando
+  muore sale l'erede; se è un bambino c'è la reggenza; se manca l'erede scoppia una crisi di successione (uno dei pochi
+  effetti veri). Esempio: «Re Arvo II il Saggio è morto dopo 12 anni di regno. Sale al trono sua figlia Lenna.»
+- I soprannomi nascono da cosa succede: «il Conquistatore» (tante città prese), «il Saggio» (popolo contento),
+  «il Breve» (muore presto).
+- In Repubblica il capo non eredita: viene eletto (si lega a elezioni e Parlamento, vedi governo e classi sociali).
+- I personaggi: piccoli messaggi ogni tanto, con un nome, che raccontano il popolo:
+  🎨 «Il pittore Lavio da Orba ha dipinto la grande vittoria di Venx» (dopo una battaglia vinta);
+  🧭 «L'esploratrice Mira Solenne è tornata dalle Terre del Nord con racconti di ghiacci infiniti» (hai esplorato la Tundra);
+  🍞 «Il fornaio Tullo è diventato famoso: tutti vogliono il suo pane» (tanto grano e popolo contento);
+  😠 «Il predicatore Barno parla contro le tasse nelle piazze di Venx»: un campanello d'allarme, una classe sta
+  diventando scontenta. Non cambia niente, ma avvisa prima, in modo più bello di una barra che scende.
+- Personaggi con effetto, forse: generali (bonus all'esercito), inventori (scoperte prima), mercanti, esploratori.
+- Tutto finisce nella Storia, che diventa una cronaca vera: «Sotto il regno di Arvo II il Saggio, Venx conobbe anni di
+  pace e di pane. Fu sua figlia Lenna la Conquistatrice a portare la guerra oltre il fiume Orba…»
+- Quando: insieme alla contentezza e al governo (i personaggi raccontano proprio quelle cose).
+
+**Più avanti:** Regni «attraverso le epoche» (dall'Antichità a oggi, con il calendario a secoli): lì le dinastie
+diventano quasi necessarie, perché un re che vive 2.500 anni sarebbe strano.

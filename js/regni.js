@@ -7,7 +7,9 @@
     // 🏗️ gli edifici della città (prima ondata, 17 dicembre): dentro una tua Città o Capitale, uno per tipo
     granaio: { w: .08, h: .06, m: 8000, name: 'Granaio', city: 1, ico: '🏚️', what: 'la scorta della città tiene 18 giri invece di 6' },
     pozzo: { w: .045, h: .045, m: 5000, name: 'Pozzo', city: 1, ico: '🪣', what: 'con il cibo in più la città cresce del 2% a giro invece dell’1%' },
-    mercato: { w: .09, h: .07, m: 10000, name: 'Mercato', city: 1, ico: '🛒', what: 'vende da solo il cibo che avanza (100 soldi la tonnellata) invece di buttarlo' }
+    mercato: { w: .09, h: .07, m: 10000, name: 'Mercato', city: 1, ico: '🛒', what: 'vende da solo il cibo che avanza (100 soldi la tonnellata, le cozze il triplo) invece di buttarlo' },
+    // 🎣 le Reti da pesca (17 dicembre): in acqua, davanti alla tua costa; il pesce dipende dal bioma marino (js/mare.js)
+    reti: { w: .12, h: .08, m: 3000, name: 'Reti da pesca', sea: 1, ico: '🎣' }
   };
   DM.CITY_B = ['granaio', 'pozzo', 'mercato'];
   const isCityB = k => !!(DM.FIELD[k] && DM.FIELD[k].city);
@@ -69,7 +71,7 @@
   };
   const biome = (G, x, y) => DM.zoomBiome ? DM.zoomBiome(G, x, y) : DM.bAt(G, x, y);
   // il nome di quello che metti: «Campo di grano», «Allevamento di mucche», «Granaio»
-  DM.fieldLabel = (k, food) => isCityB(k) ? DM.FIELD[k].name : (k === 'campo' ? 'Campo di ' : 'Allevamento di ') + food;
+  DM.fieldLabel = (k, food) => isCityB(k) || k === 'reti' ? DM.FIELD[k].name : (k === 'campo' ? 'Campo di ' : 'Allevamento di ') + food;
   // la città che c'è intorno (una tua Città o la Capitale, con dentro il punto)
   const CITY_IN = { cap: .44, citta: .32 }, PLAZA = { cap: .1, citta: .075 };
   const cityAt = (G, x, y, o) => G.sites.find(s => (o === undefined || s.o === o) && CITY_IN[s.k] && Math.hypot(s.x - x, s.y - y) < CITY_IN[s.k]) || null;
@@ -90,6 +92,7 @@
   DM.fieldRectDist = (f, x, y) => rectDist(DM.fieldRect(f), x, y);
   // il cibo del campo: dal bioma sotto il centro; l'Allevamento vicino a una tua Città o alla Capitale ha maiali e galline
   DM.fieldFood = function (G, k, x, y, o) {
+    if (k === 'reti') return ['pesce', '🐟'];
     const b = biome(G, x, y);
     if (k === 'all') {
       const town = G.sites.some(s => s.o === o && (s.k === 'cap' || s.k === 'citta') && Math.hypot(s.x - x, s.y - y) < siteR(s) + .5);
@@ -113,7 +116,8 @@
     const f = { x, y, a: a || 0, w: F.w, h: F.h, o: G.p, k };
     const P = pts(x, y, F.w, F.h, f.a, 4);
     if (F.city) return cityCheck(G, k, f, P);
-    for (const [px, py] of P) {
+    if (F.sea) { const e = DM.seaFieldCheck ? DM.seaFieldCheck(G, f, P) : 'Le Reti ci sono solo con il mare di Regni.'; if (e) return { err: e }; }
+    else for (const [px, py] of P) {
       const b = biome(G, px, py);
       if (!b || DM.WATER.includes(b)) return { err: 'Qui c’è l’acqua.' };
       if ('AHIZ'.includes(b)) return { err: 'Su Alta montagna, ghiaccio e lava non si costruisce.' };
@@ -126,7 +130,7 @@
     if (roadSegs(G).some(q => segRectDist(f, q) < .045)) return { err: 'Così copri la strada: spostalo un po’.' };
     if ((G.bridges || []).concat(G.walls || []).some(r => segRectDist(f, [r.x1, r.y1, r.x2, r.y2]) < .05)) return { err: 'Così copri un ponte o un muro: spostalo un po’.' };
     const other = (G.fields || []).find(z => overlap(f, Object.assign({ w: DM.FIELD[z.k].w, h: DM.FIELD[z.k].h }, z), .01));
-    if (other) return { err: 'C’è già ' + (other.k === 'campo' ? 'un Campo' : 'un Allevamento') + ': spostalo un po’.' };
+    if (other) return { err: 'C’è già ' + (other.k === 'campo' ? 'un Campo' : other.k === 'reti' ? 'una Rete' : 'un Allevamento') + ': spostalo un po’.' };
     const food = DM.fieldFood(G, k, x, y, G.p);
     if (!food) return { err: k === 'campo' ? 'Qui non cresce niente.' : 'Qui non si alleva niente.' };
     return { linked: DM.fieldLinked(G, f), food };
@@ -239,10 +243,11 @@
     g.save(); g.translate(f.x, f.y); g.rotate(f.a || 0);
     if (ghost) g.globalAlpha = .75;
     if (!detail) {
-      if (!F.city) { g.fillStyle = DM.fieldColor(f); g.fillRect(-w / 2, -h / 2, w, h); }   // da lontano gli edifici della città non si vedono (c'è il simbolo della città)
+      if (!F.city) { g.fillStyle = f.k === 'reti' ? 'rgba(240,235,220,.7)' : DM.fieldColor(f); g.fillRect(-w / 2, -h / 2, w, h); }   // da lontano gli edifici della città non si vedono (c'è il simbolo della città)
       g.restore(); return;
     }
     if (F.city) { drawCityB(g, f.k, w, h, col); g.restore(); return; }
+    if (f.k === 'reti') { drawNets(g, w, h, col); g.restore(); return; }
     if (f.k === 'campo') {
       const c = cropCol(f);
       g.fillStyle = '#7a5a34'; g.fillRect(-w / 2 - .006, -h / 2 - .006, w + .012, h + .012);
@@ -270,6 +275,18 @@
     }
     g.restore();
   };
+  // 🎣 le Reti: il cerchio di galleggianti, la rete a maglie e una barchetta col colore del giocatore
+  function drawNets(g, w, h, col) {
+    g.strokeStyle = 'rgba(245,240,225,.75)'; g.lineWidth = .0025;
+    for (let x = -w / 2; x <= w / 2 + 1e-9; x += .012) { g.beginPath(); g.moveTo(x, -h / 2); g.lineTo(x, h / 2); g.stroke(); }
+    for (let y = -h / 2; y <= h / 2 + 1e-9; y += .012) { g.beginPath(); g.moveTo(-w / 2, y); g.lineTo(w / 2, y); g.stroke(); }
+    for (let i = 0; i < 14; i++) {
+      const t = i / 14 * Math.PI * 2, x = Math.cos(t) * w / 2, y = Math.sin(t) * h / 2;
+      g.fillStyle = i % 2 ? '#f2f2f2' : '#e8542f'; g.beginPath(); g.arc(Math.max(-w / 2, Math.min(w / 2, x * 1.1)), Math.max(-h / 2, Math.min(h / 2, y * 1.1)), .0055, 0, 7); g.fill();
+    }
+    g.fillStyle = '#6d4c2f'; g.beginPath(); g.ellipse(w / 2 + .012, 0, .018, .007, 0, 0, 7); g.fill();
+    g.fillStyle = col; g.fillRect(w / 2 + .006, -.004, .01, .008);
+  }
   // 🏗️ Granaio (fienile col tetto del giocatore), Pozzo (pietra e acqua), Mercato (bancarelle a righe)
   function drawCityB(g, k, w, h, col) {
     g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-w / 2 + .006, -h / 2 + .007, w, h);
@@ -325,8 +342,9 @@
     patateInv: 6,                                        // d'inverno le patate (Montagna) si conservano: 6 t
     allPri: 2,                                           // in primavera nascono i piccoli: gli Allevamenti 2 t in più
     biome: { P: 1, M: .8, L: 1.2, V: 1.1 }, flat: { G: 14, D: 10 },   // Giungla e Deserto: niente inverno, uguale tutto l'anno
-    all: 6, allT: 10, pesca: 12, pescaInv: 6,          // le renne della Tundra danno di più (10 t)
-    hold: { campo: 30, all: 10, allT: 15 },              // il cibo che un campo non collegato tiene al massimo (il resto si perde)
+    all: 6, allT: 10,                                    // le renne della Tundra danno di più (10 t)
+    cozze: 10, cozzeSell: 3,                             // 🦪 la Stazione di pesca: 10 t di cozze (un cibo caro: il Mercato le vende al triplo)
+    hold: { campo: 30, all: 10, allT: 15, reti: 20 },              // il cibo che un campo non collegato tiene al massimo (il resto si perde)
     lose: .05, grow: .01, minPop: .1, hurt: .1, away: 6,
     base: { cap: ['campo', 'campo', 'all'], citta: ['campo', 'all'] }   // i Campi di base (gratis) che arrivano con la città
   };
@@ -353,8 +371,11 @@
   const r1 = v => Math.round(v * 10) / 10;
   DM.fmtT = v => (v >= 100 ? DM.fmtN(Math.round(v)) : String(r1(v)).replace('.', ',')) + ' t';
 
+  // il campo produce per o? (nel suo territorio; le Reti davanti alla sua costa)
+  const fieldMine = (G, f, o) => f.k === 'reti' ? !!(DM.ownCoast && DM.ownCoast(G, f.x, f.y, o)) : DM.terrAt(G, f.x, f.y) === o;
   // quanto produce un campo in questa stagione
   DM.fieldYield = function (G, f, se) {
+    if (f.k === 'reti') return DM.fishYield ? DM.fishYield(G, f, se) : 0;
     const b = biome(G, f.x, f.y);
     if (f.k === 'all') return (b === 'T' ? FD.allT : FD.all) + (se === 'pri' ? FD.allPri : 0);
     if (FD.flat[b]) return FD.flat[b];
@@ -374,6 +395,12 @@
     return out;
   }
   const netOf = (N, s) => s && N.find(n => n.sites.includes(s));
+  // la rete del Porto di o più vicino a (x, y) che ha una città collegata
+  function portNet(G, N, o, p) {
+    const ports = G.sites.filter(s => s.o === o && s.k === 'porto').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
+    for (const s of ports) { const m = mainOf(G, s), n = netOf(N, m) || DM.roadLinked(G, m).map(z => netOf(N, mainOf(G, z))).find(Boolean); if (n) return n; }
+    return null;
+  }
   // dove va il cibo di un campo collegato (null: resta nel campo)
   function fieldNet(G, N, f) {
     const R = f.w ? f : DM.fieldRect(f), L = DM.FIELD_LINK;
@@ -441,17 +468,19 @@
     // i campi
     (G.fields || []).filter(f => f.o === o && !isCityB(f.k)).forEach(f => {
       const R = DM.fieldRect(f);
-      if (DM.terrAt(G, f.x, f.y) !== o) return;                       // fuori dal tuo territorio non produce
+      if (!fieldMine(G, f, o)) return;                                 // fuori dal tuo territorio non produce
+      if (f.k === 'reti' && DM.fishTick) DM.fishTick(G, f);            // 🌿 la Posidonia: il pesce cresce se resta intatta
       if (G.units.some(u => u.o !== o && !u.carried && rectDist(R, u.x, u.y) < .05)) { f.rv = 1; return; }   // un nemico sopra: raccolto rovinato
       delete f.rv;
       const y = DM.fieldYield(G, f, se), n = fieldNet(G, N, f);
       if (n) { n.prod += y + (f.st || 0); n.fields++; delete f.st; }
       else f.st = Math.min((f.st || 0) + y, DM.fieldHold(G, f));         // non collegato: il cibo resta nel campo (fino a quando è pieno)
     });
-    // la pesca dei Porti
-    G.sites.filter(s => s.o === o && s.k === 'porto').forEach(s => {
-      const m = mainOf(G, s), n = netOf(N, m) || DM.roadLinked(G, m).map(z => netOf(N, mainOf(G, z))).find(Boolean);
-      if (n) n.prod += se === 'inv' ? FD.pescaInv : FD.pesca;
+    // 🦪 le Stazioni di pesca: le barche portano le cozze al tuo Porto più vicino collegato a una tua città
+    // (il Porto è come in Damamondo normale: non pesca; si pesca con le Reti)
+    G.sites.filter(s => s.o === o && s.k === 'staz').forEach(s => {
+      const n = portNet(G, N, o, s);
+      if (n) { n.prod += FD.cozze; n.cozze = (n.cozze || 0) + FD.cozze; s.fed = 1; } else s.fed = 0;
     });
     // le truppe: vicine alla rete mangiano da lì, lontane dalla loro scorta (6 giri)
     const eaters = new Map(), hungryU = [];
@@ -486,12 +515,13 @@
         }
       });
       n.lost = tot - keep;
+      if (n.cozze) n.sites.forEach(s => { s.coz = G.round; });   // 🦪 hanno mangiato le cozze (servirà per la varietà del cibo)
       // 🛒 il Mercato vende il cibo che avanza (invece di buttarlo)
       const mk = n.sites.find(z => DM.cityHas(G, z, 'mercato'));
       if (mk && n.lost >= .5 && mk.inv) {
-        const m = Math.round(n.lost * FD.sell);
+        const cz = Math.min(n.lost, n.cozze || 0), m = Math.round((n.lost - cz + cz * FD.cozzeSell) * FD.sell);   // prima le cozze (care)
         mk.inv.mon += m; n.sold = m;
-        msgs.push('🛒 Il Mercato di ' + (mk.name || DM.nameOf(mk.k)) + ' vende ' + DM.fmtT(n.lost) + ' di cibo: +' + DM.fmtN(m) + ' soldi.');
+        msgs.push('🛒 Il Mercato di ' + (mk.name || DM.nameOf(mk.k)) + ' vende ' + DM.fmtT(n.lost) + ' di cibo' + (cz >= .5 ? ' (' + DM.fmtT(cz) + ' di cozze, al triplo)' : '') + ': +' + DM.fmtN(m) + ' soldi.');
       }
     });
     // le truppe affamate perdono vita
@@ -512,7 +542,7 @@
     if (DM.isBot && DM.isBot(G, o)) botFarm(G, o);
     return msgs.length ? ' ' + msgs.join(' ') : '';
   };
-  DM.fieldHold = (G, f) => f.k === 'all' ? (biome(G, f.x, f.y) === 'T' ? FD.hold.allT : FD.hold.all) : FD.hold.campo;
+  DM.fieldHold = (G, f) => f.k === 'reti' ? FD.hold.reti : f.k === 'all' ? (biome(G, f.x, f.y) === 'T' ? FD.hold.allT : FD.hold.all) : FD.hold.campo;
   // ======== 🛒 il Carro con il cibo (17 dicembre): 1 punto di carico = 2 t; un Carro pieno porta 40 t ========
   FD.perPoint = 2; FD.cartNear = 1; FD.fieldReach = .3;
   const cargoPts0 = DM.cargoPts;
@@ -582,7 +612,8 @@
     G0 = G;
     const N = nets(G, s.o), n = netOf(N, s), se = seasonOf(G);
     let prod = 0;
-    (G.fields || []).filter(f => f.o === s.o && !isCityB(f.k) && DM.terrAt(G, f.x, f.y) === s.o).forEach(f => { if (fieldNet(G, N, f) === n) prod += DM.fieldYield(G, f, se); });
+    (G.fields || []).filter(f => f.o === s.o && !isCityB(f.k) && fieldMine(G, f, s.o)).forEach(f => { if (fieldNet(G, N, f) === n) prod += DM.fieldYield(G, f, se); });
+    G.sites.filter(z => z.o === s.o && z.k === 'staz').forEach(z => { if (portNet(G, N, s.o, z) === n) prod += FD.cozze; });
     const need = n.sites.reduce((t, z) => t + needOf(z), 0), have = n.sites.reduce((t, z) => t + (z.cibo || 0), 0);
     const giri = need > 0 ? Math.floor(have / need) : 99;
     return { pop: s.pop, base: POP(s.k), cibo: s.cibo || 0, need: needOf(s), giri, prod, netNeed: need, many: n.sites.length, fame: !!s.fame, cresce: !!s.grew, keep: keepOf(s), edifici: DM.CITY_B.filter(k => DM.cityHas(G, s, k)), col: giri >= 6 ? '#1f9a43' : giri >= 3 ? '#c98a0c' : '#d9342b' };
@@ -621,11 +652,12 @@
     G.sites.filter(s => s.o === o && target[s.k]).forEach(s => {
       const have = (G.fields || []).filter(f => f.o === o && !isCityB(f.k) && Math.hypot(f.x - s.x, f.y - s.y) < siteR(s) + 1).length;
       if (have >= target[s.k]) { if (!placed && !DM.cityHas(G, s, 'granaio') && botCity(G, s, 'granaio')) placed++; return; }   // poi il Granaio
-      const R = siteR(s), k = have % 3 === 2 ? 'all' : 'campo';
+      const R = siteR(s), k = have % 4 === 3 ? 'reti' : have % 3 === 2 ? 'all' : 'campo';
       for (let r = R + .15; r < R + .9 && placed < 2; r += .06) for (let i = 0; i < 20 && placed < 2; i++) {
         const a = i / 20 * Math.PI * 2 + r * 5, x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r, ang = DM.fieldAngle(G, x, y);
         let k2 = k, c = DM.fieldCheck(G, k, x, y, ang);
-        if (c.err && k === 'campo') c = DM.fieldCheck(G, k2 = 'all', x, y, ang);
+        if (c.err && k === 'reti') c = DM.fieldCheck(G, k2 = 'campo', x, y, ang);
+        if (c.err && k2 === 'campo') c = DM.fieldCheck(G, k2 = 'all', x, y, ang);
         if (c.err || !c.linked) continue;
         if (!DM.placeField(G, k2, x, y, ang).err) { placed++; return; }
       }

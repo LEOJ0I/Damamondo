@@ -699,7 +699,7 @@
   }
 
   // Negozio: tutto quello che si compra, con il costo; più chiaro quello che qui non si può comprare
-  const SHOP = [['Truppe', ['S', 'N', 'E', 'T', 'U', 'C', 'X', 'A']], ['Edifici (vanno nella riserva)', ['acc', 'citta', 'porto', 'aer', 'col', 'min', 'grotta', 'dep']],
+  const SHOP = [['Truppe', ['S', 'N', 'E', 'T', 'U', 'C', 'X', 'A']], ['Edifici (vanno nella riserva)', ['acc', 'citta', 'porto', 'aer', 'col', 'min', 'grotta', 'dep', 'staz', 'mins']],
     ['Difese (vanno nella riserva)', ['mina', 'muro']],
     ['Ponti (a pezzi da 1 cm)', ['ponte1']], ['Miglioramenti (restano nell’edificio, come le pozioni)', ['upg_ponte', 'upg_muro', 'upg_mina']], ['Armi', ['bomba', 'superbomba']], ['Pozioni', Object.keys(DM.POTIONS)]];
   // l'icona della Bomba e della Superbomba (Antichità: Frecce infuocate e Fulmine; Medioevo: Pioggia di fuoco e di meteore)
@@ -871,7 +871,7 @@
   }
 
   // Riserva: un pannello a tessere (truppe col colore del giocatore, edifici, ponti e mura). Si tocca una tessera, poi la mappa.
-  const RES_ICON = { acc: '⛺', citta: '🏘️', porto: '⚓', aer: '🛫', col: '🌾', min: '⛏️', mina: '💥', muro: '🧱', cap: '🏰', grotta: '🐉', dep: '🏪' };
+  const RES_ICON = { acc: '⛺', citta: '🏘️', porto: '⚓', aer: '🛫', col: '🌾', min: '⛏️', mina: '💥', muro: '🧱', cap: '🏰', grotta: '🐉', dep: '🏪', staz: '🦪', mins: '🌋' };
   const resIcon = k => k.startsWith('ponte') ? (DM.isOld && DM.isOld() ? '🪵' : '🌉') : RES_ICON[k] || '🏗️';
   function resWhy(k) {   // perché per ora non si può mettere (la tessera è più chiara, ma si può scegliere lo stesso)
     const own = kk => G.sites.some(z => z.o === G.p && z.k === kk);
@@ -929,7 +929,7 @@
       k === 'mina' ? 'Tocca dove posare la mina (entro 1 cm da una tua truppa). Gli avversari non la vedranno.' :
       k === 'muro' ? 'Tocca l’inizio del muro, poi la fine (1 pezzo per cm, al massimo 5 cm, nel tuo territorio).' :
       k.startsWith('ponte') ? 'Tocca la terra da una parte dell’acqua, poi dall’altra. Ogni cm di ponte usa un pezzo (anche 0,7 cm usa 1 pezzo, 1,3 cm ne usa 2). Sul mare (meno di 2 cm) il ponte è subito di liv. 2: servono anche i Miglioramenti ponte, uno per cm.' :
-      'Tocca la mappa per costruire ' + DM.nameOf(k) + (k === 'porto' ? ' (in acqua, vicino alla tua costa).' : ' (nel tuo territorio, con una tua truppa entro 2 cm).');
+      'Tocca la mappa per costruire ' + DM.nameOf(k) + (k === 'porto' ? ' (in acqua, vicino alla tua costa).' : k === 'staz' ? ' (sopra un’Infiltrazione fredda 🦪, con una tua truppa entro 2 cm).' : k === 'mins' ? ' (sopra una Sorgente idrotermale 🌋 che hai trovato, con una tua truppa entro 2 cm).' : ' (nel tuo territorio, con una tua truppa entro 2 cm).');
     draw();
   }
   DM.pickSpawn = k => pickSpawn(k);

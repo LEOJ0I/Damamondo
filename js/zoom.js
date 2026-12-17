@@ -58,7 +58,8 @@
   // ---- il terreno: una tessera alla volta (poi resta in memoria) ----
   function tile(G, i, j) {
     V.se = DM.seasonNow ? DM.seasonNow(G) : '';   // 🗓️ 👑 Regni: la stagione cambia i colori e i dettagli
-    const sig = G.sites.map(q => q.id).join() + '|' + (G.fields || []).map(f => f.id).join() + '|' + V.se;   // un edificio o un campo nuovo o distrutto: le tessere si rifanno (niente alberi sotto le case e i campi)
+    V.me = DM.viewer ? DM.viewer(G) : G.p;
+    const sig = G.sites.map(q => q.id).join() + '|' + (G.fields || []).map(f => f.id).join() + '|' + V.se + '|' + (DM.seaSig ? DM.seaSig(G, V.me) : '');   // un edificio o un campo nuovo o distrutto: le tessere si rifanno (niente alberi sotto le case e i campi)
     if (V.map !== G.map || V.ver !== G.map.version || V.sig !== sig) { V.tiles.clear(); V.map = G.map; V.ver = G.map.version; V.sig = sig; }
     const key = i + ',' + j;
     let c = V.tiles.get(key);
@@ -79,7 +80,9 @@
       if (!out) {
         const near = r => [[r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => water(DM.zoomBiome(G, x + a, y + b)) !== water(k));
         if (water(k)) { if (k === 'S' && near(.05)) lift = near(.022) ? 34 : 18; else if (k === 'S') f *= .94 + vnoise(x * 6, y * 6, 4) * .06; }
+        else if (G.regni && DM.isCliff && near(.07) && DM.isCliff(G, x + jit(x, y, 53) * .5, y + jit(x, y, 54) * .5)) { q = CLIFF.map((v, z) => (v * 3 + q[z]) / 4); f *= .9 + vnoise(x * 40, y * 40, 9) * .2; }   // 🪨 la scogliera
         else if (near(.028)) { if (LAND_SAND.includes(k)) q = SAND.map((v, z) => (v * 2 + q[z]) / 3); else f *= .86; }
+        if (k === 'S' && G.regni && DM.seaKind) { const sk = SEA_MIX[seaK(G, x, y)]; if (sk) q = q.map((v, z) => v * (1 - sk[1]) + sk[0][z] * sk[1]); }   // 🧪 👑 i biomi marini
       }
       if (!out && V.se && !water(k)) q = seasonTint(q, k, V.se);
       const o = (py * n + px) * 4;
@@ -95,6 +98,12 @@
     return c;
   }
 
+  // 🧪 👑 i biomi marini di Regni: acque basse chiare, profondo scuro, corallo turchese, Posidonia verde scuro; le scogliere grigie
+  const SEA_MIX = { basse: [[110, 190, 225], .3], prof: [[24, 70, 130], .35], cor: [[70, 205, 200], .55], pos: [[40, 115, 90], .5] };
+  const CLIFF = [112, 106, 100];
+  // i bordi dei biomi marini mossi (la griglia è di 2 mm: da vicino sembrerebbero scalini)
+  const jit = (x, y, k) => (vnoise(x * 7, y * 7, k) - .5) * .3 + (vnoise(x * 22, y * 22, k + 1) - .5) * .08;
+  const seaK = (G, x, y) => DM.seaKind(G, x + jit(x, y, 51), y + jit(x, y, 52));
   // 🗓️ le stagioni sul terreno: la neve d'inverno (non su Deserto e Giungla), l'erba dorata d'autunno e secca d'estate
   const SNOW = [236, 241, 245], SNOW_MIX = { P: .62, M: .55, T: .55, L: .35, V: .3 };
   const SEASON_MIX = { aut: { P: [[196, 160, 80], .24], G: [[170, 130, 60], .12] }, est: { P: [[200, 195, 110], .12] }, pri: { P: [[110, 190, 90], .08] } };
@@ -132,7 +141,8 @@
       } else if (k === 'G') {
         if (r < .8) tree(g, x, y, .026 + r2 * .014, '#1f5e2b', '#2f7a38');
       } else if (k === 'M') {
-        if (r < .14) rock(g, x, y, .016 + r2 * .016, '#7d6e5f');
+        if (G.regni && r < .4 && DM.isCliff && DM.isCliff(G, x + jit(x, y, 53) * .5, y + jit(x, y, 54) * .5)) rock(g, x, y, .014 + r2 * .014, '#6b645c');   // 🪨 la scogliera
+        else if (r < .14) rock(g, x, y, .016 + r2 * .016, '#7d6e5f');
         else if (wood > .6 && r < .4) pine(g, x, y, .03, '#35603a');
       } else if (k === 'A') {
         if (r < .12) rock(g, x, y, .014 + r2 * .012, '#9a9aa3');
@@ -147,12 +157,47 @@
         if (r < .08) pine(g, x, y, .024, '#4b6b55');
         else if (r < .2) snow(g, x, y);
       } else if (k === 'S' || k === 'F') {
-        if (r < (k === 'S' ? .07 : .12)) wave(g, x, y);
+        const sk = k === 'S' && G.regni && DM.seaKind ? seaK(G, x, y) : '';
+        if (sk === 'cor' && r < .45) coral(g, x, y, r2);
+        else if (sk === 'pos' && r < .5) seagrass(g, x, y, r2);
+        else if (r < (k === 'S' ? .07 : .12)) wave(g, x, y);
       } else if (k === 'H' || k === 'I') {
         if (r < .06) { g.strokeStyle = 'rgba(120,160,190,.5)'; g.lineWidth = .003; g.beginPath(); g.moveTo(x - .02, y); g.lineTo(x, y + .008); g.lineTo(x + .02, y - .004); g.stroke(); }
       } else if (k === 'V' || k === 'Z') {
         if (r < .12) rock(g, x, y, .014 + r2 * .01, k === 'V' ? '#3e2018' : '#7a2a10');
         else if (k === 'V' && r < .17) { g.strokeStyle = 'rgba(255,110,30,.7)'; g.lineWidth = .004; g.beginPath(); g.moveTo(x - .015, y); g.lineTo(x + .015, y + .006); g.stroke(); }
+      }
+    }
+    if (G.regni && DM.seaSpots) DM.seaSpots(G, V.me).forEach((sp, i) => { if (Math.abs(sp.x - x0 - TILE / 2) < TILE / 2 + .4 && Math.abs(sp.y - y0 - TILE / 2) < TILE / 2 + .4) seaSpot(g, sp, i + 1); });
+  }
+  // 🧪 👑 il mare di Regni: i rametti del corallo, i nastri della Posidonia, le chiazze (cozze e sorgenti)
+  function coral(g, x, y, r) {
+    const c = ['#ff7f6e', '#ffb14a', '#ff9ec7', '#f05a7e'][Math.floor(r * 4)];
+    g.strokeStyle = c; g.lineWidth = .0045; g.lineCap = 'round';
+    for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i - 1) * .6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * .014, y + Math.sin(a) * .014); g.stroke(); }
+    g.fillStyle = c; g.beginPath(); g.arc(x, y, .004, 0, 7); g.fill();
+  }
+  function seagrass(g, x, y, r) {
+    g.strokeStyle = r < .5 ? 'rgba(30,90,60,.85)' : 'rgba(50,120,70,.8)'; g.lineWidth = .0035; g.lineCap = 'round';
+    for (let i = 0; i < 4; i++) { const ox = (i - 1.5) * .005; g.beginPath(); g.moveTo(x + ox, y + .01); g.quadraticCurveTo(x + ox + .006, y, x + ox - .002, y - .012); g.stroke(); }
+  }
+  function seaSpot(g, s, seed) {
+    const vent = s.t === 'v';
+    g.fillStyle = vent ? 'rgba(45,25,20,.3)' : 'rgba(20,35,55,.28)';   // la macchia scura, a pezzi sovrapposti (non un ovale perfetto)
+    for (let i = 0; i < 9; i++) { const a = h2(i, seed, 43) * 7, d = h2(i, seed, 44) * .14; g.beginPath(); g.ellipse(s.x + Math.cos(a) * d, s.y + Math.sin(a) * d * .7, .1 + h2(i, seed, 45) * .1, .07 + h2(i, seed, 46) * .07, a, 0, 7); g.fill(); }
+    for (let i = 0; i < 26; i++) {
+      const a = h2(i, seed, 41) * 7, d = Math.sqrt(h2(i, seed, 42)) * .22, x = s.x + Math.cos(a) * d, y = s.y + Math.sin(a) * d * .75;
+      if (vent) {   // i camini e il fumo nero
+        if (i % 3) continue;
+        g.fillStyle = '#4a3a32'; g.beginPath(); g.moveTo(x - .012, y + .012); g.lineTo(x - .004, y - .02); g.lineTo(x + .004, y - .02); g.lineTo(x + .012, y + .012); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(20,20,20,.55)'; g.beginPath(); g.arc(x + .006, y - .032, .012, 0, 7); g.arc(x + .014, y - .05, .016, 0, 7); g.fill();
+        g.fillStyle = '#ff7a2a'; g.beginPath(); g.arc(x, y - .02, .003, 0, 7); g.fill();
+      } else if (i % 2) {   // le cozze
+        g.fillStyle = '#1d1d2b'; g.beginPath(); g.ellipse(x, y, .009, .005, a, 0, 7); g.fill();
+        g.strokeStyle = '#7d8aa0'; g.lineWidth = .0015; g.stroke();
+      } else {   // le conchiglie e le bollicine
+        g.fillStyle = '#f1ead8'; g.beginPath(); g.arc(x, y, .004, 0, 7); g.fill();
+        g.strokeStyle = 'rgba(230,250,255,.7)'; g.lineWidth = .0015; g.beginPath(); g.arc(x + .01, y - .012, .004, 0, 7); g.stroke();
       }
     }
   }
@@ -402,13 +447,14 @@
     if (V.mode === 'pick') {
       html = `<button type="button" data-z="k" data-arg="campo">🌾 Campo<small>${DM.fmtN(DM.FIELD.campo.m)} soldi</small></button>` +
         `<button type="button" data-z="k" data-arg="all">🐄 Allevamento<small>${DM.fmtN(DM.FIELD.all.m)} soldi</small></button>` +
+        (DM.FIELD.reti ? `<button type="button" data-z="k" data-arg="reti">🎣 Reti da pesca<small>${DM.fmtN(DM.FIELD.reti.m)} soldi</small></button>` : '') +
         (DM.CITY_B || []).map(k => `<button type="button" data-z="k" data-arg="${k}">${DM.FIELD[k].ico} ${DM.FIELD[k].name}<small>${DM.fmtN(DM.FIELD[k].m)} soldi</small></button>`).join('') +
         '<button type="button" data-z="off">✖</button>';
-      if (!msg) msg = 'Che cosa costruisci? Campi e Allevamenti fuori dalla città (quello che si coltiva dipende dal terreno); Granaio, Pozzo e Mercato dentro la città, uno per tipo.';
+      if (!msg) msg = 'Che cosa costruisci? Campi e Allevamenti fuori dalla città (quello che si coltiva dipende dal terreno); le Reti in acqua davanti alla tua costa; Granaio, Pozzo e Mercato dentro la città, uno per tipo.';
     } else if (V.mode === 'place') {
       html = '<button type="button" data-z="rot" aria-label="Gira">↻</button><button type="button" class="go" data-z="put">✅ Metti qui</button><button type="button" data-z="off">✖ Basta</button>';
       const c = V.check || {};
-      if (!V.msg) msg = c.err ? '🟥 ' + c.err : (c.linked ? '🟩 ' : '🟧 ') + c.food[1] + ' ' + DM.fieldLabel(V.k, c.food[0]) + (DM.FIELD[V.k].city ? ': ' + DM.FIELD[V.k].what + '.' : c.linked ? ': collegato.' : ': non collegato, il cibo resterà qui finché non arriva una strada o un Carro.');
+      if (!V.msg) msg = c.err ? '🟥 ' + c.err : (c.linked ? '🟩 ' : '🟧 ') + c.food[1] + ' ' + DM.fieldLabel(V.k, c.food[0]) + (DM.FIELD[V.k].city ? ': ' + DM.FIELD[V.k].what + '.' : c.linked ? ': collegato.' : ': non collegato, il cibo resterà qui finché non arriva una strada o un Carro.') + (V.k === 'reti' && !c.err && DM.fishYield ? ' ' + (DM.SEA_NAME[DM.seaKind(G, V.x, V.y)] || '💧 Fiume o lago') + ': ' + DM.fmtT(DM.fishYield(G, { x: V.x, y: V.y }, DM.seasonNow(G))) + ' a giro.' : '');
     } else if (V.mode === 'hall' && V.selM) {
       html = '<button type="button" class="go" data-z="hallput">✅ Mettilo qui</button><button type="button" data-z="off">✖ Basta</button>';
       const c = V.check || {};
@@ -425,6 +471,13 @@
     } else if (canAct(G)) html = '<button type="button" class="go" data-z="build">🌾 Costruisci</button>';
     if (b.dataset.k !== html) { b.dataset.k = html; b.innerHTML = html; b.hidden = !html; }
     if (m) { m.hidden = !msg; if (m.textContent !== msg) m.innerHTML = esc(msg); }
+  }
+  // 🧪 👑 toccando il mare di Regni: che mare è (e le chiazze vicine)
+  function seaMsg(G, x, y) {
+    const sp = (DM.seaSpots ? DM.seaSpots(G, V.me) : []).find(p => Math.hypot(p.x - x, p.y - y) < .4);
+    if (sp) return sp.t === 'c' ? '🦪 Infiltrazione fredda: qui vivono cozze e molluschi. Sopra ci va la Stazione di pesca (10 t di cozze a giro).' : '🌋 Sorgente idrotermale (la vedi solo tu): sopra ci va la Miniera sottomarina (rame, argento e oro).';
+    if (DM.isCliff(G, x, y)) return '🪨 Scogliera: qui non si fa il Porto; le navi troppo vicine si rovinano.';
+    return DM.seaText(G, x, y);
   }
   const ZACT = {
     build: () => { V.mode = 'pick'; V.selF = null; V.selM = null; V.msg = ''; },
@@ -451,7 +504,7 @@
     const G = DM.game, cv = $('zc');
     if (!G || V.mode) return;
     const x = V.x + (px - cv.clientWidth / 2) / V.s, y = V.y + (py - cv.clientHeight / 2) / V.s;
-    V.selF = DM.fieldAt(G, x, y); V.selM = !V.selF && DM.hallAt ? DM.hallAt(G, x, y) : null; V.msg = ''; draw();
+    V.selF = DM.fieldAt(G, x, y); V.selM = !V.selF && DM.hallAt ? DM.hallAt(G, x, y) : null; V.msg = !V.selF && !V.selM && DM.seaText ? seaMsg(G, x, y) : ''; draw();
   }
 
   // ---- entrare e uscire (lo schermo si oscura un attimo) ----

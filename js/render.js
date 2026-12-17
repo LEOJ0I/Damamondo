@@ -275,7 +275,7 @@
   };
 
   // ---- un edificio (usato anche dalle animazioni) ----
-  const ICON = { porto: 1, aer: 1, col: 1, dep: 1 }, FILL = { porto: '#1e6fd9', aer: '#ffffff', col: '#6ab04c', dep: '#b07a3c' }, INK = { porto: '#fff', aer: '#111', col: '#fff', dep: '#fff' };
+  const ICON = { porto: 1, aer: 1, col: 1, dep: 1, staz: 1 }, FILL = { porto: '#1e6fd9', aer: '#ffffff', col: '#6ab04c', dep: '#b07a3c', staz: '#1f8f86' }, INK = { porto: '#fff', aer: '#111', col: '#fff', dep: '#fff', staz: '#fff' };
   // simboli disegnati a mano (i caratteri ✈ ⚓ non ci sono su tutti i telefoni)
   function glyph(cx, k, x, y, z) {
     cx.save(); cx.translate(x, y); cx.scale(z, z);
@@ -288,6 +288,9 @@
     } else if (k === 'porto') {   // ancora
       cx.arc(0, -.55, .18, 0, 7); cx.moveTo(0, -.37); cx.lineTo(0, .65); cx.moveTo(-.35, -.15); cx.lineTo(.35, -.15);
       cx.moveTo(-.6, .2); cx.quadraticCurveTo(-.5, .7, 0, .65); cx.quadraticCurveTo(.5, .7, .6, .2); cx.stroke();
+    } else if (k === 'staz') {   // 🧪 👑 la Stazione di pesca: una conchiglia
+      cx.moveTo(0, .65); for (let i = 0; i <= 6; i++) { const a = Math.PI * (1.1 + i * .8 / 6); cx.lineTo(Math.cos(a) * .7, .3 + Math.sin(a) * .9); } cx.closePath(); cx.fill();
+      cx.strokeStyle = FILL.staz; cx.lineWidth = .08; cx.beginPath(); for (let i = 1; i < 6; i++) { const a = Math.PI * (1.1 + i * .8 / 6); cx.moveTo(0, .6); cx.lineTo(Math.cos(a) * .62, .3 + Math.sin(a) * .8); } cx.stroke();
     } else if (k === 'dep') {   // 🧪 👑 il Deposito: una cassa
       cx.rect(-.6, -.6, 1.2, 1.2); cx.moveTo(-.6, -.6); cx.lineTo(.6, .6); cx.moveTo(.6, -.6); cx.lineTo(-.6, .6); cx.stroke();
     } else {   // fiore
@@ -392,7 +395,7 @@
   };
   // capitale dorata: solo per le persone (non per i bot), se il premio è stato sbloccato e acceso in Personalizza
   DM.goldCap = (G, o) => { const L = DM.lookOf && DM.lookOf(G, o); return !!(L && L.gold); };
-  DM.siteSize = (s, Z) => { const sz = Math.max(1, 6 / Z); return s.k === 'tana' ? .9 * sz : s.k === 'grotta' ? .55 * sz : s.k === 'cap' ? .75 * sz : s.k === 'min' ? .4 * sz : ICON[s.k] ? .38 * sz : (s.k === 'citta' ? .55 : .35) * sz; };
+  DM.siteSize = (s, Z) => { const sz = Math.max(1, 6 / Z); return s.k === 'tana' ? .9 * sz : s.k === 'grotta' ? .55 * sz : s.k === 'cap' ? .75 * sz : s.k === 'min' || s.k === 'mins' ? .4 * sz : ICON[s.k] ? .38 * sz : (s.k === 'citta' ? .55 : .35) * sz; };
   DM.drawSite = function (cx, G, s, Z, detail) {
     const px = 1 / Z, sz = Math.max(1, 6 * px), col = DM.PLAYER_COLORS[s.o];
     cx.lineWidth = .12; cx.textAlign = 'center'; cx.textBaseline = 'middle';
@@ -405,8 +408,8 @@
       else star(cx, s.x, s.y, .75 * sz);
       if (cs) { /* già disegnata */ } else if (DM.goldCap(G, s.o)) goldStar(cx, s.x, s.y, .75 * sz, col);   // la capitale dorata (premio della mappa originale)
       else { DM.paintFill(cx, G, s.o, s.x, s.y, .75 * sz, () => star(cx, s.x, s.y, .75 * sz), s.id, true); star(cx, s.x, s.y, .75 * sz); cx.strokeStyle = '#fff'; cx.stroke(); DM.metalGlint(cx, G, s.o, s.x, s.y, .75 * sz, s.id); }
-    } else if (s.k === 'min') {
-      if (detail && Z >= 12 && DM.troopStyle && DM.troopStyle(G, s.o) === 'miniera') {   // stile da miniera: le tue miniere brillano
+    } else if (s.k === 'min' || s.k === 'mins') {   // (🧪 👑 la Miniera sottomarina: come una miniera, col bordo blu)
+      if (s.k === 'min' && detail && Z >= 12 && DM.troopStyle && DM.troopStyle(G, s.o) === 'miniera') {   // stile da miniera: le tue miniere brillano
         const r = .4 * sz, g = cx.createRadialGradient(s.x, s.y, r * .8, s.x, s.y, r * 1.5);
         g.addColorStop(0, 'rgba(255,220,90,.45)'); g.addColorStop(1, 'rgba(255,220,90,0)');
         cx.fillStyle = g; cx.beginPath(); cx.arc(s.x, s.y, r * 1.5, 0, 7); cx.fill();
@@ -419,9 +422,9 @@
       }
       cx.beginPath();
       for (let i = 0; i < 6; i++) cx.lineTo(s.x + Math.cos(i * 1.047) * .4 * sz, s.y + Math.sin(i * 1.047) * .4 * sz);
-      cx.closePath(); cx.fillStyle = col; cx.fill(); cx.strokeStyle = '#fff'; cx.lineWidth = .08; cx.stroke();
+      cx.closePath(); cx.fillStyle = col; cx.fill(); cx.strokeStyle = s.k === 'mins' ? '#7fd3ff' : '#fff'; cx.lineWidth = s.k === 'mins' ? .14 : .08; cx.stroke();
       cx.fillStyle = '#fff'; cx.font = 'bold ' + (.3 * sz) + 'px sans-serif'; cx.fillText(DM.SYMBOL[s.mt], s.x, s.y + .02);
-      if (detail && Z >= 12) DM.drawOre(cx, s, sz);
+      if (s.k === 'min' && detail && Z >= 12) DM.drawOre(cx, s, sz);
     } else if (ICON[s.k]) {
       const z = .38 * sz;
       cx.fillStyle = FILL[s.k]; cx.strokeStyle = col; cx.lineWidth = Math.max(.08, 2 * px);
@@ -558,6 +561,7 @@
       cx.drawImage(th ? th.det : DM.detailLayer(G.map), 0, 0, DM.W, DM.H);
       cx.globalAlpha = 1;
     }
+    if (G.regni && view.biomes && DM.seaLayer) { const L = DM.seaLayer(G, DM.viewer ? DM.viewer(G) : G.p); if (L) cx.drawImage(L, 0, 0, DM.W, DM.H); }   // 🧪 👑 il mare di Regni
     if (G.regni && view.biomes && DM.seasonLayer) { const L = DM.seasonLayer(G); if (L) cx.drawImage(L, 0, 0, DM.W, DM.H); }   // 🧪 👑 la stagione
     if (view.terr || G.scen) cx.drawImage(territoryImage(G, view.terr ? 110 : 70), 0, 0, DM.W, DM.H);   // negli scenari gli stati si vedono sempre (più leggeri)
     // 🧪 la Battaglia: l'ombra su quello che le truppe di chi guarda non vedono (le truppe nemiche lì dentro non si vedono)
