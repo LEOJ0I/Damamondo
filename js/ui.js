@@ -719,9 +719,9 @@
   function shop(s) {
     const cl = DM.isClassic() || (DM.isZombie && DM.isZombie());
     $('shop').innerHTML = (s && s.o === G.p ? '' : '<small>Tocca un tuo edificio sulla mappa per comprare' + (cl ? '.' : ' con quello che contiene.') + '</small>') +
-      SHOP.map(([title, ks]) => [title, (title === 'Pozioni' ? Object.keys(DM.POTIONS) : title === 'Truppe' ? DM.TROOP_KEYS.split('') : ks).filter(k => DM.COST[k] && !(DM.banned && DM.banned(G, k)))]).filter(([, ks]) => ks.length).map(([title, ks]) => `<h4>${title}</h4>` + ks.map(k => {
+      SHOP.map(([title, ks]) => [title, (title === 'Pozioni' ? Object.keys(DM.POTIONS) : title === 'Truppe' ? (DM.troopKeys ? DM.troopKeys(G) : DM.TROOP_KEYS).split('') : ks).filter(k => DM.COST[k] && !(DM.banned && DM.banned(G, k)))]).filter(([, ks]) => ks.length).map(([title, ks]) => `<h4>${title}</h4>` + ks.map(k => {
         const ok = canBuyHere(s, k), later = DM.invented && !DM.invented(G, k) ? DM.inventRound(G, k) : null;
-        return `<div class="item${ok ? '' : ' no'}${later ? ' later' : ''}"><div class="what"><b>${k === 'upg_ponte' ? 'Miglioramento ponte (1 cm al liv. 2)' : k === 'upg_mina' ? 'Miglioramento mina (colpisce anche ' + (DM.planeEra && DM.planeEra(G) ? 'gli Aerei)' : 'gli Elicotteri)') : k === 'upg_muro' ? DM.UPG_PACK.upg_muro + ' miglioramenti di muro (+vita e congelamento)' : k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k)}</b><div class="cost">${DM.costOf(G, k).map(costChips).join('<small class="or">oppure</small>')}${DM.costOf(G, k) !== DM.COST[k] ? chip('☄️ metà prezzo', 'gold') : ''}</div>${later ? `<div class="soon">⏳ Non ancora inventato: ${later.far ? 'arriva solo nel ' + later.year : 'arriva al giro ' + later.r + ' (' + later.date + ')'}</div>` : ''}</div>` +
+        return `<div class="item${ok ? '' : ' no'}${later ? ' later' : ''}"><div class="what"><b>${k === 'upg_ponte' ? 'Miglioramento ponte (1 cm al liv. 2)' : k === 'upg_mina' ? 'Miglioramento mina (colpisce anche ' + (DM.planeEra && DM.planeEra(G) ? 'gli Aerei)' : 'gli Elicotteri)') : k === 'upg_muro' ? DM.UPG_PACK.upg_muro + ' miglioramenti di muro (+vita e congelamento)' : k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k)}</b>${DM.troopHint && DM.troopHint(G, k) ? '<small class="thint">' + DM.troopHint(G, k) + '</small>' : ''}<div class="cost">${DM.costOf(G, k).map(costChips).join('<small class="or">oppure</small>')}${DM.costOf(G, k) !== DM.COST[k] ? chip('☄️ metà prezzo', 'gold') : ''}</div>${later ? `<div class="soon">⏳ Non ancora inventato: ${later.far ? 'arriva solo nel ' + later.year : 'arriva al giro ' + later.r + ' (' + later.date + ')'}</div>` : ''}</div>` +
           `<button type="button" class="playonly${ok ? ' go' : ''}" data-act="buyk" data-arg="${k}">Compra</button></div>`;
       }).join('')).join('');
   }
@@ -742,8 +742,8 @@
     const I = G.regni && DM.foodInfo ? DM.foodInfo(G, s) : null;
     if (!I) return '';
     const own = s.o === (DM.viewer ? DM.viewer(G) : G.p);
-    return `<div class="bi">👥 ${DM.fmtN(I.pop)} abitanti` + (own ? ` · <b style="color:${I.col}">🌾 scorta per ${I.giri > 24 ? 'più di 24' : I.giri} ${I.giri === 1 ? 'giro' : 'giri'}</b>` + (I.fame ? ' · <b class="warn">ha fame!</b>' : '') + `<br><small>mangia ${DM.fmtT(I.need)} a giro · i campi ne danno ${DM.fmtT(I.prod)}</small>` : '') +
-      (I.edifici && I.edifici.length ? '<br><small>' + I.edifici.map(k => DM.FIELD[k].ico + ' ' + DM.FIELD[k].name).join(' · ') + '</small>' : '') + '</div>';
+    return `<div class="bi">👥 ${DM.fmtN(I.pop)} abitanti` + (own && I.lim ? ` su ${DM.fmtN(I.lim)}` + (I.full ? ' <b class="warn">(piena: servono Quartieri)</b>' : '') : '') + (own ? ` · <b style="color:${I.col}">🌾 scorta per ${I.giri > 24 ? 'più di 24' : I.giri} ${I.giri === 1 ? 'giro' : 'giri'}</b>` + (I.fame ? ' · <b class="warn">ha fame!</b>' : '') + `<br><small>mangia ${DM.fmtT(I.need)} a giro · i campi ne danno ${DM.fmtT(I.prod)}</small>` : '') +
+      (I.edifici && I.edifici.length ? '<br><small>' + I.edifici.map(k => { const c = DM.cityCount(G, s, k); return DM.FIELD[k].ico + ' ' + (c > 1 ? c + ' × ' : '') + DM.FIELD[k].name; }).join(' · ') + '</small>' : '') + '</div>';
   }
   // Fumetto sopra l'edificio scelto: cosa c'è dentro
   function bubbleHTML(s) {
@@ -898,7 +898,7 @@
     const box = $('resGrid');
     if (box.dataset.k === want) return;
     box.dataset.k = want;
-    const tr = DM.TROOP_KEYS.split('').filter(k => r[k] > 0), other = keys.filter(k => !T[k]);
+    const tr = (DM.troopKeys ? DM.troopKeys(G) : DM.TROOP_KEYS).split('').filter(k => r[k] > 0), other = keys.filter(k => !T[k]);
     const bld = other.filter(k => !['mina', 'muro'].includes(k) && !k.startsWith('ponte')), def = other.filter(k => !bld.includes(k));
     const sec = (t, ks) => ks.length ? `<h4>${t}</h4><div class="rgrid">${ks.map(k => resTile(k, r[k])).join('')}</div>` : '';
     box.innerHTML = (ui.spawn ? '<button type="button" class="rdesel" data-res="">✕ Deseleziona ' + (T[ui.spawn] ? DM.nameOf(ui.spawn) : resIcon(ui.spawn) + ' ' + (ui.spawn === 'muro' ? 'il muro' : ui.spawn.startsWith('ponte') ? 'il ponte' : DM.nameOf(ui.spawn))) + '</button>' : '') +

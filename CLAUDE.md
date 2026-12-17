@@ -21,6 +21,7 @@ cambiare le regole o di proporre cose nuove.
 - **La mappa:** i confini seguono fiumi e creste.
 - **Scenari storici:** conta la storia vera; una truppa che c'era davvero si prende dalla sua epoca (DM.borrowTroop).
 - **Lavori lunghi:** alla fine manda una notifica.
+- **Edifici nuovi:** ogni volta che si aggiunge un edificio, di' anche se ha un limite (quanti per città) o no.
 - Le decisioni nuove si scrivono in `IDEE.md`.
 
 ## Il progetto

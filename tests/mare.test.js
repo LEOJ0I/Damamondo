@@ -1,4 +1,4 @@
-// 🧪 👑 Regni: i biomi marini (js/mare.js): acque basse, profondo, corallo, Posidonia, infiltrazioni, sorgenti, scogliere.
+// 🧪 👑 Regni: i biomi marini (js/mare.js): acque basse, profondo, corallo, Foresta di alghe, infiltrazioni, sorgenti, scogliere.
 const test = require('node:test'), assert = require('node:assert/strict');
 const { DM, testGame, testBiome, own } = require('./helpers');
 
@@ -60,7 +60,7 @@ test('Mare: le Reti da pesca (3.000 soldi) vanno in acqua davanti alla tua costa
   assert.ok(r.f.st <= 20);
 });
 
-test('Mare: le Reti nella Posidonia pescano 1 t in più ogni giro (fino a 18); una battaglia vicino le rimette a 8', () => {
+test('Mare: le Reti nella Foresta di alghe pescano 1 t in più ogni giro (fino a 18); una battaglia vicino le rimette a 8', () => {
   const G = regni();
   own(G, 0, 51, 20);
   stub('seaKind', (g, x, y) => x > 52 && x < 53 ? 'pos' : x >= 53 ? 'prof' : '', () => {
@@ -77,7 +77,7 @@ test('Mare: le Reti nella Posidonia pescano 1 t in più ogni giro (fino a 18); u
   });
 });
 
-test('Mare: vicino alla Posidonia i colpi dal mare agli edifici fanno più danni', () => {
+test('Mare: vicino alla Foresta di alghe i colpi dal mare agli edifici fanno più danni', () => {
   const shot = pos => {
     const G = regni();
     const s = DM.addSite(G, 1, 'acc', 51, 20), n = DM.addUnit(G, 'N', 0, 52.5, 20);

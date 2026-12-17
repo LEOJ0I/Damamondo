@@ -98,7 +98,7 @@ test('le partite salvate prima del cambio dei vulcani tengono la loro mappa', ()
   const H = DM.deserialize(text);
   assert.equal(H.map.opts.gen, 1);
   assert.ok(H.map.cells.every((c, i) => c === G.map.cells[i]), 'stessa mappa di prima');
-  assert.equal(DM.newGame({ temp: 0, comp: 4 }, 11).map.opts.gen, 5, 'le partite nuove usano il generatore nuovo');
+  assert.equal(DM.newGame({ temp: 0, comp: 4 }, 11).map.opts.gen, 6, 'le partite nuove usano il generatore nuovo');
 });
 
 test('Banchisa: il bordo della mappa è sempre mare aperto, niente briciole di ghiaccio', () => {

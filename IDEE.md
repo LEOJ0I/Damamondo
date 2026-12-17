@@ -17,6 +17,7 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 - Negli scenari storici (guerre, battaglie, assedi) conta la storia vera: se una truppa c'era davvero e nel gioco esiste in
   un'altra epoca, si prende da lì (DM.borrowTroop in js/historic.js: con la sua icona, non si compra nei negozi).
 - Notifica alla fine dei lavori lunghi.
+- Ogni volta che si aggiunge un edificio, dire anche se ha un limite (quanti per città) o no.
 
 ## Fatto (dicembre 2026)
 - Assedio: chi difende compra le macchine; velocità piena dentro le mura; niente punti extra per il terreno; attacco ×0,8 se la città è già circondata.
@@ -132,6 +133,25 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 6. La Storia (Aprile): vedi la sezione «Idea: la Storia» qui sotto.
 7. Due libri delle regole.
 8. Damamondo Regni (da progettare più avanti). Idee raccolte: biomi marini, cibo, stagioni, forme di governo, religioni, culture, commercio, dinastie, lingue, video.
+
+## I biomi delle mappe nuove (deciso il 17 dicembre, generatore 6)
+Meno biomi lenti, più posto per le città. Su 20 mappe, quanta terra ha ogni bioma (prima → adesso):
+
+| Bioma | Prima | Adesso |
+|---|---|---|
+| Alta montagna | 17% | 9% |
+| Banchisa | 16% | 12,5% |
+| Montagna | 16% | 15% |
+| Pianura | 16% | 29,5% |
+| Palude | 10% | 4% |
+| Giungla | 8% | 6% |
+| Glaciale | 6% | 7,5% |
+| Tundra | 6% | 8% |
+| Deserto | 5% | 6,5% |
+
+- Vale per tutte le modalità, nelle partite nuove (generatore 6, i numeri sono in `DM.GEN6` in js/map.js).
+- Le partite salvate tengono la loro mappa; gli scenari restano col generatore 5; le mappe segrete non cambiano.
+- La mappa del simbolo (il 6 e il 999999999999999) e lo sfondo del menu restano col generatore 5, uguali all'icona.
 
 ## Altro
 - I file per le AI (llms.txt, llms-full.txt) si rifanno da soli con `npm run pagine`. Il 16 dicembre: in llms.txt la
@@ -536,14 +556,14 @@ vere; più avanti Regni attraverso le epoche.
 **Da tenere d'occhio:** con 24 giri all'anno la popolazione cresce piano; l'inverno di 6 giri si deve sentire ma non
 punire troppo.
 
-### 🏗️ Gli edifici di Regni (proposta del 17 dicembre; la prima ondata FATTA il 17 dicembre nel 🧪 Laboratorio)
+### 🏗️ Gli edifici di Regni (proposta del 17 dicembre; la prima e la seconda ondata FATTE il 17 dicembre nel 🧪 Laboratorio)
 - Regola comune: si pagano solo coi soldi; uno per tipo in ogni città; si mettono dallo zoom vicino al centro della
   città (come i campi, ma più piccoli); chi conquista la città li prende; se la città è distrutta spariscono.
 - Prima il sistema «🏗️ Costruisci in città» nello zoom, provato con la prima ondata. Prezzi di Claude, da decidere.
 - **Prima ondata (il cibo):** Granaio (8.000: la scorta tiene 18 giri invece di 6), Pozzo (5.000: la città cresce
   del 2% invece dell'1%; in un assedio le scorte durano di più), Mercato (10.000: vende da solo il cibo che avanza,
   per esempio 1 soldo ogni 10 kg; le cozze care).
-- **Seconda ondata:** Medici (8.000: curano un po' le truppe vicine ogni giro, al posto di Curatruppe), Muratori
+- **Seconda ondata:** ~~Medici~~ (tolto il 17 dicembre: c'è la truppa Medico, vedi «Le truppe nuove»), Muratori
   (8.000: riparano un po' città ed edifici collegati, costruire costa il 20% in meno; al posto di Curacittà),
   Caserma (12.000: si schiera anche con la città circondata, truppe nuove più forti), **Mura** (idea del giocatore:
   in Regni non più un edificio grande ma pezzi piccoli messi dallo zoom, per esempio 1.000 l'uno, lasciando le porte
@@ -553,7 +573,8 @@ punire troppo.
   (idea del giocatore; proposta: il Carcere calma piano, il Patibolo in fretta ma pesa sulle classi in modo diverso,
   per esempio contenti Mercanti e Nobili, scontenti Contadini e Lavoratori; nel gioco solo l'edificio, niente
   scene), Torri (con l'Assedio dentro Regni).
-- Le Case arrivano con la città: solo disegno, nessun limite di abitanti (il limite è il cibo).
+- ~~Le Case arrivano con la città: solo disegno, nessun limite di abitanti (il limite è il cibo).~~ Cambiato con la
+  seconda ondata: ora c'è il limite degli abitanti, fatto dai Quartieri (vedi sotto).
 - Decisi il 17 dicembre: **niente livelli** (un edificio per tipo in ogni città; si aggiungono più avanti se servono).
   **Le epoche cambiano solo nome e disegno**, non cosa fa l'edificio. **Il Mercato vende soltanto** il cibo che
   avanza (100 soldi la tonnellata), **non compra**: chi vuole comprare cibo fa scambi con gli altri giocatori (da
@@ -564,8 +585,76 @@ punire troppo.
   conquista la città li prende; se la città sparisce spariscono. Il nome nel fumetto della città. I bot, quando hanno
   i loro campi, si fanno il Granaio. Il Pozzo nell'assedio (scorte che durano di più) arriva con l'assedio in Regni.
 - Proposta: ogni edificio piace a una classe (Mercato ai Mercanti, Caserma ai Nobili, Granaio ai Contadini).
-- Domande aperte: un edificio ha i livelli (Granaio 2, 3...) o ce n'è uno solo? Il Mercato vende anche altro oltre
-  al cibo? Le epoche cambiano solo nome e disegno, o anche cosa fa l'edificio?
+- Domande aperte: il Mercato vende anche altro oltre al cibo?
+
+#### La seconda ondata (decisa e FATTA il 17 dicembre, nel 🧪 Laboratorio; js/citta.js e js/regni.js)
+Il limite di ogni edificio (quanti in una città), come ha chiesto il giocatore:
+
+| Edificio | Prezzo | Limite | Cosa fa |
+|---|---|---|---|
+| 🏘️ Quartiere | 3.000 | senza limite (solo lo spazio) | un blocco di 8 case: il limite degli abitanti sale di 1.000 |
+| 🏚️ Granaio | 8.000 | **max 4** | la scorta tiene 12 giri in più (6 senza, 18 con uno, 30 con due…) |
+| 🪣 Pozzo | 5.000 | max 1 | la città cresce del 2% a giro invece dell'1% |
+| 🛒 Mercato | 10.000 | max 1 | non vende più da solo: vendi tu dal Municipio (vedi sotto) |
+| 🔧 Officina | 8.000 | **max 3** | ogni Officina ripara a ogni giro 500 alla città, 200 agli edifici collegati e alle mura; costruire in quella città costa il 20% in meno (una volta sola, non si somma) |
+| 🪖 Caserma | 12.000 | max 1 | riposo: le tue truppe (e degli alleati, anche i mezzi) entro 1 cm recuperano il 10% della vita a giro; dalla città ti schieri fino a 1,5 cm. **Niente veterani** (deciso dal giocatore) |
+| 🧱 Mura della città | 1.000 a pezzo | nessun numero: lo decide l'anello (~20 pezzi in una Città, ~28 nella Capitale) | 1.500 di vita a pezzo |
+| 📐 Ampliamento | 25.000, poi +5.000 ogni volta, + materiali | senza limite | la zona della città +25%, +5.000 di vita |
+
+- **Il limite degli abitanti** (idea del giocatore): la Capitale parte con 8 Quartieri (8.000), la Città con 4
+  (4.000), gli Accampamenti fissi a 1.000. Arrivata al limite la città smette di crescere (il cibo resta nella
+  scorta); una città che è già sopra il limite non perde gente. All'inizio Claude proponeva una casa da 3.000: il
+  giocatore ha visto che le case di partenza erano più di 30, così con 3.000 si compra un blocco di 8 case.
+- **Tutti gli edifici della città si spostano gratis** (anche i Quartieri di partenza), sempre dentro la loro città.
+- **📐 Ampliamento** (la pozione Miglioracittà di Damamondo, in Regni fatta davvero): dal Municipio nello zoom.
+  25.000 + 5.000 per ogni ampliamento già fatto (il giocatore: «dopo un po' costa di più, ma non troppo»), più
+  diamanti 50 + platino 100 (o diamanti 50 + argento 200). Lo sconto dell'Officina vale sui soldi.
+- **🛒 Il Mercato a mano** (deciso dal giocatore): tocchi il Municipio nello zoom: «🧺 Vendi 10 t» o «🧺 Vendi il
+  resto» (tiene 3 giri di scorta). 100 soldi la tonnellata, le cozze il triplo. Quando la scorta è piena il cibo in
+  più si perde, e il gioco te lo dice.
+- **🧱 Le Mura della città** (idea del giocatore): pezzi sull'anello al bordo della città, messi dallo zoom; dove
+  passa una strada il pezzo è una **Porta** (le tue truppe passano, i nemici no). Anello chiuso = città **murata**
+  (dove c'è l'acqua conta come chiuso). «⭕ Chiudi l'anello» mette tutti i pezzi che mancano. Dopo un Ampliamento le
+  mura vanno sull'anello nuovo, più largo, e restano dei buchi da chiudere. Chi conquista la città prende le mura; se
+  la città sparisce, crollano. Le mura vecchie da 1 cm restano come sono.
+- **Campi e Allevamenti dentro le città** (deciso dal giocatore): dove vuoi, basta non coprire la piazza e non stare a
+  cavallo del giro delle mura (o tutto dentro o tutto fuori). Un Campo rimasto sul giro dopo un Ampliamento blocca
+  quel pezzo di muro finché non lo sposti.
+- **🔧 Meccanico** (truppa, idea del giocatore, come il Medico ma per i mezzi): vita 100, a piedi, non spara;
+  ripara 300 a giro ai mezzi di terra (Carri, Carrarmati, Lanciarazzi, Contraerea) entro 1 cm, al posto del colpo.
+  8.000 + 1 t di ferro; senza limite; nasce nelle Città, Capitale e Accampamenti. I bot ne prendono ~1 ogni 5 mezzi.
+- **⚓✈️ Riparazione nei Porti e negli Aeroporti**: le navi ferme dentro un tuo Porto e gli aerei dentro un tuo
+  Aeroporto recuperano il 10% della vita a giro, da sole.
+- I bot fanno Quartieri quando la città è quasi piena, vendono al Mercato quando la scorta è grande, fanno l'Officina
+  se la città è rovinata, la Caserma nella Capitale, il secondo Granaio nelle città grandi e chiudono l'anello di mura
+  se c'è un nemico vicino.
+- Scartati: la Caserma che fa i veterani; i Muratori (ora si chiamano **Officina**, deciso dal giocatore).
+
+#### 🔷 La forma della città e le mura vecchie (decise e FATTE il 17 dicembre, nel 🧪 Laboratorio; js/forma.js)
+- **Le mura vecchie restano** (idea del giocatore: «si vede l'espansione della città, la sua storia»): dopo un
+  Ampliamento o una forma nuova le mura che c'erano restano dove sono, con le Porte e i buchi. I buchi si possono ancora
+  chiudere (nello zoom l'anello vecchio è la linea gialla); il nemico che rompe le mura nuove trova ancora quelle
+  vecchie. Ogni pezzo si può **🔨 abbattere gratis**. Così le «mura interne» vengono da sole, crescendo.
+- **Il confine della città** (dove si mettono gli edifici della città, e dove vanno le mura) non è più sempre un
+  cerchio. Dal Municipio nello zoom, «🔷 Forma»: si sceglie dalla lista (⭕ cerchio, ⬜ quadrato, ▭ rettangolo,
+  🔺 triangolo, ⬟ pentagono, ⬡ esagono, 🥚 ovale) e si gira con ↻, oppure **✏️ si disegna col dito sulla mappa**
+  (idea del giocatore: così vedi quanto è grande). Lo spazio è sempre lo stesso.
+- **Il disegno**: il gioco raddrizza le righe tremolanti, **tiene le curve vere** (lisce, come col compasso),
+  riconosce le forme (quasi un quadrato → un quadrato preciso), al massimo **20 lati** (deciso dal giocatore: 12 erano
+  pochi; una curva conta un lato). Non vanno: le righe che si incrociano (un 8), i pezzi troppo stretti per un
+  Quartiere, la piazza fuori, meno del 40%. Mentre disegni vedi la percentuale.
+- **La tolleranza** (decisa dal giocatore): fino al **110%** va bene (ti sei sbagliato un po'); più grande no: «📏
+  Rimpicciolisci» (stessa forma) o «✏️ Ridisegna». Più piccola: il gioco chiede «ti avanza ancora il 20%, la vuoi
+  tenere così?». **Lo spazio che avanza non si perde**: l'Ampliamento aggiunge sempre il 25% giusto, e lo riprendi
+  cambiando forma.
+- **Il prezzo** (deciso dal giocatore): la prima forma gratis, poi ogni cambio **30.000**. Gli altri edifici della città
+  devono stare dentro la forma nuova (se no «spostalo prima»); i **Quartieri si spostano da soli** se c'è posto.
+- **🌊 Sul mare conta solo la terra** (idea del giocatore: metà città sprecata in acqua): la città si allarga sulla
+  terra finché lo spazio per costruire è quello giusto (al massimo 1,6 volte più larga). Il lato sul mare non ha
+  bisogno di mura.
+- Le mura seguono la forma: sui lati dritti pezzi dritti, negli angoli si spezzano, sulle curve seguono la curva.
+- I bot tengono il cerchio.
+- Nello zoom il confine delle tue città si vede sempre (tratteggio bianco leggero), deciso dal giocatore.
 
 ### ⛪ Religioni, culture, classi sociali e governo (idee della chat del 14-15 dicembre, da decidere)
 Le idee sono del giocatore, il «come» è una proposta di Claude. Da fare nell'ultima fase di Regni, dopo popolazione,
@@ -596,10 +685,20 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   padrone può espellerli, ma la sua città diventa meno contenta; non funziona su una Capitale molto unita. Una
   «guerra silenziosa».
 
-**Classi sociali** (la contentezza cambia per classe)
-- Quattro classi, ognuna con una sola faccina di contentezza 😀 😐 😠: 🌾 Contadini (il cibo; scontenti = meno
-  cibo); ⚒️ Lavoratori (miniere ed edifici; scontenti = sciopero, miniere ferme); 💰 Mercanti (soldi e commercio;
-  scontenti = meno soldi); 🎖️ Nobili (ufficiali ed esercito; scontenti = truppe più deboli e colpo di stato).
+**Classi sociali** (la contentezza cambia per classe; **decise il 17 dicembre: 5 classi**)
+
+| Classe | Cosa fa | Se è scontenta |
+|---|---|---|
+| 🌾 Contadini | il cibo | meno cibo |
+| ⚒️ Lavoratori | miniere ed edifici | sciopero, miniere ferme |
+| 💰 Mercanti | soldi e commercio (Deposito, rotte, cultura Mercantile, Repubblica dei mercanti) | meno soldi |
+| ⚔️ Guerrieri | le truppe | truppe più deboli, e alla fine diserzione (qualche truppa se ne va) |
+| 👑 Nobili | terre, corte e governo: **stanno a casa, non vanno in guerra** | meno tasse, e alla fine colpo di stato |
+
+- I Guerrieri sono un'idea del giocatore (prima l'esercito era dei Nobili): così ogni classe ha il suo ruolo.
+- **La contentezza si mostra con barre più faccine:** una barra per classe, colorata (verde, giallo, rosso), con la
+  faccina in fondo: 😀 sopra il 60%, 😐 tra il 30% e il 60%, 😠 sotto il 30%. La barra dice quanto, la faccina dice
+  a colpo d'occhio com'è messa.
 - Una classe molto scontenta per tanti giri fa scoppiare la rivolta: così le rivolte hanno una causa chiara.
 - La fame fa scendere la contentezza (vedi il cibo).
 
@@ -692,9 +791,9 @@ che c'è già (js/mare.js). Il Fiume e la Banchisa restano come sono.
 | 🏖️ Acque basse | entro 1 cm dalla costa | le navi grandi (da carico, Vascello) ×0,6; il Sottomarino si vede; Reti 12 t |
 | 🌊 Mare profondo | il resto | tutte le navi ×1,2; il Sottomarino è nascosto; 4 t |
 | 🪸 Barriera corallina | chiazze nelle acque basse vicino a Giungla e Deserto | navi ×0,5 e -200 di vita a giro; Reti 16 t; non si costruisce niente |
-| 🌿 Posidonia | chiazze nelle acque basse vicino a Pianura e Montagna | Reti 8 t, +1 ogni giro intatta, fino a 18 (deciso dall'utente: 18); i colpi dal mare agli edifici vicini (entro 1 cm) fanno **più** danni, ×1,25 (deciso dall'utente); una battaglia in mare o una costruzione lì vicino la rovina: si riparte da 8 |
-| 🦪 Infiltrazioni fredde | 3-6 chiazze nel profondo, si vedono | la Stazione di pesca: 10 t di cozze a giro |
-| 🌋 Sorgenti idrotermali | 2-4 chiazze nel profondo, **nascoste** | le trova un Sottomarino che passa entro 1 cm (nelle epoche senza: una nave); le vede solo chi le ha trovate; sopra la Miniera sottomarina |
+| 🌿 Foresta di alghe (prima «Posidonia», nome cambiato il 17 dicembre) | chiazze nelle acque basse vicino a Pianura e Montagna | Reti 8 t, +1 ogni giro intatta, fino a 18 (deciso dall'utente: 18); i colpi dal mare agli edifici vicini (entro 1 cm) fanno **più** danni, ×1,25 (deciso dall'utente); una battaglia in mare o una costruzione lì vicino la rovina: si riparte da 8 |
+| 🦪 Infiltrazioni fredde | 3-6 chiazze nel profondo, si vedono, sparpagliate in mari diversi (17 dicembre: prima potevano finire vicine) | la Stazione di pesca: 10 t di cozze a giro |
+| 🌋 Sorgenti idrotermali | 2-4 chiazze nel profondo, **nascoste**, sparpagliate anche loro | le trova un Sottomarino che passa entro 1 cm (nelle epoche senza: una nave); le vede solo chi le ha trovate; sopra la Miniera sottomarina |
 | 🪨 Scogliere | tratti di costa: quasi sempre su Montagna, Alta montagna e Glaciale, spesso nella Tundra (i fiordi), qualche volta in Pianura e Deserto | niente Porto; le navi entro 0,3 cm perdono 200 di vita a giro (non nel tuo Porto) |
 
 D'inverno la pesca è la metà. Fiumi e laghi: Reti 6 t.
@@ -715,12 +814,119 @@ D'inverno la pesca è la metà. Fiumi e laghi: Reti 6 t.
 - **Le cozze** (deciso dall'utente): un cibo caro, sfamano come il resto (non di più) ma servono per la varietà del
   cibo (quando la faremo: le città che le mangiano sono già segnate). Se avanzano, il Mercato le vende al triplo.
 - I disegni: nello zoom acque basse chiare, profondo scuro, corallo turchese con i rametti rosa e arancioni, la
-  Posidonia verde scuro con i nastri, le infiltrazioni con le cozze e le bollicine, le sorgenti (solo se le hai
+  Foresta di alghe verde scuro con i nastri, le infiltrazioni con le cozze e le bollicine, le sorgenti (solo se le hai
   trovate) con i camini e il fumo nero, le scogliere grigie con le rocce. Sulla mappa normale le sfumature.
 - **Per dopo:** il petrolio con le piattaforme sulle piane abissali del profondo; forse i noduli di manganese.
 - **In sospeso** (solo idee): nessuno.
 - **Scartati:** Mangrovie (sarebbero una Banchisa calda), Laguna, Corrente marina, Mare in burrasca, Estuario,
-  Montagne sottomarine, Foreste di alghe (troppo simili alla Posidonia), mare con fondo roccioso.
+  Montagne sottomarine, mare con fondo roccioso. (Le «Foreste di alghe» erano scartate perché simili alla Posidonia:
+  ora la Posidonia si chiama così.)
+
+### ⚔️ Le truppe nuove di Regni (chat del 12-13 dicembre; FATTE il 17 dicembre, nel 🧪 Laboratorio, js/truppe.js)
+**Da dove viene:** il Damamondo moderno aveva poche truppe (Soldato, Carrarmato, Elicottero, navi e mezzi che
+portano). In Regni servono scelte vere: ogni truppa deve avere qualcosa che la batte (**sasso-carta-forbice**):
+i mezzi temono i Fanti anticarro, chi vola teme Contraerea e Caccia, i Fanti temono Soldati, Carrarmati e Lanciarazzi.
+
+**Deciso:**
+- **Solo in Regni**, solo nell'epoca moderna. Nel Damamondo normale non cambia niente (e le truppe nuove non vanno
+  nelle regole pubbliche né in llms.txt).
+- **Niente munizioni** (troppo complicato da seguire sul telefono).
+- **Il Carrarmato in Regni:** vita 3.500 (invece di 5.000) e colpisce 2 truppe (1.500 + 750). Prezzo uguale.
+- **Il Medico al posto della pozione Curatruppe** (e al posto dell'edificio Medici, tolto).
+- **I gradi** (proposta B): dopo 3 colpi la truppa diventa ⭐ Veterano (+10% vita e danno), dopo 8 🌟 Élite (+25%).
+  Una stellina sul pallino (argento Veterano, oro Élite) e un messaggio quando succede. Vale per tutte le truppe di Regni.
+- **Il Lanciarazzi non salta il turno** (non convinceva): invece non può tirare a chi è a meno di 1,5 cm (regola di
+  Claude, scelta dal giocatore). Così ha bisogno di qualcuno davanti che lo protegga.
+- **Il Caccia fa 200 a terra** (non 0). **Il Carrarmato leggero ha anche lui il colpo su 2 truppe.**
+- **Il Bombardiere:** bombardamento a tappeto su 3 truppe (deciso il 17 dicembre).
+
+| Truppa | Vita | Danno | Gittata | Velocità | Costo |
+|---|---|---|---|---|---|
+| 🚀 Fante anticarro | 100 | 70, ×8 contro i mezzi (560) | 1,5 | come il Soldato | 10.000 + 2 t rame, 2 t piombo |
+| ⚕️ Medico | 100 | non spara: cura 50 a giro chi va a piedi entro 1 cm (lui compreso); usa lo sparo del turno | – | come il Soldato | 8.000 + 1 t rame |
+| Carrarmato leggero | 2.000 | 800 su 2 truppe (800 + 400) | 2 | 1,5 × Carrarmato | 70.000 + 2 t ferro, 800 l petrolio, 5 t piombo |
+| Carrarmato (Regni) | 3.500 | 1.500 su 2 truppe (1.500 + 750) | 2 | uguale | uguale (125.000 …) |
+| Carrarmato pesante | 6.000 | 2.500 su 2 truppe (2.500 + 1.250) | 2,5 | 0,7 × Carrarmato | 200.000 + 2 t titanio, 2.500 l petrolio, 15 t piombo |
+| Lanciarazzi multiplo | 1.000 | 600 su 4 truppe; non sotto 1,5 cm | 5 | come il Carrarmato | 90.000 + 2 t ferro, 1.000 l petrolio, 12 t piombo |
+| Contraerea | 1.500 | 1.000 a chi vola, 50 a terra | 4 | come il Carrarmato | 60.000 + 1,5 t ferro, 800 l petrolio, 8 t piombo |
+| ✈️ Caccia | 2.500 | 1.000 a chi vola, 200 a terra | 4 | 10 (velocissimo) | 100.000 + 1 t titanio, 2.000 l petrolio, 6 t piombo |
+| 💣 Bombardiere | 2.500 | 400 su 3 truppe (bombardamento a tappeto), ×5 a edifici, mura e ponti (2.000) | 2 | 6 | 150.000 + 1,5 t titanio, 3.000 l petrolio, 10 t piombo |
+
+- Fanti anticarro, Medici, Carrarmati, Lanciarazzi e Contraerea si comprano in Capitale, Città e Accampamenti;
+  **Caccia e Bombardiere nell'Aeroporto** e nascono dentro l'Aeroporto.
+- ~~Caccia e Bombardiere tornano all'Aeroporto se sono troppo lontani (6 e 10 cm), senza Aeroporto precipitano~~:
+  **tolto il 17 dicembre** (al giocatore non convinceva: il Caccia era legato all'Aeroporto e inutile; l'Elicottero
+  non aveva la regola). Ora si comprano e nascono solo nell'Aeroporto (serve la pista, il nemico ha un motivo per
+  attaccarlo), poi vanno dove vogliono, come l'Elicottero. Scartata anche l'Intercettazione del Caccia (senza il limite
+  non serve; si può aggiungere più avanti).
+- Il Medico cura solo chi va a piedi (Soldati, Fanti anticarro, Medici), suoi o alleati; non cura i mezzi.
+- I bot comprano le truppe nuove guardando i nemici: tanti mezzi → Fanti anticarro; chi vola → Contraerea (e Caccia se
+  hanno un Aeroporto); tanti fanti → Lanciarazzi; poi Medici e Carrarmati leggeri (il Difficile anche i pesanti e i
+  Bombardieri).
+- **Prove dei bot (17 dicembre):** 5 partite di 70 giri senza errori. In Regni i bot comprano pochi mezzi perché i
+  soldi sono pochi (succedeva anche prima); comprano soprattutto Soldati, Medici e qualche Fante anticarro, e con i
+  Medici restano vive quasi il triplo delle truppe. Duelli a parità di soldi (400.000): i Fanti anticarro battono tutti
+  i mezzi ma perdono coi Soldati; il Lanciarazzi batte Soldati e Fanti da lontano ma perde col Carrarmato vicino; la
+  Contraerea batte gli Elicotteri; il Carrarmato pesante batte quello normale 26 a 14; il leggero pareggia quasi.
+  Il Caccia (3 per 360.000) perdeva contro 5 Elicotteri: **deciso il 17 dicembre** prezzo 100.000 e vita 2.500 (un
+  misto delle due proposte). Il Bombardiere: vita 2.500 e colpisce 3 truppe. Nuovi duelli: 4 Caccia battono sempre
+  5 Elicotteri e 2 Bombardieri, perdono con la Contraerea e i Carrarmati; il Bombardiere resta debole contro le truppe
+  (il suo lavoro sono città, mura e ponti: 4.000 a turno in due).
+
+**Seconda ondata delle truppe:** Medico e Bombardiere FATTI subito (il giocatore ha chiesto di farli insieme).
+Portaerei e Genio più avanti (il Genio con le Mura a pezzi). **Centrale nucleare:** dopo.
+
+### 🗺️ Il piano di Regni (deciso il 17 dicembre)
+1. Le truppe nuove (FATTO).
+2. Gli edifici della seconda ondata: Muratori, Caserma, Mura a pezzi (l'edificio Medici è tolto).
+3. Contentezza e classi sociali (spostata prima dell'Assedio il 17 dicembre: è più piccola e non dipende dall'Assedio).
+4. L'Assedio dentro Regni (vedi sotto).
+5. Culture, religioni, leggi, governo, dinastie.
+6. I bot che sanno fare tutto, e una partita di prova.
+- La città customizzata «non manca tanto»: non è più un lavoro grande a parte.
+- Le rotte commerciali: non ancora.
+
+**L'Assedio dentro Regni (deciso il 17 dicembre):** le battaglie **non** sono forzate (in Regni non si gioca una
+Battaglia a parte ogni volta che due eserciti si incontrano). L'Assedio invece sì, per l'immersione: **una città con le
+Mura si conquista solo vincendo l'Assedio**, giocato con le truppe vere che sono lì vicino e le mura vere, più corto
+della modalità, e le perdite restano anche dopo; se l'attaccante perde, si ritira. Le città senza mura si conquistano
+come adesso. Va un po' adattato rispetto alla modalità Assedio.
+
+**⚔️ Come si gioca l'Assedio in Regni (deciso il 17 dicembre, da fare):**
+- **Prima** si fanno gli eserciti visti da vicino nello zoom forte (pedine come nella Battaglia), **poi** l'Assedio.
+- **Si gioca nello zoom forte, non è uno scenario nuovo.** Intorno alla città assediata c'è una **zona delimitata**
+  (la città più 3 cm): chi ci sta dentro fa parte dell'assedio. Se scorri verso un altro posto, vedi solo il bordo
+  della zona.
+- **Parte da solo:** quando una truppa di terra **finisce la mossa** entro 3 cm da una città nemica (in guerra) con
+  un anello di mura chiuso (anche le mura vecchie). Arriva una notifica a tutti e due. Chi passa soltanto non fa
+  partire niente.
+- **Non blocca la partita e non ha un limite di giri:** resta aperto per più turni. Nel tuo turno entrare in un
+  assedio costa **1 mossa** della mappa grande, e dentro hai un tot di **mosse e spari** per quel turno (un altro
+  assedio costa un'altra mossa). Intanto continui a giocare anche nella mappa grande.
+- **Quante mosse e spari:** si usa la scala **media** della modalità Assedio, per tutte le città (anche la Capitale):
+  **20 mosse e 20 spari** a turno in ogni assedio. (Piccola 10: troppo poche per un esercito vero; grande 40: turni
+  troppo lunghi sul telefono.)
+- **Dentro la zona** le truppe si muovono solo nello zoom; nella mappa grande si vedono come un unico grande esercito.
+- **Chi è assediato** può rispondere o ignorare l'assedio e continuare la sua partita. **Niente difesa automatica.**
+- **Come finisce:**
+  - chi attacca **conquista la piazza e la tiene per 2 giri** (è ancora sua all'inizio del suo turno per 2 volte di
+    fila) → prende la città; così chi difende ha 2 turni per riprenderla;
+  - chi attacca **distrugge il Municipio** → prende la città, ma deve comprare un Municipio nuovo;
+  - chi attacca **si ritira** o **non ha più truppe nella zona** → l'assedio finisce, la città resta a chi difende.
+- **Rinforzi:** tutti possono mandarne (anche chi difende, da un'altra città). Entrano nello zoom dal lato da cui
+  arrivano sulla mappa grande.
+- **Terzi giocatori:** se entri nella zona ti arriva un avviso («Attenzione: stai entrando in un assedio. Sicuro di
+  voler passare di qua?») e scegli se confermare o annullare. Se confermi, entri anche tu: puoi passare oltre, aiutare
+  qualcuno o fare il guastafeste. **Se spari a qualcuno con cui eri in pace, diventa guerra.**
+- **Più assedi** possono essere aperti nello stesso momento.
+- **Le perdite restano** sulla mappa grande, anche i danni alle mura.
+- **L'assedio per fame** (quello che c'è già) continua a funzionare insieme.
+- **Il bot** deve saper attaccare e difendere negli assedi.
+- **I passi:** 1) gli eserciti visti da vicino nello zoom; 2) l'assedio completo (zona, mosse e spari, come finisce,
+  rinforzi, terzi giocatori, più assedi insieme), con anteprime a metà; 3) il bot che sa assediare e difendere.
+- **La Battaglia in Regni:** per ora no (deciso il 17 dicembre). Gli eserciti che si incontrano combattono sulla mappa
+  grande come adesso. Dopo il passo 2 se ne riparla: con lo stesso sistema della zona si potrebbe fare una battaglia
+  in campo aperto **a scelta** («⚔️ Combattiamo qui»), mai obbligatoria.
 
 ### 👑 Dinastie, re e personaggi (chat del 15 dicembre; da fare)
 **Deciso:**

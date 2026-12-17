@@ -167,15 +167,15 @@ test('Regni, edifici: il Granaio va dentro la città (fuori dalla piazza), uno s
   assert.ok(!r.err, r.err);
   assert.equal(r.f.c, cap.id);
   assert.equal(cap.inv.mon, m0 - 8000);
-  assert.match(r.msg, /Granaio costruito.*18 giri/);
+  assert.match(r.msg, /Granaio costruito.*12 giri in più/);
   const q = spot(G, cap, 'pozzo');
   assert.ok(q && !DM.placeField(G, 'pozzo', q[0], q[1], 0).err, 'accanto ci sta un Pozzo');
-  assert.match(DM.fieldCheck(G, 'granaio', cap.x - p[0] + cap.x, cap.y - p[1] + cap.y, 0).err || '', /già il suo Granaio|C’è già|strada|piazza/);
-  assert.deepEqual(DM.foodInfo(G, cap).edifici, ['granaio', 'pozzo']);
+  assert.match(DM.fieldCheck(G, 'pozzo', cap.x - q[0] + cap.x, cap.y - q[1] + cap.y, 0).err || '', /già il suo Pozzo|C’è già|strada|piazza/);
+  assert.deepEqual(DM.foodInfo(G, cap).edifici, ['quart', 'granaio', 'pozzo']);
   assert.equal(DM.foodInfo(G, cap).keep, 18);
 });
 
-test('Regni, edifici: col Granaio la scorta tiene 18 giri, col Pozzo si cresce del 2%, il Mercato vende quello che avanza', () => {
+test('Regni, edifici: col Granaio la scorta tiene 18 giri, col Pozzo si cresce del 2%, il Mercato vende quando vuoi tu', () => {
   const G = play(regni()), cap = capOf(G, 0);
   G.round = 13;   // autunno (nei primi 12 giri ci stanno 8 giri di scorta)
   const pop0 = cap.pop; cap.cibo = 1e6; DM.foodTurn(G, 0);
@@ -187,8 +187,15 @@ test('Regni, edifici: col Granaio la scorta tiene 18 giri, col Pozzo si cresce d
   cap.cibo = 1e4; const msg = DM.foodTurn(G, 0);
   assert.equal(Math.round(cap.cibo), Math.round(pop * .015 * 18), 'col Granaio: 18 giri');
   assert.equal(cap.pop, Math.ceil(pop * 1.02), 'col Pozzo: +2%');
-  assert.ok(cap.inv.mon > m0, 'il Mercato ha venduto');
-  assert.match(msg, /Mercato .* vende .*soldi/);
+  assert.equal(cap.inv.mon, m0, 'il Mercato non vende da solo');
+  assert.match(msg, /scorta .* è piena: .* perso\. Vendilo al Mercato/);
+  // si vende a mano: 10 t = 1.000 soldi; «il resto» lascia 3 giri di scorta
+  assert.match(DM.sellFood(G, cap, 10).msg, /Venduti 10 t di cibo: \+1\.000 soldi/);
+  assert.equal(cap.inv.mon, m0 + 1000);
+  const r = DM.sellFood(G, cap, 'resto');
+  assert.ok(!r.err, r.err);
+  assert.equal(Math.round(cap.cibo * 10), Math.round(cap.pop * .015 * 3 * 10));
+  assert.match(DM.sellFood(G, cap, 'resto').err, /meno di 3 giri/);
 });
 
 test('Regni, edifici: chi conquista la città li prende; se la città sparisce spariscono anche loro', () => {

@@ -18,7 +18,7 @@
     take: .6                                              // una tua nave entro 0,6 cm (e nessun suo difensore entro 2 cm): l'edificio di mare è tuo
   };
   const S = DM.SEA, T = () => DM.TROOPS;
-  DM.SEA_NAME = { basse: '🏖️ Acque basse', prof: '🌊 Mare profondo', cor: '🪸 Barriera corallina', pos: '🌿 Posidonia' };
+  DM.SEA_NAME = { basse: '🏖️ Acque basse', prof: '🌊 Mare profondo', cor: '🪸 Barriera corallina', pos: '🌿 Foresta di alghe' };
   const KINDS = ['', 'basse', 'prof', 'cor', 'pos'];
   const SG = 5;   // celle per cm (2 mm)
 
@@ -66,17 +66,25 @@
         if (src[k] >= 0 && cliff[src[k]]) cliffSea[k] = 1;
       } else kind[k] = 2;
     }
-    // le chiazze nel mare profondo: le Infiltrazioni fredde (3-6) e le Sorgenti idrotermali (2-4), lontane tra loro
+    // le chiazze nel mare profondo: le Infiltrazioni fredde (3-6) e le Sorgenti idrotermali (2-4), sparpagliate
+    // (17 dicembre: prima potevano finire tutte nello stesso mare; ora ognuna va nel posto buono più lontano da quelle già messe)
     const rnd = (() => { let s = (seed * 9301 + 49297) % 233280; return () => (s = (s * 9301 + 49297) % 233280) / 233280; })();
+    const cand = [];
+    for (let t = 0; t < 8000 && cand.length < 500; t++) {
+      const k = Math.floor(rnd() * n);
+      if (kind[k] !== 2 || dist[k] / SG < 2.5) continue;
+      const i = k % w, j = (k - i) / w;
+      if (i < 3 * SG || j < 3 * SG || i > w - 3 * SG || j > h - 3 * SG) continue;   // non sul bordo della mappa
+      cand.push([+((i + .5) / SG).toFixed(2), +((j + .5) / SG).toFixed(2)]);
+    }
     const spots = [], pick = (num, tag) => {
-      for (let t = 0, got = 0; t < 6000 && got < num; t++) {
-        const k = Math.floor(rnd() * n);
-        if (kind[k] !== 2 || dist[k] / SG < 2.5) continue;
-        const i = k % w, j = (k - i) / w;
-        if (i < 3 * SG || j < 3 * SG || i > w - 3 * SG || j > h - 3 * SG) continue;   // non sul bordo della mappa
-        const x = +((i + .5) / SG).toFixed(2), y = +((j + .5) / SG).toFixed(2);
-        if (spots.some(p => Math.hypot(p.x - x, p.y - y) < 3)) continue;
-        spots.push({ id: tag + (got + 1), x, y, t: tag }); got++;
+      for (let got = 0; got < num && cand.length; got++) {
+        // la distanza dalle chiazze già messe; si sceglie a caso tra i posti lontani almeno il 60% del più lontano
+        const d = cand.map(c => spots.length ? Math.min(...spots.map(p => Math.hypot(p.x - c[0], p.y - c[1]))) : 1), bd = Math.max(...d);
+        if (spots.length && bd < 3) break;   // non c'è più posto lontano dalle altre
+        const ok = d.map((v, q) => v >= Math.max(3, bd * .6) ? q : -1).filter(q => q >= 0);
+        const [x, y] = cand.splice(ok[Math.floor(rnd() * ok.length)], 1)[0];
+        spots.push({ id: tag + (got + 1), x, y, t: tag });
       }
     };
     pick(3 + Math.floor(rnd() * 4), 'c');
@@ -168,7 +176,7 @@
     if (G.shots !== n0) {
       const tx = tg.x !== undefined ? tg.x : tg.lead ? tg.lead.x : u.x, ty = tg.y !== undefined ? tg.y : tg.lead ? tg.lead.y : u.y;
       if (naval) hitAt(G, tx, ty);
-      const note = was ? ' 🌿 Vicino alla Posidonia i colpi dal mare fanno più danni.' : '';
+      const note = was ? ' 🌿 Vicino alla Foresta di alghe i colpi dal mare fanno più danni.' : '';
       if (note && typeof r === 'string') r += note; else if (note && r && typeof r.msg === 'string') r.msg += note;
     }
     return r;
