@@ -893,12 +893,14 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
 - **Non blocca la partita e non ha un limite di giri:** resta aperto per più turni. Nel tuo turno entrare in un
   assedio costa **1 mossa** della mappa grande, e dentro hai un tot di **mosse e spari** per quel turno (un altro
   assedio costa un'altra mossa). Intanto continui a giocare anche nella mappa grande.
-- **Quante mosse e spari:** come le grandezze della modalità Assedio: **piccolo** 10 mosse e 10 spari, **medio** e
-  **grande** di più (con la zona più grande). Si sceglie all'inizio della partita. I numeri esatti si decidono insieme.
+- **Quante mosse e spari:** si usa la scala **media** della modalità Assedio, per tutte le città (anche la Capitale):
+  **20 mosse e 20 spari** a turno in ogni assedio. (Piccola 10: troppo poche per un esercito vero; grande 40: turni
+  troppo lunghi sul telefono.)
 - **Dentro la zona** le truppe si muovono solo nello zoom; nella mappa grande si vedono come un unico grande esercito.
 - **Chi è assediato** può rispondere o ignorare l'assedio e continuare la sua partita. **Niente difesa automatica.**
 - **Come finisce:**
-  - chi attacca **conquista la piazza** → prende la città;
+  - chi attacca **conquista la piazza e la tiene per 2 giri** (è ancora sua all'inizio del suo turno per 2 volte di
+    fila) → prende la città; così chi difende ha 2 turni per riprenderla;
   - chi attacca **distrugge il Municipio** → prende la città, ma deve comprare un Municipio nuovo;
   - chi attacca **si ritira** o **non ha più truppe nella zona** → l'assedio finisce, la città resta a chi difende.
 - **Rinforzi:** tutti possono mandarne (anche chi difende, da un'altra città). Entrano nello zoom dal lato da cui
@@ -910,6 +912,8 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
 - **Le perdite restano** sulla mappa grande, anche i danni alle mura.
 - **L'assedio per fame** (quello che c'è già) continua a funzionare insieme.
 - **Il bot** deve saper attaccare e difendere negli assedi.
+- **I passi:** 1) gli eserciti visti da vicino nello zoom; 2) l'assedio completo (zona, mosse e spari, come finisce,
+  rinforzi, terzi giocatori, più assedi insieme), con anteprime a metà; 3) il bot che sa assediare e difendere.
 
 ### 👑 Dinastie, re e personaggi (chat del 15 dicembre; da fare)
 **Deciso:**
