@@ -994,6 +994,23 @@ i mezzi temono i Fanti anticarro, chi vola teme Contraerea e Caccia, i Fanti tem
 **Seconda ondata delle truppe:** Medico e Bombardiere FATTI subito (il giocatore ha chiesto di farli insieme).
 Portaerei e Genio più avanti (il Genio con le Mura a pezzi). **Centrale nucleare:** dopo.
 
+**🚢 Le navi nuove di Regni (decise il 17 dicembre; i prezzi si decidono insieme; solo in Regni, nel Damamondo
+normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesante), più una speciale:
+
+| Nave | Il suo compito | Vita | Danno | Gittata | Velocità |
+|---|---|---|---|---|---|
+| 🚤 Corvetta (nave leggera) | caccia ai Sottomarini: li vede entro 1,5 cm anche nel mare profondo e fa ×3 contro di loro | 1.500 | 300 | 2,5 | 1,5 × Nave |
+| ⚓ Nave (c'è già) | tuttofare | 3.500 | 500 | 3 | uguale |
+| 🛡️ Corazzata (nave pesante) | bombarda coste, città e mura (×2 a edifici e mura); **debole contro Sottomarini e Bombardieri** (riceve il doppio) | 7.000 | 1.000 | 4 | 0,6 × Nave |
+| 🛫 Portaerei | un aeroporto che si muove: porta **6 Caccia + 3 Elicotteri** che decollano e atterrano (i Bombardieri no: quelli veri sono troppo grandi); se affonda, affondano anche gli aerei sopra | 7.000 | 100 contro tutti | 3 | 0,8 × Nave (più veloce della Corazzata, come nella realtà) |
+
+- La vita di Corazzata e Portaerei è uguale (7.000), deciso dal giocatore: 8.000 era «come una città».
+- Perché è vero: le portaerei corrono (circa 55 km/h, controvento per far decollare gli aerei), le vecchie corazzate
+  erano più lente; le corazzate sono sparite perché aerei e sottomarini le affondavano (la Prince of Wales e la
+  Repulse nel 1941, la Yamato nel 1945).
+- Costi proposti da Claude (da decidere): Corvetta 8.000 + rame, piombo; Corazzata 60.000 + ferro, petrolio, piombo;
+  Portaerei 150.000 + titanio, petrolio.
+
 ### 🗺️ Il piano di Regni (deciso il 17 dicembre)
 1. Le truppe nuove (FATTO).
 2. Gli edifici della seconda ondata: Muratori, Caserma, Mura a pezzi (l'edificio Medici è tolto).
