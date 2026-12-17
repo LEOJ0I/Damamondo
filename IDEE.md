@@ -754,7 +754,7 @@ dello stato», il «come» è una proposta di Claude)
 *Le leggi proposte*
 - ⚔️ **Leva obbligatoria:** più truppe e più economiche, ma meno lavoratori.
 - 💰 **Tasse alte:** più soldi, ma la gente è meno contenta.
-- 🍞 **Razionamento:** si mangia meno d'inverno, ma la gente si arrabbia.
+- 🍞 **Razionamento:** si mangia meno, ma la gente si arrabbia (deciso: vale tutto l'anno, vedi la tabella).
 - 🛤️ **Libero commercio:** prezzi migliori, ma i lavoratori sono meno contenti.
 - 🏗️ **Lavori pubblici:** edifici più economici, ma servono più soldi ogni giro.
 - 🤝 **Tolleranza:** tutti sono contenti, ma l'unità del regno cresce piano (la cultura nelle città conquistate cambia
@@ -765,8 +765,26 @@ dello stato», il «come» è una proposta di Claude)
 - 🏛️ **Integrazione:** i coloni stranieri accolti prendono più in fretta la cultura della città che li accoglie. Il
   rischio cala, ma anche un po' dei loro vantaggi (vedi i Coloni).
 - Proposte di Claude (17 dicembre, da decidere): Tolleranza e Cultura unica sono il contrario una dell'altra, quindi
-  non si possono avere attive insieme; il Razionamento forse vale tutto l'anno ma con meno rabbia (solo d'inverno è
-  difficile da ricordare).
+  non si possono avere attive insieme.
+
+*Le leggi con bonus e prezzi* (**decise il 17 dicembre**, numeri da provare nel 🧪 Laboratorio). Ogni legge dà un
+bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
+
+| Legge | Cosa ti dà | Cosa costa | Contenti | Scontenti |
+|---|---|---|---|---|
+| ⚔️ Leva obbligatoria | truppe a piedi −20% sul prezzo (deciso insieme) | −10% di produzione nelle miniere | Guerrieri | Lavoratori, Contadini |
+| 💰 Tasse alte | +25% di soldi | — | nessuno | Mercanti, Lavoratori |
+| 🍞 Razionamento | tutto l'anno si mangia il 25% in meno (la scorta dura di più) | la popolazione cresce più piano | nessuno | Contadini, Guerrieri |
+| 🛤️ Libero commercio | il Mercato vende il cibo e il Banco i minerali il 20% più cari | — | Mercanti | Lavoratori |
+| 🏗️ Lavori pubblici | edifici −25% | 500 soldi ogni giro per ogni città | Lavoratori | Nobili |
+| 🤝 Tolleranza | la rabbia delle città conquistate sale più piano | la tua cultura si diffonde più piano | tutti un po' | Sacerdoti |
+| 📜 Cultura unica | la tua cultura si diffonde il doppio più in fretta | più rabbia nelle città conquistate | Sacerdoti, Nobili | le città conquistate |
+| 🏛️ Integrazione | i coloni accolti prendono subito la cultura della città; ogni giro (5%) un gruppo può integrarsi | i coloni integrati non danno più la caratteristica della loro cultura; i coloni non pagano per entrare | Mercanti | Sacerdoti, Nobili |
+
+- **I coloni integrati** (idea del giocatore) non ubbidiscono più allo Stato che li ha mandati: quando quello chiama
+  la rivolta, si ribellano solo i non integrati (se sono meno della metà dei coloni, la rivolta fallisce subito). Il
+  padrone della città lo vede («🏛️ 3 gruppi di coloni su 5 si sono integrati»); chi li ha mandati no, lo scopre solo
+  quando chiama la rivolta: conviene chiamarla presto. Integrati, diventano abitanti normali.
 
 *Chi può cambiare le leggi (dipende dal governo)*
 - Le ideologie di oggi (tipo comunismo o fascismo) no, perché fanno sembrare il gioco di parte. Ci sono le forme di
