@@ -27,6 +27,8 @@
     P: ['mucche', '🐄'], M: ['pecore e capre', '🐑'], D: ['cammelli e capre', '🐪'], T: ['renne', '🦌'], L: ['bufali', '🐃'], G: ['galline', '🐔']
   };
   DM.FIELD_TOWN = ['maiali e galline', '🐖'];   // un Allevamento vicino a una tua Città o alla Capitale
+  DM.FIELD_WILD = 'TDL';   // Tundra, Deserto e Palude: anche vicino alle città si allevano renne, cammelli e capre, bufali
+  DM.FIELD_BIG = 'TL';     // le renne della Tundra e i bufali della Palude danno più cibo
   const SITE_R = { cap: .46, citta: .34, acc: .2 }, CITY_IN0 = { cap: .44, citta: .32 };
   const grow = s => 1 + .25 * ((s && s.amp) || 0);   // 📐 l'Ampliamento: +25% di zona ogni volta
   const siteR = s => (SITE_R[s.k] || .17) * (CITY_IN0[s.k] ? grow(s) : 1);
@@ -100,12 +102,13 @@
   DM.syncCity = syncCity;
   DM.fieldRectDist = (f, x, y) => rectDist(DM.fieldRect(f), x, y);
   // il cibo del campo: dal bioma sotto il centro; l'Allevamento vicino a una tua Città o alla Capitale ha maiali e galline
+  // (non in Tundra, Deserto e Palude: lì sempre l'animale del posto)
   DM.fieldFood = function (G, k, x, y, o) {
     if (k === 'reti') return ['pesce', '🐟'];
     const b = biome(G, x, y);
     if (k === 'all') {
       const town = G.sites.some(s => s.o === o && (s.k === 'cap' || s.k === 'citta') && Math.hypot(s.x - x, s.y - y) < siteR(s) + .5);
-      return town && DM.FIELD_ANIMAL[b] ? DM.FIELD_TOWN : DM.FIELD_ANIMAL[b] || null;
+      return town && DM.FIELD_ANIMAL[b] && !DM.FIELD_WILD.includes(b) ? DM.FIELD_TOWN : DM.FIELD_ANIMAL[b] || null;
     }
     return DM.FIELD_CROP[b] || null;
   };
@@ -418,7 +421,7 @@
     patateInv: 6,                                        // d'inverno le patate (Montagna) si conservano: 6 t
     allPri: 2,                                           // in primavera nascono i piccoli: gli Allevamenti 2 t in più
     biome: { P: 1, M: .8, L: 1.2, V: 1.1 }, flat: { G: 14, D: 10 },   // Giungla e Deserto: niente inverno, uguale tutto l'anno
-    all: 6, allT: 10,                                    // le renne della Tundra danno di più (10 t)
+    all: 6, allT: 10,                                    // le renne della Tundra e i bufali della Palude danno di più (10 t)
     cozze: 10, cozzeSell: 3,                             // 🦪 la Stazione di pesca: 10 t di cozze (un cibo caro: il Mercato le vende al triplo)
     hold: { campo: 30, all: 10, allT: 15, reti: 20 },              // il cibo che un campo non collegato tiene al massimo (il resto si perde)
     lose: .05, grow: .01, minPop: .1, hurt: .1, away: 6,
@@ -455,7 +458,7 @@
   DM.fieldYield = function (G, f, se) {
     if (f.k === 'reti') return DM.fishYield ? DM.fishYield(G, f, se) : 0;
     const b = biome(G, f.x, f.y);
-    if (f.k === 'all') return (b === 'T' ? FD.allT : FD.all) + (se === 'pri' ? FD.allPri : 0);
+    if (f.k === 'all') return (DM.FIELD_BIG.includes(b) ? FD.allT : FD.all) + (se === 'pri' ? FD.allPri : 0);
     if (FD.flat[b]) return FD.flat[b];
     if (b === 'M' && se === 'inv') return FD.patateInv;
     return FD.campo[se] * (FD.biome[b] || 1);
@@ -654,7 +657,7 @@
     return { msg: '🛒 Venduti ' + DM.fmtT(n) + ' di cibo' + (cz >= .5 ? ' (' + DM.fmtT(cz) + ' di cozze, al triplo)' : '') + ': +' + DM.fmtN(m) + ' soldi in ' + (s.name || DM.nameOf(s.k)) + '.', m };
   };
   DM.sellMost = (G, s) => Math.max(0, r1(((mainOf(G, s) || s).cibo || 0) - needOf(mainOf(G, s) || s) * FD.sellKeep));
-  DM.fieldHold = (G, f) => f.k === 'reti' ? FD.hold.reti : f.k === 'all' ? (biome(G, f.x, f.y) === 'T' ? FD.hold.allT : FD.hold.all) : FD.hold.campo;
+  DM.fieldHold = (G, f) => f.k === 'reti' ? FD.hold.reti : f.k === 'all' ? (DM.FIELD_BIG.includes(biome(G, f.x, f.y)) ? FD.hold.allT : FD.hold.all) : FD.hold.campo;
   // ======== 🛒 il Carro con il cibo (17 dicembre): 1 punto di carico = 2 t; un Carro pieno porta 40 t ========
   FD.perPoint = 2; FD.cartNear = 1; FD.fieldReach = .3;
   const cargoPts0 = DM.cargoPts;

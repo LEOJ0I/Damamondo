@@ -485,7 +485,9 @@ Proposte (da decidere):
 - Cosa si coltiva: Pianura grano, Montagna patate, Palude riso, Giungla frutta, Deserto datteri, Vulcanico uva (le
   vigne); nella Tundra niente campi. Cosa si alleva: Pianura mucche, Montagna pecore e capre, Deserto cammelli e
   capre, Tundra renne, Palude bufali, Giungla galline; vicino a una tua Città o alla Capitale maiali e galline; sul
-  Vulcanico niente allevamenti.
+  Vulcanico niente allevamenti. **Deciso il 17 dicembre:** in Tundra, Deserto e Palude anche vicino alle città resta
+  l'animale del posto (renne, cammelli e capre, bufali: niente maiali). Le renne e anche i **bufali** danno più cibo
+  (10 t invece di 6, e un campo non collegato ne tiene 15 invece di 10).
 - In Regni non ci sono le Coltivazioni con le bacche né il Concime (ci sono i Campi). Nel Damamondo normale bacche e
   pozioni restano. In Regni le pozioni poco realistiche (Congelamento, Ignifuga, Velocità, Stipendio+) si tolgono
   quando si fa l'economia del cibo; alcune diventano cose vere: Curatruppe → Medici, Curacittà → Muratori, Concime →
