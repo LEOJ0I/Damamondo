@@ -1008,8 +1008,20 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
 - Perché è vero: le portaerei corrono (circa 55 km/h, controvento per far decollare gli aerei), le vecchie corazzate
   erano più lente; le corazzate sono sparite perché aerei e sottomarini le affondavano (la Prince of Wales e la
   Repulse nel 1941, la Yamato nel 1945).
-- Costi proposti da Claude (da decidere): Corvetta 8.000 + rame, piombo; Corazzata 60.000 + ferro, petrolio, piombo;
-  Portaerei 150.000 + titanio, petrolio.
+- **Prezzi, punti e quando (decisi insieme il 17 dicembre; si fanno dopo l'Assedio):**
+
+| Nave | Soldi | Materiali | Punti cose | Punti truppa |
+|---|---|---|---|---|
+| 🚤 Corvetta | 8.000 | 300 l di petrolio, 2 t di rame, 1 t di piombo | 5 | 50 |
+| ⚓ Nave (c'è già) | 15.000 | 500 l di petrolio, 3 t di rame, 2 t di piombo | 10 | 200 |
+| 🛡️ Corazzata | 60.000 | 3 t di ferro, 2.000 l di petrolio, 10 t di piombo | 5 | 50 |
+| 🛫 Portaerei | 150.000 | 2 t di titanio, 3 t di ferro, 3.000 l di petrolio, 5 t di piombo | 20 | 200 + hangar |
+
+  - La Portaerei ha **due spazi separati**: l'hangar (6 Caccia + 3 Elicotteri, che decollano e atterrano e non usano i
+    punti truppa) e la stiva normale (un Elicottero nella stiva conta 15 come sempre). Gli aerei si comprano a parte:
+    piena costa più di 1 milione, per questo «se affonda, affondano anche gli aerei» pesa davvero.
+  - La Corazzata ha poco spazio (piena di cannoni e corazza): per portare un esercito c'è la Nave o la Nave Carro.
+  - I numeri si controllano nel 🧪 Laboratorio con le prove dei bot, come col Caccia.
 
 ### 🗺️ Il piano di Regni (deciso il 17 dicembre)
 1. Le truppe nuove (FATTO).
