@@ -409,7 +409,7 @@
 
   // 🧪 👑 Regni: gli abitanti e il cibo di una città (la scorta solo per le proprie)
   function foodLine(I, own) {
-    let h = '<br>👥 ' + DM.fmtN(I.pop) + ' abitanti' + (I.pop < I.base ? ' (di ' + DM.fmtN(I.base) + ')' : '');
+    let h = '<br>👥 ' + DM.fmtN(I.pop) + ' abitanti' + (I.fame ? '' : I.cresce ? ' (cresce)' : '');
     if (!own) return h;
     h += ` · <b style="color:${I.col}">🌾 scorta per ${I.giri > 24 ? 'più di 24' : I.giri} ${I.giri === 1 ? 'giro' : 'giri'}</b>` + (I.fame ? ' · <span class="warn">ha fame!</span>' : '');
     h += '<br><small>Mangia ' + DM.fmtT(I.need) + ' a giro' + (I.many > 1 ? ' (con le città collegate: ' + DM.fmtT(I.netNeed) + ')' : '') + ' · i campi collegati ne danno ' + DM.fmtT(I.prod) + ' in questa stagione · dentro ' + DM.fmtT(I.cibo) + '</small>';

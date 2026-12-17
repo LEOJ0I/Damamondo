@@ -209,7 +209,8 @@
     keep: 6, start: 6,                                   // un edificio tiene 6 giri del suo consumo; si comincia con 6 giri di scorta
     campo: { pri: 24, est: 24, aut: 12, inv: 0 },        // un Campo in Pianura (circa 90 ettari)
     biome: { P: 1, M: .8, L: 1.2, V: 1.1 }, flat: { G: 14, D: 10 },   // Giungla e Deserto: niente inverno, uguale tutto l'anno
-    all: 6, pesca: 12, pescaInv: 6,
+    all: 6, allT: 10, pesca: 12, pescaInv: 6,          // le renne della Tundra danno di più (10 t)
+    hold: { campo: 30, all: 10, allT: 15 },              // il cibo che un campo non collegato tiene al massimo (il resto si perde)
     lose: .05, grow: .01, minPop: .1, hurt: .1, away: 6,
     base: { cap: ['campo', 'campo', 'all'], citta: ['campo', 'all'] }   // i Campi di base (gratis) che arrivano con la città
   };
@@ -235,8 +236,8 @@
 
   // quanto produce un campo in questa stagione
   DM.fieldYield = function (G, f, se) {
-    if (f.k === 'all') return FD.all;
     const b = biome(G, f.x, f.y);
+    if (f.k === 'all') return b === 'T' ? FD.allT : FD.all;
     if (FD.flat[b]) return FD.flat[b];
     return FD.campo[se] * (FD.biome[b] || 1);
   };
@@ -325,7 +326,7 @@
       delete f.rv;
       const y = DM.fieldYield(G, f, se), n = fieldNet(G, N, f);
       if (n) { n.prod += y + (f.st || 0); n.fields++; delete f.st; }
-      else f.st = Math.min((f.st || 0) + y, Math.max(y, 6) * 12);         // non collegato: il cibo resta nel campo
+      else f.st = Math.min((f.st || 0) + y, DM.fieldHold(G, f));         // non collegato: il cibo resta nel campo (fino a quando è pieno)
     });
     // la pesca dei Porti
     G.sites.filter(s => s.o === o && s.k === 'porto').forEach(s => {
@@ -346,17 +347,18 @@
       const hungry = tot + 1e-9 < need;
       tot = Math.max(0, tot - need);
       (eaters.get(n) || []).forEach(u => { if (tot >= FD.troop) { tot -= FD.troop; u.sc = FD.away; } else hungryU.push(u); });
-      const room = n.sites.reduce((t, s) => t + cap(s), 0), keep = Math.min(tot, room);
+      const room = n.sites.reduce((t, s) => t + cap(s), 0), keep = Math.min(tot, room), extra = tot > room + 1e-9;   // scorta piena e cibo in più: la gente cresce
       n.sites.forEach(s => {
         s.cibo = room > 0 ? keep * cap(s) / room : 0;
         if (hungry) {
           const before = s.pop;
           s.pop = Math.max(Math.round(POP(s.k) * FD.minPop), Math.round(s.pop * (1 - FD.lose)));
-          s.fame = 1;
+          s.fame = 1; delete s.grew;
           if (before > s.pop) msgs.push('🍞 Fame a ' + (s.name || DM.nameOf(s.k)) + ': ' + DM.fmtN(before - s.pop) + ' abitanti in meno.');
         } else {
           delete s.fame;
-          if (s.pop < POP(s.k)) s.pop = Math.min(POP(s.k), Math.ceil(s.pop * (1 + FD.grow)));
+          if (extra) s.pop = Math.ceil(s.pop * (1 + FD.grow));
+          if (extra) s.grew = 1; else delete s.grew;   // senza limite: il limite è il cibo
         }
       });
       n.lost = tot - keep;
@@ -379,6 +381,7 @@
     if (DM.isBot && DM.isBot(G, o)) botFarm(G, o);
     return msgs.length ? ' ' + msgs.join(' ') : '';
   };
+  DM.fieldHold = (G, f) => f.k === 'all' ? (biome(G, f.x, f.y) === 'T' ? FD.hold.allT : FD.hold.all) : FD.hold.campo;
   // per lo schermo: la scorta di un edificio (in giri) e il resto
   DM.foodInfo = function (G, s) {
     s = mainOf(G, s);
@@ -388,10 +391,11 @@
     (G.fields || []).filter(f => f.o === s.o && DM.terrAt(G, f.x, f.y) === s.o).forEach(f => { if (fieldNet(G, N, f) === n) prod += DM.fieldYield(G, f, se); });
     const need = n.sites.reduce((t, z) => t + needOf(z), 0), have = n.sites.reduce((t, z) => t + (z.cibo || 0), 0);
     const giri = need > 0 ? Math.floor(have / need) : 99;
-    return { pop: s.pop, base: POP(s.k), cibo: s.cibo || 0, need: needOf(s), giri, prod, netNeed: need, many: n.sites.length, fame: !!s.fame, col: giri >= 6 ? '#1f9a43' : giri >= 3 ? '#c98a0c' : '#d9342b' };
+    return { pop: s.pop, base: POP(s.k), cibo: s.cibo || 0, need: needOf(s), giri, prod, netNeed: need, many: n.sites.length, fame: !!s.fame, cresce: !!s.grew, col: giri >= 6 ? '#1f9a43' : giri >= 3 ? '#c98a0c' : '#d9342b' };
   };
   // la rendita dipende dagli abitanti (una città affamata perde gente, e quindi soldi)
-  DM.incomeMul = (G, s) => G.regni && s.pop !== undefined && POP(s.k) ? Math.min(1, s.pop / POP(s.k)) : 1;
+  // (con più gente cresce più piano: il doppio degli abitanti = una volta e mezza i soldi)
+  DM.incomeMul = (G, s) => { if (!G.regni || s.pop === undefined || !POP(s.k)) return 1; const r = s.pop / POP(s.k); return r <= 1 ? r : 1 + (r - 1) / 2; };
   DM.unitFoodText = function (G, u) {
     if (!G.regni || u.carried) return '';
     const n = unitNet(G, nets(G, u.o), u);

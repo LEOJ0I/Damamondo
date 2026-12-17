@@ -479,19 +479,25 @@ Proposte (da decidere):
 - **Abitanti:** Capitale 6.000, Città 3.000, Accampamento 300. **Ognuno mangia 15 kg a giro** (deciso dall'utente:
   il cibo dipende dagli abitanti, città per città): la Capitale 90 t, la Città 45 t. Le truppe 5 t a giro.
 - **Campo:** 24 t a giro in primavera ed estate, 12 in autunno, 0 d'inverno (Montagna ×0,8, Palude ×1,2,
-  Vulcanico ×1,1; Giungla 14 e Deserto 10 tutto l'anno). **Allevamento:** 6 t a giro, sempre. **Porto:** pesca 12 t
-  (6 d'inverno).
+  Vulcanico ×1,1; Giungla 14 e Deserto 10 tutto l'anno). **Allevamento:** 6 t a giro, sempre (le renne della
+  Tundra 10 t, deciso il 17 dicembre). **Porto:** pesca 12 t (6 d'inverno).
+- Un campo non collegato tiene il cibo fino a un massimo: Campo 30 t, Allevamento 10 t (renne 15 t); il resto si
+  perde. Così serve collegarlo (o il Carro), e il Granaio avrà senso.
 - La città nasce con **6 giri di scorta** e con i **Campi di base** gratis (Capitale 2 Campi + 1 Allevamento, Città
   1 + 1; dove il Campo non si può, come nella Tundra, un Allevamento). Una scorta tiene al massimo 6 giri: il resto va perso
   (il Granaio, da fare, terrà di più).
 - Le città collegate dalle strade mettono il cibo insieme. Un campo non collegato tiene il cibo lì (arriverà quando
   lo colleghi; il Carro che lo va a prendere è da fare). Se un nemico sta sopra il tuo campo, il raccolto è suo.
 - **Fame:** la città senza cibo perde il 5% degli abitanti a giro (fino a un decimo) e la rendita scende con gli
-  abitanti; quando torna il cibo ricresce dell'1% a giro. Più avanti, con la contentezza del popolo (o le classi
+  abitanti.
+- **Crescita:** la città (anche Capitale e Accampamento) cresce dell'1% a giro solo se ha la scorta piena e in quel
+  giro avanza cibo. **Nessun limite di abitanti**: il limite è il cibo. Con più gente la rendita sale, ma più piano
+  (il doppio degli abitanti = una volta e mezza i soldi).
+- Idea per dopo: un Accampamento che arriva a 3.000 abitanti diventa Città da solo. Più avanti, con la contentezza del popolo (o le classi
   sociali), con la fame scende anche quella.
 - Le truppe vicino a una tua città o a una tua strada mangiano dalla città; lontane hanno una scorta per 6 giri, poi
   hanno fame e perdono un decimo della vita a giro.
 - Avviso 3 giri prima dell'inverno se la scorta è bassa. D'inverno nella Tundra ci si muove alla metà.
 - **In Regni niente pozioni** (deciso dall'utente: tutte nascoste per ora); più avanti cose vere: Medici, Muratori.
 - Da fare: Granaio, Pozzo, Mercato (le cozze si vendono), il Carro che porta il cibo dei campi lontani, la
-  contentezza, le stagioni disegnate. Da decidere: la Capitale nella Tundra fa fatica (solo Allevamenti da 6 t).
+  contentezza, le stagioni disegnate. 

@@ -115,8 +115,10 @@ test('Regni, cibo: d’inverno i campi non producono; la città affamata perde a
   assert.match(m, /Fame a Capitale: 300 abitanti in meno/);
   assert.equal(cap.pop, 5700);
   assert.ok(DM.incomeMul(G, cap) < 1, 'meno gente, meno rendita');
-  cap.cibo = 500; DM.foodTurn(G, 0);
-  assert.equal(cap.pop, 5757, 'con il cibo torna a crescere (1% a giro)');
+  cap.cibo = 400; DM.foodTurn(G, 0);
+  assert.equal(cap.pop, 5700, 'il cibo basta ma non avanza: la gente non cresce');
+  cap.cibo = 5000; DM.foodTurn(G, 0);
+  assert.equal(cap.pop, 5757, 'scorta piena e cibo in più: cresce (1% a giro)');
 });
 
 test('Regni, cibo: le truppe lontane hanno una scorta per 6 giri, poi hanno fame e perdono vita; niente pozioni', () => {
@@ -129,4 +131,20 @@ test('Regni, cibo: le truppe lontane hanno una scorta per 6 giri, poi hanno fame
   assert.match(DM.unitFoodText(G, u), /lontana da casa/);
   assert.ok(DM.banned(G, 'poz_curatruppe'), 'in Regni niente pozioni');
   assert.match(DM.bannedText('poz_velocita'), /niente pozioni/);
+});
+
+test('Regni, cibo: senza limite di abitanti; con più gente più soldi (ma più piano); i campi non collegati tengono poco; le renne', () => {
+  const G = play(regni()), cap = capOf(G, 0);
+  cap.cibo = 1e6; DM.foodTurn(G, 0);
+  assert.equal(cap.pop, 6060, 'cresce anche oltre i 6.000');
+  cap.pop = 12000;
+  assert.equal(DM.incomeMul(G, cap), 1.5, 'il doppio degli abitanti: una volta e mezza i soldi');
+  const f = { id: 99, o: 0, k: 'campo', x: 0, y: 0, a: 0 };
+  assert.equal(DM.fieldHold(G, f), 30);
+  assert.equal(DM.fieldHold(G, Object.assign({}, f, { k: 'all' })), 10);
+  const t = DM.bAt; DM.bAt = () => 'T';
+  try {
+    assert.equal(DM.fieldYield(G, Object.assign({}, f, { k: 'all' }), 'inv'), 10, 'le renne della Tundra: 10 t');
+    assert.equal(DM.fieldHold(G, Object.assign({}, f, { k: 'all' })), 15);
+  } finally { DM.bAt = t; }
 });

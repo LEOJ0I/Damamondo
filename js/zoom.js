@@ -371,7 +371,7 @@
     } else if (V.selF) {
       const f = V.selF, mine = f.o === G.p && canAct(G);
       html = (mine ? '<button type="button" data-z="del">🗑️ Togli</button>' : '') + '<button type="button" data-z="desel">✖</button>';
-      if (!msg) msg = (f.k === 'campo' ? 'Campo di ' : 'Allevamento di ') + f.f + ' di ' + G.names[f.o] + (DM.fieldLinked(G, f) ? ' · collegato' : ' · non collegato');
+      if (!msg) msg = (f.k === 'campo' ? 'Campo di ' : 'Allevamento di ') + f.f + ' di ' + G.names[f.o] + (DM.fieldLinked(G, f) ? ' · collegato' : ' · non collegato' + (f.o === G.p && DM.fieldHold ? ' · dentro ' + DM.fmtT(f.st || 0) + ' di ' + DM.fmtT(DM.fieldHold(G, f)) + ((f.st || 0) >= DM.fieldHold(G, f) ? ' (pieno: il resto si perde)' : '') : ''));
     } else if (canAct(G)) html = '<button type="button" class="go" data-z="build">🌾 Costruisci</button>';
     if (b.dataset.k !== html) { b.dataset.k = html; b.innerHTML = html; b.hidden = !html; }
     if (m) { m.hidden = !msg; if (m.textContent !== msg) m.innerHTML = esc(msg); }
