@@ -603,7 +603,26 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
 - Per le regole la città resta dov'è (truppe, strade e distanze contano dal punto di sempre): cambia com'è fatta
   dentro. Se un giorno ci sarà l'assedio dentro la città, la piazza da difendere sarà quella nuova.
 
-### 🏪 Il Deposito e lo scambio sicuro (idee della chat del 15 dicembre, da fare dopo; tutto da decidere)
+### 🏪 Il Deposito e lo scambio sicuro (FATTO il 17 dicembre, nel 🧪 Laboratorio)
+- Decisi il 17 dicembre: allo scambio non vanno solo i Carri ma **qualunque truppa che porta cose** (nella Moderna
+  tutte tranne i Soldati: Carro, Nave Carro, Aereo Carro, Nave, Sottomarino, Elicottero, Carrarmato). L'Aereo Carro
+  solo se c'è un Aeroporto entro 1 cm dal Deposito; le navi arrivano entro 1 cm (il Deposito sulla costa).
+  Il Deposito è un **edificio grande** (sulla mappa, come un Accampamento): **15.000 soldi**, vita 5.000, **al
+  massimo 3** a testa, solo in Regni; non ha rendita e non tiene la tua merce (serve solo agli scambi).
+- FATTO: nel Deposito «🤝 Scambi»: scegli con chi, quale tua truppa carica mandi (dai tutto il suo carico) e cosa
+  vuoi (soldi, cibo o un materiale, e quanto). L'altro, nel suo turno, accetta scegliendo una sua truppa che porta
+  quello che hai chiesto, o rifiuta. I bot rispondono subito: accettano se gli conviene (prezzi del Banco, il cibo
+  200 soldi la tonnellata) e hanno una truppa pronta vicino a un loro edificio con la merce.
+- Le truppe dello scambio vanno da sole (dritte, girando gli ostacoli), non contano nelle mosse; se le muovi o
+  spari, lo scambio salta (al ritorno tornano solo libere); i bot non le toccano; niente carichi a mano. Al Deposito
+  la merce resta bloccata; quando ci sono tutte e due si scambia e tornano da sole alla città più vicina, poi le
+  scarichi tu. Se una truppa sparisce o scoppia la guerra lo scambio salta e la merce torna a chi l'aveva portata;
+  se il Deposito è conquistato o distrutto la merce dentro è persa. Se una truppa non trova la strada per 3 giri,
+  lo scambio salta.
+- Attenzione: in Regni i bot dichiarano guerra a tutti al primo giro, quindi con loro si scambia solo dopo la pace.
+- Le idee del 15 dicembre (qui sotto) restano: le rotte commerciali, il filtro parolacce.
+
+#### Le idee della chat del 15 dicembre (tutto da decidere)
 Le idee sono del giocatore, il «come» è una proposta di Claude. Nel riassunto si chiamava «Mercato» (prima «deposito
 di scambio»): deciso il 17 dicembre di chiamarlo **Deposito**, perché il Mercato è l'edificio della città che vende
 il cibo in più. Solo in Regni (il normale si gioca anche su carta: i Carri che vanno da soli non si possono fare).

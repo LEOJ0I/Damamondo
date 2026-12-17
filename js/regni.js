@@ -516,7 +516,7 @@
   const fmtQ = q => DM.fmtT(r1(q));
   // un tuo mezzo con il cibo vicino a una truppa lontana da casa (anche il Carro stesso)
   function foodCart(G, u) {
-    return G.units.find(c => c.o === u.o && !c.carried && c.cg && c.cg.cibo >= FD.troop && Math.hypot(c.x - u.x, c.y - u.y) <= FD.cartNear) || null;
+    return G.units.find(c => c.o === u.o && !c.carried && !c.tr && c.cg && c.cg.cibo >= FD.troop && Math.hypot(c.x - u.x, c.y - u.y) <= FD.cartNear) || null;
   }
   DM.foodCart = foodCart;
   const okCart = (G, c) => G.regni && c && DM.CARGO_CAP[c.t] && c.o === G.p;
@@ -621,6 +621,256 @@
     });
   }
 
+
+  // ======== 🏪 il Deposito e lo scambio sicuro (17 dicembre) ========
+  // Edificio grande (sulla mappa, come un Accampamento): 15.000 soldi, al massimo 3 a testa, solo in Regni.
+  // Lo scambio: chi propone manda una sua truppa che porta cose (Carro, Nave, Elicottero…) con il suo carico; l'altro,
+  // se accetta, manda una sua truppa con quello che gli è stato chiesto. Le truppe dello scambio vanno da sole (non
+  // contano nelle mosse, non combattono); al Deposito la merce resta bloccata finché arrivano tutti e due, poi si
+  // scambia e ognuno torna a casa con la merce dell'altro. Se una truppa sparisce lo scambio salta (la merce torna a
+  // chi l'aveva portata); se il Deposito è conquistato o distrutto, la merce dentro è persa.
+  DM.TRADE = { near: .45, water: 1, stuck: 3, foodValue: 200, depMax: 3 };
+  const addDep = () => {
+    if (!DM.COST || !DM.BUILDING_HP) return;
+    DM.COST.dep = [{ m: 15000, r: {} }];
+    DM.BUILDING_HP.dep = 5000;
+    if (DM.SPAWNS) DM.SPAWNS.dep = '';
+    if (DM.NAMES) DM.NAMES.dep = 'Deposito';
+    DM.SITE_MAX = DM.SITE_MAX || {}; DM.SITE_MAX.dep = DM.TRADE.depMax;
+    if (DM.BUYABLE && !DM.BUYABLE.includes('dep')) DM.BUYABLE.push('dep');
+  };
+  addDep();
+  const setMode0 = DM.setMode;
+  if (setMode0) DM.setMode = function () { const r = setMode0.apply(this, arguments); addDep(); return r; };
+  const maxErr0 = DM.maxError;
+  if (maxErr0) DM.maxError = function (G, k) {
+    if (k !== 'dep') return maxErr0.apply(this, arguments);
+    const n = G.sites.filter(s => s.o === G.p && s.k === 'dep').length + (DM.cur(G).res.dep || 0);
+    return n >= DM.TRADE.depMax ? 'Puoi avere al massimo ' + DM.TRADE.depMax + ' Depositi.' : '';
+  };
+  // il Deposito c'è solo in Regni
+  const banned1 = DM.banned;
+  DM.banned = (G, k) => (k === 'dep' && !(G && G.regni)) || banned1(G, k);
+  const bannedText1 = DM.bannedText;
+  DM.bannedText = k => k === 'dep' ? 'Il Deposito c’è solo in Regni.' : bannedText1(k);
+
+  const atWar = (G, a, b) => a !== b && a >= 0 && b >= 0 && ((DM.dipWar && DM.dipWar(G, a, b)) || (DM.atWar && DM.atWar(G, a, b)));
+  DM.tradeWar = atWar;
+  const alive = (G, o) => o >= 0 && G.players[o] && !G.players[o].out;
+  DM.depUsable = (G, o, d) => !!(G.regni && d && d.k === 'dep' && alive(G, o) && !atWar(G, o, d.o));
+  const airOk = (G, d) => G.sites.some(s => s.k === 'aer' && Math.hypot(s.x - d.x, s.y - d.y) <= 1);
+  const tradeOf = (G, id) => (G.trades || []).find(t => t.id === id) || null;
+  DM.tradeOf = tradeOf;
+  // le cose: { mon, mat: {}, cibo }
+  const emptyG = () => ({ mon: 0, mat: {} });
+  const goodsOf = g => ({ mon: g.mon || 0, mat: Object.assign({}, g.mat || {}), cibo: g.cibo || 0 });
+  const addGoods = (c, g) => {
+    const t = c.cg || (c.cg = emptyG());
+    t.mon = (t.mon || 0) + (g.mon || 0);
+    Object.keys(g.mat || {}).forEach(m => { if (g.mat[m] > 0) t.mat[m] = (t.mat[m] || 0) + g.mat[m]; });
+    if (g.cibo > 0) t.cibo = r1((t.cibo || 0) + g.cibo);
+  };
+  const haveOf = (g, k) => !g ? 0 : k === 'mon' ? g.mon || 0 : k === 'cibo' ? g.cibo || 0 : (g.mat && g.mat[k]) || 0;
+  const takeOne = (c, k, q) => {   // toglie q della cosa k dal carico e la restituisce come "cose"
+    const g = c.cg, out = emptyG();
+    if (k === 'mon') { g.mon -= q; out.mon = q; } else if (k === 'cibo') { g.cibo = r1(g.cibo - q); out.cibo = q; } else { g.mat[k] -= q; out.mat[k] = q; }
+    return out;
+  };
+  const takeAll = c => { const g = goodsOf(c.cg || emptyG()); c.cg = emptyG(); return g; };
+  DM.goodsText = function (g) {
+    const out = [];
+    if (g.mon > 0) out.push(DM.fmtN(g.mon) + ' soldi');
+    Object.keys(g.mat || {}).forEach(m => { if (g.mat[m] > 0) out.push(DM.fmtQty(m, g.mat[m]) + ' di ' + DM.nameOf(m).toLowerCase()); });
+    if (g.cibo > 0) out.push(DM.fmtT(g.cibo) + ' di cibo');
+    return out.join(', ') || 'niente';
+  };
+  const wantGoods = w => { const g = emptyG(); if (w.k === 'mon') g.mon = w.q; else if (w.k === 'cibo') g.cibo = w.q; else g.mat[w.k] = w.q; return g; };
+  DM.wantText = w => DM.goodsText(wantGoods(w));
+  // quanto vale (per i bot): i soldi, i materiali al prezzo del Banco, il cibo 200 soldi la tonnellata
+  DM.goodsValue = function (G, g) {
+    let v = g.mon || 0;
+    Object.keys(g.mat || {}).forEach(m => { const B = DM.BANK && DM.BANK[m]; if (B && g.mat[m] > 0) v += g.mat[m] * (DM.bankPrice ? DM.bankPrice(G, m) : B[1]) / B[0]; });
+    return v + (g.cibo || 0) * DM.TRADE.foodValue;
+  };
+  // le truppe che possono fare uno scambio a questo Deposito: tue, che portano cose, sole (non in un esercito), libere
+  DM.tradeUnits = (G, o, d) => G.units.filter(u => u.o === o && DM.CARGO_CAP[u.t] && !u.carried && !u.tr && !u.g && DM.armyOf(G, u).length === 1 && (u.t !== 'A' || airOk(G, d)));
+  const unlock = u => { if (u) { delete u.tr; delete u.trGo; delete u.trS; } };
+  const unitOf = (G, id, o) => { const u = DM.unitById ? DM.unitById(G, id) : G.units.find(z => z.id === id); return u && u.o === o && G.units.includes(u) ? u : null; };
+
+  DM.proposeTrade = function (G, d, b, u, want) {
+    if (!G.regni) return { err: 'Gli scambi al Deposito ci sono solo in Regni.' };
+    if (!d || d.k !== 'dep' || !G.sites.includes(d)) return { err: 'Scegli un Deposito.' };
+    if (!DM.depUsable(G, G.p, d)) return { err: 'Sei in guerra con chi ha questo Deposito: non lo puoi usare.' };
+    if (b === G.p || !alive(G, b)) return { err: 'Con chi vuoi scambiare?' };
+    if (atWar(G, G.p, b)) return { err: 'Siete in guerra: niente scambi.' };
+    if (!DM.depUsable(G, b, d)) return { err: G.names[b] + ' è in guerra con chi ha questo Deposito.' };
+    if (!u || !DM.tradeUnits(G, G.p, d).includes(u)) return { err: 'Scegli una tua truppa libera che porta cose (l’Aereo Carro solo se c’è un Aeroporto vicino al Deposito).' };
+    if (!(DM.cargoPts(u.cg || emptyG()) > 0)) return { err: 'La truppa è vuota: prima carica la merce che vuoi dare.' };
+    const q = Math.floor(+want.q * (want.k === 'cibo' ? 10 : 1)) / (want.k === 'cibo' ? 10 : 1);
+    if (!(q > 0) || !(want.k === 'mon' || want.k === 'cibo' || (DM.ITEMS || []).includes(want.k))) return { err: 'Che cosa vuoi in cambio, e quanto?' };
+    G.trades = G.trades || [];
+    const t = { id: G.trades.reduce((m, z) => Math.max(m, z.id), 0) + 1, a: G.p, b, dep: d.id, dO: d.o, ua: u.id, give: goodsOf(u.cg), want: { k: want.k, q }, st: 'prop', r: G.round };
+    G.trades.push(t);
+    u.tr = t.id;
+    let msg = '📨 Proposta mandata a ' + G.names[b] + ': dai ' + DM.goodsText(t.give) + ' per ' + DM.wantText(t.want) + '.';
+    if (DM.isBot && DM.isBot(G, b)) msg += ' ' + botAnswer(G, t, d);
+    else msg += ' Risponderà nel suo turno.';
+    return { t, msg };
+  };
+  function startTrade(G, t, v) {
+    t.ub = v.id; t.st = 'go'; v.tr = t.id;
+    const ua = unitOf(G, t.ua, t.a);
+    if (ua) ua.trGo = 'dep';
+    v.trGo = 'dep';
+  }
+  DM.acceptTrade = function (G, t, v) {
+    if (!t || t.st !== 'prop' || t.b !== G.p) return { err: 'Non c’è niente da accettare.' };
+    const d = DM.siteById(G, t.dep);
+    if (!v || !DM.tradeUnits(G, G.p, d).includes(v)) return { err: 'Scegli una tua truppa libera che porta cose.' };
+    if (haveOf(v.cg, t.want.k) + 1e-9 < t.want.q) return { err: 'Su questa truppa non c’è ' + DM.wantText(t.want) + ': prima caricalo.' };
+    startTrade(G, t, v);
+    return { msg: '🤝 Scambio accettato: le truppe partono da sole per il Deposito (non contano nelle mosse).' };
+  };
+  DM.refuseTrade = function (G, t) {
+    if (!t || t.st !== 'prop' || (t.b !== G.p && t.a !== G.p)) return { err: 'Non c’è niente da rifiutare.' };
+    t.st = 'off'; unlock(unitOf(G, t.ua, t.a));
+    return { msg: t.a === G.p ? 'Proposta ritirata.' : 'Proposta rifiutata.' };
+  };
+  // il bot risponde subito: accetta se gli conviene e ha (o può caricare) quello che gli chiedi
+  function botAnswer(G, t, d) {
+    const give = DM.goodsValue(G, t.give), get = DM.goodsValue(G, wantGoods(t.want));
+    if (give < get * .9) { t.st = 'off'; unlock(unitOf(G, t.ua, t.a)); return G.names[t.b] + ' rifiuta: non gli conviene.'; }
+    const k = t.want.k, q = t.want.q;
+    for (const v of DM.tradeUnits(G, t.b, d)) {
+      if (haveOf(v.cg, k) >= q) { startTrade(G, t, v); return G.names[t.b] + ' accetta! Le truppe partono da sole per il Deposito.'; }
+      const s = G.sites.find(z => z.o === t.b && Math.hypot(z.x - v.x, z.y - v.y) <= 1 && (k === 'cibo' ? popSite(mainOf(G, z)) && (mainOf(G, z).cibo || 0) >= q : haveOf(z.inv, k) >= q));
+      if (!s) continue;
+      const room = k === 'cibo' ? DM.foodRoom(v) : DM.cargoRoom(v, k);
+      if (room + 1e-9 < q) continue;
+      if (k === 'cibo') { mainOf(G, s).cibo -= q; addGoods(v, { cibo: q }); } else if (k === 'mon') { s.inv.mon -= q; addGoods(v, { mon: q }); } else { s.inv.mat[k] -= q; addGoods(v, { mat: { [k]: q } }); }
+      startTrade(G, t, v);
+      return G.names[t.b] + ' accetta! Le truppe partono da sole per il Deposito.';
+    }
+    t.st = 'off'; unlock(unitOf(G, t.ua, t.a));
+    return G.names[t.b] + ' rifiuta: non ha una truppa pronta con quella merce.';
+  }
+  // lo scambio salta: chi aveva portato la merce se la riprende (se il Deposito c'è ancora) e torna libero
+  function fail(G, t, why, lost) {
+    if (t.st === 'off' || t.st === 'done') return '';
+    const back = t.st !== 'back';
+    t.st = 'off';
+    [[t.ua, t.a, 'inA'], [t.ub, t.b, 'inB']].forEach(([id, o, k]) => {
+      const u = id !== undefined ? unitOf(G, id, o) : null;
+      if (u && back && t[k] && !lost) addGoods(u, t[k]);
+      unlock(u);
+    });
+    delete t.inA; delete t.inB;
+    return '🤝 Lo scambio tra ' + G.names[t.a] + ' e ' + G.names[t.b] + ' salta: ' + why + (lost ? ' La merce nel Deposito è persa.' : '');
+  }
+  DM.failTrade = fail;
+  // un passo da solo verso (tx, ty): in linea dritta, girando un po' se c'è un ostacolo
+  function autoStep(G, u, tx, ty, reach) {
+    const d0 = Math.hypot(tx - u.x, ty - u.y);
+    if (d0 <= reach) return 'arrived';
+    const budget = Math.max(DM.speedAt(G, u, u.x, u.y), .3) * (DM.MOVES_PER_TURN && DM.MOVES_PER_TURN[u.t] || 1);
+    let best = null, bd = d0;
+    for (const off of [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.5, -1.5]) {
+      const a = Math.atan2(ty - u.y, tx - u.x) + off;
+      let x = u.x, y = u.y;
+      for (let L = .05; L <= budget + 1e-9; L += .05) {
+        const nx = u.x + Math.cos(a) * L, ny = u.y + Math.sin(a) * L;
+        if (!DM.canStand(G, u.t, nx, ny, u.o)) break;
+        x = nx; y = ny;
+        if (Math.hypot(tx - x, ty - y) <= reach * .8) break;
+      }
+      const dd = Math.hypot(tx - x, ty - y);
+      if (dd < bd - .05) { bd = dd; best = [x, y]; }
+      if (best && off === 0) break;
+    }
+    if (!best) return 'stuck';
+    u.x = +best[0].toFixed(3); u.y = +best[1].toFixed(3);
+    return bd <= reach ? 'arrived' : 'moved';
+  }
+  const reachOf = u => DM.TROOPS[u.t] && DM.TROOPS[u.t].kind === 'sea' ? DM.TRADE.water : DM.TRADE.near;
+  const homeOf = (G, u) => G.sites.filter(s => s.o === u.o && popSite(s)).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0] || null;
+  // all'inizio del turno di o: i controlli di tutti gli scambi, poi le sue truppe dello scambio fanno il loro passo
+  DM.tradeTurn = function (G, o) {
+    if (!G.regni || !G.trades || !G.trades.length) return '';
+    const msgs = [], mine = t => t.a === o || t.b === o;
+    G.trades.forEach(t => {
+      if (t.st !== 'prop' && t.st !== 'go' && t.st !== 'back') return;
+      const d = DM.siteById(G, t.dep), ua = unitOf(G, t.ua, t.a), ub = t.ub !== undefined ? unitOf(G, t.ub, t.b) : null;
+      let m = '';
+      if (t.st !== 'back') {
+        if (!d || !G.sites.includes(d)) m = fail(G, t, 'il Deposito è stato distrutto.', true);
+        else if (d.o !== t.dO) m = fail(G, t, 'il Deposito è stato conquistato.', true);
+        else if (atWar(G, t.a, t.b) || !DM.depUsable(G, t.a, d) || !DM.depUsable(G, t.b, d)) m = fail(G, t, 'è scoppiata la guerra.');
+        else if (!ua || (t.st === 'go' && !ub)) m = fail(G, t, 'una delle truppe non c’è più.');
+      }
+      if (m) { if (mine(t)) msgs.push(m); return; }
+      if (t.st === 'prop') { if (t.b === o) msgs.push('📨 ' + G.names[t.a] + ' ti propone uno scambio: ' + DM.goodsText(t.give) + ' per ' + DM.wantText(t.want) + '. Tocca il Deposito per rispondere.'); return; }
+      // il passo delle truppe di o
+      [[ua, 'inA'], [ub, 'inB']].forEach(([u, k]) => {
+        if (!u || u.o !== o || !u.tr) return;
+        if (u.trGo === 'dep') {
+          if (t[k]) return;   // è già lì e aspetta
+          const r = autoStep(G, u, d.x, d.y, reachOf(u));
+          if (r === 'stuck') { u.trS = (u.trS || 0) + 1; if (u.trS >= DM.TRADE.stuck) msgs.push(fail(G, t, 'la truppa di ' + G.names[o] + ' non trova la strada per il Deposito.')); return; }
+          u.trS = 0;
+          if (r === 'arrived') {
+            t[k] = u === ua ? takeAll(u) : takeOne(u, t.want.k, t.want.q);
+            msgs.push('🏪 La tua truppa è al Deposito e ha scaricato ' + DM.goodsText(t[k]) + ' (bloccato finché arriva anche l’altra).');
+          }
+        } else if (u.trGo === 'home') {
+          const h = homeOf(G, u);
+          const r = h ? autoStep(G, u, h.x, h.y, 1) : 'arrived';
+          if (r === 'stuck') { u.trS = (u.trS || 0) + 1; if (u.trS >= DM.TRADE.stuck) { unlock(u); msgs.push('🏠 La tua truppa non trova la strada di casa: ora la guidi tu.'); } return; }
+          if (r === 'arrived') { unlock(u); msgs.push('🏠 La tua truppa è tornata a casa con ' + DM.goodsText(goodsOf(u.cg || emptyG())) + ': scaricala dove vuoi.'); }
+        }
+      });
+      if (t.st === 'go' && t.inA && t.inB && ua && ub) {   // tutti e due al Deposito: lo scambio
+        addGoods(ua, t.inB); addGoods(ub, t.inA);
+        delete t.inA; delete t.inB;
+        t.st = 'back'; ua.trGo = ub.trGo = 'home';
+        msgs.push('🤝 Scambio fatto al Deposito tra ' + G.names[t.a] + ' e ' + G.names[t.b] + '! Le truppe tornano a casa da sole.');
+      }
+      if (t.st === 'back' && !(ua && ua.tr === t.id) && !(ub && ub.tr === t.id)) t.st = 'done';
+    });
+    G.trades = G.trades.filter(t => t.st === 'prop' || t.st === 'go' || t.st === 'back' || G.round - t.r < 48);
+    return msgs.length ? ' ' + msgs.join(' ') : '';
+  };
+  // chi prende in mano una truppa dello scambio (la muove o spara): lo scambio salta (al ritorno: torna libera)
+  const grab = (G, u) => {
+    let m = '';
+    DM.armyOf(G, u).filter(v => v.tr).forEach(v => {
+      const t = tradeOf(G, v.tr);
+      if (t && (t.st === 'prop' || t.st === 'go')) m += fail(G, t, 'hai preso in mano la tua truppa.') + ' ';
+      unlock(v);
+    });
+    return m;
+  };
+  const moveUnit0 = DM.moveUnit;
+  if (moveUnit0) DM.moveUnit = function (G, u) {
+    if (!(G && G.regni && u && u.o === G.p && DM.armyOf(G, u).some(v => v.tr))) return moveUnit0.apply(this, arguments);
+    if (DM.isBot && DM.isBot(G, G.p)) return 'Sta facendo uno scambio: va da sola.';   // i bot non toccano le truppe dello scambio
+    const pre = grab(G, u), r = moveUnit0.apply(this, arguments);
+    return typeof r === 'string' ? pre + r : r;
+  };
+  const shootAt0 = DM.shootAt;
+  if (shootAt0) DM.shootAt = function (G, u) {
+    if (!(G && G.regni && u && u.o === G.p && u.tr)) return shootAt0.apply(this, arguments);
+    if (DM.isBot && DM.isBot(G, G.p)) return 'Sta facendo uno scambio: non combatte.';
+    const pre = grab(G, u), r = shootAt0.apply(this, arguments);
+    if (r && typeof r === 'object' && typeof r.msg === 'string') r.msg = pre + r.msg;
+    return typeof r === 'string' ? pre + r : r;
+  };
+  // durante lo scambio niente carichi a mano
+  const busy = 'Questa truppa sta facendo uno scambio: niente carichi finché non torna a casa.';
+  ['loadCargo', 'unloadCargo', 'loadFood', 'unloadFood', 'loadFieldFood'].forEach(k => {
+    const f0 = DM[k];
+    if (f0) DM[k] = function (G, c) { return G && G.regni && c && c.tr ? busy : f0.apply(this, arguments); };
+  });
+
   // appena la partita comincia (tutte le Capitali al loro posto): abitanti, scorte e Campi di base per tutti
   DM.foodInit = G => { if (G.regni && G.phase === 'play' && !G.bat) G.players.forEach((q, o) => { if (!q.out) init(G, o); }); };
   const place0 = DM.placeCapital;
@@ -629,7 +879,7 @@
   const endTurn0 = DM.endTurn;
   DM.endTurn = function (G) {
     const r = endTurn0.apply(this, arguments);
-    return G.regni && G.phase === 'play' ? r + DM.foodTurn(G, G.p) : r;
+    return G.regni && G.phase === 'play' ? r + DM.foodTurn(G, G.p) + DM.tradeTurn(G, G.p) : r;
   };
   // da lontano, sulle proprie città: la scorta in giri (verde, gialla, rossa)
   DM.drawFoodBadges = function (cx, G, Z) {

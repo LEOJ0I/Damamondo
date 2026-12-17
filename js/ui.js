@@ -385,6 +385,7 @@
       (G.regni && DM.unitFoodText && u.o === (DM.viewer ? DM.viewer(G) : G.p) ? DM.unitFoodText(G, u) : '');
     const hs = A.filter(v => v.hn).map(v => v.hn);   // 📜 gli eroi (🧪 la Storia)
     if (hs.length) s += '<br>⭐ ' + (hs.length > 1 ? 'Eroi: ' : 'Eroe: ') + hs.map(esc).join(', ');
+    if (u.tr && G.regni) s += '<br>🤝 ' + (u.trGo === 'home' ? 'Torna a casa da sola dopo lo scambio' : 'Fa uno scambio al Deposito') + ': va da sola e non conta nelle mosse (se la muovi tu, ' + (u.trGo === 'home' ? 'torna libera' : 'lo scambio salta') + ').';
     if (u.cg) s += '<br>Carico: ' + DM.fmtInv(u.cg) + (u.cg.cibo > 0 ? ' · 🌾 ' + DM.fmtT(u.cg.cibo) + ' di cibo' : '') + ` (${DM.cargoPts(u.cg)}/${DM.CARGO_CAP[u.t]} punti)`;
     if (look) return s + '<br><small>Truppa di ' + G.names[u.o] + allyMark(u.o) + '.</small>';
     if (u.o === G.p && u.g && !ui.mode) s += '<div class="r"><small>Fai uscire una truppa:</small>' + A.map(v => btn('leave', DM.trName(v.t, v.o) + ' ' + v.hp, v.id)).join('') + '</div>';
@@ -428,6 +429,7 @@
       (G.regni && DM.foodInfo && DM.foodInfo(G, s) ? foodLine(DM.foodInfo(G, s), s.o === G.p || s.o === (DM.viewer ? DM.viewer(G) : G.p)) : '') +
       (!mine ? `<br>Contiene: ${DM.fmtInv(I)}` + (inside.length ? '<br>Truppe dentro: ' + DM.composition(inside) : '') : '');
     if (s.siege) return `<b style="color:${pcol(s.o)}">🏰 La città di ${G.names[s.o]}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}<br><small>Se la distruggono, vince chi attacca. Il cerchio giallo è la piazza: chi attacca vince anche se la tiene per ${DM.SIEGE_HOLD} turni di fila.<br>${DM.siegeGroundText(G)}</small>`;   // 🧪 Assedio
+    if (s.k === 'dep' && G.regni) h += depUI(s);   // 🧪 👑 il Deposito: gli scambi
     const inner = G.sites.filter(z => z.par === s.id);
     if (inner.length && mine) h += row(inner.map(z => btn('opensite', 'Apri ' + (z.k === 'aer' ? 'l’Aeroporto' : 'il Porto'), z.id)).join(''));
     if (s.par && DM.siteById(G, s.par)) h += row(btn('opensite', '← Torna a ' + DM.nameOf(DM.siteById(G, s.par).k), s.par));
@@ -476,6 +478,38 @@
         return `<div><b>${DM.trName(c.t, c.o)}</b> ${DM.cargoPts(g)}/${DM.CARGO_CAP[c.t]} punti · ${DM.fmtInv(g)}${fc ? ' · 🌾 ' + DM.fmtT(g.cibo) + ' di cibo' : ''}` +
           row(here.filter(m => DM.canLoad(c, m)).map(m => btn('load', 'Carica ' + lab(m), c.id + ':' + m)).join('') + food + on.map(m => btn('unload', 'Scarica ' + lab(m), c.id + ':' + m)).join('') + (on.length ? btn('unload', 'Scarica tutto', c.id + ':') : '')) + '</div>';
       }).join('') + '</div>';
+  }
+
+  // 🧪 👑 Regni: il Deposito. Gli scambi di chi guarda e, nel suo turno, la proposta nuova
+  function depUI(s) {
+    const me = DM.viewer ? DM.viewer(G) : G.p, turn = me === G.p && !waitNet() && !botNow() && G.phase === 'play';
+    const st = { prop: 'aspetta la risposta', go: 'le truppe vanno al Deposito', back: 'le truppe tornano a casa' };
+    const list = (G.trades || []).filter(t => t.dep === s.id && st[t.st] && (t.a === me || t.b === me));
+    let h = '<div class="road"><b>🏪 Scambi</b><small> (la merce viaggia davvero: le truppe dello scambio vanno da sole e non contano nelle mosse)</small>';
+    list.forEach(t => {
+      const here = [t.inA ? G.names[t.a] : '', t.inB ? G.names[t.b] : ''].filter(Boolean);
+      h += `<div class="r"><span>${esc(G.names[t.a])} dà <b>${DM.goodsText(t.give)}</b> ⇄ ${esc(G.names[t.b])} dà <b>${DM.wantText(t.want)}</b><br><small>${st[t.st]}${here.length ? ' · già arrivato: ' + here.map(esc).join(', ') : ''}</small></span></div>`;
+      if (!turn || t.st !== 'prop') return;
+      if (t.b === me) {
+        const us = DM.tradeUnits(G, me, s).filter(u => DM.goodsValue && ((t.want.k === 'mon' ? (u.cg && u.cg.mon) : t.want.k === 'cibo' ? (u.cg && u.cg.cibo) : (u.cg && u.cg.mat[t.want.k])) || 0) >= t.want.q);
+        h += us.length ? '<div class="r"><label>Manda: <select id="tdA' + t.id + '">' + us.map(u => `<option value="${u.id}">${DM.trName(u.t, u.o)} (${DM.goodsText(Object.assign({ mat: {} }, u.cg))})</option>`).join('') + '</select></label>' + btn('tradeok', '✅ Accetta', t.id, 'go') + btn('tradeno', 'Rifiuta', t.id) + '</div>'
+          : '<div class="r"><small>Per accettare carica ' + DM.wantText(t.want) + ' su una tua truppa che porta cose, poi torna qui.</small>' + btn('tradeno', 'Rifiuta', t.id) + '</div>';
+      } else h += row(btn('tradeno', 'Ritira la proposta', t.id));
+    });
+    if (turn && DM.depUsable(G, me, s)) {
+      const who = G.players.map((q, i) => i).filter(i => i !== me && !G.players[i].out && !DM.tradeWar(G, me, i) && DM.depUsable(G, i, s));
+      const us = DM.tradeUnits(G, me, s).filter(u => u.cg && DM.cargoPts(u.cg) > 0);
+      if (!who.length) h += '<br><small>Non c’è nessuno con cui scambiare (con chi sei in guerra non si scambia).</small>';
+      else if (!us.length) h += '<br><small>Per proporre uno scambio carica la merce su una tua truppa che porta cose (Carro, Nave, Elicottero…): poi la proponi qui in cambio di qualcosa.</small>';
+      else {
+        const things = [['mon', 'soldi'], ['cibo', 'cibo (t)']].concat(DM.MATERIALS.map(m => [m, DM.nameOf(m).toLowerCase() + ' (kg)']));
+        h += '<div class="r"><label>Con: <select id="tdP">' + who.map(i => `<option value="${i}">${esc(G.names[i])}</option>`).join('') + '</select></label>' +
+          '<label>Mandi: <select id="tdU">' + us.map(u => `<option value="${u.id}">${DM.trName(u.t, u.o)} (${DM.goodsText(Object.assign({ mat: {} }, u.cg))})</option>`).join('') + '</select></label></div>' +
+          '<div class="r"><label>Vuoi: <select id="tdW">' + things.map(([k, n]) => `<option value="${k}">${n}</option>`).join('') + '</select></label>' +
+          '<label>Quanto: <input type="number" id="tdQ" min="0" inputmode="numeric"></label>' + btn('tradeprop', '📨 Proponi', '', 'go') + '</div>';
+      }
+    } else if (!DM.depUsable(G, me, s)) h += '<br><small>Sei in guerra con chi ha questo Deposito: non lo puoi usare.</small>';
+    return h + '</div>';
   }
 
   // strade: soldi e materiali vanno istantaneamente negli altri tuoi edifici collegati
@@ -665,7 +699,7 @@
   }
 
   // Negozio: tutto quello che si compra, con il costo; più chiaro quello che qui non si può comprare
-  const SHOP = [['Truppe', ['S', 'N', 'E', 'T', 'U', 'C', 'X', 'A']], ['Edifici (vanno nella riserva)', ['acc', 'citta', 'porto', 'aer', 'col', 'min', 'grotta']],
+  const SHOP = [['Truppe', ['S', 'N', 'E', 'T', 'U', 'C', 'X', 'A']], ['Edifici (vanno nella riserva)', ['acc', 'citta', 'porto', 'aer', 'col', 'min', 'grotta', 'dep']],
     ['Difese (vanno nella riserva)', ['mina', 'muro']],
     ['Ponti (a pezzi da 1 cm)', ['ponte1']], ['Miglioramenti (restano nell’edificio, come le pozioni)', ['upg_ponte', 'upg_muro', 'upg_mina']], ['Armi', ['bomba', 'superbomba']], ['Pozioni', Object.keys(DM.POTIONS)]];
   // l'icona della Bomba e della Superbomba (Antichità: Frecce infuocate e Fulmine; Medioevo: Pioggia di fuoco e di meteore)
@@ -733,7 +767,8 @@
     if (!cl) b.push(a('roadmode', '🛣️', 'Strada'));
     if (I.mat.bomba > 0 && DM.BOMB.bomba.from.includes(s.k)) b.push(a('bombmode', bombIco(false), pv ? 'Razzi' : md ? 'Fuoco' : an ? 'Frecce' : 'Bomba', 'bomba'));
     if (I.mat.superbomba > 0 && DM.BOMB.superbomba.from.includes(s.k)) b.push(a('bombmode', bombIco(true), pv ? 'Polveriera' : md ? 'Meteore' : an ? 'Fulmine' : 'Super', 'superbomba'));
-    b.push(a('more', ui.more ? '✕' : '⋯', ui.more ? 'Chiudi' : 'Altro', undefined, ui.more ? 'on' : ''));
+    if (s.k === 'dep' && G.regni) b.push(a('more', '🤝', ui.more ? 'Chiudi' : 'Scambi', undefined, ui.more ? 'on' : 'go'));   // 🧪 👑 il Deposito
+    else b.push(a('more', ui.more ? '✕' : '⋯', ui.more ? 'Chiudi' : 'Altro', undefined, ui.more ? 'on' : ''));
     return `<div class="ba">${b.join('')}</div>`;
   }
   // di chi è il fumetto: l'edificio scelto, la truppa scelta, oppure la truppa avversaria toccata (solo da guardare)
@@ -836,7 +871,7 @@
   }
 
   // Riserva: un pannello a tessere (truppe col colore del giocatore, edifici, ponti e mura). Si tocca una tessera, poi la mappa.
-  const RES_ICON = { acc: '⛺', citta: '🏘️', porto: '⚓', aer: '🛫', col: '🌾', min: '⛏️', mina: '💥', muro: '🧱', cap: '🏰', grotta: '🐉' };
+  const RES_ICON = { acc: '⛺', citta: '🏘️', porto: '⚓', aer: '🛫', col: '🌾', min: '⛏️', mina: '💥', muro: '🧱', cap: '🏰', grotta: '🐉', dep: '🏪' };
   const resIcon = k => k.startsWith('ponte') ? (DM.isOld && DM.isOld() ? '🪵' : '🌉') : RES_ICON[k] || '🏗️';
   function resWhy(k) {   // perché per ora non si può mettere (la tessera è più chiara, ma si può scegliere lo stesso)
     const own = kk => G.sites.some(z => z.o === G.p && z.k === kk);
@@ -1152,6 +1187,9 @@
     loadfood: id => { ui.msg = DM.loadFood(G, DM.unitById(G, id), ui.selB, ui.cargoQty); },
     unloadfood: id => { ui.msg = DM.unloadFood(G, DM.unitById(G, id), ui.selB, ui.cargoQty); },
     fieldfood: id => { ui.msg = DM.loadFieldFood(G, DM.unitById(G, id)); },
+    tradeprop: () => { const r = DM.proposeTrade(G, ui.selB, +$('tdP').value, DM.unitById(G, +$('tdU').value), { k: $('tdW').value, q: +$('tdQ').value }); ui.msg = r.err || r.msg; },
+    tradeok: id => { const t = DM.tradeOf(G, +id), sel = $('tdA' + id), r = DM.acceptTrade(G, t, sel ? DM.unitById(G, +sel.value) : null); ui.msg = r.err || r.msg; },
+    tradeno: id => { const r = DM.refuseTrade(G, DM.tradeOf(G, +id)); ui.msg = r.err || r.msg; },
     cedekeep: () => { ui.keep = !ui.keep; },
     cedesnap: () => {
       const cd = ui.cede; cd.noSnap = !cd.noSnap;

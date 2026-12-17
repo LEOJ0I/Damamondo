@@ -255,3 +255,80 @@ test('Regni, Municipio: si sposta dentro la città (gratis la prima volta, poi 2
   // un Granaio non può stare sulla piazza nuova
   G.p = 1; assert.match(DM.hallCheck(G, cap, cap.x, cap.y).err, /Non è tuo/);
 });
+
+// ---- 🏪 il Deposito e lo scambio sicuro ----
+test('Regni, Deposito: si compra (15.000 soldi, al massimo 3) solo in Regni', () => {
+  const G = play(regni()), cap = capOf(G, 0);
+  assert.equal(DM.COST.dep[0].m, 15000);
+  assert.ok(!DM.banned(G, 'dep'));
+  assert.ok(DM.banned(Object.assign({}, G, { regni: 0 }), 'dep'), 'nel Damamondo normale no');
+  cap.inv.mon = 1e6;
+  for (let i = 0; i < 3; i++) assert.doesNotMatch(DM.buy(G, cap, 'dep'), /massimo|non/i);
+  assert.match(DM.buy(G, cap, 'dep'), /al massimo 3 Depositi/);
+});
+
+const tradeSetup = () => {
+  const G = play(regni()), cap = capOf(G, 0);
+  G.dip = 0;   // nessuna guerra
+  const d = DM.addSite(G, 0, 'dep', cap.x + .8, cap.y + .6);
+  const a = DM.addUnit(G, 'C', 0, cap.x + .3, cap.y + .3); a.cg = { mon: 0, mat: { ferro: 500 } };
+  const b = DM.addUnit(G, 'C', 1, cap.x + 2, cap.y + .6); b.cg = { mon: 20000, mat: {} };
+  return { G, d, a, b };
+};
+const turnOf = (G, o) => { G.p = o; return DM.tradeTurn(G, o); };
+test('Regni, scambio: proposta, accettata, le truppe vanno da sole al Deposito, si scambia e tornano a casa', () => {
+  const { G, d, a, b } = tradeSetup();
+  const r = DM.proposeTrade(G, d, 1, a, { k: 'mon', q: 20000 });
+  assert.ok(!r.err, r.err);
+  assert.equal(a.tr, r.t.id);
+  assert.match(turnOf(G, 1), /ti propone uno scambio/);
+  assert.ok(!DM.acceptTrade(G, r.t, b).err);
+  let msg = '';
+  for (let i = 0; i < 12 && r.t.st === 'go'; i++) msg += turnOf(G, i % 2);
+  assert.match(msg, /Scambio fatto/);
+  assert.equal(a.cg.mon, 20000, 'il Carro di 0 ora porta i soldi');
+  assert.equal(b.cg.mat.ferro, 500, 'il Carro di 1 ora porta il ferro');
+  assert.ok(!a.mc && !G.moved, 'non contano nelle mosse');
+  for (let i = 0; i < 30 && r.t.st === 'back'; i++) msg += turnOf(G, i % 2);
+  assert.equal(r.t.st, 'done');
+  assert.match(msg, /tornata a casa/);
+  assert.ok(!a.tr && !b.tr, 'tornate libere');
+});
+
+test('Regni, scambio: se una truppa sparisce salta (la merce torna a chi l’aveva portata); se la prendi in mano salta', () => {
+  let { G, d, a, b } = tradeSetup();
+  let t = DM.proposeTrade(G, d, 1, a, { k: 'mon', q: 20000 }).t;
+  G.p = 1; DM.acceptTrade(G, t, b);
+  for (let i = 0; i < 12 && !t.inA; i++) turnOf(G, 0);
+  assert.ok(t.inA, 'il ferro è nel Deposito');
+  assert.ok(!a.cg.mat.ferro);
+  G.units = G.units.filter(u => u !== b);
+  assert.match(turnOf(G, 0), /salta: una delle truppe non c’è più/);
+  assert.equal(a.cg.mat.ferro, 500, 'il ferro torna sul Carro');
+  assert.ok(!a.tr);
+  // la prendi in mano: salta
+  ({ G, d, a, b } = tradeSetup());
+  t = DM.proposeTrade(G, d, 1, a, { k: 'mon', q: 20000 }).t;
+  G.p = 0;
+  assert.match(String(DM.moveUnit(G, a, a.x + .2, a.y)), /salta/);
+  assert.equal(t.st, 'off');
+  // il Deposito conquistato: la merce dentro è persa
+  ({ G, d, a, b } = tradeSetup());
+  t = DM.proposeTrade(G, d, 1, a, { k: 'mon', q: 20000 }).t;
+  G.p = 1; DM.acceptTrade(G, t, b);
+  for (let i = 0; i < 12 && !t.inA; i++) turnOf(G, 0);
+  d.o = 1;
+  assert.match(turnOf(G, 0), /conquistato.*persa/);
+  assert.ok(!a.cg.mat.ferro);
+});
+
+test('Regni, scambio: un bot accetta se gli conviene e ha la merce, se no rifiuta', () => {
+  const { G, d, a, b } = tradeSetup();
+  DM.setBot(G, 1, 'normale');
+  const r = DM.proposeTrade(G, d, 1, a, { k: 'mon', q: 9e6 });
+  assert.match(r.msg, /rifiuta: non gli conviene/);
+  assert.ok(!a.tr);
+  const r2 = DM.proposeTrade(G, d, 1, a, { k: 'mon', q: 1000 });
+  assert.match(r2.msg, /accetta/);
+  assert.equal(r2.t.ub, b.id);
+});

@@ -275,7 +275,7 @@
   };
 
   // ---- un edificio (usato anche dalle animazioni) ----
-  const ICON = { porto: 1, aer: 1, col: 1 }, FILL = { porto: '#1e6fd9', aer: '#ffffff', col: '#6ab04c' }, INK = { porto: '#fff', aer: '#111', col: '#fff' };
+  const ICON = { porto: 1, aer: 1, col: 1, dep: 1 }, FILL = { porto: '#1e6fd9', aer: '#ffffff', col: '#6ab04c', dep: '#b07a3c' }, INK = { porto: '#fff', aer: '#111', col: '#fff', dep: '#fff' };
   // simboli disegnati a mano (i caratteri ✈ ⚓ non ci sono su tutti i telefoni)
   function glyph(cx, k, x, y, z) {
     cx.save(); cx.translate(x, y); cx.scale(z, z);
@@ -288,6 +288,8 @@
     } else if (k === 'porto') {   // ancora
       cx.arc(0, -.55, .18, 0, 7); cx.moveTo(0, -.37); cx.lineTo(0, .65); cx.moveTo(-.35, -.15); cx.lineTo(.35, -.15);
       cx.moveTo(-.6, .2); cx.quadraticCurveTo(-.5, .7, 0, .65); cx.quadraticCurveTo(.5, .7, .6, .2); cx.stroke();
+    } else if (k === 'dep') {   // 🧪 👑 il Deposito: una cassa
+      cx.rect(-.6, -.6, 1.2, 1.2); cx.moveTo(-.6, -.6); cx.lineTo(.6, .6); cx.moveTo(.6, -.6); cx.lineTo(-.6, .6); cx.stroke();
     } else {   // fiore
       for (let i = 0; i < 5; i++) { cx.moveTo(0, 0); cx.arc(Math.cos(i * 1.257) * .4, Math.sin(i * 1.257) * .4, .25, 0, 7); }
       cx.fill();
