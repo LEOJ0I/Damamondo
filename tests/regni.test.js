@@ -148,3 +148,53 @@ test('Regni, cibo: senza limite di abitanti; con più gente più soldi (ma più 
     assert.equal(DM.fieldHold(G, Object.assign({}, f, { k: 'all' })), 15);
   } finally { DM.bAt = t; }
 });
+
+// ---- 🏗️ gli edifici della città: Granaio, Pozzo, Mercato ----
+const spot = (G, s, k) => {   // un posto buono dentro la città
+  for (let r = .15; r < .4; r += .02) for (let i = 0; i < 24; i++) {
+    const x = s.x + Math.cos(i / 24 * 6.283) * r, y = s.y + Math.sin(i / 24 * 6.283) * r;
+    if (!DM.fieldCheck(G, k, x, y, 0).err) return [x, y];
+  }
+  return null;
+};
+test('Regni, edifici: il Granaio va dentro la città (fuori dalla piazza), uno solo, e costa 8.000 soldi', () => {
+  const G = play(regni()), cap = capOf(G, 0), m0 = cap.inv.mon;
+  assert.match(DM.fieldCheck(G, 'granaio', cap.x + 1.5, cap.y, 0).err, /dentro una tua Città/);
+  assert.match(DM.fieldCheck(G, 'granaio', cap.x + .05, cap.y, 0).err, /piazza/);
+  const p = spot(G, cap, 'granaio');
+  assert.ok(p, 'c’è posto per il Granaio');
+  const r = DM.placeField(G, 'granaio', p[0], p[1], 0);
+  assert.ok(!r.err, r.err);
+  assert.equal(r.f.c, cap.id);
+  assert.equal(cap.inv.mon, m0 - 8000);
+  assert.match(r.msg, /Granaio costruito.*18 giri/);
+  const q = spot(G, cap, 'pozzo');
+  assert.ok(q && !DM.placeField(G, 'pozzo', q[0], q[1], 0).err, 'accanto ci sta un Pozzo');
+  assert.match(DM.fieldCheck(G, 'granaio', cap.x - p[0] + cap.x, cap.y - p[1] + cap.y, 0).err || '', /già il suo Granaio|C’è già|strada|piazza/);
+  assert.deepEqual(DM.foodInfo(G, cap).edifici, ['granaio', 'pozzo']);
+  assert.equal(DM.foodInfo(G, cap).keep, 18);
+});
+
+test('Regni, edifici: col Granaio la scorta tiene 18 giri, col Pozzo si cresce del 2%, il Mercato vende quello che avanza', () => {
+  const G = play(regni()), cap = capOf(G, 0);
+  const pop0 = cap.pop; cap.cibo = 1e6; DM.foodTurn(G, 0);
+  assert.equal(Math.round(cap.cibo), Math.round(pop0 * .015 * 6), 'senza Granaio: 6 giri');
+  let p = spot(G, cap, 'granaio'); DM.placeField(G, 'granaio', p[0], p[1], 0);
+  p = spot(G, cap, 'pozzo'); DM.placeField(G, 'pozzo', p[0], p[1], 0);
+  p = spot(G, cap, 'mercato'); assert.ok(!DM.placeField(G, 'mercato', p[0], p[1], 0).err);
+  const pop = cap.pop, m0 = cap.inv.mon;
+  cap.cibo = 1e4; const msg = DM.foodTurn(G, 0);
+  assert.equal(Math.round(cap.cibo), Math.round(pop * .015 * 18), 'col Granaio: 18 giri');
+  assert.equal(cap.pop, Math.ceil(pop * 1.02), 'col Pozzo: +2%');
+  assert.ok(cap.inv.mon > m0, 'il Mercato ha venduto');
+  assert.match(msg, /Mercato .* vende .*soldi/);
+});
+
+test('Regni, edifici: chi conquista la città li prende; se la città sparisce spariscono anche loro', () => {
+  const G = play(regni()), cap = capOf(G, 0);
+  const p = spot(G, cap, 'granaio'); const f = DM.placeField(G, 'granaio', p[0], p[1], 0).f;
+  cap.o = 1; DM.syncCity(G);
+  assert.equal(f.o, 1);
+  G.sites = G.sites.filter(s => s !== cap); DM.syncCity(G);
+  assert.ok(!G.fields.includes(f));
+});

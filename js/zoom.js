@@ -204,7 +204,9 @@
     // la piazza
     g.fillStyle = '#ddd0ad'; g.beginPath(); g.arc(s.x, s.y, C.plaza, 0, 7); g.fill();
     g.strokeStyle = '#b9a67c'; g.lineWidth = .004; g.stroke();
-    C.houses.forEach(h => house(g, h));
+    // 🏗️ le case sotto un edificio della città (Granaio, Pozzo, Mercato) lasciano il posto
+    const cb = (G.fields || []).filter(f => f.c === s.id && DM.fieldRectDist);
+    C.houses.forEach(h => { if (!cb.some(f => DM.fieldRectDist(f, h[0], h[1]) < h[2] * .85)) house(g, h); });
     // il palazzo (Capitale) o il municipio, col tetto del colore del giocatore e la bandiera
     const w = s.k === 'cap' ? .1 : .065, d = s.k === 'cap' ? .07 : .045;
     g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(s.x - w / 2 + .008, s.y - d / 2 + .009, w, d);
@@ -273,7 +275,8 @@
     const vis = (x, y, r) => x + r > x0 && x - r < x0 + W / s && y + r > y0 && y - r < y0 + H / s;
     // 🧪 👑 Regni: mentre costruisci, la zona collegata (0,3 cm dalle tue strade e dai tuoi edifici); poi i Campi e gli Allevamenti
     if (V.mode === 'place') zone(g, G, cv, dpr, s, x0, y0);
-    (G.fields || []).forEach(f => { if (vis(f.x, f.y, .2)) DM.drawField(g, f, true); });
+    if (DM.syncCity) DM.syncCity(G);
+    (G.fields || []).forEach(f => { if (!DM.FIELD[f.k].city && vis(f.x, f.y, .2)) DM.drawField(g, f, true); });
     if (V.selF && G.fields && G.fields.includes(V.selF)) {
       const f = V.selF, R = DM.fieldRect(f);
       g.save(); g.translate(f.x, f.y); g.rotate(f.a || 0); g.strokeStyle = '#fff'; g.lineWidth = 3 / s; g.setLineDash([8 / s, 5 / s]); g.strokeRect(-R.w / 2 - .012, -R.h / 2 - .012, R.w + .024, R.h + .024); g.restore();
@@ -303,6 +306,8 @@
         DM.drawSite(g, G, st, 20, false); g.restore();
       }
     });
+    // 🏗️ gli edifici delle città (sopra le vie e le case)
+    (G.fields || []).forEach(f => { if (DM.FIELD[f.k].city && vis(f.x, f.y, .2)) DM.drawField(g, f, true); });
     // le truppe: pedine piccole (come da lontano), dove sono
     const me = DM.viewer ? DM.viewer(G) : G.p;
     G.units.forEach(u => {
@@ -316,6 +321,7 @@
       const a = ghostAngle(G), c = DM.fieldCheck(G, V.k, V.x, V.y, a), R = DM.FIELD[V.k];
       V.check = c; V.a = a;
       DM.drawField(g, { k: V.k, x: V.x, y: V.y, a, o: G.p, f: c.food ? c.food[0] : V.k === 'campo' ? 'grano' : 'mucche' }, true, true);
+      if (DM.FIELD[V.k].city) { const s0 = G.sites.find(z => z.o === G.p && (z.k === 'cap' || z.k === 'citta') && Math.hypot(z.x - V.x, z.y - V.y) < 1.2); if (s0) { g.strokeStyle = 'rgba(70,210,100,.8)'; g.lineWidth = 3 / s; g.setLineDash([10 / s, 6 / s]); g.beginPath(); g.arc(s0.x, s0.y, s0.k === 'cap' ? .44 : .32, 0, 7); g.stroke(); g.setLineDash([]); } }   // dove si può: dentro la città
       g.save(); g.translate(V.x, V.y); g.rotate(a); g.strokeStyle = c.err ? '#d9342b' : c.linked ? '#1f9a43' : '#e8860c'; g.lineWidth = 4 / s;
       g.strokeRect(-R.w / 2 - .01, -R.h / 2 - .01, R.w + .02, R.h + .02); g.restore();
     }
@@ -362,16 +368,19 @@
     let html = '', msg = V.msg || '';
     if (V.mode === 'pick') {
       html = `<button type="button" data-z="k" data-arg="campo">🌾 Campo<small>${DM.fmtN(DM.FIELD.campo.m)} soldi</small></button>` +
-        `<button type="button" data-z="k" data-arg="all">🐄 Allevamento<small>${DM.fmtN(DM.FIELD.all.m)} soldi</small></button><button type="button" data-z="off">✖</button>`;
-      if (!msg) msg = 'Che cosa costruisci? Quello che si coltiva o si alleva dipende dal terreno.';
+        `<button type="button" data-z="k" data-arg="all">🐄 Allevamento<small>${DM.fmtN(DM.FIELD.all.m)} soldi</small></button>` +
+        (DM.CITY_B || []).map(k => `<button type="button" data-z="k" data-arg="${k}">${DM.FIELD[k].ico} ${DM.FIELD[k].name}<small>${DM.fmtN(DM.FIELD[k].m)} soldi</small></button>`).join('') +
+        '<button type="button" data-z="off">✖</button>';
+      if (!msg) msg = 'Che cosa costruisci? Campi e Allevamenti fuori dalla città (quello che si coltiva dipende dal terreno); Granaio, Pozzo e Mercato dentro la città, uno per tipo.';
     } else if (V.mode === 'place') {
       html = '<button type="button" data-z="rot" aria-label="Gira">↻</button><button type="button" class="go" data-z="put">✅ Metti qui</button><button type="button" data-z="off">✖ Basta</button>';
       const c = V.check || {};
-      if (!V.msg) msg = c.err ? '🟥 ' + c.err : (c.linked ? '🟩 ' : '🟧 ') + c.food[1] + ' ' + (V.k === 'campo' ? 'Campo di ' : 'Allevamento di ') + c.food[0] + (c.linked ? ': collegato.' : ': non collegato, il cibo resterà qui finché non arriva una strada o un Carro.');
+      if (!V.msg) msg = c.err ? '🟥 ' + c.err : (c.linked ? '🟩 ' : '🟧 ') + c.food[1] + ' ' + DM.fieldLabel(V.k, c.food[0]) + (DM.FIELD[V.k].city ? ': ' + DM.FIELD[V.k].what + '.' : c.linked ? ': collegato.' : ': non collegato, il cibo resterà qui finché non arriva una strada o un Carro.');
     } else if (V.selF) {
       const f = V.selF, mine = f.o === G.p && canAct(G);
       html = (mine ? '<button type="button" data-z="del">🗑️ Togli</button>' : '') + '<button type="button" data-z="desel">✖</button>';
-      if (!msg) msg = (f.k === 'campo' ? 'Campo di ' : 'Allevamento di ') + f.f + ' di ' + G.names[f.o] + (DM.fieldLinked(G, f) ? ' · collegato' : ' · non collegato' + (f.o === G.p && DM.fieldHold ? ' · dentro ' + DM.fmtT(f.st || 0) + ' di ' + DM.fmtT(DM.fieldHold(G, f)) + ((f.st || 0) >= DM.fieldHold(G, f) ? ' (pieno: il resto si perde)' : '') : ''));
+      if (!msg && DM.FIELD[f.k].city) msg = DM.FIELD[f.k].ico + ' ' + DM.FIELD[f.k].name + ' di ' + G.names[f.o] + ': ' + DM.FIELD[f.k].what + '.';
+      if (!msg) msg = DM.fieldLabel(f.k, f.f) + ' di ' + G.names[f.o] + (DM.fieldLinked(G, f) ? ' · collegato' : ' · non collegato' + (f.o === G.p && DM.fieldHold ? ' · dentro ' + DM.fmtT(f.st || 0) + ' di ' + DM.fmtT(DM.fieldHold(G, f)) + ((f.st || 0) >= DM.fieldHold(G, f) ? ' (pieno: il resto si perde)' : '') : ''));
     } else if (canAct(G)) html = '<button type="button" class="go" data-z="build">🌾 Costruisci</button>';
     if (b.dataset.k !== html) { b.dataset.k = html; b.innerHTML = html; b.hidden = !html; }
     if (m) { m.hidden = !msg; if (m.textContent !== msg) m.innerHTML = esc(msg); }

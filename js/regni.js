@@ -3,7 +3,15 @@
 (function (DM) {
   'use strict';
   // misure in cm della mappa normale, prezzo in soldi (decisi il 16-17 dicembre)
-  DM.FIELD = { campo: { w: .15, h: .1, m: 2000, name: 'Campo' }, all: { w: .2, h: .15, m: 3000, name: 'Allevamento' } };
+  DM.FIELD = { campo: { w: .15, h: .1, m: 2000, name: 'Campo' }, all: { w: .2, h: .15, m: 3000, name: 'Allevamento' },
+    // 🏗️ gli edifici della città (prima ondata, 17 dicembre): dentro una tua Città o Capitale, uno per tipo
+    granaio: { w: .08, h: .06, m: 8000, name: 'Granaio', city: 1, ico: '🏚️', what: 'la scorta della città tiene 18 giri invece di 6' },
+    pozzo: { w: .045, h: .045, m: 5000, name: 'Pozzo', city: 1, ico: '🪣', what: 'con il cibo in più la città cresce del 2% a giro invece dell’1%' },
+    mercato: { w: .09, h: .07, m: 10000, name: 'Mercato', city: 1, ico: '🛒', what: 'vende da solo il cibo che avanza (100 soldi la tonnellata) invece di buttarlo' }
+  };
+  DM.CITY_B = ['granaio', 'pozzo', 'mercato'];
+  const isCityB = k => !!(DM.FIELD[k] && DM.FIELD[k].city);
+  DM.isCityB = isCityB;
   DM.FIELD_LINK = .3;   // entro 0,3 cm da una tua strada o da un tuo edificio: è collegato
   // cosa si coltiva e cosa si alleva in ogni bioma
   DM.FIELD_CROP = {
@@ -60,6 +68,26 @@
     return out;
   };
   const biome = (G, x, y) => DM.zoomBiome ? DM.zoomBiome(G, x, y) : DM.bAt(G, x, y);
+  // il nome di quello che metti: «Campo di grano», «Allevamento di mucche», «Granaio»
+  DM.fieldLabel = (k, food) => isCityB(k) ? DM.FIELD[k].name : (k === 'campo' ? 'Campo di ' : 'Allevamento di ') + food;
+  // la città che c'è intorno (una tua Città o la Capitale, con dentro il punto)
+  const CITY_IN = { cap: .44, citta: .32 }, PLAZA = { cap: .1, citta: .075 };
+  const cityAt = (G, x, y, o) => G.sites.find(s => (o === undefined || s.o === o) && CITY_IN[s.k] && Math.hypot(s.x - x, s.y - y) < CITY_IN[s.k]) || null;
+  DM.cityOfField = (G, f) => f.c !== undefined ? DM.siteById(G, f.c) : null;
+  // gli edifici di una città (granaio, pozzo, mercato…)
+  DM.cityHas = (G, s, k) => !!(s && (G.fields || []).some(f => f.k === k && f.c === s.id));
+  // gli edifici della città seguono la città: chi la conquista li prende, se è distrutta spariscono
+  function syncCity(G) {
+    if (!G.fields) return;
+    G.fields = G.fields.filter(f => {
+      if (!isCityB(f.k)) return true;
+      const s = DM.siteById(G, f.c);
+      if (!s || !CITY_IN[s.k]) return false;
+      f.o = s.o; return true;
+    });
+  }
+  DM.syncCity = syncCity;
+  DM.fieldRectDist = (f, x, y) => rectDist(DM.fieldRect(f), x, y);
   // il cibo del campo: dal bioma sotto il centro; l'Allevamento vicino a una tua Città o alla Capitale ha maiali e galline
   DM.fieldFood = function (G, k, x, y, o) {
     const b = biome(G, x, y);
@@ -84,6 +112,7 @@
     if (G.phase !== 'play') return { err: 'Prima comincia la partita.' };
     const f = { x, y, a: a || 0, w: F.w, h: F.h, o: G.p, k };
     const P = pts(x, y, F.w, F.h, f.a, 4);
+    if (F.city) return cityCheck(G, k, f, P);
     for (const [px, py] of P) {
       const b = biome(G, px, py);
       if (!b || DM.WATER.includes(b)) return { err: 'Qui c’è l’acqua.' };
@@ -102,6 +131,22 @@
     if (!food) return { err: k === 'campo' ? 'Qui non cresce niente.' : 'Qui non si alleva niente.' };
     return { linked: DM.fieldLinked(G, f), food };
   };
+  // 🏗️ un edificio della città: tutto dentro una tua Città o Capitale, fuori dalla piazza, uno per tipo
+  function cityCheck(G, k, f, P) {
+    const s = cityAt(G, f.x, f.y, G.p);
+    if (!s) return { err: 'Il ' + DM.FIELD[k].name + ' va dentro una tua Città o la tua Capitale.' };
+    for (const [px, py] of P) {
+      const b = biome(G, px, py);
+      if (!b || DM.WATER.includes(b)) return { err: 'Qui c’è l’acqua.' };
+      if (Math.hypot(px - s.x, py - s.y) > CITY_IN[s.k]) return { err: 'Esce dalla città: avvicinalo al centro.' };
+    }
+    if (rectDist(f, s.x, s.y) < PLAZA[s.k] + .01) return { err: 'Così copri la piazza: allontanalo un po’ dal centro.' };
+    if (DM.cityHas(G, s, k)) return { err: 'Questa città ha già il suo ' + DM.FIELD[k].name + '.' };
+    if (roadSegs(G).some(q => segRectDist(f, q) < .04)) return { err: 'Così copri la strada: spostalo un po’.' };
+    const other = (G.fields || []).find(z => overlap(f, DM.fieldRect(z), .008));
+    if (other) return { err: 'C’è già ' + (isCityB(other.k) ? 'il ' + DM.FIELD[other.k].name : other.k === 'campo' ? 'un Campo' : 'un Allevamento') + ': spostalo un po’.' };
+    return { linked: true, food: [DM.FIELD[k].name, DM.FIELD[k].ico], city: s };
+  }
   // i soldi: dal tuo edificio più vicino e da quelli collegati a lui con le strade
   function payFrom(G, x, y) {
     const mine = G.sites.filter(s => s.o === G.p && s.inv);
@@ -119,16 +164,16 @@
     G.fields = G.fields || [];
     const id = G.fields.reduce((m, z) => Math.max(m, z.id), 0) + 1;
     const f = { id, o: G.p, k, x: +x.toFixed(3), y: +y.toFixed(3), a: +(a || 0).toFixed(3), f: c.food[0] };
+    if (c.city) f.c = c.city.id;
     G.fields.push(f);
-    const what = k === 'campo' ? 'Campo di ' + c.food[0] : 'Allevamento di ' + c.food[0];
-    return { f, msg: c.food[1] + ' ' + what + ' costruito (' + DM.fmtN(F.m) + ' soldi).' + (c.linked ? '' : ' Non è collegato: il cibo resterà qui finché non arriva una strada o un Carro.') };
+    return { f, msg: c.food[1] + ' ' + DM.fieldLabel(k, c.food[0]) + ' costruito (' + DM.fmtN(F.m) + ' soldi).' + (F.city ? ' ' + F.what[0].toUpperCase() + F.what.slice(1) + '.' : c.linked ? '' : ' Non è collegato: il cibo resterà qui finché non arriva una strada o un Carro.') };
   };
   DM.fieldAt = (G, x, y) => (G.fields || []).slice().reverse().find(f => rectDist(Object.assign({ w: DM.FIELD[f.k].w, h: DM.FIELD[f.k].h }, f), x, y) === 0) || null;
   DM.removeField = function (G, f) {
     if (!f || !G.fields || !G.fields.includes(f)) return 'Non c’è niente da togliere.';
     if (f.o !== G.p) return 'Non è tuo.';
     G.fields = G.fields.filter(z => z !== f);
-    return (f.k === 'campo' ? 'Campo' : 'Allevamento') + ' tolto.';
+    return DM.FIELD[f.k].name + ' tolto.';
   };
   // l'angolo della strada più vicina (il campo si mette dritto lungo la strada)
   DM.fieldAngle = function (G, x, y) {
@@ -151,9 +196,10 @@
     g.save(); g.translate(f.x, f.y); g.rotate(f.a || 0);
     if (ghost) g.globalAlpha = .75;
     if (!detail) {
-      g.fillStyle = DM.fieldColor(f); g.fillRect(-w / 2, -h / 2, w, h);
+      if (!F.city) { g.fillStyle = DM.fieldColor(f); g.fillRect(-w / 2, -h / 2, w, h); }   // da lontano gli edifici della città non si vedono (c'è il simbolo della città)
       g.restore(); return;
     }
+    if (F.city) { drawCityB(g, f.k, w, h, col); g.restore(); return; }
     if (f.k === 'campo') {
       const c = CROP_COL[f.f] || CROP_COL.grano;
       g.fillStyle = '#7a5a34'; g.fillRect(-w / 2 - .006, -h / 2 - .006, w + .012, h + .012);
@@ -181,6 +227,30 @@
     }
     g.restore();
   };
+  // 🏗️ Granaio (fienile col tetto del giocatore), Pozzo (pietra e acqua), Mercato (bancarelle a righe)
+  function drawCityB(g, k, w, h, col) {
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-w / 2 + .006, -h / 2 + .007, w, h);
+    if (k === 'granaio') {
+      g.fillStyle = '#8a5a3a'; g.fillRect(-w / 2, -h / 2, w, h);
+      g.fillStyle = col; g.fillRect(-w / 2 + .004, -h / 2 + .004, w - .008, h / 2 - .004);
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-w / 2 + .004, 0, w - .008, h / 2 - .004);
+      g.strokeStyle = '#4a3020'; g.lineWidth = .003; g.strokeRect(-w / 2, -h / 2, w, h);
+      g.fillStyle = '#e4c35a'; g.beginPath(); g.arc(w / 2 - .012, h / 2 - .012, .008, 0, 7); g.fill();   // un covone
+    } else if (k === 'pozzo') {
+      g.fillStyle = '#9a948a'; g.beginPath(); g.arc(0, 0, w / 2, 0, 7); g.fill();
+      g.strokeStyle = '#6b6257'; g.lineWidth = .004; g.stroke();
+      g.fillStyle = '#3f86c9'; g.beginPath(); g.arc(0, 0, w / 2 - .009, 0, 7); g.fill();
+      g.strokeStyle = '#6d4c2f'; g.lineWidth = .005; g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(w / 2, 0); g.stroke();   // la trave
+    } else {
+      g.fillStyle = '#ddd0ad'; g.fillRect(-w / 2, -h / 2, w, h);
+      const n = 3, cw = (w - .012) / n;
+      for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) {
+        const x = -w / 2 + .004 + i * (cw + .002), y = -h / 2 + .006 + j * (h / 2);
+        for (let st = 0; st < 4; st++) { g.fillStyle = st % 2 ? '#fff' : (i + j) % 2 ? col : '#d9a441'; g.fillRect(x + st * cw / 4, y, cw / 4, h / 2 - .014); }
+      }
+      g.strokeStyle = '#b9a67c'; g.lineWidth = .003; g.strokeRect(-w / 2, -h / 2, w, h);
+    }
+  }
   // la zona collegata (0,3 cm dalle strade e dai tuoi edifici): per chi costruisce
   DM.fieldZone = function (G, o) {
     return { segs: roadSegs(G, o), sites: G.sites.filter(s => s.o === o).map(s => [s.x, s.y, siteR(s)]) };
@@ -207,6 +277,7 @@
   DM.FOOD = {
     eat: .015, pop: { cap: 6000, citta: 3000, acc: 300 }, troop: 5,
     keep: 6, start: 6,                                   // un edificio tiene 6 giri del suo consumo; si comincia con 6 giri di scorta
+    keepGranaio: 18, growPozzo: .02, sell: 100,          // col Granaio 18 giri; col Pozzo cresce del 2%; il Mercato: soldi per tonnellata
     campo: { pri: 24, est: 24, aut: 12, inv: 0 },        // un Campo in Pianura (circa 90 ettari)
     biome: { P: 1, M: .8, L: 1.2, V: 1.1 }, flat: { G: 14, D: 10 },   // Giungla e Deserto: niente inverno, uguale tutto l'anno
     all: 6, allT: 10, pesca: 12, pescaInv: 6,          // le renne della Tundra danno di più (10 t)
@@ -230,7 +301,9 @@
   const popSite = s => !!FD.pop[s.k] && !s.par;
   const mainOf = (G, s) => s && s.par ? DM.siteById(G, s.par) || s : s;
   const needOf = s => (s.pop || 0) * FD.eat;
-  const cap = s => needOf(s) * FD.keep;
+  let G0 = null;   // la partita del turno di cibo (per sapere se la città ha il Granaio)
+  const keepOf = s => G0 && DM.cityHas(G0, s, 'granaio') ? FD.keepGranaio : FD.keep;
+  const cap = s => needOf(s) * keepOf(s);
   const r1 = v => Math.round(v * 10) / 10;
   DM.fmtT = v => (v >= 100 ? DM.fmtN(Math.round(v)) : String(r1(v)).replace('.', ',')) + ' t';
 
@@ -316,10 +389,10 @@
   // all'inizio del turno di o: i campi producono, le città e le truppe mangiano
   DM.foodTurn = function (G, o) {
     if (!G.regni || G.phase !== 'play' || G.bat) return '';
-    init(G, o);
+    init(G, o); syncCity(G); G0 = G;
     const se = seasonOf(G), N = nets(G, o), msgs = [];
     // i campi
-    (G.fields || []).filter(f => f.o === o).forEach(f => {
+    (G.fields || []).filter(f => f.o === o && !isCityB(f.k)).forEach(f => {
       const R = DM.fieldRect(f);
       if (DM.terrAt(G, f.x, f.y) !== o) return;                       // fuori dal tuo territorio non produce
       if (G.units.some(u => u.o !== o && !u.carried && rectDist(R, u.x, u.y) < .05)) { f.rv = 1; return; }   // un nemico sopra: raccolto rovinato
@@ -357,11 +430,18 @@
           if (before > s.pop) msgs.push('🍞 Fame a ' + (s.name || DM.nameOf(s.k)) + ': ' + DM.fmtN(before - s.pop) + ' abitanti in meno.');
         } else {
           delete s.fame;
-          if (extra) s.pop = Math.ceil(s.pop * (1 + FD.grow));
+          if (extra) s.pop = Math.ceil(s.pop * (1 + (DM.cityHas(G, s, 'pozzo') ? FD.growPozzo : FD.grow)));
           if (extra) s.grew = 1; else delete s.grew;   // senza limite: il limite è il cibo
         }
       });
       n.lost = tot - keep;
+      // 🛒 il Mercato vende il cibo che avanza (invece di buttarlo)
+      const mk = n.sites.find(z => DM.cityHas(G, z, 'mercato'));
+      if (mk && n.lost >= .5 && mk.inv) {
+        const m = Math.round(n.lost * FD.sell);
+        mk.inv.mon += m; n.sold = m;
+        msgs.push('🛒 Il Mercato di ' + (mk.name || DM.nameOf(mk.k)) + ' vende ' + DM.fmtT(n.lost) + ' di cibo: +' + DM.fmtN(m) + ' soldi.');
+      }
     });
     // le truppe affamate perdono vita
     hungryU.forEach(u => { u.fame = 1; u.hp -= Math.ceil((u.mx || DM.TROOPS[u.t].hp) * FD.hurt); });
@@ -386,12 +466,13 @@
   DM.foodInfo = function (G, s) {
     s = mainOf(G, s);
     if (!G.regni || !s || !popSite(s) || s.pop === undefined) return null;
+    G0 = G;
     const N = nets(G, s.o), n = netOf(N, s), se = seasonOf(G);
     let prod = 0;
-    (G.fields || []).filter(f => f.o === s.o && DM.terrAt(G, f.x, f.y) === s.o).forEach(f => { if (fieldNet(G, N, f) === n) prod += DM.fieldYield(G, f, se); });
+    (G.fields || []).filter(f => f.o === s.o && !isCityB(f.k) && DM.terrAt(G, f.x, f.y) === s.o).forEach(f => { if (fieldNet(G, N, f) === n) prod += DM.fieldYield(G, f, se); });
     const need = n.sites.reduce((t, z) => t + needOf(z), 0), have = n.sites.reduce((t, z) => t + (z.cibo || 0), 0);
     const giri = need > 0 ? Math.floor(have / need) : 99;
-    return { pop: s.pop, base: POP(s.k), cibo: s.cibo || 0, need: needOf(s), giri, prod, netNeed: need, many: n.sites.length, fame: !!s.fame, cresce: !!s.grew, col: giri >= 6 ? '#1f9a43' : giri >= 3 ? '#c98a0c' : '#d9342b' };
+    return { pop: s.pop, base: POP(s.k), cibo: s.cibo || 0, need: needOf(s), giri, prod, netNeed: need, many: n.sites.length, fame: !!s.fame, cresce: !!s.grew, keep: keepOf(s), edifici: DM.CITY_B.filter(k => DM.cityHas(G, s, k)), col: giri >= 6 ? '#1f9a43' : giri >= 3 ? '#c98a0c' : '#d9342b' };
   };
   // la rendita dipende dagli abitanti (una città affamata perde gente, e quindi soldi)
   // (con più gente cresce più piano: il doppio degli abitanti = una volta e mezza i soldi)
@@ -409,12 +490,21 @@
   };
 
   // i bot mettono campi vicino alle loro città, finché non bastano (2 a turno al massimo)
+  // un bot mette un edificio nella sua città (se ha i soldi e trova il posto)
+  function botCity(G, s, k) {
+    for (let r = PLAZA[s.k] + .07; r < CITY_IN[s.k] - .05; r += .03) for (let i = 0; i < 16; i++) {
+      const a = i / 16 * Math.PI * 2 + r * 7, x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r;
+      if (DM.fieldCheck(G, k, x, y, 0).err) continue;
+      return !DM.placeField(G, k, x, y, 0).err;
+    }
+    return false;
+  }
   function botFarm(G, o) {
     const target = { cap: 8, citta: 4 };
     let placed = 0;
     G.sites.filter(s => s.o === o && target[s.k]).forEach(s => {
-      const have = (G.fields || []).filter(f => f.o === o && Math.hypot(f.x - s.x, f.y - s.y) < siteR(s) + 1).length;
-      if (have >= target[s.k]) return;
+      const have = (G.fields || []).filter(f => f.o === o && !isCityB(f.k) && Math.hypot(f.x - s.x, f.y - s.y) < siteR(s) + 1).length;
+      if (have >= target[s.k]) { if (!placed && !DM.cityHas(G, s, 'granaio') && botCity(G, s, 'granaio')) placed++; return; }   // poi il Granaio
       const R = siteR(s), k = have % 3 === 2 ? 'all' : 'campo';
       for (let r = R + .15; r < R + .9 && placed < 2; r += .06) for (let i = 0; i < 20 && placed < 2; i++) {
         const a = i / 20 * Math.PI * 2 + r * 5, x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r, ang = DM.fieldAngle(G, x, y);

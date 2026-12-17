@@ -502,7 +502,7 @@ Proposte (da decidere):
 - Da fare: Granaio, Pozzo, Mercato (le cozze si vendono), il Carro che porta il cibo dei campi lontani, la
   contentezza, le stagioni disegnate.
 
-### 🏗️ Gli edifici di Regni (proposta del 17 dicembre, da decidere)
+### 🏗️ Gli edifici di Regni (proposta del 17 dicembre; la prima ondata FATTA il 17 dicembre nel 🧪 Laboratorio)
 - Regola comune: si pagano solo coi soldi; uno per tipo in ogni città; si mettono dallo zoom vicino al centro della
   città (come i campi, ma più piccoli); chi conquista la città li prende; se la città è distrutta spariscono.
 - Prima il sistema «🏗️ Costruisci in città» nello zoom, provato con la prima ondata. Prezzi di Claude, da decidere.
@@ -520,6 +520,15 @@ Proposte (da decidere):
   per esempio contenti Mercanti e Nobili, scontenti Contadini e Lavoratori; nel gioco solo l'edificio, niente
   scene), Torri (con l'Assedio dentro Regni).
 - Le Case arrivano con la città: solo disegno, nessun limite di abitanti (il limite è il cibo).
+- Decisi il 17 dicembre: **niente livelli** (un edificio per tipo in ogni città; si aggiungono più avanti se servono).
+  **Le epoche cambiano solo nome e disegno**, non cosa fa l'edificio. **Il Mercato vende soltanto** il cibo che
+  avanza (100 soldi la tonnellata), **non compra**: chi vuole comprare cibo fa scambi con gli altri giocatori (da
+  fare: il Carro che porta il cibo, anche negli edifici degli altri).
+- FATTO (prima ondata): in «🌾 Costruisci» ci sono anche 🏚️ Granaio (8.000), 🪣 Pozzo (5.000) e 🛒 Mercato
+  (10.000). Si mettono dentro una tua Città o Capitale (si vede il cerchio verde), fuori dalla piazza e non sopra le
+  strade; le case sotto lasciano il posto. Toccandoli si vede cosa fanno; si possono togliere (senza rimborso). Chi
+  conquista la città li prende; se la città sparisce spariscono. Il nome nel fumetto della città. I bot, quando hanno
+  i loro campi, si fanno il Granaio. Il Pozzo nell'assedio (scorte che durano di più) arriva con l'assedio in Regni.
 - Proposta: ogni edificio piace a una classe (Mercato ai Mercanti, Caserma ai Nobili, Granaio ai Contadini).
 - Domande aperte: un edificio ha i livelli (Granaio 2, 3...) o ce n'è uno solo? Il Mercato vende anche altro oltre
   al cibo? Le epoche cambiano solo nome e disegno, o anche cosa fa l'edificio?
