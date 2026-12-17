@@ -685,10 +685,20 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   padrone può espellerli, ma la sua città diventa meno contenta; non funziona su una Capitale molto unita. Una
   «guerra silenziosa».
 
-**Classi sociali** (la contentezza cambia per classe)
-- Quattro classi, ognuna con una sola faccina di contentezza 😀 😐 😠: 🌾 Contadini (il cibo; scontenti = meno
-  cibo); ⚒️ Lavoratori (miniere ed edifici; scontenti = sciopero, miniere ferme); 💰 Mercanti (soldi e commercio;
-  scontenti = meno soldi); 🎖️ Nobili (ufficiali ed esercito; scontenti = truppe più deboli e colpo di stato).
+**Classi sociali** (la contentezza cambia per classe; **decise il 17 dicembre: 5 classi**)
+
+| Classe | Cosa fa | Se è scontenta |
+|---|---|---|
+| 🌾 Contadini | il cibo | meno cibo |
+| ⚒️ Lavoratori | miniere ed edifici | sciopero, miniere ferme |
+| 💰 Mercanti | soldi e commercio (Deposito, rotte, cultura Mercantile, Repubblica dei mercanti) | meno soldi |
+| ⚔️ Guerrieri | le truppe | truppe più deboli, e alla fine diserzione (qualche truppa se ne va) |
+| 👑 Nobili | terre, corte e governo: **stanno a casa, non vanno in guerra** | meno tasse, e alla fine colpo di stato |
+
+- I Guerrieri sono un'idea del giocatore (prima l'esercito era dei Nobili): così ogni classe ha il suo ruolo.
+- **La contentezza si mostra con barre più faccine:** una barra per classe, colorata (verde, giallo, rosso), con la
+  faccina in fondo: 😀 sopra il 60%, 😐 tra il 30% e il 60%, 😠 sotto il 30%. La barra dice quanto, la faccina dice
+  a colpo d'occhio com'è messa.
 - Una classe molto scontenta per tanti giri fa scoppiare la rivolta: così le rivolte hanno una causa chiara.
 - La fame fa scendere la contentezza (vedi il cibo).
 
@@ -869,8 +879,8 @@ Portaerei e Genio più avanti (il Genio con le Mura a pezzi). **Centrale nuclear
 ### 🗺️ Il piano di Regni (deciso il 17 dicembre)
 1. Le truppe nuove (FATTO).
 2. Gli edifici della seconda ondata: Muratori, Caserma, Mura a pezzi (l'edificio Medici è tolto).
-3. L'Assedio dentro Regni (vedi sotto).
-4. Contentezza e classi sociali.
+3. Contentezza e classi sociali (spostata prima dell'Assedio il 17 dicembre: è più piccola e non dipende dall'Assedio).
+4. L'Assedio dentro Regni (vedi sotto).
 5. Culture, religioni, leggi, governo, dinastie.
 6. I bot che sanno fare tutto, e una partita di prova.
 - La città customizzata «non manca tanto»: non è più un lavoro grande a parte.
