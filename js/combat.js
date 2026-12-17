@@ -96,7 +96,9 @@
     if (DM.peaceError && DM.peaceError(G, G.p, tgo)) return DM.peaceError(G, G.p, tgo);   // 🧪 guerra e pace: prima si dichiara guerra
     const war = () => DM.breakPeace ? DM.breakPeace(G, G.p, tgo) : '';   // sparare a un neutrale: entra in guerra
     const A = DM.armyOf(G, u), lim = DM.shotLimit(G.round), maxShooters = A.length > 1 ? 2 * lim : 1;
-    const inRange = (q, d) => d <= q.st[1] + 1e-9;
+    const inRange = (q, d) => d <= q.st[1] + 1e-9 && !(T[q.v.t].minRange && d < T[q.v.t].minRange - 1e-9);   // Regni: il Lanciarazzi non tira troppo vicino
+    const tooClose = (x, y) => A.find(v => T[v.t].minRange && T[v.t].dmg > 0 && Math.hypot(v.x - x, v.y - y) < T[v.t].minRange - 1e-9);
+    const CLOSE_MSG = v => DM.trName(v.t, v.o) + ': troppo vicino, sotto ' + String(T[v.t].minRange).replace('.', ',') + ' cm non può tirare.';
     // dietro le mura: il corpo a corpo non arriva, chi tira da lontano fa metà danno; macchine da assedio e truppe aeree come sempre
     const wallTo = (v, x, y) => DM.wallBetween ? DM.wallBetween(G, v.o, v.x, v.y, x, y) : null;
     const behind = (v, x, y) => !T[v.t].siege && T[v.t].kind !== 'air' && !!wallTo(v, x, y);
@@ -110,6 +112,7 @@
         .filter(q => !meleeBlocked(q.v, lead.x, lead.y))
         .sort((a, b) => b.st[0] - a.st[0]).slice(0, maxShooters);
       if (!able.length && A.some(v => meleeBlocked(v, lead.x, lead.y) && Math.hypot(v.x - lead.x, v.y - lead.y) <= DM.stat(G, v)[1] + 1e-9)) return MELEE_MSG;
+      if (!able.length && tooClose(lead.x, lead.y)) return CLOSE_MSG(tooClose(lead.x, lead.y));
       if (!able.length) return A.every(v => !T[v.t].dmg || T[v.t].siegeOnly) && A.some(v => T[v.t].siegeOnly) ? DM.trName(A.find(v => T[v.t].siegeOnly).t) + ': colpisce solo edifici, mura e ponti.' : 'Bersaglio fuori portata o non colpibile da queste truppe.';
       // Chi subisce: ogni colpo va su una truppa a caso del gruppo (esercito o truppe dentro l'edificio), solo tra quelle ancora vive.
       let hit = 0, dmg = 0, fired = 0, walled = false, area = 0;
@@ -123,14 +126,17 @@
         const sa = T[q.v.t], picks = [];
         fired++;
         // Polvere da sparo: la granata colpisce più truppe diverse del gruppo (splash)
-        for (let i = 0; i < (sa.splash || 1) && picks.length < live.length; i++) {
+        // Regni: il colpo multiplo (DM.troopMulti: una truppa a pieno danno, le altre con la loro parte, es. [1, .5])
+        const mult = DM.troopMulti ? DM.troopMulti(G, q.v) : null;
+        for (let i = 0; i < (mult ? mult.length : sa.splash || 1) && picks.length < live.length; i++) {
           const rest = live.filter(t => !picks.includes(t));
           picks.push(rest[Math.min(rest.length - 1, Math.floor(DM.rand() * rest.length))]);
         }
         // il danno di un colpo su una truppa t (sq: se lei fa il quadrato)
-        const hitOn = (t, sq) => {
+        const hitOn = (t, sq, i) => {
           const ta = T[t.t];
-          let d = q.st[0];
+          let d = mult && i ? Math.round(q.st[0] * mult[i]) : q.st[0];
+          if (sa.vsVeh && ta.veh) d = d * sa.vsVeh;                  // Regni: il Fante anticarro contro i mezzi
           if (ta.shield && sa.arrow) d = Math.round(d * ta.shield);   // Antichità: lo scudo del Legionario dimezza le frecce
           if (ta.armor && !sa.bolt && !(sa.siege && !sa.siegeOnly)) d = Math.round(d * ta.armor);   // Medioevo: l'armatura del Cavaliere (la passano i dardi della balestra e i massi delle macchine)
           if (sa.vsAir && ta.kind === 'air') d = d * sa.vsAir;        // Medioevo: il Balestriere contro il Drago
@@ -139,8 +145,8 @@
           if (behind(q.v, t.x, t.y)) { d = halfWall(d); walled = true; }   // al riparo dietro le mura
           return d;
         };
-        picks.forEach(t => {
-          const d = hitOn(t, square);
+        picks.forEach((t, i) => {
+          const d = hitOn(t, square, i);
           t.hp -= d; dmg += d; hit++;
           if (sa.burnHit && t.hp > 0 && DM.BURN[t.t]) t.bn = Math.max(t.bn || 0, sa.burnHit);   // Medioevo: il fuoco del Drago
           got[T[t.t].name] = (got[T[t.t].name] || 0) + 1;
@@ -151,6 +157,7 @@
           t.hp -= d; dmg += d; area++;
         });
       }
+      if (DM.firedBy) DM.firedBy(G, able.slice(0, fired).map(q => q.v));   // Regni: i colpi contano per i gradi
       A.forEach(v => { v.s = true; if (v.t === 'U') v.rv = true; });   // il sottomarino che spara si vede fino al suo turno dopo
       G.shots++;
       if (tg.site && G.sites.includes(tg.site)) tg.site.atk = G.round;   // sparare alle truppe dentro un edificio è attaccarlo
@@ -165,9 +172,11 @@
       .filter(q => br || wl || !meleeBlocked(q.v, tg.x, tg.y))
       .sort((a, b) => b.st[0] - a.st[0]).slice(0, maxShooters);
     if (!able.length && !br && !wl && A.some(v => meleeBlocked(v, tg.x, tg.y) && Math.hypot(v.x - tg.x, v.y - tg.y) <= DM.stat(G, v)[1] + 1e-9)) return MELEE_MSG;
+    if (!able.length && !br && !wl && tooClose(tg.x, tg.y)) return CLOSE_MSG(tooClose(tg.x, tg.y));
     if (!able.length) return br ? 'I ponti si colpiscono solo con Navi, Bombe e Superbombe (o il ponte è fuori portata).' : wl ? 'Muro fuori portata.' : 'Edificio fuori portata.';
     const half = q => !br && !wl && behind(q.v, tg.x, tg.y);
     const dmg = Math.round(able.reduce((t, q) => t + (half(q) ? halfWall(q.st[0] * (T[q.v.t].siege || 1)) : q.st[0] * (T[q.v.t].siege || 1)), 0));   // la Catapulta (Antichità) fa più danni a edifici, ponti e muri
+    if (DM.firedBy) DM.firedBy(G, able.map(q => q.v));
     A.forEach(v => { v.s = true; if (v.t === 'U') v.rv = true; });
     G.shots++;
     return able.length + (able.length > 1 ? ' truppe hanno sparato: ' : ' truppa ha sparato: ') + DM.fmtN(dmg) + ' danni a ' + (br ? 'un ponte' : wl ? 'un muro' : DM.nameOf(tg.s.k)) + '.' + (able.some(half) ? WALL_NOTE : '') + hitStructure(G, tg, dmg, false) + war();
@@ -188,6 +197,7 @@
     const add = new Map();
     H.forEach(h => G.units.forEach(v => {
       if (h.carried && v.id !== h.carried) return;   // in groppa: solo il Drago
+      if (T[h.t].healFoot && (T[v.t].kind !== 'land' || T[v.t].veh)) return;   // Regni: il Medico cura solo chi va a piedi
       if (v.carried || !mine(v.o) || T[v.t].mech || v.hp >= maxHp(v) || Math.hypot(v.x - h.x, v.y - h.y) > DM.HEAL_R + 1e-9) return;
       add.set(v, (add.get(v) || 0) + healAmt(G, h));
     }));

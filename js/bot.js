@@ -218,6 +218,7 @@
     if (DM.isMedioevo && DM.isMedioevo()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'F'], 4: ['S', 'F', 'K', 'M', 'O', 'P', 'Q', 'bomba'] }[L.wants.length] || ['K', 'F', 'M', 'O', 'S', 'P', 'Q', 'E', 'bomba', 'superbomba'] });
     // Polvere da sparo: Moschettieri, Granatieri, Ussari, Cannoni, una Mongolfiera (per i tesori e la gittata); il Difficile anche i Vascelli
     if (DM.isPolvere && DM.isPolvere()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'R'], 4: ['S', 'R', 'K', 'B', 'P', 'bomba'] }[L.wants.length] || ['B', 'K', 'S', 'R', 'P', 'V', 'bomba', 'superbomba'] });
+    if (DM.botWants) L = DM.botWants(G, o, L);   // Regni: le truppe nuove, scelte contro quelle dei nemici (js/truppe.js)
     if (G.bat) L = Object.assign({}, L, { armies: false });   // 🧪 Battaglia: niente eserciti
     if (classic) L = Object.assign({}, L, { keep: Math.min(L.keep, 3000), wants: L.wants.includes('T') ? ['S', 'T', 'E', 'bomba', 'superbomba'].filter(k => L.wants.includes(k) || k === 'S') : L.wants });
     const saveR = G.tapR; G.tapR = .6;
@@ -331,7 +332,8 @@
         for (const k of ['K', 'S', 'R']) if (DM.COST[k] && DM.SPAWNS[sh.k].includes(k) && (r = attempt(G, () => DM.buy(G, sh, k)))) { n++; yield say(r, 'act', [sh.x, sh.y]); break; }
         break;   // una sola per turno
       }
-      for (const k of list) for (const s of shops) {
+      const airports = G.sites.filter(s => mine(s) && s.k === 'aer');
+      for (const k of list) for (const s of T[k] && T[k].base ? airports : shops) {   // Regni: Caccia e Bombardiere si comprano nell'Aeroporto
         if (n >= L.buys) break;
         if (DM.invented && !DM.invented(G, k)) continue;   // macchina del tempo: non ancora inventato
         if (DM.banned && DM.banned(G, k)) continue;   // scenari storici: niente cose di fantasia (al posto del Mago c'è il Frate)
@@ -346,11 +348,11 @@
           const nDr = T[k].magic ? G.units.filter(u => u.o === o && T[u.t].riders).length : 0;   // Medioevo: un Mago in più per il Drago
           if (mineU.filter(u => T[u.t].heal).length + (q.res[k] || 0) >= Math.max(1, Math.ceil(mineU.filter(u => !T[u.t].heal).length / 5)) + nDr) break;
         }
-        const ok = DM.COST[k] && DM.COST[k].some(c => s.inv.mon - c.m >= (k === 'min' || k === 'acc' ? 0 : L.keep) && DM.canPay([s.inv], c));
+        const ok = DM.COST[k] && (T[k] && T[k].base ? DM.COST[k].some(c => DM.canPay(DM.payInvs(G, s), c)) : DM.COST[k].some(c => s.inv.mon - c.m >= (k === 'min' || k === 'acc' ? 0 : L.keep) && DM.canPay([s.inv], c)));
         if (!ok) continue;
         // le truppe: più volte nello stesso turno, finché ci sono soldi e materiali
         for (let k2 = 0; k2 < (T[k] ? (k === 'S' && L.armies ? 10 : k === 'B' || T[k].heal ? 1 : k === 'U' ? L.subs - G.units.filter(u => u.o === o && u.t === 'U').length : 3) : k === 'muro' ? L.walls : 1) && n < L.buys + (k === 'S' && L.armies ? 8 : 0); k2++) {
-          if (!DM.COST[k].some(c => s.inv.mon - c.m >= (T[k] ? L.keep : 0) && DM.canPay([s.inv], c))) break;
+          if (!(T[k] && T[k].base) && !DM.COST[k].some(c => s.inv.mon - c.m >= (T[k] ? L.keep : 0) && DM.canPay([s.inv], c))) break;
           if ((r = attempt(G, () => DM.buy(G, s, k)))) { n++; yield say(r, 'act', [s.x, s.y]); } else break;
         }
       }
@@ -512,10 +514,12 @@
     }
 
     // 4) schierare le truppe della riserva vicino alle basi (dal lato libero), le navi nei Porti
-    for (const t of ['T', 'P', 'Q', 'K', 'L', 'E', 'M', 'F', 'R', 'S', 'B', 'C', 'N', 'V', 'X']) {
+    for (const t of ['H', 'T', 'Y', 'm', 'W', 'P', 'Q', 'K', 'L', 'E', 'J', 'b', 'M', 'F', 'R', 'I', 'S', 'D', 'B', 'C', 'N', 'V', 'X']) {
       for (let i = 0; i < 20 && q.res[t] > 0; i++) {
         let done = false;
-        if (T[t].kind === 'sea') {
+        if (T[t].base) {   // Regni: Caccia e Bombardiere nascono dentro l'Aeroporto
+          for (const s of G.sites.filter(s => mine(s) && s.k === 'aer')) if ((r = attempt(G, () => DM.deploy(G, t, s.x, s.y)))) { yield say(r, 'act', [s.x, s.y]); done = true; break; }
+        } else if (T[t].kind === 'sea') {
           for (const s of G.sites.filter(s => mine(s) && s.k === 'porto')) if ((r = attempt(G, () => DM.deploy(G, t, s.x, s.y)))) { yield say(r, 'act', [s.x, s.y]); done = true; break; }
         } else {
           const bases = G.sites.filter(s => mine(s) && ['cap', 'citta', 'acc'].includes(s.k));

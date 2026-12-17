@@ -543,7 +543,7 @@ punire troppo.
 - **Prima ondata (il cibo):** Granaio (8.000: la scorta tiene 18 giri invece di 6), Pozzo (5.000: la città cresce
   del 2% invece dell'1%; in un assedio le scorte durano di più), Mercato (10.000: vende da solo il cibo che avanza,
   per esempio 1 soldo ogni 10 kg; le cozze care).
-- **Seconda ondata:** Medici (8.000: curano un po' le truppe vicine ogni giro, al posto di Curatruppe), Muratori
+- **Seconda ondata:** ~~Medici~~ (tolto il 17 dicembre: c'è la truppa Medico, vedi «Le truppe nuove»), Muratori
   (8.000: riparano un po' città ed edifici collegati, costruire costa il 20% in meno; al posto di Curacittà),
   Caserma (12.000: si schiera anche con la città circondata, truppe nuove più forti), **Mura** (idea del giocatore:
   in Regni non più un edificio grande ma pezzi piccoli messi dallo zoom, per esempio 1.000 l'uno, lasciando le porte
@@ -721,6 +721,71 @@ D'inverno la pesca è la metà. Fiumi e laghi: Reti 6 t.
 - **In sospeso** (solo idee): nessuno.
 - **Scartati:** Mangrovie (sarebbero una Banchisa calda), Laguna, Corrente marina, Mare in burrasca, Estuario,
   Montagne sottomarine, Foreste di alghe (troppo simili alla Posidonia), mare con fondo roccioso.
+
+### ⚔️ Le truppe nuove di Regni (chat del 12-13 dicembre; FATTE il 17 dicembre, nel 🧪 Laboratorio, js/truppe.js)
+**Da dove viene:** il Damamondo moderno aveva poche truppe (Soldato, Carrarmato, Elicottero, navi e mezzi che
+portano). In Regni servono scelte vere: ogni truppa deve avere qualcosa che la batte (**sasso-carta-forbice**):
+i mezzi temono i Fanti anticarro, chi vola teme Contraerea e Caccia, i Fanti temono Soldati, Carrarmati e Lanciarazzi.
+
+**Deciso:**
+- **Solo in Regni**, solo nell'epoca moderna. Nel Damamondo normale non cambia niente (e le truppe nuove non vanno
+  nelle regole pubbliche né in llms.txt).
+- **Niente munizioni** (troppo complicato da seguire sul telefono).
+- **Il Carrarmato in Regni:** vita 3.500 (invece di 5.000) e colpisce 2 truppe (1.500 + 750). Prezzo uguale.
+- **Il Medico al posto della pozione Curatruppe** (e al posto dell'edificio Medici, tolto).
+- **I gradi** (proposta B): dopo 3 colpi la truppa diventa ⭐ Veterano (+10% vita e danno), dopo 8 🌟 Élite (+25%).
+  Una stellina sul pallino (argento Veterano, oro Élite) e un messaggio quando succede. Vale per tutte le truppe di Regni.
+- **Il Lanciarazzi non salta il turno** (non convinceva): invece non può tirare a chi è a meno di 1,5 cm (regola di
+  Claude, scelta dal giocatore). Così ha bisogno di qualcuno davanti che lo protegga.
+- **Il Caccia fa 200 a terra** (non 0). **Il Carrarmato leggero ha anche lui il colpo su 2 truppe.**
+
+| Truppa | Vita | Danno | Gittata | Velocità | Costo |
+|---|---|---|---|---|---|
+| 🚀 Fante anticarro | 100 | 70, ×8 contro i mezzi (560) | 1,5 | come il Soldato | 10.000 + 2 t rame, 2 t piombo |
+| ⚕️ Medico | 100 | non spara: cura 50 a giro chi va a piedi entro 1 cm (lui compreso); usa lo sparo del turno | – | come il Soldato | 8.000 + 1 t rame |
+| Carrarmato leggero | 2.000 | 800 su 2 truppe (800 + 400) | 2 | 1,5 × Carrarmato | 70.000 + 2 t ferro, 800 l petrolio, 5 t piombo |
+| Carrarmato (Regni) | 3.500 | 1.500 su 2 truppe (1.500 + 750) | 2 | uguale | uguale (125.000 …) |
+| Carrarmato pesante | 6.000 | 2.500 su 2 truppe (2.500 + 1.250) | 2,5 | 0,7 × Carrarmato | 200.000 + 2 t titanio, 2.500 l petrolio, 15 t piombo |
+| Lanciarazzi multiplo | 1.000 | 600 su 4 truppe; non sotto 1,5 cm | 5 | come il Carrarmato | 90.000 + 2 t ferro, 1.000 l petrolio, 12 t piombo |
+| Contraerea | 1.500 | 1.000 a chi vola, 50 a terra | 4 | come il Carrarmato | 60.000 + 1,5 t ferro, 800 l petrolio, 8 t piombo |
+| ✈️ Caccia | 1.500 | 1.000 a chi vola, 200 a terra | 4 | 10 (velocissimo) | 120.000 + 1 t titanio, 2.000 l petrolio, 6 t piombo |
+| 💣 Bombardiere | 2.000 | 400 alle truppe, ×5 a edifici, mura e ponti (2.000) | 2 | 6 | 150.000 + 1,5 t titanio, 3.000 l petrolio, 10 t piombo |
+
+- Fanti anticarro, Medici, Carrarmati, Lanciarazzi e Contraerea si comprano in Capitale, Città e Accampamenti;
+  **Caccia e Bombardiere nell'Aeroporto** e nascono dentro l'Aeroporto.
+- **Caccia e Bombardiere tornano all'Aeroporto da soli:** a fine turno, se sono a più di 6 cm (Caccia) o 10 cm
+  (Bombardiere) dal loro Aeroporto più vicino, ci tornano istantaneamente. Senza Aeroporto finiscono il carburante e
+  precipitano (proposta di Claude).
+- Il Medico cura solo chi va a piedi (Soldati, Fanti anticarro, Medici), suoi o alleati; non cura i mezzi.
+- I bot comprano le truppe nuove guardando i nemici: tanti mezzi → Fanti anticarro; chi vola → Contraerea (e Caccia se
+  hanno un Aeroporto); tanti fanti → Lanciarazzi; poi Medici e Carrarmati leggeri (il Difficile anche i pesanti e i
+  Bombardieri).
+- **Prove dei bot (17 dicembre):** 5 partite di 70 giri senza errori. In Regni i bot comprano pochi mezzi perché i
+  soldi sono pochi (succedeva anche prima); comprano soprattutto Soldati, Medici e qualche Fante anticarro, e con i
+  Medici restano vive quasi il triplo delle truppe. Duelli a parità di soldi (400.000): i Fanti anticarro battono tutti
+  i mezzi ma perdono coi Soldati; il Lanciarazzi batte Soldati e Fanti da lontano ma perde col Carrarmato vicino; la
+  Contraerea batte gli Elicotteri; il Carrarmato pesante batte quello normale 26 a 14; il leggero pareggia quasi.
+  **Da decidere:** il Caccia (3 per 360.000) perde contro 5 Elicotteri (375.000) quasi sempre: è troppo caro o troppo
+  fragile. Proposta: vita 2.500, oppure prezzo 90.000.
+
+**Seconda ondata delle truppe:** Medico e Bombardiere FATTI subito (il giocatore ha chiesto di farli insieme).
+Portaerei e Genio più avanti (il Genio con le Mura a pezzi). **Centrale nucleare:** dopo.
+
+### 🗺️ Il piano di Regni (deciso il 17 dicembre)
+1. Le truppe nuove (FATTO).
+2. Gli edifici della seconda ondata: Muratori, Caserma, Mura a pezzi (l'edificio Medici è tolto).
+3. L'Assedio dentro Regni (vedi sotto).
+4. Contentezza e classi sociali.
+5. Culture, religioni, leggi, governo, dinastie.
+6. I bot che sanno fare tutto, e una partita di prova.
+- La città customizzata «non manca tanto»: non è più un lavoro grande a parte.
+- Le rotte commerciali: non ancora.
+
+**L'Assedio dentro Regni (deciso il 17 dicembre):** le battaglie **non** sono forzate (in Regni non si gioca una
+Battaglia a parte ogni volta che due eserciti si incontrano). L'Assedio invece sì, per l'immersione: **una città con le
+Mura si conquista solo vincendo l'Assedio**, giocato con le truppe vere che sono lì vicino e le mura vere, più corto
+della modalità, e le perdite restano anche dopo; se l'attaccante perde, si ritira. Le città senza mura si conquistano
+come adesso. Va un po' adattato rispetto alla modalità Assedio.
 
 ### 👑 Dinastie, re e personaggi (chat del 15 dicembre; da fare)
 **Deciso:**
