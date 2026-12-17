@@ -1006,6 +1006,14 @@ Portaerei e Genio più avanti (il Genio con le Mura a pezzi). **Centrale nuclear
 6. I bot che sanno fare tutto, e una partita di prova.
 - La città customizzata «non manca tanto»: non è più un lavoro grande a parte.
 - Le rotte commerciali: non ancora.
+- **🏆 Le classifiche** (idea del giocatore, decisa il 17 dicembre): un pulsante «🏆 Classifiche» vicino a «📜 La
+  storia». Schede in alto, sotto la classifica dal primo all'ultimo col numero e una freccia ⬆️⬇️ rispetto al giro
+  prima. 🏰 Stati: più ricco, più popoloso, più grande (territorio), più città, esercito più forte, più cibo.
+  🏙️ Città: più popolosa, più ricca, più contenta, più arrabbiata, più cibo in scorta. 🙏 Religioni: più seguaci, in
+  più città. 🎭 Culture: più persone, in più città. 👑 Re: regno più lungo, più città conquistate. Filtri: «Tutti» /
+  «Solo le mie», i primi 5 / tutta la lista. **Online:** la posizione la vedono tutti, il numero esatto solo per le
+  cose tue e dei tuoi alleati. La prima parte (stati e città: numeri che ci sono già) è piccola e si può fare quando
+  si vuole; Religioni, Culture e Re quando arrivano quelle cose.
 - **Dopo tutto il resto (idee del giocatore, 17 dicembre):** giocatori nuovi che arrivano durante la partita (i
   giocatori aumentano); gli stati fantoccio; un rivoluzionario che prova a fare la rivoluzione in uno stato che c'è
   già, per fare il suo stato o ricreare quello che c'era. Per questo la rivolta va pensata già in modo che una città
