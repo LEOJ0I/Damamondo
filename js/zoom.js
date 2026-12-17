@@ -55,7 +55,7 @@
 
   // ---- il terreno: una tessera alla volta (poi resta in memoria) ----
   function tile(G, i, j) {
-    const sig = G.sites.map(q => q.id).join();   // un edificio nuovo o distrutto: le tessere si rifanno (niente alberi sotto le case)
+    const sig = G.sites.map(q => q.id).join() + '|' + (G.fields || []).map(f => f.id).join();   // un edificio o un campo nuovo o distrutto: le tessere si rifanno (niente alberi sotto le case e i campi)
     if (V.map !== G.map || V.ver !== G.map.version || V.sig !== sig) { V.tiles.clear(); V.map = G.map; V.ver = G.map.version; V.sig = sig; }
     const key = i + ',' + j;
     let c = V.tiles.get(key);
@@ -103,7 +103,10 @@
     // dove ci sono città, accampamenti, miniere e porti niente alberi, rocce e canne (l'erba sì)
     const near = G.sites.filter(q => Math.abs(q.x - x0 - TILE / 2) < TILE + .6 && Math.abs(q.y - y0 - TILE / 2) < TILE + .6)
       .map(q => [q.x, q.y, q.k === 'cap' ? .52 : q.k === 'citta' ? .4 : q.k === 'acc' ? .2 : .17]);
-    const free = (x, y) => !near.some(([a, b, r]) => Math.hypot(x - a, y - b) < r);
+    const fl = (G.fields || []).filter(f => Math.abs(f.x - x0 - TILE / 2) < TILE + .3 && Math.abs(f.y - y0 - TILE / 2) < TILE + .3).map(f => {
+      const R = DM.fieldRect(f); R.w += .05; R.h += .05; return R; });
+    const inRect = (R, x, y) => { const c = Math.cos(-R.a), sn = Math.sin(-R.a), dx = x - R.x, dy = y - R.y; return Math.abs(dx * c - dy * sn) < R.w / 2 && Math.abs(dx * sn + dy * c) < R.h / 2; };
+    const free = (x, y) => !near.some(([a, b, r]) => Math.hypot(x - a, y - b) < r) && !fl.some(R => inRect(R, x, y));
     items.forEach(it => { it.push(!free(it[1], it[0])); });
     items.sort((a, b) => a[0] - b[0]);   // da dietro a davanti: gli alberi più in basso coprono quelli più in alto
     for (const [y, x, k, r, wood, r2, busy] of items) {
@@ -268,6 +271,13 @@
     g.imageSmoothingEnabled = true;
     g.setTransform(dpr * s, 0, 0, dpr * s, -x0 * s * dpr, -y0 * s * dpr);
     const vis = (x, y, r) => x + r > x0 && x - r < x0 + W / s && y + r > y0 && y - r < y0 + H / s;
+    // 🧪 👑 Regni: mentre costruisci, la zona collegata (0,3 cm dalle tue strade e dai tuoi edifici); poi i Campi e gli Allevamenti
+    if (V.mode === 'place') zone(g, G, cv, dpr, s, x0, y0);
+    (G.fields || []).forEach(f => { if (vis(f.x, f.y, .2)) DM.drawField(g, f, true); });
+    if (V.selF && G.fields && G.fields.includes(V.selF)) {
+      const f = V.selF, R = DM.fieldRect(f);
+      g.save(); g.translate(f.x, f.y); g.rotate(f.a || 0); g.strokeStyle = '#fff'; g.lineWidth = 3 / s; g.setLineDash([8 / s, 5 / s]); g.strokeRect(-R.w / 2 - .012, -R.h / 2 - .012, R.w + .024, R.h + .024); g.restore();
+    } else V.selF = null;
     // ponti e strade
     (G.bridges || []).forEach(r => {
       g.lineCap = 'butt'; g.strokeStyle = '#6d4c2f'; g.lineWidth = .1; g.beginPath(); g.moveTo(r.x1, r.y1); g.lineTo(r.x2, r.y2); g.stroke();
@@ -301,6 +311,14 @@
       g.save(); g.translate(u.x, u.y); g.scale(k, k); g.translate(-u.x, -u.y);
       DM.drawUnit(g, G, u, 1000, true, {}); g.restore();
     });
+    // il campo che stai mettendo: al centro dello schermo; il bordo verde (collegato), arancione (non collegato) o rosso (non si può)
+    if (V.mode === 'place') {
+      const a = ghostAngle(G), c = DM.fieldCheck(G, V.k, V.x, V.y, a), R = DM.FIELD[V.k];
+      V.check = c; V.a = a;
+      DM.drawField(g, { k: V.k, x: V.x, y: V.y, a, o: G.p, f: c.food ? c.food[0] : V.k === 'campo' ? 'grano' : 'mucche' }, true, true);
+      g.save(); g.translate(V.x, V.y); g.rotate(a); g.strokeStyle = c.err ? '#d9342b' : c.linked ? '#1f9a43' : '#e8860c'; g.lineWidth = 4 / s;
+      g.strokeRect(-R.w / 2 - .01, -R.h / 2 - .01, R.w + .02, R.h + .02); g.restore();
+    }
     // i nomi delle città
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.9)'; g.fillStyle = '#3b2a1a';
@@ -310,8 +328,69 @@
       g.strokeText(n, x, y); g.fillText(n, x, y);
     });
     const t = $('zvt'); if (t) t.textContent = '🔍 Da vicino · ' + Math.round(s / DM.ZOOM_CM) + ' volte';
+    bar(G);
   }
   DM.zoomDraw = draw;
+  function zone(g, G, cv, dpr, s, x0, y0) {
+    const o = V.zcv || (V.zcv = document.createElement('canvas'));
+    if (o.width !== cv.width || o.height !== cv.height) { o.width = cv.width; o.height = cv.height; }
+    const h = o.getContext('2d'), Z = DM.fieldZone(G, G.p), L = DM.FIELD_LINK;
+    h.setTransform(1, 0, 0, 1, 0, 0); h.globalCompositeOperation = 'source-over'; h.clearRect(0, 0, o.width, o.height);
+    h.setTransform(dpr * s, 0, 0, dpr * s, -x0 * s * dpr, -y0 * s * dpr);
+    h.fillStyle = h.strokeStyle = '#000'; h.lineCap = 'round'; h.lineWidth = 2 * L;
+    Z.segs.forEach(q => { h.beginPath(); h.moveTo(q[0], q[1]); h.lineTo(q[2], q[3]); h.stroke(); });
+    Z.sites.forEach(([x, y, r]) => { h.beginPath(); h.arc(x, y, r + L, 0, 7); h.fill(); });
+    h.setTransform(1, 0, 0, 1, 0, 0); h.globalCompositeOperation = 'source-in'; h.fillStyle = 'rgba(70,210,100,.24)'; h.fillRect(0, 0, o.width, o.height);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(o, 0, 0); g.restore();
+  }
+
+  // ---- 🌾 Costruisci (👑 Regni): Campi e Allevamenti ----
+  // V.mode: '' (si guarda), 'pick' (scegli cosa), 'place' (il campo fantasma al centro); V.selF: il campo toccato
+  const canAct = G => !!(G && G.regni && G.phase === 'play' && !G.winner && !G.bat && (!DM.viewer || DM.viewer(G) === G.p) && !(G.bots && G.bots[G.p]));
+  const ghostAngle = G => (V.auto ? DM.fieldAngle(G, V.x, V.y) : 0) + (V.rot || 0);
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function bar(G) {
+    const b = $('zvb'), m = $('zvm');
+    if (!b) return;
+    if (!canAct(G) && V.mode) { V.mode = ''; }
+    let html = '', msg = V.msg || '';
+    if (V.mode === 'pick') {
+      html = `<button type="button" data-z="k" data-arg="campo">🌾 Campo<small>${DM.fmtN(DM.FIELD.campo.m)} soldi</small></button>` +
+        `<button type="button" data-z="k" data-arg="all">🐄 Allevamento<small>${DM.fmtN(DM.FIELD.all.m)} soldi</small></button><button type="button" data-z="off">✖</button>`;
+      if (!msg) msg = 'Che cosa costruisci? Quello che si coltiva o si alleva dipende dal terreno.';
+    } else if (V.mode === 'place') {
+      html = '<button type="button" data-z="rot" aria-label="Gira">↻</button><button type="button" class="go" data-z="put">✅ Metti qui</button><button type="button" data-z="off">✖ Basta</button>';
+      const c = V.check || {};
+      if (!V.msg) msg = c.err ? '🟥 ' + c.err : (c.linked ? '🟩 ' : '🟧 ') + c.food[1] + ' ' + (V.k === 'campo' ? 'Campo di ' : 'Allevamento di ') + c.food[0] + (c.linked ? ': collegato.' : ': non collegato, il cibo resterà qui finché non arriva una strada o un Carro.');
+    } else if (V.selF) {
+      const f = V.selF, mine = f.o === G.p && canAct(G);
+      html = (mine ? '<button type="button" data-z="del">🗑️ Togli</button>' : '') + '<button type="button" data-z="desel">✖</button>';
+      if (!msg) msg = (f.k === 'campo' ? 'Campo di ' : 'Allevamento di ') + f.f + ' di ' + G.names[f.o] + (DM.fieldLinked(G, f) ? ' · collegato' : ' · non collegato');
+    } else if (canAct(G)) html = '<button type="button" class="go" data-z="build">🌾 Costruisci</button>';
+    if (b.dataset.k !== html) { b.dataset.k = html; b.innerHTML = html; b.hidden = !html; }
+    if (m) { m.hidden = !msg; if (m.textContent !== msg) m.innerHTML = esc(msg); }
+  }
+  const ZACT = {
+    build: () => { V.mode = 'pick'; V.selF = null; V.msg = ''; },
+    k: k => { V.k = k; V.mode = 'place'; V.rot = 0; V.auto = true; V.msg = ''; },
+    rot: () => { V.rot = ((V.rot || 0) + Math.PI / 6) % Math.PI; V.msg = ''; },
+    put: () => {
+      const G = DM.game, r = DM.placeField(G, V.k, V.x, V.y, ghostAngle(G));
+      V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg;
+      if (!r.err) { if (DM.Sfx) DM.Sfx.play('select'); if (DM.redraw) DM.redraw(); }
+    },
+    off: () => { V.mode = ''; V.msg = ''; },
+    del: () => { const G = DM.game; V.msg = DM.removeField(G, V.selF); V.selF = null; if (DM.redraw) DM.redraw(); },
+    desel: () => { V.selF = null; V.msg = ''; }
+  };
+  DM.zoomAct = (k, arg) => { if (ZACT[k]) { ZACT[k](arg); draw(); } };
+  // un tocco sulla mappa (senza trascinare): si sceglie un campo
+  function tapAt(px, py) {
+    const G = DM.game, cv = $('zc');
+    if (!G || V.mode) return;
+    const x = V.x + (px - cv.clientWidth / 2) / V.s, y = V.y + (py - cv.clientHeight / 2) / V.s;
+    V.selF = DM.fieldAt(G, x, y); V.msg = ''; draw();
+  }
 
   // ---- entrare e uscire (lo schermo si oscura un attimo) ----
   function fade(then) {
@@ -333,7 +412,7 @@
     if (!DM.game) return;
     const c = x === undefined ? viewCenter() : [x, y];
     fade(() => {
-      V.x = c[0]; V.y = c[1]; V.s = DM.ZOOM_K * DM.ZOOM_CM; clamp();
+      V.x = c[0]; V.y = c[1]; V.s = DM.ZOOM_K * DM.ZOOM_CM; V.mode = ''; V.selF = null; V.msg = ''; clamp();
       V.on = true; $('zv').hidden = false; draw();
       clearInterval(V.timer); V.timer = setInterval(() => { if (!DM.game || $('game').hidden) DM.zoomClose(true); else draw(); }, 700);   // i bot e gli altri giocano intanto
     });
@@ -346,7 +425,7 @@
     };
     if (now) end(); else fade(end);
   };
-  DM.zoomState = () => ({ on: V.on, x: V.x, y: V.y, s: V.s });
+  DM.zoomState = () => ({ on: V.on, x: V.x, y: V.y, s: V.s, mode: V.mode || '', check: V.check || null });
 
   // ---- muoversi: trascinare, due dita, rotellina, + e − ----
   function zoomBy(f, px, py) {
@@ -361,21 +440,27 @@
     if (!cv) return;
     const pts = new Map();
     let last = null;
-    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = null; });
+    let down = null;
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = null; down = pts.size === 1 ? [e.clientX, e.clientY, 0] : null; });
     cv.addEventListener('pointermove', e => {
       if (!pts.has(e.pointerId)) return;
       const old = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pts.size === 1) { V.x -= (e.clientX - old[0]) / V.s; V.y -= (e.clientY - old[1]) / V.s; clamp(); draw(); return; }
+      if (down) down[2] = Math.max(down[2], Math.hypot(e.clientX - down[0], e.clientY - down[1]));
+      if (pts.size === 1) { V.x -= (e.clientX - old[0]) / V.s; V.y -= (e.clientY - old[1]) / V.s; if (V.mode === 'place') V.msg = ''; clamp(); draw(); return; }
       const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = cv.getBoundingClientRect();
       if (last) zoomBy(d / last, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top);
       last = d;
     });
-    const up = e => { pts.delete(e.pointerId); last = null; };
+    const up = e => {
+      if (e.type === 'pointerup' && down && down[2] < 8 && pts.size === 1) { const r = cv.getBoundingClientRect(); tapAt(e.clientX - r.left, e.clientY - r.top); }
+      pts.delete(e.pointerId); last = null; down = null;
+    };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomBy(Math.exp(-Math.max(-200, Math.min(200, e.deltaY)) / 300), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
     $('zvi').onclick = () => zoomBy(1.4); $('zvo').onclick = () => zoomBy(1 / 1.4);
     $('zvx').onclick = () => DM.zoomClose();
     $('zr').onclick = () => DM.zoomOpen();
+    const zb = $('zvb'); if (zb) zb.addEventListener('click', e => { const t = e.target.closest('[data-z]'); if (t) DM.zoomAct(t.dataset.z, t.dataset.arg); });
     window.addEventListener('resize', () => { if (V.on) draw(); });
   }
   // il bottone 🔍 c'è solo col 🧪 Laboratorio, nelle partite sulla mappa (non nelle Battaglie e negli Assedi)

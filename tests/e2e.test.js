@@ -2475,3 +2475,42 @@ test('🧪 👑 Regni nel menu: è una modalità, l’Epoca si sceglie a parte; 
   assert.deepEqual(errs, []);
   await ctx.close();
 });
+
+test('🧪 👑 Regni: nello zoom «🌾 Costruisci» mette un Campo (bordo verde, soldi pagati), toccandolo si toglie', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  // un posto buono per un campo vicino alla Capitale
+  const at = await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.p = 0; G.regni = 1; DM.playGame(G, null);
+    const c = DM.capitalOf(G, 0);
+    for (let r = .6; r < 1.5; r += .05) for (let a = 0; a < 6.28; a += .2) { const x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r; if (!DM.fieldCheck(G, 'campo', x, y, DM.fieldAngle(G, x, y)).err) return [x, y, c.inv.mon]; }
+    return null;
+  });
+  assert.ok(at, 'c’è un posto per il campo');
+  await p.evaluate(([x, y]) => DM.zoomOpen(x, y), at);
+  await p.waitForFunction(() => DM.zoomState().on && !document.getElementById('zv').hidden);
+  await p.click('#zvb [data-z=build]');
+  await p.click('#zvb [data-z=k][data-arg=campo]');
+  await p.waitForFunction(() => DM.zoomState().mode === 'place');
+  assert.match(await p.locator('#zvm').innerText(), /Campo di/);
+  await p.click('#zvb [data-z=put]');
+  await p.waitForFunction(() => (DM.game.fields || []).length === 1);
+  assert.match(await p.locator('#zvm').innerText(), /costruito \(2\.000 soldi\)/);
+  assert.equal(await p.evaluate(() => DM.capitalOf(DM.game, 0).inv.mon), at[2] - 2000);
+  await p.click('#zvb [data-z=put]');
+  assert.match(await p.locator('#zvm').innerText(), /C’è già un Campo/, 'due nello stesso posto no');
+  await p.click('#zvb [data-z=off]');
+  // si tocca il campo (al centro dello schermo) e si toglie
+  const box = await p.locator('#zc').boundingBox();
+  await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await p.click('#zvb [data-z=del]');
+  await p.waitForFunction(() => DM.game.fields.length === 0);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});

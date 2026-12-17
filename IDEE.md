@@ -450,3 +450,25 @@ Proposte (da decidere):
   sparo), in Damamondo e in Regni, come «Tipo di partita» per Guerra, Battaglia e Assedio.
 - Col 🧪 Laboratorio guerra e pace e la Storia ci sono sempre (non si possono togliere), tranne Zombie, Macchina del
   tempo, Battaglia e Assedio.
+
+### 🌾 Costruisci in Regni (FATTO il 17 dicembre, nel 🧪 Laboratorio)
+- Nello zoom di 👑 Regni, nel tuo turno: «🌾 Costruisci» → Campo (2.000 soldi, 0,15 × 0,10 cm) o Allevamento
+  (3.000 soldi, 0,20 × 0,15 cm). Il campo "fantasma" sta al centro dello schermo e si trascina la mappa sotto; si
+  gira da solo lungo la strada più vicina (↻ per girarlo). Bordo verde = collegato, arancione = non collegato (il
+  cibo resterà lì), rosso = non si può (col motivo). Mentre costruisci si vede la zona collegata in verde chiaro.
+- Collegato: entro **0,3 cm** (deciso il 17 dicembre) da una tua strada o dal bordo di un tuo edificio.
+- Solo nel tuo territorio; non su acqua, Alta montagna, ghiaccio e lava; non sopra case, edifici, strade, ponti,
+  muri o altri campi. I soldi si prendono dal tuo edificio più vicino e da quelli collegati a lui con le strade.
+- Toccando un campo si vede di chi è e se è collegato; il tuo si può togliere (senza rimborso).
+- Un edificio nuovo costruito sopra un campo lo fa sparire. Gli alberi sotto i campi spariscono (disboscato).
+- Da lontano i campi sono macchie di campagna colorata. Per ora non producono: il cibo è il passo dopo.
+- Cosa si coltiva: Pianura grano, Montagna patate, Palude riso, Giungla frutta, Deserto datteri, Vulcanico uva (le
+  vigne); nella Tundra niente campi. Cosa si alleva: Pianura mucche, Montagna pecore e capre, Deserto cammelli e
+  capre, Tundra renne, Palude bufali, Giungla galline; vicino a una tua Città o alla Capitale maiali e galline; sul
+  Vulcanico niente allevamenti.
+- In Regni non ci sono le Coltivazioni con le bacche né il Concime (ci sono i Campi). Nel Damamondo normale bacche e
+  pozioni restano. In Regni le pozioni poco realistiche (Congelamento, Ignifuga, Velocità, Stipendio+) si tolgono
+  quando si fa l'economia del cibo; alcune diventano cose vere: Curatruppe → Medici, Curacittà → Muratori, Concime →
+  concime per i campi; Miglioracittà non serve (la città si costruisce). Se siamo indecisi: il consiglio dei 5.
+- Da pensare: Regni nel Medioevo ha ancora la magia (Maghi e Drago)?
+- I bot per ora non costruiscono campi.

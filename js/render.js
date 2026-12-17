@@ -637,6 +637,8 @@
       cx.beginPath(); cd.pts.forEach((q, i) => i ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1])); cx.stroke(); cx.setLineDash([]);
       cd.pts.forEach(q => { cx.fillStyle = '#d6249f'; cx.beginPath(); cx.arc(q[0], q[1], Math.max(.18, 4 * px), 0, 7); cx.fill(); });
     }
+    // 🧪 👑 Regni: Campi e Allevamenti, da lontano una macchia di campagna colorata
+    if (G.fields && DM.drawField) G.fields.forEach(f => DM.drawField(cx, f, false));
     // ponti e strade
     G.bridges.forEach(r => {
       cx.lineCap = 'butt'; cx.strokeStyle = r.lv === 2 ? '#444' : '#8a6b3b'; cx.lineWidth = r.lv === 2 ? .34 : .28;
