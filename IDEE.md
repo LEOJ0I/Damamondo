@@ -493,11 +493,86 @@ Proposte (da decidere):
 - **Crescita:** la città (anche Capitale e Accampamento) cresce dell'1% a giro solo se ha la scorta piena e in quel
   giro avanza cibo. **Nessun limite di abitanti**: il limite è il cibo. Con più gente la rendita sale, ma più piano
   (il doppio degli abitanti = una volta e mezza i soldi).
-- Idea per dopo: un Accampamento che arriva a 3.000 abitanti diventa Città da solo. Più avanti, con la contentezza del popolo (o le classi
-  sociali), con la fame scende anche quella.
+- Idea per dopo: un Accampamento che arriva a 3.000 abitanti diventa Città da solo.
+- Più avanti, con la contentezza del popolo (e le classi sociali), con la fame scende anche quella.
 - Le truppe vicino a una tua città o a una tua strada mangiano dalla città; lontane hanno una scorta per 6 giri, poi
   hanno fame e perdono un decimo della vita a giro.
 - Avviso 3 giri prima dell'inverno se la scorta è bassa. D'inverno nella Tundra ci si muove alla metà.
 - **In Regni niente pozioni** (deciso dall'utente: tutte nascoste per ora); più avanti cose vere: Medici, Muratori.
 - Da fare: Granaio, Pozzo, Mercato (le cozze si vendono), il Carro che porta il cibo dei campi lontani, la
-  contentezza, le stagioni disegnate. 
+  contentezza, le stagioni disegnate.
+
+### 🏗️ Gli edifici di Regni (proposta del 17 dicembre, da decidere)
+- Regola comune: si pagano solo coi soldi; uno per tipo in ogni città; si mettono dallo zoom vicino al centro della
+  città (come i campi, ma più piccoli); chi conquista la città li prende; se la città è distrutta spariscono.
+- Prima il sistema «🏗️ Costruisci in città» nello zoom, provato con la prima ondata. Prezzi di Claude, da decidere.
+- **Prima ondata (il cibo):** Granaio (8.000: la scorta tiene 18 giri invece di 6), Pozzo (5.000: la città cresce
+  del 2% invece dell'1%; in un assedio le scorte durano di più), Mercato (10.000: vende da solo il cibo che avanza,
+  per esempio 1 soldo ogni 10 kg; le cozze care).
+- **Seconda ondata:** Medici (8.000: curano un po' le truppe vicine ogni giro, al posto di Curatruppe), Muratori
+  (8.000: riparano un po' città ed edifici collegati, costruire costa il 20% in meno; al posto di Curacittà),
+  Caserma (12.000: si schiera anche con la città circondata, truppe nuove più forti), **Mura** (idea del giocatore:
+  in Regni non più un edificio grande ma pezzi piccoli messi dallo zoom, per esempio 1.000 l'uno, lasciando le porte
+  sulle strade; il nemico deve romperne uno per entrare; nel Damamondo normale restano come sono).
+- **Terza ondata (con contentezza, classi sociali e religioni):** Tempio (idea del giocatore: rende più probabile
+  che nella città nasca una religione; più templi, più probabilità; il nome cambia con l'epoca), Carcere e Patibolo
+  (idea del giocatore; proposta: il Carcere calma piano, il Patibolo in fretta ma pesa sulle classi in modo diverso,
+  per esempio contenti Mercanti e Nobili, scontenti Contadini e Lavoratori; nel gioco solo l'edificio, niente
+  scene), Torri (con l'Assedio dentro Regni).
+- Le Case arrivano con la città: solo disegno, nessun limite di abitanti (il limite è il cibo).
+- Proposta: ogni edificio piace a una classe (Mercato ai Mercanti, Caserma ai Nobili, Granaio ai Contadini).
+- Domande aperte: un edificio ha i livelli (Granaio 2, 3...) o ce n'è uno solo? Il Mercato vende anche altro oltre
+  al cibo? Le epoche cambiano solo nome e disegno, o anche cosa fa l'edificio?
+
+### ⛪ Religioni, culture, classi sociali e governo (idee della chat del 14-15 dicembre, da decidere)
+Le idee sono del giocatore, il «come» è una proposta di Claude. Da fare nell'ultima fase di Regni, dopo popolazione,
+cibo e stagioni, perché si appoggiano su contentezza e rivolte.
+
+**Religioni**
+- Inventate, mai religioni vere.
+- Nascono da sole a caso durante la partita (come in WorldBox): in una città nasce una religione con un nome
+  inventato (per esempio «il Culto di Velaro») e 2 caratteristiche pescate da una lista bilanciata (per esempio «più
+  pesca», «truppe più coraggiose»). Il Tempio rende più probabile che nasca.
+- Si diffondono da sole verso le città vicine, anche quelle degli altri.
+- (Prima proposta, sostituita: religioni legate ai biomi, scelte dal menu: Culto del Mare, della Terra, della
+  Montagna, del Cielo.)
+
+**Culture**
+- La cultura la sceglie il giocatore all'inizio (con il pulsante «A caso»; i bot la prendono a caso) e le dà un nome.
+- Culture inventate, mai legate a popoli veri. Ognuna ha un pro e un contro: Prolifica (più figli, ma mangia di più);
+  Laboriosa (più produzione, ma la popolazione cresce piano); Mercantile (vende i minerali al Banco il 20% più caro e
+  guadagna di più dalle rotte commerciali, ma l'esercito costa di più); Guerriera (truppe più forti, meno
+  produzione); Marinara (navi e pesca migliori, più lenta a terra); Contadina (più cibo, meno soldi).
+- I popoli conquistati tengono la loro cultura. Più culture = meno unità e più rivolte, ma anche un vantaggio (più
+  commercio e idee, come la varietà del cibo): il gioco non deve dire che essere diversi è un male.
+- Nelle città conquistate la tua cultura sale piano da sola.
+- Leggi collegate: Tolleranza (tutti contenti, unità lenta) oppure Cultura unica imposta (unità veloce, più rivolte).
+- 🧳 I Coloni: gruppi di abitanti da spostare da una città all'altra (usano gli abitanti veri delle città). Nelle tue
+  città diffondono la tua cultura; nelle città degli altri, se la tua cultura supera circa il 30%, quando attacchi ti
+  aiutano da dentro (difese più deboli, porte che si aprono, o una rivolta a tuo favore). Ci vogliono tanti giri; il
+  padrone può espellerli, ma la sua città diventa meno contenta; non funziona su una Capitale molto unita. Una
+  «guerra silenziosa».
+
+**Classi sociali** (la contentezza cambia per classe)
+- Quattro classi, ognuna con una sola faccina di contentezza 😀 😐 😠: 🌾 Contadini (il cibo; scontenti = meno
+  cibo); ⚒️ Lavoratori (miniere ed edifici; scontenti = sciopero, miniere ferme); 💰 Mercanti (soldi e commercio;
+  scontenti = meno soldi); 🎖️ Nobili (ufficiali ed esercito; scontenti = truppe più deboli e colpo di stato).
+- Una classe molto scontenta per tanti giri fa scoppiare la rivolta: così le rivolte hanno una causa chiara.
+- La fame fa scendere la contentezza (vedi il cibo).
+
+**Governo e leggi** (collegati alle classi)
+- Forme di governo storiche, non ideologie di oggi: Monarchia, Repubblica, Governo militare, Repubblica dei mercanti
+  (come Venezia). Cambiare governo costa qualche giro di disordini.
+- Idea del giocatore: in Repubblica non sei più capo assoluto. Le decisioni grandi (guerra, leggi, tasse) passano dal
+  Parlamento, che vota secondo la contentezza delle classi. Elezioni una volta all'anno (24 giri): se perdi, per
+  qualche giro il governo è debole, ma non perdi mai il regno. Il decreto d'urgenza scavalca il Parlamento, ma tutti
+  diventano meno contenti. In Monarchia e Governo militare comandi tutto tu, ma rischi rivolte e colpi di stato.
+- Solo 3 leggi attive, ognuna è uno scambio: Leva obbligatoria, Tasse alte, Razionamento, Libero commercio, Lavori
+  pubblici (e Tolleranza / Cultura unica).
+
+**Nomi**
+- In Regni dai il nome anche a cultura, eserciti («l'Armata del Nord») e mezzi (navi, carrarmati). Le truppe a piedi
+  hanno un nome a caso. I nomi sono facoltativi; online serve un filtro per le parolacce.
+
+**Il rischio**
+- Troppi numeri: per questo una faccina per classe e solo 3 leggi. I bot dovranno imparare a usare tutto questo.
