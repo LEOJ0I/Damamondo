@@ -635,6 +635,7 @@ Il limite di ogni edificio (quanti in una città), come ha chiesto il giocatore:
   bisogno di mura.
 - Le mura seguono la forma: sui lati dritti pezzi dritti, negli angoli si spezzano, sulle curve seguono la curva.
 - I bot tengono il cerchio.
+- Nello zoom il confine delle tue città si vede sempre (tratteggio bianco leggero), deciso dal giocatore.
 
 ### ⛪ Religioni, culture, classi sociali e governo (idee della chat del 14-15 dicembre, da decidere)
 Le idee sono del giocatore, il «come» è una proposta di Claude. Da fare nell'ultima fase di Regni, dopo popolazione,

@@ -365,6 +365,8 @@
       g.strokeStyle = w.gate ? '#9a6a3a' : '#a59c8e'; g.lineWidth = .045 * k; g.stroke();
       if (w.hp < (w.mx || 1) * .5) { g.strokeStyle = 'rgba(40,30,20,.6)'; g.lineWidth = .01; g.beginPath(); g.moveTo(w.x - .01, w.y - .01); g.lineTo(w.x + .01, w.y + .01); g.stroke(); }   // crepato
     });
+    // 🔷 il confine delle tue città, sempre (leggero): dove si costruisce e dove vanno le mura
+    if (G.regni && DM.cityPoly && !V.mode) G.sites.filter(z => (z.k === 'cap' || z.k === 'citta') && z.o === (DM.viewer ? DM.viewer(G) : G.p) && vis(z.x, z.y, 1.5)).forEach(z => border(g, DM.cityPoly(G, z), 'rgba(255,255,255,.55)', s));
     // gli edifici
     const col = o => (DM.PLAYER_COLORS || [])[o] || '#888';
     G.sites.forEach(st => {
