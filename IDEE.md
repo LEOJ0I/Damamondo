@@ -134,6 +134,25 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 7. Due libri delle regole.
 8. Damamondo Regni (da progettare più avanti). Idee raccolte: biomi marini, cibo, stagioni, forme di governo, religioni, culture, commercio, dinastie, lingue, video.
 
+## I biomi delle mappe nuove (deciso il 17 dicembre, generatore 6)
+Meno biomi lenti, più posto per le città. Su 20 mappe, quanta terra ha ogni bioma (prima → adesso):
+
+| Bioma | Prima | Adesso |
+|---|---|---|
+| Alta montagna | 17% | 9% |
+| Banchisa | 16% | 12,5% |
+| Montagna | 16% | 15% |
+| Pianura | 16% | 29,5% |
+| Palude | 10% | 4% |
+| Giungla | 8% | 6% |
+| Glaciale | 6% | 7,5% |
+| Tundra | 6% | 8% |
+| Deserto | 5% | 6,5% |
+
+- Vale per tutte le modalità, nelle partite nuove (generatore 6, i numeri sono in `DM.GEN6` in js/map.js).
+- Le partite salvate tengono la loro mappa; gli scenari restano col generatore 5; le mappe segrete non cambiano.
+- La mappa del simbolo (il 6 e il 999999999999999) e lo sfondo del menu restano col generatore 5, uguali all'icona.
+
 ## Altro
 - I file per le AI (llms.txt, llms-full.txt) si rifanno da soli con `npm run pagine`. Il 16 dicembre: in llms.txt la
   modalità normale si chiama «la modalità normale» (prima «la modalità di sempre»: le AI la chiamavano Classico), il

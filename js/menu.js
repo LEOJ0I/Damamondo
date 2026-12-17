@@ -799,7 +799,7 @@
     if (bgDone) return;
     bgDone = true;
     setTimeout(() => {
-      const map = DM.makeMap({}, 7); DM.rebuildMap(map, 1);
+      const map = DM.makeMap({ gen: 5 }, 7); DM.rebuildMap(map, 1);   // lo sfondo è la mappa del simbolo (generatore 5)
       const img = DM.mapImage(map), cv = $('menuBg');
       cv.width = img.width; cv.height = img.height;
       cv.getContext('2d').drawImage(img, 0, 0);
