@@ -668,6 +668,11 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   inventato (per esempio «il Culto di Velaro») e 2 caratteristiche pescate da una lista bilanciata (per esempio «più
   pesca», «truppe più coraggiose»). Il Tempio rende più probabile che nasca.
 - Si diffondono da sole verso le città vicine, anche quelle degli altri.
+- **Più religioni insieme** (idea del giocatore, deciso il 17 dicembre): ogni città ha le sue religioni in percentuale,
+  come le culture (per esempio «70% Culto di Velaro, 30% Via delle Stelle»), e così anche lo stato. Dove ce n'è già
+  una, una religione nuova nasce **difficilmente** (proposta: un quarto della probabilità, ancora meno se quella che
+  c'è supera l'80%): possibile, ma raro. I 🙏 Sacerdoti sono quelli della religione più grande della città; con tante
+  religioni si arrabbiano un po', ma non con la legge Tolleranza.
 - (Prima proposta, sostituita: religioni legate ai biomi, scelte dal menu: Culto del Mare, della Terra, della
   Montagna, del Cielo.)
 
@@ -708,6 +713,19 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
 - **La contentezza si mostra con barre più faccine:** una barra per classe, colorata (verde, giallo, rosso), con la
   faccina in fondo: 😀 sopra il 60%, 😐 tra il 30% e il 60%, 😠 sotto il 30%. La barra dice quanto, la faccina dice
   a colpo d'occhio com'è messa.
+- **Cosa fa salire e scendere la contentezza** (deciso il 17 dicembre):
+
+| Classe | Sale con… | Scende con… |
+|---|---|---|
+| 🌾 Contadini | tanto cibo, campi, Granai pieni | fame, campi presi dal nemico, Razionamento |
+| ⚒️ Lavoratori | Case, Officine, città che crescono | tasse alte, troppe miniere per pochi abitanti |
+| 💰 Mercanti | Mercato, Deposito, scambi fatti, pace | guerre lunghe, Carri distrutti |
+| ⚔️ Guerrieri | vittorie, Caserma, città conquistate | sconfitte, truppe perse, fame |
+| 👑 Nobili | Municipio, città grandi, regno che si allarga | città perse, tasse basse, rivolte |
+| 🙏 Sacerdoti | Tempio, la tua religione diffusa, la legge Cultura unica | Tolleranza, Integrazione, religioni straniere in città |
+
+  La fame fa scendere tutte le classi, ma i Contadini e i Guerrieri più delle altre. (Più le leggi: vedi la tabella
+  delle leggi.)
 - **La contentezza è per città** (deciso il 17 dicembre): le 6 barre stanno nel pannello di ogni città; nella
   schermata del regno si vede la media.
 - Una classe molto scontenta fa scoppiare la rivolta: così le rivolte hanno una causa chiara (vedi sotto).
@@ -798,6 +816,16 @@ bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
   fare meno cose, ma non perdi mai il regno. Il decreto d'urgenza scavalca il Parlamento, ma tutti diventano meno
   contenti.
 - Cambiare governo si può, ma costa qualche giro di disordini.
+- **Si parte sempre in 👑 Monarchia** (deciso il 17 dicembre: il gioco si chiama Regni, ci sono re e dinastie).
+- **Il colpo di stato cambia la famiglia reale** (idea del giocatore, 17 dicembre): i Nobili scontenti fanno il colpo
+  di stato nella Capitale e sale al trono una casata nuova («⚔️ Colpo di stato! La casata dei Velari è caduta: ora
+  regna Orsino I della casata dei Montebruno»), con la sua caratteristica. Le leggi si azzerano, un paio di giri di
+  disordini, ma il regno resta tuo (il giocatore è lo Stato). Poi i Nobili tornano contenti, così non si ripete
+  subito. Finisce nella Storia. In Repubblica (niente re) il colpo di stato porta al ⚔️ Governo militare.
+- Proposta di Claude (da decidere col governo): la Repubblica dei mercanti è troppo uguale alla Repubblica; darle
+  qualcosa di suo (nel Parlamento contano di più i Mercanti, un bonus al commercio).
+- **Niente altri governi:** quelli di oggi (comunismo, fascismo…) no; se ne riparla forse con Regni attraverso le
+  epoche, arrivati all'epoca moderna.
 
 *Quando:* le leggi si appoggiano su contentezza, classi sociali e rivolte (vedi il piano di Regni: si ideano insieme).
 
@@ -969,11 +997,11 @@ Portaerei e Genio più avanti (il Genio con le Mura a pezzi). **Centrale nuclear
 ### 🗺️ Il piano di Regni (deciso il 17 dicembre)
 1. Le truppe nuove (FATTO).
 2. Gli edifici della seconda ondata: Muratori, Caserma, Mura a pezzi (l'edificio Medici è tolto).
-3. Contentezza e classi sociali (spostata prima dell'Assedio il 17 dicembre: è più piccola e non dipende dall'Assedio).
-   Prima si ideano insieme, a parole, **la rivolta, le leggi e la contentezza** (sono tre pezzi dello stesso
-   meccanismo: ogni legge fa arrabbiare qualche classe, e le classi arrabbiate fanno le rivolte). Poi si costruiscono
-   contentezza e leggi insieme, e dopo la rivolta.
-4. L'Assedio dentro Regni (vedi sotto).
+3. L'Assedio dentro Regni (vedi sotto): è già tutto deciso, si costruisce per primo.
+4. Contentezza e classi sociali, leggi e rivolta: **ideate tutte a parole il 17 dicembre** (sono tre pezzi dello
+   stesso meccanismo: ogni legge fa arrabbiare qualche classe, e le classi arrabbiate fanno le rivolte). Si
+   costruiscono dopo l'Assedio: prima contentezza e leggi insieme, poi la rivolta. (Il 17 dicembre per un momento
+   erano state messe prima dell'Assedio; poi sono cresciute e si è deciso di fare prima l'Assedio, che era già pronto.)
 5. Culture, religioni, leggi, governo, dinastie.
 6. I bot che sanno fare tutto, e una partita di prova.
 - La città customizzata «non manca tanto»: non è più un lavoro grande a parte.
