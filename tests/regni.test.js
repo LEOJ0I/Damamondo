@@ -75,3 +75,58 @@ test('Regni: niente Coltivazioni con le bacche e niente Concime (fuori da Regni 
   const H = testGame({ np: 2 });
   assert.ok(!DM.banned(H, 'col'));
 });
+
+// ---- 🍞 il cibo e le stagioni ----
+const play = G => { DM.foodInit(G); return G; };
+test('Regni, calendario: si comincia a marzo dell’anno 1; 6 giri a stagione, l’inverno a dicembre', () => {
+  const G = regni();
+  assert.equal(DM.regniDate(G, 1).label, '🌸 Marzo, anno 1');
+  assert.equal(DM.regniDate(G, 7).se, 'est');
+  assert.equal(DM.regniDate(G, 13).se, 'aut');
+  assert.equal(DM.regniDate(G, 19).label, '❄️ Dicembre, anno 1');
+  assert.equal(DM.regniDate(G, 21).label, '❄️ Gennaio, anno 2');
+  assert.equal(DM.regniDate(G, 25).se, 'pri');
+});
+
+test('Regni, cibo: la Capitale nasce con 6.000 abitanti, 6 giri di scorta e i Campi di base; mangia 90 t a giro', () => {
+  const G = play(regni()), cap = capOf(G, 0);
+  assert.equal(cap.pop, 6000);
+  assert.equal(Math.round(cap.cibo), 540);
+  const base = G.fields.filter(f => f.o === 0 && f.base);
+  assert.equal(base.filter(f => f.k === 'campo').length, 2);
+  assert.equal(base.filter(f => f.k === 'all').length, 1);
+  assert.ok(base.every(f => DM.fieldLinked(G, f)), 'i Campi di base sono collegati');
+  const I = DM.foodInfo(G, cap);
+  assert.equal(I.giri, 6);
+  assert.equal(I.need, 90);
+  assert.equal(I.prod, 24 + 24 + 6, 'in primavera: 2 Campi da 24 t e 1 Allevamento da 6 t');
+  // un giro: 540 + 54 − 90 (e le truppe vicine mangiano 5 t ciascuna)
+  const near = G.units.filter(u => u.o === 0 && Math.hypot(u.x - cap.x, u.y - cap.y) < 1).length;
+  DM.foodTurn(G, 0);
+  assert.equal(Math.round(cap.cibo), 540 + 54 - 90 - 5 * near);
+});
+
+test('Regni, cibo: d’inverno i campi non producono; la città affamata perde abitanti (e rendita), poi torna a crescere', () => {
+  const G = play(regni()), cap = capOf(G, 0);
+  G.round = 19;   // dicembre
+  assert.equal(DM.foodInfo(G, cap).prod, 6, 'd’inverno solo l’Allevamento');
+  cap.cibo = 0;
+  const m = DM.foodTurn(G, 0);
+  assert.match(m, /Fame a Capitale: 300 abitanti in meno/);
+  assert.equal(cap.pop, 5700);
+  assert.ok(DM.incomeMul(G, cap) < 1, 'meno gente, meno rendita');
+  cap.cibo = 500; DM.foodTurn(G, 0);
+  assert.equal(cap.pop, 5757, 'con il cibo torna a crescere (1% a giro)');
+});
+
+test('Regni, cibo: le truppe lontane hanno una scorta per 6 giri, poi hanno fame e perdono vita; niente pozioni', () => {
+  const G = play(regni());
+  const u = DM.addUnit(G, 'S', 0, 25, 20);   // lontana da casa (ma nel suo territorio non importa)
+  for (let i = 0; i < 6; i++) DM.foodTurn(G, 0);
+  assert.equal(u.sc, 0); assert.ok(!u.fame);
+  const hp = u.hp; DM.foodTurn(G, 0);
+  assert.ok(u.fame && u.hp < hp, 'ha fame e perde vita');
+  assert.match(DM.unitFoodText(G, u), /lontana da casa/);
+  assert.ok(DM.banned(G, 'poz_curatruppe'), 'in Regni niente pozioni');
+  assert.match(DM.bannedText('poz_velocita'), /niente pozioni/);
+});

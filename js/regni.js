@@ -194,9 +194,257 @@
     return s;
   };
 
-  // in Regni le Coltivazioni con le bacche non ci sono (ci sono i Campi), e neanche il Concime che le faceva crescere
+  // in Regni non ci sono le Coltivazioni con le bacche (ci sono i Campi) e, per ora, le pozioni
+  const noRegni = k => k === 'col' || !!(DM.POTIONS && DM.POTIONS[k]);
   const banned0 = DM.banned;
-  DM.banned = (G, k) => (G && G.regni && (k === 'col' || k === 'poz_concime')) || (banned0 ? banned0(G, k) : false);
+  DM.banned = (G, k) => (G && G.regni && noRegni(k)) || (banned0 ? banned0(G, k) : false);
   const bannedText0 = DM.bannedText;
-  DM.bannedText = k => k === 'col' || k === 'poz_concime' ? 'In Regni non ci sono le Coltivazioni con le bacche: si fanno i Campi (🔍 lo zoom, poi 🌾 Costruisci).' : bannedText0 ? bannedText0(k) : '';
+  DM.bannedText = k => k === 'col' ? 'In Regni non ci sono le Coltivazioni con le bacche: si fanno i Campi (🔍 lo zoom, poi 🌾 Costruisci).'
+    : DM.POTIONS && DM.POTIONS[k] ? 'In Regni niente pozioni: più avanti arriveranno cose vere, come i Medici e i Muratori.' : bannedText0 ? bannedText0(k) : '';
+
+  // ======== 🍞 il cibo e le stagioni (decisi col consiglio dei 5, 17 dicembre) ========
+  // tonnellate a giro (1 giro = mezzo mese). Una persona mangia circa 1 kg al giorno; una pedina è un reparto (~330 uomini).
+  DM.FOOD = {
+    eat: .015, pop: { cap: 6000, citta: 3000, acc: 300 }, troop: 5,
+    keep: 6, start: 6,                                   // un edificio tiene 6 giri del suo consumo; si comincia con 6 giri di scorta
+    campo: { pri: 24, est: 24, aut: 12, inv: 0 },        // un Campo in Pianura (circa 90 ettari)
+    biome: { P: 1, M: .8, L: 1.2, V: 1.1 }, flat: { G: 14, D: 10 },   // Giungla e Deserto: niente inverno, uguale tutto l'anno
+    all: 6, pesca: 12, pescaInv: 6,
+    lose: .05, grow: .01, minPop: .1, hurt: .1, away: 6,
+    base: { cap: ['campo', 'campo', 'all'], citta: ['campo', 'all'] }   // i Campi di base (gratis) che arrivano con la città
+  };
+  const FD = DM.FOOD;
+  const SEASON = { pri: ['🌸', 'Primavera'], est: ['☀️', 'Estate'], aut: ['🍂', 'Autunno'], inv: ['❄️', 'Inverno'] };
+  const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+  // il calendario: si comincia a marzo dell'anno 1; 2 giri al mese, 6 a stagione, 24 all'anno
+  DM.regniDate = function (G, r) {
+    r = Math.max(1, r === undefined ? G.round || 1 : r);
+    const m = 2 + Math.floor((r - 1) / 2), mon = m % 12, year = 1 + Math.floor(m / 12);
+    const se = mon >= 2 && mon <= 4 ? 'pri' : mon >= 5 && mon <= 7 ? 'est' : mon >= 8 && mon <= 10 ? 'aut' : 'inv';
+    return { mon, year, se, icon: SEASON[se][0], name: SEASON[se][1], label: SEASON[se][0] + ' ' + MONTHS[mon][0].toUpperCase() + MONTHS[mon].slice(1) + ', anno ' + year };
+  };
+  const seasonOf = (G, r) => DM.regniDate(G, r).se;
+  const toWinter = G => { let n = 0; while (n < 24 && seasonOf(G, (G.round || 1) + n) !== 'inv') n++; return n; };
+  const POP = k => FD.pop[k] || 0;
+  const popSite = s => !!FD.pop[s.k] && !s.par;
+  const mainOf = (G, s) => s && s.par ? DM.siteById(G, s.par) || s : s;
+  const needOf = s => (s.pop || 0) * FD.eat;
+  const cap = s => needOf(s) * FD.keep;
+  const r1 = v => Math.round(v * 10) / 10;
+  DM.fmtT = v => (v >= 100 ? DM.fmtN(Math.round(v)) : String(r1(v)).replace('.', ',')) + ' t';
+
+  // quanto produce un campo in questa stagione
+  DM.fieldYield = function (G, f, se) {
+    if (f.k === 'all') return FD.all;
+    const b = biome(G, f.x, f.y);
+    if (FD.flat[b]) return FD.flat[b];
+    return FD.campo[se] * (FD.biome[b] || 1);
+  };
+  // le reti: gli edifici con la gente (Capitale, Città, Accampamenti) collegati dalle strade
+  function nets(G, o) {
+    const out = [], seen = new Set();
+    G.sites.filter(s => s.o === o && popSite(s)).forEach(s => {
+      if (seen.has(s)) return;
+      const list = [s].concat(DM.roadLinked(G, s).map(z => mainOf(G, z)).filter(z => z && z.o === o && popSite(z) && z !== s));
+      const uniq = [...new Set(list)];
+      uniq.forEach(z => seen.add(z));
+      out.push({ sites: uniq, prod: 0, fish: 0, fields: 0 });
+    });
+    return out;
+  }
+  const netOf = (N, s) => s && N.find(n => n.sites.includes(s));
+  // dove va il cibo di un campo collegato (null: resta nel campo)
+  function fieldNet(G, N, f) {
+    const R = f.w ? f : DM.fieldRect(f), L = DM.FIELD_LINK;
+    let best = null, bd = L;
+    G.sites.forEach(s => { if (s.o !== f.o) return; const d = rectDist(R, s.x, s.y) - siteR(s); if (d <= bd) { bd = d; best = s; } });
+    if (!best) (G.roads || []).forEach(r => {
+      if (r.o !== f.o) return;
+      const d = Math.min(...(r.parts || [[r.x1, r.y1, r.x2, r.y2]]).map(q => segRectDist(R, q)));
+      if (d <= bd) { bd = d; best = DM.siteById(G, r.a) || DM.siteById(G, r.b); }
+    });
+    if (!best) return null;
+    best = mainOf(G, best);
+    return netOf(N, best) || (DM.roadLinked(G, best).map(z => netOf(N, mainOf(G, z))).find(Boolean)) || null;
+  }
+  // la rete da cui mangia una truppa (vicina a una tua strada o a un tuo edificio), o null se è lontana
+  function unitNet(G, N, u) {
+    let best = null, bd = DM.FIELD_LINK;
+    G.sites.forEach(s => { if (s.o !== u.o) return; const d = Math.hypot(s.x - u.x, s.y - u.y) - siteR(s); if (d <= bd) { bd = d; best = s; } });
+    if (!best) (G.roads || []).forEach(r => {
+      if (r.o !== u.o) return;
+      const d = Math.min(...(r.parts || [[r.x1, r.y1, r.x2, r.y2]]).map(q => segDist(u.x, u.y, q)));
+      if (d <= bd) { bd = d; best = DM.siteById(G, r.a) || DM.siteById(G, r.b); }
+    });
+    if (!best) return null;
+    best = mainOf(G, best);
+    return netOf(N, best) || (DM.roadLinked(G, best).map(z => netOf(N, mainOf(G, z))).find(Boolean)) || null;
+  }
+  // i Campi di base: intorno alla città, nei primi posti buoni (gratis)
+  function baseFields(G, s) {
+    const list = FD.base[s.k];
+    if (!list || !G.fields) G.fields = G.fields || [];
+    if (!list) return;
+    const p0 = G.p; G.p = s.o;
+    const R = siteR(s);
+    list.forEach(k => {
+      for (let r = R + .15; r < R + .9; r += .05) {
+        let done = false;
+        for (let i = 0; i < 24 && !done; i++) {
+          const a = i / 24 * Math.PI * 2 + r * 3, x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r, ang = DM.fieldAngle(G, x, y);
+          let k2 = k, c = DM.fieldCheck(G, k, x, y, ang);
+          if (c.err && k === 'campo' && !(c = DM.fieldCheck(G, k2 = 'all', x, y, ang)).err) { /* dove il Campo non si può (Tundra), un Allevamento */ }
+          if (c.err || !c.linked) continue;
+          const id = G.fields.reduce((m, z) => Math.max(m, z.id), 0) + 1;
+          G.fields.push({ id, o: s.o, k: k2, x: +x.toFixed(3), y: +y.toFixed(3), a: +ang.toFixed(3), f: c.food[0], base: 1 });
+          done = true;
+        }
+        if (done) break;
+      }
+    });
+    G.p = p0;
+  }
+  // la prima volta (e per le città nuove): gli abitanti, la scorta iniziale, i Campi di base; via le pozioni
+  function init(G, o) {
+    G.sites.filter(s => s.o === o && popSite(s)).forEach(s => {
+      if (s.pop === undefined) { s.pop = POP(s.k); s.cibo = needOf(s) * FD.start; }
+      if (!s.bf && FD.base[s.k]) { s.bf = 1; baseFields(G, s); }
+    });
+    G.sites.filter(s => s.o === o && s.inv).forEach(s => { Object.keys(DM.POTIONS || {}).forEach(k => { delete s.inv.mat[k]; }); });
+  }
+  // all'inizio del turno di o: i campi producono, le città e le truppe mangiano
+  DM.foodTurn = function (G, o) {
+    if (!G.regni || G.phase !== 'play' || G.bat) return '';
+    init(G, o);
+    const se = seasonOf(G), N = nets(G, o), msgs = [];
+    // i campi
+    (G.fields || []).filter(f => f.o === o).forEach(f => {
+      const R = DM.fieldRect(f);
+      if (DM.terrAt(G, f.x, f.y) !== o) return;                       // fuori dal tuo territorio non produce
+      if (G.units.some(u => u.o !== o && !u.carried && rectDist(R, u.x, u.y) < .05)) { f.rv = 1; return; }   // un nemico sopra: raccolto rovinato
+      delete f.rv;
+      const y = DM.fieldYield(G, f, se), n = fieldNet(G, N, f);
+      if (n) { n.prod += y + (f.st || 0); n.fields++; delete f.st; }
+      else f.st = Math.min((f.st || 0) + y, Math.max(y, 6) * 12);         // non collegato: il cibo resta nel campo
+    });
+    // la pesca dei Porti
+    G.sites.filter(s => s.o === o && s.k === 'porto').forEach(s => {
+      const m = mainOf(G, s), n = netOf(N, m) || DM.roadLinked(G, m).map(z => netOf(N, mainOf(G, z))).find(Boolean);
+      if (n) n.prod += se === 'inv' ? FD.pescaInv : FD.pesca;
+    });
+    // le truppe: vicine alla rete mangiano da lì, lontane dalla loro scorta (6 giri)
+    const eaters = new Map(), hungryU = [];
+    G.units.filter(u => u.o === o && !u.carried).forEach(u => {
+      const n = unitNet(G, N, u);
+      if (n) { if (!eaters.has(n)) eaters.set(n, []); eaters.get(n).push(u); }
+      else { u.sc = (u.sc === undefined ? FD.away : u.sc) - 1; if (u.sc < 0) { u.sc = 0; hungryU.push(u); } }
+    });
+    // si mangia: prima la gente, poi le truppe; il resto si divide tra le città della rete (quello che non ci sta si perde)
+    N.forEach(n => {
+      let tot = n.sites.reduce((t, s) => t + (s.cibo || 0), 0) + n.prod;
+      const need = n.sites.reduce((t, s) => t + needOf(s), 0);
+      const hungry = tot + 1e-9 < need;
+      tot = Math.max(0, tot - need);
+      (eaters.get(n) || []).forEach(u => { if (tot >= FD.troop) { tot -= FD.troop; u.sc = FD.away; } else hungryU.push(u); });
+      const room = n.sites.reduce((t, s) => t + cap(s), 0), keep = Math.min(tot, room);
+      n.sites.forEach(s => {
+        s.cibo = room > 0 ? keep * cap(s) / room : 0;
+        if (hungry) {
+          const before = s.pop;
+          s.pop = Math.max(Math.round(POP(s.k) * FD.minPop), Math.round(s.pop * (1 - FD.lose)));
+          s.fame = 1;
+          if (before > s.pop) msgs.push('🍞 Fame a ' + (s.name || DM.nameOf(s.k)) + ': ' + DM.fmtN(before - s.pop) + ' abitanti in meno.');
+        } else {
+          delete s.fame;
+          if (s.pop < POP(s.k)) s.pop = Math.min(POP(s.k), Math.ceil(s.pop * (1 + FD.grow)));
+        }
+      });
+      n.lost = tot - keep;
+    });
+    // le truppe affamate perdono vita
+    hungryU.forEach(u => { u.fame = 1; u.hp -= Math.ceil((u.mx || DM.TROOPS[u.t].hp) * FD.hurt); });
+    G.units.filter(u => u.o === o && !hungryU.includes(u)).forEach(u => { delete u.fame; });
+    if (hungryU.length) {
+      const dead = DM.cleanupDead ? DM.cleanupDead(G) : [];
+      msgs.push('🍞 ' + hungryU.length + (hungryU.length === 1 ? ' truppa ha fame e perde vita' : ' truppe hanno fame e perdono vita') + (dead.length ? ' (' + dead.length + ' morte)' : '') + '.');
+    }
+    // l'inverno arriva: la scorta basta?
+    const w = toWinter(G);
+    if (w > 0 && w <= 3) N.forEach(n => {
+      const need = n.sites.reduce((t, s) => t + needOf(s), 0), have = n.sites.reduce((t, s) => t + (s.cibo || 0), 0);
+      const g = need > 0 ? Math.floor(have / need) : 99, main = n.sites.find(s => s.k === 'cap') || n.sites[0];
+      if (g < 6 + w) msgs.push('❄️ Mancano ' + w + (w === 1 ? ' giro' : ' giri') + ' all’inverno: la scorta di ' + (main.name || DM.nameOf(main.k)) + ' basta per ' + g + (g === 1 ? ' giro' : ' giri') + '.');
+    });
+    if (seasonOf(G) !== seasonOf(G, (G.round || 1) - 1) && G.p === o && o === G.players.findIndex(q => !q.out)) msgs.unshift(DM.regniDate(G).icon + ' Comincia l’' + (seasonOf(G) === 'est' ? 'estate' : seasonOf(G) === 'aut' ? 'autunno' : seasonOf(G) === 'inv' ? 'inverno' : 'primavera') + '.');
+    if (DM.isBot && DM.isBot(G, o)) botFarm(G, o);
+    return msgs.length ? ' ' + msgs.join(' ') : '';
+  };
+  // per lo schermo: la scorta di un edificio (in giri) e il resto
+  DM.foodInfo = function (G, s) {
+    s = mainOf(G, s);
+    if (!G.regni || !s || !popSite(s) || s.pop === undefined) return null;
+    const N = nets(G, s.o), n = netOf(N, s), se = seasonOf(G);
+    let prod = 0;
+    (G.fields || []).filter(f => f.o === s.o && DM.terrAt(G, f.x, f.y) === s.o).forEach(f => { if (fieldNet(G, N, f) === n) prod += DM.fieldYield(G, f, se); });
+    const need = n.sites.reduce((t, z) => t + needOf(z), 0), have = n.sites.reduce((t, z) => t + (z.cibo || 0), 0);
+    const giri = need > 0 ? Math.floor(have / need) : 99;
+    return { pop: s.pop, base: POP(s.k), cibo: s.cibo || 0, need: needOf(s), giri, prod, netNeed: need, many: n.sites.length, fame: !!s.fame, col: giri >= 6 ? '#1f9a43' : giri >= 3 ? '#c98a0c' : '#d9342b' };
+  };
+  // la rendita dipende dagli abitanti (una città affamata perde gente, e quindi soldi)
+  DM.incomeMul = (G, s) => G.regni && s.pop !== undefined && POP(s.k) ? Math.min(1, s.pop / POP(s.k)) : 1;
+  DM.unitFoodText = function (G, u) {
+    if (!G.regni || u.carried) return '';
+    const n = unitNet(G, nets(G, u.o), u);
+    return n ? ' · 🍞 mangia dalla sua città' + (u.fame ? ' (ha fame!)' : '') : ' · 🍞 lontana da casa: scorta per ' + (u.sc === undefined ? FD.away : u.sc) + ' giri' + (u.fame ? ' (ha fame!)' : '');
+  };
+  // D'inverno nella Tundra ci si muove più piano (la metà)
+  const speedAt0 = DM.speedAt;
+  if (speedAt0) DM.speedAt = function (G, u, x, y) {
+    const v = speedAt0.apply(this, arguments);
+    return G && G.regni && seasonOf(G) === 'inv' && DM.bAt(G, x, y) === 'T' ? Math.max(.1, Math.round(v * 5) / 10) : v;
+  };
+
+  // i bot mettono campi vicino alle loro città, finché non bastano (2 a turno al massimo)
+  function botFarm(G, o) {
+    const target = { cap: 8, citta: 4 };
+    let placed = 0;
+    G.sites.filter(s => s.o === o && target[s.k]).forEach(s => {
+      const have = (G.fields || []).filter(f => f.o === o && Math.hypot(f.x - s.x, f.y - s.y) < siteR(s) + 1).length;
+      if (have >= target[s.k]) return;
+      const R = siteR(s), k = have % 3 === 2 ? 'all' : 'campo';
+      for (let r = R + .15; r < R + .9 && placed < 2; r += .06) for (let i = 0; i < 20 && placed < 2; i++) {
+        const a = i / 20 * Math.PI * 2 + r * 5, x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r, ang = DM.fieldAngle(G, x, y);
+        let k2 = k, c = DM.fieldCheck(G, k, x, y, ang);
+        if (c.err && k === 'campo') c = DM.fieldCheck(G, k2 = 'all', x, y, ang);
+        if (c.err || !c.linked) continue;
+        if (!DM.placeField(G, k2, x, y, ang).err) { placed++; return; }
+      }
+    });
+  }
+
+  // appena la partita comincia (tutte le Capitali al loro posto): abitanti, scorte e Campi di base per tutti
+  DM.foodInit = G => { if (G.regni && G.phase === 'play' && !G.bat) G.players.forEach((q, o) => { if (!q.out) init(G, o); }); };
+  const place0 = DM.placeCapital;
+  if (place0) DM.placeCapital = function (G) { const r = place0.apply(this, arguments); if (G.regni) DM.foodInit(G); return r; };
+  // il cibo si fa all'inizio del turno di ognuno
+  const endTurn0 = DM.endTurn;
+  DM.endTurn = function (G) {
+    const r = endTurn0.apply(this, arguments);
+    return G.regni && G.phase === 'play' ? r + DM.foodTurn(G, G.p) : r;
+  };
+  // da lontano, sulle proprie città: la scorta in giri (verde, gialla, rossa)
+  DM.drawFoodBadges = function (cx, G, Z) {
+    if (!G.regni || G.phase !== 'play') return;
+    const me = DM.viewer ? DM.viewer(G) : G.p, px = 1 / Z;
+    cx.save();
+    cx.font = 'bold ' + 11 * px + 'px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    G.sites.filter(s => s.o === me && popSite(s) && s.pop !== undefined).forEach(s => {
+      const I = DM.foodInfo(G, s);
+      if (!I) return;
+      const t = '🌾' + (I.giri > 24 ? '24+' : I.giri), w = cx.measureText(t).width + 8 * px, sz = Math.max(1, 6 * px), x = s.x + sz * .95 + w / 2 - 6 * px, y = s.y - sz * .8;
+      cx.fillStyle = I.col; cx.beginPath(); cx.roundRect ? cx.roundRect(x - w / 2, y - 8 * px, w, 16 * px, 8 * px) : cx.rect(x - w / 2, y - 8 * px, w, 16 * px); cx.fill();
+      cx.fillStyle = '#fff'; cx.fillText(t, x, y + .5 * px);
+    });
+    cx.restore();
+  };
 })(globalThis.DM = globalThis.DM || {});

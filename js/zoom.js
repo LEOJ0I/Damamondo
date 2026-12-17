@@ -326,6 +326,12 @@
       const n = st.name || (G.story && G.story.nm && G.story.nm[st.id]) || (st.k === 'cap' ? 'Capitale di ' + G.names[st.o] : DM.nameOf(st.k)), R = st.k === 'cap' ? .46 : .34;
       const x = (st.x - x0) * s, y = (st.y + R + .05 - y0) * s;
       g.strokeText(n, x, y); g.fillText(n, x, y);
+      const I = DM.foodInfo && DM.foodInfo(G, st);   // 🍞 gli abitanti e, sulle tue città, la scorta
+      if (I) {
+        const own = st.o === me, t = '👥 ' + DM.fmtN(I.pop) + (own ? ' · 🌾 ' + (I.giri > 24 ? '24+' : I.giri) + ' giri' : '');
+        g.font = 'bold 13px sans-serif'; g.strokeText(t, x, y + 18); g.fillStyle = own ? I.col : '#3b2a1a'; g.fillText(t, x, y + 18);
+        g.fillStyle = '#3b2a1a'; g.font = 'bold 15px sans-serif';
+      }
     });
     const t = $('zvt'); if (t) t.textContent = '🔍 Da vicino · ' + Math.round(s / DM.ZOOM_CM) + ' volte';
     bar(G);

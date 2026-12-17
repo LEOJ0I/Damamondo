@@ -729,6 +729,7 @@
         cx.strokeStyle = '#ffd54a'; cx.lineWidth = Math.max(.12, 3 * px); cx.beginPath(); cx.arc(s.x, s.y, .9 * sz, 0, 7); cx.stroke();
       }
     });
+    if (G.regni && DM.drawFoodBadges) DM.drawFoodBadges(cx, G, Z);   // 🧪 👑 Regni: la scorta di cibo delle tue città
     // i nomi degli edifici (quelli che hanno un nome), quando la mappa è abbastanza ingrandita
     if (Z >= 12) {
       cx.save();

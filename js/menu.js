@@ -268,7 +268,7 @@
         (!host && O.hostConn && O.hostConn.via === 'server' ? '<small class="sub via">📨 Siete collegati tramite il server dei messaggi (la strada diretta era chiusa).</small>' : '') +
         (host ? '<div class="r">' + `<button type="button" data-m="mcopia">📋 Copia</button>` + (navigator.share ? `<button type="button" data-m="mcondividi">📤 Condividi</button>` : '') + '</div><small class="sub">Dallo ai tuoi amici: lo scrivono in “Entra con un codice”.</small>' : '') + '</div>' +
         '<div class="card"><b>Modalità</b>' + hint + '<span class="seg wide modes" role="group" aria-label="Modalità">' + modes.map(([k, t]) => segBtn(rKind === k, 'mode', k, t, 'mmode')).join('') + '</span>' +
-          (rKind === 'regni' ? '<small class="sub">🧪 Il mondo dei regni: guerra e pace, la storia e la mappa vista da vicino (🔍).</small>' : '') + '</div>' +
+          (rKind === 'regni' ? '<small class="sub">🧪 Il mondo dei regni: stagioni, abitanti e cibo, campi dalla mappa vista da vicino (🔍), guerra e pace e la storia.</small>' : '') + '</div>' +
         (rEp ? '<div class="card"><b>Epoca</b><span class="seg wide modes" role="group" aria-label="Epoca">' + EPOCH_NAMES.map(([k, t]) => segBtn(R.mode === k, 'mode', k, t, 'mmode')).join('') + '</span>' +
           (R.mode === 'antica' ? '<small class="sub">Truppe, armi e materiali dell’Antichità (vedi le Regole).</small>' : R.mode === 'medioevo' ? '<small class="sub">Truppe, magia e armi del Medioevo (vedi le Regole).</small>' : R.mode === 'polvere' ? '<small class="sub">Truppe, navi, tesori e armi della Polvere da sparo (vedi le Regole).</small>' : '') + '</div>' : '') +
         batCards +
@@ -304,7 +304,7 @@
       // modalità: Damamondo, Zombie e (dopo la mappa originale) il Classico
       '<div class="card"><b>Modalità</b><span class="seg wide modes" role="group" aria-label="Modalità">' +
         [['normale', 'Damamondo'], ['zombie', '🧟 Zombie'], ['scenario', '⏳ Macchina del tempo']].concat(DM.Secrets.hasOrig() ? [['classico', 'Classico']] : []).concat(lab() ? [['regni', '👑 Regni']] : []).map(([k, t]) => { const on = kind() === k; return `<button type="button" data-m="mode" data-arg="${k}" aria-pressed="${on}"${on ? ' class="on"' : ''}>${t}</button>`; }).join('') +
-        '</span>' + (isRegni() ? '<small class="sub">🧪 Il mondo dei regni: guerra e pace, la storia e la mappa vista da vicino (🔍). Qui arriveranno il cibo, i campi e le città da costruire.</small>' : EPOCHS.includes(mode) ? '' : modeDesc(mode)) + '</div>' +
+        '</span>' + (isRegni() ? '<small class="sub">🧪 Il mondo dei regni: si comincia a marzo dell’anno 1, con le stagioni. Le città hanno abitanti e mangiano: i campi e gli allevamenti si mettono dalla mappa vista da vicino (🔍). Ci sono anche guerra e pace e la storia. Più avanti: le città da costruire.</small>' : EPOCHS.includes(mode) ? '' : modeDesc(mode)) + '</div>' +
       (EPOCHS.includes(mode) ? '<div class="card"><b>Epoca</b><span class="seg wide modes" role="group" aria-label="Epoca">' +
         EPOCH_NAMES.map(([k, t]) => `<button type="button" data-m="epoch" data-arg="${k}" aria-pressed="${mode === k}"${mode === k ? ' class="on"' : ''}>${t}</button>`).join('') +
         '</span>' + (mode === 'normale' ? '<small class="sub">Il mondo di oggi: Soldati, Carri armati, Navi, Sottomarini, Aerei e Bombe.</small>' : '') + modeDesc(mode) + '</div>' : '') +

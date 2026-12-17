@@ -169,7 +169,7 @@
       const q = DM.cur(G);
       who = `<b style="color:${pcol(G.p)}"><i style="background:${(R => R && R.metal ? R.sw : pcol(G.p))(DM.lookOf(G, G.p) && DM.REWARDS[DM.lookOf(G, G.p).pcolor])}"></i>${G.names[G.p]}${DM.isBot(G, G.p) ? ' <span class="botmark" title="Bot">🤖</span>' : ''}${allyMark(G.p)}${DM.pioneerOf(G, G.p) ? ' <span class="pioneer" title="Pioniere 2026">🚀</span>' : ''}${DM.medalOf(G, G.p) ? ' ' + DM.medalOf(G, G.p) : ''}${DM.titleOf(G, G.p) ? ` <span class="ptitle">· ${DM.titleOf(G, G.p)}</span>` : ''}</b>` +
         (G.bat && G.bat.dep ? `<small>⚔️ Schieramento · ${pts(q.pts)}</small>` :   // 🧪 la Battaglia: prima si comprano e si schierano le truppe
-        `<small>${G.zb ? '🧟 Ondata' : 'Giro'} ${G.round}${G.bat && G.bat.rounds ? '/' + G.bat.rounds : ''} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` + (G.bat ? ' · ⚔️ ' + pts(q.pts) : '') + (G.bat && G.bat.siege && DM.siegeStatus ? ' · ' + DM.siegeStatus(G) : '') + (G.bat && G.bat.hist && DM.histStatus ? ' · ' + DM.histStatus(G) : '') +
+        `<small>${G.zb ? '🧟 Ondata' : 'Giro'} ${G.round}${G.bat && G.bat.rounds ? '/' + G.bat.rounds : ''}${G.regni && DM.regniDate ? ' · ' + DM.regniDate(G).label : ''} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` + (G.bat ? ' · ⚔️ ' + pts(q.pts) : '') + (G.bat && G.bat.siege && DM.siegeStatus ? ' · ' + DM.siegeStatus(G) : '') + (G.bat && G.bat.hist && DM.histStatus ? ' · ' + DM.histStatus(G) : '') +
         (q.noCap ? ' · <span class="warn">Senza Capitale!</span>' : '') + '</small>');
     }
     if (online() && G.phase === 'play') who = who.replace('<small>', '<small><span id="netTimer" class="ntimer" hidden></span>');   // ⏱️ online: il tempo per turno (lo scrive DM.Online ogni mezzo secondo)
@@ -381,7 +381,8 @@
       (u.g ? ` · ${DM.armyPts(A)}/100 punti` : ` · vita ${DM.fmtN(u.hp)}/${DM.fmtN(u.mx || t.hp)} · danno ${st[0]} · gittata ${st[1]} cm`) +
       ` · velocità qui ${spd} cm` + (u.m ? (DM.movesLeft(G, u) ? ' · può muoversi ancora ' + (DM.movesLeft(G, u) > 1 ? DM.movesLeft(G, u) + ' volte' : '1 volta') : ' · già mossa') : DM.movesOf(A) > 1 ? ' · ' + DM.movesOf(A) + ' mosse per turno' : '') + (u.s ? ' · ha sparato' : '') +
       (u.bf && u.bf.until > G.round ? ' · bacca ' + DM.BIOME_NAME[u.bf.k] + ' fino al giro ' + (u.bf.until - 1) : '') +
-      (u.bn > 0 ? ' · brucia ancora ' + u.bn + ' turni' : '') + (u.oc ? ' · in territorio nemico da ' + u.oc + ' giri' : '');
+      (u.bn > 0 ? ' · brucia ancora ' + u.bn + ' turni' : '') + (u.oc ? ' · in territorio nemico da ' + u.oc + ' giri' : '') +
+      (G.regni && DM.unitFoodText && u.o === (DM.viewer ? DM.viewer(G) : G.p) ? DM.unitFoodText(G, u) : '');
     const hs = A.filter(v => v.hn).map(v => v.hn);   // 📜 gli eroi (🧪 la Storia)
     if (hs.length) s += '<br>⭐ ' + (hs.length > 1 ? 'Eroi: ' : 'Eroe: ') + hs.map(esc).join(', ');
     if (u.cg) s += '<br>Carico: ' + DM.fmtInv(u.cg) + ` (${DM.cargoPts(u.cg)}/${DM.CARGO_CAP[u.t]} punti)`;
@@ -406,12 +407,21 @@
     return h;
   }
 
+  // 🧪 👑 Regni: gli abitanti e il cibo di una città (la scorta solo per le proprie)
+  function foodLine(I, own) {
+    let h = '<br>👥 ' + DM.fmtN(I.pop) + ' abitanti' + (I.pop < I.base ? ' (di ' + DM.fmtN(I.base) + ')' : '');
+    if (!own) return h;
+    h += ` · <b style="color:${I.col}">🌾 scorta per ${I.giri > 24 ? 'più di 24' : I.giri} ${I.giri === 1 ? 'giro' : 'giri'}</b>` + (I.fame ? ' · <span class="warn">ha fame!</span>' : '');
+    h += '<br><small>Mangia ' + DM.fmtT(I.need) + ' a giro' + (I.many > 1 ? ' (con le città collegate: ' + DM.fmtT(I.netNeed) + ')' : '') + ' · i campi collegati ne danno ' + DM.fmtT(I.prod) + ' in questa stagione · dentro ' + DM.fmtT(I.cibo) + '</small>';
+    return h;
+  }
   function siteInfo(s, look) {
     const q = DM.cur(G), mine = s.o === G.p && !look, I = s.inv;
     const inside = G.units.filter(u => u.o === s.o && Math.hypot(u.x - s.x, u.y - s.y) <= .3);
     // il contenuto dei propri edifici lo dice il fumetto sopra l'edificio; qui restano nome, vita e pulsanti
     let h = `<b style="color:${pcol(s.o)}">${s.name ? '«' + esc(s.name) + '» · ' : ''}${DM.nameOf(s.k)}${s.par ? ' (dentro una città)' : ''}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}` +
       (s.k === 'min' ? ' · ' + s.mt : '') + (s.ign ? ' · ignifuga' : '') + (s.up ? ' · migliorata' : '') +
+      (G.regni && DM.foodInfo && DM.foodInfo(G, s) ? foodLine(DM.foodInfo(G, s), s.o === G.p || s.o === (DM.viewer ? DM.viewer(G) : G.p)) : '') +
       (!mine ? `<br>Contiene: ${DM.fmtInv(I)}` + (inside.length ? '<br>Truppe dentro: ' + DM.composition(inside) : '') : '');
     if (s.siege) return `<b style="color:${pcol(s.o)}">🏰 La città di ${G.names[s.o]}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}<br><small>Se la distruggono, vince chi attacca. Il cerchio giallo è la piazza: chi attacca vince anche se la tiene per ${DM.SIEGE_HOLD} turni di fila.<br>${DM.siegeGroundText(G)}</small>`;   // 🧪 Assedio
     const inner = G.sites.filter(z => z.par === s.id);
@@ -686,6 +696,13 @@
     Object.keys(DM.BERRIES).forEach(k => { if (I.mat['bacca_' + k] > 0) out.push(chip('🫐 ' + I.mat['bacca_' + k] + ' × bacca ' + DM.BIOME_NAME[DM.BERRIES[k]].toLowerCase())); });
     return out;
   }
+  // 🧪 👑 Regni: abitanti e scorta nel fumetto (la scorta solo per le proprie città)
+  function foodBubble(s) {
+    const I = G.regni && DM.foodInfo ? DM.foodInfo(G, s) : null;
+    if (!I) return '';
+    const own = s.o === (DM.viewer ? DM.viewer(G) : G.p);
+    return `<div class="bi">👥 ${DM.fmtN(I.pop)} abitanti` + (own ? ` · <b style="color:${I.col}">🌾 scorta per ${I.giri > 24 ? 'più di 24' : I.giri} ${I.giri === 1 ? 'giro' : 'giri'}</b>` + (I.fame ? ' · <b class="warn">ha fame!</b>' : '') + `<br><small>mangia ${DM.fmtT(I.need)} a giro · i campi ne danno ${DM.fmtT(I.prod)}</small>` : '') + '</div>';
+  }
   // Fumetto sopra l'edificio scelto: cosa c'è dentro
   function bubbleHTML(s) {
     const out = invChips(s.inv), inside = G.units.filter(u => u.o === s.o && !u.carried && Math.hypot(u.x - s.x, u.y - s.y) <= .3);
@@ -693,7 +710,7 @@
     return `<div class="bt"><b style="color:${pcol(s.o)}">${s.name ? esc(s.name) + ' <small>· ' + DM.nameOf(s.k) + '</small>' : DM.nameOf(s.k)}</b><small>❤ ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}</small></div>` +
       `<div class="bc">${out.join('') || chip('vuoto', 'empty')}</div>` +
       (inside.length ? `<div class="bi">🪖 ${DM.composition([...new Set(inside.flatMap(u => DM.armyOf(G, u)))])}</div>` : '') +
-      (inner.length ? `<div class="bi">🏠 Dentro: ${inner.map(z => DM.nameOf(z.k)).join(', ')}</div>` : '') + bubbleActs(s);
+      (inner.length ? `<div class="bi">🏠 Dentro: ${inner.map(z => DM.nameOf(z.k)).join(', ')}</div>` : '') + foodBubble(s) + bubbleActs(s);
   }
   // le azioni dell'edificio, a icone, dentro il fumetto (il resto in "Altro", nel riquadro in basso)
   function bubbleActs(s) {

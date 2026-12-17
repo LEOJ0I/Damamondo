@@ -461,7 +461,7 @@ Proposte (da decidere):
   muri o altri campi. I soldi si prendono dal tuo edificio più vicino e da quelli collegati a lui con le strade.
 - Toccando un campo si vede di chi è e se è collegato; il tuo si può togliere (senza rimborso).
 - Un edificio nuovo costruito sopra un campo lo fa sparire. Gli alberi sotto i campi spariscono (disboscato).
-- Da lontano i campi sono macchie di campagna colorata. Per ora non producono: il cibo è il passo dopo.
+- Da lontano i campi sono macchie di campagna colorata.
 - Cosa si coltiva: Pianura grano, Montagna patate, Palude riso, Giungla frutta, Deserto datteri, Vulcanico uva (le
   vigne); nella Tundra niente campi. Cosa si alleva: Pianura mucche, Montagna pecore e capre, Deserto cammelli e
   capre, Tundra renne, Palude bufali, Giungla galline; vicino a una tua Città o alla Capitale maiali e galline; sul
@@ -471,4 +471,27 @@ Proposte (da decidere):
   quando si fa l'economia del cibo; alcune diventano cose vere: Curatruppe → Medici, Curacittà → Muratori, Concime →
   concime per i campi; Miglioracittà non serve (la città si costruisce). Se siamo indecisi: il consiglio dei 5.
 - Da pensare: Regni nel Medioevo ha ancora la magia (Maghi e Drago)?
-- I bot per ora non costruiscono campi.
+- I bot costruiscono campi da soli (2 a turno, fino a 8 per la Capitale e 4 per Città).
+
+### 🍞 Il cibo e 🗓️ le stagioni in Regni (FATTO il 17 dicembre, nel 🧪 Laboratorio; numeri del consiglio dei 5)
+- Le stagioni sono regole, non ancora disegni. Si comincia a **marzo dell'anno 1**; 2 giri = 1 mese, 6 giri = una
+  stagione (🌸 primavera mar-mag, ☀️ estate giu-ago, 🍂 autunno set-nov, ❄️ inverno dic-feb). Si vede in alto vicino al Giro.
+- **Abitanti:** Capitale 6.000, Città 3.000, Accampamento 300. **Ognuno mangia 15 kg a giro** (deciso dall'utente:
+  il cibo dipende dagli abitanti, città per città): la Capitale 90 t, la Città 45 t. Le truppe 5 t a giro.
+- **Campo:** 24 t a giro in primavera ed estate, 12 in autunno, 0 d'inverno (Montagna ×0,8, Palude ×1,2,
+  Vulcanico ×1,1; Giungla 14 e Deserto 10 tutto l'anno). **Allevamento:** 6 t a giro, sempre. **Porto:** pesca 12 t
+  (6 d'inverno).
+- La città nasce con **6 giri di scorta** e con i **Campi di base** gratis (Capitale 2 Campi + 1 Allevamento, Città
+  1 + 1; dove il Campo non si può, come nella Tundra, un Allevamento). Una scorta tiene al massimo 6 giri: il resto va perso
+  (il Granaio, da fare, terrà di più).
+- Le città collegate dalle strade mettono il cibo insieme. Un campo non collegato tiene il cibo lì (arriverà quando
+  lo colleghi; il Carro che lo va a prendere è da fare). Se un nemico sta sopra il tuo campo, il raccolto è suo.
+- **Fame:** la città senza cibo perde il 5% degli abitanti a giro (fino a un decimo) e la rendita scende con gli
+  abitanti; quando torna il cibo ricresce dell'1% a giro. Più avanti, con la contentezza del popolo (o le classi
+  sociali), con la fame scende anche quella.
+- Le truppe vicino a una tua città o a una tua strada mangiano dalla città; lontane hanno una scorta per 6 giri, poi
+  hanno fame e perdono un decimo della vita a giro.
+- Avviso 3 giri prima dell'inverno se la scorta è bassa. D'inverno nella Tundra ci si muove alla metà.
+- **In Regni niente pozioni** (deciso dall'utente: tutte nascoste per ora); più avanti cose vere: Medici, Muratori.
+- Da fare: Granaio, Pozzo, Mercato (le cozze si vendono), il Carro che porta il cibo dei campi lontani, la
+  contentezza, le stagioni disegnate. Da decidere: la Capitale nella Tundra fa fatica (solo Allevamenti da 6 t).
