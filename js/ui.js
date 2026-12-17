@@ -742,8 +742,8 @@
     const I = G.regni && DM.foodInfo ? DM.foodInfo(G, s) : null;
     if (!I) return '';
     const own = s.o === (DM.viewer ? DM.viewer(G) : G.p);
-    return `<div class="bi">👥 ${DM.fmtN(I.pop)} abitanti` + (own ? ` · <b style="color:${I.col}">🌾 scorta per ${I.giri > 24 ? 'più di 24' : I.giri} ${I.giri === 1 ? 'giro' : 'giri'}</b>` + (I.fame ? ' · <b class="warn">ha fame!</b>' : '') + `<br><small>mangia ${DM.fmtT(I.need)} a giro · i campi ne danno ${DM.fmtT(I.prod)}</small>` : '') +
-      (I.edifici && I.edifici.length ? '<br><small>' + I.edifici.map(k => DM.FIELD[k].ico + ' ' + DM.FIELD[k].name).join(' · ') + '</small>' : '') + '</div>';
+    return `<div class="bi">👥 ${DM.fmtN(I.pop)} abitanti` + (own && I.lim ? ` su ${DM.fmtN(I.lim)}` + (I.full ? ' <b class="warn">(piena: servono Quartieri)</b>' : '') : '') + (own ? ` · <b style="color:${I.col}">🌾 scorta per ${I.giri > 24 ? 'più di 24' : I.giri} ${I.giri === 1 ? 'giro' : 'giri'}</b>` + (I.fame ? ' · <b class="warn">ha fame!</b>' : '') + `<br><small>mangia ${DM.fmtT(I.need)} a giro · i campi ne danno ${DM.fmtT(I.prod)}</small>` : '') +
+      (I.edifici && I.edifici.length ? '<br><small>' + I.edifici.map(k => { const c = DM.cityCount(G, s, k); return DM.FIELD[k].ico + ' ' + (c > 1 ? c + ' × ' : '') + DM.FIELD[k].name; }).join(' · ') + '</small>' : '') + '</div>';
   }
   // Fumetto sopra l'edificio scelto: cosa c'è dentro
   function bubbleHTML(s) {

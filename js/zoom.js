@@ -31,7 +31,7 @@
   // le case di una città (posizioni sempre uguali): [x, y, larghezza, profondità, angolo, colore del tetto]
   const ROOFS = ['#b5523b', '#a0442f', '#c46a3e', '#8b5a3c', '#9c4a36'];
   DM.zoomCity = function (G, s) {
-    const cap = s.k === 'cap', R = cap ? .46 : .34, plaza = cap ? .1 : .075, n = cap ? 70 : 42, out = [];
+    const cap = s.k === 'cap', R = (cap ? .46 : .34) * (1 + .25 * (s.amp || 0)), plaza = cap ? .1 : .075, n = G.regni ? 0 : cap ? 70 : 42, out = [];   // 👑 in Regni le case sono nei Quartieri (si comprano e si spostano)
     const hx = s.mz ? s.x + s.mz[0] : s.x, hy = s.mz ? s.y + s.mz[1] : s.y;   // 🏛️ il Municipio (e la piazza) spostato (👑 Regni)
     for (let t = 0; t < n * 4 && out.length < n; t++) {
       const a = h2(s.id, t, 11) * Math.PI * 2, d = s.mz ? .03 + Math.sqrt(h2(s.id, t, 12)) * (R - .03) : plaza + .03 + Math.sqrt(h2(s.id, t, 12)) * (R - plaza - .03);
@@ -59,7 +59,7 @@
   function tile(G, i, j) {
     V.se = DM.seasonNow ? DM.seasonNow(G) : '';   // 🗓️ 👑 Regni: la stagione cambia i colori e i dettagli
     V.me = DM.viewer ? DM.viewer(G) : G.p;
-    const sig = G.sites.map(q => q.id).join() + '|' + (G.fields || []).map(f => f.id).join() + '|' + V.se + '|' + (DM.seaSig ? DM.seaSig(G, V.me) : '');   // un edificio o un campo nuovo o distrutto: le tessere si rifanno (niente alberi sotto le case e i campi)
+    const sig = G.sites.map(q => q.id + (q.amp ? 'a' + q.amp : '')).join() + '|' + (G.fields || []).map(f => f.id + ':' + f.x + ',' + f.y + ',' + f.a).join() + '|' + V.se + '|' + (DM.seaSig ? DM.seaSig(G, V.me) : '');   // un edificio o un campo nuovo o distrutto: le tessere si rifanno (niente alberi sotto le case e i campi)
     if (V.map !== G.map || V.ver !== G.map.version || V.sig !== sig) { V.tiles.clear(); V.map = G.map; V.ver = G.map.version; V.sig = sig; }
     const key = i + ',' + j;
     let c = V.tiles.get(key);
@@ -359,7 +359,12 @@
       g.lineCap = 'round';
       parts.forEach(p => { g.strokeStyle = '#9c8058'; g.lineWidth = .07; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[2], p[3]); g.stroke(); g.strokeStyle = '#cdb184'; g.lineWidth = .055; g.stroke(); });
     });
-    (G.walls || []).forEach(w => { g.lineCap = 'butt'; g.strokeStyle = '#6b6257'; g.lineWidth = .06; g.beginPath(); g.moveTo(w.x1, w.y1); g.lineTo(w.x2, w.y2); g.stroke(); g.strokeStyle = '#a59c8e'; g.lineWidth = .045; g.stroke(); });
+    (G.walls || []).forEach(w => {   // le mura (le Porte di legno, sulle strade); quelle della città sono più sottili
+      const k = w.cw !== undefined ? .5 : 1;
+      g.lineCap = 'butt'; g.strokeStyle = w.gate ? '#5a3a1e' : '#6b6257'; g.lineWidth = .06 * k; g.beginPath(); g.moveTo(w.x1, w.y1); g.lineTo(w.x2, w.y2); g.stroke();
+      g.strokeStyle = w.gate ? '#9a6a3a' : '#a59c8e'; g.lineWidth = .045 * k; g.stroke();
+      if (w.hp < (w.mx || 1) * .5) { g.strokeStyle = 'rgba(40,30,20,.6)'; g.lineWidth = .01; g.beginPath(); g.moveTo(w.x - .01, w.y - .01); g.lineTo(w.x + .01, w.y + .01); g.stroke(); }   // crepato
+    });
     // gli edifici
     const col = o => (DM.PLAYER_COLORS || [])[o] || '#888';
     G.sites.forEach(st => {
@@ -389,8 +394,23 @@
       const a = ghostAngle(G), c = DM.fieldCheck(G, V.k, V.x, V.y, a), R = DM.FIELD[V.k];
       V.check = c; V.a = a;
       DM.drawField(g, { k: V.k, x: V.x, y: V.y, a, o: G.p, f: c.food ? c.food[0] : V.k === 'campo' ? 'grano' : 'mucche' }, true, true);
-      if (DM.FIELD[V.k].city) { const s0 = G.sites.find(z => z.o === G.p && (z.k === 'cap' || z.k === 'citta') && Math.hypot(z.x - V.x, z.y - V.y) < 1.2); if (s0) { g.strokeStyle = 'rgba(70,210,100,.8)'; g.lineWidth = 3 / s; g.setLineDash([10 / s, 6 / s]); g.beginPath(); g.arc(s0.x, s0.y, s0.k === 'cap' ? .44 : .32, 0, 7); g.stroke(); g.setLineDash([]); } }   // dove si può: dentro la città
+      if (DM.FIELD[V.k].city) { const s0 = G.sites.find(z => z.o === G.p && (z.k === 'cap' || z.k === 'citta') && Math.hypot(z.x - V.x, z.y - V.y) < DM.cityR(z) + .8); if (s0) { g.strokeStyle = 'rgba(70,210,100,.8)'; g.lineWidth = 3 / s; g.setLineDash([10 / s, 6 / s]); g.beginPath(); g.arc(s0.x, s0.y, DM.cityR(s0), 0, 7); g.stroke(); g.setLineDash([]); } }   // dove si può: dentro la città
       g.save(); g.translate(V.x, V.y); g.rotate(a); g.strokeStyle = c.err ? '#d9342b' : c.linked ? '#1f9a43' : '#e8860c'; g.lineWidth = 4 / s;
+      g.strokeRect(-R.w / 2 - .01, -R.h / 2 - .01, R.w + .02, R.h + .02); g.restore();
+    }
+    // 🧱 il pezzo di mura che stai mettendo (si aggancia all'anello della tua città più vicina)
+    if (V.mode === 'wall') {
+      const sl = DM.wallSlotAt(G, V.x, V.y);
+      V.slot = sl; V.check = sl ? { err: DM.cityWallError(G, sl.s, sl.i) } : { err: 'Avvicinati al bordo di una tua città (la linea tratteggiata).' };
+      G.sites.filter(z => z.o === G.p && (z.k === 'cap' || z.k === 'citta') && vis(z.x, z.y, 1.2)).forEach(z => { g.strokeStyle = 'rgba(70,210,100,.8)'; g.lineWidth = 3 / s; g.setLineDash([10 / s, 6 / s]); g.beginPath(); g.arc(z.x, z.y, DM.cityR(z), 0, 7); g.stroke(); g.setLineDash([]); });
+      if (sl) { const q = sl.q; g.lineCap = 'butt'; g.strokeStyle = V.check.err ? '#d9342b' : '#1f9a43'; g.lineWidth = .05; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); g.stroke(); }
+    }
+    // ↔️ l'edificio della città che stai spostando
+    if (V.mode === 'move' && V.selF) {
+      const f = V.selF, a = (f.a || 0) + (V.rot || 0), c = DM.fieldCheck(G, f.k, V.x, V.y, a, f);
+      V.check = c; V.a = a;
+      DM.drawField(g, Object.assign({}, f, { x: V.x, y: V.y, a }), true, true);
+      const R = DM.FIELD[f.k]; g.save(); g.translate(V.x, V.y); g.rotate(a); g.strokeStyle = c.err ? '#d9342b' : '#1f9a43'; g.lineWidth = 4 / s;
       g.strokeRect(-R.w / 2 - .01, -R.h / 2 - .01, R.w + .02, R.h + .02); g.restore();
     }
     // 🏛️ il Municipio che stai spostando: la piazza nuova al centro dello schermo
@@ -401,13 +421,13 @@
       g.fillStyle = '#ddd0ad'; g.beginPath(); g.arc(V.x, V.y, P, 0, 7); g.fill();
       hall(g, sm.k, V.x, V.y, col(sm.o)); g.restore();
       g.strokeStyle = c.err ? '#d9342b' : '#1f9a43'; g.lineWidth = 4 / s; g.beginPath(); g.arc(V.x, V.y, P + .01, 0, 7); g.stroke();
-      g.strokeStyle = 'rgba(70,210,100,.8)'; g.lineWidth = 3 / s; g.setLineDash([10 / s, 6 / s]); g.beginPath(); g.arc(sm.x, sm.y, sm.k === 'cap' ? .44 : .32, 0, 7); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = 'rgba(70,210,100,.8)'; g.lineWidth = 3 / s; g.setLineDash([10 / s, 6 / s]); g.beginPath(); g.arc(sm.x, sm.y, DM.cityR(sm), 0, 7); g.stroke(); g.setLineDash([]);
     }
     // i nomi delle città
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.9)'; g.fillStyle = '#3b2a1a';
     G.sites.filter(st => (st.k === 'cap' || st.k === 'citta') && vis(st.x, st.y, .6)).forEach(st => {
-      const n = st.name || (G.story && G.story.nm && G.story.nm[st.id]) || (st.k === 'cap' ? 'Capitale di ' + G.names[st.o] : DM.nameOf(st.k)), R = st.k === 'cap' ? .46 : .34;
+      const n = st.name || (G.story && G.story.nm && G.story.nm[st.id]) || (st.k === 'cap' ? 'Capitale di ' + G.names[st.o] : DM.nameOf(st.k)), R = (st.k === 'cap' ? .46 : .34) * (1 + .25 * (st.amp || 0));
       const x = (st.x - x0) * s, y = (st.y + R + .05 - y0) * s;
       g.strokeText(n, x, y); g.fillText(n, x, y);
       const I = DM.foodInfo && DM.foodInfo(G, st);   // 🍞 gli abitanti e, sulle tue città, la scorta
@@ -448,24 +468,37 @@
       html = `<button type="button" data-z="k" data-arg="campo">🌾 Campo<small>${DM.fmtN(DM.FIELD.campo.m)} soldi</small></button>` +
         `<button type="button" data-z="k" data-arg="all">🐄 Allevamento<small>${DM.fmtN(DM.FIELD.all.m)} soldi</small></button>` +
         (DM.FIELD.reti ? `<button type="button" data-z="k" data-arg="reti">🎣 Reti da pesca<small>${DM.fmtN(DM.FIELD.reti.m)} soldi</small></button>` : '') +
-        (DM.CITY_B || []).map(k => `<button type="button" data-z="k" data-arg="${k}">${DM.FIELD[k].ico} ${DM.FIELD[k].name}<small>${DM.fmtN(DM.FIELD[k].m)} soldi</small></button>`).join('') +
+        (DM.CITY_B || []).map(k => `<button type="button" data-z="k" data-arg="${k}">${DM.FIELD[k].ico} ${DM.FIELD[k].name}<small>${DM.fmtN(DM.FIELD[k].m)} soldi · ${DM.FIELD[k].max ? 'max ' + DM.FIELD[k].max : 'senza limite'}</small></button>`).join('') +
+        (DM.CWALL ? `<button type="button" data-z="wall">🧱 Mura<small>${DM.fmtN(DM.CWALL.m)} a pezzo</small></button>` : '') +
         '<button type="button" data-z="off">✖</button>';
-      if (!msg) msg = 'Che cosa costruisci? Campi e Allevamenti fuori dalla città (quello che si coltiva dipende dal terreno); le Reti in acqua davanti alla tua costa; Granaio, Pozzo e Mercato dentro la città, uno per tipo.';
+      if (!msg) msg = 'Che cosa costruisci? Campi e Allevamenti dove vuoi nel tuo territorio, anche in città (quello che si coltiva dipende dal terreno); le Reti in acqua davanti alla tua costa; gli edifici della città dentro la città («max» è quanti ne stanno in una città); le Mura sul bordo della città.';
     } else if (V.mode === 'place') {
       html = '<button type="button" data-z="rot" aria-label="Gira">↻</button><button type="button" class="go" data-z="put">✅ Metti qui</button><button type="button" data-z="off">✖ Basta</button>';
       const c = V.check || {};
       if (!V.msg) msg = c.err ? '🟥 ' + c.err : (c.linked ? '🟩 ' : '🟧 ') + c.food[1] + ' ' + DM.fieldLabel(V.k, c.food[0]) + (DM.FIELD[V.k].city ? ': ' + DM.FIELD[V.k].what + '.' : c.linked ? ': collegato.' : ': non collegato, il cibo resterà qui finché non arriva una strada o un Carro.') + (V.k === 'reti' && !c.err && DM.fishYield ? ' ' + (DM.SEA_NAME[DM.seaKind(G, V.x, V.y)] || '💧 Fiume o lago') + ': ' + DM.fmtT(DM.fishYield(G, { x: V.x, y: V.y }, DM.seasonNow(G))) + ' a giro.' : '');
+    } else if (V.mode === 'wall') {
+      const sl = V.slot, c = V.check || {}, miss = sl ? DM.ringMissing(G, sl.s).length : 0;
+      html = '<button type="button" class="go" data-z="wput">✅ Metti qui</button>' + (sl && miss ? `<button type="button" data-z="wring">⭕ Chiudi l’anello<small>${miss} pezzi · ${DM.fmtN(DM.ringCost(G, sl.s))} soldi</small></button>` : '') + '<button type="button" data-z="off">✖ Basta</button>';
+      if (!V.msg) msg = c.err ? '🟥 ' + c.err : '🟩 ' + (sl && DM.cityWallError(G, sl.s, sl.i) === '' && sl.q && DM.wallSlotAt ? 'Pezzo di mura (1.500 di vita, ' + DM.fmtN(DM.CWALL.m) + ' soldi): le tue truppe passano, i nemici no. Dove passa una strada diventa una Porta.' : '');
+    } else if (V.mode === 'move' && V.selF) {
+      html = '<button type="button" data-z="rot" aria-label="Gira">↻</button><button type="button" class="go" data-z="mput">✅ Mettilo qui</button><button type="button" data-z="off">✖ Basta</button>';
+      const c = V.check || {};
+      if (!V.msg) msg = c.err ? '🟥 ' + c.err : '🟩 ' + DM.FIELD[V.selF.k].name + ' va qui (spostarlo è gratis).';
     } else if (V.mode === 'hall' && V.selM) {
       html = '<button type="button" class="go" data-z="hallput">✅ Mettilo qui</button><button type="button" data-z="off">✖ Basta</button>';
       const c = V.check || {};
       if (!V.msg) msg = c.err ? '🟥 ' + c.err : '🟩 La piazza va qui' + (c.cost ? ' (' + DM.fmtN(c.cost) + ' soldi).' : ' (gratis: è la prima volta).');
     } else if (V.selM && G.sites.includes(V.selM)) {
       const sm = V.selM, mine = sm.o === G.p && canAct(G), cost = DM.hallCost(sm);
-      html = (mine ? `<button type="button" data-z="hall">↔️ Sposta<small>${cost ? DM.fmtN(cost) + ' soldi' : 'gratis'}</small></button>` : '') + '<button type="button" data-z="desel">✖</button>';
-      if (!msg) msg = '🏛️ ' + DM.hallName(sm) + ' di ' + G.names[sm.o] + ': qui c’è la piazza della città.' + (mine ? ' Se lo sposti, la piazza e le vie lo seguono.' : '');
+      const mk = mine && DM.cityHas(G, sm, 'mercato'), most = mk ? DM.sellMost(G, sm) : 0, I = DM.foodInfo ? DM.foodInfo(G, sm) : null;
+      html = (mine ? `<button type="button" data-z="hall">↔️ Sposta<small>${cost ? DM.fmtN(cost) + ' soldi' : 'gratis'}</small></button>` : '') +
+        (mine && DM.amplia ? `<button type="button" data-z="amp">📐 Amplia<small>${DM.fmtN(DM.ampCost(G, sm)[0].m)} + materiali</small></button>` : '') +
+        (mk ? `<button type="button" data-z="sell" data-arg="10">🧺 Vendi 10 t<small>${DM.fmtN(10 * DM.FOOD.sell)} soldi</small></button><button type="button" data-z="sell" data-arg="resto">🧺 Vendi il resto<small>${DM.fmtT(most)} · tiene 3 giri</small></button>` : '') +
+        '<button type="button" data-z="desel">✖</button>';
+      if (!msg) msg = '🏛️ ' + DM.hallName(sm) + ' di ' + G.names[sm.o] + ': qui c’è la piazza della città.' + (I && mine ? ' 👥 ' + DM.fmtN(I.pop) + ' abitanti su ' + DM.fmtN(I.lim) + (I.full ? ' (piena: servono Quartieri)' : '') + '.' : '') + (mine && DM.cityWalled && DM.cityWalled(G, sm) ? ' 🏰 Murata.' : '') + (mine ? ' Se lo sposti, la piazza e le vie lo seguono.' : '');
     } else if (V.selF) {
       const f = V.selF, mine = f.o === G.p && canAct(G);
-      html = (mine ? '<button type="button" data-z="del">🗑️ Togli</button>' : '') + '<button type="button" data-z="desel">✖</button>';
+      html = (mine && DM.FIELD[f.k].city ? '<button type="button" data-z="move">↔️ Sposta<small>gratis</small></button>' : '') + (mine ? '<button type="button" data-z="del">🗑️ Togli</button>' : '') + '<button type="button" data-z="desel">✖</button>';
       if (!msg && DM.FIELD[f.k].city) msg = DM.FIELD[f.k].ico + ' ' + DM.FIELD[f.k].name + ' di ' + G.names[f.o] + ': ' + DM.FIELD[f.k].what + '.';
       if (!msg) msg = DM.fieldLabel(f.k, f.f) + ' di ' + G.names[f.o] + (DM.fieldLinked(G, f) ? ' · collegato' : ' · non collegato' + (f.o === G.p && DM.fieldHold ? ' · dentro ' + DM.fmtT(f.st || 0) + ' di ' + DM.fmtT(DM.fieldHold(G, f)) + ((f.st || 0) >= DM.fieldHold(G, f) ? ' (pieno: il resto si perde)' : '') : ''));
     } else if (canAct(G)) html = '<button type="button" class="go" data-z="build">🌾 Costruisci</button>';
@@ -495,6 +528,29 @@
       V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg;
       if (!r.err) { V.mode = ''; if (DM.Sfx) DM.Sfx.play('select'); if (DM.redraw) DM.redraw(); }
     },
+    wall: () => { V.mode = 'wall'; V.msg = ''; },
+    wput: () => {
+      const G = DM.game, sl = V.slot;
+      if (!sl) { V.msg = '🟥 Avvicinati al bordo di una tua città.'; return; }
+      const r = DM.buildCityWall(G, sl.s, sl.i);
+      V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg;
+      if (!r.err) { if (DM.Sfx) DM.Sfx.play('select'); if (DM.redraw) DM.redraw(); }
+    },
+    wring: () => {
+      const G = DM.game, sl = V.slot;
+      if (!sl) return;
+      const r = DM.buildCityRing(G, sl.s);
+      V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg;
+      if (!r.err) { if (DM.Sfx) DM.Sfx.play('select'); if (DM.redraw) DM.redraw(); }
+    },
+    move: () => { V.mode = 'move'; V.x = V.selF.x; V.y = V.selF.y; V.rot = 0; V.msg = ''; },
+    mput: () => {
+      const r = DM.moveField(DM.game, V.selF, V.x, V.y, V.a);
+      V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg;
+      if (!r.err) { V.mode = ''; if (DM.Sfx) DM.Sfx.play('select'); if (DM.redraw) DM.redraw(); }
+    },
+    amp: () => { const r = DM.amplia(DM.game, V.selM); V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg; if (!r.err && DM.redraw) DM.redraw(); },
+    sell: q => { const r = DM.sellFood(DM.game, V.selM, q); V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg; if (!r.err && DM.redraw) DM.redraw(); },
     del: () => { const G = DM.game; V.msg = DM.removeField(G, V.selF); V.selF = null; if (DM.redraw) DM.redraw(); },
     desel: () => { V.selF = null; V.selM = null; V.msg = ''; }
   };

@@ -198,6 +198,7 @@
     H.forEach(h => G.units.forEach(v => {
       if (h.carried && v.id !== h.carried) return;   // in groppa: solo il Drago
       if (T[h.t].healFoot && (T[v.t].kind !== 'land' || T[v.t].veh)) return;   // Regni: il Medico cura solo chi va a piedi
+      if (T[h.t].healVeh && !(T[v.t].kind === 'land' && T[v.t].veh)) return;   // Regni: il Meccanico ripara solo i mezzi di terra
       if (v.carried || !mine(v.o) || T[v.t].mech || v.hp >= maxHp(v) || Math.hypot(v.x - h.x, v.y - h.y) > DM.HEAL_R + 1e-9) return;
       add.set(v, (add.get(v) || 0) + healAmt(G, h));
     }));

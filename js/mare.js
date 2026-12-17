@@ -18,7 +18,7 @@
     take: .6                                              // una tua nave entro 0,6 cm (e nessun suo difensore entro 2 cm): l'edificio di mare è tuo
   };
   const S = DM.SEA, T = () => DM.TROOPS;
-  DM.SEA_NAME = { basse: '🏖️ Acque basse', prof: '🌊 Mare profondo', cor: '🪸 Barriera corallina', pos: '🌿 Posidonia' };
+  DM.SEA_NAME = { basse: '🏖️ Acque basse', prof: '🌊 Mare profondo', cor: '🪸 Barriera corallina', pos: '🌿 Foresta di alghe' };
   const KINDS = ['', 'basse', 'prof', 'cor', 'pos'];
   const SG = 5;   // celle per cm (2 mm)
 
@@ -168,7 +168,7 @@
     if (G.shots !== n0) {
       const tx = tg.x !== undefined ? tg.x : tg.lead ? tg.lead.x : u.x, ty = tg.y !== undefined ? tg.y : tg.lead ? tg.lead.y : u.y;
       if (naval) hitAt(G, tx, ty);
-      const note = was ? ' 🌿 Vicino alla Posidonia i colpi dal mare fanno più danni.' : '';
+      const note = was ? ' 🌿 Vicino alla Foresta di alghe i colpi dal mare fanno più danni.' : '';
       if (note && typeof r === 'string') r += note; else if (note && r && typeof r.msg === 'string') r.msg += note;
     }
     return r;

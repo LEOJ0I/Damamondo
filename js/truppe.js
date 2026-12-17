@@ -7,7 +7,7 @@
 (function (DM) {
   'use strict';
   const T = () => DM.TROOPS;
-  const NEW = 'IDYHmWJb';
+  const NEW = 'IDYHmWJbk';
   DM.NEW_TROOPS = NEW;
   const modern = () => DM.mode === 'normale';
   const regni = G => !!(G && G.regni && modern() && !G.bat);
@@ -25,6 +25,7 @@
     Object.assign(T(), {
       I: { name: 'Fante anticarro', label: 'FA', kind: 'land', range: 1.5, dmg: 70, hp: 100, land: S, vsVeh: 8, foot: true },
       D: { name: 'Medico', label: 'Me', kind: 'land', range: 0, dmg: 0, hp: 100, land: S, heal: 50, healFoot: true, plural: 'Medici', foot: true },
+      k: { name: 'Meccanico', label: 'Mc', kind: 'land', range: 0, dmg: 0, hp: 100, land: S, heal: 300, healVeh: true, plural: 'Meccanici', foot: true },   // ripara i mezzi di terra
       Y: { name: 'Carrarmato leggero', label: 'CL', kind: 'land', range: 2, dmg: 800, hp: 2000, land: scale(TK, 1.5), veh: true, multi: [1, .5] },
       H: { name: 'Carrarmato pesante', label: 'CP', kind: 'land', range: 2.5, dmg: 2500, hp: 6000, land: scale(TK, .7), veh: true, multi: [1, .5] },
       m: { name: 'Lanciarazzi multiplo', label: 'LR', kind: 'land', range: 5, minRange: 1.5, dmg: 600, hp: 1000, land: TK, veh: true, multi: [1, 1, 1, 1] },
@@ -35,6 +36,7 @@
     Object.assign(DM.COST, {
       I: [{ m: 10000, r: { rame: 2, piombo: 2 } }],
       D: [{ m: 8000, r: { rame: 1 } }],
+      k: [{ m: 8000, r: { ferro: 1000 } }],
       Y: [{ m: 70000, r: { ferro: 2000, petrolio: 800, piombo: 5 } }],
       H: [{ m: 200000, r: { titanio: 2000, petrolio: 2500, piombo: 15 } }],
       m: [{ m: 90000, r: { ferro: 2000, petrolio: 1000, piombo: 12 } }],
@@ -42,11 +44,11 @@
       J: [{ m: 100000, r: { titanio: 1000, petrolio: 2000, piombo: 6 } }],
       b: [{ m: 150000, r: { titanio: 1500, petrolio: 3000, piombo: 10 } }]
     });
-    ['cap', 'citta', 'acc'].forEach(k => { if (DM.SPAWNS[k] !== undefined && !DM.SPAWNS[k].includes('I')) DM.SPAWNS[k] += 'IDYHmW'; });
+    ['cap', 'citta', 'acc'].forEach(k => { if (DM.SPAWNS[k] !== undefined && !DM.SPAWNS[k].includes('I')) DM.SPAWNS[k] += 'IDkYHmW'; });
     if (DM.SPAWNS.aer !== undefined && !DM.SPAWNS.aer.includes('J')) DM.SPAWNS.aer += 'Jb';
-    Object.assign(DM.LAND_PTS, { I: 1, D: 1, Y: 15, H: 30, m: 20, W: 15, J: 15, b: 25 });
+    Object.assign(DM.LAND_PTS, { I: 1, D: 1, k: 1, Y: 15, H: 30, m: 20, W: 15, J: 15, b: 25 });
     Object.assign(DM.FLEET_PTS, { J: 15, b: 25 });
-    Object.assign(DM.TROOP_VALUE, { I: 1, D: 1, Y: 15, H: 30, m: 20, W: 15 });
+    Object.assign(DM.TROOP_VALUE, { I: 1, D: 1, k: 1, Y: 15, H: 30, m: 20, W: 15 });
     Object.assign(DM.CARGO_CAP, { Y: 1, H: 1 });
     if (DM.FEM) DM.FEM.W = true;
     if (DM.BUYABLE) NEW.split('').forEach(k => { if (!DM.BUYABLE.includes(k)) DM.BUYABLE.push(k); });
@@ -80,6 +82,7 @@
     return {
       I: 'vita 100 · ' + n(t.dmg) + ' di danno, ×8 contro i mezzi (' + n(t.dmg * t.vsVeh) + ')',
       D: 'vita 100 · non spara: cura ' + t.heal + ' a giro chi va a piedi entro 1 cm',
+      k: 'vita 100 · non spara: ripara ' + t.heal + ' a giro i mezzi di terra entro 1 cm (Carri, Carrarmati, Lanciarazzi, Contraerea)',
       Y: 'vita ' + n(t.hp) + ' · ' + n(t.dmg) + ' di danno, colpisce 2 truppe · veloce',
       H: 'vita ' + n(t.hp) + ' · ' + n(t.dmg) + ' di danno, colpisce 2 truppe · gittata 2,5 · lento',
       m: 'vita ' + n(t.hp) + ' · colpisce 4 truppe con ' + n(t.dmg) + ' · gittata 5, ma non sotto 1,5 cm',
@@ -131,6 +134,13 @@
     D(c, col) {   // la croce del Medico
       c.beginPath(); c.arc(0, 0, .58, 0, 7); c.fill();
       c.fillStyle = '#d32f2f'; c.fillRect(-.12, -.4, .24, .8); c.fillRect(-.4, -.12, .8, .24);
+    },
+    k(c, col) {   // il Meccanico: la chiave inglese
+      c.save(); c.rotate(-.75);
+      c.fillRect(-.09, -.2, .18, .78);
+      c.beginPath(); c.arc(0, -.36, .27, 0, 7); c.fill();
+      c.fillStyle = col; c.fillRect(-.1, -.66, .2, .3);
+      c.restore();
     },
     Y(c, col) {   // il carrarmato leggero: piccolo, cannone corto
       c.beginPath(); c.roundRect ? c.roundRect(-.55, .02, 1.1, .32, .14) : c.rect(-.55, .02, 1.1, .32); c.fill();
@@ -202,6 +212,7 @@
     if (nAir >= 2 && air && lvl) first.push('J');                     // …e Caccia
     if (lvl && nFoot >= 15) first.push('m');                          // tanti fanti: il Lanciarazzi
     if (lvl) last.push('D', 'Y');
+    if (G.units.filter(u => u.o === o && T()[u.t] && T()[u.t].veh && u.t !== 'C').length >= 3) last.push('k');   // tanti mezzi: un Meccanico
     if (lvl === 2) last.push('H');
     if (lvl === 2 && air) last.push('b');
     const wants = [...new Set(first.concat(L.wants.slice(0, 2), last, L.wants.slice(2)))];

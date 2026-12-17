@@ -17,6 +17,7 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 - Negli scenari storici (guerre, battaglie, assedi) conta la storia vera: se una truppa c'era davvero e nel gioco esiste in
   un'altra epoca, si prende da lì (DM.borrowTroop in js/historic.js: con la sua icona, non si compra nei negozi).
 - Notifica alla fine dei lavori lunghi.
+- Ogni volta che si aggiunge un edificio, dire anche se ha un limite (quanti per città) o no.
 
 ## Fatto (dicembre 2026)
 - Assedio: chi difende compra le macchine; velocità piena dentro le mura; niente punti extra per il terreno; attacco ×0,8 se la città è già circondata.
@@ -536,7 +537,7 @@ vere; più avanti Regni attraverso le epoche.
 **Da tenere d'occhio:** con 24 giri all'anno la popolazione cresce piano; l'inverno di 6 giri si deve sentire ma non
 punire troppo.
 
-### 🏗️ Gli edifici di Regni (proposta del 17 dicembre; la prima ondata FATTA il 17 dicembre nel 🧪 Laboratorio)
+### 🏗️ Gli edifici di Regni (proposta del 17 dicembre; la prima e la seconda ondata FATTE il 17 dicembre nel 🧪 Laboratorio)
 - Regola comune: si pagano solo coi soldi; uno per tipo in ogni città; si mettono dallo zoom vicino al centro della
   città (come i campi, ma più piccoli); chi conquista la città li prende; se la città è distrutta spariscono.
 - Prima il sistema «🏗️ Costruisci in città» nello zoom, provato con la prima ondata. Prezzi di Claude, da decidere.
@@ -553,7 +554,8 @@ punire troppo.
   (idea del giocatore; proposta: il Carcere calma piano, il Patibolo in fretta ma pesa sulle classi in modo diverso,
   per esempio contenti Mercanti e Nobili, scontenti Contadini e Lavoratori; nel gioco solo l'edificio, niente
   scene), Torri (con l'Assedio dentro Regni).
-- Le Case arrivano con la città: solo disegno, nessun limite di abitanti (il limite è il cibo).
+- ~~Le Case arrivano con la città: solo disegno, nessun limite di abitanti (il limite è il cibo).~~ Cambiato con la
+  seconda ondata: ora c'è il limite degli abitanti, fatto dai Quartieri (vedi sotto).
 - Decisi il 17 dicembre: **niente livelli** (un edificio per tipo in ogni città; si aggiungono più avanti se servono).
   **Le epoche cambiano solo nome e disegno**, non cosa fa l'edificio. **Il Mercato vende soltanto** il cibo che
   avanza (100 soldi la tonnellata), **non compra**: chi vuole comprare cibo fa scambi con gli altri giocatori (da
@@ -564,8 +566,50 @@ punire troppo.
   conquista la città li prende; se la città sparisce spariscono. Il nome nel fumetto della città. I bot, quando hanno
   i loro campi, si fanno il Granaio. Il Pozzo nell'assedio (scorte che durano di più) arriva con l'assedio in Regni.
 - Proposta: ogni edificio piace a una classe (Mercato ai Mercanti, Caserma ai Nobili, Granaio ai Contadini).
-- Domande aperte: un edificio ha i livelli (Granaio 2, 3...) o ce n'è uno solo? Il Mercato vende anche altro oltre
-  al cibo? Le epoche cambiano solo nome e disegno, o anche cosa fa l'edificio?
+- Domande aperte: il Mercato vende anche altro oltre al cibo?
+
+#### La seconda ondata (decisa e FATTA il 17 dicembre, nel 🧪 Laboratorio; js/citta.js e js/regni.js)
+Il limite di ogni edificio (quanti in una città), come ha chiesto il giocatore:
+
+| Edificio | Prezzo | Limite | Cosa fa |
+|---|---|---|---|
+| 🏘️ Quartiere | 3.000 | senza limite (solo lo spazio) | un blocco di 8 case: il limite degli abitanti sale di 1.000 |
+| 🏚️ Granaio | 8.000 | **max 4** | la scorta tiene 12 giri in più (6 senza, 18 con uno, 30 con due…) |
+| 🪣 Pozzo | 5.000 | max 1 | la città cresce del 2% a giro invece dell'1% |
+| 🛒 Mercato | 10.000 | max 1 | non vende più da solo: vendi tu dal Municipio (vedi sotto) |
+| 🔧 Officina | 8.000 | **max 3** | ogni Officina ripara a ogni giro 500 alla città, 200 agli edifici collegati e alle mura; costruire in quella città costa il 20% in meno (una volta sola, non si somma) |
+| 🪖 Caserma | 12.000 | max 1 | riposo: le tue truppe (e degli alleati, anche i mezzi) entro 1 cm recuperano il 10% della vita a giro; dalla città ti schieri fino a 1,5 cm. **Niente veterani** (deciso dal giocatore) |
+| 🧱 Mura della città | 1.000 a pezzo | nessun numero: lo decide l'anello (~20 pezzi in una Città, ~28 nella Capitale) | 1.500 di vita a pezzo |
+| 📐 Ampliamento | 25.000, poi +5.000 ogni volta, + materiali | senza limite | la zona della città +25%, +5.000 di vita |
+
+- **Il limite degli abitanti** (idea del giocatore): la Capitale parte con 8 Quartieri (8.000), la Città con 4
+  (4.000), gli Accampamenti fissi a 1.000. Arrivata al limite la città smette di crescere (il cibo resta nella
+  scorta); una città che è già sopra il limite non perde gente. All'inizio Claude proponeva una casa da 3.000: il
+  giocatore ha visto che le case di partenza erano più di 30, così con 3.000 si compra un blocco di 8 case.
+- **Tutti gli edifici della città si spostano gratis** (anche i Quartieri di partenza), sempre dentro la loro città.
+- **📐 Ampliamento** (la pozione Miglioracittà di Damamondo, in Regni fatta davvero): dal Municipio nello zoom.
+  25.000 + 5.000 per ogni ampliamento già fatto (il giocatore: «dopo un po' costa di più, ma non troppo»), più
+  diamanti 50 + platino 100 (o diamanti 50 + argento 200). Lo sconto dell'Officina vale sui soldi.
+- **🛒 Il Mercato a mano** (deciso dal giocatore): tocchi il Municipio nello zoom: «🧺 Vendi 10 t» o «🧺 Vendi il
+  resto» (tiene 3 giri di scorta). 100 soldi la tonnellata, le cozze il triplo. Quando la scorta è piena il cibo in
+  più si perde, e il gioco te lo dice.
+- **🧱 Le Mura della città** (idea del giocatore): pezzi sull'anello al bordo della città, messi dallo zoom; dove
+  passa una strada il pezzo è una **Porta** (le tue truppe passano, i nemici no). Anello chiuso = città **murata**
+  (dove c'è l'acqua conta come chiuso). «⭕ Chiudi l'anello» mette tutti i pezzi che mancano. Dopo un Ampliamento le
+  mura vanno sull'anello nuovo, più largo, e restano dei buchi da chiudere. Chi conquista la città prende le mura; se
+  la città sparisce, crollano. Le mura vecchie da 1 cm restano come sono.
+- **Campi e Allevamenti dentro le città** (deciso dal giocatore): dove vuoi, basta non coprire la piazza e non stare a
+  cavallo del giro delle mura (o tutto dentro o tutto fuori). Un Campo rimasto sul giro dopo un Ampliamento blocca
+  quel pezzo di muro finché non lo sposti.
+- **🔧 Meccanico** (truppa, idea del giocatore, come il Medico ma per i mezzi): vita 100, a piedi, non spara;
+  ripara 300 a giro ai mezzi di terra (Carri, Carrarmati, Lanciarazzi, Contraerea) entro 1 cm, al posto del colpo.
+  8.000 + 1 t di ferro; senza limite; nasce nelle Città, Capitale e Accampamenti. I bot ne prendono ~1 ogni 5 mezzi.
+- **⚓✈️ Riparazione nei Porti e negli Aeroporti**: le navi ferme dentro un tuo Porto e gli aerei dentro un tuo
+  Aeroporto recuperano il 10% della vita a giro, da sole.
+- I bot fanno Quartieri quando la città è quasi piena, vendono al Mercato quando la scorta è grande, fanno l'Officina
+  se la città è rovinata, la Caserma nella Capitale, il secondo Granaio nelle città grandi e chiudono l'anello di mura
+  se c'è un nemico vicino.
+- Scartati: la Caserma che fa i veterani; i Muratori (ora si chiamano **Officina**, deciso dal giocatore).
 
 ### ⛪ Religioni, culture, classi sociali e governo (idee della chat del 14-15 dicembre, da decidere)
 Le idee sono del giocatore, il «come» è una proposta di Claude. Da fare nell'ultima fase di Regni, dopo popolazione,
@@ -692,7 +736,7 @@ che c'è già (js/mare.js). Il Fiume e la Banchisa restano come sono.
 | 🏖️ Acque basse | entro 1 cm dalla costa | le navi grandi (da carico, Vascello) ×0,6; il Sottomarino si vede; Reti 12 t |
 | 🌊 Mare profondo | il resto | tutte le navi ×1,2; il Sottomarino è nascosto; 4 t |
 | 🪸 Barriera corallina | chiazze nelle acque basse vicino a Giungla e Deserto | navi ×0,5 e -200 di vita a giro; Reti 16 t; non si costruisce niente |
-| 🌿 Posidonia | chiazze nelle acque basse vicino a Pianura e Montagna | Reti 8 t, +1 ogni giro intatta, fino a 18 (deciso dall'utente: 18); i colpi dal mare agli edifici vicini (entro 1 cm) fanno **più** danni, ×1,25 (deciso dall'utente); una battaglia in mare o una costruzione lì vicino la rovina: si riparte da 8 |
+| 🌿 Foresta di alghe (prima «Posidonia», nome cambiato il 17 dicembre) | chiazze nelle acque basse vicino a Pianura e Montagna | Reti 8 t, +1 ogni giro intatta, fino a 18 (deciso dall'utente: 18); i colpi dal mare agli edifici vicini (entro 1 cm) fanno **più** danni, ×1,25 (deciso dall'utente); una battaglia in mare o una costruzione lì vicino la rovina: si riparte da 8 |
 | 🦪 Infiltrazioni fredde | 3-6 chiazze nel profondo, si vedono | la Stazione di pesca: 10 t di cozze a giro |
 | 🌋 Sorgenti idrotermali | 2-4 chiazze nel profondo, **nascoste** | le trova un Sottomarino che passa entro 1 cm (nelle epoche senza: una nave); le vede solo chi le ha trovate; sopra la Miniera sottomarina |
 | 🪨 Scogliere | tratti di costa: quasi sempre su Montagna, Alta montagna e Glaciale, spesso nella Tundra (i fiordi), qualche volta in Pianura e Deserto | niente Porto; le navi entro 0,3 cm perdono 200 di vita a giro (non nel tuo Porto) |
@@ -715,12 +759,13 @@ D'inverno la pesca è la metà. Fiumi e laghi: Reti 6 t.
 - **Le cozze** (deciso dall'utente): un cibo caro, sfamano come il resto (non di più) ma servono per la varietà del
   cibo (quando la faremo: le città che le mangiano sono già segnate). Se avanzano, il Mercato le vende al triplo.
 - I disegni: nello zoom acque basse chiare, profondo scuro, corallo turchese con i rametti rosa e arancioni, la
-  Posidonia verde scuro con i nastri, le infiltrazioni con le cozze e le bollicine, le sorgenti (solo se le hai
+  Foresta di alghe verde scuro con i nastri, le infiltrazioni con le cozze e le bollicine, le sorgenti (solo se le hai
   trovate) con i camini e il fumo nero, le scogliere grigie con le rocce. Sulla mappa normale le sfumature.
 - **Per dopo:** il petrolio con le piattaforme sulle piane abissali del profondo; forse i noduli di manganese.
 - **In sospeso** (solo idee): nessuno.
 - **Scartati:** Mangrovie (sarebbero una Banchisa calda), Laguna, Corrente marina, Mare in burrasca, Estuario,
-  Montagne sottomarine, Foreste di alghe (troppo simili alla Posidonia), mare con fondo roccioso.
+  Montagne sottomarine, mare con fondo roccioso. (Le «Foreste di alghe» erano scartate perché simili alla Posidonia:
+  ora la Posidonia si chiama così.)
 
 ### ⚔️ Le truppe nuove di Regni (chat del 12-13 dicembre; FATTE il 17 dicembre, nel 🧪 Laboratorio, js/truppe.js)
 **Da dove viene:** il Damamondo moderno aveva poche truppe (Soldato, Carrarmato, Elicottero, navi e mezzi che

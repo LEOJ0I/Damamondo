@@ -10,7 +10,7 @@ const army = (...us) => { const g = 900 + us[0].id; us.forEach(u => { u.g = g; u
 test('Truppe nuove: solo in Regni (e mai nelle pagine pubbliche)', () => {
   const G = regni();
   assert.equal(DM.TROOP_KEYS, 'SNETUCXA', 'la lista pubblica non cambia');
-  assert.equal(DM.troopKeys(G), 'SNETUCXAIDYHmWJb');
+  assert.equal(DM.troopKeys(G), 'SNETUCXAIDYHmWJbk');
   assert.equal(DM.banned(G, 'I'), false);
   G.regni = 0;
   assert.equal(DM.troopKeys(G), 'SNETUCXA');
