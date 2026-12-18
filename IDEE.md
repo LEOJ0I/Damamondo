@@ -132,7 +132,7 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    nello schieramento chi difende mette una truppa direttamente su una torre libera toccandola.
 6. La Storia (Aprile): vedi la sezione «Idea: la Storia» qui sotto.
 7. Due libri delle regole.
-8. Damamondo Regni (da progettare più avanti). Idee raccolte: biomi marini, cibo, stagioni, forme di governo, religioni, culture, commercio, dinastie, lingue, video.
+8. Damamondo Regni (esce per tutti **verso maggio 2027**; vedi «Il piano di Regni»). Idee raccolte: biomi marini, cibo, stagioni, forme di governo, religioni, culture, commercio, dinastie, lingue, video.
 
 ## I biomi delle mappe nuove (deciso il 17 dicembre, generatore 6)
 Meno biomi lenti, più posto per le città. Su 20 mappe, quanta terra ha ogni bioma (prima → adesso):
@@ -1033,6 +1033,9 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
    erano state messe prima dell'Assedio; poi sono cresciute e si è deciso di fare prima l'Assedio, che era già pronto.)
 5. Culture, religioni, leggi, governo, dinastie.
 6. I bot che sanno fare tutto, e una partita di prova.
+- **Uscita per tutti: verso maggio 2027** (deciso in un'altra chat, ricordato il 18 dicembre). Prima esce dal
+  🧪 Laboratorio; online col Laboratorio si può già giocare (si possono fare partite di prova con gli amici). Le idee
+  «dopo tutto» (giocatori nuovi a metà partita, stati fantoccio, rivoluzionari) possono arrivare dopo l'uscita.
 - La città customizzata «non manca tanto»: non è più un lavoro grande a parte.
 - Le rotte commerciali: non ancora.
 - **🏆 Le classifiche** (idea del giocatore, decisa il 17 dicembre): un pulsante «🏆 Classifiche» vicino a «📜 La
