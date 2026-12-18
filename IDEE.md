@@ -1072,11 +1072,18 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
     piena costa più di 1 milione, per questo «se affonda, affondano anche gli aerei» pesa davvero.
   - La Corazzata ha poco spazio (piena di cannoni e corazza): per portare un esercito c'è la Nave o la Nave Carro.
   - I numeri si controllano nel 🧪 Laboratorio con le prove dei bot, come col Caccia.
+- **🔱 Il Sottomarino contro le navi (deciso il 18 dicembre, nella chat a voce; da fare, solo in Regni):** nella realtà
+  il sottomarino nasce per affondare navi. Tiene i suoi **500 di danno** di base e fa **1.000 contro tutte le navi**
+  (×2). È l'unico bonus nuovo: niente altri bonus per non riempire il gioco di tabelle. Si lega alla Corazzata già
+  debole contro i Sottomarini. Partire da 1.000 e provarlo coi bot nel 🧪 Laboratorio (se è poco, ×3 = 1.500). Nel
+  Damamondo normale il Sottomarino resta com'è.
 
 ### 🗺️ Il piano di Regni (deciso il 17 dicembre)
 1. Le truppe nuove (FATTO).
 2. Gli edifici della seconda ondata: Muratori, Caserma, Mura a pezzi (l'edificio Medici è tolto).
 3. L'Assedio dentro Regni (vedi sotto): è già tutto deciso, si costruisce per primo.
+3b. Subito dopo l'Assedio, tutto insieme: 🚢 le navi nuove (Corvetta, Corazzata, Portaerei), 🎖️ i gradi nuovi
+   (Veterano ed Élite) e 🔱 il Sottomarino che fa 1.000 contro le navi.
 4. Contentezza e classi sociali, leggi e rivolta: **ideate tutte a parole il 17 dicembre** (sono tre pezzi dello
    stesso meccanismo: ogni legge fa arrabbiare qualche classe, e le classi arrabbiate fanno le rivolte). Si
    costruiscono dopo l'Assedio: prima contentezza e leggi insieme, poi la rivolta. (Il 17 dicembre per un momento
