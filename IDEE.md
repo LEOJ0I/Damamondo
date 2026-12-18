@@ -1214,7 +1214,11 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
     di chi difende entrano con «⚔️ Entra» (anche dopo, se è già dentro). **Terzi giocatori:** la prima mossa dentro
     la zona dà l'avviso «⚠️ Attenzione: stai entrando in un assedio…»; toccando di nuovo lo stesso punto si entra.
     **Più assedi** insieme: uno per città.
-  - Nessun edificio nuovo (quindi nessun limite nuovo). Manca il passo 3: i bot negli assedi.
+  - Nessun edificio nuovo (quindi nessun limite nuovo).
+- **Il passo 3 (i bot negli assedi) si fa alla fine di Regni** (deciso il 18 dicembre): insieme a tutto il resto dei
+  bot di Regni, così si allenano una volta sola con tutte le regole ferme. Dal bot della modalità Assedio si prendono
+  le idee (corpo a corpo alle porte e alle mura, chi tira resta dietro, i difensori dal lato del nemico), non il
+  codice. Fino ad allora i bot non entrano negli assedi e non difendono nello zoom (va bene: è il Laboratorio).
 - **I passi:** 1) gli eserciti visti da vicino nello zoom; 2) l'assedio completo (zona, mosse e spari, come finisce,
   rinforzi, terzi giocatori, più assedi insieme), con anteprime a metà; 3) il bot che sa assediare e difendere.
 - **La Battaglia in Regni:** per ora no (deciso il 17 dicembre). Gli eserciti che si incontrano combattono sulla mappa
