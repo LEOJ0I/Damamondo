@@ -690,7 +690,7 @@
       this.lastSay = this.lastSay || {};
       if (now - (this.lastSay[from] || 0) < 900) return;
       const q = Number.isInteger(p.i) && p.i >= 0 && p.i < QUICK.length;
-      const x = q ? QUICK[p.i] : DM.chatClean ? DM.chatClean(p.x) : '';
+      const x = q ? QUICK[p.i] : DM.chatClean ? DM.chatClean(p.x, true) : '';   // le parolacce le nasconde chi legge (se vuole)
       if (!x) return;
       this.lastSay[from] = now;
       to = Number.isInteger(to) && to >= 0 && to < this.room.np && to !== from && this.room.seats[to] && this.room.seats[to].kind !== 'bot' ? to : -1;
@@ -705,7 +705,7 @@
     gotChat(m) {
       if (!m || typeof m !== 'object' || typeof m.x !== 'string') return;
       const c = { s: Number.isInteger(m.s) ? m.s : -1, n: cleanName(m.n), q: m.q ? 1 : 0, to: Number.isInteger(m.to) ? m.to : -1 };
-      c.x = c.q ? m.x.slice(0, 120) : DM.chatClean ? DM.chatClean(m.x) : '';   // il filtro anche qui (non si sa mai)
+      c.x = c.q ? m.x.slice(0, 120) : DM.chatClean ? DM.chatClean(m.x, true) : '';   // il filtro anche qui (non si sa mai)
       if (!c.x) return;
       this.log.push(c); this.log = this.log.slice(-60);
       if (DM.Chat) DM.Chat.got(c);

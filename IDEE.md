@@ -895,8 +895,12 @@ il cibo in più. Solo in Regni (il normale si gioca anche su carta: i Carri che 
   guadagna di più.
 - **Le rotte commerciali** (dopo lo scambio sicuro): uno scambio che si ripete da solo, un Carro o una nave fa avanti
   e indietro finché uno dei due non lo interrompe; si può attaccare lungo la strada (pirateria e blocchi navali).
-- **Filtro parolacce** per i nomi: un'opzione all'inizio della partita, sì / no; online la sceglie chi crea la
-  partita.
+- ~~Filtro parolacce per i nomi: un'opzione all'inizio della partita, online la sceglie chi crea la partita~~:
+  **cambiato e FATTO il 18 dicembre** (idea del giocatore): nelle ⚙️ Impostazioni personali c'è «🤬 Nascondi le
+  parolacce» (acceso all'inizio). Vale solo per la chat e solo su quel telefono: chi lo spegne le vede, chi lo tiene
+  acceso vede ★★★ anche se chi scrive l'ha spento. Link e numeri di telefono sono nascosti sempre, per tutti. Nei nomi
+  di città, stati (e più avanti eserciti e navi) le parolacce restano **sempre vietate** («una città che si chiama
+  così è poco realistica»).
 
 ### 🌊 I biomi marini di Regni (idea del giocatore e del cugino, chat del 14 dicembre; FATTI il 17 dicembre, nel 🧪 Laboratorio)
 Prima il mare era tutto uguale, la terra aveva tanti biomi. Regola: ogni bioma nuovo deve cambiare qualcosa nel gioco,

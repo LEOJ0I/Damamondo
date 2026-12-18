@@ -1695,6 +1695,12 @@ test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita o
   await B.press('#menu .chatin', 'Enter');
   await until(A, /Giocatore 2:\s*ciao ★★★ guarda ★★★ ★★★/);
   assert.doesNotMatch(await A.locator('#menu').innerText(), /CAZZO|sito|1234567/);
+  // «Nascondi le parolacce» è personale: chi lo spegne le vede (i link e i numeri no), gli altri no
+  await A.evaluate(() => { DM.Prefs.set({ swear: false }); DM.Online.changed(); DM.Chat.paint(); });
+  await until(A, /Giocatore 2:\s*ciao CAZZO guarda ★★★ ★★★/);
+  assert.doesNotMatch(await B.locator('#menu').innerText(), /CAZZO/);
+  await A.evaluate(() => { DM.Prefs.set({ swear: true }); DM.Online.changed(); DM.Chat.paint(); });
+  await until(A, /Giocatore 2:\s*ciao ★★★ guarda/);
   // si gioca: ognuno fa la sua preparazione sul suo telefono, il bot gioca sul telefono del capo
   await A.click('[data-m=mvia]');
   await A.waitForSelector('#game:not([hidden])'); await B.waitForSelector('#game:not([hidden])');
