@@ -108,3 +108,138 @@ test('Assedio in Regni: le mura fermano chi attacca; si spara alle truppe nemich
   assert.equal(G.sieges.length, 0);
   assert.ok(G.news.some(n => /finito/.test(n.x)));
 });
+
+// ---- seconda parte: gli edifici, le rovine, il Municipio, le città abbandonate, le bombe ----
+function cityField(G, c, k) {   // mette un edificio della città k nella città c (di c.o)
+  const p0 = G.p; G.p = c.o;
+  const hl = DM.hallOf(c);
+  for (let r = .15; r < DM.cityR(c, G); r += .03) for (let i = 0; i < 24; i++) {
+    const a = i / 24 * 6.283, x = hl[0] + Math.cos(a) * r, y = hl[1] + Math.sin(a) * r;
+    if (!DM.fieldCheck(G, k, x, y, 0).err) { const q = DM.placeField(G, k, x, y, 0); G.p = p0; assert.ok(q.f, q.err); return q.f; }
+  }
+  G.p = p0; assert.fail('niente posto per ' + k);
+}
+test('Assedio in Regni: gli edifici hanno metà prezzo di vita; distrutti restano rovine (ricostruire a metà prezzo)', () => {
+  const { G, c } = setup();
+  const f = cityField(G, c, 'pozzo');
+  assert.equal(DM.fieldMax(f), 2500);
+  G.p = 0;
+  assert.match(DM.hitField(G, f, 1000), /1\.500/);
+  const m = DM.hitField(G, f, 2000);
+  assert.match(m, /rovina/);
+  assert.ok(!G.fields.includes(f) && G.ruins.includes(f), 'non funziona più');
+  assert.ok(!DM.cityHas(G, c, 'pozzo'));
+  G.p = 1;
+  assert.match(DM.fieldCheck(G, 'pozzo', f.x, f.y, 0).err, /rovina/);
+  const m0 = c.inv.mon, r = DM.rebuildRuin(G, f);
+  assert.ok(r.msg, r.err);
+  assert.equal(m0 - c.inv.mon, 2500);
+  assert.ok(G.fields.includes(f) && DM.fieldHp(f) === 2500);
+});
+test('Assedio in Regni: il Quartiere distrutto uccide la sua gente (fino a 1.000)', () => {
+  const { G, c } = setup();
+  const qs = G.fields.filter(f => f.c === c.id && f.k === 'quart');
+  assert.ok(qs.length);
+  c.pop = DM.popLimit(G, c);
+  const p0 = c.pop, lim0 = DM.popLimit(G, c);
+  G.p = 0;
+  const m = DM.hitField(G, qs[0], 99999);
+  assert.match(m, /morti/);
+  assert.equal(p0 - c.pop, 1000);
+  assert.equal(lim0 - DM.popLimit(G, c), 1000);
+});
+test('Assedio in Regni: Municipio distrutto → città abbandonata; tua solo con una truppa di terra entro 1 cm; Municipio nuovo', () => {
+  const { G, c } = setup();
+  const s = c;   // la Capitale: il Palazzo distrutto, la Capitale non è più lei
+  G.p = 0;
+  s.hp = 0;
+  const msg = DM.destroySite(G, s);
+  assert.ok(G.sites.includes(s), 'la città resta');
+  assert.ok(s.ab && s.o === 1, 'abbandonata, ancora di 1 (nessuna truppa vicina): ' + msg);
+  assert.equal(s.k, 'citta');
+  assert.match(msg, /Palazzo/);
+  assert.equal(DM.incomeMul(G, s), 0);
+  assert.match(DM.buy(G, s, 'S') || '', /abbandonata/);
+  G.p = 1; s.inv.mon = 1e5; s.inv.mat.argento = 300; s.inv.mat.ferro = 100;
+  const r = DM.rebuildHall(G, s);
+  assert.ok(r.msg, r.err);
+  assert.ok(!s.ab && s.hp === DM.maxHp(s));
+  assert.equal(s.inv.mat.argento, 50);
+  // di nuovo, con una truppa di 0 vicina: diventa di 0
+  const [x, y] = landAt(G, s, .5);
+  DM.addUnit(G, 'S', 0, x, y);
+  G.p = 0; s.hp = 0; DM.destroySite(G, s);
+  assert.ok(s.ab && s.o === 0);
+  assert.ok(G.fields.filter(f => f.c === s.id).every(f => f.o === 0));
+});
+test('Assedio in Regni: nello zoom si spara agli edifici e al Municipio', () => {
+  const { G, c } = setup();
+  const f = cityField(G, c, 'pozzo');
+  G.p = 0;
+  const [x, y] = landAt(G, c, 1);
+  const u = DM.addUnit(G, 'S', 0, x, y);
+  DM.rsCheck(G, 0);
+  const S = G.sieges[0];
+  assert.ok(S);
+  DM.rsEnter(G, S);
+  // mettiamo la truppa dentro la città, vicino all'edificio (le mura sono un'altra prova)
+  u.x = f.x + .02; u.y = f.y + .02;
+  const hp0 = DM.fieldHp(f), r = DM.rsShoot(G, u, { f });
+  assert.ok(r.msg, r.err);
+  assert.ok(DM.fieldHp(f) < hp0 || !G.fields.includes(f));
+  const h = DM.hallOf(c); u.x = h[0] + .05; u.y = h[1]; u.zs = 0;
+  const v0 = c.hp, r2 = DM.rsShoot(G, u, { s: c });
+  assert.ok(r2.msg, r2.err);
+  assert.ok(c.hp < v0);
+});
+
+// ---- terza parte: la piazza, la ritirata, i terzi ----
+test('Assedio in Regni: chi tiene la piazza all’inizio del suo turno per 2 volte di fila prende la città', () => {
+  const { G, c } = setup(), [x, y] = landAt(G, c, 1);
+  const u = DM.addUnit(G, 'S', 0, x, y);
+  DM.rsCheck(G, 0);
+  const S = G.sieges[0];
+  G.units = G.units.filter(v => !(v.o === 1 && Math.hypot(v.x - c.x, v.y - c.y) < 6));   // nessun difensore
+  const h = DM.hallOf(c); u.x = h[0]; u.y = h[1];
+  assert.ok(DM.rsPlazaHold(G, S, 0));
+  assert.match(DM.rsPlaza(G, 0), /Tieni la piazza/);
+  assert.equal(c.o, 1);
+  assert.ok(G.news.some(n => /piazza/.test(n.x) && n.to.includes(1)));
+  // un difensore entra nella piazza: si riparte da capo
+  const d = DM.addUnit(G, 'S', 1, h[0] + .01, h[1]);
+  DM.rsPlaza(G, 0); assert.equal(S.pz[0], 0);
+  G.units = G.units.filter(v => v !== d);
+  DM.rsPlaza(G, 0); assert.equal(c.o, 1);
+  const m = DM.rsPlaza(G, 0);
+  assert.match(m, /è tua/);
+  assert.equal(c.o, 0); assert.equal(c.k, 'citta');
+  assert.equal(G.sieges.length, 0, 'l’assedio è finito');
+  assert.ok(!u.sg);
+});
+test('Assedio in Regni: ritirata; un terzo giocatore riceve l’avviso prima di entrare', () => {
+  const G0 = setup(), { G, c } = G0;
+  const [x, y] = landAt(G, c, 1);
+  const u = DM.addUnit(G, 'S', 0, x, y);
+  DM.rsCheck(G, 0);
+  const S = G.sieges[0];
+  // la ritirata
+  const r = DM.rsRetreat(G, S);
+  assert.ok(r.msg, r.err);
+  assert.ok(!u.sg && u.rsNo === c.id);
+  assert.equal(G.sieges.length, 0);
+  assert.equal(DM.rsCheck(G, 0), '', 'non rientra da sola finché è nella zona');
+  // di nuovo l'assedio, e un terzo (giocatore 2) che arriva
+  delete u.rsNo; DM.rsCheck(G, 0);
+  const S2 = G.sieges[0];
+  assert.ok(S2);
+  G.players[2] = G.players[2] || Object.assign({}, G.players[0], { out: false }); G.names[2] = G.names[2] || 'Terzo';
+  const [fx, fy] = landAt(G, c, 6);
+  const t = DM.addUnit(G, 'S', 2, fx, fy);
+  G.p = 2; G.moved = 0;
+  const [tx, ty] = landAt(G, c, 2);
+  const m1 = DM.moveUnit(G, t, tx, ty);
+  assert.match(m1, /Attenzione: stai entrando in un assedio/);
+  assert.equal(t.x, fx, 'non si è mosso');
+  DM.moveUnit(G, t, tx, ty);
+  assert.ok((S2.th || []).includes(2));
+});

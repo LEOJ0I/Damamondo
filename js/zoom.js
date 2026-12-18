@@ -406,6 +406,8 @@
     g.setTransform(dpr * s, 0, 0, dpr * s, -x0 * s * dpr, -y0 * s * dpr);
     const vis = (x, y, r) => x + r > x0 && x - r < x0 + W / s && y + r > y0 && y - r < y0 + H / s;
     // 🧪 👑 Regni: mentre costruisci, la zona collegata (0,3 cm dalle tue strade e dai tuoi edifici); poi i Campi e gli Allevamenti
+    if (V.grp && V.grp.some(u => u.o !== G.p || !G.units.includes(u))) { V.grp = V.grp.filter(u => u.o === G.p && G.units.includes(u)); if (!V.grp.length) { V.grp = null; V.gshoot = false; } }
+    if (V.selU && V.selU.u.o === G.p && V.selU.u.sg) V.selU = G.units.includes(V.selU.u) ? { u: V.selU.u, x: V.selU.u.x, y: V.selU.u.y } : null;
     if (V.mode === 'place') zone(g, G, cv, dpr, s, x0, y0);
     if (DM.syncCity) DM.syncCity(G);
     (G.fields || []).forEach(f => { if (!DM.FIELD[f.k].city && vis(f.x, f.y, .2)) DM.drawField(g, f, true); });
@@ -447,6 +449,32 @@
     });
     // 🏗️ gli edifici delle città (sopra le vie e le case)
     (G.fields || []).forEach(f => { if (DM.FIELD[f.k].city && vis(f.x, f.y, .2)) DM.drawField(g, f, true); });
+    // 🏚️ le rovine (grigie, con la croce), la vita degli edifici colpiti, le città abbandonate e la vita del Municipio
+    const hpBar = (x, y, w, v, mx) => {
+      const k = Math.max(0, Math.min(1, v / mx)), h = Math.max(.006, 4 / s);
+      g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(x - w / 2, y, w, h);
+      g.fillStyle = k > .6 ? '#3c3' : k > .3 ? '#ec3' : '#e33'; g.fillRect(x - w / 2, y, w * k, h);
+    };
+    (G.ruins || []).forEach(r => {
+      if (!vis(r.x, r.y, .2)) return;
+      const R = DM.fieldRect(r);
+      g.save(); g.translate(r.x, r.y); g.rotate(r.a || 0);
+      g.fillStyle = 'rgba(95,88,80,.92)'; g.fillRect(-R.w / 2, -R.h / 2, R.w, R.h);
+      g.strokeStyle = 'rgba(40,35,30,.9)'; g.lineWidth = Math.max(.004, 2 / s); g.beginPath();
+      g.moveTo(-R.w / 2, -R.h / 2); g.lineTo(R.w / 2, R.h / 2); g.moveTo(R.w / 2, -R.h / 2); g.lineTo(-R.w / 2, R.h / 2); g.stroke();
+      g.restore();
+      if (V.selR === r) { g.save(); g.translate(r.x, r.y); g.rotate(r.a || 0); g.strokeStyle = '#fff'; g.lineWidth = 3 / s; g.setLineDash([8 / s, 5 / s]); g.strokeRect(-R.w / 2 - .012, -R.h / 2 - .012, R.w + .024, R.h + .024); g.restore(); g.setLineDash([]); }
+    });
+    if (V.selR && !(G.ruins || []).includes(V.selR)) V.selR = null;
+    if (DM.fieldHp) (G.fields || []).forEach(f => { if (f.hp !== undefined && f.hp < DM.fieldMax(f) && vis(f.x, f.y, .2)) { const R = DM.fieldRect(f); hpBar(f.x, f.y - Math.max(R.w, R.h) / 2 - .02, Math.max(R.w, .06), f.hp, DM.fieldMax(f)); } });
+    if (G.regni) G.sites.forEach(z => {
+      if ((z.k !== 'cap' && z.k !== 'citta') || !vis(z.x, z.y, 1.5)) return;
+      const h = DM.hallOf(z), mx = DM.maxHp(z);
+      if (z.ab) {
+        g.fillStyle = 'rgba(30,25,20,.55)'; g.beginPath(); g.arc(h[0], h[1], DM.PLAZA_R ? DM.PLAZA_R[z.k] || .06 : .06, 0, 7); g.fill();
+        g.save(); g.translate(h[0], h[1]); const k = Math.max(.002, 1 / s); g.scale(k, k); g.font = '28px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🏚️', 0, 0); g.restore();
+      } else if (z.hp < mx) hpBar(h[0], h[1] + (DM.PLAZA_R ? DM.PLAZA_R[z.k] || .08 : .08) + .012, .14, z.hp, mx);   // sotto la piazza
+    });
     // ⚔️ gli assedi: il bordo della zona (rosso, tratteggiato)
     (G.sieges || []).forEach(S => {
       const c = DM.rsCity(G, S); if (!c) return;
@@ -473,7 +501,7 @@
         if (!vis(p.x, p.y, .05)) return;
         const v = Object.assign({}, p.u, { x: p.x, y: p.y, g: 0 });
         g.save(); g.translate(p.x, p.y); g.scale(k, k); g.translate(-p.x, -p.y);
-        DM.drawUnit(g, G, v, 1000, true, { moved: p.u.o === G.p && (p.u.sg ? p.u.zm === G.round && p.u.zs === G.round : p.u.m), picked: V.selU && V.selU.u === p.u }); g.restore();
+        DM.drawUnit(g, G, v, 1000, true, { moved: p.u.o === G.p && (p.u.sg ? p.u.zm === G.round && p.u.zs === G.round : p.u.m), picked: (V.selU && V.selU.u === p.u) || !!(V.grp && V.grp.includes(p.u)) }); g.restore();
         const mx = p.u.mx || (DM.TROOPS[p.u.t] || {}).hp || p.u.hp, f = Math.max(0, p.u.hp / mx);
         if (f < 1) {   // ❤️ la barretta della vita (solo sui feriti): verde, gialla, rossa
           const bw = pr * 2.2, bh = Math.max(pr * .28, 3 / s), bx = p.x - bw / 2, by = p.y + pr * 1.25;
@@ -562,6 +590,7 @@
     });
     const t = $('zvt'); if (t) t.textContent = '🔍 Da vicino · ' + Math.round(s / DM.ZOOM_CM) + ' volte';
     bar(G);
+    zoomBubble(G);
   }
   DM.zoomDraw = draw;
   // il confine di una città, tratteggiato
@@ -631,6 +660,14 @@
       html = '<button type="button" class="go" data-z="hallput">✅ Mettilo qui</button><button type="button" data-z="off">✖ Basta</button>';
       const c = V.check || {};
       if (!V.msg) msg = c.err ? '🟥 ' + c.err : '🟩 La piazza va qui' + (c.cost ? ' (' + DM.fmtN(c.cost) + ' soldi).' : ' (gratis: è la prima volta).');
+    } else if (V.selM && G.sites.includes(V.selM) && V.selM.ab) {   // 🏚️ la città abbandonata
+      const sm = V.selM, mine = sm.o === G.p && canAct(G), H = DM.HALL_NEW;
+      html = (mine ? `<button type="button" class="go" data-z="hallnew">🏛️ Municipio nuovo<small>${DM.fmtN(H.m)} + argento ${H.r[0].argento} e ferro ${H.r[0].ferro}</small></button>` : '') + '<button type="button" data-z="desel">✖</button>';
+      if (!msg) msg = '🏚️ ' + DM.rsName(G, sm) + ' è abbandonata: il suo Municipio è distrutto. Non produce niente finché non si compra un Municipio nuovo (' + DM.fmtN(H.m) + ' soldi più argento ' + H.r[0].argento + ' e ferro ' + H.r[0].ferro + ', oppure platino ' + H.r[1].platino + ' e ferro ' + H.r[1].ferro + ').';
+    } else if (V.selR && (G.ruins || []).includes(V.selR)) {   // 🏚️ una rovina
+      const r = V.selR, c = r.c !== undefined && DM.siteById(G, r.c), mine = (c ? c.o : r.o) === G.p && canAct(G), F = DM.FIELD[r.k];
+      html = (mine ? `<button type="button" class="go" data-z="rebuild">🔨 Ricostruisci<small>${DM.fmtN(DM.ruinCost(r))} soldi</small></button><button type="button" data-z="rclear">🧹 Togli<small>gratis</small></button>` : '') + '<button type="button" data-z="desel">✖</button>';
+      if (!msg) msg = '🏚️ Rovina: ' + (F.fem ? 'era una ' : 'era un ') + F.name + ' di ' + G.names[c ? c.o : r.o] + '. Non funziona finché non si ricostruisce (metà prezzo).';
     } else if (V.selM && G.sites.includes(V.selM)) {
       const sm = V.selM, mine = sm.o === G.p && canAct(G), cost = DM.hallCost(sm);
       const mk = mine && DM.cityHas(G, sm, 'mercato'), most = mk ? DM.sellMost(G, sm) : 0, I = DM.foodInfo ? DM.foodInfo(G, sm) : null;
@@ -647,9 +684,17 @@
       if (!msg) msg = DM.fieldLabel(f.k, f.f) + ' di ' + G.names[f.o] + (DM.fieldLinked(G, f) ? ' · collegato' : ' · non collegato' + (f.o === G.p && DM.fieldHold ? ' · dentro ' + DM.fmtT(f.st || 0) + ' di ' + DM.fmtT(DM.fieldHold(G, f)) + ((f.st || 0) >= DM.fieldHold(G, f) ? ' (pieno: il resto si perde)' : '') : ''));
     } else if (canAct(G) && siegeHere(G)) {   // ⚔️ l'assedio
       const S = siegeHere(G), c = DM.rsCity(G, S), inn = DM.rsInside(G, S, G.p), e = inn ? '' : DM.rsEnterError(G, S);
-      const who = G.p === S.att ? 'Assedi ' : 'Difendi ', where = DM.rsName(G, c);
-      html = (inn ? (V.selU ? '<button type="button" data-z="desel">✖</button>' : '') : `<button type="button" class="go" data-z="sgin">⚔️ Entra nell’assedio<small>1 mossa</small></button>`) + '<button type="button" data-z="build">🌾 Costruisci</button>';
-      if (!msg) msg = inn ? '⚔️ ' + who + where + ' · 🦶 ' + S.mv[G.p] + ' mosse · 🎯 ' + S.sh[G.p] + ' spari. Tocca una tua truppa.' : '⚔️ ' + who + where + '. ' + (e ? '🟥 ' + e : 'Entrare costa 1 mossa della mappa grande: dentro hai ' + DM.RS.mv + ' mosse e ' + DM.RS.sh + ' spari.');
+      const who = G.p === S.att ? 'Assedi ' : G.p === S.def ? 'Difendi ' : 'Sei nell’assedio di ', where = DM.rsName(G, c);
+      if (inn && V.grp) {   // 👥 il gruppo
+        const g = V.grp, ready = g.some(u => u.zs !== G.round && DM.TROOPS[u.t].dmg > 0);
+        html = '<button type="button" data-z="gnear">➕ Quelle vicine</button><button type="button" data-z="gsame">➕ Stesso tipo</button>' +
+          `<button type="button" data-z="gshoot"${V.gshoot ? '' : ready ? ' class="go"' : ''}>${V.gshoot ? '✕ Annulla sparo' : '🎯 Sparano tutte'}</button><button type="button" data-z="gend">✕ Deseleziona</button>`;
+        if (!msg) msg = '👥 Gruppo: ' + g.length + (g.length === 1 ? ' truppa' : ' truppe') + ' (' + DM.composition(g) + ') · 🦶 ' + S.mv[G.p] + ' · 🎯 ' + S.sh[G.p] + '. ' + (V.gshoot ? 'Tocca il bersaglio nemico: sparano tutte quelle che ci arrivano (ognuna conta uno sparo).' : 'Tocca dove andare: tutto il gruppo ci va tenendo la formazione (ognuna conta una mossa). Tocca una tua truppa per aggiungerla o toglierla.');
+      } else if (inn && V.zshoot) html = '<button type="button" data-z="zsoff">✕ Annulla sparo</button>';
+      else html = (inn ? '' : `<button type="button" class="go" data-z="sgin">⚔️ Entra nell’assedio<small>1 mossa</small></button>`) + (G.p !== S.def && DM.rsSide(G, S, G.p) ? '<button type="button" data-z="sgout">🏳️ Ritirati</button>' : '') + '<button type="button" data-z="build">🌾 Costruisci</button>';
+      if (V.zshoot && !msg) msg = '🎯 Tocca il bersaglio: ' + TGT + ' (dentro il cerchio rosso).';
+      const pz = S.pz && S.pz[G.p] ? ' 🔔 Tieni la piazza: se è ancora tua all’inizio del prossimo turno, la città è tua.' : G.p !== S.def && DM.rsPlazaHold(G, S, G.p) ? ' 🔔 Sei nella piazza: tienila fino all’inizio del tuo turno per 2 volte di fila.' : '';
+      if (!msg) msg = inn ? '⚔️ ' + who + where + ' · 🦶 ' + S.mv[G.p] + ' mosse · 🎯 ' + S.sh[G.p] + ' spari. Tocca una tua truppa.' + pz : '⚔️ ' + who + where + '. ' + (e ? '🟥 ' + e : 'Entrare costa 1 mossa della mappa grande: dentro hai ' + DM.RS.mv + ' mosse e ' + DM.RS.sh + ' spari.');
     } else if (canAct(G)) html = '<button type="button" class="go" data-z="build">🌾 Costruisci</button>';
     if (b.dataset.k !== html) { b.dataset.k = html; b.innerHTML = html; b.hidden = !html; }
     if (m) { m.hidden = !msg; if (m.textContent !== msg) m.innerHTML = esc(msg); }
@@ -662,6 +707,14 @@
     return DM.seaText(G, x, y);
   }
   const ZACT = {
+    umove: () => { const u = V.selU && V.selU.u; V.msg = !u ? '' : u.zm !== DM.game.round ? '🦶 Tocca sulla mappa dove andare (dentro il cerchio bianco).' : 'Questa truppa si è già mossa: potrà muoversi al prossimo turno.'; },
+    ushoot: () => { const u = V.selU && V.selU.u; if (!u) return; if (u.zs === DM.game.round) { V.msg = 'Questa truppa ha già sparato in questo turno.'; return; } V.zshoot = true; V.msg = ''; },
+    zsoff: () => { V.zshoot = false; V.msg = 'Sparo annullato.'; },
+    ugroup: () => { const u = V.selU && V.selU.u; if (!u) return; V.grp = [u]; V.gshoot = false; V.selU = null; V.zshoot = false; V.msg = '👥 Gruppo: tocca le altre tue truppe da aggiungere (o usa «➕ Quelle vicine»), poi tocca dove andare.'; },
+    gnear: () => { if (!V.grp) return; const n = V.grp.length; V.grp = DM.rsGroupGrow(DM.game, V.grp, false); V.msg = V.grp.length > n ? 'Aggiunte ' + (V.grp.length - n) + ' truppe vicine. Premi ancora per allargare il gruppo.' : 'Nessuna tua truppa vicina a quelle del gruppo.'; },
+    gsame: () => { if (!V.grp) return; const n = V.grp.length; V.grp = DM.rsGroupGrow(DM.game, V.grp, true); V.msg = V.grp.length > n ? 'Aggiunte ' + (V.grp.length - n) + ' truppe dello stesso tipo.' : 'Nessuna truppa dello stesso tipo lì vicino.'; },
+    gshoot: () => { if (!V.grp) return; if (V.gshoot) { V.gshoot = false; V.msg = 'Sparo annullato.'; return; } V.gshoot = true; V.msg = ''; },
+    gend: () => { V.grp = null; V.gshoot = false; V.msg = 'Gruppo sciolto.'; },
     sgin: () => { const G = DM.game, r = DM.rsEnter(G, siegeHere(G)); V.msg = r.err ? '🟥 ' + r.err : r.msg; if (!r.err && DM.redraw) DM.redraw(); },
     build: () => { V.mode = 'pick'; V.selF = null; V.selM = null; V.selU = null; V.msg = ''; },
     k: k => { V.k = k; V.mode = 'place'; V.rot = 0; V.auto = true; V.msg = ''; },
@@ -710,7 +763,11 @@
     amp: () => { const r = DM.amplia(DM.game, V.selM); V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg; if (!r.err && DM.redraw) DM.redraw(); },
     sell: q => { const r = DM.sellFood(DM.game, V.selM, q); V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg; if (!r.err && DM.redraw) DM.redraw(); },
     del: () => { const G = DM.game; V.msg = DM.removeField(G, V.selF); V.selF = null; if (DM.redraw) DM.redraw(); },
-    desel: () => { V.selF = null; V.selM = null; V.selU = null; V.msg = ''; }
+    desel: () => { V.selF = null; V.selM = null; V.selU = null; V.selR = null; V.zshoot = false; V.msg = ''; },
+    sgout: () => { const G = DM.game, r = DM.rsRetreat(G, siegeHere(G)); V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg; V.selU = null; V.grp = null; if (!r.err && DM.redraw) DM.redraw(); },
+    hallnew: () => { const G = DM.game, r = DM.rebuildHall(G, V.selM); V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg; if (!r.err && DM.redraw) DM.redraw(); },
+    rebuild: () => { const G = DM.game, r = DM.rebuildRuin(G, V.selR); V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg; if (!r.err) { V.selF = V.selR; V.selR = null; if (DM.redraw) DM.redraw(); } },
+    rclear: () => { const G = DM.game, r = DM.clearRuin(G, V.selR); V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg; if (!r.err) { V.selR = null; if (DM.redraw) DM.redraw(); } }
   };
   function shapeCheck() { const G = DM.game; V.check = V.selM && G ? DM.shapeCheck(G, V.selM, V.shp) : {}; }
   DM.zoomAct = (k, arg) => { if (ZACT[k]) { ZACT[k](arg); draw(); } };
@@ -720,22 +777,85 @@
     if (!G || V.mode) return;
     const x = V.x + (px - cv.clientWidth / 2) / V.s, y = V.y + (py - cv.clientHeight / 2) / V.s;
     const me = DM.viewer ? DM.viewer(G) : G.p, S = canAct(G) && siegeHere(G);
-    if (S && DM.rsInside(G, S, G.p)) {   // ⚔️ nell'assedio: tocchi una tua truppa, poi dove va o chi colpisce
-      const p = DM.zoomPawnAt(G, x, y, me), sel = V.selU && V.selU.u.o === G.p && V.selU.u.sg === S.id && G.units.includes(V.selU.u) ? V.selU.u : null;
-      if (p && p.u.o === G.p && p.u.sg === S.id) { V.selF = null; V.selM = null; V.selU = p; V.msg = pawnMsg(G, p) + '. Tocca dove va (cerchio bianco) o chi colpisce (cerchio rosso).'; draw(); return; }
-      if (sel) {
-        const w = !p ? wallAt(G, x, y) : null;
-        const r = p && p.u.o !== G.p ? DM.rsShoot(G, sel, { u: p.u }) : w ? DM.rsShoot(G, sel, { w }) : p ? { err: 'È una tua truppa: toccala prima per sceglierla.' } : DM.rsMove(G, sel, x, y);
-        if (r.err === '') return;
-        V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg;
-        if (!r.err) { if (DM.Sfx) DM.Sfx.play(r.msg.startsWith('🎯') ? 'shot' : 'move'); if (DM.redraw) DM.redraw(); }
-        V.selU = G.units.includes(sel) ? { u: sel, x: sel.x, y: sel.y } : null;
-        draw(); return;
-      }
-    }
+    if (S && DM.rsInside(G, S, G.p) && siegeTap(G, S, x, y, me)) { draw(); return; }
     V.selU = DM.zoomPawnAt(G, x, y, me);   // ⚔️ una pedina: si dice chi è
-    if (V.selU) { V.selF = null; V.selM = null; V.msg = pawnMsg(G, V.selU); draw(); return; }
-    V.selF = DM.fieldAt(G, x, y); V.selM = !V.selF && DM.hallAt ? DM.hallAt(G, x, y) : null; V.msg = !V.selF && !V.selM && DM.seaText ? seaMsg(G, x, y) : ''; draw();
+    if (V.selU) { V.selF = null; V.selM = null; V.selR = null; V.msg = pawnMsg(G, V.selU); draw(); return; }
+    V.selF = DM.fieldAt(G, x, y); V.selM = !V.selF && DM.hallAt ? DM.hallAt(G, x, y) : null;
+    V.selR = !V.selF && !V.selM && DM.ruinAt ? DM.ruinAt(G, x, y) : null;
+    V.msg = !V.selF && !V.selM && !V.selR && DM.seaText ? seaMsg(G, x, y) : ''; draw();
+  }
+
+  // ⚔️ nell'assedio si gioca come sulla mappa grande: tocchi una tua truppa e si apre il fumetto (🦶 Muovi, 🎯 Spara,
+  // 👥 Gruppo, ✕ Lascia); con la truppa scelta, un tocco sulla mappa è dove va; con 🎯 Spara, il tocco è il bersaglio.
+  // Col gruppo (come nella Battaglia) si toccano le tue truppe per aggiungerle o toglierle, e un tocco altrove è la meta di tutti.
+  function said(r) {
+    if (r.err === '') return;
+    V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg;
+    if (!r.err) { if (DM.Sfx) DM.Sfx.play(/^🎯/.test(r.msg) ? 'shot' : 'move'); if (DM.redraw) DM.redraw(); }
+    else if (DM.Sfx) DM.Sfx.play('error');
+  }
+  // il bersaglio toccato: una truppa nemica, un pezzo di mura, un edificio della città (o un Campo) o il Municipio
+  const target = function (G, p, x, y) {
+    if (p) return p.u.o !== G.p ? { u: p.u } : null;
+    const w = wallAt(G, x, y); if (w) return w.o !== G.p ? { w } : null;
+    const f = DM.fieldAt(G, x, y); if (f) return f.o !== G.p ? { f } : null;
+    const h = DM.hallAt ? DM.hallAt(G, x, y) : null; return h && h.o !== G.p && !h.ab ? { s: h } : null;
+  };
+  const TGT = 'una truppa nemica, le mura, un edificio o il Municipio';
+  function siegeTap(G, S, x, y, me) {
+    const p = DM.zoomPawnAt(G, x, y, me), mine = p && p.u.o === G.p && p.u.sg === S.id;
+    if (V.grp) {
+      V.grp = V.grp.filter(u => G.units.includes(u));
+      if (V.gshoot) {
+        const tg = target(G, p, x, y);
+        if (!tg) { V.msg = '🎯 Tocca il bersaglio: ' + TGT + '.'; return true; }
+        const r = DM.rsGroupShoot(G, V.grp, tg); V.gshoot = false; said({ msg: r.fired.length ? r.msg : '', err: r.fired.length ? undefined : r.msg }); return true;
+      }
+      if (mine) {
+        const u = p.u;
+        if (V.grp.includes(u)) { V.grp = V.grp.filter(v => v !== u); V.msg = DM.trName(u.t, u.o) + ' esce dal gruppo.'; if (!V.grp.length) V.grp = null; }
+        else { V.grp.push(u); V.msg = DM.trName(u.t, u.o) + ' entra nel gruppo.'; }
+        if (DM.Sfx) DM.Sfx.play('select'); return true;
+      }
+      if (p) { V.msg = 'È una truppa nemica: premi «🎯 Sparano tutte» e poi toccala.'; return true; }
+      const r = DM.rsGroupMove(G, V.grp, x, y); said({ msg: r.moved.length ? r.msg : '', err: r.moved.length ? undefined : r.msg }); return true;
+    }
+    const sel = V.selU && V.selU.u.o === G.p && V.selU.u.sg === S.id && G.units.includes(V.selU.u) ? V.selU.u : null;
+    if (V.zshoot && sel) {
+      const tg = target(G, p, x, y);
+      if (!tg) { V.msg = '🎯 Tocca il bersaglio: ' + TGT + ' (oppure ✕ per annullare).'; return true; }
+      V.zshoot = false; said(DM.rsShoot(G, sel, tg));
+      V.selU = G.units.includes(sel) ? { u: sel, x: sel.x, y: sel.y } : null; return true;
+    }
+    if (mine) { V.selF = null; V.selM = null; V.selU = p; V.zshoot = false; V.msg = ''; if (DM.Sfx) DM.Sfx.play('select'); return true; }
+    if (sel && !p) { said(DM.rsMove(G, sel, x, y)); V.selU = { u: sel, x: sel.x, y: sel.y }; return true; }
+    if (sel && p) { V.msg = pawnMsg(G, p) + ' · per colpirla: 🎯 Spara e poi toccala.'; return true; }
+    return false;
+  }
+  // il fumetto della tua truppa nell'assedio (come sulla mappa grande): com'è e cosa può fare
+  function zoomBubble(G) {
+    const el = $('zbub'), cv = $('zc');
+    if (!el) return;
+    const u = V.selU && V.selU.u, S = u && DM.rsOfUnit(G, u);
+    if (!u || !S || !G.units.includes(u) || V.grp || V.zshoot || V.mode || u.o !== G.p || !canAct(G) || !DM.rsInside(G, S, G.p)) { el.hidden = true; el.dataset.k = ''; return; }
+    const t = DM.TROOPS[u.t], st = DM.stat(G, u), cm = n => String(Math.round(n * 10) / 10).replace('.', ','), K = DM.RS.K;
+    const chip = (x, c) => `<span class="chip${c ? ' ' + c : ''}">${x}</span>`;
+    const c = [chip('⚔️ danno ' + DM.fmtN(st[0])), chip('🎯 gittata ' + cm(st[1]) + ' cm'), chip('🦶 ' + cm(DM.rsReach(G, u) * K) + ' cm qui (' + DM.BIOME_NAME[DM.bAt(G, u.x, u.y)] + ')')];
+    c.push(u.zm !== G.round ? chip('1/1 mossa', 'gold') : chip('già mossa'));
+    if (u.zs === G.round) c.push(chip('ha sparato'));
+    const canMove = u.zm !== G.round && S.mv[G.p] > 0, canShoot = u.zs !== G.round && S.sh[G.p] > 0 && t.dmg > 0;
+    const a = (act, ico, label, cls) => `<button type="button" class="${cls || ''}" data-z="${act}"><b>${ico}</b>${label}</button>`;
+    const html = `<div class="bt"><b style="color:${(DM.PLAYER_COLORS || [])[u.o]}">${DM.trName(u.t, u.o)}</b><small>❤ ${DM.fmtN(u.hp)}/${DM.fmtN(u.mx || t.hp)}</small></div><div class="bc bs">${c.join('')}</div>` +
+      `<div class="ba">${a('umove', '🦶', 'Muovi', canMove ? 'go' : 'dim')}${t.dmg > 0 ? a('ushoot', '🎯', 'Spara', canShoot ? '' : 'dim') : ''}${a('ugroup', '👥', 'Gruppo')}${a('desel', '✕', 'Lascia')}</div>` +
+      (!canShoot && t.dmg > 0 ? `<div class="bw">Spara: ${u.zs === G.round ? 'ha già sparato in questo turno.' : 'spari finiti in questo assedio.'}</div>` : '');
+    if (el.dataset.k !== html) { el.innerHTML = html; el.dataset.k = html; }
+    el.hidden = false;
+    const px = (u.x - V.x) * V.s + cv.clientWidth / 2, py = (u.y - V.y) * V.s + cv.clientHeight / 2, gap = Math.max(DM.ZOOM_PAWN * V.s, 8) + 10;
+    const w = el.offsetWidth, h = el.offsetHeight, above = py - gap - h > 70;
+    el.classList.toggle('below', !above);
+    el.style.left = Math.max(8, Math.min(cv.clientWidth - w - 8, px - w / 2)) + 'px';
+    el.style.top = (above ? py - gap - h : py + gap) + 'px';
+    el.style.setProperty('--tip', Math.max(14, Math.min(w - 14, px - parseFloat(el.style.left))) + 'px');
   }
 
   // ⚔️ l'assedio dove stai guardando (uno tuo: attacchi o difendi), e il pezzo di mura toccato
@@ -768,7 +888,7 @@
     if (!DM.game) return;
     const c = x === undefined ? viewCenter() : [x, y];
     fade(() => {
-      V.x = c[0]; V.y = c[1]; V.s = DM.ZOOM_K * DM.ZOOM_CM; V.mode = ''; V.selF = null; V.msg = ''; clamp();
+      V.x = c[0]; V.y = c[1]; V.s = DM.ZOOM_K * DM.ZOOM_CM; V.mode = ''; V.selF = null; V.selU = null; V.grp = null; V.gshoot = false; V.zshoot = false; V.msg = ''; clamp();
       V.on = true; $('zv').hidden = false; draw();
       clearInterval(V.timer); V.timer = setInterval(() => { if (!DM.game || $('game').hidden) DM.zoomClose(true); else draw(); }, 700);   // i bot e gli altri giocano intanto
     });
@@ -855,6 +975,7 @@
     $('zvx').onclick = () => DM.zoomClose();
     $('zr').onclick = () => DM.zoomOpen();
     const zb = $('zvb'); if (zb) zb.addEventListener('click', e => { const t = e.target.closest('[data-z]'); if (t) DM.zoomAct(t.dataset.z, t.dataset.arg); });
+    const zu = $('zbub'); if (zu) zu.addEventListener('click', e => { const t = e.target.closest('[data-z]'); if (t) DM.zoomAct(t.dataset.z, t.dataset.arg); });
     window.addEventListener('resize', () => { if (V.on) draw(); });
   }
   // il bottone 🔍 c'è solo col 🧪 Laboratorio, nelle partite sulla mappa (non nelle Battaglie e negli Assedi)

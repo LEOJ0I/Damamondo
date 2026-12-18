@@ -1191,6 +1191,30 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
 - **💣 Le bombe sulla mappa grande colpiscono anche gli edifici** (deciso il 18 dicembre): la Bomba colpisce il
   Municipio come oggi, più **un edificio a caso lì vicino** con metà danno; la Superbomba colpisce **tutto quello che
   sta nella sua area** (1,5 cm), edifici compresi.
+- **FATTO il resto del passo 2 (18 dicembre), nel 🧪 Laboratorio:**
+  - **Si gioca come sulla mappa grande:** tocchi una tua truppa e si apre il fumetto (danno, gittata, quanto va lì,
+    🦶 Muovi, 🎯 Spara, 👥 Gruppo, ✕ Lascia). Col **👥 Gruppo** (come nella Battaglia) tocchi le tue truppe per
+    aggiungerle o toglierle, «➕ Quelle vicine», «➕ Stesso tipo», poi un tocco è la meta di tutti (in formazione)
+    oppure «🎯 Sparano tutte» sul bersaglio; ognuna conta una mossa o uno sparo.
+  - **Bersagli:** truppe, mura, edifici (vita = metà prezzo, barretta della vita quando sono colpiti) e il
+    Municipio (barretta sopra la piazza). Dietro le mura metà danno. Gli edifici distrutti restano **rovine** grigie
+    con la croce: toccandole «🔨 Ricostruisci» (metà prezzo) o «🧹 Togli» (gratis); sopra una rovina non si costruisce.
+  - **Municipio a 0:** la città resta, abbandonata (🏚️, grigia anche sulla mappa grande), e diventa di chi l'ha
+    distrutta solo se ha una truppa di terra entro 1 cm. Abbandonata: niente soldi, cibo, truppe, bombe, pozioni,
+    Ampliamenti o edifici nuovi; la gente e la scorta restano ferme; l'Officina non la ripara. Toccando la piazza nello
+    zoom: «🏛️ Municipio nuovo» (25.000 + argento 250 e ferro 100, oppure platino 100 e ferro 100). Nella Storia:
+    abbandonata e rinata. Una città abbandonata non diventa Capitale.
+  - **Bombe:** la Bomba colpisce anche un edificio nemico a caso entro 0,3 cm (metà danno), la Superbomba tutti gli
+    edifici nella sua area.
+  - **Come finisce:** chi attacca che ha una truppa di terra nella piazza (senza difensori dentro) e ce l'ha ancora
+    all'inizio del suo turno per **2 volte di fila** prende la città (chi difende riceve l'avviso 🔔 la prima volta);
+    il Municipio distrutto chiude l'assedio; «🏳️ Ritirati» nello zoom: le truppe escono dall'assedio e restano dove
+    sono (non ci rientrano da sole finché non escono dalla zona); senza più truppe di chi attacca finisce.
+  - **Rinforzi:** le truppe di chi attacca che arrivano nella zona entrano da sole, dal lato da cui arrivano; quelle
+    di chi difende entrano con «⚔️ Entra» (anche dopo, se è già dentro). **Terzi giocatori:** la prima mossa dentro
+    la zona dà l'avviso «⚠️ Attenzione: stai entrando in un assedio…»; toccando di nuovo lo stesso punto si entra.
+    **Più assedi** insieme: uno per città.
+  - Nessun edificio nuovo (quindi nessun limite nuovo). Manca il passo 3: i bot negli assedi.
 - **I passi:** 1) gli eserciti visti da vicino nello zoom; 2) l'assedio completo (zona, mosse e spari, come finisce,
   rinforzi, terzi giocatori, più assedi insieme), con anteprime a metà; 3) il bot che sa assediare e difendere.
 - **La Battaglia in Regni:** per ora no (deciso il 17 dicembre). Gli eserciti che si incontrano combattono sulla mappa
