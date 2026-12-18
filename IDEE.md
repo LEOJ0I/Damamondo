@@ -1003,6 +1003,8 @@ i mezzi temono i Fanti anticarro, chi vola teme Contraerea e Caccia, i Fanti tem
 - Carro, Nave Carro e Aereo Carro non combattono: niente gradi.
 - Le truppe già Veterane o Élite nelle partite salvate restano come sono.
 - Nel fumetto della truppa si vede a che punto è: «⭐ Veterano: 18/24 giri · 1/2 mezzi distrutti».
+- **FATTO il 18 dicembre (solo in Regni):** i gradi nuovi al posto dei vecchi (3 e 8 colpi) con tutte le imprese
+  della tabella; le truppe comprate prima di Regni contano dal giro in cui la partita è diventata Regni.
 - **Il Lanciarazzi non salta il turno** (non convinceva): invece non può tirare a chi è a meno di 1,5 cm (regola di
   Claude, scelta dal giocatore). Così ha bisogno di qualcuno davanti che lo protegga.
 - **Il Caccia fa 200 a terra** (non 0). **Il Carrarmato leggero ha anche lui il colpo su 2 truppe.**
@@ -1077,12 +1079,22 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
   (×2). È l'unico bonus nuovo: niente altri bonus per non riempire il gioco di tabelle. Si lega alla Corazzata già
   debole contro i Sottomarini. Partire da 1.000 e provarlo coi bot nel 🧪 Laboratorio (se è poco, ×3 = 1.500). Nel
   Damamondo normale il Sottomarino resta com'è.
+  - **Deciso il 18 dicembre:** fa 1.000 anche contro gli altri Sottomarini. I bonus **non si sommano**: la Corazzata
+    da un Sottomarino prende 1.000 (non 2.000), da un Bombardiere il doppio come detto.
+- **FATTO il 18 dicembre (solo in Regni):** 🔱 Sottomarino ×2 contro tutte le navi; 🚤 Corvetta, 🛡️ Corazzata e
+  🛫 Portaerei nel Porto, coi numeri e i prezzi delle tabelle sopra. La Portaerei: gli aerei atterrano toccandola
+  entro 1 cm («🛬 atterra») e decollano col bottone «Fai scendere» («🛫 decolla»); i Caccia e gli Elicotteri che
+  decollano da lei contano per la sua impresa. Se affonda, affondano anche gli aerei dell'hangar.
+  - Punti flotta (proposta di Claude, da confermare): Corvetta 10, Corazzata 40, Portaerei 60.
+  - Da ricordare: la ⚓ Nave ha già un sonar di 2 cm che vede i Sottomarini anche nel mare profondo; così la
+    Corvetta (1,5 cm) vince solo col ×3. Si può decidere se togliere il sonar alla Nave in Regni.
+  - I bot non comprano e non usano ancora le navi nuove: si allenano alla fine di Regni.
 
 ### 🗺️ Il piano di Regni (deciso il 17 dicembre)
 1. Le truppe nuove (FATTO).
 2. Gli edifici della seconda ondata: Muratori, Caserma, Mura a pezzi (l'edificio Medici è tolto).
 3. L'Assedio dentro Regni (vedi sotto): è già tutto deciso, si costruisce per primo.
-3b. Subito dopo l'Assedio, tutto insieme: 🚢 le navi nuove (Corvetta, Corazzata, Portaerei), 🎖️ i gradi nuovi
+3b. (FATTO il 18 dicembre) Subito dopo l'Assedio, tutto insieme: 🚢 le navi nuove (Corvetta, Corazzata, Portaerei), 🎖️ i gradi nuovi
    (Veterano ed Élite) e 🔱 il Sottomarino che fa 1.000 contro le navi.
 4. Contentezza e classi sociali, leggi e rivolta: **ideate tutte a parole il 17 dicembre** (sono tre pezzi dello
    stesso meccanismo: ogni legge fa arrabbiare qualche classe, e le classi arrabbiate fanno le rivolte). Si

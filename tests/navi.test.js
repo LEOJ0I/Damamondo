@@ -1,0 +1,74 @@
+// 👑 Regni: le navi nuove (Corvetta, Corazzata, Portaerei) e il Sottomarino contro le navi (js/truppe.js).
+const test = require('node:test'), assert = require('node:assert/strict');
+const { DM, testGame } = require('./helpers');
+
+const regni = () => { const G = testGame({ np: 2 }); G.regni = 1; G.p = 0; G.round = 25; DM.foodInit(G); return G; };
+const ready = G => { G.shots = 0; G.units.forEach(u => { u.s = false; u.m = false; }); };
+// un punto di mare (lontano dalla costa) sulla mappa di prova
+function sea(G) {
+  for (let y = 2; y < DM.H - 2; y += .5) for (let x = 2; x < DM.W - 2; x += .5)
+    if ([[0, 0], [3, 0], [0, 3], [3, 3], [1.5, 1.5]].every(([a, b]) => DM.canStand(G, 'N', x + a, y + b, 0))) return [x, y];
+  assert.fail('niente mare');
+}
+const hitOf = (G, a, t) => { ready(G); const h = t.hp; DM.shoot(G, a, t.x, t.y); return h - t.hp; };
+
+test('Sottomarino: 1.000 contro tutte le navi (anche i Sottomarini e la Corazzata), 500 al resto; fuori da Regni 500', () => {
+  const G = regni(), [x, y] = sea(G);
+  const u = DM.addUnit(G, 'U', 0, x, y);
+  const n = DM.addUnit(G, 'N', 1, x + 1, y), u2 = DM.addUnit(G, 'U', 1, x, y + 1), q = DM.addUnit(G, 'q', 1, x + 1, y + 1);
+  [n, u2, q].forEach(t => { t.rv = true; });
+  assert.equal(hitOf(G, u, n), 1000);
+  assert.equal(hitOf(G, u, u2), 1000);
+  assert.equal(hitOf(G, u, q), 1000, 'i bonus non si sommano');
+  assert.match(DM.troopHint(G, 'U'), /1\.000 contro tutte le navi/);
+  G.regni = 0;
+  assert.equal(hitOf(G, u, n), 500);
+});
+
+test('Corvetta: ×3 contro i Sottomarini e li vede entro 1,5 cm anche nel Mare profondo', () => {
+  const G = regni(), [x, y] = sea(G);
+  const v = DM.addUnit(G, 'v', 0, x, y), u = DM.addUnit(G, 'U', 1, x + 1.2, y);
+  assert.equal(DM.TROOPS.v.hp, 1500);
+  const seaKind0 = DM.seaKind; DM.seaKind = () => 'prof';
+  try {
+    assert.equal(DM.hiddenFrom(G, u, 0), false, 'la Corvetta lo vede');
+    v.x -= 1; assert.equal(DM.hiddenFrom(G, u, 0), true, 'troppo lontano');
+    v.x += 1;
+  } finally { DM.seaKind = seaKind0; }
+  u.rv = true;
+  assert.equal(hitOf(G, v, u), 900);
+});
+
+test('Corazzata: ×2 a città e mura, prende il doppio dai Bombardieri; si compra nel Porto', () => {
+  const G = regni(), [x, y] = sea(G);
+  const q = DM.addUnit(G, 'q', 1, x, y), b = DM.addUnit(G, 'b', 0, x + .5, y);
+  assert.equal(q.hp, 7000);
+  assert.equal(hitOf(G, b, q), 800);
+  assert.ok(DM.SPAWNS.porto.includes('q') && DM.SPAWNS.porto.includes('v') && DM.SPAWNS.porto.includes('p'));
+  assert.equal(DM.TROOPS.q.siege, 2);
+  assert.deepEqual(DM.COST.q[0], { m: 60000, r: { ferro: 3000, petrolio: 2000, piombo: 10 } });
+  G.regni = 0; assert.equal(DM.banned(G, 'q'), true, 'fuori da Regni non c’è');
+});
+
+test('Portaerei: hangar per 6 Caccia e 3 Elicotteri, atterrano e decollano in mare; se affonda, affondano anche loro', () => {
+  const G = regni(), [x, y] = sea(G);
+  const p = DM.addUnit(G, 'p', 0, x, y);
+  const J = []; for (let i = 0; i < 7; i++) J.push(DM.addUnit(G, 'J', 0, x + .3, y));
+  for (let i = 0; i < 6; i++) assert.match(DM.board(G, p, J[i]), /atterra/);
+  assert.ok(DM.boardError(G, p, J[6]), 'il settimo Caccia non c’entra');
+  assert.equal(DM.aboardPts(G, p), 0, 'l’hangar non usa i punti truppa');
+  const E = DM.addUnit(G, 'E', 0, x + .3, y);
+  assert.match(DM.board(G, p, E), /atterra/);
+  assert.match(DM.unboard(G, p, J[0]), /decolla/);
+  assert.ok(!J[0].carried && J[0].cv === p.id);
+  // un aereo decollato da lei che distrugge una truppa conta per l'impresa della Portaerei
+  const t = DM.addUnit(G, 'S', 1, J[0].x + .5, J[0].y); t.rv = true;
+  ready(G); DM.shoot(G, J[0], t.x, t.y);
+  assert.equal(p.gx.kp, 1);
+  // affonda: i 6 aerei rimasti nell'hangar affondano con lei
+  p.hp = 0;
+  const dead = DM.cleanupDead(G);
+  assert.match(dead.note, /affondano anche 6 aerei/);
+  assert.ok(!G.units.includes(J[1]) && !G.units.includes(E));
+  assert.ok(G.units.includes(J[0]), 'quello in volo si salva');
+});

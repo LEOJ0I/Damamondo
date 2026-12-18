@@ -141,6 +141,7 @@
           if (ta.armor && !sa.bolt && !(sa.siege && !sa.siegeOnly)) d = Math.round(d * ta.armor);   // Medioevo: l'armatura del Cavaliere (la passano i dardi della balestra e i massi delle macchine)
           if (sa.vsAir && ta.kind === 'air') d = d * sa.vsAir;        // Medioevo: il Balestriere contro il Drago
           if (sa.vsSea && ta.kind === 'sea') d = d * sa.vsSea;        // Polvere da sparo: il Vascello di linea contro le navi
+          if (DM.hitMul) d = Math.round(d * DM.hitMul(G, q.v, t));     // Regni: Sottomarino contro le navi, Corvetta contro i Sottomarini, Corazzata e Bombardieri
           if (sa.cav && sq) d = Math.round(d / 2);                    // Polvere da sparo: il quadrato contro gli Ussari
           if (behind(q.v, t.x, t.y)) { d = halfWall(d); walled = true; }   // al riparo dietro le mura
           return d;
@@ -148,6 +149,7 @@
         picks.forEach((t, i) => {
           const d = hitOn(t, square, i);
           t.hp -= d; dmg += d; hit++;
+          if (DM.gradeHit) DM.gradeHit(G, q.v, t);                    // Regni: i gradi (chi ha combattuto, chi ha distrutto)
           if (sa.burnHit && t.hp > 0 && DM.BURN[t.t]) t.bn = Math.max(t.bn || 0, sa.burnHit);   // Medioevo: il fuoco del Drago
           got[T[t.t].name] = (got[T[t.t].name] || 0) + 1;
         });
@@ -155,6 +157,7 @@
         if (G.bat && sa.area && DM.areaHits) DM.areaHits(G, q.v, lead).forEach(t => {
           const d = Math.round(hitOn(t, false) / 2);
           t.hp -= d; dmg += d; area++;
+          if (DM.gradeHit) DM.gradeHit(G, q.v, t);
         });
       }
       if (DM.firedBy) DM.firedBy(G, able.slice(0, fired).map(q => q.v));   // Regni: i colpi contano per i gradi
@@ -177,6 +180,7 @@
     const half = q => !br && !wl && behind(q.v, tg.x, tg.y);
     const dmg = Math.round(able.reduce((t, q) => t + (half(q) ? halfWall(q.st[0] * (T[q.v.t].siege || 1)) : q.st[0] * (T[q.v.t].siege || 1)), 0));   // la Catapulta (Antichità) fa più danni a edifici, ponti e muri
     if (DM.firedBy) DM.firedBy(G, able.map(q => q.v));
+    if (DM.gradeStruct) able.forEach(q => DM.gradeStruct(G, q.v, half(q) ? halfWall(q.st[0] * (T[q.v.t].siege || 1)) : q.st[0] * (T[q.v.t].siege || 1)));   // Regni: i danni a edifici, mura e ponti
     A.forEach(v => { v.s = true; if (v.t === 'U') v.rv = true; });
     G.shots++;
     return able.length + (able.length > 1 ? ' truppe hanno sparato: ' : ' truppa ha sparato: ') + DM.fmtN(dmg) + ' danni a ' + (br ? 'un ponte' : wl ? 'un muro' : DM.nameOf(tg.s.k)) + '.' + (able.some(half) ? WALL_NOTE : '') + hitStructure(G, tg, dmg, false) + war();
