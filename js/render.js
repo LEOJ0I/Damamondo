@@ -769,6 +769,17 @@
       G.units.forEach(u => {
         if (u.carried || hid.u.has(u.id)) return;   // a bordo: non si vede, conta il numero sul veicolo
         if (DM.hiddenFrom && DM.hiddenFrom(G, u, me)) return;   // Classico: sottomarino nascosto a chi gioca adesso (online: a chi guarda)
+        if (u.sg) {   // 🧪 👑 ⚔️ le truppe di un assedio: sulla mappa grande un unico grande esercito, col numero delle truppe
+          const k = 's' + u.sg + ':' + u.o;
+          if (drawn.has(k)) return; drawn.add(k);
+          const A = G.units.filter(v => v.sg === u.sg && v.o === u.o && !v.carried), mx = A.reduce((t, v) => t + v.x, 0) / A.length, my = A.reduce((t, v) => t + v.y, 0) / A.length;
+          const best = A.slice().sort((a, b) => DM.TROOPS[b.t].hp - DM.TROOPS[a.t].hp)[0], ur = Math.max(.42, 7 / Z);
+          DM.drawUnit(cx, G, Object.assign({}, best, { x: mx, y: my, g: 0 }), Z, detail, { picked: !!(sel && sel.sg === u.sg && sel.o === u.o) });
+          const bx = mx + ur * .95, by = my + ur * .95;
+          cx.fillStyle = '#b71c1c'; cx.strokeStyle = '#fff'; cx.lineWidth = ur * .1; cx.beginPath(); cx.arc(bx, by, ur * .6, 0, 7); cx.fill(); cx.stroke();
+          cx.fillStyle = '#fff'; cx.font = 'bold ' + (ur * .7) + 'px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(String(A.length), bx, by + .01);
+          return;
+        }
         if (u.g) { if (drawn.has(u.g)) return; drawn.add(u.g); }
         const picked = (sel && (u === sel || (sel.g && u.g === sel.g))) || ui.pick.includes(u) || !!(ui.group && ui.group.includes(u));   // 🧪 Battaglia: anche il gruppo
         // mentre si muove una truppa le altre diventano quasi trasparenti (e non si possono toccare)

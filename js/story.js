@@ -176,6 +176,7 @@
     Object.keys(S.sg).forEach(id => { if (!now.s.some(z => String(z[0]) === id)) delete S.sg[id]; });
   }
   // cosa è cambiato da prima; who = chi stava giocando (-1: è successo tra un turno e l'altro)
+  DM.storyPush = (G, e) => G.story && G.story.ev ? push(G, e) : null;   // (🧪 👑 Regni: le città abbandonate e rinate)
   DM.storyCheck = function (G, who) {
     const S = G.story;
     if (!S || (G.phase !== 'play' && G.phase !== 'over')) return;
@@ -309,6 +310,9 @@
     newcap: ['{A} spostò la capitale a {N}.', '{N} divenne la nuova capitale di {A}.'],
     raze: ['{A} rase al suolo {N}, città di {B}.', '{N}, città di {B}, fu distrutta da {A}.'],
     raze0: ['{N}, città di {B}, andò distrutta.'],
+    aband: ['{A} distrusse il Municipio di {N}: la città, di {B}, rimase abbandonata.', 'Il Municipio di {N} crollò sotto i colpi di {A}: la città restò vuota e abbandonata.'],
+    aband0: ['Il Municipio di {N} crollò: la città di {B} rimase abbandonata.'],
+    reborn: ['{A} costruì un Municipio nuovo a {N}: la città rinacque.', '{N} rinacque: {A} le diede un Municipio nuovo.'],
     lossN: ['{A} vinse {W}: {B} perse {n} truppe.', 'Fu {W}: {B} perse {n} truppe contro {A}.', 'Ci fu {W}, e la vinse {A}: {B} perse {n} truppe.'],
     lossBigN: ['Ci fu {W}, terribile: {A} distrusse ben {n} truppe di {B}.', 'Fu {W}, una strage: {B} perse {n} truppe contro {A}.'],
     loss: ['In una battaglia {A} distrusse {n} truppe di {B}.', '{B} perse {n} truppe contro {A}.', 'Le truppe di {A} ebbero la meglio: {B} ne perse {n}.'],
@@ -490,6 +494,8 @@
       if (e.k === 'found') say(e, pick(T.found, i, e.r));
       else if (e.k === 'newcap') say(e, pick(T.newcap, i, e.r));
       else if (e.k === 'raze') say(e, pick(e.a >= 0 ? T.raze : T.raze0, i, e.r));
+      else if (e.k === 'aband') say(e, pick(e.a >= 0 ? T.aband : T.aband0, i, e.r));   // 🧪 👑 Regni: il Municipio distrutto
+      else if (e.k === 'reborn') say(e, pick(T.reborn, i, e.r));
       else if (e.k === 'loss') {
         // tante battaglie di fila tra gli stessi due stati: una frase sola, con le perdite di tutti e due
         const same = [e], pk = pair(e.a, e.b);

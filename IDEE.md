@@ -963,8 +963,46 @@ i mezzi temono i Fanti anticarro, chi vola teme Contraerea e Caccia, i Fanti tem
 - **Niente munizioni** (troppo complicato da seguire sul telefono).
 - **Il Carrarmato in Regni:** vita 3.500 (invece di 5.000) e colpisce 2 truppe (1.500 + 750). Prezzo uguale.
 - **Il Medico al posto della pozione Curatruppe** (e al posto dell'edificio Medici, tolto).
-- **I gradi** (proposta B): dopo 3 colpi la truppa diventa ⭐ Veterano (+10% vita e danno), dopo 8 🌟 Élite (+25%).
-  Una stellina sul pallino (argento Veterano, oro Élite) e un messaggio quando succede. Vale per tutte le truppe di Regni.
+- **I gradi** (proposta B, FATTA il 17 dicembre): dopo 3 colpi la truppa diventa ⭐ Veterano (+10% vita e danno), dopo
+  8 🌟 Élite (+25%). Una stellina sul pallino (argento Veterano, oro Élite) e un messaggio quando succede. Vale per
+  tutte le truppe di Regni. **Cambiata il 18 dicembre: vedi «🎖️ I gradi nuovi» qui sotto (da fare).**
+
+**🎖️ I gradi nuovi (decisi il 18 dicembre, nella chat a voce; da fare, solo in Regni)**
+- **Perché:** con 3 colpi diventavano veterane quasi tutte le truppe che combattono. Nella vita reale il **veterano**
+  è chi ha combattuto **a lungo**; l'**élite** sono le truppe scelte (come le forze speciali). Nel gioco l'Élite resta
+  il gradino sopra il Veterano, ma molto più difficile: così si capisce subito la scala recluta → veterano → élite,
+  senza edifici nuovi (un'Accademia che addestra a pagamento: idea per più avanti; la Caserma continua a non fare
+  veterani).
+- **⭐ Veterano:** almeno **24 giri di servizio** (1 anno, contati da quando la truppa è comprata) **e** la sua
+  **impresa** (vedi la tabella). Stare fermi in Caserma per un anno non basta.
+- **🌟 Élite:** solo un Veterano, dopo **altri 24 giri** (48 in tutto) **e** l'impresa più grande. Rarissima.
+- I bonus restano: +10% vita e danno il Veterano, +25% l'Élite. La stellina e il messaggio restano.
+- **Ogni truppa si guadagna il grado facendo il suo mestiere.** Chi non ha un mestiere chiaro usa la **regola
+  generale**: aver combattuto in tanti giri diversi (un giro conta se la truppa ha sparato o è stata colpita).
+- I numeri delle imprese sono proposte di Claude, da provare nel 🧪 Laboratorio (con i bot, come per le truppe):
+
+| Truppa | Impresa per ⭐ Veterano | Impresa per 🌟 Élite |
+|---|---|---|
+| Soldato | regola generale: ha combattuto in 5 giri | ha combattuto in 15 giri ed è sopravvissuto con meno di metà vita |
+| 🚀 Fante anticarro | ha distrutto 2 mezzi | ne ha distrutti 5 |
+| ⚕️ Medico | ha curato 1.000 di vita | ne ha curata 3.000 |
+| Carrarmato leggero | incursioni veloci: ha distrutto 3 truppe | ne ha distrutte 8 |
+| Carrarmato | ha distrutto 3 truppe | ne ha distrutte 8 |
+| Carrarmato pesante | sfondare: 5.000 di danno a edifici, mura o ponti | 15.000 |
+| Lanciarazzi multiplo | ha colpito 20 truppe (ogni truppa colpita conta) | 60 |
+| Contraerea | ha abbattuto 2 truppe che volano | 5 |
+| ✈️ Caccia | ha abbattuto 2 aerei o elicotteri | 5 |
+| 💣 Bombardiere | 10.000 di danno a edifici, mura o ponti | 30.000 |
+| Elicottero | sostegno sotto il fuoco: 5 sbarchi di truppe entro 3 cm da un nemico, o 3 truppe distrutte | 15 sbarchi, o 8 truppe |
+| Sottomarino | ha affondato 2 navi | 5 |
+| ⚓ Nave | regola generale: ha combattuto in 5 giri | 15 giri e sopravvissuta con meno di metà vita |
+| 🚤 Corvetta (quando arriva) | ha affondato 1 Sottomarino | 3 |
+| 🛡️ Corazzata (quando arriva) | ha bombardato: 10.000 di danno a città, coste o mura | 30.000 |
+| 🛫 Portaerei (quando arriva) | i suoi aerei, decollati da lei, hanno distrutto 5 truppe | 15 |
+
+- Carro, Nave Carro e Aereo Carro non combattono: niente gradi.
+- Le truppe già Veterane o Élite nelle partite salvate restano come sono.
+- Nel fumetto della truppa si vede a che punto è: «⭐ Veterano: 18/24 giri · 1/2 mezzi distrutti».
 - **Il Lanciarazzi non salta il turno** (non convinceva): invece non può tirare a chi è a meno di 1,5 cm (regola di
   Claude, scelta dal giocatore). Così ha bisogno di qualcuno davanti che lo protegga.
 - **Il Caccia fa 200 a terra** (non 0). **Il Carrarmato leggero ha anche lui il colpo su 2 truppe.**
@@ -1034,11 +1072,18 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
     piena costa più di 1 milione, per questo «se affonda, affondano anche gli aerei» pesa davvero.
   - La Corazzata ha poco spazio (piena di cannoni e corazza): per portare un esercito c'è la Nave o la Nave Carro.
   - I numeri si controllano nel 🧪 Laboratorio con le prove dei bot, come col Caccia.
+- **🔱 Il Sottomarino contro le navi (deciso il 18 dicembre, nella chat a voce; da fare, solo in Regni):** nella realtà
+  il sottomarino nasce per affondare navi. Tiene i suoi **500 di danno** di base e fa **1.000 contro tutte le navi**
+  (×2). È l'unico bonus nuovo: niente altri bonus per non riempire il gioco di tabelle. Si lega alla Corazzata già
+  debole contro i Sottomarini. Partire da 1.000 e provarlo coi bot nel 🧪 Laboratorio (se è poco, ×3 = 1.500). Nel
+  Damamondo normale il Sottomarino resta com'è.
 
 ### 🗺️ Il piano di Regni (deciso il 17 dicembre)
 1. Le truppe nuove (FATTO).
 2. Gli edifici della seconda ondata: Muratori, Caserma, Mura a pezzi (l'edificio Medici è tolto).
 3. L'Assedio dentro Regni (vedi sotto): è già tutto deciso, si costruisce per primo.
+3b. Subito dopo l'Assedio, tutto insieme: 🚢 le navi nuove (Corvetta, Corazzata, Portaerei), 🎖️ i gradi nuovi
+   (Veterano ed Élite) e 🔱 il Sottomarino che fa 1.000 contro le navi.
 4. Contentezza e classi sociali, leggi e rivolta: **ideate tutte a parole il 17 dicembre** (sono tre pezzi dello
    stesso meccanismo: ogni legge fa arrabbiare qualche classe, e le classi arrabbiate fanno le rivolte). Si
    costruiscono dopo l'Assedio: prima contentezza e leggi insieme, poi la rivolta. (Il 17 dicembre per un momento
@@ -1099,6 +1144,95 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
 - **Le perdite restano** sulla mappa grande, anche i danni alle mura.
 - **L'assedio per fame** (quello che c'è già) continua a funzionare insieme.
 - **Il bot** deve saper attaccare e difendere negli assedi.
+- **FATTO il passo 1 (18 dicembre), nel 🧪 Laboratorio:** nello zoom ogni truppa ha la sua pedina. Un esercito sta in
+  file intorno al suo punto, girate verso dove stava andando (fermo: verso nord): davanti i fanti, poi chi tira da
+  lontano, poi medici e meccanici, poi i mezzi e in fondo l'artiglieria. Nessuna pedina finisce in acqua (le navi a
+  terra): cerca il posto libero più vicino. Sopra c'è il cartello «⚔️ Esercito N · quante truppe». Toccando una pedina
+  si legge chi è, di chi è, quanta vita ha e in che esercito sta. Per ora si guardano soltanto: mosse e spari col passo 2.
+- **Col passo 2 (deciso il 18 dicembre):** sotto le pedine ferite c'è una **barretta della vita** (verde, gialla, rossa),
+  così nell'assedio si vede subito chi sta per cadere. Le pedine sane non ce l'hanno. Niente nomi sopra le pedine (il
+  giocatore non li vuole: basta il disegno, e toccando la pedina si legge il nome).
+- **FATTO la prima parte del passo 2 (18 dicembre), nel 🧪 Laboratorio** (`js/assedio.js`): l'assedio parte da solo
+  quando una tua truppa di terra finisce la mossa entro 3 cm da una città nemica (non alleata, non in pace) con un
+  anello di mura chiuso; chi difende riceve l'avviso. Le tue truppe della zona entrano nell'assedio: gli eserciti si
+  sciolgono (dentro ogni truppa va per conto suo) e chi è lontano va sulla **linea d'assedio, a 0,2 cm dal bordo
+  della città** (4 cm da vicino), dal lato da cui arriva. Nello zoom: «⚔️ Entra nell'assedio» costa 1 mossa della
+  mappa grande, poi 20 mosse e 20 spari; ogni truppa si muove una volta e spara una volta, con le misure della
+  Battaglia ma in cm da vicino (un Soldato va 1,5 cm da vicino = 0,075 cm della mappa). Tocchi una tua truppa: il
+  cerchio bianco è fin dove va, quello rosso fin dove spara; poi tocchi dove va, una truppa nemica o un pezzo di mura.
+  Le mura e le porte nemiche fermano chi passa; dietro le mura metà danno e niente corpo a corpo. La barretta della
+  vita sotto i feriti. Il bordo della zona è un cerchio rosso tratteggiato. Sulla mappa grande le truppe dell'assedio
+  sono un unico esercito col numero e non si muovono né sparano; la mossa che fa partire l'assedio non si annulla.
+  Per ora: un assedio finisce solo se chi attacca non ha più truppe dentro (il resto con la seconda e la terza
+  parte); i bot non entrano negli assedi (passo 3).
+- **🏛️ Il Municipio, le rovine e le città abbandonate (deciso il 18 dicembre, da fare col passo 2; solo in Regni):**
+  - **La vita della città è la vita del Municipio** (10.000; il Palazzo della Capitale 20.000; +5.000 per ogni
+    Ampliamento, come oggi). Truppe e bombe sulla mappa grande colpiscono il Municipio.
+  - **A 0 la città non sparisce: diventa abbandonata.** Non produce niente: niente cibo, niente soldi, niente truppe,
+    non si costruisce. Case, edifici e mura restano; la scorta resta ferma; la gente resta ma non cresce. Resta
+    abbandonata **finché qualcuno non compra un Municipio nuovo** (nessun limite di giri).
+  - **Di chi diventa:** di chi ha distrutto il Municipio, **solo se ha una truppa di terra entro 1 cm**; se l'ha
+    distrutto da lontano (per esempio solo con le bombe), la città resta al vecchio padrone, abbandonata.
+  - **Il Municipio nuovo:** lo compra solo chi possiede la città, toccando la piazza nello zoom: **25.000 soldi** +
+    argento 250 e ferro 100 (oppure platino 100 e ferro 100), da una città collegata con le strade o portati da un Carro
+    (quella abbandonata non ha niente). Torna con la vita piena (Ampliamenti compresi).
+  - **Il Palazzo della Capitale distrutto:** la Capitale si sposta come oggi; la vecchia diventa una città abbandonata
+    e, ricomprata, ha un Municipio normale.
+  - **Nella Storia:** «Tolosa è stata abbandonata», «Tolosa rinasce», e quando una città cambia padrone così.
+  - Fuori da Regni non cambia niente: la città a 0 sparisce come adesso.
+- **🎯 Nello zoom si mirano anche gli edifici** (deciso il 18 dicembre, passo 2): campi, allevamenti, reti, Quartieri e
+  gli altri edifici della città, oltre a truppe, mura e Municipio. Ogni colpo è uno dei 20 spari, col danno normale
+  della truppa. **La vita di ogni edificio è metà del suo prezzo:** Campo 1.000, Allevamento 1.500, Reti 1.500,
+  Quartiere 1.500, Pozzo 2.500, Dispensa 4.000, Officina 4.000, Mercato 5.000, Caserma 6.000.
+  - Le «case» sono i **Quartieri** (quelli da 1.000 abitanti): un Quartiere distrutto uccide la gente che ci viveva
+    (fino a 1.000 abitanti) e la città ha 1.000 posti in meno.
+  - Un edificio distrutto resta come **rovina**: non funziona ma si vede; chi possiede la città lo **ricostruisce a
+    metà prezzo** toccando la rovina.
+- **💣 Le bombe sulla mappa grande colpiscono anche gli edifici** (deciso il 18 dicembre): la Bomba colpisce il
+  Municipio come oggi, più **un edificio a caso lì vicino** con metà danno; la Superbomba colpisce **tutto quello che
+  sta nella sua area** (1,5 cm), edifici compresi.
+- **FATTO il resto del passo 2 (18 dicembre), nel 🧪 Laboratorio:**
+  - **Si gioca come sulla mappa grande:** tocchi una tua truppa e si apre il fumetto (danno, gittata, quanto va lì,
+    🦶 Muovi, 🎯 Spara, 👥 Gruppo, ✕ Lascia). Col **👥 Gruppo** (come nella Battaglia) tocchi le tue truppe per
+    aggiungerle o toglierle, «➕ Quelle vicine», «➕ Stesso tipo», poi un tocco è la meta di tutti (in formazione)
+    oppure «🎯 Sparano tutte» sul bersaglio; ognuna conta una mossa o uno sparo.
+  - **Bersagli:** truppe, mura, edifici (vita = metà prezzo, barretta della vita quando sono colpiti) e il
+    Municipio (barretta sopra la piazza). Dietro le mura metà danno. Gli edifici distrutti restano **rovine** grigie
+    con la croce: toccandole «🔨 Ricostruisci» (metà prezzo) o «🧹 Togli» (gratis); sopra una rovina non si costruisce.
+  - **Municipio a 0:** la città resta, abbandonata (🏚️, grigia anche sulla mappa grande), e diventa di chi l'ha
+    distrutta solo se ha una truppa di terra entro 1 cm. Abbandonata: niente soldi, cibo, truppe, bombe, pozioni,
+    Ampliamenti o edifici nuovi; la gente e la scorta restano ferme; l'Officina non la ripara. Toccando la piazza nello
+    zoom: «🏛️ Municipio nuovo» (25.000 + argento 250 e ferro 100, oppure platino 100 e ferro 100). Nella Storia:
+    abbandonata e rinata. Una città abbandonata non diventa Capitale.
+  - **Bombe:** la Bomba colpisce anche un edificio nemico a caso entro 0,3 cm (metà danno), la Superbomba tutti gli
+    edifici nella sua area.
+  - **Come finisce:** chi attacca che ha una truppa di terra nella piazza (senza difensori dentro) e ce l'ha ancora
+    all'inizio del suo turno per **2 volte di fila** prende la città (chi difende riceve l'avviso 🔔 la prima volta);
+    il Municipio distrutto chiude l'assedio; «🏳️ Ritirati» nello zoom: le truppe escono dall'assedio e restano dove
+    sono (non ci rientrano da sole finché non escono dalla zona); senza più truppe di chi attacca finisce.
+  - **Rinforzi:** le truppe di chi attacca che arrivano nella zona entrano da sole, dal lato da cui arrivano; quelle
+    di chi difende entrano con «⚔️ Entra» (anche dopo, se è già dentro). **Terzi giocatori:** la prima mossa dentro
+    la zona dà l'avviso «⚠️ Attenzione: stai entrando in un assedio…»; toccando di nuovo lo stesso punto si entra.
+    **Più assedi** insieme: uno per città.
+  - Nessun edificio nuovo (quindi nessun limite nuovo).
+- **🚪 Porte e 🗼 Torri sulle mura della città (decise e FATTE il 18 dicembre, nel 🧪 Laboratorio; idea del giocatore):**
+  - **Le mura fermano tutti, anche le tue truppe** (sulla mappa grande e nello zoom): si passa solo dalle **Porte**,
+    le tue e quelle degli alleati. Così ha senso avere più Porte nella stessa città. Se tocchi un punto fuori (o
+    dentro) e c'è un tuo muro in mezzo, la truppa va da sola alla Porta più comoda e passa di lì. Anche i viaggi
+    sulle strade passano le mura solo dove c'è una Porta.
+  - **Una Porta arriva da sola** quando chiudi l'anello: sulla strada che porta più lontano (senza strade, verso il
+    tuo edificio più vicino). Non più una Porta per ogni strada. Le partite salvate tengono le Porte che hanno.
+  - Tocchi un pezzo di mura (🌾 Costruisci → 🧱 Mura): **«🚪 Porta» gratis** (750 di vita, metà di un muro: è il punto
+    debole), «🧱 Muro» per farla tornare un pezzo di mura (gratis); **«🗼 Torre» per 1.000 soldi** (2.000 in tutto col
+    muro; 3.000 di vita, il doppio). Una Torre non torna muro: si abbatte (gratis, i soldi non tornano).
+  - **Nell'assedio** una tua truppa che tira da lontano (anche le macchine da guerra; non il corpo a corpo) vicino a
+    una tua Torre libera fa «🗼 Sali» (una mossa): una per Torre, **gittata doppia**, chi le spara da fuori fa metà
+    danno (è dietro le mura). Muovendosi scende. Se la Torre crolla, cade giù.
+  - **Nessun limite** né per le Porte né per le Torri: il limite sono i pezzi di mura che hai.
+- **Il passo 3 (i bot negli assedi) si fa alla fine di Regni** (deciso il 18 dicembre): insieme a tutto il resto dei
+  bot di Regni, così si allenano una volta sola con tutte le regole ferme. Dal bot della modalità Assedio si prendono
+  le idee (corpo a corpo alle porte e alle mura, chi tira resta dietro, i difensori dal lato del nemico), non il
+  codice. Fino ad allora i bot non entrano negli assedi e non difendono nello zoom (va bene: è il Laboratorio).
 - **I passi:** 1) gli eserciti visti da vicino nello zoom; 2) l'assedio completo (zona, mosse e spari, come finisce,
   rinforzi, terzi giocatori, più assedi insieme), con anteprime a metà; 3) il bot che sa assediare e difendere.
 - **La Battaglia in Regni:** per ora no (deciso il 17 dicembre). Gli eserciti che si incontrano combattono sulla mappa

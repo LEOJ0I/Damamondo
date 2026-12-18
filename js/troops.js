@@ -230,6 +230,7 @@
   // Costo (in frazioni di turno) di un tratto di strada per il gruppo
   function roadCost(G, us, a, b, road = true) {
     const L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(L / .05));
+    if (G.regni && !G.bat && (G.walls || []).length && DM.wallBlocker(G, us[0].o, a.x, a.y, b.x, b.y)) return Infinity;   // 👑 Regni: le mura della città si passano solo dalle Porte
     let cost = 0;
     for (let i = 0; i < n; i++) {
       const f = (i + .5) / n, x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
