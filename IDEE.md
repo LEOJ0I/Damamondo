@@ -1152,6 +1152,19 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
 - **Col passo 2 (deciso il 18 dicembre):** sotto le pedine ferite c'è una **barretta della vita** (verde, gialla, rossa),
   così nell'assedio si vede subito chi sta per cadere. Le pedine sane non ce l'hanno. Niente nomi sopra le pedine (il
   giocatore non li vuole: basta il disegno, e toccando la pedina si legge il nome).
+- **FATTO la prima parte del passo 2 (18 dicembre), nel 🧪 Laboratorio** (`js/assedio.js`): l'assedio parte da solo
+  quando una tua truppa di terra finisce la mossa entro 3 cm da una città nemica (non alleata, non in pace) con un
+  anello di mura chiuso; chi difende riceve l'avviso. Le tue truppe della zona entrano nell'assedio: gli eserciti si
+  sciolgono (dentro ogni truppa va per conto suo) e chi è lontano va sulla **linea d'assedio, a 0,2 cm dal bordo
+  della città** (4 cm da vicino), dal lato da cui arriva. Nello zoom: «⚔️ Entra nell'assedio» costa 1 mossa della
+  mappa grande, poi 20 mosse e 20 spari; ogni truppa si muove una volta e spara una volta, con le misure della
+  Battaglia ma in cm da vicino (un Soldato va 1,5 cm da vicino = 0,075 cm della mappa). Tocchi una tua truppa: il
+  cerchio bianco è fin dove va, quello rosso fin dove spara; poi tocchi dove va, una truppa nemica o un pezzo di mura.
+  Le mura e le porte nemiche fermano chi passa; dietro le mura metà danno e niente corpo a corpo. La barretta della
+  vita sotto i feriti. Il bordo della zona è un cerchio rosso tratteggiato. Sulla mappa grande le truppe dell'assedio
+  sono un unico esercito col numero e non si muovono né sparano; la mossa che fa partire l'assedio non si annulla.
+  Per ora: un assedio finisce solo se chi attacca non ha più truppe dentro (il resto con la seconda e la terza
+  parte); i bot non entrano negli assedi (passo 3).
 - **🏛️ Il Municipio, le rovine e le città abbandonate (deciso il 18 dicembre, da fare col passo 2; solo in Regni):**
   - **La vita della città è la vita del Municipio** (10.000; il Palazzo della Capitale 20.000; +5.000 per ogni
     Ampliamento, come oggi). Truppe e bombe sulla mappa grande colpiscono il Municipio.
@@ -1171,7 +1184,8 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
   gli altri edifici della città, oltre a truppe, mura e Municipio. Ogni colpo è uno dei 20 spari, col danno normale
   della truppa. **La vita di ogni edificio è metà del suo prezzo:** Campo 1.000, Allevamento 1.500, Reti 1.500,
   Quartiere 1.500, Pozzo 2.500, Dispensa 4.000, Officina 4.000, Mercato 5.000, Caserma 6.000.
-  - Le «case» sono i **Quartieri** (quelli da 1.000 abitanti): un Quartiere distrutto toglie i suoi 1.000 posti.
+  - Le «case» sono i **Quartieri** (quelli da 1.000 abitanti): un Quartiere distrutto uccide la gente che ci viveva
+    (fino a 1.000 abitanti) e la città ha 1.000 posti in meno.
   - Un edificio distrutto resta come **rovina**: non funziona ma si vede; chi possiede la città lo **ricostruisce a
     metà prezzo** toccando la rovina.
 - **💣 Le bombe sulla mappa grande colpiscono anche gli edifici** (deciso il 18 dicembre): la Bomba colpisce il

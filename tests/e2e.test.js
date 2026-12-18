@@ -2459,6 +2459,19 @@ test('🧪 Regni (prova): il bottone 🔍 apre la mappa vista da vicino (20 volt
   assert.equal(pt[2], 4);
   await p.mouse.click(pt[0], pt[1]);
   await p.waitForFunction(() => /🪖 .*Esercito \d+ \(4 truppe\)/.test(document.getElementById('zvm').textContent));
+  // ⚔️ l'assedio: vicino alla città nemica murata parte da solo; nello zoom «Entra nell'assedio» costa 1 mossa
+  const sg = await p.evaluate(() => {
+    const G = DM.game, c = DM.capitalOf(G, 1); c.inv.mon = 1e6; G.p = 1; DM.buildCityRing(G, c); G.p = 0; G.moved = 0; G.round = Math.max(G.round, 13);
+    if (DM.atPeace(G, 0, 1) && DM.declareWar) DM.declareWar(G, 0, 1);
+    const R = DM.cityR(c, G);
+    for (let i = 0; i < 72; i++) { const a = i / 72 * 6.283, x = c.x + Math.cos(a) * (R + .5), y = c.y + Math.sin(a) * (R + .5); if (DM.canStand(G, 'S', x, y, 0) && DM.canStand(G, 'S', c.x + Math.cos(a) * (R + .2), c.y + Math.sin(a) * (R + .2), 0)) { DM.addUnit(G, 'S', 0, x, y); break; } }
+    DM.rsCheck(G, 0);
+    const u = G.units.find(v => v.sg); DM.zoomOpen(u.x, u.y); return G.sieges.length;
+  });
+  assert.equal(sg, 1);
+  await p.waitForSelector('#zvb [data-z=sgin]');
+  await p.click('#zvb [data-z=sgin]');
+  await p.waitForFunction(() => /20 mosse/.test(document.getElementById('zvm').textContent) && DM.game.moved === 1);
   await p.click('#zvx');
   await p.waitForFunction(() => !DM.zoomState().on && document.getElementById('zv').hidden);
   assert.deepEqual(errs, []);
