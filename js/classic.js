@@ -331,7 +331,7 @@
   // (gli alleati si vedono sempre, e le Navi alleate fanno da sonar)
   const ally = (G, a, b) => a === b || (!!DM.allied && DM.allied(G, a, b));
   DM.hiddenFrom = (G, u, p) => u.t === 'U' && !ally(G, u.o, p) && !u.rv &&
-    !G.units.some(n => ally(G, n.o, p) && n.t === 'N' && !n.carried && Math.hypot(n.x - u.x, n.y - u.y) <= C.SONAR);
+    ((DM.naveSonar && !DM.naveSonar(G)) || !G.units.some(n => ally(G, n.o, p) && n.t === 'N' && !n.carried && Math.hypot(n.x - u.x, n.y - u.y) <= C.SONAR));   // in Regni la Nave non ha il sonar
   // un punto d'acqua entro 1 cm dall'edificio (dove nasce il sottomarino)
   DM.waterSpot = function (G, s) {
     for (let r = .2; r <= 1.001; r += .2) for (let a = 0; a < 24; a++) {

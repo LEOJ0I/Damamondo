@@ -1051,7 +1051,7 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
 
 | Nave | Il suo compito | Vita | Danno | Gittata | Velocità |
 |---|---|---|---|---|---|
-| 🚤 Corvetta (nave leggera) | caccia ai Sottomarini: li vede entro 1,5 cm anche nel mare profondo e fa ×3 contro di loro | 1.500 | 300 | 2,5 | 1,5 × Nave |
+| 🚤 Corvetta (nave leggera) | caccia ai Sottomarini: li vede entro 2 cm anche nel mare profondo e fa ×3 contro di loro | 1.500 | 300 | 2,5 | 1,5 × Nave |
 | ⚓ Nave (c'è già) | tuttofare | 3.500 | 500 | 3 | uguale |
 | 🛡️ Corazzata (nave pesante) | bombarda coste, città e mura (×2 a edifici e mura); **debole contro Sottomarini e Bombardieri** (riceve il doppio) | 7.000 | 1.000 | 4 | 0,6 × Nave |
 | 🛫 Portaerei | un aeroporto che si muove: porta **6 Caccia + 3 Elicotteri** che decollano e atterrano (i Bombardieri no: quelli veri sono troppo grandi); se affonda, affondano anche gli aerei sopra | 7.000 | 100 contro tutti | 3 | 0,8 × Nave (più veloce della Corazzata, come nella realtà) |
@@ -1086,8 +1086,8 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
   entro 1 cm («🛬 atterra») e decollano col bottone «Fai scendere» («🛫 decolla»); i Caccia e gli Elicotteri che
   decollano da lei contano per la sua impresa. Se affonda, affondano anche gli aerei dell'hangar.
   - Punti flotta (proposta di Claude, da confermare): Corvetta 10, Corazzata 40, Portaerei 60.
-  - Da ricordare: la ⚓ Nave ha già un sonar di 2 cm che vede i Sottomarini anche nel mare profondo; così la
-    Corvetta (1,5 cm) vince solo col ×3. Si può decidere se togliere il sonar alla Nave in Regni.
+  - **Il sonar (deciso il 18 dicembre):** in Regni solo la Corvetta ha il sonar, di **2 cm** (prima era 1,5); la ⚓ Nave
+    non lo ha più (nel Damamondo normale la Nave tiene il suo sonar di 2 cm).
   - I bot non comprano e non usano ancora le navi nuove: si allenano alla fine di Regni.
 
 ### 🗺️ Il piano di Regni (deciso il 17 dicembre)

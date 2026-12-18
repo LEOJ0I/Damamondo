@@ -25,15 +25,18 @@ test('Sottomarino: 1.000 contro tutte le navi (anche i Sottomarini e la Corazzat
   assert.equal(hitOf(G, u, n), 500);
 });
 
-test('Corvetta: ×3 contro i Sottomarini e li vede entro 1,5 cm anche nel Mare profondo', () => {
+test('Corvetta: ×3 contro i Sottomarini e li vede entro 2 cm anche nel Mare profondo; la Nave in Regni no', () => {
   const G = regni(), [x, y] = sea(G);
-  const v = DM.addUnit(G, 'v', 0, x, y), u = DM.addUnit(G, 'U', 1, x + 1.2, y);
+  const v = DM.addUnit(G, 'v', 0, x, y), u = DM.addUnit(G, 'U', 1, x + 1.8, y);
   assert.equal(DM.TROOPS.v.hp, 1500);
   const seaKind0 = DM.seaKind; DM.seaKind = () => 'prof';
   try {
     assert.equal(DM.hiddenFrom(G, u, 0), false, 'la Corvetta lo vede');
     v.x -= 1; assert.equal(DM.hiddenFrom(G, u, 0), true, 'troppo lontano');
     v.x += 1;
+    const n = DM.addUnit(G, 'N', 0, x + 1.2, y); v.x -= 1;
+    assert.equal(DM.hiddenFrom(G, u, 0), true, 'la Nave in Regni non ha il sonar');
+    v.x += 1; n.hp = 0; G.units = G.units.filter(w => w !== n);
   } finally { DM.seaKind = seaKind0; }
   u.rv = true;
   assert.equal(hitOf(G, v, u), 900);

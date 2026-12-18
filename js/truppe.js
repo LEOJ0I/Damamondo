@@ -37,7 +37,7 @@
       J: { name: 'Caccia', label: 'Cc', kind: 'air', range: 4, dmg: 200, hp: 2500, air: 10, vsAir: 5, base: true },
       b: { name: 'Bombardiere', label: 'Bo', kind: 'air', range: 2, dmg: 400, hp: 2500, air: 6, siege: 5, base: true, multi: [1, 1, 1] },
       // 🚢 le navi nuove (la Nave va 3 in mare, 4 sui fiumi, 1,5 sul ghiaccio)
-      v: { name: 'Corvetta', label: 'Cv', kind: 'sea', range: 2.5, dmg: 300, hp: 1500, sea: 4.5, river: 6, ice: 2.3, vs: { U: 3 }, sonar: 1.5 },
+      v: { name: 'Corvetta', label: 'Cv', kind: 'sea', range: 2.5, dmg: 300, hp: 1500, sea: 4.5, river: 6, ice: 2.3, vs: { U: 3 }, sonar: 2 },
       q: { name: 'Corazzata', label: 'Cz', kind: 'sea', range: 4, dmg: 1000, hp: 7000, sea: 1.8, river: 2.4, ice: .9, siege: 2, weak: { b: 2 } },
       p: { name: 'Portaerei', label: 'Pa', kind: 'sea', range: 3, dmg: 100, hp: 7000, sea: 2.4, river: 3.2, ice: 1.2, hangar: { J: 6, E: 3 } }
     });
@@ -123,7 +123,8 @@
     if (ta.weak && ta.weak[a.t]) f *= ta.weak[a.t];
     return f;
   };
-  // 🚤 la Corvetta vede i Sottomarini entro 1,5 cm, anche nel Mare profondo
+  // 🚤 in Regni solo la Corvetta ha il sonar (2 cm, anche nel Mare profondo): la Nave no
+  DM.naveSonar = G => !regni(G);
   const hid0 = DM.hiddenFrom;
   if (hid0) DM.hiddenFrom = function (G, u, p) {
     const h = hid0.apply(this, arguments);
