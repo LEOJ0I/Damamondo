@@ -2307,8 +2307,11 @@ test('🧪 Assedio (Laboratorio): solo nelle epoche antiche; chi difende (bot) s
   await p.click('#hud [data-side=ecoP]');
   await p.click('#shop [data-act=batbuy][data-arg=Q]');   // l'Ariete
   await p.click('#shop [data-act=batbuy][data-arg=S]');
+  await p.click('#shop [data-act=batbuy][data-arg=W]');   // la Torre d'assedio: non sta nell'elenco delle truppe dell'epoca, ma va vista nella riserva
   await p.click('#side .x');
-  await p.click('#spT'); await p.click('#resSheet [data-res=Q]');
+  await p.click('#spT');
+  assert.equal(await p.locator('#resSheet [data-res=W]').count(), 1, 'la Torre d’assedio è nella riserva');
+  await p.click('#resSheet [data-res=Q]');
   const tap = async (x, y) => {
     await p.evaluate(([x, y]) => { const v = document.getElementById('vp'), Z = DM.ui.Z, c = document.getElementById('c'); v.scrollLeft = c.offsetLeft + x * Z - v.clientWidth / 2; v.scrollTop = c.offsetTop + y * Z - v.clientHeight * .4; }, [x, y]);
     const Z = await p.evaluate(() => DM.ui.Z), vp = await p.locator('#c').boundingBox(); await p.touchscreen.tap(vp.x + x * Z, vp.y + y * Z);

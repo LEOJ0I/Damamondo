@@ -898,7 +898,9 @@
     const box = $('resGrid');
     if (box.dataset.k === want) return;
     box.dataset.k = want;
-    const tr = (DM.troopKeys ? DM.troopKeys(G) : DM.TROOP_KEYS).split('').filter(k => r[k] > 0), other = keys.filter(k => !T[k]);
+    // le truppe in ordine; poi quelle che non stanno nell'elenco dell'epoca (la Torre d'assedio, il Petardiere dell'Assedio)
+    const order = (DM.troopKeys ? DM.troopKeys(G) : DM.TROOP_KEYS).split('');
+    const tr = order.filter(k => r[k] > 0).concat(keys.filter(k => T[k] && !order.includes(k))), other = keys.filter(k => !T[k]);
     const bld = other.filter(k => !['mina', 'muro'].includes(k) && !k.startsWith('ponte')), def = other.filter(k => !bld.includes(k));
     const sec = (t, ks) => ks.length ? `<h4>${t}</h4><div class="rgrid">${ks.map(k => resTile(k, r[k])).join('')}</div>` : '';
     box.innerHTML = (ui.spawn ? '<button type="button" class="rdesel" data-res="">✕ Deseleziona ' + (T[ui.spawn] ? DM.nameOf(ui.spawn) : resIcon(ui.spawn) + ' ' + (ui.spawn === 'muro' ? 'il muro' : ui.spawn.startsWith('ponte') ? 'il ponte' : DM.nameOf(ui.spawn))) + '</button>' : '') +
