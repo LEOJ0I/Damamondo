@@ -132,7 +132,7 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
    nello schieramento chi difende mette una truppa direttamente su una torre libera toccandola.
 6. La Storia (Aprile): vedi la sezione «Idea: la Storia» qui sotto.
 7. Due libri delle regole.
-8. Damamondo Regni (da progettare più avanti). Idee raccolte: biomi marini, cibo, stagioni, forme di governo, religioni, culture, commercio, dinastie, lingue, video.
+8. Damamondo Regni (esce per tutti **verso maggio 2027**; vedi «Il piano di Regni»). Idee raccolte: biomi marini, cibo, stagioni, forme di governo, religioni, culture, commercio, dinastie, lingue, video.
 
 ## I biomi delle mappe nuove (deciso il 17 dicembre, generatore 6)
 Meno biomi lenti, più posto per le città. Su 20 mappe, quanta terra ha ogni bioma (prima → adesso):
@@ -485,7 +485,9 @@ Proposte (da decidere):
 - Cosa si coltiva: Pianura grano, Montagna patate, Palude riso, Giungla frutta, Deserto datteri, Vulcanico uva (le
   vigne); nella Tundra niente campi. Cosa si alleva: Pianura mucche, Montagna pecore e capre, Deserto cammelli e
   capre, Tundra renne, Palude bufali, Giungla galline; vicino a una tua Città o alla Capitale maiali e galline; sul
-  Vulcanico niente allevamenti.
+  Vulcanico niente allevamenti. **Deciso il 17 dicembre:** in Tundra, Deserto e Palude anche vicino alle città resta
+  l'animale del posto (renne, cammelli e capre, bufali: niente maiali). Le renne e anche i **bufali** danno più cibo
+  (10 t invece di 6, e un campo non collegato ne tiene 15 invece di 10).
 - In Regni non ci sono le Coltivazioni con le bacche né il Concime (ci sono i Campi). Nel Damamondo normale bacche e
   pozioni restano. In Regni le pozioni poco realistiche (Congelamento, Ignifuga, Velocità, Stipendio+) si tolgono
   quando si fa l'economia del cibo; alcune diventano cose vere: Curatruppe → Medici, Curacittà → Muratori, Concime →
@@ -666,6 +668,11 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   inventato (per esempio «il Culto di Velaro») e 2 caratteristiche pescate da una lista bilanciata (per esempio «più
   pesca», «truppe più coraggiose»). Il Tempio rende più probabile che nasca.
 - Si diffondono da sole verso le città vicine, anche quelle degli altri.
+- **Più religioni insieme** (idea del giocatore, deciso il 17 dicembre): ogni città ha le sue religioni in percentuale,
+  come le culture (per esempio «70% Culto di Velaro, 30% Via delle Stelle»), e così anche lo stato. Dove ce n'è già
+  una, una religione nuova nasce **difficilmente** (proposta: un quarto della probabilità, ancora meno se quella che
+  c'è supera l'80%): possibile, ma raro. I 🙏 Sacerdoti sono quelli della religione più grande della città; con tante
+  religioni si arrabbiano un po', ma non con la legge Tolleranza.
 - (Prima proposta, sostituita: religioni legate ai biomi, scelte dal menu: Culto del Mare, della Terra, della
   Montagna, del Cielo.)
 
@@ -684,6 +691,9 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   aiutano da dentro (difese più deboli, porte che si aprono, o una rivolta a tuo favore). Ci vogliono tanti giri; il
   padrone può espellerli, ma la sua città diventa meno contenta; non funziona su una Capitale molto unita. Una
   «guerra silenziosa».
+- Quando arrivano coloni stranieri, il padrone della città **sceglie se accoglierli**. Se dice sì guadagna abitanti,
+  una caratteristica della loro cultura e magari soldi pagati per entrare, ma nella sua città cresce la cultura di chi
+  li ha mandati. Se dice no non rischia niente e non guadagna niente. (La legge Integrazione li fa ambientare prima.)
 
 **Classi sociali** (la contentezza cambia per classe; **decise il 17 dicembre: 5 classi**)
 
@@ -696,28 +706,136 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
 | 👑 Nobili | terre, corte e governo: **stanno a casa, non vanno in guerra** | meno tasse, e alla fine colpo di stato |
 
 - I Guerrieri sono un'idea del giocatore (prima l'esercito era dei Nobili): così ogni classe ha il suo ruolo.
+- **Idea del giocatore (17 dicembre): una sesta classe, i 🙏 Sacerdoti** (nome deciso: «sacerdoti» c'erano in tante
+  religioni antiche, Egitto, Roma, Maya; «Clero» no, perché fa pensare alla Chiesa cristiana). Si lega alle religioni e al Tempio;
+  contenta = la religione si diffonde e il regno è più unito; scontenta = proteste nelle piazze, la religione si
+  diffonde più piano e le altre classi si arrabbiano un po' anche loro. Da fare insieme alle religioni.
 - **La contentezza si mostra con barre più faccine:** una barra per classe, colorata (verde, giallo, rosso), con la
   faccina in fondo: 😀 sopra il 60%, 😐 tra il 30% e il 60%, 😠 sotto il 30%. La barra dice quanto, la faccina dice
   a colpo d'occhio com'è messa.
-- Una classe molto scontenta per tanti giri fa scoppiare la rivolta: così le rivolte hanno una causa chiara.
+- **Cosa fa salire e scendere la contentezza** (deciso il 17 dicembre):
+
+| Classe | Sale con… | Scende con… |
+|---|---|---|
+| 🌾 Contadini | tanto cibo, campi, Granai pieni | fame, campi presi dal nemico, Razionamento |
+| ⚒️ Lavoratori | Case, Officine, città che crescono | tasse alte, troppe miniere per pochi abitanti |
+| 💰 Mercanti | Mercato, Deposito, scambi fatti, pace | guerre lunghe, Carri distrutti |
+| ⚔️ Guerrieri | vittorie, Caserma, città conquistate | sconfitte, truppe perse, fame |
+| 👑 Nobili | Municipio, città grandi, regno che si allarga | città perse, tasse basse, rivolte |
+| 🙏 Sacerdoti | Tempio, la tua religione diffusa, la legge Cultura unica | Tolleranza, Integrazione, religioni straniere in città |
+
+  La fame fa scendere tutte le classi, ma i Contadini e i Guerrieri più delle altre. (Più le leggi: vedi la tabella
+  delle leggi.)
+- **La contentezza è per città** (deciso il 17 dicembre): le 6 barre stanno nel pannello di ogni città; nella
+  schermata del regno si vede la media.
+- Una classe molto scontenta fa scoppiare la rivolta: così le rivolte hanno una causa chiara (vedi sotto).
+
+**🔥 La rivolta** (ideata il 17 dicembre)
+- **Da dove nasce:** ogni città ha la sua barra della **rabbia**. Sale con le classi scontente della città e con le
+  cose di quella città: la fame, essere appena conquistata, una cultura diversa dalla tua, la lontananza dalla
+  Capitale, un assedio per fame. Una città lontana, conquistata e affamata si arrabbia prima della Capitale.
+- **Quasi inaspettata, ma non ingiusta:** quando la rabbia entra nel rosso arriva l'avviso «⚠️ Disordini a …»
+  (magari con un personaggio: «Il predicatore Barno parla contro le tasse nelle piazze»). Da lì la rivolta può
+  scoppiare **dopo 1, 2 o 3 giri, a caso**: almeno 1 giro per reagire c'è sempre, ma non sai quanto tempo hai.
+- **Quando scoppia:** nella città compaiono i **ribelli**, truppe vere di un colore a parte (circa 1 Soldato ogni 500
+  abitanti). La città non produce più (niente soldi, niente cibo dai campi). Se i ribelli restano padroni della città
+  per 3 giri, la città **diventa indipendente** (per ora neutrale).
+- **Come si spegne:** **con la forza** (batti i ribelli: subito, ma quella classe si arrabbia ancora di più e le altre
+  città lo vedono) oppure **con le buone** (togli la legge che dà fastidio, abbassi le tasse, mandi cibo col Carro:
+  se la rabbia esce dal rosso, dopo 2 giri i ribelli tornano a casa da soli).
+- **Ogni classe si ribella a modo suo** (si fa subito):
+  🌾 Contadini: la rivolta con i ribelli in città; ⚒️ Lavoratori: prima lo sciopero (miniere ferme), poi la rivolta;
+  💰 Mercanti: se ne vanno (molti meno soldi, niente ribelli armati); 🙏 Sacerdoti: proteste che fanno salire la
+  rabbia nelle città vicine; ⚔️ Guerrieri: ammutinamento (alcune tue truppe passano ai ribelli); 👑 Nobili: colpo di
+  stato nella Capitale (il governo cambia da solo e le leggi si azzerano, ma **non perdi mai il regno**).
+- **La Capitale** non diventa mai indipendente: lì al massimo il colpo di stato.
+- **Riprendersi una città ribelle:** come una città qualsiasi (se ha le mura, con l'Assedio).
+- **La rivolta dei coloni:** lo Stato che ha mandato i coloni, se la sua cultura nella città supera il 30%, può dare
+  l'ordine con «📣 Chiama la rivolta». I ribelli sono dalla sua parte e, se vincono, la città **passa a lui**. Più
+  avanti (con gli stati fantoccio) potrà anche farla diventare uno stato alleato.
+- **Per ora i ribelli li comanda un bot.** Più avanti (dopo tutto, vedi il piano di Regni): online compare un posto
+  libero «🔥 I Ribelli di …» che un giocatore vero può prendere entrando nella stanza (si parte da come si rientra
+  dopo essersi scollegati); sullo stesso telefono il gioco chiede «Chi comanda i ribelli? 🤖 Bot / 🙋 Un giocatore
+  nuovo»; se i ribelli vincono, la città diventa il suo stato e gioca come gli altri (può anche riprendersi le città
+  del suo vecchio stato). Un giocatore nuovo potrà anche entrare come rivoluzionario in una città molto arrabbiata.
 - La fame fa scendere la contentezza (vedi il cibo).
 
-**Governo e leggi** (collegati alle classi)
-- Forme di governo storiche, non ideologie di oggi: Monarchia, Repubblica, Governo militare, Repubblica dei mercanti
-  (come Venezia). Cambiare governo costa qualche giro di disordini.
-- Idea del giocatore: in Repubblica non sei più capo assoluto. Le decisioni grandi (guerra, leggi, tasse) passano dal
-  Parlamento, che vota secondo la contentezza delle classi. Elezioni una volta all'anno (24 giri): se perdi, per
-  qualche giro il governo è debole, ma non perdi mai il regno. Il decreto d'urgenza scavalca il Parlamento, ma tutti
-  diventano meno contenti. In Monarchia e Governo militare comandi tutto tu, ma rischi rivolte e colpi di stato.
-- Solo 3 leggi attive, ognuna è uno scambio: Leva obbligatoria, Tasse alte, Razionamento, Libero commercio, Lavori
-  pubblici (e Tolleranza / Cultura unica).
+**📜 Le leggi e il governo** (chat del 14-15 dicembre; tutto da decidere: l'idea è del giocatore, «leggi e ideologia
+dello stato», il «come» è una proposta di Claude)
+
+*L'idea*
+- Governo e leggi accontentano qualcuno e scontentano qualcun altro: non c'è la scelta giusta in assoluto, devi
+  scegliere chi tenere contento a seconda di cosa ti serve. Ti senti un re che deve tenere insieme il regno.
+- Ogni legge è uno scambio: un vantaggio e un prezzo.
+- Solo 3 leggi attive alla volta, per non riempire il gioco di numeri.
+
+*Le leggi proposte*
+- ⚔️ **Leva obbligatoria:** più truppe e più economiche, ma meno lavoratori.
+- 💰 **Tasse alte:** più soldi, ma la gente è meno contenta.
+- 🍞 **Razionamento:** si mangia meno, ma la gente si arrabbia (deciso: vale tutto l'anno, vedi la tabella).
+- 🛤️ **Libero commercio:** prezzi migliori, ma i lavoratori sono meno contenti.
+- 🏗️ **Lavori pubblici:** edifici più economici, ma servono più soldi ogni giro.
+- 🤝 **Tolleranza:** tutti sono contenti, ma l'unità del regno cresce piano (la cultura nelle città conquistate cambia
+  più lentamente).
+- 📜 **Cultura unica imposta:** l'unità cresce più in fretta, ma i popoli conquistati si arrabbiano e le rivolte
+  aumentano. (Nella storia: Roma tollerava i culti dei popoli conquistati e resse a lungo; gli imperi che imponevano
+  tutto avevano spesso rivolte.)
+- 🏛️ **Integrazione:** i coloni stranieri accolti prendono più in fretta la cultura della città che li accoglie. Il
+  rischio cala, ma anche un po' dei loro vantaggi (vedi i Coloni).
+- Proposte di Claude (17 dicembre, da decidere): Tolleranza e Cultura unica sono il contrario una dell'altra, quindi
+  non si possono avere attive insieme.
+
+*Le leggi con bonus e prezzi* (**decise il 17 dicembre**, numeri da provare nel 🧪 Laboratorio). Ogni legge dà un
+bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
+
+| Legge | Cosa ti dà | Cosa costa | Contenti | Scontenti |
+|---|---|---|---|---|
+| ⚔️ Leva obbligatoria | truppe a piedi −20% sul prezzo (deciso insieme) | −10% di produzione nelle miniere | Guerrieri | Lavoratori, Contadini |
+| 💰 Tasse alte | +25% di soldi | — | nessuno | Mercanti, Lavoratori |
+| 🍞 Razionamento | tutto l'anno si mangia il 25% in meno (la scorta dura di più) | la popolazione cresce più piano | nessuno | Contadini, Guerrieri |
+| 🛤️ Libero commercio | il Mercato vende il cibo e il Banco i minerali il 20% più cari | — | Mercanti | Lavoratori |
+| 🏗️ Lavori pubblici | edifici −25% | 500 soldi ogni giro per ogni città | Lavoratori | Nobili |
+| 🤝 Tolleranza | la rabbia delle città conquistate sale più piano | la tua cultura si diffonde più piano | tutti un po' | Sacerdoti |
+| 📜 Cultura unica | la tua cultura si diffonde il doppio più in fretta | più rabbia nelle città conquistate | Sacerdoti, Nobili | le città conquistate |
+| 🏛️ Integrazione | i coloni accolti prendono subito la cultura della città; ogni giro (5%) un gruppo può integrarsi | i coloni integrati non danno più la caratteristica della loro cultura; i coloni non pagano per entrare | Mercanti | Sacerdoti, Nobili |
+
+- **I coloni integrati** (idea del giocatore) non ubbidiscono più allo Stato che li ha mandati: quando quello chiama
+  la rivolta, si ribellano solo i non integrati (se sono meno della metà dei coloni, la rivolta fallisce subito). Il
+  padrone della città lo vede («🏛️ 3 gruppi di coloni su 5 si sono integrati»); chi li ha mandati no, lo scopre solo
+  quando chiama la rivolta: conviene chiamarla presto. Integrati, diventano abitanti normali.
+
+*Chi può cambiare le leggi (dipende dal governo)*
+- Le ideologie di oggi (tipo comunismo o fascismo) no, perché fanno sembrare il gioco di parte. Ci sono le forme di
+  governo storiche: Monarchia, Repubblica, Governo militare, Repubblica dei mercanti (come Venezia).
+- 👑 **Monarchia** e ⚔️ **Governo militare:** cambi le leggi da solo, subito. Il rischio sono le rivolte e i colpi di
+  stato.
+- 🏛️ **Repubblica** e 💰 **Repubblica dei mercanti** (idea del giocatore: in Repubblica non sei più capo assoluto):
+  le decisioni grandi passano dal Parlamento (o Senato): cambiare una legge, alzare le tasse, dichiarare guerra. Il
+  Parlamento vota secondo la contentezza delle classi sociali: se sono contente approvano quasi tutto, se sono
+  arrabbiate dicono no. Elezioni una volta all'anno (24 giri): se perdi, per qualche giro il governo è debole e puoi
+  fare meno cose, ma non perdi mai il regno. Il decreto d'urgenza scavalca il Parlamento, ma tutti diventano meno
+  contenti.
+- Cambiare governo si può, ma costa qualche giro di disordini.
+- **Si parte sempre in 👑 Monarchia** (deciso il 17 dicembre: il gioco si chiama Regni, ci sono re e dinastie).
+- **Il colpo di stato cambia la famiglia reale** (idea del giocatore, 17 dicembre): i Nobili scontenti fanno il colpo
+  di stato nella Capitale e sale al trono una casata nuova («⚔️ Colpo di stato! La casata dei Velari è caduta: ora
+  regna Orsino I della casata dei Montebruno»), con la sua caratteristica. Le leggi si azzerano, un paio di giri di
+  disordini, ma il regno resta tuo (il giocatore è lo Stato). Poi i Nobili tornano contenti, così non si ripete
+  subito. Finisce nella Storia. In Repubblica (niente re) il colpo di stato porta al ⚔️ Governo militare.
+- Proposta di Claude (da decidere col governo): la Repubblica dei mercanti è troppo uguale alla Repubblica; darle
+  qualcosa di suo (nel Parlamento contano di più i Mercanti, un bonus al commercio).
+- **Niente altri governi:** quelli di oggi (comunismo, fascismo…) no; se ne riparla forse con Regni attraverso le
+  epoche, arrivati all'epoca moderna.
+
+*Quando:* le leggi si appoggiano su contentezza, classi sociali e rivolte (vedi il piano di Regni: si ideano insieme).
 
 **Nomi**
 - In Regni dai il nome anche a cultura, eserciti («l'Armata del Nord») e mezzi (navi, carrarmati). Le truppe a piedi
   hanno un nome a caso. I nomi sono facoltativi; online serve un filtro per le parolacce.
 
 **Il rischio**
-- Troppi numeri: per questo una faccina per classe e solo 3 leggi. I bot dovranno imparare a usare tutto questo.
+- Troppi numeri (governo, leggi, 5 classi, popolazione, cibo, stagioni): per questo solo 3 leggi e una barra con la
+  faccina per classe. I bot dovranno imparare a usare tutto questo (e a scegliere bene le leggi).
 
 ### 🛒 Il Carro con il cibo (FATTO il 17 dicembre, nel 🧪 Laboratorio)
 - In Regni un mezzo che porta merci (Carro, Nave Carro…) porta anche il cibo: 1 punto di carico = 2 t, un Carro pieno
@@ -777,8 +895,12 @@ il cibo in più. Solo in Regni (il normale si gioca anche su carta: i Carri che 
   guadagna di più.
 - **Le rotte commerciali** (dopo lo scambio sicuro): uno scambio che si ripete da solo, un Carro o una nave fa avanti
   e indietro finché uno dei due non lo interrompe; si può attaccare lungo la strada (pirateria e blocchi navali).
-- **Filtro parolacce** per i nomi: un'opzione all'inizio della partita, sì / no; online la sceglie chi crea la
-  partita.
+- ~~Filtro parolacce per i nomi: un'opzione all'inizio della partita, online la sceglie chi crea la partita~~:
+  **cambiato e FATTO il 18 dicembre** (idea del giocatore): nelle ⚙️ Impostazioni personali c'è «🤬 Nascondi le
+  parolacce» (acceso all'inizio). Vale solo per la chat e solo su quel telefono: chi lo spegne le vede, chi lo tiene
+  acceso vede ★★★ anche se chi scrive l'ha spento. Link e numeri di telefono sono nascosti sempre, per tutti. Nei nomi
+  di città, stati (e più avanti eserciti e navi) le parolacce restano **sempre vietate** («una città che si chiama
+  così è poco realistica»).
 
 ### 🌊 I biomi marini di Regni (idea del giocatore e del cugino, chat del 14 dicembre; FATTI il 17 dicembre, nel 🧪 Laboratorio)
 Prima il mare era tutto uguale, la terra aveva tanti biomi. Regola: ogni bioma nuovo deve cambiare qualcosa nel gioco,
@@ -876,15 +998,62 @@ i mezzi temono i Fanti anticarro, chi vola teme Contraerea e Caccia, i Fanti tem
 **Seconda ondata delle truppe:** Medico e Bombardiere FATTI subito (il giocatore ha chiesto di farli insieme).
 Portaerei e Genio più avanti (il Genio con le Mura a pezzi). **Centrale nucleare:** dopo.
 
+**🚢 Le navi nuove di Regni (decise il 17 dicembre; i prezzi si decidono insieme; solo in Regni, nel Damamondo
+normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesante), più una speciale:
+
+| Nave | Il suo compito | Vita | Danno | Gittata | Velocità |
+|---|---|---|---|---|---|
+| 🚤 Corvetta (nave leggera) | caccia ai Sottomarini: li vede entro 1,5 cm anche nel mare profondo e fa ×3 contro di loro | 1.500 | 300 | 2,5 | 1,5 × Nave |
+| ⚓ Nave (c'è già) | tuttofare | 3.500 | 500 | 3 | uguale |
+| 🛡️ Corazzata (nave pesante) | bombarda coste, città e mura (×2 a edifici e mura); **debole contro Sottomarini e Bombardieri** (riceve il doppio) | 7.000 | 1.000 | 4 | 0,6 × Nave |
+| 🛫 Portaerei | un aeroporto che si muove: porta **6 Caccia + 3 Elicotteri** che decollano e atterrano (i Bombardieri no: quelli veri sono troppo grandi); se affonda, affondano anche gli aerei sopra | 7.000 | 100 contro tutti | 3 | 0,8 × Nave (più veloce della Corazzata, come nella realtà) |
+
+- La vita di Corazzata e Portaerei è uguale (7.000), deciso dal giocatore: 8.000 era «come una città».
+- Perché è vero: le portaerei corrono (circa 55 km/h, controvento per far decollare gli aerei), le vecchie corazzate
+  erano più lente; le corazzate sono sparite perché aerei e sottomarini le affondavano (la Prince of Wales e la
+  Repulse nel 1941, la Yamato nel 1945).
+- **Prezzi, punti e quando (decisi insieme il 17 dicembre; si fanno dopo l'Assedio):**
+
+| Nave | Soldi | Materiali | Punti cose | Punti truppa |
+|---|---|---|---|---|
+| 🚤 Corvetta | 8.000 | 300 l di petrolio, 2 t di rame, 1 t di piombo | 5 | 50 |
+| ⚓ Nave (c'è già) | 15.000 | 500 l di petrolio, 3 t di rame, 2 t di piombo | 10 | 200 |
+| 🛡️ Corazzata | 60.000 | 3 t di ferro, 2.000 l di petrolio, 10 t di piombo | 5 | 50 |
+| 🛫 Portaerei | 150.000 | 2 t di titanio, 3 t di ferro, 3.000 l di petrolio, 5 t di piombo | 20 | 200 + hangar |
+
+  - La Portaerei ha **due spazi separati**: l'hangar (6 Caccia + 3 Elicotteri, che decollano e atterrano e non usano i
+    punti truppa) e la stiva normale (un Elicottero nella stiva conta 15 come sempre). Gli aerei si comprano a parte:
+    piena costa più di 1 milione, per questo «se affonda, affondano anche gli aerei» pesa davvero.
+  - La Corazzata ha poco spazio (piena di cannoni e corazza): per portare un esercito c'è la Nave o la Nave Carro.
+  - I numeri si controllano nel 🧪 Laboratorio con le prove dei bot, come col Caccia.
+
 ### 🗺️ Il piano di Regni (deciso il 17 dicembre)
 1. Le truppe nuove (FATTO).
 2. Gli edifici della seconda ondata: Muratori, Caserma, Mura a pezzi (l'edificio Medici è tolto).
-3. Contentezza e classi sociali (spostata prima dell'Assedio il 17 dicembre: è più piccola e non dipende dall'Assedio).
-4. L'Assedio dentro Regni (vedi sotto).
+3. L'Assedio dentro Regni (vedi sotto): è già tutto deciso, si costruisce per primo.
+4. Contentezza e classi sociali, leggi e rivolta: **ideate tutte a parole il 17 dicembre** (sono tre pezzi dello
+   stesso meccanismo: ogni legge fa arrabbiare qualche classe, e le classi arrabbiate fanno le rivolte). Si
+   costruiscono dopo l'Assedio: prima contentezza e leggi insieme, poi la rivolta. (Il 17 dicembre per un momento
+   erano state messe prima dell'Assedio; poi sono cresciute e si è deciso di fare prima l'Assedio, che era già pronto.)
 5. Culture, religioni, leggi, governo, dinastie.
 6. I bot che sanno fare tutto, e una partita di prova.
+- **Uscita per tutti: verso maggio 2027** (deciso in un'altra chat, ricordato il 18 dicembre). Prima esce dal
+  🧪 Laboratorio; online col Laboratorio si può già giocare (si possono fare partite di prova con gli amici). Le idee
+  «dopo tutto» (giocatori nuovi a metà partita, stati fantoccio, rivoluzionari) possono arrivare dopo l'uscita.
 - La città customizzata «non manca tanto»: non è più un lavoro grande a parte.
 - Le rotte commerciali: non ancora.
+- **🏆 Le classifiche** (idea del giocatore, decisa il 17 dicembre): un pulsante «🏆 Classifiche» vicino a «📜 La
+  storia». Schede in alto, sotto la classifica dal primo all'ultimo col numero e una freccia ⬆️⬇️ rispetto al giro
+  prima. 🏰 Stati: più ricco, più popoloso, più grande (territorio), più città, esercito più forte, più cibo.
+  🏙️ Città: più popolosa, più ricca, più contenta, più arrabbiata, più cibo in scorta. 🙏 Religioni: più seguaci, in
+  più città. 🎭 Culture: più persone, in più città. 👑 Re: regno più lungo, più città conquistate. Filtri: «Tutti» /
+  «Solo le mie», i primi 5 / tutta la lista. **Online:** la posizione la vedono tutti, il numero esatto solo per le
+  cose tue e dei tuoi alleati. La prima parte (stati e città: numeri che ci sono già) è piccola e si può fare quando
+  si vuole; Religioni, Culture e Re quando arrivano quelle cose.
+- **Dopo tutto il resto (idee del giocatore, 17 dicembre):** giocatori nuovi che arrivano durante la partita (i
+  giocatori aumentano); gli stati fantoccio; un rivoluzionario che prova a fare la rivoluzione in uno stato che c'è
+  già, per fare il suo stato o ricreare quello che c'era. Per questo la rivolta va pensata già in modo che una città
+  ribelle, più avanti, possa diventare un giocatore nuovo (un bot) invece che solo neutrale.
 
 **L'Assedio dentro Regni (deciso il 17 dicembre):** le battaglie **non** sono forzate (in Regni non si gioca una
 Battaglia a parte ogni volta che due eserciti si incontrano). L'Assedio invece sì, per l'immersione: **una città con le

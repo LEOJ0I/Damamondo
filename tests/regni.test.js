@@ -357,3 +357,24 @@ test('Regni, stagioni: i campi seguono le stagioni (8, 20, 32, 0), le patate d�
     G.round = 7; B = 'H'; assert.equal(DM.speedAt(G, u, 1, 1), 1.5, 'd’estate normale');
   } finally { DM.bAt = b0; DM.zoomBiome = z0; }
 });
+
+test('Regni, Allevamenti vicino alle città: maiali e galline, ma in Tundra, Deserto e Palude l’animale del posto; i bufali danno di più', () => {
+  const G = play(regni()), cap = capOf(G, 0);
+  const zb = DM.zoomBiome, bat = DM.bAt;
+  const at = b => { DM.zoomBiome = () => b; DM.bAt = () => b; };
+  try {
+    const near = b => { at(b); return DM.fieldFood(G, 'all', cap.x + .5, cap.y, 0)[0]; };
+    assert.equal(near('P'), 'maiali e galline');
+    assert.equal(near('M'), 'maiali e galline');
+    assert.equal(near('G'), 'maiali e galline');
+    assert.equal(near('T'), 'renne');
+    assert.equal(near('D'), 'cammelli e capre');
+    assert.equal(near('L'), 'bufali');
+    const f = { id: 99, o: 0, k: 'all', x: 0, y: 0, a: 0 };
+    at('L');
+    assert.equal(DM.fieldYield(G, f, 'inv'), 10, 'i bufali della Palude: 10 t');
+    assert.equal(DM.fieldHold(G, f), 15);
+    at('P');
+    assert.equal(DM.fieldYield(G, f, 'inv'), 6);
+  } finally { DM.zoomBiome = zb; DM.bAt = bat; }
+});

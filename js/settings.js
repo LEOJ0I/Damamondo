@@ -17,6 +17,7 @@
     $('setAnim').checked = s.anim;
     $('setDetail').checked = s.detail;
     $('setChat').checked = s.chat !== false;
+    $('setSwear').checked = s.swear !== false;
     $('setVibra').checked = s.vibra && DM.Sfx.canBuzz;
     $('setVibra').disabled = !DM.Sfx.canBuzz;
     $('setBotFast').checked = !!s.botFast;
@@ -52,6 +53,7 @@
     $('setVibra').onchange = e => { P.set({ vibra: e.target.checked }); show(); if (e.target.checked) DM.Sfx.buzz('hit'); };
     $('setDetail').onchange = e => { P.set({ detail: e.target.checked }); show(); redraw(); };
     $('setChat').onchange = e => { P.set({ chat: e.target.checked }); show(); if (DM.Online) DM.Online.changed(); if (DM.Chat) DM.Chat.paint(); };
+    $('setSwear').onchange = e => { P.set({ swear: e.target.checked }); show(); if (DM.Chat) DM.Chat.paint(); };
     // il 🧪 Laboratorio: 5 tocchi sulla versione lo accendono (o lo spengono)
     let taps = 0, tapT = 0;
     $('setVersion').addEventListener('click', () => {

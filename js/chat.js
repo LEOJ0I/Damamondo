@@ -16,7 +16,9 @@
   const WORDS = ['culo', 'figa', 'fica', 'tete', 'troia', 'dick', 'fag', 'sex', 'pene', 'suca', 'sucami', 'kys', 'seso'];
   const bad = w => { const n = norm(w); return !!n && (STEMS.some(s => n.includes(s)) || WORDS.includes(n)); };
   const STARS = '★★★';
-  DM.chatClean = function (text) {
+  // keep: le parolacce restano (i link e i numeri di telefono si tolgono sempre). Nella chat si tolgono
+  // quando si legge, se nelle Impostazioni personali «Nascondi le parolacce» è acceso (DM.chatShow).
+  DM.chatClean = function (text, keep) {
     let t = String(text || '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
     if (!t) return '';
     // link, indirizzi email e numeri lunghi (telefono): non si mandano
@@ -26,8 +28,8 @@
     for (let i = 0; i < w.length;) {
       let j = i;
       while (j < w.length && w[j].length === 1) j++;
-      if (j - i >= 3) { const run = w.slice(i, j).join(''); out.push(bad(run) ? STARS : w.slice(i, j).join(' ')); i = j; continue; }
-      out.push(bad(w[i]) ? STARS : w[i]); i++;
+      if (j - i >= 3) { const run = w.slice(i, j).join(''); out.push(!keep && bad(run) ? STARS : w.slice(i, j).join(' ')); i = j; continue; }
+      out.push(!keep && bad(w[i]) ? STARS : w[i]); i++;
     }
     return out.join(' ');
   };
@@ -35,6 +37,8 @@
   // ---------- la chat (sala d'attesa e partita) ----------
   const O = () => DM.Online;
   const written = () => DM.Prefs.get('chat') !== false;
+  // il testo di un messaggio come lo legge chi ha questo telefono (i messaggi veloci e gli avvisi sono già puliti)
+  DM.chatShow = m => m.q ? m.x : DM.chatClean(m.x, DM.Prefs && DM.Prefs.get('swear') === false);
   const Chat = DM.Chat = {
     open: false, unread: 0, muted: new Set(), to: -1,
     reset() { this.unread = 0; this.muted = new Set(); this.to = -1; this.close(); },
@@ -47,7 +51,7 @@
       this.unread++; this.badge();
       const col = m.s >= 0 ? DM.PLAYER_COLORS[m.s] : '#888';
       DM.announce({ small: true, ms: 3800, icon: m.s < 0 ? '📣' : m.to >= 0 ? '🤫' : '💬', onTap: () => this.show(),
-        text: m.s < 0 ? esc(m.x) : `<b style="color:${col}">${esc(m.n)}</b>${m.to >= 0 ? ' <small>(solo per te)</small>' : ''}: ${esc(m.x)}` });
+        text: m.s < 0 ? esc(m.x) : `<b style="color:${col}">${esc(m.n)}</b>${m.to >= 0 ? ' <small>(solo per te)</small>' : ''}: ${esc(DM.chatShow(m))}` });
     },
     hidden: m => (m.s >= 0 && Chat.muted.has(m.s)) || (!m.q && m.s >= 0 && !written() && m.s !== O().seat),
     // l'elenco dei messaggi, i messaggi veloci, la casella per scrivere (con "a chi") e il silenzio
@@ -57,7 +61,7 @@
       const log = o.log.filter(m => !this.hidden(m)).slice(-30);
       const who = R.seats.slice(0, R.np).map((s, i) => ({ s, i })).filter(z => z.i !== me && (z.s.kind === 'host' || z.s.kind === 'peer' || z.s.kind === 'away' || z.s.temp));
       const line = m => m.s < 0 ? `<li class="sys">${esc(m.x)}</li>` :
-        `<li${m.to >= 0 ? ' class="pv"' : ''}><i class="dot" style="background:${DM.PLAYER_COLORS[m.s]}"></i><b>${esc(m.n)}${m.s === me ? ' (tu)' : ''}${m.to >= 0 ? ' 🤫 ' + (m.s === me ? '→ ' + esc(R.seats[m.to] ? R.seats[m.to].name : '?') : 'solo per te') : ''}:</b> ${esc(m.x)}</li>`;
+        `<li${m.to >= 0 ? ' class="pv"' : ''}><i class="dot" style="background:${DM.PLAYER_COLORS[m.s]}"></i><b>${esc(m.n)}${m.s === me ? ' (tu)' : ''}${m.to >= 0 ? ' 🤫 ' + (m.s === me ? '→ ' + esc(R.seats[m.to] ? R.seats[m.to].name : '?') : 'solo per te') : ''}:</b> ${esc(DM.chatShow(m))}</li>`;
       if (this.to >= 0 && !who.some(z => z.i === this.to)) this.to = -1;
       return (log.length ? '<ul class="mchat">' + log.map(line).join('') + '</ul>' : '<small class="sub">Ancora nessun messaggio.</small>') +
         (who.length ? '<label class="chatto">A chi: <select data-chatto aria-label="A chi mandi il messaggio">' + [['-1', '📢 Tutti']].concat(who.map(z => [z.i, '🤫 Solo ' + z.s.name])).map(([v, t]) => `<option value="${v}"${+v === this.to ? ' selected' : ''}>${esc(t)}</option>`).join('') + '</select></label>' : '') +
@@ -70,7 +74,7 @@
     // al massimo un messaggio al secondo: se tocchi più in fretta, il messaggio parte un attimo dopo
     last: 0,
     send(q, text) {
-      const o = O(), to = this.to, p = q !== undefined ? { i: +q } : { x: DM.chatClean(text) };
+      const o = O(), to = this.to, p = q !== undefined ? { i: +q } : { x: DM.chatClean(text, true) };
       if (p.x === '') return;
       const wait = Math.max(0, this.last + 1000 - Date.now());
       if (wait > 3000) return;   // troppi messaggi di fila
