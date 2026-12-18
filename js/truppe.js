@@ -62,8 +62,8 @@
     if (DM.SEA && !DM.SEA.big.includes('q')) DM.SEA.big += 'qp';   // le navi grandi vanno piano nelle acque basse
     ['cap', 'citta', 'acc'].forEach(k => { if (DM.SPAWNS[k] !== undefined && !DM.SPAWNS[k].includes('I')) DM.SPAWNS[k] += 'IDkYHmW'; });
     if (DM.SPAWNS.aer !== undefined && !DM.SPAWNS.aer.includes('J')) DM.SPAWNS.aer += 'Jb';
-    Object.assign(DM.LAND_PTS, { I: 1, D: 1, k: 1, Y: 15, H: 30, m: 20, W: 15, J: 15, b: 25 });
-    Object.assign(DM.FLEET_PTS, { J: 15, b: 25, v: 10, q: 40, p: 60 });
+    Object.assign(DM.LAND_PTS, { I: 1, D: 1, k: 1, Y: 10, H: 25, m: 20, W: 10, J: 10, b: 20 });
+    Object.assign(DM.FLEET_PTS, { J: 10, b: 20, v: 10, q: 30, p: 40 });
     Object.assign(DM.TROOP_VALUE, { I: 1, D: 1, k: 1, Y: 15, H: 30, m: 20, W: 15 });
     Object.assign(DM.CARGO_CAP, { Y: 1, H: 1 });
     if (DM.FEM) Object.assign(DM.FEM, { W: true, v: true, q: true, p: true });
@@ -125,6 +125,22 @@
   };
   // 🚤 in Regni solo la Corvetta ha il sonar (2 cm, anche nel Mare profondo): la Nave no
   DM.naveSonar = G => !regni(G);
+  // ---- 🎯 i punti degli eserciti e delle flotte in Regni (decisi insieme il 18 dicembre) ----
+  // le truppe che ci sono anche nel Damamondo normale cambiano solo qui; i Sottomarini vanno in gruppo tra loro
+  DM.REGNI_PTS = { land: { A: 50 }, fleet: { A: 50, U: 15 } };
+  let ptsG = null;   // la partita di chi sta formando l'esercito
+  const gNow = () => ptsG || DM.game;
+  const army0 = DM.armyPts;
+  DM.armyPts = function (us) {
+    if (!regni(gNow())) return army0.apply(this, arguments);
+    const sea = us.some(u => T()[u.t] && T()[u.t].kind === 'sea'), base = sea ? DM.FLEET_PTS : DM.LAND_PTS, R = sea ? DM.REGNI_PTS.fleet : DM.REGNI_PTS.land;
+    return us.reduce((s, u) => s + (R[u.t] !== undefined ? R[u.t] : base[u.t] || 0), 0);
+  };
+  const comp0 = DM.compatible;
+  DM.compatible = function (a, b) { return a === 'U' && b === 'U' && regni(gNow()) ? true : comp0.apply(this, arguments); };
+  const pick0 = DM.pickError;
+  DM.pickError = function (G) { const o = ptsG; ptsG = G; try { return pick0.apply(this, arguments); } finally { ptsG = o; } };
+
   const hid0 = DM.hiddenFrom;
   if (hid0) DM.hiddenFrom = function (G, u, p) {
     const h = hid0.apply(this, arguments);

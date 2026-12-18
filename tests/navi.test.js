@@ -75,3 +75,26 @@ test('Portaerei: hangar per 6 Caccia e 3 Elicotteri, atterrano e decollano in ma
   assert.ok(!G.units.includes(J[1]) && !G.units.includes(E));
   assert.ok(G.units.includes(J[0]), 'quello in volo si salva');
 });
+
+test('Punti in Regni: Sottomarini in gruppo (15 l’uno), Portaerei 40, Corazzata 30, Aereo Carro 50; fuori da Regni come prima', () => {
+  const G = regni(), [x, y] = sea(G), old = DM.game; DM.game = G;
+  const us = [0, 1, 2, 3, 4, 5, 6].map(i => DM.addUnit(G, 'U', 0, x + i * .1, y));
+  const pick = [us[0]];
+  for (let i = 1; i < 6; i++) { assert.equal(DM.pickError(G, pick, us[i]), ''); pick.push(us[i]); }
+  assert.equal(DM.armyPts(pick), 90);
+  assert.match(DM.pickError(G, pick, us[6]), /Tetto/);
+  const n = DM.addUnit(G, 'N', 0, x, y + .2);
+  assert.match(DM.pickError(G, [us[0]], n), /non può stare/, 'i Sottomarini solo tra loro');
+  const q = DM.addUnit(G, 'q', 0, x, y), p = DM.addUnit(G, 'p', 0, x, y);
+  assert.equal(DM.pickError(G, [q, p], DM.addUnit(G, 'q', 0, x, y)), '');
+  const A = DM.addUnit(G, 'A', 0, x, y), J = DM.addUnit(G, 'J', 0, x, y), b = DM.addUnit(G, 'b', 0, x, y);
+  ['Y', 'W', 'H'].forEach(k => DM.addUnit(G, k, 0, x, y));
+  try {
+    assert.equal(DM.armyPts([q, p]), 70);
+    assert.equal(DM.armyPts([A, J, b]), 80);
+    assert.equal(DM.armyPts(G.units.filter(u => 'YWH'.includes(u.t))), 45);
+    G.regni = 0;
+    assert.equal(DM.armyPts([A]), 60, 'fuori da Regni l’Aereo Carro resta 60');
+    assert.match(DM.pickError(G, [us[0]], us[1]), /non può stare/, 'fuori da Regni il Sottomarino va da solo');
+  } finally { DM.game = old; }
+});

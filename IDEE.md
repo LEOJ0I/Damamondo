@@ -1085,7 +1085,12 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
   🛫 Portaerei nel Porto, coi numeri e i prezzi delle tabelle sopra. La Portaerei: gli aerei atterrano toccandola
   entro 1 cm («🛬 atterra») e decollano col bottone «Fai scendere» («🛫 decolla»); i Caccia e gli Elicotteri che
   decollano da lei contano per la sua impresa. Se affonda, affondano anche gli aerei dell'hangar.
-  - Punti flotta (proposta di Claude, da confermare): Corvetta 10, Corazzata 40, Portaerei 60.
+  - **I punti degli eserciti e delle flotte in Regni (decisi insieme il 18 dicembre, FATTI; tetto sempre 100):**
+    Carrarmato leggero 10, Contraerea 10, Caccia 10, Bombardiere 20 (a terra e in flotta), Carrarmato pesante 25,
+    Aereo Carro 50, Corvetta 10, Corazzata 30, Portaerei 40; Elicottero 15, Nave 20 e Nave Carro 35 restano.
+    🔱 **I Sottomarini vanno in gruppo tra loro** (i «branchi di lupi» della Seconda guerra mondiale), 15 punti l'uno:
+    al massimo 6, cioè 6.000 alle navi in un giro (con 10 punti sarebbero stati 10.000, troppi). Mai con altre navi.
+    Tutto solo in Regni: nel Damamondo normale i punti e il Sottomarino da solo restano come prima.
   - **Il sonar (deciso il 18 dicembre):** in Regni solo la Corvetta ha il sonar, di **2 cm** (prima era 1,5); la ⚓ Nave
     non lo ha più (nel Damamondo normale la Nave tiene il suo sonar di 2 cm).
   - I bot non comprano e non usano ancora le navi nuove: si allenano alla fine di Regni.
