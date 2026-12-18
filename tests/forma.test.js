@@ -41,13 +41,13 @@ test('Forma: non si cambia se un edificio della città resterebbe fuori; i Quart
   const G = regni(), cap = capOf(G, 0);
   clearFarms(G); cap.inv.mon = 1e6;
   const q0 = G.fields.filter(f => f.k === 'quart').length;
-  G.fields = G.fields.filter(f => f.k !== 'quart' || f.x < cap.x - .05);   // posto per il Granaio a destra
-  // un Granaio vicino al bordo a destra: il rettangolo in piedi lo lascia fuori
+  G.fields = G.fields.filter(f => f.k !== 'quart' || f.x < cap.x - .05);   // posto per la Dispensa a destra
+  // una Dispensa vicino al bordo a destra: il rettangolo in piedi la lascia fuori
   let at = null;
   for (let x = cap.x + .38; x > cap.x + .2 && !at; x -= .01) if (!DM.fieldCheck(G, 'granaio', x, cap.y, 0).err) at = x;
   assert.ok(at);
   assert.ok(!DM.placeField(G, 'granaio', at, cap.y, 0).err);
-  assert.match(DM.shapeCheck(G, cap, { n: 'rettangolo', a: Math.PI / 2 }).err, /Granaio resterebbe fuori/);
+  assert.match(DM.shapeCheck(G, cap, { n: 'rettangolo', a: Math.PI / 2 }).err, /La Dispensa resterebbe fuori/);
   assert.ok(!DM.shapeCheck(G, cap, { n: 'rettangolo', a: 0 }).err);
   // con il rettangolo sdraiato i Quartieri in alto e in basso escono: si spostano da soli
   const r = DM.setShape(G, cap, { n: 'rettangolo', a: 0 });

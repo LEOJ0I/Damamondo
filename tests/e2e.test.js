@@ -2505,7 +2505,7 @@ test('🧪 👑 Regni: nello zoom «🌾 Costruisci» mette un Campo (bordo verd
   await p.evaluate(([x, y]) => DM.zoomOpen(x, y), at);
   await p.waitForFunction(() => DM.zoomState().on && !document.getElementById('zv').hidden);
   await p.click('#zvb [data-z=build]');
-  assert.ok(await p.locator("#zvb [data-z=k][data-arg=granaio]").isVisible(), "c’è anche il Granaio");
+  assert.ok(await p.locator("#zvb [data-z=k][data-arg=granaio]").isVisible(), "c’è anche la Dispensa");
   await p.click('#zvb [data-z=k][data-arg=campo]');
   await p.waitForFunction(() => DM.zoomState().mode === 'place');
   assert.match(await p.locator('#zvm').innerText(), /Campo di/);

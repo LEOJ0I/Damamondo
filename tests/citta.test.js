@@ -1,4 +1,4 @@
-// 🧪 👑 Regni: la seconda ondata della città (js/citta.js e js/regni.js): Quartieri, Granai, Mercato a mano, Officina,
+// 🧪 👑 Regni: la seconda ondata della città (js/citta.js e js/regni.js): Quartieri, Dispense, Mercato a mano, Officina,
 // Caserma, Ampliamento, Mura della città, Meccanico, riparazioni nel Porto e nell'Aeroporto, Campi dentro le città.
 const test = require('node:test'), assert = require('node:assert/strict');
 const { DM, testGame } = require('./helpers');
@@ -42,13 +42,15 @@ test('Città: i Quartieri di partenza (8 nella Capitale) fanno il limite degli a
   assert.equal(DM.popLimit(G, c), 4000);
 });
 
-test('Città: Granai fino a 4 (12 giri in più ognuno); Pozzo e Mercato uno per città; Campi anche dentro la città', () => {
+test('Città: Dispense senza limite (500 t in più ognuna); Pozzo e Mercato uno per città; Campi anche dentro la città', () => {
   const G = regni(), cap = capOf(G, 0);
   rich(cap);
-  for (let i = 0; i < 4; i++) put(G, cap, 'granaio');
-  assert.equal(DM.foodInfo(G, cap).keep, 6 + 12 * 4);
+  for (let i = 0; i < 5; i++) put(G, cap, 'granaio');   // anche la quinta: niente limite
+  const I = DM.foodInfo(G, cap);
+  assert.equal(I.disp, 5);
+  assert.equal(Math.round(I.capT), Math.round(I.baseT + 5 * 500), 'la base più 500 t per Dispensa');
+  assert.equal(Math.round(I.baseT), Math.round(cap.pop * .015 * I.keep), 'la base: 6 (o 8) giri di quello che mangia, in tonnellate');
   const p = spot(G, cap, 'pozzo');
-  assert.match(DM.fieldCheck(G, 'granaio', p[0], p[1], 0).err, /già 4 Granai/);
   put(G, cap, 'pozzo');
   assert.match(DM.fieldCheck(G, 'pozzo', ...spot(G, cap, 'mercato'), 0).err, /già il suo Pozzo/);
   // un Campo dentro la città va bene, sulla piazza no

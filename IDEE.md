@@ -589,13 +589,21 @@ punire troppo.
 - Proposta: ogni edificio piace a una classe (Mercato ai Mercanti, Caserma ai Nobili, Granaio ai Contadini).
 - Domande aperte: il Mercato vende anche altro oltre al cibo?
 
+- **🥫 La Dispensa (deciso e FATTO il 18 dicembre, idea del giocatore):** il Granaio si chiama **Dispensa** (tiene
+  tutto il cibo, non solo il grano; «Magazzino» no, perché si confondeva col Deposito degli scambi). Tiene un numero
+  fisso, **500 t**, e **non ha più il limite** di 4 (le città grandi ne fanno di più; il freno sono lo spazio in città
+  e il prezzo). La scorta di base resta 6 giri di quello che la città mangia (8 nei primi 12 giri), ma il gioco la
+  scrive **in tonnellate** nel fumetto della città: «🌾 Scorta: 1.200 t su 2.040 t (base 540 t + 🥫 3 Dispense ×
+  500 t)». Sotto il nome della città restano i giri («🌾 8»: quanto dura il cibo). Le partite salvate trovano i loro
+  Granai come Dispense, con la regola nuova. Da tenere d'occhio: se le città diventano impossibili da affamare
+  nell'assedio, si rimette un limite.
 #### La seconda ondata (decisa e FATTA il 17 dicembre, nel 🧪 Laboratorio; js/citta.js e js/regni.js)
 Il limite di ogni edificio (quanti in una città), come ha chiesto il giocatore:
 
 | Edificio | Prezzo | Limite | Cosa fa |
 |---|---|---|---|
 | 🏘️ Quartiere | 3.000 | senza limite (solo lo spazio) | un blocco di 8 case: il limite degli abitanti sale di 1.000 |
-| 🏚️ Granaio | 8.000 | **max 4** | la scorta tiene 12 giri in più (6 senza, 18 con uno, 30 con due…) |
+| 🥫 Dispensa (prima «Granaio») | 8.000 | **senza limite** (dal 18 dicembre) | la scorta tiene **500 t in più** |
 | 🪣 Pozzo | 5.000 | max 1 | la città cresce del 2% a giro invece dell'1% |
 | 🛒 Mercato | 10.000 | max 1 | non vende più da solo: vendi tu dal Municipio (vedi sotto) |
 | 🔧 Officina | 8.000 | **max 3** | ogni Officina ripara a ogni giro 500 alla città, 200 agli edifici collegati e alle mura; costruire in quella città costa il 20% in meno (una volta sola, non si somma) |
@@ -717,7 +725,7 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
 
 | Classe | Sale con… | Scende con… |
 |---|---|---|
-| 🌾 Contadini | tanto cibo, campi, Granai pieni | fame, campi presi dal nemico, Razionamento |
+| 🌾 Contadini | tanto cibo, campi, Dispense piene | fame, campi presi dal nemico, Razionamento |
 | ⚒️ Lavoratori | Case, Officine, città che crescono | tasse alte, troppe miniere per pochi abitanti |
 | 💰 Mercanti | Mercato, Deposito, scambi fatti, pace | guerre lunghe, Carri distrutti |
 | ⚔️ Guerrieri | vittorie, Caserma, città conquistate | sconfitte, truppe perse, fame |

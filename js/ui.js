@@ -413,11 +413,15 @@
   }
 
   // 🧪 👑 Regni: gli abitanti e il cibo di una città (la scorta solo per le proprie)
+  // la scorta in tonnellate: quanta ce n'è e quanta ce ne sta (la base, 6 giri o 8 all'inizio, più 500 t per Dispensa)
+  const scortaText = I => I.capT === undefined ? '' : '<br>🌾 Scorta: ' + DM.fmtT(I.cibo) + ' su ' + DM.fmtT(I.capT) +
+    (I.disp ? ' <small>(base ' + DM.fmtT(I.baseT) + ' + 🥫 ' + I.disp + (I.disp === 1 ? ' Dispensa' : ' Dispense') + ' × ' + DM.fmtT(DM.FOOD.dispensa) + ')</small>' : ' <small>(con una 🥫 Dispensa ' + DM.fmtT(DM.FOOD.dispensa) + ' in più)</small>');
   function foodLine(I, own) {
     let h = '<br>👥 ' + DM.fmtN(I.pop) + ' abitanti' + (I.fame ? '' : I.cresce ? ' (cresce)' : '');
     if (!own) return h;
-    h += ` · <b style="color:${I.col}">🌾 scorta per ${I.giri > 24 ? 'più di 24' : I.giri} ${I.giri === 1 ? 'giro' : 'giri'}</b>` + (I.fame ? ' · <span class="warn">ha fame!</span>' : '');
-    h += '<br><small>Mangia ' + DM.fmtT(I.need) + ' a giro' + (I.many > 1 ? ' (con le città collegate: ' + DM.fmtT(I.netNeed) + ')' : '') + ' · i campi collegati ne danno ' + DM.fmtT(I.prod) + ' in questa stagione · dentro ' + DM.fmtT(I.cibo) + '</small>';
+    h += ` · <b style="color:${I.col}">🌾 cibo per ${I.giri > 24 ? 'più di 24' : I.giri} ${I.giri === 1 ? 'giro' : 'giri'}</b>` + (I.fame ? ' · <span class="warn">ha fame!</span>' : '');
+    h += scortaText(I);
+    h += '<br><small>Mangia ' + DM.fmtT(I.need) + ' a giro' + (I.many > 1 ? ' (con le città collegate: ' + DM.fmtT(I.netNeed) + ')' : '') + ' · i campi collegati ne danno ' + DM.fmtT(I.prod) + ' in questa stagione</small>';
     return h;
   }
   function siteInfo(s, look) {
@@ -742,8 +746,8 @@
     const I = G.regni && DM.foodInfo ? DM.foodInfo(G, s) : null;
     if (!I) return '';
     const own = s.o === (DM.viewer ? DM.viewer(G) : G.p);
-    return `<div class="bi">👥 ${DM.fmtN(I.pop)} abitanti` + (own && I.lim ? ` su ${DM.fmtN(I.lim)}` + (I.full ? ' <b class="warn">(piena: servono Quartieri)</b>' : '') : '') + (own ? ` · <b style="color:${I.col}">🌾 scorta per ${I.giri > 24 ? 'più di 24' : I.giri} ${I.giri === 1 ? 'giro' : 'giri'}</b>` + (I.fame ? ' · <b class="warn">ha fame!</b>' : '') + `<br><small>mangia ${DM.fmtT(I.need)} a giro · i campi ne danno ${DM.fmtT(I.prod)}</small>` : '') +
-      (I.edifici && I.edifici.length ? '<br><small>' + I.edifici.map(k => { const c = DM.cityCount(G, s, k); return DM.FIELD[k].ico + ' ' + (c > 1 ? c + ' × ' : '') + DM.FIELD[k].name; }).join(' · ') + '</small>' : '') + '</div>';
+    return `<div class="bi">👥 ${DM.fmtN(I.pop)} abitanti` + (own && I.lim ? ` su ${DM.fmtN(I.lim)}` + (I.full ? ' <b class="warn">(piena: servono Quartieri)</b>' : '') : '') + (own ? ` · <b style="color:${I.col}">🌾 cibo per ${I.giri > 24 ? 'più di 24' : I.giri} ${I.giri === 1 ? 'giro' : 'giri'}</b>` + (I.fame ? ' · <b class="warn">ha fame!</b>' : '') + scortaText(I) + `<br><small>mangia ${DM.fmtT(I.need)} a giro · i campi ne danno ${DM.fmtT(I.prod)}</small>` : '') +
+      (I.edifici && I.edifici.length ? '<br><small>' + I.edifici.map(k => { const c = DM.cityCount(G, s, k); return DM.FIELD[k].ico + ' ' + (c > 1 ? c + ' ' + (DM.FIELD[k].pl || DM.FIELD[k].name) : DM.FIELD[k].name); }).join(' · ') + '</small>' : '') + '</div>';
   }
   // Fumetto sopra l'edificio scelto: cosa c'è dentro
   function bubbleHTML(s) {

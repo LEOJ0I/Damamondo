@@ -6,7 +6,7 @@
 //    c'è una Porta. Le tue truppe passano, i nemici no (come le mura di sempre). Con l'anello chiuso la città è «murata».
 //    Dopo un Ampliamento o una forma nuova le mura vecchie restano dove sono (si vede la storia della città).
 // ⚓ ✈️ Navi ferme nel Porto e aerei fermi nell'Aeroporto si riparano del 10% a giro.
-// Le regole dei Quartieri, dei Granai e del Mercato sono in js/regni.js.
+// Le regole dei Quartieri, delle Dispense e del Mercato sono in js/regni.js.
 (function (DM) {
   'use strict';
   const T = () => DM.TROOPS;
@@ -222,7 +222,7 @@
     try { return deploy0.apply(this, arguments); } finally { DM.SPAWN_R[c.k] = old; }
   };
 
-  // ======== i bot: Quartieri, Granai, Officina, Caserma, Mura e il Mercato ========
+  // ======== i bot: Quartieri, Dispense, Officina, Caserma, Mura e il Mercato ========
   DM.botCityMore = function (G, o, botCity) {
     if (!on(G) || G.p !== o) return;
     let acts = 0;

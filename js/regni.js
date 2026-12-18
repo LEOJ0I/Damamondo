@@ -6,8 +6,8 @@
   DM.FIELD = { campo: { w: .15, h: .1, m: 2000, name: 'Campo' }, all: { w: .2, h: .15, m: 3000, name: 'Allevamento' },
     // 🏗️ gli edifici della città (prima ondata, 17 dicembre): dentro una tua Città o Capitale, uno per tipo
     // (17 dicembre, seconda ondata: «max» è quanti se ne mettono in una città; 0 = nessun limite, solo lo spazio)
-    quart: { w: .15, h: .11, m: 3000, name: 'Quartiere', city: 1, ico: '🏘️', max: 0, what: '8 case: il limite degli abitanti della città sale di 1.000' },
-    granaio: { w: .08, h: .06, m: 8000, name: 'Granaio', pl: 'Granai', city: 1, ico: '🏚️', max: 4, what: 'la scorta della città tiene 12 giri in più (6 senza Granai, 18 con uno, 30 con due…)' },
+    quart: { w: .15, h: .11, m: 3000, name: 'Quartiere', pl: 'Quartieri', city: 1, ico: '🏘️', max: 0, what: '8 case: il limite degli abitanti della città sale di 1.000' },
+    granaio: { w: .08, h: .06, m: 8000, name: 'Dispensa', pl: 'Dispense', fem: 1, city: 1, ico: '🥫', what: 'la scorta della città tiene 500 t in più (quante Dispense vuoi)' },   // (la chiave resta «granaio»: prima si chiamava Granaio)
     pozzo: { w: .045, h: .045, m: 5000, name: 'Pozzo', city: 1, ico: '🪣', max: 1, what: 'con il cibo in più la città cresce del 2% a giro invece dell’1%' },
     mercato: { w: .09, h: .07, m: 10000, name: 'Mercato', city: 1, ico: '🛒', max: 1, what: 'qui vendi il cibo della scorta quando vuoi tu (100 soldi la tonnellata, le cozze il triplo): tocca il Municipio' },
     officina: { w: .07, h: .055, m: 8000, name: 'Officina', pl: 'Officine', fem: 1, city: 1, ico: '🔧', max: 3, what: 'ripara 500 di vita alla città e 200 agli edifici collegati e alle mura a ogni giro; costruire in città costa il 20% in meno' },
@@ -78,7 +78,7 @@
     return out;
   };
   const biome = (G, x, y) => DM.zoomBiome ? DM.zoomBiome(G, x, y) : DM.bAt(G, x, y);
-  // il nome di quello che metti: «Campo di grano», «Allevamento di mucche», «Granaio»
+  // il nome di quello che metti: «Campo di grano», «Allevamento di mucche», «Dispensa»
   DM.fieldLabel = (k, food) => isCityB(k) || k === 'reti' ? DM.FIELD[k].name : (k === 'campo' ? 'Campo di ' : 'Allevamento di ') + food;
   // la città che c'è intorno (una tua Città o la Capitale, con dentro il punto)
   const CITY_IN = CITY_IN0, PLAZA = { cap: .1, citta: .075 };
@@ -172,7 +172,7 @@
     if (mx && nk >= mx) { const F = DM.FIELD[k]; return { err: mx === 1 ? 'Questa città ha già ' + (F.fem ? 'la sua ' : 'il suo ') + F.name + (F.fem ? ' (una per città).' : ' (uno per città).') : 'Questa città ha già ' + mx + ' ' + (F.pl || F.name) + ' (il massimo).' }; }
     if (roadSegs(G).some(q => segRectDist(f, q) < .04)) return { err: 'Così copri la strada: spostalo un po’.' };
     const other = (G.fields || []).find(z => z !== skip && overlap(f, DM.fieldRect(z), .008));
-    if (other) return { err: 'C’è già ' + (isCityB(other.k) ? 'il ' + DM.FIELD[other.k].name : other.k === 'campo' ? 'un Campo' : 'un Allevamento') + ': spostalo un po’.' };
+    if (other) return { err: 'C’è già ' + (isCityB(other.k) ? (DM.FIELD[other.k].fem ? 'la ' : 'il ') + DM.FIELD[other.k].name : other.k === 'campo' ? 'un Campo' : 'un Allevamento') + ': spostalo un po’.' };
     if ((G.walls || []).some(w => segRectDist(f, [w.x1, w.y1, w.x2, w.y2]) < .02)) return { err: 'Così copri le mura: spostalo un po’.' };
     return { linked: true, food: [DM.FIELD[k].name, DM.FIELD[k].ico], city: s };
   }
@@ -245,7 +245,7 @@
     const f = { id, o: G.p, k, x: +x.toFixed(3), y: +y.toFixed(3), a: +(a || 0).toFixed(3), f: c.food[0] };
     if (c.city) f.c = c.city.id;
     G.fields.push(f);
-    return { f, msg: c.food[1] + ' ' + DM.fieldLabel(k, c.food[0]) + ' costruito (' + DM.fmtN(price) + ' soldi' + (price < F.m ? ', con lo sconto dell’Officina' : '') + ').' + (F.city ? ' ' + F.what[0].toUpperCase() + F.what.slice(1) + '.' : c.linked ? '' : ' Non è collegato: il cibo resterà qui finché non arriva una strada o un Carro.') };
+    return { f, msg: c.food[1] + ' ' + DM.fieldLabel(k, c.food[0]) + ' costruit' + (F.fem ? 'a' : 'o') + ' (' + DM.fmtN(price) + ' soldi' + (price < F.m ? ', con lo sconto dell’Officina' : '') + ').' + (F.city ? ' ' + F.what[0].toUpperCase() + F.what.slice(1) + '.' : c.linked ? '' : ' Non è collegato: il cibo resterà qui finché non arriva una strada o un Carro.') };
   };
   // 🔧 con un'Officina in città costruire lì costa il 20% in meno (una volta sola, anche con più Officine)
   DM.OFF_SCONTO = .8;
@@ -339,7 +339,7 @@
     g.fillStyle = '#6d4c2f'; g.beginPath(); g.ellipse(w / 2 + .012, 0, .018, .007, 0, 0, 7); g.fill();
     g.fillStyle = col; g.fillRect(w / 2 + .006, -.004, .01, .008);
   }
-  // 🏗️ Granaio (fienile col tetto del giocatore), Pozzo (pietra e acqua), Mercato (bancarelle a righe)
+  // 🏗️ Dispensa (fienile col tetto del giocatore), Pozzo (pietra e acqua), Mercato (bancarelle a righe)
   function drawCityB(g, k, w, h, col) {
     if (k !== 'quart') { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-w / 2 + .006, -h / 2 + .007, w, h); }
     if (k === 'granaio') {
@@ -415,7 +415,7 @@
   DM.FOOD = {
     eat: .015, pop: { cap: 6000, citta: 3000, acc: 300 }, troop: 5,
     keep: 6, start: 8, startGiri: 12,                    // un edificio tiene 6 giri del suo consumo; si comincia con 8 giri di scorta (nei primi 12 giri ci stanno)
-    keepGranaio: 12, growPozzo: .02, sell: 100,          // ogni Granaio 12 giri in più; col Pozzo cresce del 2%; il Mercato: soldi per tonnellata
+    dispensa: 500, growPozzo: .02, sell: 100,           // ogni Dispensa 500 t in più (18 dicembre: prima il Granaio, 12 giri); col Pozzo cresce del 2%; il Mercato: soldi per tonnellata
     house: 1000, quartBase: { cap: 8, citta: 4 }, accMax: 1000, sellKeep: 3,   // 🏘️ un Quartiere = 1.000 abitanti; quelli di partenza; il Mercato tiene 3 giri
     campo: { pri: 8, est: 20, aut: 32, inv: 0 },         // un Campo in Pianura (circa 90 ettari): si semina, cresce, il raccolto, niente
     patateInv: 6,                                        // d'inverno le patate (Montagna) si conservano: 6 t
@@ -444,11 +444,12 @@
   const popSite = s => !!FD.pop[s.k] && !s.par;
   const mainOf = (G, s) => s && s.par ? DM.siteById(G, s.par) || s : s;
   const needOf = s => (s.pop || 0) * FD.eat;
-  let G0 = null;   // la partita del turno di cibo (per sapere se la città ha il Granaio)
-  const keepOf = s => { const n = G0 ? DM.cityCount(G0, s, 'granaio') : 0; return n ? FD.keep + FD.keepGranaio * n : G0 && (G0.round || 1) <= FD.startGiri ? FD.start : FD.keep; };   // ogni Granaio: 12 giri in più
+  let G0 = null;   // la partita del turno di cibo (per sapere quante Dispense ha la città)
+  const keepOf = s => G0 && (G0.round || 1) <= FD.startGiri ? FD.start : FD.keep;   // la scorta di base: 6 giri (8 all'inizio)
+  const nDisp = s => G0 ? DM.cityCount(G0, s, 'granaio') : 0;
   // 🏘️ il limite degli abitanti: 1.000 per Quartiere (Accampamenti: 1.000 fissi)
   DM.popLimit = (G, s) => s.k === 'acc' ? FD.accMax : (DM.cityCount(G, s, 'quart') + (s.qMiss || 0)) * FD.house;   // all'inizio ci stanno gli 8 giri di scorta
-  const cap = s => needOf(s) * keepOf(s);
+  const cap = s => needOf(s) * keepOf(s) + FD.dispensa * nDisp(s);   // la base (in giri, scritta in tonnellate) + 500 t per Dispensa
   const r1 = v => Math.round(v * 10) / 10;
   DM.fmtT = v => (v >= 100 ? DM.fmtN(Math.round(v)) : String(r1(v)).replace('.', ',')) + ' t';
 
@@ -694,7 +695,7 @@
     if (Math.hypot(c.x - s.x, c.y - s.y) > FD.cartNear) return 'Il veicolo deve essere entro 1 cm dalla città.';
     G0 = G;
     const room = Math.max(0, cap(s) - (s.cibo || 0)), n = r1(Math.min(c.cg.cibo, room, qty > 0 ? qty : Infinity));
-    if (n < .1) return 'La scorta di questa città è piena' + (DM.cityHas(G, s, 'granaio') ? '.' : ' (un Granaio ne tiene di più).');
+    if (n < .1) return 'La scorta di questa città è piena' + (DM.cityHas(G, s, 'granaio') ? ' (ogni Dispensa in più tiene 500 t).' : ' (una Dispensa ne tiene 500 t in più).');
     c.cg.cibo = r1(c.cg.cibo - n); s.cibo = (s.cibo || 0) + n;
     return (s.o !== c.o ? '🎁 Consegnate a ' + G.names[s.o] + ' ' : 'Scaricate ') + fmtQ(n) + ' di cibo' + (c.cg.cibo > 0 ? ' (la scorta è piena: ' + fmtQ(c.cg.cibo) + ' restano sul Carro).' : '.');
   };
@@ -731,7 +732,7 @@
     G.sites.filter(z => z.o === s.o && z.k === 'staz').forEach(z => { if (portNet(G, N, s.o, z) === n) prod += FD.cozze; });
     const need = n.sites.reduce((t, z) => t + needOf(z), 0), have = n.sites.reduce((t, z) => t + (z.cibo || 0), 0);
     const giri = need > 0 ? Math.floor(have / need) : 99;
-    return { pop: s.pop, base: POP(s.k), cibo: s.cibo || 0, need: needOf(s), giri, prod, netNeed: need, many: n.sites.length, fame: !!s.fame, cresce: !!s.grew, full: !!s.full, lim: DM.popLimit(G, s), cz: s.cz || 0, keep: keepOf(s), edifici: DM.CITY_B.filter(k => DM.cityHas(G, s, k)), col: giri >= 6 ? '#1f9a43' : giri >= 3 ? '#c98a0c' : '#d9342b' };
+    return { pop: s.pop, base: POP(s.k), cibo: s.cibo || 0, need: needOf(s), giri, prod, netNeed: need, many: n.sites.length, fame: !!s.fame, cresce: !!s.grew, full: !!s.full, lim: DM.popLimit(G, s), cz: s.cz || 0, keep: keepOf(s), baseT: needOf(s) * keepOf(s), disp: nDisp(s), capT: cap(s), edifici: DM.CITY_B.filter(k => DM.cityHas(G, s, k)), col: giri >= 6 ? '#1f9a43' : giri >= 3 ? '#c98a0c' : '#d9342b' };
   };
   // la rendita dipende dagli abitanti (una città affamata perde gente, e quindi soldi)
   // (con più gente cresce più piano: il doppio degli abitanti = una volta e mezza i soldi)
@@ -766,7 +767,7 @@
     let placed = 0;
     G.sites.filter(s => s.o === o && target[s.k]).forEach(s => {
       const have = (G.fields || []).filter(f => f.o === o && !isCityB(f.k) && Math.hypot(f.x - s.x, f.y - s.y) < siteR(s) + 1).length;
-      if (have >= target[s.k]) { if (!placed && !DM.cityHas(G, s, 'granaio') && botCity(G, s, 'granaio')) placed++; return; }   // poi il Granaio
+      if (have >= target[s.k]) { if (!placed && !DM.cityHas(G, s, 'granaio') && botCity(G, s, 'granaio')) placed++; return; }   // poi la Dispensa
       const R = siteR(s), k = have % 4 === 3 ? 'reti' : have % 3 === 2 ? 'all' : 'campo';
       for (let r = R + .15; r < R + .9 && placed < 2; r += .06) for (let i = 0; i < 20 && placed < 2; i++) {
         const a = i / 20 * Math.PI * 2 + r * 5, x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r, ang = DM.fieldAngle(G, x, y);
