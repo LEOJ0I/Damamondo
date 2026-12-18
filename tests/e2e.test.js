@@ -2450,6 +2450,15 @@ test('🧪 Regni (prova): il bottone 🔍 apre la mappa vista da vicino (20 volt
   await p.mouse.move(box.x + 200, box.y + 300); await p.mouse.down(); await p.mouse.move(box.x + 100, box.y + 300, { steps: 4 }); await p.mouse.up();
   assert.ok((await p.evaluate(() => DM.zoomState().x)) > z0.x, 'trascinando a sinistra si va a destra');
   await shot('regni-zoom', p);
+  // ⚔️ un esercito: una pedina per truppa; toccandone una si dice chi è
+  const pt = await p.evaluate(() => {
+    const G = DM.game, z = DM.zoomState(), A = ['S', 'S', 'S', 'T'].map(t => DM.addUnit(G, t, 0, z.x, z.y)); DM.formArmy(G, A);
+    const q = DM.zoomArmy(G, A[0]).pawns[1], cv = document.getElementById('zc'), r = cv.getBoundingClientRect();
+    DM.zoomDraw(); return [r.left + cv.clientWidth / 2 + (q.x - z.x) * z.s, r.top + cv.clientHeight / 2 + (q.y - z.y) * z.s, DM.zoomArmy(G, A[0]).pawns.length];
+  });
+  assert.equal(pt[2], 4);
+  await p.mouse.click(pt[0], pt[1]);
+  await p.waitForFunction(() => /🪖 .*Esercito \d+ \(4 truppe\)/.test(document.getElementById('zvm').textContent));
   await p.click('#zvx');
   await p.waitForFunction(() => !DM.zoomState().on && document.getElementById('zv').hidden);
   assert.deepEqual(errs, []);

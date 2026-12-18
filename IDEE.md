@@ -1144,6 +1144,11 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
 - **Le perdite restano** sulla mappa grande, anche i danni alle mura.
 - **L'assedio per fame** (quello che c'è già) continua a funzionare insieme.
 - **Il bot** deve saper attaccare e difendere negli assedi.
+- **FATTO il passo 1 (18 dicembre), nel 🧪 Laboratorio:** nello zoom ogni truppa ha la sua pedina. Un esercito sta in
+  file intorno al suo punto, girate verso dove stava andando (fermo: verso nord): davanti i fanti, poi chi tira da
+  lontano, poi medici e meccanici, poi i mezzi e in fondo l'artiglieria. Nessuna pedina finisce in acqua (le navi a
+  terra): cerca il posto libero più vicino. Sopra c'è il cartello «⚔️ Esercito N · quante truppe». Toccando una pedina
+  si legge chi è, di chi è, quanta vita ha e in che esercito sta. Per ora si guardano soltanto: mosse e spari col passo 2.
 - **I passi:** 1) gli eserciti visti da vicino nello zoom; 2) l'assedio completo (zona, mosse e spari, come finisce,
   rinforzi, terzi giocatori, più assedi insieme), con anteprime a metà; 3) il bot che sa assediare e difendere.
 - **La Battaglia in Regni:** per ora no (deciso il 17 dicembre). Gli eserciti che si incontrano combattono sulla mappa

@@ -2,7 +2,8 @@
 // Col 🧪 Laboratorio acceso, il bottone 🔍 (sotto + e −) apre una mappa a parte: lo stesso mondo, 20 volte più vicino
 // (1 cm della mappa = 20 cm da vicino). Lo schermo si oscura un attimo e si rientra nella mappa ravvicinata; «⬅ Esci» torna indietro.
 // Per ora si guarda soltanto: il terreno con i suoi dettagli (erba, alberi, rocce, canne, onde), le città con le case e la piazza,
-// le miniere, gli accampamenti, i porti, le strade e le truppe. Gli edifici piccoli (campi, allevamenti) arriveranno qui.
+// le miniere, gli accampamenti, i porti, le strade e le truppe: ogni truppa ha la sua pedina, e gli eserciti stanno in file
+// col cartello del numero (⚔️ primo passo dell'Assedio in Regni); toccando una pedina si legge chi è e quanta vita ha.
 // Il terreno è quello della mappa (DM.bAt), con i bordi resi morbidi da un rumore fine: niente sorprese tra le due mappe.
 (function (DM) {
   'use strict';
@@ -46,6 +47,51 @@
     return { R, plaza, houses: out, streets: 4 + Math.floor(h2(s.id, 1, 17) * 3), rot: h2(s.id, 2, 18) * Math.PI, hx, hy };
   };
 
+  // ---- ⚔️ gli eserciti visti da vicino: le pedine una per una, in file (primo passo dell'Assedio in Regni) ----
+  // Sulla mappa grande un esercito è un pallino solo; qui ogni truppa ha la sua pedina. Le file guardano dove l'esercito
+  // stava andando (da dove veniva a dove è adesso; fermo: verso nord). Davanti chi colpisce da vicino, dietro chi tira da
+  // lontano e le macchine. Una pedina non finisce nell'acqua (le navi non finiscono a terra): cerca il posto libero più vicino.
+  DM.ZOOM_PAWN = .022;   // il raggio di una pedina, in cm di mappa (circa 11 pixel allo zoom di partenza)
+  DM.ZOOM_GAP = .06;     // la distanza tra due pedine
+  const FORM = new Map();
+  DM.zoomArmy = function (G, u) {
+    const A = DM.armyOf(G, u).filter(v => !v.carried);
+    const key = A.map(v => v.id + ':' + v.t).join(',') + '|' + u.x + ',' + u.y + '|' + u.px + ',' + u.py;
+    if (FORM.has(key)) return FORM.get(key);
+    const T = DM.TROOPS, rank = v => { const d = T[v.t] || {}; return d.veh ? 3 + (d.range > 2 ? 1 : 0) : !d.range ? 2 : d.range > 1.5 ? 1 : 0; };   // fanti, tiratori, medici e meccanici, mezzi, artiglieria
+    const list = A.slice().sort((a, b) => rank(a) - rank(b) || ((T[b.t] || {}).hp || 0) - ((T[a.t] || {}).hp || 0) || a.id - b.id);
+    let dx = u.x - u.px, dy = u.y - u.py, L = Math.hypot(dx, dy);
+    if (L < .05) { dx = 0; dy = -1; L = 1; }
+    dx /= L; dy /= L;
+    const n = list.length, cols = Math.max(1, Math.min(n, Math.ceil(Math.sqrt(n * 1.6)))), rows = Math.ceil(n / cols), S = DM.ZOOM_GAP;
+    // un punto della griglia (c di lato, r all'indietro) diventa un punto della mappa
+    const at = (c, r) => { const a = c * S, b = ((rows - 1) / 2 - r) * S; return [u.x - dy * a + dx * b, u.y + dx * a + dy * b]; };
+    const ok = (v, p) => {
+      if (p[0] < 0 || p[1] < 0 || p[0] > DM.W || p[1] > DM.H) return false;
+      const k = T[v.t] && T[v.t].kind; if (k === 'air') return true;
+      const w = DM.WATER.includes(DM.zoomBiome(G, p[0], p[1])) && DM.zoomBiome(G, p[0], p[1]) !== 'I';
+      return k === 'sea' ? w : !w;
+    };
+    const used = new Set(), out = [], K = cols + 4;
+    list.forEach((v, i) => {
+      const r = Math.floor(i / cols), inRow = Math.min(cols, n - r * cols), c = i % cols - (inRow - 1) / 2;   // l'ultima fila sta al centro
+      let best = null, bd = 1e9;
+      const id0 = c + ',' + r;
+      if (!used.has(id0) && ok(v, at(c, r))) best = [c, r];
+      else for (let rr = r - K; rr <= r + K; rr++) for (let cc = c - K; cc <= c + K; cc++) {
+        const id = cc + ',' + rr, d = Math.hypot(cc - c, (rr - r) * 1.05);
+        if (d < bd && !used.has(id) && ok(v, at(cc, rr))) { bd = d; best = [cc, rr]; }
+      }
+      if (!best) best = [c, r];   // nessun posto buono vicino: resta nella sua fila
+      used.add(best[0] + ',' + best[1]);
+      const p = at(best[0], best[1]);
+      out.push({ u: v, x: p[0], y: p[1] });
+    });
+    const res = { pawns: out, dx, dy, n };
+    if (FORM.size > 300) FORM.clear();
+    FORM.set(key, res);
+    return res;
+  };
   if (typeof document === 'undefined') return;   // nelle prove senza browser basta il terreno
 
   const $ = id => document.getElementById(id);
@@ -325,6 +371,24 @@
     flag(g, hx, hy - .035, .07, col);
   }
 
+  // la pedina toccata nello zoom (per dire cos'è)
+  DM.zoomPawnAt = function (G, x, y, me) {
+    let best = null, bd = Math.max(DM.ZOOM_PAWN * 1.6, 14 / V.s);
+    const seen = new Set();
+    G.units.forEach(u => {
+      if (u.carried || (DM.hiddenFrom && DM.hiddenFrom(G, u, me)) || (u.g && seen.has(u.g))) return;
+      if (u.g) seen.add(u.g);
+      if (Math.hypot(u.x - x, u.y - y) > 3) return;
+      DM.zoomArmy(G, u).pawns.forEach(p => { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } });
+    });
+    return best;
+  };
+  function pawnMsg(G, p) {
+    const v = p.u, T = DM.TROOPS[v.t] || {}, A = v.g ? DM.armyOf(G, v) : null;
+    return '🪖 ' + DM.trName(v.t, v.o) + ' di ' + G.names[v.o] + ' · ❤️ ' + DM.fmtN(Math.max(0, Math.round(v.hp))) + '/' + DM.fmtN(T.hp || v.hp) +
+      (A ? ' · Esercito ' + v.an + ' (' + A.length + ' truppe)' : '');
+  }
+
   // ---- disegno ----
   function draw() {
     const G = DM.game, cv = $('zc');
@@ -383,13 +447,24 @@
     });
     // 🏗️ gli edifici delle città (sopra le vie e le case)
     (G.fields || []).forEach(f => { if (DM.FIELD[f.k].city && vis(f.x, f.y, .2)) DM.drawField(g, f, true); });
-    // le truppe: pedine piccole (come da lontano), dove sono
-    const me = DM.viewer ? DM.viewer(G) : G.p;
+    // ⚔️ le truppe: una pedina per truppa; gli eserciti in file, col cartello del numero
+    const me = DM.viewer ? DM.viewer(G) : G.p, seen = new Set(), signs = [];
+    const pr = Math.max(DM.ZOOM_PAWN, 6 / s), k = pr / .42;   // drawUnit disegna pedine di raggio 0,42: si rimpiccioliscono
     G.units.forEach(u => {
-      if (u.carried || !vis(u.x, u.y, .2) || (DM.hiddenFrom && DM.hiddenFrom(G, u, me))) return;
-      const k = 15 / (.42 * s);
-      g.save(); g.translate(u.x, u.y); g.scale(k, k); g.translate(-u.x, -u.y);
-      DM.drawUnit(g, G, u, 1000, true, {}); g.restore();
+      if (u.carried || (DM.hiddenFrom && DM.hiddenFrom(G, u, me))) return;
+      if (u.g) { if (seen.has(u.g)) return; seen.add(u.g); }
+      if (!vis(u.x, u.y, u.g ? 1 : .2)) return;
+      const F = DM.zoomArmy(G, u);
+      F.pawns.forEach(p => {
+        if (!vis(p.x, p.y, .05)) return;
+        const v = Object.assign({}, p.u, { x: p.x, y: p.y, g: 0 });
+        g.save(); g.translate(p.x, p.y); g.scale(k, k); g.translate(-p.x, -p.y);
+        DM.drawUnit(g, G, v, 1000, true, { moved: p.u.o === G.p && p.u.m, picked: V.selU && V.selU.u === p.u }); g.restore();
+      });
+      if (u.g) {   // il cartello sopra la fila più alta
+        const top = F.pawns.reduce((a, p) => p.y < a.y ? p : a, F.pawns[0]);
+        signs.push({ x: F.pawns.reduce((t, p) => t + p.x, 0) / F.pawns.length, y: top.y - pr * 2.2, t: '⚔️ Esercito ' + u.an + ' · ' + F.n, o: u.o });
+      }
     });
     // il campo che stai mettendo: al centro dello schermo; il bordo verde (collegato), arancione (non collegato) o rosso (non si può)
     if (V.mode === 'place') {
@@ -457,6 +532,13 @@
         g.font = 'bold 13px sans-serif'; g.strokeText(t, x, y + 18); g.fillStyle = own ? I.col : '#3b2a1a'; g.fillText(t, x, y + 18);
         g.fillStyle = '#3b2a1a'; g.font = 'bold 15px sans-serif';
       }
+    });
+    g.font = 'bold 12px sans-serif';   // ⚔️ i cartelli degli eserciti
+    signs.forEach(c => {
+      const x = (c.x - x0) * s, y = (c.y - y0) * s, w = g.measureText(c.t).width + 12;
+      g.fillStyle = col(c.o); g.strokeStyle = '#fff'; g.lineWidth = 2;
+      g.beginPath(); if (g.roundRect) g.roundRect(x - w / 2, y - 10, w, 20, 6); else g.rect(x - w / 2, y - 10, w, 20); g.fill(); g.stroke();
+      g.fillStyle = '#fff'; g.fillText(c.t, x, y + 1);
     });
     const t = $('zvt'); if (t) t.textContent = '🔍 Da vicino · ' + Math.round(s / DM.ZOOM_CM) + ' volte';
     bar(G);
@@ -555,7 +637,7 @@
     return DM.seaText(G, x, y);
   }
   const ZACT = {
-    build: () => { V.mode = 'pick'; V.selF = null; V.selM = null; V.msg = ''; },
+    build: () => { V.mode = 'pick'; V.selF = null; V.selM = null; V.selU = null; V.msg = ''; },
     k: k => { V.k = k; V.mode = 'place'; V.rot = 0; V.auto = true; V.msg = ''; },
     rot: () => { V.rot = ((V.rot || 0) + Math.PI / 6) % Math.PI; V.msg = ''; },
     put: () => {
@@ -602,7 +684,7 @@
     amp: () => { const r = DM.amplia(DM.game, V.selM); V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg; if (!r.err && DM.redraw) DM.redraw(); },
     sell: q => { const r = DM.sellFood(DM.game, V.selM, q); V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg; if (!r.err && DM.redraw) DM.redraw(); },
     del: () => { const G = DM.game; V.msg = DM.removeField(G, V.selF); V.selF = null; if (DM.redraw) DM.redraw(); },
-    desel: () => { V.selF = null; V.selM = null; V.msg = ''; }
+    desel: () => { V.selF = null; V.selM = null; V.selU = null; V.msg = ''; }
   };
   function shapeCheck() { const G = DM.game; V.check = V.selM && G ? DM.shapeCheck(G, V.selM, V.shp) : {}; }
   DM.zoomAct = (k, arg) => { if (ZACT[k]) { ZACT[k](arg); draw(); } };
@@ -611,6 +693,9 @@
     const G = DM.game, cv = $('zc');
     if (!G || V.mode) return;
     const x = V.x + (px - cv.clientWidth / 2) / V.s, y = V.y + (py - cv.clientHeight / 2) / V.s;
+    const me = DM.viewer ? DM.viewer(G) : G.p;
+    V.selU = DM.zoomPawnAt(G, x, y, me);   // ⚔️ una pedina: si dice chi è
+    if (V.selU) { V.selF = null; V.selM = null; V.msg = pawnMsg(G, V.selU); draw(); return; }
     V.selF = DM.fieldAt(G, x, y); V.selM = !V.selF && DM.hallAt ? DM.hallAt(G, x, y) : null; V.msg = !V.selF && !V.selM && DM.seaText ? seaMsg(G, x, y) : ''; draw();
   }
 

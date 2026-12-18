@@ -27,3 +27,23 @@ test('da vicino: le città hanno le case (sempre le stesse, sulla terra, senza s
   });
   assert.equal(DM.ZOOM_K, 20);
 });
+
+test('da vicino: un esercito si vede truppa per truppa, in file, senza pedine sovrapposte né in acqua', () => {
+  const G = testGame({ np: 2 });
+  const cap = G.sites.find(s => s.k === 'cap' && s.o === 0);
+  const ts = ['S', 'S', 'S', 'S', 'S', 'S', 'I', 'I', 'D', 'T', 'T', 'H'];
+  const A = ts.map(t => DM.addUnit(G, t, 0, cap.x, cap.y));
+  G.p = 0; const f = DM.formArmy(G, A); assert.ok(!f.err, f.err);
+  const F = DM.zoomArmy(G, A[0]);
+  assert.equal(F.pawns.length, A.length, 'una pedina per truppa');
+  assert.deepEqual(new Set(F.pawns.map(p => p.u.id)).size, A.length);
+  F.pawns.forEach((p, i) => F.pawns.slice(i + 1).forEach(q => assert.ok(Math.hypot(p.x - q.x, p.y - q.y) >= DM.ZOOM_PAWN * 2 * .95, 'non si toccano')));
+  F.pawns.forEach(p => { assert.ok(Math.hypot(p.x - cap.x, p.y - cap.y) < .5, 'vicino all’esercito'); assert.ok(!DM.WATER.includes(DM.zoomBiome(G, p.x, p.y)), 'non in acqua'); });
+  assert.deepEqual(DM.zoomArmy(G, A[3]), F, 'sempre le stesse file');
+  // fermo guarda a nord: i Fanti (davanti) stanno più a nord delle macchine (dietro)
+  const y = t => { const P = F.pawns.filter(p => p.u.t === t); return P.reduce((s, p) => s + p.y, 0) / P.length; };
+  assert.ok(y('S') < y('T'), 'i Soldati davanti, i carri dietro');
+  // una truppa sola: una pedina, dove sta
+  const u = DM.addUnit(G, 'S', 0, cap.x + 1, cap.y);
+  assert.deepEqual(DM.zoomArmy(G, u).pawns.map(p => [p.x, p.y]), [[u.x, u.y]]);
+});
