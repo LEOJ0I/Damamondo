@@ -243,3 +243,26 @@ test('Assedio in Regni: ritirata; un terzo giocatore riceve l’avviso prima di 
   DM.moveUnit(G, t, tx, ty);
   assert.ok((S2.th || []).includes(2));
 });
+
+test('Assedio in Regni: sulla torre sale una truppa che tira da lontano, con la gittata doppia; le tue mura ti fermano', () => {
+  const { G, c } = setup(), [x, y] = landAt(G, c, 1);
+  DM.addUnit(G, 'S', 0, x, y);
+  DM.rsCheck(G, 0);
+  const S = G.sieges[0];
+  const w = DM.ringWalls(G, c).find(z => !z.gate);
+  G.p = 1; c.inv.mon = 1e5;
+  assert.ok(DM.cityWallTower(G, w).msg);
+  const a = Math.atan2(w.y - c.y, w.x - c.x), d = DM.addUnit(G, 'S', 1, w.x - Math.cos(a) * .03, w.y - Math.sin(a) * .03);
+  d.sg = S.id;
+  assert.ok(!DM.rsEnter(G, S).err);
+  const r0 = DM.rsRange(G, d);
+  // le tue mura ti fermano (non è una Porta)
+  assert.match(DM.rsMove(G, d, w.x + Math.cos(a) * .03, w.y + Math.sin(a) * .03).err, /Porte/);
+  const r = DM.rsClimb(G, d);
+  assert.ok(r.msg, r.err);
+  assert.equal(d.tw, w.id);
+  assert.equal(DM.rsRange(G, d), r0 * 2);
+  // la torre crolla: si scende
+  DM.breakWall(G, w);
+  assert.ok(!d.tw);
+});

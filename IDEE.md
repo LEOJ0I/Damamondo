@@ -1215,6 +1215,20 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
     la zona dà l'avviso «⚠️ Attenzione: stai entrando in un assedio…»; toccando di nuovo lo stesso punto si entra.
     **Più assedi** insieme: uno per città.
   - Nessun edificio nuovo (quindi nessun limite nuovo).
+- **🚪 Porte e 🗼 Torri sulle mura della città (decise e FATTE il 18 dicembre, nel 🧪 Laboratorio; idea del giocatore):**
+  - **Le mura fermano tutti, anche le tue truppe** (sulla mappa grande e nello zoom): si passa solo dalle **Porte**,
+    le tue e quelle degli alleati. Così ha senso avere più Porte nella stessa città. Se tocchi un punto fuori (o
+    dentro) e c'è un tuo muro in mezzo, la truppa va da sola alla Porta più comoda e passa di lì. Anche i viaggi
+    sulle strade passano le mura solo dove c'è una Porta.
+  - **Una Porta arriva da sola** quando chiudi l'anello: sulla strada che porta più lontano (senza strade, verso il
+    tuo edificio più vicino). Non più una Porta per ogni strada. Le partite salvate tengono le Porte che hanno.
+  - Tocchi un pezzo di mura (🌾 Costruisci → 🧱 Mura): **«🚪 Porta» gratis** (750 di vita, metà di un muro: è il punto
+    debole), «🧱 Muro» per farla tornare un pezzo di mura (gratis); **«🗼 Torre» per 1.000 soldi** (2.000 in tutto col
+    muro; 3.000 di vita, il doppio). Una Torre non torna muro: si abbatte (gratis, i soldi non tornano).
+  - **Nell'assedio** una tua truppa che tira da lontano (anche le macchine da guerra; non il corpo a corpo) vicino a
+    una tua Torre libera fa «🗼 Sali» (una mossa): una per Torre, **gittata doppia**, chi le spara da fuori fa metà
+    danno (è dietro le mura). Muovendosi scende. Se la Torre crolla, cade giù.
+  - **Nessun limite** né per le Porte né per le Torri: il limite sono i pezzi di mura che hai.
 - **Il passo 3 (i bot negli assedi) si fa alla fine di Regni** (deciso il 18 dicembre): insieme a tutto il resto dei
   bot di Regni, così si allenano una volta sola con tutte le regole ferme. Dal bot della modalità Assedio si prendono
   le idee (corpo a corpo alle porte e alle mura, chi tira resta dietro, i difensori dal lato del nemico), non il

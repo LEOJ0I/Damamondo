@@ -2,8 +2,10 @@
 // 🔧 Officina (fino a 3 per città): ripara la città, gli edifici collegati e le mura; costruire in città costa il 20% in meno.
 // 🪖 Caserma (1 per città): riposo delle truppe vicine (+10% di vita a giro) e schieramento fino a 1,5 cm.
 // 📐 Ampliamento (nessun limite, ogni volta costa 5.000 in più): la zona della città +25%, +5.000 di vita.
-// 🧱 Mura della città: pezzi piccoli sul confine della città (1.000 l'uno, 1.500 di vita); dove passa una strada
-//    c'è una Porta. Le tue truppe passano, i nemici no (come le mura di sempre). Con l'anello chiuso la città è «murata».
+// 🧱 Mura della città: pezzi piccoli sul confine della città (1.000 l'uno, 1.500 di vita). Fermano tutti, anche le tue
+//    truppe: si passa solo dalle 🚪 Porte (le tue e quelle degli alleati). Chiuso l'anello, una Porta arriva da sola;
+//    poi ogni pezzo diventa Porta gratis (750 di vita) o 🗼 Torre per 1.000 (3.000 di vita; nell'assedio ci sale una
+//    truppa e tira il doppio più lontano). Nessun limite: solo i pezzi di mura. Con l'anello chiuso la città è «murata».
 //    Dopo un Ampliamento o una forma nuova le mura vecchie restano dove sono (si vede la storia della città).
 // ⚓ ✈️ Navi ferme nel Porto e aerei fermi nell'Aeroporto si riparano del 10% a giro.
 // Le regole dei Quartieri, delle Dispense e del Mercato sono in js/regni.js.
@@ -18,7 +20,7 @@
   DM.CAS = { heal: .1, near: 1, spawn: 1.5 };          // 🪖 riposo e schieramento
   DM.DOCK = { heal: .1, near: .3 };                    // ⚓ ✈️ nel Porto e nell'Aeroporto
   DM.AMP = { m: 25000, step: 5000, hp: 5000, r: [{ diamanti: 50, platino: 100 }, { diamanti: 50, argento: 200 }] };
-  DM.CWALL = { m: 1000, hp: 1500, len: .1, snap: .12 };
+  DM.CWALL = { m: 1000, hp: 1500, len: .1, snap: .12, gateHp: 750, towerM: 1000, towerHp: 3000 };
 
   // i soldi (e i materiali): dalla città e dagli edifici collegati a lei con le strade
   const invsOf = (G, s) => [s.inv].concat(DM.roadLinked ? DM.roadLinked(G, s).filter(z => z.inv && !(DM.roadBlocked && DM.roadBlocked(G, z))).map(z => z.inv) : []);
@@ -73,8 +75,6 @@
     return out;
   }
   const slotsFor = (G, s, rg) => slotsOf(ringOf(G, s, rg));
-  const roadParts = G => [].concat(...(G.roads || []).map(r => r.parts || [[r.x1, r.y1, r.x2, r.y2]]));
-  const isGate = (G, q) => roadParts(G).some(p => DM.segCross(q[0], q[1], q[2], q[3], p[0], p[1], p[2], p[3]));
   const wet = (G, x, y) => { const b = DM.bAt(G, x, y); return !b || DM.WATER.includes(b); };
   const slotWet = (G, q) => wet(G, (q[0] + q[2]) / 2, (q[1] + q[3]) / 2);
   const wRg = w => w.rg || 0;
@@ -113,10 +113,105 @@
     const id = G.walls.reduce((t, w) => Math.max(t, w.id), 0) + 1;
     const w = { id, o: s.o, x1: q[0], y1: q[1], x2: q[2], y2: q[3], x: (q[0] + q[2]) / 2, y: (q[1] + q[3]) / 2, hp: DM.CWALL.hp, mx: DM.CWALL.hp, up: false, cw: s.id, ci: i };
     if (rg) w.rg = rg;
-    if (isGate(G, q)) w.gate = true;
     G.walls.push(w);
     return w;
   }
+  // 🚪 chiuso l'anello, una Porta da sola: sulla strada che porta più lontano (se no verso il tuo edificio più vicino)
+  const kindHp = w => w.gate ? DM.CWALL.gateHp : w.tower ? DM.CWALL.towerHp : DM.CWALL.hp;
+  function setKind(w, k) {
+    const fr = Math.max(0, Math.min(1, w.hp / (w.mx || kindHp(w))));
+    delete w.gate; delete w.tower;
+    if (k) w[k] = true;
+    w.mx = kindHp(w); w.hp = Math.max(1, Math.round(fr * w.mx));
+  }
+  function autoGate(G, s, rg) {
+    const W = DM.ringWalls(G, s, rg);
+    if (!W.length || W.some(w => w.gate) || DM.ringMissing(G, s, rg).length) return null;
+    const far = w => Math.max(-1, ...(G.roads || []).filter(r => (r.parts || [[r.x1, r.y1, r.x2, r.y2]]).some(p => DM.segCross(w.x1, w.y1, w.x2, w.y2, p[0], p[1], p[2], p[3])))
+      .map(r => { const a = DM.siteById(G, r.a), b = DM.siteById(G, r.b), z = a && a.id !== s.id ? a : b; return z ? Math.hypot(z.x - s.x, z.y - s.y) : 0; }));
+    let g = W.slice().sort((a, b) => far(b) - far(a))[0];
+    if (far(g) < 0) {
+      const z = G.sites.filter(q => q.o === s.o && q !== s && q.par !== s.id).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
+      if (z) g = W.slice().sort((a, b) => Math.hypot(a.x - z.x, a.y - z.y) - Math.hypot(b.x - z.x, b.y - z.y))[0];
+    }
+    setKind(g, 'gate');
+    return g;
+  }
+  DM.cityAutoGate = autoGate;
+  const gateNote = g => g ? ' 🚪 Una Porta è arrivata da sola: le tue truppe escono ed entrano solo dalle Porte.' : '';
+  const mineWall = (G, w) => { const s = w && w.cw !== undefined && DM.siteById(G, w.cw); return on(G) && s && s.o === G.p ? s : null; };
+  DM.cityWallGate = function (G, w) {
+    const s = mineWall(G, w);
+    if (!s) return { err: 'Tocca un pezzo di mura di una tua città.' };
+    if (w.gate) return { err: 'È già una Porta.' };
+    if (w.tower) return { err: 'È una Torre: abbattila e rimetti il pezzo di mura.' };
+    setKind(w, 'gate');
+    return { msg: '🚪 Porta fatta (gratis): da qui passano le tue truppe e quelle degli alleati. Vita ' + DM.fmtN(w.hp) + ' su ' + DM.fmtN(w.mx) + '.' };
+  };
+  DM.cityWallPlain = function (G, w) {
+    const s = mineWall(G, w);
+    if (!s || !w.gate) return { err: 'Tocca una Porta di una tua città.' };
+    setKind(w, null);
+    return { msg: '🧱 La Porta torna un pezzo di mura (gratis).' + (DM.ringWalls(G, s).some(z => z.gate) ? '' : ' Attenzione: questa città non ha più Porte, le tue truppe non escono e non entrano.') };
+  };
+  DM.cityWallTower = function (G, w) {
+    const s = mineWall(G, w);
+    if (!s) return { err: 'Tocca un pezzo di mura di una tua città.' };
+    if (w.tower) return { err: 'È già una Torre.' };
+    if (w.gate) return { err: 'È una Porta: prima falla tornare un pezzo di mura.' };
+    if (!DM.pay(invsOf(G, s), [{ m: DM.CWALL.towerM, r: {} }])) return { err: 'Servono ' + DM.fmtN(DM.CWALL.towerM) + ' soldi in questa città (o negli edifici collegati).' };
+    setKind(w, 'tower');
+    return { msg: '🗼 Torre fatta (' + DM.fmtN(DM.CWALL.towerM) + ' soldi): vita ' + DM.fmtN(w.hp) + ' su ' + DM.fmtN(w.mx) + '. Nell’assedio ci sale una tua truppa e tira il doppio più lontano.' };
+  };
+  // le mura della città fermano tutti: si passa solo dalle Porte tue o degli alleati (solo in Regni, fuori dalla Battaglia)
+  const blk0 = DM.wallBlocker;
+  DM.wallBlocker = function (G, o, ax, ay, bx, by) {
+    if (!on(G)) return blk0.apply(this, arguments);
+    return (G.walls || []).find(w => (w.cw === undefined ? w.o !== o : !(w.gate && (w.o === o || (DM.allied && DM.allied(G, o, w.o))))) && DM.segCross(ax, ay, bx, by, w.x1, w.y1, w.x2, w.y2)) || null;
+  };
+  // fermati dalle tue mura: la truppa va da sola alla Porta più comoda e passa di lì
+  const ps0 = DM.planStraight;
+  DM.planStraight = function (G, us, tx, ty, budget) {
+    const r = ps0.apply(this, arguments);
+    if (!on(G) || !r.wall || r.wall.cw === undefined) return r;
+    const o = us[0].o, ok = w => w.gate && w.cw === r.wall.cw && (w.o === o || (DM.allied && DM.allied(G, o, w.o)));
+    const gates = (G.walls || []).filter(ok);
+    if (!gates.length) return r;
+    const mx = us.reduce((t, u) => t + u.x, 0) / us.length, my = us.reduce((t, u) => t + u.y, 0) / us.length;
+    const seg = (a, b, free) => {
+      const L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(L / .05));
+      let c = 0;
+      for (let q = 0; q < n; q++) {
+        const f = (q + .5) / n, x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
+        let v = Infinity; for (const u of us) v = Math.min(v, DM.speedAt(G, u, x, y));
+        if (!(v > 0)) return Infinity;
+        c += (L / n) / v;
+      }
+      return !free && DM.wallBlocker(G, o, a.x, a.y, b.x, b.y) ? Infinity : c;
+    };
+    let best = null;
+    gates.forEach(g => {
+      const dx = g.x2 - g.x1, dy = g.y2 - g.y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+      const sd = Math.sign(nx * (mx - g.x) + ny * (my - g.y)) || 1, e = .04;
+      const pts = [{ x: mx, y: my }, { x: g.x + nx * e * sd, y: g.y + ny * e * sd }, { x: g.x - nx * e * sd, y: g.y - ny * e * sd }, { x: tx, y: ty }];
+      const cs = [seg(pts[0], pts[1]), seg(pts[1], pts[2], true), seg(pts[2], pts[3])], tot = cs[0] + cs[1] + cs[2];
+      if (tot < Infinity && (!best || tot < best.tot)) best = { pts, cs, tot };
+    });
+    if (!best) return r;
+    let left = budget !== undefined ? budget : 1;
+    const out = [best.pts[0]];
+    for (let i = 1; i < 4; i++) {
+      const a = best.pts[i - 1], b = best.pts[i], c = best.cs[i - 1];
+      if (c <= left) { left -= c; out.push(b); continue; }
+      const k = left / c;
+      out.push({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }); left = 0;
+      break;
+    }
+    const end = out[out.length - 1];
+    if (Math.hypot(end.x - mx, end.y - my) < .05) return r;
+    return { dx: end.x - mx, dy: end.y - my, left, path: out, around: true, partial: Math.hypot(end.x - tx, end.y - ty) > .05 };
+  };
+
   const ringWord = (s, rg) => rg === curRg(s) ? 'L’anello' : 'L’anello vecchio';
   DM.buildCityWall = function (G, s, i, rg) {
     if (rg === undefined) rg = curRg(s);
@@ -124,7 +219,8 @@
     if (e) return { err: e };
     if (!DM.pay(invsOf(G, s), [{ m: DM.CWALL.m, r: {} }])) return { err: 'Servono ' + DM.fmtN(DM.CWALL.m) + ' soldi in questa città (o negli edifici collegati).' };
     const w = addWall(G, s, i, rg), miss = DM.ringMissing(G, s, rg).length;
-    return { w, msg: (w.gate ? '🚪 Porta costruita (qui passa una strada)' : '🧱 Pezzo di mura costruito') + ' (' + DM.fmtN(DM.CWALL.m) + ' soldi).' + (!miss ? ' 🏰 ' + ringWord(s, rg) + ' è chiuso' + (rg === curRg(s) ? ': ' + nm(s) + ' è murata!' : '.') : ' Mancano ' + miss + ' pezzi per chiudere ' + ringWord(s, rg).toLowerCase() + '.') };
+    const g = autoGate(G, s, rg);
+    return { w, msg: '🧱 Pezzo di mura costruito (' + DM.fmtN(DM.CWALL.m) + ' soldi).' + (!miss ? ' 🏰 ' + ringWord(s, rg) + ' è chiuso' + (rg === curRg(s) ? ': ' + nm(s) + ' è murata!' : '.') + gateNote(g) : ' Mancano ' + miss + ' pezzi per chiudere ' + ringWord(s, rg).toLowerCase() + '.') };
   };
   // i pezzi che mancano per chiudere un anello (l'acqua conta come chiusa)
   DM.ringMissing = (G, s, rg) => { if (rg === undefined) rg = curRg(s); const have = new Set(DM.ringWalls(G, s, rg).map(w => w.ci)), out = []; slotsFor(G, s, rg).forEach((q, i) => { if (!have.has(i) && !slotWet(G, q)) out.push(i); }); return out; };
@@ -138,8 +234,8 @@
     if (!list.length) return { err: DM.ringMissing(G, s, rg).length ? 'Dove mancano i pezzi c’è un nemico, un Campo o un edificio: liberali prima.' : 'L’anello è già chiuso.' };
     const m = list.length * DM.CWALL.m;
     if (!DM.pay(invsOf(G, s), [{ m, r: {} }])) return { err: 'Per chiudere l’anello servono ' + DM.fmtN(m) + ' soldi (' + list.length + ' pezzi da ' + DM.fmtN(DM.CWALL.m) + ') in questa città o negli edifici collegati.' };
-    const ws = list.map(i => addWall(G, s, i, rg)), g = ws.filter(w => w.gate).length, miss = DM.ringMissing(G, s, rg).length;
-    return { msg: '🧱 ' + ws.length + ' pezzi di mura' + (g ? ' (' + g + (g === 1 ? ' Porta' : ' Porte') + ')' : '') + ' per ' + DM.fmtN(m) + ' soldi.' + (!miss ? ' 🏰 ' + ringWord(s, rg) + ' è chiuso' + (rg === curRg(s) ? ': ' + nm(s) + ' è murata!' : '.') : ' Ne mancano ancora ' + miss + ' (c’è un nemico, un Campo o un edificio).') };
+    const ws = list.map(i => addWall(G, s, i, rg)), miss = DM.ringMissing(G, s, rg).length, g = autoGate(G, s, rg);
+    return { msg: '🧱 ' + ws.length + ' pezzi di mura per ' + DM.fmtN(m) + ' soldi.' + (!miss ? ' 🏰 ' + ringWord(s, rg) + ' è chiuso' + (rg === curRg(s) ? ': ' + nm(s) + ' è murata!' : '.') + gateNote(g) : ' Ne mancano ancora ' + miss + ' (c’è un nemico, un Campo o un edificio).') };
   };
   // 🔨 abbattere un pezzo di mura della tua città: gratis
   DM.razeCityWall = function (G, w) {
@@ -149,7 +245,7 @@
     G.walls = G.walls.filter(z => z !== w);
     if (wRg(w) !== curRg(s) && !DM.ringWalls(G, s, wRg(w)).length) s.old = (s.old || []).filter(r => r.rg !== wRg(w));   // l'anello vecchio è sparito
     if (s.old && !s.old.length) delete s.old;
-    return { msg: '🔨 ' + (w.gate ? 'Porta abbattuta' : 'Pezzo di mura abbattuto') + ' (gratis).' };
+    return { msg: '🔨 ' + (w.gate ? 'Porta abbattuta' : w.tower ? 'Torre abbattuta' : 'Pezzo di mura abbattuto') + ' (gratis).' };
   };
   // dopo un Ampliamento o una forma nuova: l'anello di adesso diventa un anello vecchio (se ha almeno un pezzo)
   function retire(G, s, O) {

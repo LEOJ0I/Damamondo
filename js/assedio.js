@@ -11,7 +11,7 @@
 // e nelle truppe (u.sg = l'assedio, u.zm / u.zs = il giro in cui si è mossa / ha sparato nello zoom).
 (function (DM) {
   'use strict';
-  DM.RS = { zone: 3, field: .2, mv: 20, sh: 20, K: 20, hallR: .03 };
+  DM.RS = { zone: 3, field: .2, mv: 20, sh: 20, K: 20, hallR: .03, climb: .06 };
   const T = () => DM.TROOPS;
   const isCity = s => s && (s.k === 'cap' || s.k === 'citta');
   const nm = (G, s) => s.name || (G.story && G.story.nm && G.story.nm[s.id]) || (s.k === 'cap' ? 'Capitale di ' + G.names[s.o] : 'Città di ' + G.names[s.o]);
@@ -109,7 +109,7 @@
   };
   // quanto va lontano una truppa con una mossa, e fin dove spara (in cm della mappa)
   DM.rsReach = (G, u) => (DM.speedAt ? DM.speedAt(G, u, u.x, u.y) : DM.baseSpeed(G, u.t, u.x, u.y, u.o)) / DM.RS.K;
-  DM.rsRange = (G, u) => DM.stat(G, u)[1] / DM.RS.K;
+  DM.rsRange = (G, u) => DM.stat(G, u)[1] / DM.RS.K * (u.tw ? 2 : 1);   // 🗼 sulla torre: il doppio
   const common = (G, u) => {
     const S = DM.rsOfUnit(G, u);
     if (!u || u.o !== G.p || !S) return { err: 'Tocca una tua truppa dell’assedio.' };
@@ -128,10 +128,38 @@
     if (DM.rsEdge(G, s, x, y) > DM.RS.zone) return { err: 'Fuori dalla zona dell’assedio.' };
     if (!DM.canStand(G, u.t, x, y, u.o)) return { err: 'Lì questa truppa non può stare.' };
     if (crowded(G, u, x, y)) return { err: 'C’è già un’altra truppa lì.' };
-    const w = DM.wallBetween && DM.wallBetween(G, u.o, u.x, u.y, x, y);
-    if (w) return { err: w.gate ? 'La porta è chiusa: prima abbattila.' : 'Ci sono le mura in mezzo: prima abbattile.' };
+    // le mura fermano tutti: le tue si passano solo dalle Porte; chi scende dalla torre passa il suo pezzo
+    const Gw = u.tw ? Object.assign({}, G, { walls: (G.walls || []).filter(z => z.id !== u.tw) }) : G;
+    const w = DM.wallBlocker(Gw, u.o, u.x, u.y, x, y);
+    if (w) {
+      const mine = w.o === u.o || (DM.allied && DM.allied(G, u.o, w.o));
+      return { err: mine ? 'Le tue mura: si passa solo dalle Porte (🚪).' : w.gate ? 'La porta è chiusa: prima abbattila.' : 'Ci sono le mura in mezzo: prima abbattile.' };
+    }
+    const down = !!u.tw;
+    delete u.tw;
     u.px = u.x; u.py = u.y; u.x = x; u.y = y; u.zm = G.round; S.mv[G.p]--;
-    return { msg: '🦶 ' + DM.trName(u.t, u.o) + ' si muove. Mosse rimaste: ' + S.mv[G.p] + '.' };
+    return { msg: '🦶 ' + DM.trName(u.t, u.o) + (down ? ' scende dalla torre.' : ' si muove.') + ' Mosse rimaste: ' + S.mv[G.p] + '.' };
+  };
+  // 🗼 salire su una tua torre (una truppa per torre; chi tira da lontano, anche le macchine da guerra): costa una mossa
+  DM.rsTowerNear = (G, u) => (G.walls || []).filter(w => w.tower && (w.o === u.o || (DM.allied && DM.allied(G, u.o, w.o))) && DM.segD(u.x, u.y, w) <= DM.RS.climb && !G.units.some(v => v !== u && v.tw === w.id))
+    .sort((a, b) => DM.segD(u.x, u.y, a) - DM.segD(u.x, u.y, b))[0] || null;
+  DM.rsClimbError = function (G, u) {
+    const c = common(G, u);
+    if (c.err) return c.err;
+    const t = T()[u.t];
+    if (u.tw) return 'È già sulla torre.';
+    if (!t.dmg || t.melee || t.siegeOnly || t.kind !== 'land') return DM.trName(u.t, u.o) + ' non sale sulle torri (ci salgono quelli che tirano da lontano).';
+    if (u.zm === G.round) return 'Questa truppa si è già mossa in questo turno.';
+    if (c.S.mv[G.p] <= 0) return 'Mosse finite in questo assedio.';
+    if (!DM.rsTowerNear(G, u)) return 'Nessuna tua torre libera qui vicino.';
+    return '';
+  };
+  DM.rsClimb = function (G, u) {
+    const e = DM.rsClimbError(G, u);
+    if (e) return { err: e };
+    const w = DM.rsTowerNear(G, u), S = DM.rsOfUnit(G, u);
+    u.px = u.x; u.py = u.y; u.x = w.x; u.y = w.y; u.tw = w.id; u.zm = G.round; S.mv[G.p]--;
+    return { msg: '🗼 ' + DM.trName(u.t, u.o) + ' sale sulla torre: tira il doppio più lontano. Mosse rimaste: ' + S.mv[G.p] + '.' };
   };
   // il bersaglio: { u } una truppa nemica, { w } un pezzo di mura nemico
   DM.rsShoot = function (G, u, tg) {
@@ -147,7 +175,7 @@
     if (o === G.p || (DM.allied && DM.allied(G, G.p, o))) return { err: 'Non si spara ai tuoi o agli alleati.' };
     const hl = tg.s ? DM.hallOf(tg.s) : null;
     const tx = tg.w ? (tg.w.x1 + tg.w.x2) / 2 : hl ? hl[0] : tgo.x, ty = tg.w ? (tg.w.y1 + tg.w.y2) / 2 : hl ? hl[1] : tgo.y;
-    const d = tg.w ? DM.segD(u.x, u.y, tg.w) : tg.f ? DM.fieldRectDist(tg.f, u.x, u.y) : tg.s ? Math.max(0, Math.hypot(tx - u.x, ty - u.y) - DM.RS.hallR) : Math.hypot(tx - u.x, ty - u.y), st = DM.stat(G, u), rg = st[1] / DM.RS.K;
+    const d = tg.w ? DM.segD(u.x, u.y, tg.w) : tg.f ? DM.fieldRectDist(tg.f, u.x, u.y) : tg.s ? Math.max(0, Math.hypot(tx - u.x, ty - u.y) - DM.RS.hallR) : Math.hypot(tx - u.x, ty - u.y), st = DM.stat(G, u), rg = DM.rsRange(G, u);
     if (d > rg + 1e-9) return { err: 'Fuori portata: questa truppa spara fino al cerchio rosso.' };
     if (t.minRange && d < t.minRange / DM.RS.K) return { err: DM.trName(u.t, u.o) + ': troppo vicino per tirare.' };
     const behind = !tg.w && !t.siege && t.kind !== 'air' && DM.wallBetween && !!DM.wallBetween(G, u.o, u.x, u.y, tx, ty);
@@ -281,7 +309,7 @@
     G.sieges = G.sieges.filter(S => {
       const s = DM.rsCity(G, S), ok = s && !s.ab && s.o === S.def && DM.rsUnits(G, S, S.att).length > 0;
       if (!ok) {
-        G.units.forEach(u => { if (u.sg === S.id) delete u.sg; });
+        G.units.forEach(u => { if (u.sg === S.id) { delete u.sg; delete u.tw; } });
         if (s && DM.addNews) DM.addNews(G, '🏳️', 'L’assedio è finito: ' + nm(G, s) + '.', [S.att, S.def].concat(S.th || []));
       }
       return ok;
@@ -337,7 +365,7 @@
   DM.rsRetreat = function (G, S) {
     if (!S || !DM.rsSide(G, S, G.p) || G.p === S.def) return { err: 'Da qui non ti ritiri: è la tua città.' };
     const us = DM.rsUnits(G, S, G.p);
-    us.forEach(u => { delete u.sg; u.rsNo = S.c; });
+    us.forEach(u => { delete u.sg; delete u.tw; u.rsNo = S.c; });
     if (S.th) S.th = S.th.filter(p => p !== G.p);
     const s = DM.rsCity(G, S), att = G.p === S.att;
     DM.rsTidy(G);
@@ -519,5 +547,15 @@
       cx.font = (.9 * sz) + 'px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('🏚️', s.x, s.y); cx.restore();
     }
     return r;
+  };
+
+  // 🗼 la torre crolla: chi c'era sopra resta lì, a terra
+  const brk0 = DM.breakWall;
+  DM.breakWall = function (G, w) {
+    const r = brk0.apply(this, arguments);
+    if (!G.regni || G.bat) return r;
+    const on = G.units.filter(u => u.tw === w.id);
+    on.forEach(u => { delete u.tw; });
+    return on.length ? r + ' ' + DM.trName(on[0].t, on[0].o) + ' cade giù dalla torre.' : r;
   };
 })(globalThis.DM = globalThis.DM || {});

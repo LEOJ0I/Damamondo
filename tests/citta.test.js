@@ -110,7 +110,7 @@ test('Città: l’Ampliamento (25.000, poi 30.000…) allarga la zona del 25% e 
   G.p = 1; assert.match(DM.amplia(G, cap).err, /tua/);
 });
 
-test('Città: le Mura a pezzi (1.000 l’uno, 1.500 di vita); la Porta dove passa la strada; i nemici non passano; anello chiuso = murata', () => {
+test('Città: le Mura a pezzi (1.000 l’uno, 1.500 di vita); chiuso l’anello una Porta sulla strada; i nemici non passano; anello chiuso = murata', () => {
   const G = regni(), cap = capOf(G, 0);
   rich(cap);
   G.roads = [{ id: 1, o: 0, a: cap.id, b: -1, x1: cap.x, y1: cap.y, x2: cap.x + 3, y2: cap.y }];
@@ -120,7 +120,7 @@ test('Città: le Mura a pezzi (1.000 l’uno, 1.500 di vita); la Porta dove pass
   assert.ok(!r.err, r.err);
   assert.equal(cap.inv.mon, m0 - 1000);
   assert.equal(r.w.hp, 1500);
-  assert.equal(r.w.gate, true, 'la strada passa di qui: è una Porta');
+  assert.ok(!r.w.gate, 'la Porta arriva solo con l’anello chiuso');
   assert.match(DM.buildCityWall(G, cap, sl.i).err, /c’è già/);
   assert.equal(DM.cityWalled(G, cap), false);
   const miss = DM.ringMissing(G, cap).length, m1 = cap.inv.mon;
@@ -129,6 +129,11 @@ test('Città: le Mura a pezzi (1.000 l’uno, 1.500 di vita); la Porta dove pass
   assert.equal(cap.inv.mon, m1 - miss * 1000);
   assert.equal(DM.cityWalled(G, cap), true);
   assert.match(ring.msg, /murata/);
+  assert.match(ring.msg, /Porta è arrivata da sola/);
+  const gs = DM.ringWalls(G, cap).filter(w => w.gate);
+  assert.equal(gs.length, 1, 'una Porta sola');
+  assert.equal(gs[0].ci, sl.i, 'sulla strada');
+  assert.equal(gs[0].hp, 750);
   // i nemici non attraversano l'anello, le truppe di casa sì
   assert.ok(DM.wallBetween(G, 1, cap.x + R + .5, cap.y + .2, cap.x, cap.y + .05));
   assert.ok(!DM.wallBetween(G, 0, cap.x + R + .5, cap.y + .2, cap.x, cap.y + .05));
@@ -195,4 +200,40 @@ test('Meccanico: ripara 300 ai mezzi di terra, non ai Soldati; nel Porto e nell�
 
 test('Città: la Foresta di alghe ha il nome nuovo', () => {
   assert.equal(DM.SEA_NAME.pos, '🌿 Foresta di alghe');
+});
+
+test('Città: Porte gratis e Torri per 1.000 sui pezzi di mura; le mura fermano anche le tue truppe, che passano dalle Porte', () => {
+  const G = regni(), cap = capOf(G, 0);
+  rich(cap);
+  G.roads = [];
+  G.fields = G.fields.filter(f => DM.FIELD[f.k].city);
+  G.units = G.units.filter(u => Math.hypot(u.x - cap.x, u.y - cap.y) > 4);
+  assert.ok(!DM.buildCityRing(G, cap).err);
+  const W = DM.ringWalls(G, cap);
+  assert.equal(W.filter(w => w.gate).length, 1, 'una Porta da sola');
+  const g0 = W.find(w => w.gate);
+  // 🚪 una Porta in più, gratis; 🗼 una Torre per 1.000
+  const w1 = W.find(w => !w.gate && Math.hypot(w.x - g0.x, w.y - g0.y) > .5), m0 = cap.inv.mon;
+  assert.match(DM.cityWallGate(G, w1).msg, /Porta fatta/);
+  assert.equal(cap.inv.mon, m0);
+  assert.deepEqual([w1.hp, w1.mx], [750, 750]);
+  assert.match(DM.cityWallPlain(G, w1).msg, /torna/);
+  assert.deepEqual([w1.hp, w1.mx], [1500, 1500]);
+  assert.match(DM.cityWallTower(G, w1).msg, /Torre fatta/);
+  assert.equal(cap.inv.mon, m0 - 1000);
+  assert.deepEqual([w1.hp, w1.mx], [3000, 3000]);
+  assert.match(DM.cityWallGate(G, w1).err, /Torre/);
+  // le mura fermano anche le tue truppe; dalla Porta si passa
+  const out = (w, k) => { const a = Math.atan2(w.y - cap.y, w.x - cap.x); return [w.x + Math.cos(a) * k, w.y + Math.sin(a) * k]; };
+  const [ix, iy] = out(w1, -.15), [ox, oy] = out(w1, .15);
+  assert.ok(DM.wallBlocker(G, 0, ix, iy, ox, oy), 'il tuo muro ti ferma');
+  const [gx, gy] = out(g0, -.15), [hx, hy] = out(g0, .15);
+  assert.ok(!DM.wallBlocker(G, 0, gx, gy, hx, hy), 'dalla tua Porta passi');
+  assert.ok(DM.wallBlocker(G, 1, gx, gy, hx, hy), 'il nemico no');
+  // una truppa dentro che va fuori: passa da sola dalla Porta
+  const u = DM.addUnit(G, 'S', 0, gx, gy);
+  G.moved = 0;
+  const [fx, fy] = out(g0, .8);
+  const m = DM.moveUnit(G, u, fx, fy);
+  assert.ok(DM.rsEdge(G, cap, u.x, u.y) > 0, 'è uscita: ' + DM.rsEdge(G, cap, u.x, u.y) + ' ' + m);
 });

@@ -429,6 +429,12 @@
       const k = w.cw !== undefined ? .5 : 1;
       g.lineCap = 'butt'; g.strokeStyle = w.gate ? '#5a3a1e' : '#6b6257'; g.lineWidth = .06 * k; g.beginPath(); g.moveTo(w.x1, w.y1); g.lineTo(w.x2, w.y2); g.stroke();
       g.strokeStyle = w.gate ? '#9a6a3a' : '#a59c8e'; g.lineWidth = .045 * k; g.stroke();
+      if (w.tower) {   // 🗼 la torre: un quadrato di pietra sul pezzo di mura
+        const a = Math.atan2(w.y2 - w.y1, w.x2 - w.x1), h = .03 * (w.cw !== undefined ? 1 : 2);
+        g.save(); g.translate(w.x, w.y); g.rotate(a); g.fillStyle = '#7d7468'; g.fillRect(-h, -h, 2 * h, 2 * h);
+        g.strokeStyle = '#4f483f'; g.lineWidth = Math.max(.003, 1.5 / s); g.strokeRect(-h, -h, 2 * h, 2 * h);
+        g.fillStyle = '#a59c8e'; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([i, j]) => g.fillRect(i * h * .7 - h * .2, j * h * .7 - h * .2, h * .4, h * .4)); g.restore();
+      }
       if (w.hp < (w.mx || 1) * .5) { g.strokeStyle = 'rgba(40,30,20,.6)'; g.lineWidth = .01; g.beginPath(); g.moveTo(w.x - .01, w.y - .01); g.lineTo(w.x + .01, w.y + .01); g.stroke(); }   // crepato
     });
     // 🔷 il confine delle tue città, sempre (leggero): dove si costruisce e dove vanno le mura
@@ -636,8 +642,9 @@
       if (!V.msg) msg = c.err ? '🟥 ' + c.err : (c.linked ? '🟩 ' : '🟧 ') + c.food[1] + ' ' + DM.fieldLabel(V.k, c.food[0]) + (DM.FIELD[V.k].city ? ': ' + DM.FIELD[V.k].what + '.' : c.linked ? ': collegato.' : ': non collegato, il cibo resterà qui finché non arriva una strada o un Carro.') + (V.k === 'reti' && !c.err && DM.fishYield ? ' ' + (DM.SEA_NAME[DM.seaKind(G, V.x, V.y)] || '💧 Fiume o lago') + ': ' + DM.fmtT(DM.fishYield(G, { x: V.x, y: V.y }, DM.seasonNow(G))) + ' a giro.' : '');
     } else if (V.mode === 'wall') {
       const sl = V.slot, c = V.check || {}, miss = sl ? DM.ringMissing(G, sl.s, sl.rg).length : 0, old = sl && sl.rg !== (sl.s.rg || 0);
-      html = (sl && sl.w ? '<button type="button" data-z="wraze">🔨 Abbatti<small>gratis</small></button>' : '<button type="button" class="go" data-z="wput">✅ Metti qui</button>') + (sl && miss ? `<button type="button" data-z="wring">⭕ Chiudi l’anello${old ? ' vecchio' : ''}<small>${miss} pezzi · ${DM.fmtN(DM.ringCost(G, sl.s, sl.rg))} soldi</small></button>` : '') + '<button type="button" data-z="off">✖ Basta</button>';
-      if (!V.msg) msg = sl && sl.w ? '🧱 ' + (sl.w.gate ? 'Porta' : 'Pezzo di mura') + (old ? ' delle mura vecchie' : '') + ': vita ' + DM.fmtN(sl.w.hp) + ' su ' + DM.fmtN(sl.w.mx || DM.CWALL.hp) + '. Abbatterlo è gratis.' : c.err ? '🟥 ' + c.err : '🟩 ' + (sl ? 'Pezzo di mura' + (old ? ' (sulle mura vecchie, la linea gialla)' : '') + ': 1.500 di vita, ' + DM.fmtN(DM.CWALL.m) + ' soldi. Le tue truppe passano, i nemici no. Dove passa una strada diventa una Porta.' : '');
+      const sw = sl && sl.w, tr = sw && !sw.gate && !sw.tower;
+      html = (sw ? (tr ? `<button type="button" data-z="wgate">🚪 Porta<small>gratis</small></button><button type="button" data-z="wtower">🗼 Torre<small>${DM.fmtN(DM.CWALL.towerM)} soldi</small></button>` : sw.gate ? '<button type="button" data-z="wplain">🧱 Muro<small>gratis</small></button>' : '') + '<button type="button" data-z="wraze">🔨 Abbatti<small>gratis</small></button>' : '<button type="button" class="go" data-z="wput">✅ Metti qui</button>') + (sl && miss ? `<button type="button" data-z="wring">⭕ Chiudi l’anello${old ? ' vecchio' : ''}<small>${miss} pezzi · ${DM.fmtN(DM.ringCost(G, sl.s, sl.rg))} soldi</small></button>` : '') + '<button type="button" data-z="off">✖ Basta</button>';
+      if (!V.msg) msg = sw ? (sw.gate ? '🚪 Porta' : sw.tower ? '🗼 Torre' : '🧱 Pezzo di mura') + (old ? ' delle mura vecchie' : '') + ': vita ' + DM.fmtN(sw.hp) + ' su ' + DM.fmtN(sw.mx || DM.CWALL.hp) + '.' + (tr ? ' Può diventare una Porta (gratis, ' + DM.fmtN(DM.CWALL.gateHp) + ' di vita: di qui passano le tue truppe) o una Torre (' + DM.fmtN(DM.CWALL.towerM) + ' soldi, ' + DM.fmtN(DM.CWALL.towerHp) + ' di vita: nell’assedio ci sale una truppa e tira il doppio più lontano).' : sw.gate ? ' Di qui passano le tue truppe e quelle degli alleati.' : ' Nell’assedio ci sale una tua truppa e tira il doppio più lontano.') + ' Abbatterlo è gratis.' : c.err ? '🟥 ' + c.err : '🟩 ' + (sl ? 'Pezzo di mura' + (old ? ' (sulle mura vecchie, la linea gialla)' : '') + ': ' + DM.fmtN(DM.CWALL.hp) + ' di vita, ' + DM.fmtN(DM.CWALL.m) + ' soldi. Ferma tutti, anche le tue truppe: si passa dalle Porte. Chiuso l’anello, una Porta arriva da sola; poi tocca un pezzo per farne una Porta o una Torre.' : '');
     } else if (V.mode === 'move' && V.selF) {
       html = '<button type="button" data-z="rot" aria-label="Gira">↻</button><button type="button" class="go" data-z="mput">✅ Mettilo qui</button><button type="button" data-z="off">✖ Basta</button>';
       const c = V.check || {};
@@ -710,6 +717,7 @@
     umove: () => { const u = V.selU && V.selU.u; V.msg = !u ? '' : u.zm !== DM.game.round ? '🦶 Tocca sulla mappa dove andare (dentro il cerchio bianco).' : 'Questa truppa si è già mossa: potrà muoversi al prossimo turno.'; },
     ushoot: () => { const u = V.selU && V.selU.u; if (!u) return; if (u.zs === DM.game.round) { V.msg = 'Questa truppa ha già sparato in questo turno.'; return; } V.zshoot = true; V.msg = ''; },
     zsoff: () => { V.zshoot = false; V.msg = 'Sparo annullato.'; },
+    uclimb: () => { const G = DM.game, u = V.selU && V.selU.u; if (!u) return; said(DM.rsClimb(G, u)); V.selU = G.units.includes(u) ? { u, x: u.x, y: u.y } : null; },
     ugroup: () => { const u = V.selU && V.selU.u; if (!u) return; V.grp = [u]; V.gshoot = false; V.selU = null; V.zshoot = false; V.msg = '👥 Gruppo: tocca le altre tue truppe da aggiungere (o usa «➕ Quelle vicine»), poi tocca dove andare.'; },
     gnear: () => { if (!V.grp) return; const n = V.grp.length; V.grp = DM.rsGroupGrow(DM.game, V.grp, false); V.msg = V.grp.length > n ? 'Aggiunte ' + (V.grp.length - n) + ' truppe vicine. Premi ancora per allargare il gruppo.' : 'Nessuna tua truppa vicina a quelle del gruppo.'; },
     gsame: () => { if (!V.grp) return; const n = V.grp.length; V.grp = DM.rsGroupGrow(DM.game, V.grp, true); V.msg = V.grp.length > n ? 'Aggiunte ' + (V.grp.length - n) + ' truppe dello stesso tipo.' : 'Nessuna truppa dello stesso tipo lì vicino.'; },
@@ -759,6 +767,9 @@
     draw: () => { V.mode = 'draw'; V.path = null; V.drawn = null; V.msg = ''; },
     dshrink: () => { V.drawn = DM.shrinkShape(DM.game, V.selM, V.drawn); V.msg = ''; },
     dput: () => { const G = DM.game, r = DM.setShape(G, V.selM, DM.drawnShape(G, V.selM, V.drawn)); V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg; if (!r.err) { V.mode = ''; V.drawn = null; if (DM.Sfx) DM.Sfx.play('select'); if (DM.redraw) DM.redraw(); } },
+    wgate: () => { const G = DM.game, sl = V.slot; if (!sl || !sl.w) return; const r = DM.cityWallGate(G, sl.w); V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg; if (!r.err && DM.redraw) DM.redraw(); },
+    wplain: () => { const G = DM.game, sl = V.slot; if (!sl || !sl.w) return; const r = DM.cityWallPlain(G, sl.w); V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg; if (!r.err && DM.redraw) DM.redraw(); },
+    wtower: () => { const G = DM.game, sl = V.slot; if (!sl || !sl.w) return; const r = DM.cityWallTower(G, sl.w); V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg; if (!r.err && DM.redraw) DM.redraw(); },
     wraze: () => { const G = DM.game, sl = V.slot; if (!sl || !sl.w) return; const r = DM.razeCityWall(G, sl.w); V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg; if (!r.err && DM.redraw) DM.redraw(); },
     amp: () => { const r = DM.amplia(DM.game, V.selM); V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg; if (!r.err && DM.redraw) DM.redraw(); },
     sell: q => { const r = DM.sellFood(DM.game, V.selM, q); V.msg = r.err ? '🟥 ' + r.err : '✅ ' + r.msg; if (!r.err && DM.redraw) DM.redraw(); },
@@ -840,13 +851,15 @@
     if (!u || !S || !G.units.includes(u) || V.grp || V.zshoot || V.mode || u.o !== G.p || !canAct(G) || !DM.rsInside(G, S, G.p)) { el.hidden = true; el.dataset.k = ''; return; }
     const t = DM.TROOPS[u.t], st = DM.stat(G, u), cm = n => String(Math.round(n * 10) / 10).replace('.', ','), K = DM.RS.K;
     const chip = (x, c) => `<span class="chip${c ? ' ' + c : ''}">${x}</span>`;
-    const c = [chip('⚔️ danno ' + DM.fmtN(st[0])), chip('🎯 gittata ' + cm(st[1]) + ' cm'), chip('🦶 ' + cm(DM.rsReach(G, u) * K) + ' cm qui (' + DM.BIOME_NAME[DM.bAt(G, u.x, u.y)] + ')')];
+    const c = [chip('⚔️ danno ' + DM.fmtN(st[0])), chip('🎯 gittata ' + cm(DM.rsRange(G, u) * K) + ' cm'), chip('🦶 ' + cm(DM.rsReach(G, u) * K) + ' cm qui (' + DM.BIOME_NAME[DM.bAt(G, u.x, u.y)] + ')')];
     c.push(u.zm !== G.round ? chip('1/1 mossa', 'gold') : chip('già mossa'));
     if (u.zs === G.round) c.push(chip('ha sparato'));
+    if (u.tw) c.push(chip('🗼 sulla torre: gittata doppia', 'gold'));
+    const climb = !u.tw && DM.rsClimbError && !DM.rsClimbError(G, u);
     const canMove = u.zm !== G.round && S.mv[G.p] > 0, canShoot = u.zs !== G.round && S.sh[G.p] > 0 && t.dmg > 0;
     const a = (act, ico, label, cls) => `<button type="button" class="${cls || ''}" data-z="${act}"><b>${ico}</b>${label}</button>`;
     const html = `<div class="bt"><b style="color:${(DM.PLAYER_COLORS || [])[u.o]}">${DM.trName(u.t, u.o)}</b><small>❤ ${DM.fmtN(u.hp)}/${DM.fmtN(u.mx || t.hp)}</small></div><div class="bc bs">${c.join('')}</div>` +
-      `<div class="ba">${a('umove', '🦶', 'Muovi', canMove ? 'go' : 'dim')}${t.dmg > 0 ? a('ushoot', '🎯', 'Spara', canShoot ? '' : 'dim') : ''}${a('ugroup', '👥', 'Gruppo')}${a('desel', '✕', 'Lascia')}</div>` +
+      `<div class="ba">${a('umove', '🦶', 'Muovi', canMove ? 'go' : 'dim')}${t.dmg > 0 ? a('ushoot', '🎯', 'Spara', canShoot ? '' : 'dim') : ''}${climb ? a('uclimb', '🗼', 'Sali', 'go') : ''}${a('ugroup', '👥', 'Gruppo')}${a('desel', '✕', 'Lascia')}</div>` +
       (!canShoot && t.dmg > 0 ? `<div class="bw">Spara: ${u.zs === G.round ? 'ha già sparato in questo turno.' : 'spari finiti in questo assedio.'}</div>` : '');
     if (el.dataset.k !== html) { el.innerHTML = html; el.dataset.k = html; }
     el.hidden = false;
