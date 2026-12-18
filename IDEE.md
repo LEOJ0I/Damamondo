@@ -1101,12 +1101,15 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
 3. L'Assedio dentro Regni (vedi sotto): è già tutto deciso, si costruisce per primo.
 3b. (FATTO il 18 dicembre) Subito dopo l'Assedio, tutto insieme: 🚢 le navi nuove (Corvetta, Corazzata, Portaerei), 🎖️ i gradi nuovi
    (Veterano ed Élite) e 🔱 il Sottomarino che fa 1.000 contro le navi.
+3c. **(deciso il 18 dicembre) Prima di andare avanti con Regni:** subito ⛵ i Navigatori più deboli, poi 🗺️ il
+   generatore 7 (la mappa nuova), poi 🔒 Carcere e Patibolo. Vedi «🗺️ Il generatore 7 e ⚖️ i kit» qui sotto.
 4. Contentezza e classi sociali, leggi e rivolta: **ideate tutte a parole il 17 dicembre** (sono tre pezzi dello
    stesso meccanismo: ogni legge fa arrabbiare qualche classe, e le classi arrabbiate fanno le rivolte). Si
    costruiscono dopo l'Assedio: prima contentezza e leggi insieme, poi la rivolta. (Il 17 dicembre per un momento
    erano state messe prima dell'Assedio; poi sono cresciute e si è deciso di fare prima l'Assedio, che era già pronto.)
 5. Culture, religioni, leggi, governo, dinastie.
-6. I bot che sanno fare tutto, e una partita di prova.
+6. I bot che sanno fare tutto, e una partita di prova. Insieme: il bilanciamento degli altri kit con le partite
+   tra bot (sulla mappa definitiva).
 - **Uscita per tutti: verso maggio 2027** (deciso in un'altra chat, ricordato il 18 dicembre). Prima esce dal
   🧪 Laboratorio; online col Laboratorio si può già giocare (si possono fare partite di prova con gli amici). Le idee
   «dopo tutto» (giocatori nuovi a metà partita, stati fantoccio, rivoluzionari) possono arrivare dopo l'uscita.
@@ -1255,6 +1258,49 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
 - **La Battaglia in Regni:** per ora no (deciso il 17 dicembre). Gli eserciti che si incontrano combattono sulla mappa
   grande come adesso. Dopo il passo 2 se ne riparla: con lo stesso sistema della zona si potrebbe fare una battaglia
   in campo aperto **a scelta** («⚔️ Combattiamo qui»), mai obbligatoria.
+
+### 🗺️ Il generatore 7 e ⚖️ i kit (chat del 18 dicembre; da fare)
+**L'ordine (deciso il 18 dicembre):**
+1. ⛵ **I Navigatori più deboli**, subito: è un lavoro piccolo e oggi rovina le partite vere (anche nel Damamondo
+   normale). Non serve aspettare la mappa nuova.
+2. 🗺️ **Il generatore 7**, prima del Carcere e della contentezza: in Regni tante cose dipendono dalla geografia
+   (confini lungo fiumi e creste, culture, religioni, rivolte), così le proviamo già sulle mappe vere; ed è un lavoro
+   lungo che va provato bene prima dell'uscita di maggio.
+3. ⚖️ **Gli altri kit alla fine**, insieme all'allenamento dei bot: la mappa sarà quella definitiva e i bot giocano
+   meglio.
+
+**⛵ I Navigatori (il kit più forte, visto giocando):** partono con 15 Soldati, 4 Navi, 1 Elicottero,
+10 Accampamenti e 2 Aeroporti: un esercito pronto dal primo giro che si muove ovunque e schiaccia gli altri prima
+che facciano miniere ed esercito. Il giocatore l'aveva pensato come **kit esploratore** (navi ed Elicottero per
+andare in altri continenti e portare gli esploratori). Proposta di Claude, **i numeri si decidono insieme**:
+4 Navi → 1 Nave + 1 Nave Carro (porta tanto ma spara 100: nave da esplorazione); 15 Soldati → 6-8;
+10 Accampamenti → 3; 2 Aeroporti → 1; l'Elicottero resta. Vale ovunque (i kit si scelgono in tutte le modalità).
+Gli altri kit (Tribù, Minatori, Mercanti, Maghi) si controllano poi con tante partite tra bot (un bot però non
+sfrutta i Navigatori come una persona: per loro conta quello che ha visto il giocatore).
+
+**🗺️ Il generatore 7 (per tutte le partite nuove, provato prima nel 🧪 Laboratorio; le partite salvate e gli
+scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come adesso):**
+- **Coste meno tonde:** più seghettate come nelle cartine vere, ma non troppo (sembra strano). A due livelli: curve
+  grandi (golfi e sporgenze) e un seghettato piccolo solo sulla costa. Si sceglie tra 3 prove (poco, medio, tanto).
+- **Le «tante isole»:** prendere spunto **dal foglio in basso a sinistra della mappa originale (quello disegnato dal
+  giocatore)**: isole di grandezze diverse (medie con le montagne e un lago nel mezzo, tante piccole intorno, qualcuna
+  lunga), a gruppi e non sparse come polvere. Solo uno spunto: nel frattempo sono arrivati tanti biomi nuovi.
+- **Le forme nuove** (come «timbri» sopra il continente): 🏞️ penisole (le preferite del giocatore: con una cresta di
+  montagne nel mezzo, come l'Italia; in Regni strategiche), 🪨 promontori, 🌊 golfi e baie, ↔️ stretti e canali,
+  🏝️ arcipelaghi. **Mai troppo grandi o irrealistiche:** ognuna ha una grandezza minima e massima e un numero
+  massimo per mappa. Numeri di partenza (mappa 60 × 42): penisola 4-8 cm × 1,5-3 (1-3 per mappa), promontorio
+  1-3 cm (2-5), golfo 3-6 cm (1-3), baia 1-2 cm (2-5), stretto largo 0,5-1,5 cm (0-2).
+- **Fiumi e laghi (il difetto di oggi, nel Damamondo normale e nel Classico; in Regni c'è uguale):** oggi fiumi e
+  laghi sono messi «a caso» sopra la terra e non sanno dove sono il mare e le montagne. Per questo a volte un lago
+  nasce attaccato al mare (40-70% del bordo sul mare), un pezzo di fiume resta su un'isola chiuso dal mare, e
+  qualche lago viene enorme. Nel generatore 7: i laghi stanno almeno a 1 cm dal mare, con una grandezza massima
+  (3-4 cm) e più piccoli di oggi; se un lago tocca il mare diventa una baia o un golfo. I **fiumi veri** nascono in
+  montagna o in collina e scendono fino al mare o a un lago, senza pezzi staccati (così anche i confini sono più
+  sensati).
+- **Da controllare:** le strade e la navigazione dei bot con stretti e penisole; le capitali sempre abbastanza
+  lontane e con spazio intorno.
+- **Come si prova:** un foglio con 12 mappe una accanto all'altra, per vedere subito se qualcosa viene troppo grande,
+  troppo strano o tutto uguale.
 
 ### 👑 Dinastie, re e personaggi (chat del 15 dicembre; da fare)
 **Deciso:**
