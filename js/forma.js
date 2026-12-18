@@ -129,7 +129,7 @@
       const F = DM.FIELD[f.k];
       if (!F || F.sea) continue;
       const Q = corners(f), ins = Q.map(q => pip(P, q[0], q[1]));
-      if (f.c === s.id && f.k !== 'quart' && !fits(G, s, f, P)) return { err: 'Il ' + F.name + ' resterebbe fuori: spostalo prima (o scegli un’altra forma).' };
+      if (f.c === s.id && f.k !== 'quart' && !fits(G, s, f, P)) return { err: (F.fem ? 'La ' : 'Il ') + F.name + ' resterebbe fuori: spostalo prima (o scegli un’altra forma).' };
       if (f.c === undefined && Math.hypot(f.x - s.x, f.y - s.y) < 3 && (ins.some(Boolean) && ins.some(v => !v) || Q.some(q => edgeDist(P, q[0], q[1]) < .03))) return { err: 'C’è ' + (f.k === 'campo' ? 'un Campo' : 'un Allevamento') + ' sul bordo nuovo: spostalo prima.' };
     }
     return { cost: DM.shapeCost(s), pts: P };

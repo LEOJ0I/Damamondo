@@ -269,7 +269,7 @@
     // la piazza
     g.fillStyle = '#ddd0ad'; g.beginPath(); g.arc(X, Y, C.plaza, 0, 7); g.fill();
     g.strokeStyle = '#b9a67c'; g.lineWidth = .004; g.stroke();
-    // 🏗️ le case sotto un edificio della città (Granaio, Pozzo, Mercato) lasciano il posto
+    // 🏗️ le case sotto un edificio della città (Dispensa, Pozzo, Mercato) lasciano il posto
     const cb = (G.fields || []).filter(f => f.c === s.id && DM.fieldRectDist);
     C.houses.forEach(h => { if (!cb.some(f => DM.fieldRectDist(f, h[0], h[1]) < h[2] * .85)) house(g, h); });
     // il palazzo (Capitale) o il municipio, col tetto del colore del giocatore e la bandiera
