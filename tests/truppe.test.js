@@ -10,7 +10,7 @@ const army = (...us) => { const g = 900 + us[0].id; us.forEach(u => { u.g = g; u
 test('Truppe nuove: solo in Regni (e mai nelle pagine pubbliche)', () => {
   const G = regni();
   assert.equal(DM.TROOP_KEYS, 'SNETUCXA', 'la lista pubblica non cambia');
-  assert.equal(DM.troopKeys(G), 'SNETUCXAIDYHmWJbk');
+  assert.equal(DM.troopKeys(G), 'SNETUCXAIDYHmWJbkvqp');
   assert.equal(DM.banned(G, 'I'), false);
   G.regni = 0;
   assert.equal(DM.troopKeys(G), 'SNETUCXA');
@@ -119,26 +119,40 @@ test('Medico: cura 50 chi va a piedi (anche sé stesso), non i mezzi; non spara'
   assert.match(DM.heal(G, d), /già sparato|curato/);
 });
 
-test('Gradi: dopo 3 colpi Veterano (+10%), dopo 8 Élite (+25%)', () => {
+test('Gradi: ⭐ Veterano dopo 24 giri e la sua impresa, 🌟 Élite dopo 48 giri e l’impresa più grande', () => {
   const G = regni();
   const s = DM.addUnit(G, 'S', 0, 35, 25), e = DM.addUnit(G, 'T', 1, 36, 25);
-  let last = '';
-  for (let i = 0; i < 3; i++) { ready(G); last = DM.shoot(G, s, e.x, e.y); }
-  assert.match(last, /Veterano/);
+  e.hp = e.mx = 1e6;
+  assert.equal(s.b0, 25);
+  // 5 giri di battaglia (regola generale), ma non sono ancora passati 24 giri: niente grado
+  for (let i = 0; i < 5; i++) { G.round = 25 + i; ready(G); DM.shoot(G, s, e.x, e.y); }
+  assert.equal(s.gx.fr, 5);
+  assert.ok(!s.gr);
+  assert.match(DM.gradeChip(G, s), /⭐ Veterano: 4\/24 giri · 5\/5 giri in battaglia/);
+  G.round = 49; G.p = 0;
+  DM.gradeCheck(G, s);
   assert.equal(s.gr, 1); assert.equal(s.mx, 110); assert.equal(s.hp, 110);
   assert.equal(DM.stat(G, s)[0], 77);
-  for (let i = 0; i < 5; i++) { ready(G); last = DM.shoot(G, s, e.x, e.y); }
-  assert.match(last, /Élite/);
+  // l'Élite: altri giri (48 in tutto), 15 giri in battaglia e una ferita grave
+  for (let i = 0; i < 10; i++) { G.round = 50 + i; ready(G); DM.shoot(G, s, e.x, e.y); }
+  G.round = 73; DM.gradeCheck(G, s);
+  assert.equal(s.gr, 1, 'manca la ferita grave');
+  s.hp = 40; DM.gradeHit(G, e, s);
+  DM.gradeCheck(G, s);
   assert.equal(s.gr, 2); assert.equal(s.mx, 125);
   assert.equal(DM.stat(G, s)[0], 88);
-  // il Carrarmato di Regni parte da 3.500
-  const t = DM.addUnit(G, 'T', 0, 34, 25);
-  for (let i = 0; i < 3; i++) { ready(G); DM.shoot(G, t, e.x, e.y); }
-  assert.equal(t.mx, 3850);
-  // fuori da Regni niente gradi
+  // il Fante anticarro: 2 mezzi distrutti
+  const f = DM.addUnit(G, 'I', 0, 35, 26);
+  for (let i = 0; i < 2; i++) { G.units = G.units.filter(u => !(u.o === 1 && u.t === 'S')); const t = DM.addUnit(G, 'T', 1, 35.5, 26); t.hp = 100; ready(G); DM.shoot(G, f, t.x, t.y); }   // (via l'autista del primo)
+  assert.equal(f.gx.kv, 2);
+  assert.match(DM.gradeChip(G, f), /2\/2 mezzi distrutti/);
+  G.round += 24; DM.gradeCheck(G, f);
+  assert.equal(f.gr, 1);
+  // Carro: niente gradi; fuori da Regni niente gradi
+  assert.equal(DM.gradeChip(G, DM.addUnit(G, 'C', 0, 34, 24)), '');
   G.regni = 0;
   const s2 = DM.addUnit(G, 'S', 0, 35, 24);
-  for (let i = 0; i < 3; i++) { ready(G); DM.shoot(G, s2, e.x, e.y); }
+  for (let i = 0; i < 5; i++) { ready(G); DM.shoot(G, s2, e.x, e.y); }
   assert.equal(s2.gr, undefined);
 });
 

@@ -855,6 +855,7 @@
     c.push(u.zm !== G.round ? chip('1/1 mossa', 'gold') : chip('già mossa'));
     if (u.zs === G.round) c.push(chip('ha sparato'));
     if (u.tw) c.push(chip('🗼 sulla torre: gittata doppia', 'gold'));
+    if (DM.gradeChip && DM.gradeChip(G, u)) c.push(chip(DM.gradeChip(G, u), u.gr ? 'grade gold' : 'grade'));
     const climb = !u.tw && DM.rsClimbError && !DM.rsClimbError(G, u);
     const canMove = u.zm !== G.round && S.mv[G.p] > 0, canShoot = u.zs !== G.round && S.sh[G.p] > 0 && t.dmg > 0;
     const a = (act, ico, label, cls) => `<button type="button" class="${cls || ''}" data-z="${act}"><b>${ico}</b>${label}</button>`;

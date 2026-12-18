@@ -406,7 +406,8 @@
     const can = G.units.filter(u => u !== v && !DM.boardError(G, v, u));
     let h = T[v.t].riders ? `<br>In groppa: ${on.length ? DM.composition(on) : 'nessuno'} (${on.length} su ${DM.TROOP_CAP[v.t]})` + (v.zz ? ' · 💤 dorme nella Tana' : '')   // Medioevo: i Maghi in groppa al Drago
       : T[v.t].seats ? `<br>A bordo: ${on.length ? DM.composition(on) : 'nessuno'} (${on.length} su ${T[v.t].seats} truppe a piedi)`   // 🧪 Assedio: la torre d'assedio
-      : `<br>A bordo: ${on.length ? DM.composition(on) : 'nessuno'} (${DM.aboardPts(G, v)}/${DM.TROOP_CAP[v.t]} punti truppa)`;
+      : `<br>A bordo: ${on.length ? DM.composition(on) : 'nessuno'} (${DM.aboardPts(G, v)}/${DM.TROOP_CAP[v.t]} punti truppa)` +
+        (T[v.t].hangar && DM.hangarOf ? ` · 🛫 hangar: ${DM.hangarOf(G, v).filter(z => z.t === 'J').length}/${T[v.t].hangar.J} Caccia, ${DM.hangarOf(G, v).filter(z => z.t === 'E').length}/${T[v.t].hangar.E} Elicotteri` : '');   // 🧪 👑 la Portaerei
     h += row(on.map(u => btn('unboard', 'Fai scendere ' + DM.trName(u.t, u.o), v.id + ':' + u.id)).join(''));
     h += row(can.map(u => btn('board', 'Fai salire ' + DM.trName(u.t, u.o) + (u.cg || DM.aboard(G, u).length ? ' (carico)' : ''), v.id + ':' + u.id)).join(''));
     return h;
@@ -818,6 +819,7 @@
     if (u.oc) c.push(chip('in territorio nemico da ' + u.oc + ' giri'));
     if (u.cg && DM.cargoPts(u.cg) > 0) c.push(chip('📦 ' + DM.fmtInv(u.cg)));
     A.filter(v => v.hn).forEach(v => c.unshift(chip('⭐ ' + esc(v.hn), 'gold')));   // 📜 gli eroi (🧪 la Storia)
+    if (!u.g && DM.gradeChip && DM.gradeChip(G, u)) c.push(chip(DM.gradeChip(G, u), u.gr ? 'grade gold' : 'grade'));   // 🧪 👑 Regni: i gradi
     if (G.bat && G.bat.siege && DM.siegeChip && DM.siegeChip(G, u)) c.push(chip(DM.siegeChip(G, u)));   // 🧪 Assedio: sulla torre, sulla scala
     if (G.bat && G.bat.hist && DM.histChip && DM.histChip(G, u)) c.push(chip(DM.histChip(G, u)));   // 🧪 Battaglie storiche (Gerusalemme: la torre che brucia)
     if (u.o !== G.p) c.push(chip(G.names[u.o]));

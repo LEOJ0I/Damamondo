@@ -193,8 +193,10 @@
       if (t.vsAir && ta.kind === 'air') dmg *= t.vsAir;
       if (ta.shield && t.arrow) dmg = Math.round(dmg * ta.shield);
       if (ta.armor && !t.bolt && !(t.siege && !t.siegeOnly)) dmg = Math.round(dmg * ta.armor);
+      if (DM.hitMul) dmg = Math.round(dmg * DM.hitMul(G, u, v));
       if (behind) dmg = Math.ceil(dmg / 20) * 10;
       v.hp -= dmg;
+      if (DM.gradeHit) DM.gradeHit(G, u, v);
       msg = '🎯 ' + DM.trName(u.t, u.o) + ' colpisce ' + DM.trName(v.t, v.o) + ': ' + DM.fmtN(dmg) + ' danni' + (behind ? ' (dietro le mura: metà)' : '') + '.';
       const dead = DM.cleanupDead(G);
       msg += dead.length ? ' Distrutto!' : ' Vita rimasta ' + DM.fmtN(v.hp) + '.';
@@ -202,6 +204,7 @@
       dmg = Math.round(dmg * (t.siege || 1));
       if (behind) dmg = Math.ceil(dmg / 20) * 10;
       const note = behind ? ' (dietro le mura: metà)' : '';
+      if (DM.gradeStruct) DM.gradeStruct(G, u, dmg);
       if (tg.f) msg = '🎯 ' + DM.trName(u.t, u.o) + ' colpisce ' + fname(tg.f) + ': ' + DM.fmtN(dmg) + ' danni' + note + '.' + DM.hitField(G, tg.f, dmg);
       else {
         const z = tg.s, hn = z.k === 'cap' ? 'il Palazzo' : 'il Municipio';
@@ -212,6 +215,7 @@
       const w = tg.w;
       dmg = Math.round(dmg * (t.siege || 1));
       w.hp -= dmg;
+      if (DM.gradeStruct) DM.gradeStruct(G, u, dmg);
       msg = '🎯 ' + DM.trName(u.t, u.o) + ' colpisce ' + (w.gate ? 'la porta' : 'le mura') + ': ' + DM.fmtN(dmg) + ' danni.' + (w.hp <= 0 ? DM.breakWall(G, w) : ' Vita rimasta ' + DM.fmtN(w.hp) + '.');
     }
     return { msg: msg + ' Spari rimasti: ' + S.sh[G.p] + '.' + war };
