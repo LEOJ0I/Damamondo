@@ -1149,6 +1149,9 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
   lontano, poi medici e meccanici, poi i mezzi e in fondo l'artiglieria. Nessuna pedina finisce in acqua (le navi a
   terra): cerca il posto libero più vicino. Sopra c'è il cartello «⚔️ Esercito N · quante truppe». Toccando una pedina
   si legge chi è, di chi è, quanta vita ha e in che esercito sta. Per ora si guardano soltanto: mosse e spari col passo 2.
+- **Col passo 2 (deciso il 18 dicembre):** sotto le pedine ferite c'è una **barretta della vita** (verde, gialla, rossa),
+  così nell'assedio si vede subito chi sta per cadere. Le pedine sane non ce l'hanno. Niente nomi sopra le pedine (il
+  giocatore non li vuole: basta il disegno, e toccando la pedina si legge il nome).
 - **I passi:** 1) gli eserciti visti da vicino nello zoom; 2) l'assedio completo (zona, mosse e spari, come finisce,
   rinforzi, terzi giocatori, più assedi insieme), con anteprime a metà; 3) il bot che sa assediare e difendere.
 - **La Battaglia in Regni:** per ora no (deciso il 17 dicembre). Gli eserciti che si incontrano combattono sulla mappa
