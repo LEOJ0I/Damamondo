@@ -963,8 +963,46 @@ i mezzi temono i Fanti anticarro, chi vola teme Contraerea e Caccia, i Fanti tem
 - **Niente munizioni** (troppo complicato da seguire sul telefono).
 - **Il Carrarmato in Regni:** vita 3.500 (invece di 5.000) e colpisce 2 truppe (1.500 + 750). Prezzo uguale.
 - **Il Medico al posto della pozione Curatruppe** (e al posto dell'edificio Medici, tolto).
-- **I gradi** (proposta B): dopo 3 colpi la truppa diventa ⭐ Veterano (+10% vita e danno), dopo 8 🌟 Élite (+25%).
-  Una stellina sul pallino (argento Veterano, oro Élite) e un messaggio quando succede. Vale per tutte le truppe di Regni.
+- **I gradi** (proposta B, FATTA il 17 dicembre): dopo 3 colpi la truppa diventa ⭐ Veterano (+10% vita e danno), dopo
+  8 🌟 Élite (+25%). Una stellina sul pallino (argento Veterano, oro Élite) e un messaggio quando succede. Vale per
+  tutte le truppe di Regni. **Cambiata il 18 dicembre: vedi «🎖️ I gradi nuovi» qui sotto (da fare).**
+
+**🎖️ I gradi nuovi (decisi il 18 dicembre, nella chat a voce; da fare, solo in Regni)**
+- **Perché:** con 3 colpi diventavano veterane quasi tutte le truppe che combattono. Nella vita reale il **veterano**
+  è chi ha combattuto **a lungo**; l'**élite** sono le truppe scelte (come le forze speciali). Nel gioco l'Élite resta
+  il gradino sopra il Veterano, ma molto più difficile: così si capisce subito la scala recluta → veterano → élite,
+  senza edifici nuovi (un'Accademia che addestra a pagamento: idea per più avanti; la Caserma continua a non fare
+  veterani).
+- **⭐ Veterano:** almeno **24 giri di servizio** (1 anno, contati da quando la truppa è comprata) **e** la sua
+  **impresa** (vedi la tabella). Stare fermi in Caserma per un anno non basta.
+- **🌟 Élite:** solo un Veterano, dopo **altri 24 giri** (48 in tutto) **e** l'impresa più grande. Rarissima.
+- I bonus restano: +10% vita e danno il Veterano, +25% l'Élite. La stellina e il messaggio restano.
+- **Ogni truppa si guadagna il grado facendo il suo mestiere.** Chi non ha un mestiere chiaro usa la **regola
+  generale**: aver combattuto in tanti giri diversi (un giro conta se la truppa ha sparato o è stata colpita).
+- I numeri delle imprese sono proposte di Claude, da provare nel 🧪 Laboratorio (con i bot, come per le truppe):
+
+| Truppa | Impresa per ⭐ Veterano | Impresa per 🌟 Élite |
+|---|---|---|
+| Soldato | regola generale: ha combattuto in 5 giri | ha combattuto in 15 giri ed è sopravvissuto con meno di metà vita |
+| 🚀 Fante anticarro | ha distrutto 2 mezzi | ne ha distrutti 5 |
+| ⚕️ Medico | ha curato 1.000 di vita | ne ha curata 3.000 |
+| Carrarmato leggero | incursioni veloci: ha distrutto 3 truppe | ne ha distrutte 8 |
+| Carrarmato | ha distrutto 3 truppe | ne ha distrutte 8 |
+| Carrarmato pesante | sfondare: 5.000 di danno a edifici, mura o ponti | 15.000 |
+| Lanciarazzi multiplo | ha colpito 20 truppe (ogni truppa colpita conta) | 60 |
+| Contraerea | ha abbattuto 2 truppe che volano | 5 |
+| ✈️ Caccia | ha abbattuto 2 aerei o elicotteri | 5 |
+| 💣 Bombardiere | 10.000 di danno a edifici, mura o ponti | 30.000 |
+| Elicottero | sostegno sotto il fuoco: 5 sbarchi di truppe entro 3 cm da un nemico, o 3 truppe distrutte | 15 sbarchi, o 8 truppe |
+| Sottomarino | ha affondato 2 navi | 5 |
+| ⚓ Nave | regola generale: ha combattuto in 5 giri | 15 giri e sopravvissuta con meno di metà vita |
+| 🚤 Corvetta (quando arriva) | ha affondato 1 Sottomarino | 3 |
+| 🛡️ Corazzata (quando arriva) | ha bombardato: 10.000 di danno a città, coste o mura | 30.000 |
+| 🛫 Portaerei (quando arriva) | i suoi aerei, decollati da lei, hanno distrutto 5 truppe | 15 |
+
+- Carro, Nave Carro e Aereo Carro non combattono: niente gradi.
+- Le truppe già Veterane o Élite nelle partite salvate restano come sono.
+- Nel fumetto della truppa si vede a che punto è: «⭐ Veterano: 18/24 giri · 1/2 mezzi distrutti».
 - **Il Lanciarazzi non salta il turno** (non convinceva): invece non può tirare a chi è a meno di 1,5 cm (regola di
   Claude, scelta dal giocatore). Così ha bisogno di qualcuno davanti che lo protegga.
 - **Il Caccia fa 200 a terra** (non 0). **Il Carrarmato leggero ha anche lui il colpo su 2 truppe.**
