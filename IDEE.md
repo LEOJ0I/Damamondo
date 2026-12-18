@@ -1152,6 +1152,31 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
 - **Col passo 2 (deciso il 18 dicembre):** sotto le pedine ferite c'è una **barretta della vita** (verde, gialla, rossa),
   così nell'assedio si vede subito chi sta per cadere. Le pedine sane non ce l'hanno. Niente nomi sopra le pedine (il
   giocatore non li vuole: basta il disegno, e toccando la pedina si legge il nome).
+- **🏛️ Il Municipio, le rovine e le città abbandonate (deciso il 18 dicembre, da fare col passo 2; solo in Regni):**
+  - **La vita della città è la vita del Municipio** (10.000; il Palazzo della Capitale 20.000; +5.000 per ogni
+    Ampliamento, come oggi). Truppe e bombe sulla mappa grande colpiscono il Municipio.
+  - **A 0 la città non sparisce: diventa abbandonata.** Non produce niente: niente cibo, niente soldi, niente truppe,
+    non si costruisce. Case, edifici e mura restano; la scorta resta ferma; la gente resta ma non cresce. Resta
+    abbandonata **finché qualcuno non compra un Municipio nuovo** (nessun limite di giri).
+  - **Di chi diventa:** di chi ha distrutto il Municipio, **solo se ha una truppa di terra entro 1 cm**; se l'ha
+    distrutto da lontano (per esempio solo con le bombe), la città resta al vecchio padrone, abbandonata.
+  - **Il Municipio nuovo:** lo compra solo chi possiede la città, toccando la piazza nello zoom: **25.000 soldi** +
+    argento 250 e ferro 100 (oppure platino 100 e ferro 100), da una città collegata con le strade o portati da un Carro
+    (quella abbandonata non ha niente). Torna con la vita piena (Ampliamenti compresi).
+  - **Il Palazzo della Capitale distrutto:** la Capitale si sposta come oggi; la vecchia diventa una città abbandonata
+    e, ricomprata, ha un Municipio normale.
+  - **Nella Storia:** «Tolosa è stata abbandonata», «Tolosa rinasce», e quando una città cambia padrone così.
+  - Fuori da Regni non cambia niente: la città a 0 sparisce come adesso.
+- **🎯 Nello zoom si mirano anche gli edifici** (deciso il 18 dicembre, passo 2): campi, allevamenti, reti, Quartieri e
+  gli altri edifici della città, oltre a truppe, mura e Municipio. Ogni colpo è uno dei 20 spari, col danno normale
+  della truppa. **La vita di ogni edificio è metà del suo prezzo:** Campo 1.000, Allevamento 1.500, Reti 1.500,
+  Quartiere 1.500, Pozzo 2.500, Dispensa 4.000, Officina 4.000, Mercato 5.000, Caserma 6.000.
+  - Le «case» sono i **Quartieri** (quelli da 1.000 abitanti): un Quartiere distrutto toglie i suoi 1.000 posti.
+  - Un edificio distrutto resta come **rovina**: non funziona ma si vede; chi possiede la città lo **ricostruisce a
+    metà prezzo** toccando la rovina.
+- **💣 Le bombe sulla mappa grande colpiscono anche gli edifici** (deciso il 18 dicembre): la Bomba colpisce il
+  Municipio come oggi, più **un edificio a caso lì vicino** con metà danno; la Superbomba colpisce **tutto quello che
+  sta nella sua area** (1,5 cm), edifici compresi.
 - **I passi:** 1) gli eserciti visti da vicino nello zoom; 2) l'assedio completo (zona, mosse e spari, come finisce,
   rinforzi, terzi giocatori, più assedi insieme), con anteprime a metà; 3) il bot che sa assediare e difendere.
 - **La Battaglia in Regni:** per ora no (deciso il 17 dicembre). Gli eserciti che si incontrano combattono sulla mappa
