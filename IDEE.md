@@ -964,7 +964,7 @@ che c'è già (js/mare.js). Il Fiume e la Banchisa restano come sono.
 |---|---|---|
 | 🏖️ Acque basse | entro 1 cm dalla costa | le navi grandi (da carico, Vascello) ×0,6; il Sottomarino si vede; Reti 12 t |
 | 🌊 Mare profondo | il resto | tutte le navi ×1,2; il Sottomarino è nascosto; 4 t |
-| 🪸 Barriera corallina | chiazze nelle acque basse vicino a Giungla e Deserto | navi ×0,5 e -200 di vita a giro; Reti 16 t; non si costruisce niente |
+| 🪸 Barriera corallina | chiazze nelle acque basse vicino a Giungla e Deserto | navi ×0,5 e -200 di vita a giro; Reti 16 t; non si costruisce niente **tranne le Reti** (deciso il 19 dicembre: prima erano vietate anche le Reti, e il «moltissimo pesce» non serviva a niente) |
 | 🌿 Foresta di alghe (prima «Posidonia», nome cambiato il 17 dicembre) | chiazze nelle acque basse vicino a Pianura e Montagna | Reti 8 t, +1 ogni giro intatta, fino a 18 (deciso dall'utente: 18); i colpi dal mare agli edifici vicini (entro 1 cm) fanno **più** danni, ×1,25 (deciso dall'utente); una battaglia in mare o una costruzione lì vicino la rovina: si riparte da 8 |
 | 🦪 Infiltrazioni fredde | 3-6 chiazze nel profondo, si vedono, sparpagliate in mari diversi (17 dicembre: prima potevano finire vicine) | la Stazione di pesca: 10 t di cozze a giro |
 | 🌋 Sorgenti idrotermali | 2-4 chiazze nel profondo, **nascoste**, sparpagliate anche loro | le trova un Sottomarino che passa entro 1 cm (nelle epoche senza: una nave); le vede solo chi le ha trovate; sopra la Miniera sottomarina |
