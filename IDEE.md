@@ -1101,15 +1101,17 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
 3. L'Assedio dentro Regni (vedi sotto): è già tutto deciso, si costruisce per primo.
 3b. (FATTO il 18 dicembre) Subito dopo l'Assedio, tutto insieme: 🚢 le navi nuove (Corvetta, Corazzata, Portaerei), 🎖️ i gradi nuovi
    (Veterano ed Élite) e 🔱 il Sottomarino che fa 1.000 contro le navi.
-3c. **(deciso il 18 dicembre) Prima di andare avanti con Regni:** subito ⛵ i Navigatori più deboli, poi 🗺️ il
-   generatore 7 (la mappa nuova), poi 🔒 Carcere e Patibolo. Vedi «🗺️ Il generatore 7 e ⚖️ i kit» qui sotto.
+3c. **(deciso il 19 dicembre, cambia l'ordine del 18) Si va avanti con Regni**: Carcere e Patibolo, contentezza,
+   leggi e rivolta, culture, religioni, governo e dinastie. Il 🗺️ generatore 7 e ⚖️ i kit (anche i ⛵ Navigatori)
+   si fanno **alla fine, prima di allenare i bot** (punto 6). Vedi «🗺️ Il generatore 7 e ⚖️ i kit» qui sotto.
 4. Contentezza e classi sociali, leggi e rivolta: **ideate tutte a parole il 17 dicembre** (sono tre pezzi dello
    stesso meccanismo: ogni legge fa arrabbiare qualche classe, e le classi arrabbiate fanno le rivolte). Si
    costruiscono dopo l'Assedio: prima contentezza e leggi insieme, poi la rivolta. (Il 17 dicembre per un momento
    erano state messe prima dell'Assedio; poi sono cresciute e si è deciso di fare prima l'Assedio, che era già pronto.)
 5. Culture, religioni, leggi, governo, dinastie.
-6. I bot che sanno fare tutto, e una partita di prova. Insieme: il bilanciamento degli altri kit con le partite
-   tra bot (sulla mappa definitiva).
+6. Prima dei bot: 🗺️ il generatore 7 (la mappa nuova) e ⚖️ i kit (i ⛵ Navigatori più deboli e gli altri kit).
+   Poi i bot che sanno fare tutto (imparano sulle mappe definitive) e una partita di prova; con loro si controllano
+   gli altri kit con le partite tra bot.
 - **Uscita per tutti: verso maggio 2027** (deciso in un'altra chat, ricordato il 18 dicembre). Prima esce dal
   🧪 Laboratorio; online col Laboratorio si può già giocare (si possono fare partite di prova con gli amici). Le idee
   «dopo tutto» (giocatori nuovi a metà partita, stati fantoccio, rivoluzionari) possono arrivare dopo l'uscita.
@@ -1260,14 +1262,14 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
   in campo aperto **a scelta** («⚔️ Combattiamo qui»), mai obbligatoria.
 
 ### 🗺️ Il generatore 7 e ⚖️ i kit (chat del 18 dicembre; da fare)
-**L'ordine (deciso il 18 dicembre):**
-1. ⛵ **I Navigatori più deboli**, subito: è un lavoro piccolo e oggi rovina le partite vere (anche nel Damamondo
-   normale). Non serve aspettare la mappa nuova.
-2. 🗺️ **Il generatore 7**, prima del Carcere e della contentezza: in Regni tante cose dipendono dalla geografia
-   (confini lungo fiumi e creste, culture, religioni, rivolte), così le proviamo già sulle mappe vere; ed è un lavoro
-   lungo che va provato bene prima dell'uscita di maggio.
-3. ⚖️ **Gli altri kit alla fine**, insieme all'allenamento dei bot: la mappa sarà quella definitiva e i bot giocano
-   meglio.
+**Quando (deciso il 19 dicembre; il 18 si era detto «subito», poi il giocatore ha preferito andare avanti con
+Regni):** tutto **alla fine di Regni, prima di allenare i bot**. Le cose di Regni che vengono prima (Carcere,
+contentezza, leggi, rivolta, culture) lavorano su città e regioni, non sulla forma precisa delle coste, e i confini
+si calcolano da soli su ogni mappa: col generatore 7 basta ricontrollare qualche partita. Conta solo che i bot
+imparino sulle mappe definitive e che i kit si bilancino con quei bot.
+1. 🗺️ **Il generatore 7** (la mappa nuova).
+2. ⚖️ **I kit:** prima i ⛵ Navigatori (proposta qui sotto), poi gli altri con le partite tra bot.
+3. 🤖 **I bot** che sanno fare tutto.
 
 **⛵ I Navigatori (il kit più forte, visto giocando):** partono con 15 Soldati, 4 Navi, 1 Elicottero,
 10 Accampamenti e 2 Aeroporti: un esercito pronto dal primo giro che si muove ovunque e schiaccia gli altri prima
