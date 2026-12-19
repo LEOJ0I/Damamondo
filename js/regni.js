@@ -457,7 +457,7 @@
   const POP = k => FD.pop[k] || 0;
   const popSite = s => !!FD.pop[s.k] && !s.par;
   const mainOf = (G, s) => s && s.par ? DM.siteById(G, s.par) || s : s;
-  const needOf = s => (s.pop || 0) * FD.eat;
+  const needOf = s => (s.pop || 0) * FD.eat * (DM.eatMul ? DM.eatMul(G0 || DM.game, s) : 1);   // 🍞 il Razionamento (js/contenti.js)
   let G0 = null;   // la partita del turno di cibo (per sapere quante Dispense ha la città)
   const keepOf = s => G0 && (G0.round || 1) <= FD.startGiri ? FD.start : FD.keep;   // la scorta di base: 6 giri (8 all'inizio)
   const nDisp = s => G0 ? DM.cityCount(G0, s, 'granaio') : 0;
@@ -629,7 +629,7 @@
           delete s.fame;
           const lim = DM.popLimit(G, s);   // 🏘️ il limite degli abitanti (i Quartieri); chi è già sopra non perde nessuno
           delete s.full;
-          if (extra && s.pop < lim) { s.pop = Math.min(lim, Math.ceil(s.pop * (1 + (DM.cityHas(G, s, 'pozzo') ? FD.growPozzo : FD.grow)))); s.grew = 1; }
+          if (extra && s.pop < lim) { s.pop = Math.min(lim, Math.ceil(s.pop * (1 + (DM.cityHas(G, s, 'pozzo') ? FD.growPozzo : FD.grow) * (DM.growMul ? DM.growMul(G, s) : 1)))); s.grew = 1; }
           else { delete s.grew; if (extra) s.full = 1; }
         }
       });

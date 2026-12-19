@@ -801,8 +801,9 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   del suo vecchio stato). Un giocatore nuovo potrà anche entrare come rivoluzionario in una città molto arrabbiata.
 - La fame fa scendere la contentezza (vedi il cibo).
 
-**📜 Le leggi e il governo** (chat del 14-15 dicembre; tutto da decidere: l'idea è del giocatore, «leggi e ideologia
-dello stato», il «come» è una proposta di Claude)
+**📜 Le leggi e il governo** (chat del 14-15 dicembre; l'idea è del giocatore, «leggi e ideologia dello stato»; le
+leggi sono state **decise il 17 dicembre** (tabella sotto) e le prime 6 **FATTE il 19 dicembre**; il governo è ancora
+da decidere)
 
 *L'idea*
 - Governo e leggi accontentano qualcuno e scontentano qualcun altro: non c'è la scelta giusta in assoluto, devi
@@ -840,6 +841,16 @@ bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
 | 📜 Cultura unica | la tua cultura si diffonde il doppio più in fretta | più rabbia nelle città conquistate | Sacerdoti, Nobili | le città conquistate |
 | 🏛️ Integrazione | i coloni accolti prendono subito la cultura della città; ogni giro (5%) un gruppo può integrarsi | i coloni integrati non danno più la caratteristica della loro cultura; i coloni non pagano per entrare | Mercanti | Sacerdoti, Nobili |
 
+- **👑 Privilegi dei Nobili** (deciso il 19 dicembre: nessuna delle prime leggi accontentava i Nobili, e i Nobili
+  scontenti fanno il colpo di stato; presa dalla storia vera: prima della Rivoluzione francese i nobili non pagavano
+  le tasse): ti dà i Nobili contenti; costa il 10% di soldi in meno dalle città (i Nobili non pagano); contenti i
+  Nobili, scontenti Contadini e Lavoratori.
+- **📜 FATTO il 19 dicembre (passo 3, solo in Regni, js/contenti.js):** le prime 6 leggi: Leva obbligatoria, Tasse
+  alte, Razionamento, Libero commercio, Lavori pubblici, Privilegi dei Nobili. **Al massimo 3** in vigore. Una legge
+  approvata **entra in vigore il giro dopo** (idea del giocatore); una legge tolta si rimette **dopo 6 giri**.
+  Contenti **+10**, scontenti **−10** sul livello giusto (le Tasse alte **−15**: danno tanto e non accontentano
+  nessuno). Si cambiano dal pannello 💰 col bottone «📜 Leggi» (in 👑 Monarchia le cambi tu da solo, subito).
+  Tolleranza, Cultura unica e Integrazione arrivano con le culture e i coloni. I bot non usano ancora le leggi.
 - **I coloni integrati** (idea del giocatore) non ubbidiscono più allo Stato che li ha mandati: quando quello chiama
   la rivolta, si ribellano solo i non integrati (se sono meno della metà dei coloni, la rivolta fallisce subito). Il
   padrone della città lo vede («🏛️ 3 gruppi di coloni su 5 si sono integrati»); chi li ha mandati no, lo scopre solo

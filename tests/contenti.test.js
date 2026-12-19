@@ -92,3 +92,39 @@ test('Rabbia, 🔒 Carcere e ⚖️ Patibolo (uno per città)', () => {
   assert.equal(DM.justiceReady(G, s), true, 'dopo 8 giri si rifà');
   assert.equal(DM.ctAnger(G, s).v, 65);
 });
+
+test('📜 Leggi: al massimo 3, in vigore il giro dopo, rimesse dopo 6 giri; contenti e scontenti', () => {
+  const G = regni(), s = DM.capitalOf(G, 0);
+  DM.ctTurn(G, 0);
+  const t0 = T(G, s);
+  assert.match(DM.lawToggle(G, 'priv').msg, /giro 26/);
+  assert.equal(DM.lawOn(G, 0, 'priv'), false, 'non ancora');
+  G.round = 26;
+  assert.equal(DM.lawOn(G, 0, 'priv'), true);
+  const t1 = T(G, s);
+  assert.equal(t1.n - t0.n, 10); assert.equal(t1.c - t0.c, -10); assert.equal(t1.l - t0.l, -10);
+  DM.lawToggle(G, 'tasse'); DM.lawToggle(G, 'leva');
+  assert.match(DM.lawToggle(G, 'raz').err, /Al massimo 3/);
+  G.round = 27;
+  assert.equal(T(G, s).m, t1.m - 15, 'Tasse alte: −15 ai Mercanti');
+  assert.match(DM.lawToggle(G, 'tasse').msg, /giro 33/);
+  assert.match(DM.lawToggle(G, 'tasse').err, /giro 33/);
+  assert.equal(DM.lawToggle(G, 'raz').msg !== undefined, true, 'tolta una, se ne mette un’altra');
+});
+
+test('📜 Leggi: gli effetti', () => {
+  const G = regni(), s = DM.capitalOf(G, 0), on = k => { DM.lawsOf(G, 0).on[k] = 1; }, off = k => { delete DM.lawsOf(G, 0).on[k]; };
+  DM.ctTurn(G, 0);
+  Object.keys(s.ct).forEach(k => { s.ct[k] = 50; });
+  const m0 = DM.costOf(G, 'S')[0].m, inc0 = DM.incomeMul(G, s), bank = DM.bankPrice(G, 'rame'), need0 = DM.foodInfo(G, s).need;
+  on('leva'); assert.equal(DM.costOf(G, 'S')[0].m, Math.round(m0 * .8)); assert.equal(DM.costOf(G, 'T')[0].m, DM.COST.T[0].m, 'solo a piedi'); off('leva');
+  on('tasse'); assert.equal(Math.round(DM.incomeMul(G, s) * 1000), Math.round(inc0 * 1250)); off('tasse');
+  on('priv'); assert.equal(Math.round(DM.incomeMul(G, s) * 1000), Math.round(inc0 * 900)); off('priv');
+  on('comm'); assert.equal(DM.bankPrice(G, 'rame'), Math.round(bank * 1.2)); off('comm');
+  on('raz'); assert.equal(Math.round(DM.foodInfo(G, s).need * 100), Math.round(need0 * 75)); off('raz');
+  on('lavori');
+  assert.equal(DM.fieldPrice(G, 'carcere', s), 7500);
+  s.inv.mon = 1000; DM.endTurn(G); DM.endTurn(G);
+  assert.ok(s.inv.mon <= 500, 'i Lavori pubblici costano 500 a giro');
+  G.regni = 0; assert.equal(DM.lawOn(G, 0, 'lavori'), false, 'fuori da Regni niente');
+});

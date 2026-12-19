@@ -646,7 +646,7 @@
     $('ecoT').innerHTML = (s ? `<div class="ecoHead">Edificio scelto: <b style="color:${pcol(s.o)}">${s.name ? esc(s.name) + ' · ' : ''}${DM.nameOf(s.k)}</b> <small>· vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}</small></div><div class="chips">${invChips(s.inv).join('') || chip('vuoto', 'empty')}</div>` : '<small>Prima tocca un tuo edificio sulla mappa: ' + (cl ? 'si compra lì, con i soldi di tutte le tue città.' : 'si vende e si compra con quello che c’è dentro.') + '</small>') +
       (G.phase === 'play' ? (cl ? `<small>Soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}${zm ? '' : ' (la Capitale ne tiene più della metà)'}</small>` :
         `<small>Miniere: ${G.sites.filter(z => z.k === 'min' && z.o === viewer()).length} · soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}</small>`) : '') +
-      (G.phase === 'play' && DM.ctAverage && DM.ctAverage(G, viewer()) ? `<div class="ctb">😀 Contentezza media del regno: ${ctBars(DM.ctAverage(G, viewer()))}</div>` : '');
+      (G.phase === 'play' && DM.ctAverage && DM.ctAverage(G, viewer()) ? `<div class="ctb">😀 Contentezza media del regno: ${ctBars(DM.ctAverage(G, viewer()))}</div>` + lawsUI() : '');
     if (!cl) banco(s);
     shop(s);
   }
@@ -762,6 +762,21 @@
     const fx = L.filter(c => c.fx && c.v < 30).map(c => c.face + ' ' + c.name + ': ' + c.fx);   // nel fumetto solo i guai; i premi nel pannello
     const A = DM.ctAnger && DM.ctAnger(G, s);
     return `<div class="bi ctb">${ctBars(L)}${A ? `<span class="ctc" title="Rabbia: ${A.v}"><i>🔥</i><b><s style="width:${A.v}%;background:${A.col}"></s></b><small>${A.v}</small></span>` : ''}</div>` + (fx.length ? `<div class="bi"><small>${fx.join(' · ')}</small></div>` : '');
+  }
+  // 🧪 👑 Regni: 📜 le leggi (al massimo 3; entrano in vigore il giro dopo)
+  function lawsUI() {
+    if (!DM.LAWS || !DM.lawsOf) return '';
+    const me = viewer(), on = DM.LAWS.filter(L => DM.lawOn(G, me, L.k) || DM.lawPending(G, me, L.k));
+    const mine = me === G.p && !botNow() && !waitNet(), CN = { c: 'Contadini', l: 'Lavoratori', m: 'Mercanti', g: 'Guerrieri', n: 'Nobili' };
+    const who = (s, sg) => s ? s.split('').map(k => CN[k]).join(', ') + ' ' + sg : '';
+    let h = `<div class="laws"><button type="button" class="lawb${ui.lawsOpen ? ' on' : ''}" data-act="laws">📜 Leggi ${on.length}/${DM.CT.law.max}${on.length ? ': ' + on.map(L => L.ico).join(' ') : ''}</button>`;
+    if (ui.lawsOpen) h += DM.LAWS.map(L => {
+      const act = DM.lawOn(G, me, L.k), pend = DM.lawPending(G, me, L.k), w = DM.lawWait(G, me, L.k);
+      const st = act ? '<b class="ok">in vigore</b>' : pend ? '<b>dal giro ' + DM.lawsOf(G, me).on[L.k] + '</b>' : w ? 'si rimette dal giro ' + (G.round + w) : '';
+      const bt = mine ? `<button type="button" data-act="lawt" data-arg="${L.k}"${!act && !pend && (w || on.length >= DM.CT.law.max) ? ' disabled' : ''}>${act || pend ? 'Togli' : 'Approva'}</button>` : '';
+      return `<div class="law${act ? ' act' : pend ? ' pend' : ''}"><div><b>${L.ico} ${L.name}</b> ${st}<br><small>✅ ${L.give}${L.cost ? ' · ❌ ' + L.cost : ''}<br>${[who(L.up, '+10'), who(L.down, L.hard ? String(L.hard).replace('-', '−') : '−10')].filter(Boolean).join(' · ')}</small></div>${bt}</div>`;
+    }).join('');
+    return h + '</div>';
   }
   function ctPanel(s) {
     const L = DM.ctInfo ? DM.ctInfo(G, s) : null, me = DM.viewer ? DM.viewer(G) : G.p;
@@ -1292,6 +1307,8 @@
     board: a => { const [v, u] = a.split(':'); ui.msg = DM.board(G, DM.unitById(G, v), DM.unitById(G, u)); },
     unboard: a => { const [v, u] = a.split(':'); ui.msg = DM.unboard(G, DM.unitById(G, v), DM.unitById(G, u)); },
     done: () => { resetModes(); ui.msg = ''; },
+    laws: () => { ui.lawsOpen = !ui.lawsOpen; },
+    lawt: k => { const r = DM.lawToggle(G, k); ui.msg = r.err || r.msg; },
     justice: () => { const r = DM.justice(G, ui.selB); ui.msg = r.err || r.msg; },
     bank: () => { if (ui.selB) ui.bubbleOff = 's' + ui.selB.id; openSide('ecoP'); const e = $('bancoBox'); if (e && !e.hidden) setTimeout(() => e.scrollIntoView({ block: 'start' }), 0); },
     shopopen: () => { if (ui.selB) ui.bubbleOff = 's' + ui.selB.id; openSide('ecoP'); setTimeout(() => { const e = $('shop'); if (e) e.previousElementSibling.scrollIntoView({ block: 'start' }); }, 0); },

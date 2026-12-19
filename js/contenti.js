@@ -21,7 +21,9 @@
     bad: { c: .75, l: .5, m: .75, g: .9, n: .85 }, good: 1.1, unitGiri: 6,
     // passo 2: 🔥 la rabbia della città, 🔒 il Carcere, ⚖️ il Patibolo
     anger: { red: 70, conq: 20, far: 10, farCm: 15, siege: 10, carcere: -15 },
-    justice: { anger: -25, giri: 8, up: 10, down: -10 }
+    justice: { anger: -25, giri: 8, up: 10, down: -10 },
+    // passo 3: 📜 le leggi
+    law: { max: 3, wait: 6, up: 10, down: -10, leva: .8, levaMine: .9, tasse: 1.25, razEat: .75, razGrow: .5, commercio: 1.2, lavori: .75, lavoriCost: 500, privilegi: .9 }
   };
   const C = DM.CT;
   DM.CLASSES = [
@@ -133,6 +135,8 @@
     if (recent(p.take, G, C.n.growGiri)) add('n', C.n.grow, 'il regno si allarga');
     if (recent(p.lost, G, C.n.lostGiri)) add('n', C.n.lost, 'una città persa');
     if (fame) add('n', C.n.fame, 'fame');
+    // 📜 le leggi in vigore: contenti +10, scontenti −10 (Tasse alte −15)
+    DM.LAWS.forEach(L => { if (!DM.lawOn(G, o, L.k)) return; (L.up || '').split('').forEach(k => add(k, C.law.up, L.name + ' 📜')); (L.down || '').split('').forEach(k => add(k, L.hard || C.law.down, L.name + ' 📜')); });
     // ⚖️ la Giustizia del Patibolo: Mercanti e Nobili contenti, Contadini e Lavoratori no
     if (DM.justiceOn(G, s)) { const J = C.justice; add('m', J.up, 'Giustizia ⚖️'); add('n', J.up, 'Giustizia ⚖️'); add('c', J.down, 'Giustizia ⚖️'); add('l', J.down, 'Giustizia ⚖️'); }
     // per tutti
@@ -261,5 +265,82 @@
     if (DM.justiceOn(G, s)) v += add(C.justice.anger, 'Giustizia ⚖️');
     v = Math.max(0, Math.min(100, v));
     return { v, why, red: v > A.red, col: v > A.red ? '#c0392b' : v > 40 ? '#d4a017' : '#2e9e4f' };
+  };
+
+  // ======== passo 3: 📜 le leggi (decise il 17 e il 19 dicembre) ========
+  // Al massimo 3 in vigore. Una legge nuova entra in vigore il giro dopo; una legge tolta si rimette dopo 6 giri.
+  // up / down: le classi contente e scontente (c l m g n). Tolleranza, Cultura unica e Integrazione arrivano con le culture.
+  DM.LAWS = [
+    { k: 'leva', ico: '⚔️', name: 'Leva obbligatoria', give: 'le truppe a piedi costano il 20% in meno', cost: 'le miniere producono il 10% in meno', up: 'g', down: 'lc' },
+    { k: 'tasse', ico: '💰', name: 'Tasse alte', give: 'le città danno il 25% di soldi in più', cost: '', up: '', down: 'ml', hard: -15 },
+    { k: 'raz', ico: '🍞', name: 'Razionamento', give: 'si mangia il 25% in meno (la scorta dura di più)', cost: 'la gente cresce a metà velocità', up: '', down: 'cg' },
+    { k: 'comm', ico: '🛤️', name: 'Libero commercio', give: 'il Mercato e il Banco vendono il 20% più caro', cost: '', up: 'm', down: 'l' },
+    { k: 'lavori', ico: '🏗️', name: 'Lavori pubblici', give: 'gli edifici costano il 25% in meno', cost: '500 soldi a giro per ogni città', up: 'l', down: 'n' },
+    { k: 'priv', ico: '👑', name: 'Privilegi dei Nobili', give: 'i Nobili sono contenti (niente colpi di stato)', cost: 'le città danno il 10% di soldi in meno (i Nobili non pagano)', up: 'n', down: 'cl' }
+  ];
+  const lawsOf = (G, o) => { const q = G.players[o]; if (!q) return { on: {}, off: {} }; return q.laws || (q.laws = { on: {}, off: {} }); };
+  DM.lawsOf = lawsOf;
+  DM.lawOn = (G, o, k) => { if (!regni(G) || !G.players[o]) return false; const L = lawsOf(G, o); return L.on[k] !== undefined && L.on[k] <= (G.round || 1); };
+  DM.lawPending = (G, o, k) => { const L = lawsOf(G, o); return L.on[k] !== undefined && L.on[k] > (G.round || 1); };
+  DM.lawWait = (G, o, k) => { const L = lawsOf(G, o); return L.off[k] !== undefined ? Math.max(0, L.off[k] + C.law.wait - (G.round || 1)) : 0; };
+  DM.lawToggle = function (G, k) {
+    const o = G.p, L = DM.LAWS.find(z => z.k === k);
+    if (!regni(G) || !L) return { err: 'Le leggi ci sono solo in Regni.' };
+    const S = lawsOf(G, o), r = G.round || 1;
+    if (S.on[k] !== undefined) { delete S.on[k]; S.off[k] = r; return { msg: '📜 ' + L.ico + ' ' + L.name + ': tolta. Si può rimettere dal giro ' + (r + C.law.wait) + '.' }; }
+    if (Object.keys(S.on).length >= C.law.max) return { err: 'Al massimo ' + C.law.max + ' leggi: prima togline una.' };
+    const w = DM.lawWait(G, o, k);
+    if (w > 0) return { err: L.name + ' si può rimettere dal giro ' + (r + w) + '.' };
+    S.on[k] = r + 1;
+    return { msg: '📜 ' + L.ico + ' ' + L.name + ': approvata. Entra in vigore il giro dopo (giro ' + (r + 1) + ').' };
+  };
+  // all'inizio del turno: le leggi che entrano in vigore e i Lavori pubblici da pagare
+  function lawTurn(G, o) {
+    const S = lawsOf(G, o), r = G.round || 1, msgs = [];
+    DM.LAWS.forEach(L => { if (S.on[L.k] === r) msgs.push('📜 Da oggi è in vigore: ' + L.ico + ' ' + L.name + '.'); });
+    if (DM.lawOn(G, o, 'lavori')) {
+      let tot = 0;
+      G.sites.filter(s => isCity(s) && s.o === o && !s.ab).forEach(s => { const m = Math.min(C.law.lavoriCost, s.inv.mon || 0); s.inv.mon -= m; tot += m; });
+      if (tot) msgs.push('🏗️ Lavori pubblici: ' + DM.fmtN(tot) + ' soldi.');
+    }
+    return msgs.length ? ' ' + msgs.join(' ') : '';
+  }
+  const endTurn1 = DM.endTurn;
+  DM.endTurn = function (G) {
+    const r = endTurn1.apply(this, arguments);
+    return regni(G) && typeof r === 'string' ? r + lawTurn(G, G.p) : r;
+  };
+  // gli effetti
+  const FOOT = k => k === 'S' || !!(DM.TROOPS[k] && DM.TROOPS[k].foot);
+  const cheaper = (c, f) => c.map(o => ({ m: Math.round(o.m * f), r: Object.fromEntries(Object.entries(o.r || {}).map(([m, q]) => [m, Math.round(q * f * 10) / 10])) }));
+  const cost0 = DM.costOf;
+  DM.costOf = function (G, k) {
+    const c = cost0 ? cost0.apply(this, arguments) : DM.COST[k];
+    if (!c || !regni(G)) return c;
+    if (DM.TROOPS[k] && FOOT(k) && DM.lawOn(G, G.p, 'leva')) return cheaper(c, C.law.leva);
+    if (!DM.TROOPS[k] && DM.BUILDING_HP && DM.BUILDING_HP[k] !== undefined && DM.lawOn(G, G.p, 'lavori')) return cheaper(c, C.law.lavori);
+    return c;
+  };
+  const fprice0 = DM.fieldPrice;
+  DM.fieldPrice = function (G, k, city) {
+    const p = fprice0.apply(this, arguments);
+    return DM.FIELD[k] && DM.FIELD[k].city && DM.lawOn(G, city ? city.o : G.p, 'lavori') ? Math.round(p * C.law.lavori) : p;
+  };
+  const mine1 = DM.mineMul;
+  DM.mineMul = function (G, s) { return mine1(G, s) * (DM.lawOn(G, s.o, 'leva') ? C.law.levaMine : 1); };
+  const inc1 = DM.incomeMul;
+  DM.incomeMul = function (G, s) { return inc1.apply(this, arguments) * (s && DM.lawOn(G, s.o, 'tasse') ? C.law.tasse : 1) * (s && DM.lawOn(G, s.o, 'priv') ? C.law.privilegi : 1); };
+  DM.eatMul = (G, s) => G && s && DM.lawOn(G, s.o, 'raz') ? C.law.razEat : 1;
+  DM.growMul = (G, s) => G && s && DM.lawOn(G, s.o, 'raz') ? C.law.razGrow : 1;
+  const sell1 = DM.sellFood;
+  DM.sellFood = function (G, site) {
+    if (!(site && DM.lawOn(G, site.o, 'comm'))) return sell1.apply(this, arguments);
+    const p0 = DM.FOOD.sell; DM.FOOD.sell = p0 * C.law.commercio;
+    try { return sell1.apply(this, arguments); } finally { DM.FOOD.sell = p0; }
+  };
+  const bank0 = DM.bankPrice;
+  DM.bankPrice = function (G, m) {
+    const p = bank0 ? bank0.apply(this, arguments) : DM.BANK[m][1];
+    return DM.lawOn(G, G.p, 'comm') ? Math.round(p * C.law.commercio) : p;
   };
 })(globalThis.DM = globalThis.DM || {});
