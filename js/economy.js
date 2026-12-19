@@ -227,7 +227,7 @@
         if (kind) s.inv.mat['bacca_' + kind] = (s.inv.mat['bacca_' + kind] || 0) + 1;
       }
       // Miniere: la stessa quantità ogni 5 giri, se sono ancora nel territorio del proprietario
-      if (s.k === 'min' && age % 5 === 0 && DM.terrAt(G, s.x, s.y) === s.o) s.inv.mat[s.mt] = (s.inv.mat[s.mt] || 0) + DM.QTY[s.mt];
+      if (s.k === 'min' && age % 5 === 0 && DM.terrAt(G, s.x, s.y) === s.o) s.inv.mat[s.mt] = (s.inv.mat[s.mt] || 0) + (DM.mineMul ? Math.round(DM.QTY[s.mt] * DM.mineMul(G, s) * 10) / 10 : DM.QTY[s.mt]);   // 🧪 👑 Regni: i Lavoratori (js/contenti.js)
       // Rendita ogni 10 giri dalla costruzione. Una Città con meno di 5.000 soldi conta come Accampamento (7.2).
       if ((s.k === 'cap' || (s.k === 'citta' && s.inv.mon >= DM.CITY_MIN_MONEY)) && age % 10 === 0) s.inv.mon += Math.round((DM.INCOME[s.k] + (s.up || 0)) * (DM.incomeMul ? DM.incomeMul(G, s) : 1));   // 🧪 👑 Regni: la rendita dipende dagli abitanti
     });

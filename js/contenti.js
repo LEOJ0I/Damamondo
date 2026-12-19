@@ -1,0 +1,224 @@
+// Damamondo – 🧪 👑 Regni: 😀 la contentezza delle classi sociali (passo 1, deciso il 19 dicembre).
+// Ogni città (Capitale o Città) ha 5 barre da 0 a 100: 🌾 Contadini, ⚒️ Lavoratori, 💰 Mercanti, ⚔️ Guerrieri, 👑 Nobili.
+// Ogni classe ha un «livello giusto» (50 più i punti delle cose che la fanno salire o scendere); a ogni turno del
+// padrone la barra si avvicina di 5 punti al livello giusto (con la fame scende di 10). 😀 sopra 60, 😠 sotto 30.
+// Sotto 30 la classe fa danni piccoli, sopra 80 dà un premio del 10%. Nessun DOM qui.
+(function (DM) {
+  'use strict';
+  const regni = G => !!(G && G.regni && DM.mode === 'normale' && !G.bat && G.phase === 'play');
+  const isCity = s => !!s && (s.k === 'cap' || s.k === 'citta') && !s.par;
+
+  DM.CT = {
+    start: 60, conq: 30, base: 50, step: 5, hungry: 10, red: 30, green: 60, bonus: 80,   // il premio solo sopra 80 (19 dicembre)
+    // quanto pesa ogni cosa sul livello giusto
+    c: { food: 10, foodGiri: 4, field: 2, fieldMax: 10, disp: 5, fame: -40, fieldHit: -10, fieldGiri: 6 },
+    l: { room: 10, roomPct: .8, off: 5, offMax: 10, grow: 5, full: -10, fame: -30 },
+    m: { mercato: 10, dep: 5, peace: 10, peaceGiri: 8, war: -15, warGiri: 8, cart: -10, cartGiri: 6, fame: -30 },
+    g: { caserma: 10, win: 10, winGiri: 6, conq: 15, conqGiri: 12, lose: -15, loseGiri: 6, fame: -40 },
+    n: { cap: 10, big: 10, bigPop: 5000, grow: 10, growGiri: 12, lost: -20, lostGiri: 12, fame: -30 },
+    all: { siege: -10, conq: -20, conqGiri: 12 },
+    // sotto 30 (😠): quanto resta; sopra 60 (😀): il premio
+    bad: { c: .75, l: .5, m: .75, g: .9, n: .85 }, good: 1.1, unitGiri: 6
+  };
+  const C = DM.CT;
+  DM.CLASSES = [
+    { k: 'c', ico: '🌾', name: 'Contadini', bad: 'i campi danno il 25% di cibo in meno', good: 'i campi danno il 10% di cibo in più' },
+    { k: 'l', ico: '⚒️', name: 'Lavoratori', bad: 'Officine e Miniere lavorano a metà', good: 'Officine e Miniere lavorano il 10% in più' },
+    { k: 'm', ico: '💰', name: 'Mercanti', bad: 'il Mercato vende il 25% in meno', good: 'il Mercato vende il 10% in più' },
+    { k: 'g', ico: '⚔️', name: 'Guerrieri', bad: 'le truppe che nascono qui fanno il 10% di danno in meno per 6 giri', good: 'le truppe che nascono qui fanno il 10% di danno in più per 6 giri' },
+    { k: 'n', ico: '👑', name: 'Nobili', bad: 'la città dà il 15% di soldi in meno', good: 'la città dà il 10% di soldi in più' }
+  ];
+  const KEYS = DM.CLASSES.map(c => c.k);
+  DM.ctFace = v => v > C.green ? '😀' : v < C.red ? '😠' : '😐';
+  DM.ctColor = v => v > C.green ? '#2e9e4f' : v < C.red ? '#c0392b' : '#d4a017';
+
+  // ---- quello che succede nel regno (vittorie, guerre, città prese e perse) ----
+  const P = (G, o) => { const q = G.players[o]; if (!q) return {}; return q.ct || (q.ct = { log: [] }); };
+  const fight = (G, o) => {   // o ha combattuto in questo giro
+    if (o === undefined || o < 0 || !G.players[o]) return;
+    const p = P(G, o), r = G.round || 1;
+    if (p.b === undefined || r - p.b > 2) p.w0 = r;   // una guerra comincia (o ricomincia dopo una pausa)
+    p.b = r;
+  };
+  const logOf = (G, o) => { const p = P(G, o), r = G.round || 1; let e = p.log.find(z => z[0] === r); if (!e) { e = [r, 0, 0]; p.log.push(e); } p.log = p.log.filter(z => z[0] > r - 13); return e; };
+  const recent = (v, G, n) => v !== undefined && (G.round || 1) - v < n;
+  DM.ctAtWar = (G, o) => { const p = P(G, o), r = G.round || 1; return p.b !== undefined && r - p.b <= 2 && r - p.w0 >= C.m.warGiri; };
+  DM.ctAtPeace = (G, o) => { const p = P(G, o); return p.b === undefined || (G.round || 1) - p.b >= C.m.peaceGiri; };
+  DM.ctLosing = (G, o) => { const r = G.round || 1, L = P(G, o).log.filter(z => z[0] > r - C.g.loseGiri); return L.reduce((t, z) => t + z[2], 0) > L.reduce((t, z) => t + z[1], 0); };
+
+  const gh0 = DM.gradeHit;
+  DM.gradeHit = function (G, a, t) {
+    if (regni(G)) { if (a) fight(G, a.o); if (t) fight(G, t.o); }
+    return gh0 ? gh0.apply(this, arguments) : undefined;
+  };
+  const fb0 = DM.firedBy;
+  DM.firedBy = function (G, list) {
+    if (regni(G)) (list || []).forEach(v => v && fight(G, v.o));
+    return fb0 ? fb0.apply(this, arguments) : undefined;
+  };
+  const dead0 = DM.cleanupDead;
+  DM.cleanupDead = function (G) {
+    const dead = dead0.apply(this, arguments);
+    if (regni(G) && dead && dead.length) dead.forEach(u => {
+      logOf(G, u.o)[2]++;
+      if (u.t === 'C') P(G, u.o).cart = G.round || 1;          // un Carro distrutto: i Mercanti se ne ricordano
+      if (u.o !== G.p && G.players[G.p]) { logOf(G, G.p)[1]++; P(G, G.p).win = G.round || 1; fight(G, G.p); fight(G, u.o); }
+    });
+    return dead;
+  };
+  // un campo distrutto: i Contadini della città più vicina se ne ricordano
+  const cityNear = (G, o, x, y) => G.sites.filter(s => isCity(s) && s.o === o && !s.ab).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0] || null;
+  DM.ctCityNear = cityNear;
+  const fieldCity = (G, f) => (f.c !== undefined && DM.siteById(G, f.c)) || cityNear(G, f.o, f.x, f.y);
+  const ruin0 = DM.ruinField;
+  if (ruin0) DM.ruinField = function (G, f) {
+    if (regni(G) && f && (f.k === 'campo' || f.k === 'all')) { const s = fieldCity(G, f); if (s) s.ctF = G.round || 1; }
+    return ruin0.apply(this, arguments);
+  };
+
+  // ---- le città: nuove, conquistate, perse ----
+  function scan(G) {
+    G.sites.filter(isCity).forEach(s => {
+      if (!s.ct) { s.ct = {}; KEYS.forEach(k => { s.ct[k] = C.start; }); s.ctO = s.o; return; }
+      if (s.ctO !== s.o) {   // la città ha cambiato padrone
+        const r = G.round || 1;
+        if (G.players[s.o]) P(G, s.o).take = r;
+        if (G.players[s.ctO]) P(G, s.ctO).lost = r;
+        s.ctConq = r; s.ctO = s.o;
+        KEYS.forEach(k => { s.ct[k] = Math.min(s.ct[k], C.conq); });
+      }
+    });
+  }
+
+  // ---- il livello giusto di ogni classe (con le ragioni, per il pannello) ----
+  DM.ctTargets = function (G, s) {
+    const o = s.o, p = P(G, o), r = G.round || 1, out = {};
+    const need = (s.pop || 0) * DM.FOOD.eat, lim = DM.popLimit ? DM.popLimit(G, s) : 0, fame = !!s.fame;
+    const has = k => DM.cityHas(G, s, k), cnt = k => DM.cityCount(G, s, k);
+    const nf = (G.fields || []).filter(f => f.o === o && (f.k === 'campo' || f.k === 'all') && fieldCity(G, f) === s).length;
+    const hit = recent(s.ctF, G, C.c.fieldGiri) || (G.fields || []).some(f => f.o === o && f.rv && (f.k === 'campo' || f.k === 'all') && fieldCity(G, f) === s);
+    const add = (k, v, why) => { if (!v) return; out[k].t += v; out[k].why.push((v > 0 ? '+' : '−') + Math.abs(v) + ' ' + why); };
+    KEYS.forEach(k => { out[k] = { t: C.base, why: [] }; });
+    // 🌾 Contadini
+    if (need > 0 && (s.cibo || 0) >= need * C.c.foodGiri) add('c', C.c.food, 'scorta per ' + C.c.foodGiri + ' giri');
+    add('c', Math.min(C.c.fieldMax, nf * C.c.field), nf + (nf === 1 ? ' campo' : ' campi'));
+    if (has('granaio')) add('c', C.c.disp, 'Dispensa');
+    if (hit) add('c', C.c.fieldHit, 'campi presi o distrutti dal nemico');
+    if (fame) add('c', C.c.fame, 'fame');
+    // ⚒️ Lavoratori
+    if (lim > 0 && (s.pop || 0) < lim * C.l.roomPct) add('l', C.l.room, 'c’è posto nei Quartieri');
+    if (lim > 0 && (s.pop || 0) >= lim) add('l', C.l.full, 'Quartieri pieni');
+    add('l', Math.min(C.l.offMax, cnt('officina') * C.l.off), 'Officina');
+    if (s.grew) add('l', C.l.grow, 'la città cresce');
+    if (fame) add('l', C.l.fame, 'fame');
+    // 💰 Mercanti
+    if (has('mercato')) add('m', C.m.mercato, 'Mercato');
+    if (G.sites.some(z => z.k === 'dep' && z.o === o)) add('m', C.m.dep, 'Deposito nel regno');
+    if (DM.ctAtPeace(G, o)) add('m', C.m.peace, 'pace');
+    if (DM.ctAtWar(G, o)) add('m', C.m.war, 'guerra lunga');
+    if (recent(p.cart, G, C.m.cartGiri)) add('m', C.m.cart, 'un Carro distrutto');
+    if (fame) add('m', C.m.fame, 'fame');
+    // ⚔️ Guerrieri
+    if (has('caserma')) add('g', C.g.caserma, 'Caserma');
+    if (recent(p.win, G, C.g.winGiri)) add('g', C.g.win, 'una vittoria');
+    if (recent(p.take, G, C.g.conqGiri)) add('g', C.g.conq, 'una città conquistata');
+    if (DM.ctLosing(G, o)) add('g', C.g.lose, 'più truppe perse che distrutte');
+    if (fame) add('g', C.g.fame, 'fame');
+    // 👑 Nobili
+    if (s.k === 'cap') add('n', C.n.cap, 'la Capitale');
+    if ((s.pop || 0) > C.n.bigPop) add('n', C.n.big, 'città grande');
+    if (recent(p.take, G, C.n.growGiri)) add('n', C.n.grow, 'il regno si allarga');
+    if (recent(p.lost, G, C.n.lostGiri)) add('n', C.n.lost, 'una città persa');
+    if (fame) add('n', C.n.fame, 'fame');
+    // per tutti
+    const siege = DM.rsOfCity && DM.rsOfCity(G, s), conq = recent(s.ctConq, G, C.all.conqGiri);
+    KEYS.forEach(k => { if (siege) add(k, C.all.siege, 'assedio'); if (conq) add(k, C.all.conq, 'appena conquistata'); out[k].t = Math.max(0, Math.min(100, out[k].t)); });
+    return out;
+  };
+
+  // all'inizio del turno di o: le barre si muovono verso il livello giusto
+  DM.ctTurn = function (G, o) {
+    if (!regni(G)) return '';
+    scan(G);
+    const msgs = [];
+    G.sites.filter(s => isCity(s) && s.o === o && !s.ab && s.ct).forEach(s => {
+      const T = DM.ctTargets(G, s), went = [], back = [];
+      KEYS.forEach(k => {
+        const v0 = s.ct[k], t = T[k].t, down = s.fame ? C.hungry : C.step;
+        const v = v0 > t ? Math.max(t, v0 - down) : Math.min(t, v0 + C.step);
+        s.ct[k] = v;
+        const c = DM.CLASSES.find(z => z.k === k);
+        if (v < C.red && v0 >= C.red) went.push(c.ico + ' ' + c.name);
+        if (v >= C.red && v0 < C.red) back.push(c.ico + ' ' + c.name);
+      });
+      const nm = s.name || DM.nameOf(s.k);
+      if (went.length) msgs.push('😠 A ' + nm + ' sono arrabbiati: ' + went.join(', ') + '.');
+      if (back.length) msgs.push('😐 A ' + nm + ' si sono calmati: ' + back.join(', ') + '.');
+    });
+    return msgs.length ? ' ' + msgs.join(' ') : '';
+  };
+  const endTurn0 = DM.endTurn;
+  DM.endTurn = function (G) {
+    const r = endTurn0.apply(this, arguments);
+    return regni(G) && typeof r === 'string' ? r + DM.ctTurn(G, G.p) : r;
+  };
+
+  // ---- gli effetti: 😠 sotto 30 il danno, 😀 sopra 60 il premio ----
+  DM.ctMul = function (G, s, k) {
+    if (!regni(G) || !s || !s.ct || s.ct[k] === undefined) return 1;
+    const v = s.ct[k];
+    return v < C.red ? C.bad[k] : v > C.bonus ? C.good : 1;
+  };
+  // 🌾 i campi
+  const yield0 = DM.fieldYield;
+  DM.fieldYield = function (G, f) {
+    const y = yield0.apply(this, arguments);
+    if (!regni(G) || !y) return y;
+    const m = DM.ctMul(G, fieldCity(G, f), 'c');
+    return m === 1 ? y : Math.round(y * m * 10) / 10;
+  };
+  // ⚒️ le Officine (js/citta.js) e le Miniere (js/economy.js)
+  DM.workMul = (G, s) => DM.ctMul(G, s, 'l');
+  DM.mineMul = (G, s) => regni(G) ? DM.ctMul(G, cityNear(G, s.o, s.x, s.y), 'l') : 1;
+  // 💰 il Mercato
+  const sell0 = DM.sellFood;
+  DM.sellFood = function (G, site) {
+    const s = site && site.par ? DM.siteById(G, site.par) || site : site, m = DM.ctMul(G, s, 'm'), p0 = DM.FOOD.sell;
+    if (m !== 1) DM.FOOD.sell = p0 * m;
+    try { return sell0.apply(this, arguments); } finally { DM.FOOD.sell = p0; }
+  };
+  // ⚔️ le truppe che nascono vicino alla città
+  const deploy0 = DM.deploy;
+  DM.deploy = function (G) {
+    const n0 = G.units.length, r = deploy0.apply(this, arguments);
+    if (regni(G) && G.units.length > n0) {
+      const u = G.units[G.units.length - 1], s = cityNear(G, u.o, u.x, u.y);
+      const m = s && Math.hypot(s.x - u.x, s.y - u.y) <= 2.5 ? DM.ctMul(G, s, 'g') : 1;
+      if (m !== 1) { u.ctg = m; u.ctu = (G.round || 1) + C.unitGiri; }
+    }
+    return r;
+  };
+  const hit0 = DM.hitMul;
+  DM.hitMul = function (G, a) {
+    const m = hit0 ? hit0.apply(this, arguments) : 1;
+    return a && a.ctg && a.ctu >= (G.round || 1) ? m * a.ctg : m;
+  };
+  // 👑 i soldi della città
+  const inc0 = DM.incomeMul;
+  DM.incomeMul = function (G, s) { return (inc0 ? inc0.apply(this, arguments) : 1) * DM.ctMul(G, s, 'n'); };
+
+  // ---- per il pannello: le 5 barre di una città e la media del regno ----
+  DM.ctInfo = function (G, s) {
+    if (!regni(G) || !isCity(s) || s.ab) return null;
+    if (!s.ct) scan(G);
+    const T = DM.ctTargets(G, s);
+    return DM.CLASSES.map(c => ({ k: c.k, ico: c.ico, name: c.name, v: Math.round(s.ct[c.k]), t: T[c.k].t, why: T[c.k].why, face: DM.ctFace(s.ct[c.k]), col: DM.ctColor(s.ct[c.k]),
+      fx: s.ct[c.k] < C.red ? c.bad : s.ct[c.k] > C.bonus ? c.good : '' }));
+  };
+  DM.ctAverage = function (G, o) {
+    if (!regni(G)) return null;
+    const cs = G.sites.filter(s => isCity(s) && s.o === o && !s.ab && s.ct);
+    if (!cs.length) return null;
+    return DM.CLASSES.map(c => { const v = Math.round(cs.reduce((t, s) => t + s.ct[c.k], 0) / cs.length); return { k: c.k, ico: c.ico, name: c.name, v, face: DM.ctFace(v), col: DM.ctColor(v) }; });
+  };
+})(globalThis.DM = globalThis.DM || {});

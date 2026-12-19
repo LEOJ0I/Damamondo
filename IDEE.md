@@ -737,6 +737,30 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
 - **La contentezza è per città** (deciso il 17 dicembre): le 6 barre stanno nel pannello di ogni città; nella
   schermata del regno si vede la media.
 - Una classe molto scontenta fa scoppiare la rivolta: così le rivolte hanno una causa chiara (vedi sotto).
+- **😀 FATTO il 19 dicembre (passo 1, solo in Regni, js/contenti.js; i numeri sono proposte di Claude accettate
+  dal giocatore):** ogni Città e Capitale ha le barre delle 5 classi (i 🙏 Sacerdoti arrivano con le religioni), da
+  0 a 100. Ogni classe ha un **livello giusto**: 50 più i punti qui sotto. A ogni turno del padrone la barra si
+  avvicina di **5** al livello giusto (con la fame scende di **10**). Una città nuova parte a **60**, una appena
+  conquistata a **30**. 😀 sopra 60, 😐 tra 30 e 60, 😠 sotto 30.
+  - 🌾 Contadini: scorta per almeno 4 giri +10; ogni Campo o Allevamento della città +2 (massimo +10); Dispensa +5;
+    campo preso o distrutto dal nemico −10 (6 giri); fame −40.
+  - ⚒️ Lavoratori: posto nei Quartieri (abitanti sotto l'80% del limite) +10; ogni Officina +5 (massimo +10); la
+    città cresce +5; Quartieri pieni −10; fame −30.
+  - 💰 Mercanti: Mercato +10; un Deposito nel regno +5; pace (nessuna battaglia da 8 giri) +10; guerra lunga (si
+    combatte da più di 8 giri) −15; un Carro distrutto −10 (6 giri); fame −30.
+  - ⚔️ Guerrieri: Caserma +10; una vittoria negli ultimi 6 giri +10; una città conquistata +15 (12 giri); più truppe
+    perse che distrutte negli ultimi 6 giri −15; fame −40.
+  - 👑 Nobili: la Capitale +10; città grande (più di 5.000 abitanti) +10; il regno ha preso una città negli ultimi
+    12 giri +10; una città persa −20 (12 giri); fame −30.
+  - Per tutti: città sotto assedio −10; appena conquistata −20 (12 giri). Le tasse arrivano con le leggi.
+  - **😠 (sotto 30):** Contadini −25% di cibo dai campi; Lavoratori: Officine e Miniere a metà; Mercanti: il Mercato
+    vende −25%; Guerrieri: le truppe che nascono lì −10% di danno per 6 giri; Nobili: la città dà −15% di soldi.
+  - **Sopra 80: il premio del 10%** della stessa cosa (deciso il 19 dicembre: il giocatore non era sicuro, per non
+    dare troppo; il premio resta piccolo e arriva solo **sopra 80**, non già col 😀 sopra 60).
+  - Si vede: nel fumetto della città le 5 barrette con la faccina (e i guai, se ci sono); in «Altro» le barre con
+    le ragioni («+10 Mercato · +10 pace») e l'effetto; nel pannello 💰 la media del regno. Solo per le città tue e
+    degli alleati.
+  - I bot non ci pensano ancora (si allenano alla fine di Regni).
 
 **🔥 La rivolta** (ideata il 17 dicembre)
 - **Da dove nasce:** ogni città ha la sua barra della **rabbia**. Sale con le classi scontente della città e con le
