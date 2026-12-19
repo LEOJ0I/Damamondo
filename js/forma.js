@@ -108,6 +108,18 @@
   DM.cityEdgeDist = (G, s, x, y) => { const P = DM.cityPoly(G, s); return P ? edgeDist(P, x, y) : Infinity; };
   // il punto del confine più lontano dal centro (per i cerchi è il raggio)
   DM.cityR = (s, G) => { const P = DM.cityPoly(G, s); return P ? Math.max(...P.map(p => Math.hypot(p[0] - s.x, p[1] - s.y))) : 0; };
+  // 🌊 i punti d'acqua dentro la città o sul suo confine (quello dello zoom), dal più vicino al centro
+  DM.cityWater = function (G, s) {
+    const P = DM.cityPoly(G, s); if (!P) return [];
+    const wet = (x, y) => DM.WATER.includes(DM.bAt(G, x, y) || 'x'), out = [], step = .01;
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+      for (let j = 0; j < n; j++) { const x = a[0] + (b[0] - a[0]) * j / n, y = a[1] + (b[1] - a[1]) * j / n; if (wet(x, y)) out.push([x, y]); }
+    }
+    const B = bbox(P);
+    for (let y = B[1]; y <= B[3]; y += .02) for (let x = B[0]; x <= B[2]; x += .02) if (pip(P, x, y) && wet(x, y)) out.push([x, y]);
+    return out.map(p => [+p[0].toFixed(4), +p[1].toFixed(4)]).sort((p, q) => Math.hypot(p[0] - s.x, p[1] - s.y) - Math.hypot(q[0] - s.x, q[1] - s.y));
+  };
   DM.cityBottom = (G, s) => { const P = DM.cityPoly(G, s); return P ? Math.max(...P.map(p => p[1])) : s.y; };
   DM.shapeOutline = (G, s, sh) => outline(G, s, sh);
   DM.shapeName = sh => !sh ? 'Cerchio' : sh.n === 'disegno' ? 'Disegnata da te' : (DM.SHAPES[sh.n] || DM.SHAPES.cerchio).name;

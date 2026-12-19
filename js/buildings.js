@@ -29,7 +29,8 @@
     return DM.nameOf(k) + (DM.FEM_SITES && DM.FEM_SITES.includes(k) ? ' costruita.' : ' costruito.');
   };
 
-  // Aeroporto o Porto dentro una Città/Capitale (Porto solo se la città è entro 0,2 cm dall'acqua)
+  // Aeroporto o Porto dentro una Città/Capitale (Porto solo se la città è entro 0,2 cm dall'acqua;
+  // in Regni la città deve toccare l'acqua col suo confine, come si vede nello zoom)
   DM.buildInside = function (G, site, k) {
     const q = DM.cur(G);
     if (!site || site.o !== G.p || (site.k !== 'cap' && site.k !== 'citta')) return 'Seleziona una tua Città o la Capitale.';
@@ -39,8 +40,15 @@
     if (k === 'aer') {
       DM.addSite(G, G.p, 'aer', site.x, site.y, { par: site.id });
     } else {
-      const w = ring(site.x, site.y, [.05, .1, .15, .2]).find(([px, py]) => DM.WATER.includes(DM.bAt(G, px, py) || 'x'));
-      if (!w) return 'Per avere un Porto dentro, la città deve essere a 0,2 cm dall’acqua.';
+      let w;
+      if (G.regni && DM.cityWater) {
+        const ws = DM.cityWater(G, site);
+        w = ws.find(([px, py]) => !(DM.portError && DM.portError(G, px, py))) || ws[0];
+        if (!w) return 'Per avere un Porto dentro, la città deve toccare l’acqua (guardala nello zoom).';
+      } else {
+        w = ring(site.x, site.y, [.05, .1, .15, .2]).find(([px, py]) => DM.WATER.includes(DM.bAt(G, px, py) || 'x'));
+        if (!w) return 'Per avere un Porto dentro, la città deve essere a 0,2 cm dall’acqua.';
+      }
       DM.addSite(G, G.p, 'porto', w[0], w[1], { par: site.id });
     }
     q.res[k]--;
