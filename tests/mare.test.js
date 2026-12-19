@@ -166,3 +166,19 @@ test('Mare: la Sorgente idrotermale è nascosta; la trova un Sottomarino; sopra 
   assert.ok(require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'save.js'), 'utf8').includes("'vents'"), 'le sorgenti trovate si salvano');
   assert.ok(u && n);
 });
+
+test('Mare: il Porto dentro la città solo se il confine della città (quello dello zoom) tocca l’acqua', () => {
+  const G = regni();
+  DM.cur(G).res.porto = 2;
+  // il mare comincia a x = 52; il raggio della Città è 0,32 cm
+  const lontana = DM.addSite(G, 0, 'citta', 51.5, 20), tocca = DM.addSite(G, 0, 'citta', 51.75, 24);
+  DM.addUnit(G, 'S', 0, 51.5, 21); DM.addUnit(G, 'S', 0, 51.5, 23);
+  assert.match(DM.buildInside(G, lontana, 'porto'), /deve toccare l’acqua/);
+  const r = DM.buildInside(G, tocca, 'porto');
+  assert.match(r, /Porto costruito dentro/);
+  const p = G.sites.find(s => s.k === 'porto' && s.par === tocca.id);
+  assert.ok(p && p.x >= 52 && (DM.inCity(G, tocca, p.x, p.y) || DM.cityEdgeDist(G, tocca, p.x, p.y) < .02), 'il Porto sta nell’acqua, dentro il confine della città');
+  // fuori da Regni resta la regola dei 0,2 cm dal centro
+  G.regni = 0; DM.cur(G).res.porto = 1;
+  assert.match(DM.buildInside(G, DM.addSite(G, 0, 'citta', 51.75, 21.5), 'porto'), /0,2 cm/);
+});

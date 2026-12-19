@@ -974,10 +974,13 @@ D'inverno la pesca è la metà. Fiumi e laghi: Reti 6 t.
 - Le scogliere solo su Montagna non c'erano quasi mai (nelle nostre mappe le montagne stanno all'interno): per questo
   anche Glaciale, Tundra e, più rare, Pianura e Deserto. In Damamondo si scende dalle navi solo dentro un tuo Porto,
   quindi «non si sbarca» vuol dire «niente Porto lì»: per invadere bisogna trovare una spiaggia, come in Normandia.
+- **Il Porto dentro la città** (deciso il 19 dicembre): in Regni non basta più essere a 0,2 cm dall'acqua; il
+  confine della città, quello che si vede nello zoom, deve **toccare l'acqua** (mare, fiume o lago). Il Porto va
+  sul punto d'acqua della città più vicino al centro (ma non su scogliere o corallo). Fuori da Regni resta 0,2 cm.
 - **Il Porto** è uguale a Damamondo normale: non pesca più (deciso dall'utente). Si pesca con:
   - **🎣 Reti da pesca** (piccole, 3.000 soldi): ferme come un campo, si mettono dallo zoom in acqua davanti alla tua
     costa (entro 1 cm dal tuo territorio). Il pesce arriva con le strade come quello dei campi; se no resta nelle
-    Reti (fino a 20 t) e lo prende un Carro o una Nave Carro. Non sul corallo.
+    Reti (fino a 20 t) e lo prende un Carro o una Nave Carro. Anche sul corallo (deciso il 19 dicembre).
   - **🦪 Stazione di pesca** (grande, 15.000 soldi): sopra un'Infiltrazione fredda. Le barche portano le cozze al tuo
     Porto più vicino collegato a una città.
   - **⛏️ Miniera sottomarina** (grande, 15.000 soldi, deciso dall'utente tra 10.000 e 15.000): sopra una sorgente che
