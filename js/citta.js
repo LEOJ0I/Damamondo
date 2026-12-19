@@ -276,7 +276,8 @@
       const n = DM.cityCount(G, s, 'officina');
       if (!n) return;
       let tot = 0;
-      const fix = (z, add, mx) => { const d = Math.max(0, Math.min(add, mx - z.hp)); z.hp += d; tot += d; };
+      const wm = DM.workMul ? DM.workMul(G, s) : 1;   // 😀 😠 i Lavoratori della città (js/contenti.js)
+      const fix = (z, add, mx) => { const d = Math.max(0, Math.min(Math.round(add * wm), mx - z.hp)); z.hp += d; tot += d; };
       fix(s, DM.OFF.city * n, DM.maxHp(s));
       const near = new Set(DM.roadLinked ? DM.roadLinked(G, s) : []);
       G.sites.filter(z => z !== s && z.o === o && (z.par === s.id || near.has(z))).forEach(z => fix(z, DM.OFF.other * n, DM.maxHp(z)));

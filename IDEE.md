@@ -737,6 +737,39 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
 - **La contentezza è per città** (deciso il 17 dicembre): le 6 barre stanno nel pannello di ogni città; nella
   schermata del regno si vede la media.
 - Una classe molto scontenta fa scoppiare la rivolta: così le rivolte hanno una causa chiara (vedi sotto).
+- **😀 FATTO il 19 dicembre (passo 1, solo in Regni, js/contenti.js; i numeri sono proposte di Claude accettate
+  dal giocatore):** ogni Città e Capitale ha le barre delle 5 classi (i 🙏 Sacerdoti arrivano con le religioni), da
+  0 a 100. Ogni classe ha un **livello giusto**: 50 più i punti qui sotto. A ogni turno del padrone la barra si
+  avvicina di **5** al livello giusto (con la fame scende di **10**). Una città nuova parte a **60**, una appena
+  conquistata a **30**. 😀 sopra 60, 😐 tra 30 e 60, 😠 sotto 30.
+  - 🌾 Contadini: scorta per almeno 4 giri +10; ogni Campo o Allevamento della città +2 (massimo +10); Dispensa +5;
+    campo preso o distrutto dal nemico −10 (6 giri); fame −40.
+  - ⚒️ Lavoratori: posto nei Quartieri (abitanti sotto l'80% del limite) +10; ogni Officina +5 (massimo +10); la
+    città cresce +5; Quartieri pieni −10; fame −30.
+  - 💰 Mercanti: Mercato +10; un Deposito nel regno +5; pace (nessuna battaglia da 8 giri) +10; guerra lunga (si
+    combatte da più di 8 giri) −15; un Carro distrutto −10 (6 giri); fame −30.
+  - ⚔️ Guerrieri: Caserma +10; una vittoria negli ultimi 6 giri +10; una città conquistata +15 (12 giri); più truppe
+    perse che distrutte negli ultimi 6 giri −15; fame −40.
+  - 👑 Nobili: la Capitale +10; città grande (più di 5.000 abitanti) +10; il regno ha preso una città negli ultimi
+    12 giri +10; una città persa −20 (12 giri); fame −30.
+  - Per tutti: città sotto assedio −10; appena conquistata −20 (12 giri). Le tasse arrivano con le leggi.
+  - **😠 (sotto 30):** Contadini −25% di cibo dai campi; Lavoratori: Officine e Miniere a metà; Mercanti: il Mercato
+    vende −25%; Guerrieri: le truppe che nascono lì −10% di danno per 6 giri; Nobili: la città dà −15% di soldi.
+  - **Sopra 80: il premio del 10%** della stessa cosa (deciso il 19 dicembre: il giocatore non era sicuro, per non
+    dare troppo; il premio resta piccolo e arriva solo **sopra 80**, non già col 😀 sopra 60).
+  - Si vede: nel fumetto della città le 5 barrette con la faccina (e i guai, se ci sono); in «Altro» le barre con
+    le ragioni («+10 Mercato · +10 pace») e l'effetto; nel pannello 💰 la media del regno. Solo per le città tue e
+    degli alleati.
+  - I bot non ci pensano ancora (si allenano alla fine di Regni).
+- **🔥 FATTO il 19 dicembre (passo 2, solo in Regni):** la **rabbia** della città = 100 meno la media delle classi;
+  +20 appena conquistata (12 giri), +10 lontana dalla Capitale (più di 15 cm), +10 sotto assedio. Sopra **70** è
+  rossa (messaggio «🔥 la rabbia è alta»); da lì, col passo 4, partiranno i «⚠️ Disordini». Si vede nel fumetto
+  (🔥 con la barretta) e in «Altro» con le ragioni.
+  - **🔒 Carcere:** 10.000 soldi, **uno per città** (si mette dallo zoom con «Costruisci»): la rabbia scende di 15 per
+    sempre, nessuna classe si arrabbia.
+  - **⚖️ Patibolo:** 5.000 soldi, **uno per città**: una volta ogni 8 giri il bottone «⚖️ Giustizia» nel fumetto della
+    città: rabbia −25 per 8 giri; Mercanti e Nobili +10, Contadini e Lavoratori −10 (sul livello giusto, per 8 giri).
+    Nel gioco solo l'edificio, niente scene.
 
 **🔥 La rivolta** (ideata il 17 dicembre)
 - **Da dove nasce:** ogni città ha la sua barra della **rabbia**. Sale con le classi scontente della città e con le
@@ -768,8 +801,9 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   del suo vecchio stato). Un giocatore nuovo potrà anche entrare come rivoluzionario in una città molto arrabbiata.
 - La fame fa scendere la contentezza (vedi il cibo).
 
-**📜 Le leggi e il governo** (chat del 14-15 dicembre; tutto da decidere: l'idea è del giocatore, «leggi e ideologia
-dello stato», il «come» è una proposta di Claude)
+**📜 Le leggi e il governo** (chat del 14-15 dicembre; l'idea è del giocatore, «leggi e ideologia dello stato»; le
+leggi sono state **decise il 17 dicembre** (tabella sotto) e le prime 6 **FATTE il 19 dicembre**; il governo è ancora
+da decidere)
 
 *L'idea*
 - Governo e leggi accontentano qualcuno e scontentano qualcun altro: non c'è la scelta giusta in assoluto, devi
@@ -807,6 +841,16 @@ bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
 | 📜 Cultura unica | la tua cultura si diffonde il doppio più in fretta | più rabbia nelle città conquistate | Sacerdoti, Nobili | le città conquistate |
 | 🏛️ Integrazione | i coloni accolti prendono subito la cultura della città; ogni giro (5%) un gruppo può integrarsi | i coloni integrati non danno più la caratteristica della loro cultura; i coloni non pagano per entrare | Mercanti | Sacerdoti, Nobili |
 
+- **👑 Privilegi dei Nobili** (deciso il 19 dicembre: nessuna delle prime leggi accontentava i Nobili, e i Nobili
+  scontenti fanno il colpo di stato; presa dalla storia vera: prima della Rivoluzione francese i nobili non pagavano
+  le tasse): ti dà i Nobili contenti; costa il 10% di soldi in meno dalle città (i Nobili non pagano); contenti i
+  Nobili, scontenti Contadini e Lavoratori.
+- **📜 FATTO il 19 dicembre (passo 3, solo in Regni, js/contenti.js):** le prime 6 leggi: Leva obbligatoria, Tasse
+  alte, Razionamento, Libero commercio, Lavori pubblici, Privilegi dei Nobili. **Al massimo 3** in vigore. Una legge
+  approvata **entra in vigore il giro dopo** (idea del giocatore); una legge tolta si rimette **dopo 6 giri**.
+  Contenti **+10**, scontenti **−10** sul livello giusto (le Tasse alte **−15**: danno tanto e non accontentano
+  nessuno). Si cambiano dal pannello 💰 col bottone «📜 Leggi» (in 👑 Monarchia le cambi tu da solo, subito).
+  Tolleranza, Cultura unica e Integrazione arrivano con le culture e i coloni. I bot non usano ancora le leggi.
 - **I coloni integrati** (idea del giocatore) non ubbidiscono più allo Stato che li ha mandati: quando quello chiama
   la rivolta, si ribellano solo i non integrati (se sono meno della metà dei coloni, la rivolta fallisce subito). Il
   padrone della città lo vede («🏛️ 3 gruppi di coloni su 5 si sono integrati»); chi li ha mandati no, lo scopre solo
@@ -1101,12 +1145,17 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
 3. L'Assedio dentro Regni (vedi sotto): è già tutto deciso, si costruisce per primo.
 3b. (FATTO il 18 dicembre) Subito dopo l'Assedio, tutto insieme: 🚢 le navi nuove (Corvetta, Corazzata, Portaerei), 🎖️ i gradi nuovi
    (Veterano ed Élite) e 🔱 il Sottomarino che fa 1.000 contro le navi.
+3c. **(deciso il 19 dicembre, cambia l'ordine del 18) Si va avanti con Regni**: Carcere e Patibolo, contentezza,
+   leggi e rivolta, culture, religioni, governo e dinastie. Il 🗺️ generatore 7 e ⚖️ i kit (anche i ⛵ Navigatori)
+   si fanno **alla fine, prima di allenare i bot** (punto 6). Vedi «🗺️ Il generatore 7 e ⚖️ i kit» qui sotto.
 4. Contentezza e classi sociali, leggi e rivolta: **ideate tutte a parole il 17 dicembre** (sono tre pezzi dello
    stesso meccanismo: ogni legge fa arrabbiare qualche classe, e le classi arrabbiate fanno le rivolte). Si
    costruiscono dopo l'Assedio: prima contentezza e leggi insieme, poi la rivolta. (Il 17 dicembre per un momento
    erano state messe prima dell'Assedio; poi sono cresciute e si è deciso di fare prima l'Assedio, che era già pronto.)
 5. Culture, religioni, leggi, governo, dinastie.
-6. I bot che sanno fare tutto, e una partita di prova.
+6. Prima dei bot: 🗺️ il generatore 7 (la mappa nuova) e ⚖️ i kit (i ⛵ Navigatori più deboli e gli altri kit).
+   Poi i bot che sanno fare tutto (imparano sulle mappe definitive) e una partita di prova; con loro si controllano
+   gli altri kit con le partite tra bot.
 - **Uscita per tutti: verso maggio 2027** (deciso in un'altra chat, ricordato il 18 dicembre). Prima esce dal
   🧪 Laboratorio; online col Laboratorio si può già giocare (si possono fare partite di prova con gli amici). Le idee
   «dopo tutto» (giocatori nuovi a metà partita, stati fantoccio, rivoluzionari) possono arrivare dopo l'uscita.
@@ -1255,6 +1304,49 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
 - **La Battaglia in Regni:** per ora no (deciso il 17 dicembre). Gli eserciti che si incontrano combattono sulla mappa
   grande come adesso. Dopo il passo 2 se ne riparla: con lo stesso sistema della zona si potrebbe fare una battaglia
   in campo aperto **a scelta** («⚔️ Combattiamo qui»), mai obbligatoria.
+
+### 🗺️ Il generatore 7 e ⚖️ i kit (chat del 18 dicembre; da fare)
+**Quando (deciso il 19 dicembre; il 18 si era detto «subito», poi il giocatore ha preferito andare avanti con
+Regni):** tutto **alla fine di Regni, prima di allenare i bot**. Le cose di Regni che vengono prima (Carcere,
+contentezza, leggi, rivolta, culture) lavorano su città e regioni, non sulla forma precisa delle coste, e i confini
+si calcolano da soli su ogni mappa: col generatore 7 basta ricontrollare qualche partita. Conta solo che i bot
+imparino sulle mappe definitive e che i kit si bilancino con quei bot.
+1. 🗺️ **Il generatore 7** (la mappa nuova).
+2. ⚖️ **I kit:** prima i ⛵ Navigatori (proposta qui sotto), poi gli altri con le partite tra bot.
+3. 🤖 **I bot** che sanno fare tutto.
+
+**⛵ I Navigatori (il kit più forte, visto giocando):** partono con 15 Soldati, 4 Navi, 1 Elicottero,
+10 Accampamenti e 2 Aeroporti: un esercito pronto dal primo giro che si muove ovunque e schiaccia gli altri prima
+che facciano miniere ed esercito. Il giocatore l'aveva pensato come **kit esploratore** (navi ed Elicottero per
+andare in altri continenti e portare gli esploratori). Proposta di Claude, **i numeri si decidono insieme**:
+4 Navi → 1 Nave + 1 Nave Carro (porta tanto ma spara 100: nave da esplorazione); 15 Soldati → 6-8;
+10 Accampamenti → 3; 2 Aeroporti → 1; l'Elicottero resta. Vale ovunque (i kit si scelgono in tutte le modalità).
+Gli altri kit (Tribù, Minatori, Mercanti, Maghi) si controllano poi con tante partite tra bot (un bot però non
+sfrutta i Navigatori come una persona: per loro conta quello che ha visto il giocatore).
+
+**🗺️ Il generatore 7 (per tutte le partite nuove, provato prima nel 🧪 Laboratorio; le partite salvate e gli
+scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come adesso):**
+- **Coste meno tonde:** più seghettate come nelle cartine vere, ma non troppo (sembra strano). A due livelli: curve
+  grandi (golfi e sporgenze) e un seghettato piccolo solo sulla costa. Si sceglie tra 3 prove (poco, medio, tanto).
+- **Le «tante isole»:** prendere spunto **dal foglio in basso a sinistra della mappa originale (quello disegnato dal
+  giocatore)**: isole di grandezze diverse (medie con le montagne e un lago nel mezzo, tante piccole intorno, qualcuna
+  lunga), a gruppi e non sparse come polvere. Solo uno spunto: nel frattempo sono arrivati tanti biomi nuovi.
+- **Le forme nuove** (come «timbri» sopra il continente): 🏞️ penisole (le preferite del giocatore: con una cresta di
+  montagne nel mezzo, come l'Italia; in Regni strategiche), 🪨 promontori, 🌊 golfi e baie, ↔️ stretti e canali,
+  🏝️ arcipelaghi. **Mai troppo grandi o irrealistiche:** ognuna ha una grandezza minima e massima e un numero
+  massimo per mappa. Numeri di partenza (mappa 60 × 42): penisola 4-8 cm × 1,5-3 (1-3 per mappa), promontorio
+  1-3 cm (2-5), golfo 3-6 cm (1-3), baia 1-2 cm (2-5), stretto largo 0,5-1,5 cm (0-2).
+- **Fiumi e laghi (il difetto di oggi, nel Damamondo normale e nel Classico; in Regni c'è uguale):** oggi fiumi e
+  laghi sono messi «a caso» sopra la terra e non sanno dove sono il mare e le montagne. Per questo a volte un lago
+  nasce attaccato al mare (40-70% del bordo sul mare), un pezzo di fiume resta su un'isola chiuso dal mare, e
+  qualche lago viene enorme. Nel generatore 7: i laghi stanno almeno a 1 cm dal mare, con una grandezza massima
+  (3-4 cm) e più piccoli di oggi; se un lago tocca il mare diventa una baia o un golfo. I **fiumi veri** nascono in
+  montagna o in collina e scendono fino al mare o a un lago, senza pezzi staccati (così anche i confini sono più
+  sensati).
+- **Da controllare:** le strade e la navigazione dei bot con stretti e penisole; le capitali sempre abbastanza
+  lontane e con spazio intorno.
+- **Come si prova:** un foglio con 12 mappe una accanto all'altra, per vedere subito se qualcosa viene troppo grande,
+  troppo strano o tutto uguale.
 
 ### 👑 Dinastie, re e personaggi (chat del 15 dicembre; da fare)
 **Deciso:**
