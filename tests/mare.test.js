@@ -44,6 +44,7 @@ test('Mare: le Reti da pesca (3.000 soldi) vanno in acqua davanti alla tua costa
   assert.match(DM.fieldCheck(G, 'reti', 48, 20, 0).err, /in acqua/);
   assert.match(DM.fieldCheck(G, 'reti', 56, 20, 0).err, /al largo/);
   assert.match(DM.fieldCheck(G, 'reti', 52.4, 34, 0).err, /in acqua|tua costa/, 'lontano dal tuo territorio');
+  stub('seaKind', () => 'cor', () => assert.equal(DM.fieldCheck(G, 'reti', 52.45, 20, 0).err, undefined, 'le Reti vanno anche sulla Barriera corallina'));
   const m0 = DM.moneyOf(G, 0);
   const r = DM.placeField(G, 'reti', 52.45, 20, 0);
   assert.ok(r.f, r.err);

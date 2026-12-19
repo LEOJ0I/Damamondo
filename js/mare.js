@@ -199,8 +199,7 @@
     for (const [px, py] of P) {
       const b = DM.bAt(G, px, py);
       if (!b || !DM.WATER.includes(b)) return 'Le Reti vanno in acqua (mare, fiumi o laghi), vicino alla tua costa.';
-      if (DM.seaKind(G, px, py) === 'cor') return 'Sulla Barriera corallina non si costruisce niente.';
-    }
+    }   // (19 dicembre: le Reti si possono mettere anche sulla Barriera corallina, l'unica cosa che ci va)
     if (DM.seaKind(G, f.x, f.y) === 'prof') return 'Troppo al largo: le Reti vanno entro 1 cm dalla costa.';
     if (!DM.ownCoast(G, f.x, f.y, G.p)) return 'Le Reti vanno davanti alla tua costa (entro 1 cm dal tuo territorio).';
     return '';
@@ -336,7 +335,7 @@
   DM.seaText = function (G, x, y) {
     const k = DM.seaKind(G, x, y);
     if (!k) return '';
-    const t = { basse: 'le navi grandi vanno piano, il Sottomarino si vede, tanto pesce', prof: 'le navi vanno più veloci, il Sottomarino è nascosto', cor: 'le navi vanno piano e si rovinano, moltissimo pesce, non si costruisce', pos: 'il pesce cresce se resta intatta; i colpi dal mare alle città vicine fanno più danni' }[k];
+    const t = { basse: 'le navi grandi vanno piano, il Sottomarino si vede, tanto pesce', prof: 'le navi vanno più veloci, il Sottomarino è nascosto', cor: 'le navi vanno piano e si rovinano, moltissimo pesce (solo le Reti: nient’altro si costruisce)', pos: 'il pesce cresce se resta intatta; i colpi dal mare alle città vicine fanno più danni' }[k];
     return DM.SEA_NAME[k] + ': ' + t + '.';
   };
 
