@@ -761,6 +761,15 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
     le ragioni («+10 Mercato · +10 pace») e l'effetto; nel pannello 💰 la media del regno. Solo per le città tue e
     degli alleati.
   - I bot non ci pensano ancora (si allenano alla fine di Regni).
+- **🔥 FATTO il 19 dicembre (passo 2, solo in Regni):** la **rabbia** della città = 100 meno la media delle classi;
+  +20 appena conquistata (12 giri), +10 lontana dalla Capitale (più di 15 cm), +10 sotto assedio. Sopra **70** è
+  rossa (messaggio «🔥 la rabbia è alta»); da lì, col passo 4, partiranno i «⚠️ Disordini». Si vede nel fumetto
+  (🔥 con la barretta) e in «Altro» con le ragioni.
+  - **🔒 Carcere:** 10.000 soldi, **uno per città** (si mette dallo zoom con «Costruisci»): la rabbia scende di 15 per
+    sempre, nessuna classe si arrabbia.
+  - **⚖️ Patibolo:** 5.000 soldi, **uno per città**: una volta ogni 8 giri il bottone «⚖️ Giustizia» nel fumetto della
+    città: rabbia −25 per 8 giri; Mercanti e Nobili +10, Contadini e Lavoratori −10 (sul livello giusto, per 8 giri).
+    Nel gioco solo l'edificio, niente scene.
 
 **🔥 La rivolta** (ideata il 17 dicembre)
 - **Da dove nasce:** ogni città ha la sua barra della **rabbia**. Sale con le classi scontente della città e con le

@@ -18,7 +18,10 @@
     n: { cap: 10, big: 10, bigPop: 5000, grow: 10, growGiri: 12, lost: -20, lostGiri: 12, fame: -30 },
     all: { siege: -10, conq: -20, conqGiri: 12 },
     // sotto 30 (😠): quanto resta; sopra 60 (😀): il premio
-    bad: { c: .75, l: .5, m: .75, g: .9, n: .85 }, good: 1.1, unitGiri: 6
+    bad: { c: .75, l: .5, m: .75, g: .9, n: .85 }, good: 1.1, unitGiri: 6,
+    // passo 2: 🔥 la rabbia della città, 🔒 il Carcere, ⚖️ il Patibolo
+    anger: { red: 70, conq: 20, far: 10, farCm: 15, siege: 10, carcere: -15 },
+    justice: { anger: -25, giri: 8, up: 10, down: -10 }
   };
   const C = DM.CT;
   DM.CLASSES = [
@@ -130,6 +133,8 @@
     if (recent(p.take, G, C.n.growGiri)) add('n', C.n.grow, 'il regno si allarga');
     if (recent(p.lost, G, C.n.lostGiri)) add('n', C.n.lost, 'una città persa');
     if (fame) add('n', C.n.fame, 'fame');
+    // ⚖️ la Giustizia del Patibolo: Mercanti e Nobili contenti, Contadini e Lavoratori no
+    if (DM.justiceOn(G, s)) { const J = C.justice; add('m', J.up, 'Giustizia ⚖️'); add('n', J.up, 'Giustizia ⚖️'); add('c', J.down, 'Giustizia ⚖️'); add('l', J.down, 'Giustizia ⚖️'); }
     // per tutti
     const siege = DM.rsOfCity && DM.rsOfCity(G, s), conq = recent(s.ctConq, G, C.all.conqGiri);
     KEYS.forEach(k => { if (siege) add(k, C.all.siege, 'assedio'); if (conq) add(k, C.all.conq, 'appena conquistata'); out[k].t = Math.max(0, Math.min(100, out[k].t)); });
@@ -154,6 +159,9 @@
       const nm = s.name || DM.nameOf(s.k);
       if (went.length) msgs.push('😠 A ' + nm + ' sono arrabbiati: ' + went.join(', ') + '.');
       if (back.length) msgs.push('😐 A ' + nm + ' si sono calmati: ' + back.join(', ') + '.');
+      const A = DM.ctAnger && DM.ctAnger(G, s);   // 🔥 la rabbia entra o esce dal rosso
+      if (A && A.red && !s.ctR) { s.ctR = 1; msgs.push('🔥 A ' + nm + ' la rabbia è alta (' + A.v + '): calma la città.'); }
+      else if (A && !A.red && s.ctR) { delete s.ctR; msgs.push('🔥 A ' + nm + ' la rabbia è scesa (' + A.v + ').'); }
     });
     return msgs.length ? ' ' + msgs.join(' ') : '';
   };
@@ -220,5 +228,38 @@
     const cs = G.sites.filter(s => isCity(s) && s.o === o && !s.ab && s.ct);
     if (!cs.length) return null;
     return DM.CLASSES.map(c => { const v = Math.round(cs.reduce((t, s) => t + s.ct[c.k], 0) / cs.length); return { k: c.k, ico: c.ico, name: c.name, v, face: DM.ctFace(v), col: DM.ctColor(v) }; });
+  };
+
+  // ======== passo 2: 🔥 la rabbia, 🔒 il Carcere, ⚖️ il Patibolo (19 dicembre) ========
+  // gli edifici: dentro la città, uno per tipo (come Mercato, Pozzo e Caserma)
+  Object.assign(DM.FIELD, {
+    carcere: { w: .08, h: .06, m: 10000, name: 'Carcere', city: 1, ico: '🔒', max: 1, what: 'calma la città: la rabbia scende di 15 per sempre, e nessuna classe si arrabbia' },
+    patibolo: { w: .05, h: .05, m: 5000, name: 'Patibolo', city: 1, ico: '⚖️', max: 1, what: 'una volta ogni 8 giri «⚖️ Giustizia»: rabbia −25 per 8 giri; Mercanti e Nobili +10, Contadini e Lavoratori −10' }
+  });
+  ['carcere', 'patibolo'].forEach(k => { if (DM.CITY_B && !DM.CITY_B.includes(k)) DM.CITY_B.push(k); });
+  DM.justiceOn = (G, s) => !!(s && s.gj !== undefined && (G.round || 1) - s.gj < C.justice.giri);
+  DM.justiceReady = (G, s) => regni(G) && isCity(s) && !s.ab && s.o === G.p && DM.cityHas(G, s, 'patibolo') && !DM.justiceOn(G, s);
+  DM.justice = function (G, s) {
+    if (!regni(G) || !isCity(s) || s.o !== G.p) return { err: 'Si fa solo nelle tue città.' };
+    if (!DM.cityHas(G, s, 'patibolo')) return { err: 'Qui non c’è un Patibolo.' };
+    if (DM.justiceOn(G, s)) return { err: 'La Giustizia si può rifare dal giro ' + (s.gj + C.justice.giri) + '.' };
+    s.gj = G.round || 1;
+    return { msg: '⚖️ Giustizia a ' + (s.name || DM.nameOf(s.k)) + ': la rabbia scende di 25 per ' + C.justice.giri + ' giri. Mercanti e Nobili contenti, Contadini e Lavoratori arrabbiati.' };
+  };
+  // la rabbia della città: 100 meno la media delle classi, più le cose della città
+  DM.ctAnger = function (G, s) {
+    if (!regni(G) || !isCity(s) || s.ab || !s.ct) return null;
+    const A = C.anger, why = [], add = (v, t) => { why.push((v > 0 ? '+' : '−') + Math.abs(v) + ' ' + t); return v; };
+    const avg = KEYS.reduce((t, k) => t + s.ct[k], 0) / KEYS.length;
+    let v = Math.round(100 - avg);
+    why.push(v + ' dalle classi');
+    if (recent(s.ctConq, G, C.all.conqGiri)) v += add(A.conq, 'appena conquistata');
+    const cap = G.sites.find(z => z.k === 'cap' && z.o === s.o && z !== s);
+    if (s.k !== 'cap' && (!cap || Math.hypot(cap.x - s.x, cap.y - s.y) > A.farCm)) v += add(A.far, 'lontana dalla Capitale');
+    if (DM.rsOfCity && DM.rsOfCity(G, s)) v += add(A.siege, 'assedio');
+    if (DM.cityHas(G, s, 'carcere')) v += add(A.carcere, 'Carcere 🔒');
+    if (DM.justiceOn(G, s)) v += add(C.justice.anger, 'Giustizia ⚖️');
+    v = Math.max(0, Math.min(100, v));
+    return { v, why, red: v > A.red, col: v > A.red ? '#c0392b' : v > 40 ? '#d4a017' : '#2e9e4f' };
   };
 })(globalThis.DM = globalThis.DM || {});

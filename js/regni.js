@@ -379,6 +379,20 @@
       g.strokeStyle = '#4a3020'; g.lineWidth = .003; g.beginPath(); g.moveTo(0, h / 2 - .008); g.lineTo(0, -.006); g.stroke();
       g.fillStyle = col; g.fillRect(0, -.006, .016, .01);
       g.fillStyle = 'rgba(80,60,40,.6)'; for (let i = 0; i < 3; i++) g.fillRect(-.02 + i * .016, .012, .006, .006);   // i soldati in cortile
+    } else if (k === 'carcere') {   // 🔒 muro grigio scuro, il cortile e le sbarre, la torretta col colore del giocatore
+      g.fillStyle = '#5f6266'; g.fillRect(-w / 2, -h / 2, w, h);
+      g.fillStyle = '#a7a196'; g.fillRect(-w / 2 + .008, -h / 2 + .008, w - .016, h - .016);   // il cortile
+      g.strokeStyle = '#2f3134'; g.lineWidth = .0025;
+      for (let x = -w / 2 + .014; x < w / 2 - .008; x += .008) { g.beginPath(); g.moveTo(x, -h / 2 + .008); g.lineTo(x, -h / 2 + .022); g.stroke(); }   // le sbarre
+      g.fillStyle = col; g.fillRect(w / 2 - .016, -h / 2, .016, .016);   // la torretta
+      g.strokeStyle = '#2f3134'; g.lineWidth = .003; g.strokeRect(-w / 2, -h / 2, w, h);
+    } else if (k === 'patibolo') {   // ⚖️ un palco di legno con la scaletta e il drappo del giocatore
+      g.fillStyle = '#8a5a3a'; g.fillRect(-w / 2, -h / 2, w, h);
+      g.strokeStyle = '#5a3a22'; g.lineWidth = .002;
+      for (let y = -h / 2 + .008; y < h / 2; y += .008) { g.beginPath(); g.moveTo(-w / 2, y); g.lineTo(w / 2, y); g.stroke(); }   // le assi
+      g.fillStyle = '#6d4528'; g.fillRect(-w / 2 + .006, h / 2 - .004, .012, .01);   // la scaletta
+      g.fillStyle = col; g.fillRect(-w / 2, -h / 2, w, .008);   // il drappo
+      g.strokeStyle = '#4a3020'; g.lineWidth = .003; g.strokeRect(-w / 2, -h / 2, w, h);
     } else {
       g.fillStyle = '#ddd0ad'; g.fillRect(-w / 2, -h / 2, w, h);
       const n = 3, cw = (w - .012) / n;

@@ -760,12 +760,16 @@
     const L = DM.ctInfo ? DM.ctInfo(G, s) : null, me = DM.viewer ? DM.viewer(G) : G.p;
     if (!L || !(s.o === me || (DM.allied && DM.allied(G, s.o, me)))) return '';
     const fx = L.filter(c => c.fx && c.v < 30).map(c => c.face + ' ' + c.name + ': ' + c.fx);   // nel fumetto solo i guai; i premi nel pannello
-    return `<div class="bi ctb">${ctBars(L)}</div>` + (fx.length ? `<div class="bi"><small>${fx.join(' · ')}</small></div>` : '');
+    const A = DM.ctAnger && DM.ctAnger(G, s);
+    return `<div class="bi ctb">${ctBars(L)}${A ? `<span class="ctc" title="Rabbia: ${A.v}"><i>🔥</i><b><s style="width:${A.v}%;background:${A.col}"></s></b><small>${A.v}</small></span>` : ''}</div>` + (fx.length ? `<div class="bi"><small>${fx.join(' · ')}</small></div>` : '');
   }
   function ctPanel(s) {
     const L = DM.ctInfo ? DM.ctInfo(G, s) : null, me = DM.viewer ? DM.viewer(G) : G.p;
     if (!L || !(s.o === me || (DM.allied && DM.allied(G, s.o, me)))) return '';
-    return '<div class="ctp"><b>😀 Contentezza</b>' + L.map(c => `<div class="ctr">${ctBars([c], true)}<small class="why">${c.why.length ? c.why.join(' · ') : 'niente di speciale'}${c.fx ? ' → ' + c.fx : ''}</small></div>`).join('') + '</div>';
+    const A = DM.ctAnger && DM.ctAnger(G, s);
+    return '<div class="ctp"><b>😀 Contentezza</b>' + L.map(c => `<div class="ctr">${ctBars([c], true)}<small class="why">${c.why.length ? c.why.join(' · ') : 'niente di speciale'}${c.fx ? ' → ' + c.fx : ''}</small></div>`).join('') +
+      (A ? `<div class="ctr"><span class="ctc"><i>🔥</i><b><s style="width:${A.v}%;background:${A.col}"></s></b> <small>Rabbia ${A.v}${A.red ? ' · <b class="warn">alta</b>' : ''}</small></span><small class="why">${A.why.join(' · ')}</small></div>` : '') +
+      (DM.cityHas(G, s, 'patibolo') ? `<small class="why">⚖️ ${DM.justiceOn(G, s) ? 'Giustizia fatta: si rifà dal giro ' + (s.gj + DM.CT.justice.giri) : 'Giustizia pronta (bottone nel fumetto della città)'}</small>` : '') + '</div>';
   }
   // Fumetto sopra l'edificio scelto: cosa c'è dentro
   function bubbleHTML(s) {
@@ -789,6 +793,7 @@
     if (!cl) b.push(a('roadmode', '🛣️', 'Strada'));
     if (I.mat.bomba > 0 && DM.BOMB.bomba.from.includes(s.k)) b.push(a('bombmode', bombIco(false), pv ? 'Razzi' : md ? 'Fuoco' : an ? 'Frecce' : 'Bomba', 'bomba'));
     if (I.mat.superbomba > 0 && DM.BOMB.superbomba.from.includes(s.k)) b.push(a('bombmode', bombIco(true), pv ? 'Polveriera' : md ? 'Meteore' : an ? 'Fulmine' : 'Super', 'superbomba'));
+    if (DM.justiceReady && DM.justiceReady(G, s)) b.push(a('justice', '⚖️', 'Giustizia'));   // 🧪 👑 il Patibolo
     if (s.k === 'dep' && G.regni) b.push(a('more', '🤝', ui.more ? 'Chiudi' : 'Scambi', undefined, ui.more ? 'on' : 'go'));   // 🧪 👑 il Deposito
     else b.push(a('more', ui.more ? '✕' : '⋯', ui.more ? 'Chiudi' : 'Altro', undefined, ui.more ? 'on' : ''));
     return `<div class="ba">${b.join('')}</div>`;
@@ -1287,6 +1292,7 @@
     board: a => { const [v, u] = a.split(':'); ui.msg = DM.board(G, DM.unitById(G, v), DM.unitById(G, u)); },
     unboard: a => { const [v, u] = a.split(':'); ui.msg = DM.unboard(G, DM.unitById(G, v), DM.unitById(G, u)); },
     done: () => { resetModes(); ui.msg = ''; },
+    justice: () => { const r = DM.justice(G, ui.selB); ui.msg = r.err || r.msg; },
     bank: () => { if (ui.selB) ui.bubbleOff = 's' + ui.selB.id; openSide('ecoP'); const e = $('bancoBox'); if (e && !e.hidden) setTimeout(() => e.scrollIntoView({ block: 'start' }), 0); },
     shopopen: () => { if (ui.selB) ui.bubbleOff = 's' + ui.selB.id; openSide('ecoP'); setTimeout(() => { const e = $('shop'); if (e) e.previousElementSibling.scrollIntoView({ block: 'start' }); }, 0); },
     resopen: () => { openRes(true); return true; },
