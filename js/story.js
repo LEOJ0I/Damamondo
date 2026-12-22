@@ -315,6 +315,8 @@
     aband: ['{A} distrusse il Municipio di {N}: la città, di {B}, rimase abbandonata.', 'Il Municipio di {N} crollò sotto i colpi di {A}: la città restò vuota e abbandonata.'],
     indip: ['{N} si ribellò a {B} e diventò indipendente.', 'La gente di {N} cacciò i governanti di {B}: la città diventò indipendente.'],
     aband0: ['Il Municipio di {N} crollò: la città di {B} rimase abbandonata.'],
+    gov: ['{A} cambiò governo: {G}.', 'Un governo nuovo per {A}: {G}.'],
+    coup: ['Colpo di stato in {A}! Il nuovo governo: {G}.', 'I Nobili di {A} presero il potere con un colpo di stato. Il nuovo governo: {G}.'],
     reborn: ['{A} costruì un Municipio nuovo a {N}: la città rinacque.', '{N} rinacque: {A} le diede un Municipio nuovo.'],
     lossN: ['{A} vinse {W}: {B} perse {n} truppe.', 'Fu {W}: {B} perse {n} truppe contro {A}.', 'Ci fu {W}, e la vinse {A}: {B} perse {n} truppe.'],
     lossBigN: ['Ci fu {W}, terribile: {A} distrusse ben {n} truppe di {B}.', 'Fu {W}, una strage: {B} perse {n} truppe contro {A}.'],
@@ -500,6 +502,7 @@
       else if (e.k === 'indip') say(e, pick(T.indip, i, e.r));   // 🧪 👑 Regni: la rivolta riuscita
       else if (e.k === 'aband') say(e, pick(e.a >= 0 ? T.aband : T.aband0, i, e.r));   // 🧪 👑 Regni: il Municipio distrutto
       else if (e.k === 'reborn') say(e, pick(T.reborn, i, e.r));
+      else if (e.k === 'gov') say(e, pick(e.c ? T.coup : T.gov, i, e.r).replace(/\{G\}/g, e.g));   // 🏛️ js/governo.js
       else if (e.k === 'loss') {
         // tante battaglie di fila tra gli stessi due stati: una frase sola, con le perdite di tutti e due
         const same = [e], pk = pair(e.a, e.b);

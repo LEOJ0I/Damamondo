@@ -2842,6 +2842,32 @@ test('🧪 👑 Regni: 🕊️ i bot cominciano in pace; si chiede la pace, dico
   await ctx.close();
 });
 
+test('🧪 👑 Regni: 🏛️ il governo sotto la contentezza del regno: si sceglie, si conferma, poi si aspetta', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.names[0] = 'Generale Rosso'; G.p = 0; G.regni = 1; G.round = 25; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.dipSetup(G); DM.playGame(G, null);
+    const c = DM.capitalOf(G, 0); DM.foodTurn(G, 0); DM.ctTurn(G, 0); c.name = 'Tolosa';
+    c.inv.mon = 60000; DM.redraw();
+  });
+  await p.click('[data-side=ecoP]'); await p.waitForTimeout(400);
+  const box = p.locator('.laws.gov'), view = async n => { await box.evaluate(e => e.scrollIntoView({ block: 'start' })); await p.waitForTimeout(250); await shot(n, p); };
+  assert.match(await box.textContent(), /Governo: 👑 Monarchia/);
+  await p.click('[data-act=gov]'); assert.equal(await box.locator('.law').count(), 4); await view('regni-governo-1');
+  await p.click('[data-act=govask][data-arg=rep]'); await view('regni-governo-2');
+  await p.click('[data-act=govyes]');
+  assert.match(await box.textContent(), /Governo: 🏛️ Repubblica.*disordini ancora per 3 giri: rabbia \+15.*Si può cambiare dal giro 49/);
+  assert.ok(await p.locator('[data-act=govask][data-arg=mil]').isDisabled()); await view('regni-governo-3');
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
 test('🧪 👑 Regni: nello zoom «🌾 Costruisci» mette un Campo (bordo verde, soldi pagati), toccandolo si toglie', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);

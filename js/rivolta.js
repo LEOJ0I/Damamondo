@@ -71,8 +71,8 @@
   const restOf = (G, s) => Math.max(0, (s.rivNo || 0) - rn(G));
   DM.riotSoon = (G, s) => on(G) && !bot(G, s.o) && !DM.riotTruce(G, s) && !restOf(G, s);   // qui la rabbia alta porta i Disordini
   const worst = s => DM.classesOf(s).reduce((b, c) => s.ct[c.k] < s.ct[b] ? c.k : b, 'c');
-  // la classe che si ribella: la più arrabbiata (coi Privilegi dei Nobili in vigore niente colpi di stato)
-  const rebel = (G, s) => { const k = worst(s); return k === 'n' && DM.lawOn(G, s.o, 'priv') ? ['l', 'm', 'g'].concat(s.ct.p !== undefined ? ['p'] : []).reduce((b, c) => s.ct[c] < s.ct[b] ? c : b, 'c') : k; };
+  // la classe che si ribella: la più arrabbiata (coi Privilegi dei Nobili, o in una Repubblica contenta, niente colpi di stato)
+  const rebel = (G, s) => { const k = worst(s); return k === 'n' && (DM.lawOn(G, s.o, 'priv') || (DM.govNoCoup && DM.govNoCoup(G, s))) ? ['l', 'm', 'g'].concat(s.ct.p !== undefined ? ['p'] : []).reduce((b, c) => s.ct[c] < s.ct[b] ? c : b, 'c') : k; };
   const WILL = { c: 'scoppia la rivolta', l: 'comincia lo sciopero', m: 'se ne vanno dalla città', g: 'si ammutinano', n: 'fanno un colpo di stato', p: 'cominciano le proteste' };
   const will = (s, k) => k === 'n' && s.k !== 'cap' ? WILL.c : WILL[k];
   const drop = (s, k, v) => { if (s.ct) s.ct[k] = Math.max(0, s.ct[k] + v); };
@@ -137,8 +137,9 @@
       const S = DM.lawsOf(G, o), n = Object.keys(S.on).length;
       Object.keys(S.on).forEach(z => { delete S.on[z]; S.off[z] = r; });
       s.riv = { k, cp: r + RV.coup, o };
+      const gov = DM.govCoup ? DM.govCoup(G, o) : '';   // 🏛️ js/governo.js
       if (DM.addNews) DM.addNews(G, '👑', 'Colpo di stato da ' + G.names[o] + '!', G.players.map((q, i) => i).filter(i => i !== o && !G.players[i].out));
-      return '👑 COLPO DI STATO! I Nobili prendono il potere' + (n ? ' e tolgono tutte le leggi' : '') + '. Per ' + RV.coup + ' giri la Capitale non produce niente e non si fanno leggi. Il regno resta tuo.';
+      return '👑 COLPO DI STATO! I Nobili prendono il potere' + (n ? ' e tolgono tutte le leggi' : '') + '. Per ' + RV.coup + ' giri la Capitale non produce niente e non si fanno leggi.' + gov + ' Il regno resta tuo.';
     }
     return DM.startRevolt(G, s, k);
   }

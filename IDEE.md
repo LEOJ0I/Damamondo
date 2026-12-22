@@ -944,6 +944,21 @@ bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
   padrone della città lo vede («🏛️ 3 gruppi di coloni su 5 si sono integrati»); chi li ha mandati no, lo scopre solo
   quando chiama la rivolta: conviene chiamarla presto. Integrati, diventano abitanti normali.
 
+*🏛️ Il governo: deciso il 23 dicembre, in due passi (vale questo; più sotto le idee di partenza)*
+- **Passo 1 FATTO (js/governo.js): i quattro governi e il cambio.** Si parte in Monarchia. Si cambia **dal giro 24**, poi
+  ogni 24 giri. Vale subito, ma per 3 giri ci sono disordini: rabbia +15 in tutte le città.
+  - 👑 Monarchia: Nobili +10. ⚔️ Governo militare: Guerrieri +10, Contadini e Mercanti −10, truppe −10% di soldi.
+    🏛️ Repubblica: Contadini e Lavoratori +10, Nobili −10. 💰 Repubblica dei mercanti: Mercanti +10, Lavoratori −10, Banco +15%.
+  - Colpo di stato: Monarchia → resta (più avanti cambia la casata); Governo militare → Monarchia; Repubbliche → Governo
+    militare, ma solo se la media del regno è sotto 50. Non fa ripartire l'attesa dei 24 giri.
+  - I cambi finiscono nella Storia. I bot restano in Monarchia finché non si allenano, alla fine di Regni.
+- **Passo 2 (da fare): Parlamento, decreto, elezioni**, solo nelle due Repubbliche.
+  - Le leggi e la **dichiarazione di guerra** le vota il Parlamento. Se ti attaccano ti difendi subito, senza voto.
+  - Un voto per classe (nella Repubblica dei mercanti i Mercanti contano doppio): contenta (sopra 60) sì, arrabbiata (sotto
+    30) no, in mezzo sì solo se la legge le piace. Il voto si vede prima di proporre.
+  - Decreto d'urgenza: si fa lo stesso, ma tutte le classi −10 per 6 giri.
+  - Elezioni ogni 24 giri: con la media del regno sotto 50 si perdono, e per 6 giri non si cambiano leggi.
+
 *Chi può cambiare le leggi (dipende dal governo)*
 - Le ideologie di oggi (tipo comunismo o fascismo) no, perché fanno sembrare il gioco di parte. Ci sono le forme di
   governo storiche: Monarchia, Repubblica, Governo militare, Repubblica dei mercanti (come Venezia).

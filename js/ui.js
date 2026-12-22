@@ -732,7 +732,7 @@
     $('ecoT').innerHTML = (s ? `<div class="ecoHead">Edificio scelto: <b style="color:${pcol(s.o)}">${s.name ? esc(s.name) + ' · ' : ''}${DM.nameOf(s.k)}</b> <small>· vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}</small></div><div class="chips">${invChips(s.inv).join('') || chip('vuoto', 'empty')}</div>` : '<small>Prima tocca un tuo edificio sulla mappa: ' + (cl ? 'si compra lì, con i soldi di tutte le tue città.' : 'si vende e si compra con quello che c’è dentro.') + '</small>') +
       (G.phase === 'play' ? (cl ? `<small>Soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}${zm ? '' : ' (la Capitale ne tiene più della metà)'}</small>` :
         `<small>Miniere: ${G.sites.filter(z => z.k === 'min' && z.o === viewer()).length} · soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}</small>`) : '') +
-      (G.phase === 'play' && DM.ctAverage && DM.ctAverage(G, viewer()) ? `<div class="ctb">😀 Contentezza media del regno: ${ctBars(DM.ctAverage(G, viewer()))}</div>` + lawsUI() : '');
+      (G.phase === 'play' && DM.ctAverage && DM.ctAverage(G, viewer()) ? `<div class="ctb">😀 Contentezza media del regno: ${ctBars(DM.ctAverage(G, viewer()))}</div>` + govUI() + lawsUI() : '');
     if (!cl) banco(s);
     shop(s);
   }
@@ -864,6 +864,20 @@
       const st = act ? '<b class="ok">in vigore</b>' : pend ? '<b>dal giro ' + DM.lawsOf(G, me).on[L.k] + '</b>' : w ? 'si rimette dal giro ' + (G.round + w) : '';
       const bt = mine ? `<button type="button" data-act="lawt" data-arg="${L.k}"${!act && !pend && (w || on.length >= DM.CT.law.max || (L.not && on.some(z => z.k === L.not))) ? ' disabled' : ''}>${act || pend ? 'Togli' : 'Approva'}</button>` : '';
       return `<div class="law${act ? ' act' : pend ? ' pend' : ''}"><div><b>${L.ico} ${L.name}</b> ${st}<br><small>✅ ${L.give}${L.cost ? ' · ❌ ' + L.cost : ''}<br>${[who(L.up, '+10'), who(L.down, L.hard ? String(L.hard).replace('-', '−') : '−10'), L.note, L.not ? 'non insieme a ' + DM.LAWS.find(z => z.k === L.not).name : ''].filter(Boolean).join(' · ')}</small></div>${bt}</div>`;
+    }).join('');
+    return h + '</div>';
+  }
+  // 🧪 👑 Regni: 🏛️ il governo (dal giro 24, poi ogni 24; chiede conferma)
+  function govUI() {
+    if (!DM.GOVS) return '';
+    const me = viewer(), V = DM.govOf(G, me), w = DM.govWait(G, me), dis = DM.govRiot(G, me), mine = me === G.p && !botNow() && !waitNet();
+    const CN = { c: 'Contadini', l: 'Lavoratori', m: 'Mercanti', g: 'Guerrieri', n: 'Nobili' }, who = (s, sg) => s ? s.split('').map(k => CN[k]).join(', ') + ' ' + sg : '';
+    const n = x => x + (x === 1 ? ' giro' : ' giri');
+    let h = `<div class="laws gov"><button type="button" class="lawb${ui.govOpen ? ' on' : ''}" data-act="gov">🏛️ Governo: ${V.ico} ${V.name}</button>` + (dis ? ` <small class="warn">disordini ancora per ${n(dis)}: rabbia +${DM.GV.anger}</small>` : '');
+    if (ui.govOpen) h += `<p class="why">${w ? 'Si può cambiare dal giro ' + (G.round + w) + '.' : 'Puoi cambiare governo: per ' + n(DM.GV.dis) + ' la rabbia sale di ' + DM.GV.anger + ' in tutte le città, e poi non si cambia per ' + n(DM.GV.wait) + '.'}</p>` + DM.GOVS.map(z => {
+      const act = z === V, ask = ui.govAsk === z.k && !w && !act;
+      const bt = act || !mine ? '' : ask ? `<span class="gvb"><button type="button" data-act="govyes" data-arg="${z.k}">Sì, cambia</button><button type="button" data-act="govask" data-arg="">No</button></span>` : `<button type="button" data-act="govask" data-arg="${z.k}"${w ? ' disabled' : ''}>Scegli</button>`;
+      return `<div class="law${act ? ' act' : ''}"><div><b>${z.ico} ${z.name}</b> ${act ? '<b class="ok">adesso</b>' : ''}<br><small>✅ ${z.give} · ❌ ${z.cost}<br>${[who(z.up, '+' + DM.GV.up), who(z.down, '−' + Math.abs(DM.GV.down))].filter(Boolean).join(' · ')}</small></div>${bt}</div>`;
     }).join('');
     return h + '</div>';
   }
@@ -1408,6 +1422,9 @@
     board: a => { const [v, u] = a.split(':'); ui.msg = DM.board(G, DM.unitById(G, v), DM.unitById(G, u)); },
     unboard: a => { const [v, u] = a.split(':'); ui.msg = DM.unboard(G, DM.unitById(G, v), DM.unitById(G, u)); },
     done: () => { resetModes(); ui.msg = ''; },
+    gov: () => { ui.govOpen = !ui.govOpen; ui.govAsk = ''; },
+    govask: k => { ui.govAsk = k; },
+    govyes: k => { ui.govAsk = ''; const r = DM.govSet(G, k); ui.msg = r.err || r.msg; },
     laws: () => { ui.lawsOpen = !ui.lawsOpen; },
     // 🎭 la scelta della cultura
     cupick: k => { ui.cuN = $('cuName').value.trim(); ui.cuT = k; ui.cuErr = ''; },

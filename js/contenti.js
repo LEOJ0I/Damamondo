@@ -154,6 +154,7 @@
     }
     // 📜 le leggi in vigore: contenti +10, scontenti −10 (Tasse alte −15)
     DM.LAWS.forEach(L => { if (!DM.lawOn(G, o, L.k)) return; (L.up || '').split('').forEach(k => add(k, C.law.up, L.name + ' 📜')); (L.down || '').split('').forEach(k => add(k, L.hard || C.law.down, L.name + ' 📜')); });
+    if (DM.govMood) DM.govMood(G, o).forEach(z => add(z[0], z[1], z[2]));   // 🏛️ il governo (js/governo.js)
     if (DM.cuToll) KEYS.forEach(k => add(k, DM.cuToll(G, s), 'Tolleranza 🤝'));
     // ⚖️ la Giustizia del Patibolo: Mercanti e Nobili contenti, Contadini e Lavoratori no
     if (DM.justiceOn(G, s)) { const J = C.justice; add('m', J.up, 'Giustizia ⚖️'); add('n', J.up, 'Giustizia ⚖️'); add('c', J.down, 'Giustizia ⚖️'); add('l', J.down, 'Giustizia ⚖️'); }
@@ -288,6 +289,8 @@
     if (rc) v += add(rc, 'dono della Pace 🕊️');
     const pr = DM.rivProtest ? DM.rivProtest(G, s) : 0;   // 🙏 le proteste in una città vicina (js/rivolta.js)
     if (pr) v += add(pr, 'proteste dei Sacerdoti qui vicino 🙏');
+    const gv = DM.govAnger ? DM.govAnger(G, s) : 0;   // 🏛️ i disordini del cambio di governo
+    if (gv) v += add(gv, 'il governo è cambiato 🏛️');
     const cq = DM.cuForced ? DM.cuForced(G, s) : 0;
     if (cq) v += add(cq, 'Cultura unica 📜');
     const cap = G.sites.find(z => z.k === 'cap' && z.o === s.o && z !== s);
