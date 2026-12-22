@@ -281,7 +281,7 @@
 
   // ======== passo 3: 📜 le leggi (decise il 17 e il 19 dicembre) ========
   // Al massimo 3 in vigore. Una legge nuova entra in vigore il giro dopo; una legge tolta si rimette dopo 6 giri.
-  // up / down: le classi contente e scontente (c l m g n). Integrazione arriva coi coloni.
+  // up / down: le classi contente e scontente (c l m g n).
   DM.LAWS = [
     { k: 'leva', ico: '⚔️', name: 'Leva obbligatoria', give: 'le truppe a piedi costano il 20% in meno', cost: 'le miniere producono il 10% in meno', up: 'g', down: 'lc' },
     { k: 'tasse', ico: '💰', name: 'Tasse alte', give: 'le città danno il 25% di soldi in più', cost: '', up: '', down: 'ml', hard: -15 },
@@ -291,7 +291,8 @@
     { k: 'priv', ico: '👑', name: 'Privilegi dei Nobili', give: 'i Nobili sono contenti (niente colpi di stato)', cost: 'le città danno il 10% di soldi in meno (i Nobili non pagano)', up: 'n', down: 'cl' },
     // 🎭 le leggi della cultura (23 dicembre; js/cultura.js): una esclude l'altra
     { k: 'toll', ico: '🤝', name: 'Tolleranza', give: 'la rabbia per la cultura diversa è la metà', cost: 'la tua cultura sale a metà velocità', up: '', down: '', not: 'unica', note: 'tutte le classi +3 nelle città con più culture' },
-    { k: 'unica', ico: '📜', name: 'Cultura unica', give: 'la tua cultura sale il doppio più in fretta', cost: 'rabbia +10 nelle città conquistate, finché non sono tutte della tua cultura', up: 'n', down: '', not: 'toll' }
+    { k: 'unica', ico: '📜', name: 'Cultura unica', give: 'la tua cultura sale il doppio più in fretta', cost: 'rabbia +10 nelle città conquistate, finché non sono tutte della tua cultura', up: 'n', down: '', not: 'toll' },
+    { k: 'integ', ico: '🏛️', name: 'Integrazione', give: 'a ogni giro ogni gruppo di coloni stranieri ha il 5% di integrarsi: conta come il tuo popolo e non si ribella', cost: 'i coloni non pagano per entrare e, integrati, non danno più il loro pro', up: 'm', down: 'n' }   // 🧳 js/coloni.js
   ];
   const lawsOf = (G, o) => { const q = G.players[o]; if (!q) return { on: {}, off: {} }; return q.laws || (q.laws = { on: {}, off: {} }); };
   DM.lawsOf = lawsOf;

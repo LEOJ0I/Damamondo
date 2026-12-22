@@ -2698,6 +2698,55 @@ test('🧪 👑 Regni: 🧳 si mandano i coloni da una città all’altra: elenc
   await ctx.close();
 });
 
+test('🧪 👑 Regni: 🌍 i coloni in un altro regno: si chiede, l’altro accetta, poi 📣 la rivolta', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  const id = await p.evaluate(() => {
+    for (let z = 0; z < 20; z++) {
+      const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+      DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+      let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+      G.bots = [null, null]; G.p = 0; G.regni = 1; G.dip = 1; G.dw = []; G.round = 25; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.playGame(G, null);
+      const c = DM.capitalOf(G, 0); let s = null;
+      for (let t = 0; t < 6.28 && !s; t += .1) { const x = c.x + Math.cos(t) * 8, y = c.y + Math.sin(t) * 8; if (DM.canStand(G, 'S', x, y) && !DM.colSea(G, c, { x, y }) && !G.sites.some(q => Math.hypot(q.x - x, q.y - y) < 3)) s = DM.addSite(G, 1, 'citta', x, y); }
+      if (!s) continue;
+      s.name = 'Orba'; DM.claim(G, 1, s.x, s.y); [0, 1].forEach(o => { DM.foodTurn(G, o); DM.ctTurn(G, o); }); DM.cuTurn(G, 0); c.pop = 6000; c.inv.mon = 50000; s.pop = 3000; s.cu = { 1: 100 }; s.ctConq = null;
+      DM.ui.selB = c; DM.ui.more = true; DM.ui.moreFor = c.id; DM.redraw(); return s.id;
+    }
+  });
+  await p.click('[data-act=colo]');
+  await p.evaluate(() => document.querySelector('.colo').scrollIntoView({ block: 'start' }));
+  assert.match(await p.locator('.colo').innerText(), /Negli altri regni[^]*10\.000 soldi[^]*Orba[^]*0% → 14%/);
+  await shot('regni-estero-1-elenco', p);
+  await p.click(`[data-act=colgo][data-arg="${id}"]`);
+  await p.waitForFunction(() => /500 coloni a Orba/.test(document.body.innerText));
+  await p.waitForTimeout(400);
+  await shot('regni-estero-2-richiesta', p);
+  await p.locator('button:has-text("Accetta")').first().click();
+  assert.equal(await p.evaluate(() => DM.game.colo.length + ':' + DM.capitalOf(DM.game, 0).inv.mon), '1:40000');
+  // più avanti: quattro gruppi arrivati, il 40%
+  await p.evaluate(id => { const G = DM.game, s = DM.siteById(G, id); G.colo = []; G.round = 45; s.pop = 5000; s.cu = { 1: 60, 0: 40 }; s.colG = { 0: { n: 4, i: 1, u: 0 } }; DM.announce.clear && G.news && (G.news = []); DM.ui.colo = 0; DM.ui.more = false; DM.ui.selB = null; DM.redraw();
+    const v = document.getElementById('vp'), c = document.getElementById('c'), Z = DM.ui.Z; v.scrollLeft = c.offsetLeft + s.x * Z - v.clientWidth / 2; v.scrollTop = c.offsetTop + s.y * Z - v.clientHeight * .35; }, id);
+  await p.waitForTimeout(300);
+  const at = await p.evaluate(id => { const s = DM.siteById(DM.game, id), r = document.getElementById('c').getBoundingClientRect(), Z = r.width / DM.W; return [r.left + s.x * Z, r.top + s.y * Z]; }, id);
+  await p.touchscreen.tap(at[0], at[1]);
+  await p.waitForSelector('[data-act=colcall]');
+  const info = await p.locator('#info').textContent();
+  assert.match(info, /4 gruppi di tuoi coloni/); assert.doesNotMatch(info, /integrati/);
+  await p.locator('[data-act=colcall]').scrollIntoViewIfNeeded();
+  await shot('regni-estero-3-citta', p);
+  await p.click('[data-act=colcall]');
+  await p.click('[data-act=colcallyes]');
+  assert.match(await p.locator('#info').innerText(), /si ribellano: 3 ribelli/);
+  await p.waitForTimeout(300);
+  await shot('regni-estero-4-rivolta', p);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
 test('🧪 👑 Regni: nello zoom «🌾 Costruisci» mette un Campo (bordo verde, soldi pagati), toccandolo si toglie', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);

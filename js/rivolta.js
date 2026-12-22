@@ -11,6 +11,8 @@
 //   stato nella Capitale: via tutte le leggi, 2 giri senza produrre, poi Nobili contenti (nelle altre città: i ribelli).
 // - 🛡️ Il Presidio: ogni truppa di terra che combatte, dentro la città, toglie 5 di rabbia (al massimo 20).
 // - Nelle città dei bot per ora non succede (non le sanno calmare).
+// - 📣 La rivolta dei coloni (js/coloni.js): la chiama chi li ha mandati (s.riv.by). Non finisce con le buone, solo battendo i
+//   ribelli; se resistono 3 giri la città passa a lui, e i ribelli diventano suoi Soldati. C'è anche nelle città dei bot.
 // I ribelli sono uno «stato» in più in fondo a G.players ({ reb: 1, out: true }): non ha turni, non vince e non conta in G.np.
 // Nella città: s.riv = { k: classe, at: giro in cui scoppia } e poi { k, r0, h: giri di resistenza, c: giri di calma, o: padrone };
 // lo sciopero { k, st: dal giro }, i Mercanti { k, mg: fino al giro }, il colpo di stato { k, cp: fino al giro };
@@ -96,9 +98,9 @@
     });
     return out;
   }
-  DM.startRevolt = function (G, s, k) {
+  DM.startRevolt = function (G, s, k, by, men) {   // by, men = la rivolta dei coloni: chi l'ha chiamata, quanti ribelli
     const o = rebels(G), p = spot(G, s), us = k === 'g' ? mutiny(G, s, o, p) : [], mut = us.length;
-    if (!mut) for (let i = Math.max(1, Math.min(RV.max, Math.round((s.pop || 0) / RV.people))); i > 0; i--) us.push(DM.addUnit(G, 'S', o, p[0], p[1]));
+    if (!mut) for (let i = Math.max(1, Math.min(RV.max, men || Math.round((s.pop || 0) / RV.people))); i > 0; i--) us.push(DM.addUnit(G, 'S', o, p[0], p[1]));
     const n = us.length;
     us.forEach(u => { u.reb = s.id; });
     if (n > 1) {
@@ -107,6 +109,11 @@
     }
     s.riv = { k, r0: rn(G), h: 0, c: 0, o: s.o };
     const c = cls(k);
+    if (by !== undefined) {   // comincia nel turno di un altro: i 3 giri partono dal prossimo turno del padrone
+      s.riv.by = by; s.riv.h = -1;
+      DM.addNews(G, '🔥', G.names[by] + ' ha chiamato alla rivolta i suoi coloni a ' + nm(G, s) + ' (' + G.names[s.o] + '): ' + nReb(n) + '!', G.players.map((q, i) => i).filter(i => i !== by && !G.players[i].out));
+      return '📣 I tuoi coloni a ' + nm(G, s) + ' si ribellano: ' + nReb(n) + '. Se resistono ' + RV.hold + ' giri la città passa a te.';
+    }
     if (DM.addNews) DM.addNews(G, '🔥', 'Rivolta a ' + nm(G, s) + ' (' + G.names[s.o] + ')!', G.players.map((q, i) => i).filter(i => i !== s.o && !G.players[i].out));
     return (mut ? '⚔️ AMMUTINAMENTO a ' + nm(G, s) + '! Passano ai ribelli: ' + DM.composition(us) + '. La città ora non produce niente. ' :
       '🔥 RIVOLTA a ' + nm(G, s) + '! ' + c.ico + ' ' + c.name + ' contro di te: ' + nReb(n) + ' in città, che ora non produce niente. ') +
@@ -139,22 +146,32 @@
   const over = (G, s) => { delete s.riv; delete s.ctR; s.rivNo = rn(G) + RV.rest; };
   // con la forza: non c'è più nessun ribelle
   function crushed(G, s) {
-    const k = s.riv.k, c = cls(k);
+    const k = s.riv.k, c = cls(k), by = s.riv.by;
     over(G, s);
+    if (by !== undefined) { DM.addNews(G, '⚔️', 'La rivolta dei coloni a ' + nm(G, s) + ' è finita: i ribelli sono stati battuti.', [s.o, by]); return; }
     drop(s, k, RV.force);
     G.sites.forEach(z => { if (z !== s && isCity(z) && z.o === s.o && !z.ab) drop(z, k, RV.others); });
     if (DM.addNews) DM.addNews(G, '⚔️', 'La rivolta di ' + nm(G, s) + ' è finita con la forza. ' + c.ico + ' ' + c.name + ' ancora più arrabbiati: ' + RV.force + ' qui, ' + RV.others + ' nelle altre città.', [s.o]);
   }
   // la città diventa indipendente
   function leave(G, s) {
-    const o = rebels(G), old = s.o, TR = DM.TR, w = DM.W * TR, h = DM.H * TR, r = 2 * TR, a = Math.floor(s.x * TR), b = Math.floor(s.y * TR);
+    const by = s.riv && s.riv.by !== undefined && G.players[s.riv.by] && !G.players[s.riv.by].out ? s.riv.by : -1;   // 🧳 i coloni di by
+    const o = by >= 0 ? by : rebels(G), old = s.o, TR = DM.TR, w = DM.W * TR, h = DM.H * TR, r = 2 * TR, a = Math.floor(s.x * TR), b = Math.floor(s.y * TR);
     for (let j = Math.max(0, b - r); j <= Math.min(h - 1, b + r); j++) for (let i = Math.max(0, a - r); i <= Math.min(w - 1, a + r); i++) {
       const k = j * w + i;
       if (G.terr[k] === old && (i + .5 - s.x * TR) ** 2 + (j + .5 - s.y * TR) ** 2 <= r * r) G.terr[k] = o;
     }
     DM.takeCity(G, s, o);
-    DM.rebUnits(G, s).forEach(u => { delete u.mut; });
+    const us = DM.rebUnits(G, s);
+    us.forEach(u => { delete u.mut; });
     delete s.riv; delete s.ctR;
+    if (by >= 0) {
+      us.forEach(u => { u.o = by; u.g = 0; u.an = 0; u.oc = 0; delete u.ocO; delete u.reb; });
+      if (s.colG) delete s.colG[by];
+      if (DM.rsTidy) DM.rsTidy(G);
+      DM.addNews(G, '🏴', 'La rivolta dei coloni ha vinto: ' + nm(G, s) + ' passa da ' + G.names[old] + ' a ' + G.names[by] + '.', G.players.map((z, i) => i).filter(i => i !== old && !G.players[i].out));
+      return '🏴 ' + nm(G, s) + ' è passata a ' + G.names[by] + ': i suoi coloni l’hanno tenuta ' + RV.hold + ' giri.';
+    }
     if (DM.addNews) DM.addNews(G, '🏴', nm(G, s) + ' non è più di ' + G.names[old] + ': ora è indipendente.', G.players.map((z, i) => i).filter(i => i !== old && !G.players[i].out));
     return '🏴 ' + nm(G, s) + ' è diventata indipendente: i ribelli l’hanno tenuta ' + RV.hold + ' giri. Puoi riprenderla come una città nemica.';
   }
@@ -207,7 +224,14 @@
     const msgs = [], R = DM.rebOwner(G), q = G.players[R];
     const sieged = R >= 0 && (G.sieges || []).some(S => S.def === R && (S.att === o || (S.th || []).includes(o)));   // chi li assedia li attacca
     if (R >= 0 && (sieged || (q.foe && rn(G) - q.foe[o] < RV.foe))) G.sites.filter(s => isCity(s) && s.o === R && !s.ab).forEach(s => msgs.push(fire(G, s, o)));
-    if (!bot(G, o)) G.sites.filter(s => isCity(s) && s.o === o && !s.ab && s.ct).forEach(s => {
+    G.sites.filter(s => isCity(s) && s.o === o && !s.ab && DM.rivOn(s) && s.riv.by !== undefined).forEach(s => {   // 🧳 la rivolta dei coloni
+      msgs.push(fire(G, s, o));
+      if (!DM.rivOn(s) || !canLeave(G, s)) return;
+      s.riv.h++;
+      const left = RV.hold - s.riv.h;
+      msgs.push(left <= 0 ? leave(G, s) : '🔥 A ' + nm(G, s) + ' ci sono ' + nReb(DM.rebUnits(G, s).length) + ' tra i coloni di ' + G.names[s.riv.by] + ': battili entro ' + left + (left === 1 ? ' giro' : ' giri') + ' o la città passa a lui.');
+    });
+    if (!bot(G, o)) G.sites.filter(s => isCity(s) && s.o === o && !s.ab && s.ct && !(s.riv && s.riv.by !== undefined)).forEach(s => {
       const A = DM.ctAnger(G, s);
       if (!A) return;
       if (DM.rivOn(s)) {
@@ -291,7 +315,8 @@
   DM.rivText = function (G, s) {
     if (!on(G) || !s || s.ab) return '';
     if (DM.rivOn(s)) {
-      const n = DM.rebUnits(G, s).length, v = s.riv, c = cls(v.k), left = RV.hold - v.h;
+      const n = DM.rebUnits(G, s).length, v = s.riv, c = cls(v.k), left = Math.min(RV.hold, RV.hold - v.h);
+      if (v.by !== undefined) return '🔥 <b>Rivolta</b> (🧳 coloni di ' + String(G.names[v.by]).replace(/</g, '&lt;') + '): ' + nReb(n) + ' in città, che non produce niente. ' + (canLeave(G, s) ? 'Passa a lui tra ' + left + (left === 1 ? ' giro.' : ' giri.') : 'Si aspetta che finisca.');
       return '🔥 <b>Rivolta</b> (' + c.ico + ' ' + c.name + '): ' + nReb(n) + ' in città, che non produce niente. ' + (v.c ? 'La gente si calma.' : canLeave(G, s) ? 'Indipendente tra ' + left + (left === 1 ? ' giro.' : ' giri.') : 'La Capitale resta tua.');
     }
     const v = s.riv || {}, r = rn(G), more = n => n + (n === 1 ? ' giro' : ' giri');

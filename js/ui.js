@@ -143,27 +143,45 @@
   // nel fumetto solo se la città è mista
   const cuPc = v => v > 99 && v < 100 ? 99 : Math.max(1, Math.round(v));
   const cuHas = s => G.regni && DM.cuMix && DM.mode === 'normale' && G.phase === 'play' && s.par === undefined && (s.k === 'cap' || s.k === 'citta');
-  const cuBubble = s => { const L = cuHas(s) ? DM.cuList(G, s) : []; return L.length > 1 ? `<div class="bi"><small>🎭 ${L.slice(0, 3).map(c => cuPc(c.v) + '% ' + esc(DM.cuName(G, c.o))).join(' · ')}</small></div>` : ''; };
+  const cuBubble = s => { const L = cuHas(s) ? DM.cuSeen(G, s, viewer()) : []; return L.length > 1 ? `<div class="bi"><small>🎭 ${L.slice(0, 3).map(c => cuPc(c.v) + '% ' + esc(DM.cuName(G, c.o))).join(' · ')}</small></div>` : ''; };
   // 🎭 nel pannello della città: le percentuali e i bonus (la vedono tutti)
   function cuPanel(s) {
     if (!cuHas(s)) return '';
-    const L = DM.cuMix(G, s), fx = DM.cuFxText(G, s);
+    const L = DM.cuMix(G, s, viewer()), fx = DM.cuFxText(G, s, viewer());
     return `<div class="ctp cup"><b>🎭 Cultura</b><div class="cub">${L.map(c => `<s style="width:${c.v}%;background:${pcol(c.o)}"></s>`).join('')}</div>` +
       L.map(c => `<div class="ctr"><i style="background:${pcol(c.o)}"></i> ${esc(DM.cuName(G, c.o))} <b>${cuPc(c.v)}%</b>${c.t ? ` <small>${c.t.ico} ${c.t.name}${c.role === 'main' ? ' · la più diffusa: pro e contro' : c.role === 'half' ? ' · metà del pro' : c.twin ? ' · come un’altra: non si somma' : ' · sotto il 20%: nessun bonus'}</small>` : ''}</div>`).join('') +
       (fx ? `<small class="why">In questa città: ${fx}</small>` : '') +
-      (s.o === viewer() && s.cu && (s.cu[s.o] || 0) < 100 ? `<small class="why">La tua cultura sale di ${DM.cuSpeed(G, s) >= 1 ? DM.cuSpeed(G, s) + (DM.cuSpeed(G, s) === 1 ? ' punto' : ' punti') + ' a giro' : '1 punto ogni ' + Math.round(1 / DM.cuSpeed(G, s)) + ' giri'}</small>` : '') + '</div>';
+      (s.o === viewer() && s.cu && (s.cu[s.o] || 0) < 100 ? `<small class="why">La tua cultura sale di ${DM.cuSpeed(G, s) >= 1 ? DM.cuSpeed(G, s) + (DM.cuSpeed(G, s) === 1 ? ' punto' : ' punti') + ' a giro' : '1 punto ogni ' + Math.round(1 / DM.cuSpeed(G, s)) + ' giri'}</small>` : '') + colGroupLines(s) + '</div>';
+  }
+  // 🏛️ i gruppi di coloni stranieri: il padrone vede quanti si sono integrati, chi li ha mandati no
+  function colGroupLines(s) {
+    const me = viewer(), n = k => k + (k === 1 ? ' gruppo' : ' gruppi');
+    return Object.keys(s.colG || {}).map(Number).filter(o => o !== s.o && (s.o === me || o === me)).map(o => {
+      const g = s.colG[o];
+      return `<small class="why">🧳 ${o === me ? n(g.n) + ' di tuoi coloni' : n(g.n) + ' di coloni di ' + esc(G.names[o]) + (g.i || DM.lawOn(G, me, 'integ') ? ' · 🏛️ integrati: ' + g.i + ' su ' + g.n : '')}</small>`;
+    }).join('');
+  }
+  // 📣 nella città di un altro regno: chi ha mandato i coloni può chiamare la rivolta
+  function colCallUI(s) {
+    if (!DM.colGroups || !DM.colGroups(G, s, G.p) || waitNet()) return '';
+    const e = DM.colCallError(G, s);
+    return e ? `<p class="req">📣 Chiama la rivolta: ${esc(e)}</p>` : row(btn('colcall', '📣 Chiama la rivolta', s.id, 'warn'));
   }
   // 🧳 i coloni: dove mandare il gruppo (quanti giri, e quanto cambia la cultura lì)
   function coloUI(s) {
     const e = DM.colError(G, s), o = DM.colCulture(G, s), T = DM.colTargets(G, s);
     let h = `<div class="colo"><b>🧳 Manda coloni</b><small>Partono ${DM.CO.n} abitanti: <b>${esc(DM.cuName(G, o))}</b>, la cultura più diffusa qui. Camminano da soli e non si possono richiamare.</small>`;
     if (e) return h + `<p class="req">${esc(e)}</p></div>`;
-    if (!T.length) return h + '<p class="req">Non hai un’altra città dove mandarli.</p></div>';
-    return h + T.map(t => {
+    const F = DM.colForeign(G, s), war = G.players.some((q, i) => i !== s.o && !q.out && !q.reb && DM.dipWar && DM.dipWar(G, s.o, i));
+    const line = t => {
       const was = Math.round(((t.s.cu || { [t.s.o]: 100 })[o]) || 0), now = Math.round(DM.colAfter(t.s, o, DM.CO.n));
-      return `<div class="cl"><span><b>${esc(t.s.name || DM.nameOf(t.s.k))}</b> · ${t.giri} ${t.giri === 1 ? 'giro' : 'giri'}${t.road ? ' 🛣️' : t.sea ? ' 🌊' : ''}<br><small>${t.err ? '❌ ' + esc(t.err) : '👥 ' + DM.fmtN(t.s.pop) + ' · ' + esc(DM.cuName(G, o)) + ' ' + was + '% → ' + now + '%'}</small></span>` +
-        `<button type="button" data-act="colgo" data-arg="${t.s.id}"${t.err ? ' disabled' : ''}>Manda</button></div>`;
-    }).join('') + '</div>';
+      return `<div class="cl"><span><b>${esc(t.s.name || DM.nameOf(t.s.k))}</b> · ${t.giri} ${t.giri === 1 ? 'giro' : 'giri'}${t.road ? ' 🛣️' : t.sea ? ' 🌊' : ''}<br><small>${t.s.o !== s.o ? `<b style="color:${pcol(t.s.o)}">${esc(G.names[t.s.o])}</b> · ` : ''}${t.wait ? '⏳ aspetti la risposta' : t.err ? '❌ ' + esc(t.err) : '👥 ' + DM.fmtN(t.s.pop) + ' · ' + esc(DM.cuName(G, o)) + ' ' + was + '% → ' + now + '%'}</small></span>` +
+        `<button type="button" data-act="colgo" data-arg="${t.s.id}"${t.err || t.wait ? ' disabled' : ''}>${t.s.o !== s.o ? 'Chiedi' : 'Manda'}</button></div>`;
+    };
+    h += T.length ? T.map(line).join('') : '<p class="req">Non hai un’altra città dove mandarli.</p>';
+    if (F.length) h += `<b>🌍 Negli altri regni</b><small>Il padrone deve accettare. Entrare costa ${DM.fmtN(DM.CO.fee)} soldi (niente se ha la legge Integrazione). ${o === s.o ? `Se lì superate il ${DM.CO.call}% puoi chiamare la rivolta.` : 'Non sono del tuo popolo: non potrai chiamarli alla rivolta.'}</small>` + F.map(line).join('');
+    if (war) h += '<small>⚔️ Dove sei in guerra non puoi mandare coloni.</small>';
+    return h + '</div>';
   }
   const coloLines = s => (DM.colOf && (s.o === viewer() || (DM.allied && DM.allied(G, s.o, viewer()))) ? DM.colOf(G, s) : []).map(c => `<div class="bi"><small>${esc(DM.colText(G, c))}</small></div>`).join('');
   // scenari: la carta dell'obiettivo segreto, all'inizio, solo a chi la possiede (su questo telefono)
@@ -487,7 +505,7 @@
     if (s.par && DM.siteById(G, s.par)) h += row(btn('opensite', '← Torna a ' + DM.nameOf(DM.siteById(G, s.par).k), s.par));
     if (s.k === 'citta' && I.mon < DM.CITY_MIN_MONEY) h += '<br><small>Con meno di 5.000 soldi dentro conta come Accampamento (niente rendita).</small>';
     if (s.k === 'col') { const k = DM.BERRY_OF_BIOME[DM.bAt(G, s.x, s.y)]; h += '<br><small>Bacche ' + k + ': prossima al giro ' + (G.round + 5 - ((G.round - s.r0) % 5 + 5) % 5) + '.</small>'; }
-    if (!mine) return h + '<br><small>' + (G.players[s.o] && G.players[s.o].reb ? '🏴 Città indipendente, tenuta dai ribelli' : 'Edificio di ' + G.names[s.o] + allyMark(s.o)) + '.</small>' + (look || botNow() ? '' : useUI(s) + cargoUI(s));   // un tuo Carro vicino può consegnargli qualcosa
+    if (!mine) return h + '<br><small>' + (G.players[s.o] && G.players[s.o].reb ? '🏴 Città indipendente, tenuta dai ribelli' : 'Edificio di ' + G.names[s.o] + allyMark(s.o)) + '.</small>' + (look || botNow() ? '' : colCallUI(s) + useUI(s) + cargoUI(s));   // un tuo Carro vicino può consegnargli qualcosa
     const b = [];
     (DM.SPAWNS[s.k] || '').split('').filter(t => q.res[t] > 0).forEach(t => b.push(btn('deployhere', 'Schiera ' + DM.trName(t) + ' (' + q.res[t] + ')', t)));
     if (s.k === 'acc' && DM.COST.citta) b.push(btn('upgrade', 'Trasforma in Città'));   // (con gli zombi le Città non ci sono)
@@ -615,7 +633,7 @@
     else h += '<br><small>Con un alleato non vi conquistate, non vi sparate e usate gli edifici l’uno dell’altro. Mettetevi d’accordo anche in chat!</small>';
     DM.reqsFor(G, me).forEach(r => { h += '<p class="req">' + DM.reqText(G, r) + '</p>' + row(btn('reqans', 'Rifiuta', r.id + ':' + me + ':0') + btn('reqans', 'Accetta', r.id + ':' + me + ':1', 'go')); });
     const wait = (G.reqs || []).filter(r => r.from === me && r.k !== 'peace');
-    if (wait.length) h += '<br><small>⏳ Aspetti la risposta: ' + wait.map(r => (r.k === 'ally' ? 'alleanza con ' + G.names[r.b] : r.k === 'use' ? 'permesso da ' + G.names[r.to[0]] : 'vittoria insieme')).join(', ') + '.</small>';
+    if (wait.length) h += '<br><small>⏳ Aspetti la risposta: ' + wait.map(r => (r.k === 'ally' ? 'alleanza con ' + G.names[r.b] : r.k === 'use' ? 'permesso da ' + G.names[r.to[0]] : r.k === 'colo' ? 'coloni da ' + G.names[r.b] : 'vittoria insieme')).join(', ') + '.</small>';
     const b = others.map(o => btn('askally', 'Chiedi alleanza a ' + G.names[o], o));
     if (al.length && DM.onlyAllies(G)) b.unshift(btn('askwin', '🏆 Proponi di vincere insieme', '', 'go'));
     if (al.length) b.push(btn('allyleave', '💔 Esci dall’alleanza', '', 'warn'));
@@ -659,7 +677,7 @@
       if (asked.has(k)) return;
       asked.add(k);
       const who = me.length > 1 ? `<small>Per <b style="color:${pcol(o)}">${G.names[o]}</b>:</small> ` : '';
-      DM.announce({ key: 'req' + r.id + ':' + o, icon: r.k === 'ally' ? '🤝' : r.k === 'use' ? '🙏' : r.k === 'peace' ? '🕊️' : r.k === 'name' ? '📜' : '🏆', text: who + DM.reqText(G, r),
+      DM.announce({ key: 'req' + r.id + ':' + o, icon: r.k === 'ally' ? '🤝' : r.k === 'use' ? '🙏' : r.k === 'peace' ? '🕊️' : r.k === 'name' ? '📜' : r.k === 'colo' ? '🧳' : '🏆', text: who + DM.reqText(G, r),
         btns: [['Rifiuta', () => answer(r.id, o, false)], ['Accetta', () => answer(r.id, o, true), 'go']] });
     }));
   }
@@ -1255,6 +1273,9 @@
     demo: id => { const e = DM.demolishError(G, DM.siteById(G, id)); if (e) ui.msg = e; else ui.demo = +id; },
     demono: () => { delete ui.demo; },
     colo: id => { ui.colo = ui.colo === +id ? 0 : +id; if (ui.colo) setTimeout(() => { const e = document.querySelector('.colo'); if (e) e.scrollIntoView({ block: 'nearest' }); }, 0); },   // 🧳 i coloni
+    colcall: id => { const s = DM.siteById(G, id); ui.msg = `<p class="req">📣 Chiami alla rivolta i tuoi coloni a ${esc(s.name || DM.nameOf(s.k))}? Lo sapranno tutti. Se resistono ${DM.RIV.hold} giri la città passa a te; se perdono, quei coloni non si ribellano più.</p>` + row(btn('colcallyes', 'Sì, rivolta', id, 'warn') + btn('colcallno', 'No')); },
+    colcallyes: id => { const r = DM.colCall(G, DM.siteById(G, id)); ui.msg = esc(r.err || r.msg); seenNews(); },
+    colcallno: () => { ui.msg = ''; },
     colgo: id => { const r = DM.colSend(G, ui.selB, DM.siteById(G, id)); ui.msg = esc(r.err || r.msg); if (!r.err) { ui.colo = 0; ui.more = false; } },
     demoyes: id => { delete ui.demo; const s = DM.siteById(G, id); ui.msg = DM.demolish(G, s); if (!G.sites.includes(s)) { ui.selB = null; ui.more = false; } },
     // 🧪 guerra e pace

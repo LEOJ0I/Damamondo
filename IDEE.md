@@ -720,7 +720,7 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
     città con più culture (se no sarebbe un premio gratis per chi ne ha una sola).
   - 📜 Cultura unica: la tua sale il doppio più in fretta, Nobili +10; rabbia +10 nelle città conquistate finché non sono
     tutte della tua cultura.
-  - Integrazione arriva coi coloni stranieri (passo 4). I Sacerdoti (contenti o no con queste leggi) con le religioni.
+  - Integrazione: vedi il passo 4. I Sacerdoti (contenti o no con queste leggi) con le religioni.
 - **Passo 3, i coloni nel proprio regno — FATTO il 23 dicembre, `js/coloni.js`; idea del giocatore:** coloni e immigrati sono **lo stesso gruppo**, cambia
   solo il nome. Un gruppo = 500 abitanti veri; portano la cultura (e più avanti la religione) più diffusa nella città da
   cui partono. Camminano **da soli**, senza Carri, e non si possono attaccare: 1 giro ogni 5 cm, la metà con la strada,
@@ -728,9 +728,20 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   Se all'arrivo la città è assediata, in rivolta, piena o ha cambiato padrone, tornano indietro.
   Un gruppo in viaggio non si richiama. Se in città la cultura più diffusa è un'altra, l'arrivo dà +5 di rabbia per 3 giri.
   Da una città assediata o in rivolta non parte nessuno. I bot non mandano ancora coloni.
-- **Passo 4, i coloni negli altri regni (da fare):** il padrone risponde **prima** della partenza. Se accoglie guadagna
-  abitanti, 10.000 soldi e, sopra il 20%, metà del pro della loro cultura; sopra il 30% chi li ha mandati può chiamare la
-  rivolta.
+- **Passo 4, i coloni negli altri regni — FATTO il 23 dicembre, `js/coloni.js`:** il padrone risponde **prima** della
+  partenza. Se accoglie guadagna abitanti, 10.000 soldi (li paga **chi manda i coloni**, dalla cassa della città di
+  partenza; tornano indietro col gruppo) e, sopra il 20%, metà del pro della loro cultura. Non si mandano a chi è in guerra
+  con te; se la guerra scoppia durante il viaggio, tornano indietro.
+  - I **bot** accettano solo in pace, se c'è posto e se la cultura del gruppo lì resta al 30% o meno. Oggi però i bot
+    dichiarano guerra a tutti al primo giro e non fanno la pace: in pratica non accettano mai.
+  - 📣 **Chiama la rivolta** (sopra il 30%): 1 Soldato ribelle ogni 500 coloni non integrati, al massimo 20. Non si calma con
+    le buone: vanno battuti. Se resistono 3 giri la città passa a chi li ha mandati e i ribelli diventano suoi Soldati. Una
+    volta battuti non si ribellano più: servono gruppi nuovi. Mai nella Capitale, nella Tregua, nei 6 giri di calma, contro
+    un alleato o contro chi è senza Capitale. Vale solo per i coloni del popolo di chi li manda.
+  - 🏛️ **Integrazione:** a ogni giro **ogni gruppo** ha il 5% di integrarsi: da lì conta come il popolo del padrone (meno
+    rabbia, niente pro). Chi li ha mandati non lo vede. Mercanti +10, Nobili −10. Se i non integrati sono meno della metà,
+    la rivolta fallisce subito.
+  - Il padrone per ora non può espellere i coloni.
 - Le religioni useranno lo stesso sistema.
 
 **Classi sociali** (la contentezza cambia per classe; **decise il 17 dicembre: 5 classi**)
@@ -902,7 +913,7 @@ bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
   approvata **entra in vigore il giro dopo** (idea del giocatore); una legge tolta si rimette **dopo 6 giri**.
   Contenti **+10**, scontenti **−10** sul livello giusto (le Tasse alte **−15**: danno tanto e non accontentano
   nessuno). Si cambiano dal pannello 💰 col bottone «📜 Leggi» (in 👑 Monarchia le cambi tu da solo, subito).
-  Tolleranza e Cultura unica sono arrivate il 23 dicembre con le culture; Integrazione arriva coi coloni. I bot non usano ancora le leggi.
+  Tolleranza e Cultura unica sono arrivate il 23 dicembre con le culture, Integrazione coi coloni negli altri regni. I bot non usano ancora le leggi.
 - **I coloni integrati** (idea del giocatore) non ubbidiscono più allo Stato che li ha mandati: quando quello chiama
   la rivolta, si ribellano solo i non integrati (se sono meno della metà dei coloni, la rivolta fallisce subito). Il
   padrone della città lo vede («🏛️ 3 gruppi di coloni su 5 si sono integrati»); chi li ha mandati no, lo scopre solo

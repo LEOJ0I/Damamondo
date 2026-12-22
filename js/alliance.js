@@ -102,6 +102,7 @@
     G.reqs.push(r);
     return 'Richiesta mandata a ' + list(G, r.to) + ': aspetta la risposta.';
   }
+  const more = r => (DM.REQ_MORE || {})[r.k];   // richieste di altri file (🧳 i coloni): { name, ok, text, yes }
   DM.makeReq = makeReq;   // (📜 la Storia: i nomi di guerre, paci, alleanze si votano)
   // alleanza: i due gruppi (giocatore da solo o squadra) diventano una squadra sola; devono dire di sì tutti gli altri
   DM.askAlly = function (G, from, to) {
@@ -132,6 +133,7 @@
       if (r.k === 'win') return DM.onlyAllies(G) && r.to.every(o => DM.allied(G, r.from, o));
       if (r.k === 'peace') return inWar(G, r.from, r.b);
       if (r.k === 'name') { const R = DM.storyNameRight && DM.storyNameRight(G, r.ev, r.from); return !!R && !R.alone && r.to.every(o => R.to.includes(o)); }
+      if (more(r)) return more(r).ok(G, r);
       return false;
     });
     if (!G.reqs.length) delete G.reqs;
@@ -140,6 +142,7 @@
   // le richieste che aspettano la risposta di o
   DM.reqsFor = (G, o) => (G.reqs || []).filter(r => r.to.includes(o) && !r.ok.includes(o) && !(r.no || []).includes(o));
   DM.reqText = function (G, r) {
+    if (more(r)) return more(r).text(G, r);
     if (r.k === 'ally') return '<b>' + esc(G.names[r.from]) + '</b> chiede di fare un’alleanza' + (r.to.length > 1 ? ' (con ' + esc(list(G, r.to)) + ')' : '') + '. Tra alleati non ci si conquista e non ci si spara, e gli edifici si usano insieme.';
     if (r.k === 'use') { const s = DM.siteById(G, r.s); return '<b>' + esc(G.names[r.from]) + '</b> chiede di usare il tuo ' + (s ? DM.nameOf(s.k) : 'edificio') + ' (finché non togli il permesso).'; }
     if (r.k === 'name') return '<b>' + esc(G.names[r.from]) + '</b> propone un nuovo nome per «' + esc(DM.storyItemName ? DM.storyItemName(G, r.ev) : '') + '»: «<b>' + esc(r.nm) + '</b>».' + (r.to.length > 1 ? ' Il nome cambia se dice di sì la maggior parte.' : '');
@@ -167,12 +170,12 @@
     }
     if (!yes) {
       G.reqs = G.reqs.filter(z => z !== r); tidy(G);
-      return DM.addNews(G, '🚫', G.names[by] + ' ha detto di no a ' + KIND[r.k] + ' di ' + G.names[r.from] + '.', [r.from, by]);
+      return DM.addNews(G, '🚫', G.names[by] + ' ha detto di no a ' + (more(r) ? more(r).name : KIND[r.k]) + ' di ' + G.names[r.from] + '.', [r.from, by]);
     }
     r.ok.push(by);
     if (!r.to.every(o => r.ok.includes(o))) return 'Hai detto di sì: si aspetta ' + list(G, r.to.filter(o => !r.ok.includes(o))) + '.';
     G.reqs = G.reqs.filter(z => z !== r);
-    let msg = '';
+    let msg = more(r) ? more(r).yes(G, r) : '';
     if (r.k === 'ally') {
       const all = [...new Set(groupOf(G, r.from).concat(groupOf(G, r.b)))].sort((a, b) => a - b);
       const id2 = DM.teamOf(G, r.b) || DM.teamOf(G, r.from) || Math.max(0, ...(G.al || [])) + 1;
