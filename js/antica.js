@@ -187,6 +187,7 @@
         '<h4>Regole particolari</h4>' +
         art('Il Legionario si ripara sotto lo scudo (la «testuggine» dei Romani): i colpi degli Arcieri gli fanno metà danno (' + n(T.F.dmg * T.L.shield) + ' invece di ' + n(T.F.dmg) + '). Le Frecce infuocate no: quelle lo colpiscono in pieno.', 'Lo scudo') +
         art('Il masso della Catapulta fa ' + n(T.P.dmg) + ' di danno alle truppe e ' + n(T.P.dmg * T.P.siege) + ' (×' + dec(T.P.siege) + ') a edifici, mura e ponti. I ponti si possono colpire con Catapulte, Triremi, Frecce infuocate e Fulmini di Giove.', 'Catapulta e assedio') +
+        DM.wallRules(art) +
         art('Quando vengono distrutti un Elefante, una Catapulta, un Carro coi buoi o una nave, si salva uno Spadaccino (come l’autista nel gioco normale), se c’è terra vicino. Arcieri, Legionari e Cavalieri non lasciano nessuno.', 'Chi si salva') +
         '<h4>Frecce infuocate e Fulmine di Giove</h4>' +
         table(['Arma', 'Danno', 'Gittata', 'Effetto', 'Costo'], [

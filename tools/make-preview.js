@@ -17,7 +17,7 @@ const ROOT = path.join(__dirname, '..');
     h1 { margin: 0; font-size: 148px; font-weight: 900; letter-spacing: 4px; color: #16202c; text-shadow: 0 4px 0 #c98a1a, 0 10px 24px rgba(0,0,0,.25); }
     p { margin: 34px 0 0; font-size: 38px; font-weight: 600; color: #16202c; }
   </style></head><body><div class="bg"></div><div class="veil"></div>
-    <div class="t"><h1>DAMAMONDO</h1><p>Gioco di strategia da tavolo · gioca dal telefono</p></div></body></html>`);
+    <div class="t"><h1>DAMAMONDO</h1><p>Gioco di strategia · gioca dal telefono</p></div></body></html>`);
   await p.screenshot({ path: path.join(ROOT, 'anteprima.png') });
   await b.close();
   console.log('scritta anteprima.png');

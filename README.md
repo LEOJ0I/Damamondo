@@ -1,6 +1,6 @@
 # Damamondo – prototipo
 
-Gioco da tavolo di strategia, versione digitale da giocare sul telefono (tutti sullo stesso telefono, a turno).
+Gioco di strategia da giocare sul telefono: tutti sullo stesso telefono a turno, online con gli amici o contro i bot.
 Si apre `index.html` nel browser: non serve installare niente.
 
 ## Come è fatto
@@ -36,9 +36,8 @@ Si apre `index.html` nel browser: non serve installare niente.
 | `js/settings.js` | la finestra Impostazioni (ingranaggio): musica, effetti sonori, animazioni, vibrazione, dettagli quando ingrandisci |
 | `js/main.js` | avvio |
 | `tools/build-pages.js` | crea `regole.html`, `llms.txt` e `llms-full.txt` dalle regole del gioco (`npm run pagine`) |
-| `tools/make-pdf.js` | crea il regolamento in PDF (`Damamondo_Regolamento.pdf`) dalle stesse regole (`npm run pdf`, da rifare quando cambiano le regole) |
 | `tools/make-preview.js` | crea `anteprima.png`, l’immagine che compare quando si condivide il link (`node tools/make-preview.js`) |
-| `regole.html` | il regolamento come pagina normale: da leggere, stampare, e per Google e le AI |
+| `regole.html` | il regolamento come pagina normale: da leggere, e per Google e le AI |
 | `llms.txt`, `llms-full.txt` | cos'è Damamondo e le regole in testo, per le AI |
 | `manifest.webmanifest`, `icons/`, `sw.js` | app installabile (PWA): nome, icona con la stella, a tutto schermo, funziona senza internet. `sw.js` lo crea `npm run pagine`; le icone `node tools/make-icons.js` |
 
@@ -53,9 +52,9 @@ npm test               # 94 prove delle regole, dei bot (anche partite intere tr
 npm run test:browser   # 42 passi giocati (anche contro i bot, sulle mappe segrete e sulla mappa originale), 15 prove di animazioni e suoni, prova dell'app senza internet, in un browser che finge un iPhone (serve Playwright)
 ```
 
-## Regole decise insieme (oltre al PDF)
+## Regole decise insieme
 
-Le correzioni del documento di passaggio e le decisioni prese con l'utente sono tutte nel regolamento dentro il gioco (menu "Regole"). Le principali:
+Le decisioni prese con l'utente sono tutte nel regolamento dentro il gioco (menu "Regole"). Le principali:
 
 - **Truppe aeree**: tutte le truppe le possono colpire.
 - **Colpi sugli eserciti**: chi subisce riceve ogni colpo su una truppa a caso, solo tra le vive (anche le truppe dentro un edificio). Chi spara resta com'era.
@@ -64,7 +63,7 @@ Le correzioni del documento di passaggio e le decisioni prese con l'utente sono 
 - **Ponti a pezzi**: si comprano pezzi da 1 cm; il ponte usa un pezzo per ogni cm d'acqua, arrotondato per eccesso.
 - **Strade**: si fermano all'acqua e si collegano alle estremità dei ponti; si paga solo la parte sulla terra.
 - **Navi e Porti**: le Navi partono da un Porto o da un fiume entro 1 cm da una propria Città; sulle navi si sale e si scende solo in un proprio Porto.
-- **Bomba con limite sotto 3**: una sola, se non si è ancora sparato. **Superbomba**: 5 spari, quindi dal giro 16.
+- **Bomba con limite sotto 3**: una sola, se non si è ancora sparato. **Superbomba**: 4 spari, quindi dal giro 16.
 - **Città con meno di 5.000 soldi**: niente rendita. **Coltivazione**: solo nei biomi che danno bacche.
 
 ## App sul telefono

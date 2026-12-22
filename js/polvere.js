@@ -254,6 +254,7 @@
         art('Un esercito (o un gruppo dentro un edificio) con <b>almeno 3 Moschettieri</b> fa il quadrato: i colpi degli Ussari gli fanno <b>metà danno</b> (' + n(T.K.dmg / 2) + ' invece di ' + n(T.K.dmg) + ').', 'Il quadrato') +
         art('Il Vascello di linea fa <b>danno doppio alle navi</b> (' + n(T.V.dmg * T.V.vsSea) + ' a ogni colpo) e può colpire i ponti, come la Fregata.', 'Il Vascello di linea') +
         art('La palla del Cannone fa ' + n(T.P.dmg) + ' di danno alle truppe e ' + sd('P') + ' a edifici, mura e ponti. I ponti si possono colpire con Cannoni, Fregate, Vascelli, Razzi e Polveriere.', 'Cannone e assedio') +
+        DM.wallRules(art) +
         art('La Mongolfiera non spara. Le tue truppe che tirano da lontano entro <b>' + dec(T.B.spotter) + ' cm</b> da una tua Mongolfiera vedono meglio il nemico e tirano <b>1 cm più lontano</b> (un Moschettiere ' + dec(T.S.range + 1) + ' cm invece di ' + dec(T.S.range) + '). Più Mongolfiere vicine non si sommano.', 'La Mongolfiera') +
         art('Quando vengono distrutti un Cannone, un Carro coi cavalli o una nave, si salva un Moschettiere (come l’autista nel gioco normale), se c’è terra vicino. Granatieri, Ussari e Mongolfiere non lasciano nessuno.', 'Chi si salva') +
         '<h4>⚓ L’arrembaggio</h4>' +

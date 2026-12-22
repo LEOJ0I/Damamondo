@@ -12,12 +12,13 @@ cambiare le regole o di proporre cose nuove.
   comunque l'anteprima.
   Niente Pull Request: le fa l'utente. Mai forzare il push; se il ramo è indietro, unire main.
 - **Provare sempre:** `npm test` e `npm run test:browser`. Dopo modifiche al JS: `npm run pagine` (rifà regole.html,
-  llms.txt, llms-full.txt, sw.js, js/version.js). Se cambiano le regole delle epoche: `npm run pdf`
-  (Battaglia, Assedio e Laboratorio non vanno nel PDF).
+  llms.txt, llms-full.txt, sw.js, js/version.js).
 - **Il 🧪 Laboratorio è segreto:** mai nominarlo in llms.txt, llms-full.txt o nelle pagine pubbliche.
   Le idee nuove si provano prima nel Laboratorio.
 - **Punti e prezzi:** i punti dell'Assedio e i prezzi delle truppe non si cambiano senza decidere insieme.
 - **Nei testi:** «istantaneamente», mai «teletrasporto». «Damamondo» senza altro è la modalità normale, non il Classico.
+- **Le regole sono quelle del gioco digitale:** nel sito e nel gioco niente carta, righello, perline o «da tavolo». Si dà del
+  tu a chi legge e si usa la skill anti AI slop. Il regolamento da tavolo lo tiene l'utente: mai nel repository, mai nel sito.
 - **La mappa:** i confini seguono fiumi e creste.
 - **Scenari storici:** conta la storia vera; una truppa che c'era davvero si prende dalla sua epoca (DM.borrowTroop).
 - **Lavori lunghi:** alla fine manda una notifica.

@@ -335,7 +335,7 @@
       </div><small>Stesse opzioni e stesso numero danno la stessa mappa.${labMapNote()}${lab() && mode !== 'zombie' ? ' 🧪 Ci sono sempre guerra e pace (all’inizio nessuno è in guerra, bisogna dichiararla; i bot la dichiarano subito a tutti) e la storia (il gioco racconta la partita come un libro di storia: si legge col bottone 📜 in alto).' : ''}</small></div>`) +
       '<div class="stack">' + b('inizia', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>'),
     regole: () => '<div class="stack">' + b('home', '← Menu', 'back') + '</div><h2>Regolamento</h2>' +
-      '<p class="center"><a href="regole.html" target="_blank" rel="noopener">Apri le regole in una pagina a parte (da stampare o condividere)</a></p>' +
+      '<p class="center"><a href="regole.html" target="_blank" rel="noopener">Apri le regole in una pagina a parte (da condividere)</a></p>' +
       '<div class="rules">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + (DM.anticaRulesHTML ? DM.anticaRulesHTML() : '') + (DM.medioevoRulesHTML ? DM.medioevoRulesHTML() : '') + (DM.polvereRulesHTML ? DM.polvereRulesHTML() : '') + (lab() && DM.battleRulesHTML ? DM.battleRulesHTML() : '') + (lab() && DM.siegeRulesHTML ? DM.siegeRulesHTML() : '') + (lab() && DM.histRulesHTML ? DM.histRulesHTML() : '') + (lab() && DM.dipRulesHTML ? DM.dipRulesHTML() : '') + (lab() && DM.storyRulesHTML ? DM.storyRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div>'
   };
 

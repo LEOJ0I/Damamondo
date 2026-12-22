@@ -5,7 +5,6 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 ## Regole fisse
 - Provare con `npm test` e `npm run test:browser`.
 - Dopo modifiche al JS: `npm run pagine`.
-- Se cambiano le regole delle epoche: `npm run pdf` (Battaglia e Assedio sono solo nel Laboratorio, non nel PDF).
 - Mostrare un'anteprima delle cose nuove e aspettare l'ok.
 - Spiegare bene ogni modifica prima di farla; dire sempre la propria opinione.
 - "Dimmi solo" / "non fare niente" = solo rispondere, nessuna modifica.
@@ -70,7 +69,7 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
   Provato (solo nelle prove, il gioco non cambia) il Fante più veloce: a 1,5 i 50 Fanti battono 25 Balestrieri 9-3,
   ma a parità di numero vincono ancora i Balestrieri (50-50: 2-10; 30-30: 0-12); a 1,8 come a 1,5.
   DECISO: il Fante del Medioevo va a 1,5 dappertutto (come il Balestriere, anche negli altri biomi);
-  il Balestriere costa 2 punti solo in Battaglia e Assedio. La carica: entro 1 cm (non 2). Regole e PDF rifatti.
+  il Balestriere costa 2 punti solo in Battaglia e Assedio. La carica: entro 1 cm (non 2). Regole rifatte.
 
 ## Prossimi passi, in ordine
 1. Finire la Battaglia: FATTO numero di giri (Pochi, Normali, Tanti, Senza limite) e «📍 Schiera da solo».
@@ -317,7 +316,7 @@ Le guerre (deciso il 16 dicembre, prima nel 🧪 Laboratorio, nel normale e nel 
 - I nomi: il gioco mette subito un nome (alla guerra, alla pace, all'alleanza, per esempio con le città: «La guerra di
   Porto Ventoso», «La pace di Altavalle», «Il patto di Altavalle»); chi ha vinto (o chi ha firmato) può cambiarlo quando
   vuole dalla Storia. Online la partita non aspetta nessuno. Il nome della guerra diventa il titolo del capitolo.
-- Cambia le regole: quando esce dal Laboratorio va nel regolamento e si rifà il PDF.
+- Cambia le regole: quando esce dal Laboratorio va nel regolamento.
 - FATTO (16 dicembre, 🧪 Laboratorio): in Nuova partita «🧪 Guerra e pace» (Sì/No, anche online col Laboratorio del capo;
   non nello Zombie, nella Macchina del tempo, in Battaglia e Assedio). Nella Capitale, sotto «Altro», il riquadro «⚔️ Guerra
   e pace»: con chi sei in guerra e in pace, «Dichiara guerra» (chiede conferma) e «Proponi la pace». Senza guerra non si
@@ -473,6 +472,17 @@ Proposte (da decidere):
   con l'Epoca da scegliere. Il 🔍 c'è solo in Regni. In Regni niente Battaglia e Assedio come tipo di partita.
 - Campo 0,15 × 0,10 cm, allevamento 0,20 × 0,15 cm (cm della mappa normale). Distanza dalla strada: 0,3 o 0,5 cm,
   da decidere con la foto di prova.
+
+## Le regole (deciso il 22 dicembre)
+- Nel sito e nel gioco ci sono **solo le regole digitali**. Via tutto quello che serviva per giocare sulla carta: fogli A4,
+  righello, segnalini, foglietti per i Sottomarini e le mine, colpi estratti a mano. Il dado lo tira il gioco.
+- Damamondo è un «gioco di strategia», non più «da tavolo» (titoli, descrizioni, immagine di anteprima).
+- Il regolamento da tavolo lo tiene l'utente: non va né nel repository né nel sito.
+- Tolti il PDF del regolamento e `npm run pdf`: restano la pagina regole.html e il menu Regole.
+- **Tono:** si dà del tu, frasi normali, niente burocratese (skill anti AI slop). Le tabelle e i numeri degli articoli restano.
+- Le regole delle epoche stanno nei loro capitoli: per esempio il corpo a corpo e le macchine da assedio contro le mura
+  (DM.wallRules in js/rules.js) non sono più nel regolamento normale, dove quelle truppe non esistono.
+- Fatto: Damamondo normale. Da riscrivere con lo stesso tono: Classico, Antichità, Medioevo, Polvere da sparo e Zombie.
 
 ## Il menu (deciso il 16 dicembre)
 - Le epoche non sono più nella «Modalità»: si scelgono nella card «Epoca» (Moderna, Antichità, Medioevo, Polvere da
