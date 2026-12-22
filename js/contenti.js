@@ -139,7 +139,9 @@
     DM.LAWS.forEach(L => { if (!DM.lawOn(G, o, L.k)) return; (L.up || '').split('').forEach(k => add(k, C.law.up, L.name + ' 📜')); (L.down || '').split('').forEach(k => add(k, L.hard || C.law.down, L.name + ' 📜')); });
     // ⚖️ la Giustizia del Patibolo: Mercanti e Nobili contenti, Contadini e Lavoratori no
     if (DM.justiceOn(G, s)) { const J = C.justice; add('m', J.up, 'Giustizia ⚖️'); add('n', J.up, 'Giustizia ⚖️'); add('c', J.down, 'Giustizia ⚖️'); add('l', J.down, 'Giustizia ⚖️'); }
-    // per tutti
+    // per tutti (🍽️ la varietà del cibo: 22 dicembre)
+    const vr = DM.foodVariety ? DM.foodVariety(G, s) : { pts: 0 };
+    if (vr.pts) KEYS.forEach(k => add(k, vr.pts, vr.n + ' tipi di cibo'));
     const siege = DM.rsOfCity && DM.rsOfCity(G, s), conq = recent(s.ctConq, G, C.all.conqGiri);
     KEYS.forEach(k => { if (siege) add(k, C.all.siege, 'assedio'); if (conq) add(k, C.all.conq, 'appena conquistata'); out[k].t = Math.max(0, Math.min(100, out[k].t)); });
     return out;

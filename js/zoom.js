@@ -525,7 +525,8 @@
       const a = ghostAngle(G), c = DM.fieldCheck(G, V.k, V.x, V.y, a), R = DM.FIELD[V.k];
       V.check = c; V.a = a;
       DM.drawField(g, { k: V.k, x: V.x, y: V.y, a, o: G.p, f: c.food ? c.food[0] : V.k === 'campo' ? 'grano' : 'mucche' }, true, true);
-      if (DM.FIELD[V.k].city) { const s0 = G.sites.find(z => z.o === G.p && (z.k === 'cap' || z.k === 'citta') && Math.hypot(z.x - V.x, z.y - V.y) < DM.cityR(z, G) + .8); if (s0) border(g, DM.cityPoly(G, s0), 'rgba(70,210,100,.8)', s); }   // dove si può: dentro la città
+      if (DM.FIELD[V.k].city) { const s0 = G.sites.find(z => z.o === G.p && (z.k === 'cap' || z.k === 'citta') && Math.hypot(z.x - V.x, z.y - V.y) < DM.cityR(z, G) + .8); if (s0) border(g, DM.cityPoly(G, s0), 'rgba(70,210,100,.8)', s);   // dove si può: dentro la città
+        if ((DM.CAMP_B || []).includes(V.k)) G.sites.filter(z => z.o === G.p && z.k === 'acc' && vis(z.x, z.y, .5)).forEach(z => border(g, DM.campPoly(z), 'rgba(70,210,100,.8)', s)); }   // ⛺ o intorno alle tende
       g.save(); g.translate(V.x, V.y); g.rotate(a); g.strokeStyle = c.err ? '#d9342b' : c.linked ? '#1f9a43' : '#e8860c'; g.lineWidth = 4 / s;
       g.strokeRect(-R.w / 2 - .01, -R.h / 2 - .01, R.w + .02, R.h + .02); g.restore();
     }
@@ -635,7 +636,7 @@
         (DM.CITY_B || []).map(k => `<button type="button" data-z="k" data-arg="${k}">${DM.FIELD[k].ico} ${DM.FIELD[k].name}<small>${DM.fmtN(DM.FIELD[k].m)} soldi · ${DM.FIELD[k].max ? 'max ' + DM.FIELD[k].max : 'senza limite'}</small></button>`).join('') +
         (DM.CWALL ? `<button type="button" data-z="wall">🧱 Mura<small>${DM.fmtN(DM.CWALL.m)} a pezzo</small></button>` : '') +
         '<button type="button" data-z="off">✖</button>';
-      if (!msg) msg = 'Che cosa costruisci? Campi e Allevamenti dove vuoi nel tuo territorio, anche in città (quello che si coltiva dipende dal terreno); le Reti in acqua davanti alla tua costa; gli edifici della città dentro la città («max» è quanti ne stanno in una città); le Mura sul bordo della città.';
+      if (!msg) msg = 'Che cosa costruisci? Campi e Allevamenti dove vuoi nel tuo territorio, anche in città (quello che si coltiva dipende dal terreno); le Reti in acqua davanti alla tua costa; gli edifici della città dentro la città («max» è quanti ne stanno in una città; Dispensa e Caserma anche intorno alle tende di un Accampamento, una per tipo); le Mura sul bordo della città.';
     } else if (V.mode === 'place') {
       html = '<button type="button" data-z="rot" aria-label="Gira">↻</button><button type="button" class="go" data-z="put">✅ Metti qui</button><button type="button" data-z="off">✖ Basta</button>';
       const c = V.check || {};

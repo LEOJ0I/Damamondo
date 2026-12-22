@@ -2507,6 +2507,59 @@ test('🧪 👑 Regni nel menu: è una modalità, l’Epoca si sceglie a parte; 
   await ctx.close();
 });
 
+test('🧪 👑 Regni: «🗑️ Demolisci» chiede conferma; Dispensa e Caserma intorno alle tende dell’Accampamento', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  const at = await p.evaluate(() => {
+    for (let z = 0; z < 12; z++) {   // (il posto della Capitale cambia: se lì non c'è spazio si riprova)
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.p = 0; G.regni = 1; DM.playGame(G, null);
+    const c = DM.capitalOf(G, 0); let a = null;
+    for (let r = 1.2; r < 3 && !a; r += .1) for (let t = 0; t < 6.28 && !a; t += .2) {
+      const s = DM.addSite(G, 0, 'acc', c.x + Math.cos(t) * r, c.y + Math.sin(t) * r);
+      if (DM.fieldCheck(G, 'granaio', s.x + .23, s.y, 0).err || DM.fieldCheck(G, 'caserma', s.x, s.y + .22, 0).err) G.sites.pop(); else a = s;
+    }
+    if (!a) continue;
+    a.inv.mon = 1e5; DM.foodTurn(G, 0); DM.redraw();
+    return [a.x, a.y, a.id];
+    }
+  });
+  await p.evaluate(([x, y]) => DM.zoomOpen(x + .23, y), at);
+  await p.waitForFunction(() => DM.zoomState().on && !document.getElementById('zv').hidden);
+  await p.click('#zvb [data-z=build]');
+  await p.click('#zvb [data-z=k][data-arg=granaio]');
+  await p.waitForFunction(() => DM.zoomState().mode === 'place');
+  await shot('regni-accampamento-1', p);
+  await p.click('#zvb [data-z=put]');
+  await p.waitForFunction(id => DM.game.fields.some(f => f.c === id && f.k === 'granaio'), at[2]);
+  await p.click('#zvb [data-z=off]');
+  await p.evaluate(([x, y]) => { DM.placeField(DM.game, 'caserma', x, y + .22, 0); DM.zoomOpen(x, y); }, at);
+  await p.waitForTimeout(300);
+  await shot('regni-accampamento-2', p);
+  await p.click('#zvx');
+  await p.waitForFunction(() => document.getElementById('zv').hidden);
+  // demolire: prima la domanda, poi sparisce anche quello che c'è intorno
+  await p.evaluate(id => { DM.ui.selB = DM.siteById(DM.game, id); DM.ui.more = true; DM.ui.moreFor = id; DM.redraw(); }, at[2]);
+  await p.click('#info [data-act=demo]');
+  assert.match(await p.locator('#info').innerText(), /Demolisci\? È gratis.*va perso.*Dispensa, Caserma/);
+  await shot('regni-demolisci', p);
+  await p.click('#info [data-act=demono]');
+  assert.ok(await p.evaluate(id => !!DM.siteById(DM.game, id), at[2]));
+  await p.click('#info [data-act=demo]');
+  await p.click('#info [data-act=demoyes]');
+  assert.deepEqual(await p.evaluate(id => [!!DM.siteById(DM.game, id), DM.game.fields.some(f => f.c === id), DM.ui.selB], at[2]), [false, false, null]);
+  await p.evaluate(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.redraw(); });
+  assert.match(await p.locator('#bubble').innerText(), /tipi? di cibo/);
+  await shot('regni-varieta', p);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
 test('🧪 👑 Regni: nello zoom «🌾 Costruisci» mette un Campo (bordo verde, soldi pagati), toccandolo si toglie', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
@@ -2515,12 +2568,14 @@ test('🧪 👑 Regni: nello zoom «🌾 Costruisci» mette un Campo (bordo verd
   await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
   // un posto buono per un campo vicino alla Capitale
   const at = await p.evaluate(() => {
+    for (let z = 0; z < 12; z++) {   // (il posto della Capitale cambia: se lì non c'è spazio si riprova)
     const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
     DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
     let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
     G.bots[0] = null; G.p = 0; G.regni = 1; DM.playGame(G, null);
     const c = DM.capitalOf(G, 0);
     for (let r = .6; r < 1.5; r += .05) for (let a = 0; a < 6.28; a += .2) { const x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r; if (!DM.fieldCheck(G, 'campo', x, y, DM.fieldAngle(G, x, y)).err) return [x, y, c.inv.mon]; }
+    }
     return null;
   });
   assert.ok(at, 'c’è un posto per il campo');

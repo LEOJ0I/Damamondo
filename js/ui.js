@@ -417,12 +417,14 @@
   // la scorta in tonnellate: quanta ce n'è e quanta ce ne sta (la base, 6 giri o 8 all'inizio, più 500 t per Dispensa)
   const scortaText = I => I.capT === undefined ? '' : '<br>🌾 Scorta: ' + DM.fmtT(I.cibo) + ' su ' + DM.fmtT(I.capT) +
     (I.disp ? ' <small>(base ' + DM.fmtT(I.baseT) + ' + 🥫 ' + I.disp + (I.disp === 1 ? ' Dispensa' : ' Dispense') + ' × ' + DM.fmtT(DM.FOOD.dispensa) + ')</small>' : ' <small>(con una 🥫 Dispensa ' + DM.fmtT(DM.FOOD.dispensa) + ' in più)</small>');
+  // 🍽️ la varietà del cibo
+  const varText = I => I.vr && I.vr.n ? '<br><small>🍽️ ' + I.vr.n + (I.vr.n === 1 ? ' tipo' : ' tipi') + ' di cibo ' + I.vr.ico + (I.vr.pts ? ' · contentezza +' + I.vr.pts : ' · con un altro tipo la gente è più contenta') + '</small>' : '';
   function foodLine(I, own) {
     let h = '<br>👥 ' + DM.fmtN(I.pop) + ' abitanti' + (I.fame ? '' : I.cresce ? ' (cresce)' : '');
     if (!own) return h;
     h += ` · <b style="color:${I.col}">🌾 cibo per ${I.giri > 24 ? 'più di 24' : I.giri} ${I.giri === 1 ? 'giro' : 'giri'}</b>` + (I.fame ? ' · <span class="warn">ha fame!</span>' : '');
     h += scortaText(I);
-    h += '<br><small>Mangia ' + DM.fmtT(I.need) + ' a giro' + (I.many > 1 ? ' (con le città collegate: ' + DM.fmtT(I.netNeed) + ')' : '') + ' · i campi collegati ne danno ' + DM.fmtT(I.prod) + ' in questa stagione</small>';
+    h += '<br><small>Mangia ' + DM.fmtT(I.need) + ' a giro' + (I.many > 1 ? ' (con le città collegate: ' + DM.fmtT(I.netNeed) + ')' : '') + ' · i campi collegati ne danno ' + DM.fmtT(I.prod) + ' in questa stagione</small>' + varText(I);
     return h;
   }
   function siteInfo(s, look) {
@@ -454,9 +456,14 @@
     Object.keys(DM.POTIONS).filter(k => I.mat[k] > 0).forEach(k => b.push(btn('potion', 'Usa ' + DM.POTIONS[k] + ' (' + I.mat[k] + ')', k)));
     Object.keys(DM.UPGRADES).filter(k => I.mat[k] > 0).forEach(k => b.push(btn('upg', 'Usa ' + DM.UPGRADES[k] + ' (' + I.mat[k] + ')', k)));
     if (s.k !== 'cap') b.push(btn('cedeb', 'Cedi edificio'));
+    if (G.regni && DM.demolish && s.k !== 'cap' && s.k !== 'citta') b.push(btn('demo', '🗑️ Demolisci', s.id, 'warn'));   // 🧪 👑
     b.push(btn('namesite', s.name ? '✏️ Cambia nome' : '✏️ Dai un nome'));
     if (s.k === 'cap') b.push(btn('namestate', '✏️ Nome dello stato'));
-    h += row(b.join(''));
+    if (ui.demo === s.id && G.regni) {   // la conferma, al posto dei pulsanti
+      const full = DM.purseSite(G, s) === s && DM.fmtInv(I) !== 'vuoto', fb = (G.fields || []).filter(f => f.c === s.id).map(f => DM.FIELD[f.k].name);
+      h += '<p class="req">Demolisci? È gratis, ma non ricevi niente indietro' + (full ? ' e quello che c’è dentro va perso (' + DM.fmtInv(I) + ')' : '') + (fb.length ? '. Spariscono anche: ' + fb.join(', ') : '') + (G.roads.some(r => r.a === s.id || r.b === s.id) ? '. Spariscono anche le strade che arrivano qui' : '') + '.</p>' +
+        row(btn('demoyes', 'Sì, demolisci', s.id, 'warn') + btn('demono', 'No'));
+    } else h += row(b.join(''));
     // Classico: i soldi si teletrasportano tra la Capitale e le altre città (la Capitale tiene la maggioranza)
     if (DM.isClassic() && s.k !== 'cap' && DM.isCityLike(s) && DM.capitalOf(G, G.p)) h += row('<small>Soldi:</small>' +
       `<input type="number" id="mq" value="${ui.moneyQty || 1000}" min="1000" step="1000" inputmode="numeric" aria-label="Soldi da spostare">` +
@@ -519,7 +526,7 @@
 
   // strade: soldi e materiali vanno istantaneamente negli altri tuoi edifici collegati
   function roadUI(s) {
-    const to = DM.roadLinked(G, s).filter(z => DM.purseSite(G, z) === z);   // (gli edifici dentro le città usano la cassa della città)
+    const to = DM.roadLinked(G, s).filter(z => DM.purseSite(G, z) === z && z !== DM.purseSite(G, s));   // (gli edifici dentro le città usano la cassa della città)
     if (!to.length) return '';
     const I = DM.purse(G, s), what = ['mon'].concat(DM.ITEMS).filter(m => m === 'mon' ? I.mon > 0 : I.mat[m] > 0);
     let h = '<div class="road"><b>🛣️ Sposta lungo le strade</b><small> (arriva istantaneamente)</small>';
@@ -748,7 +755,7 @@
     const I = G.regni && DM.foodInfo ? DM.foodInfo(G, s) : null;
     if (!I) return '';
     const own = s.o === (DM.viewer ? DM.viewer(G) : G.p);
-    return `<div class="bi">👥 ${DM.fmtN(I.pop)} abitanti` + (own && I.lim ? ` su ${DM.fmtN(I.lim)}` + (I.full ? ' <b class="warn">(piena: servono Quartieri)</b>' : '') : '') + (own ? ` · <b style="color:${I.col}">🌾 cibo per ${I.giri > 24 ? 'più di 24' : I.giri} ${I.giri === 1 ? 'giro' : 'giri'}</b>` + (I.fame ? ' · <b class="warn">ha fame!</b>' : '') + scortaText(I) + `<br><small>mangia ${DM.fmtT(I.need)} a giro · i campi ne danno ${DM.fmtT(I.prod)}</small>` : '') +
+    return `<div class="bi">👥 ${DM.fmtN(I.pop)} abitanti` + (own && I.lim ? ` su ${DM.fmtN(I.lim)}` + (I.full ? ' <b class="warn">(piena: servono Quartieri)</b>' : '') : '') + (own ? ` · <b style="color:${I.col}">🌾 cibo per ${I.giri > 24 ? 'più di 24' : I.giri} ${I.giri === 1 ? 'giro' : 'giri'}</b>` + (I.fame ? ' · <b class="warn">ha fame!</b>' : '') + scortaText(I) + `<br><small>mangia ${DM.fmtT(I.need)} a giro · i campi ne danno ${DM.fmtT(I.prod)}</small>` + varText(I) : '') +
       (I.edifici && I.edifici.length ? '<br><small>' + I.edifici.map(k => { const c = DM.cityCount(G, s, k); return DM.FIELD[k].ico + ' ' + (c > 1 ? c + ' ' + (DM.FIELD[k].pl || DM.FIELD[k].name) : DM.FIELD[k].name); }).join(' · ') + '</small>' : '') + '</div>';
   }
   // 🧪 👑 Regni: 😀 la contentezza delle 5 classi (solo per le città tue e degli alleati)
@@ -1193,6 +1200,10 @@
     allyleave: () => { ui.allyLeave = true; },
     allyleaveyes: () => { ui.allyLeave = false; ui.msg = DM.leaveAlliance(G, G.p); seenNews(); },
     allyleaveno: () => { ui.allyLeave = false; },
+    // 🧪 👑 demolire un edificio (chiede conferma)
+    demo: id => { const e = DM.demolishError(G, DM.siteById(G, id)); if (e) ui.msg = e; else ui.demo = +id; },
+    demono: () => { delete ui.demo; },
+    demoyes: id => { delete ui.demo; const s = DM.siteById(G, id); ui.msg = DM.demolish(G, s); if (!G.sites.includes(s)) { ui.selB = null; ui.more = false; } },
     // 🧪 guerra e pace
     dipwar: o => { ui.dipWar = +o; },
     dipwarno: () => { delete ui.dipWar; },

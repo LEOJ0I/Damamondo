@@ -55,6 +55,27 @@
     return DM.nameOf(k) + ' costruito dentro la ' + DM.nameOf(site.k) + '.';
   };
 
+  // 👑 Regni (22 dicembre): demolire un proprio edificio. Gratis e senza rimborso; non le Città e la Capitale, e non con
+  // una truppa di terra nemica entro 3 cm (se no chi sta per perderlo lo cancella apposta)
+  DM.DEMOLISH_R = 3;
+  DM.demolishError = function (G, s) {
+    if (!G.regni || G.phase !== 'play' || G.bat) return 'Si demolisce solo in Regni.';
+    if (!s || !G.sites.includes(s) || s.o !== G.p) return 'Seleziona un tuo edificio.';
+    if (s.k === 'cap' || s.k === 'citta') return 'Le Città e la Capitale non si demoliscono.';
+    const foe = G.units.some(u => u.o !== s.o && !u.carried && (DM.TROOPS[u.t] || {}).kind === 'land' && !(DM.allied && DM.allied(G, s.o, u.o)) &&
+      (!G.dip || DM.dipWar(G, s.o, u.o)) && Math.hypot(u.x - s.x, u.y - s.y) <= DM.DEMOLISH_R + 1e-9);
+    return foe ? 'C’è una truppa nemica entro ' + DM.DEMOLISH_R + ' cm: adesso non si può demolire.' : '';
+  };
+  DM.demolish = function (G, s) {
+    const e = DM.demolishError(G, s);
+    if (e) return e;
+    if (DM.purseSite(G, s) !== s) DM.purse(G, s);   // quello che è della città resta alla città
+    const nm = DM.nameOf(s.k), fem = (DM.FEM_SITES || []).includes(s.k) || s.k === 'staz' || s.k === 'mins';
+    DM.destroySite(G, s);
+    if (DM.syncCity) DM.syncCity(G);
+    return '🗑️ ' + nm + ' demolit' + (fem ? 'a' : 'o') + '.';
+  };
+
   // ---- Nodi della rete stradale: edifici (id numerico) ed estremità dei ponti ('b<id>:1' / 'b<id>:2') ----
   DM.bridgeId = (G, b) => b.id || (b.id = G.bid = (G.bid || 0) + 1);
   DM.nodePos = function (G, id) {

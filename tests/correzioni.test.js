@@ -96,7 +96,7 @@ test('Regni: niente pezzi di muro nel negozio (le mura si fanno dallo zoom); fuo
 });
 
 test('terremoto: la carta dice quanti edifici per tipo, non una riga per ognuno', () => {
-  const G = regni();
+  const G = regni(); G.regni = 0;
   for (let i = 0; i < 40; i++) DM.addSite(G, 0, i % 4 ? 'min' : 'acc', 5 + i * .5, 25, { hp: 1000 });
   const all = [].concat(...Object.values(DM.MODE_CARDS || {}).map(d => d.giri10 || []), DM.CARDS.giri10), c = all.find(z => z.fx === 'terremoto') || all.find(z => /terremoto/.test(z.text));
   const txt = c.play(G);
@@ -104,4 +104,89 @@ test('terremoto: la carta dice quanti edifici per tipo, non una riga per ognuno'
   assert.ok(txt.length < 120, txt);
   DM.addSite(G, 0, 'min', 10, 25, { hp: 1000 });
   assert.match(c.play(G), /Miniera distrutta!/);
+});
+
+// ---- la seconda parte della lista del 20 dicembre ----
+const quake = fx => [].concat(...Object.values(DM.MODE_CARDS || {}).map(d => d.giri10 || []), DM.CARDS.giri10).concat(DM.CARDS_NORMAL ? DM.CARDS_NORMAL.giri10 : []).find(z => z.fx === fx);
+test('Regni: il terremoto e il maremoto danneggiano ma non distruggono (restano 500 di vita)', () => {
+  const G = regni(), a = DM.addSite(G, 0, 'min', 10, 25), b = DM.addSite(G, 0, 'min', 11, 25, { hp: 1200 }), c = DM.addSite(G, 0, 'min', 12, 25, { hp: 300 });
+  const p = DM.addSite(G, 0, 'porto', 3, 25, { hp: 2500 });
+  assert.match(quake('terremoto').play(G), /Nessuno è crollato/);
+  assert.deepEqual([a.hp, b.hp, c.hp, p.hp], [3000, 500, 300, 500]);
+  p.hp = 5000; quake('maremoto').play(G); assert.equal(p.hp, 2000);
+});
+
+test('Regni: chi mangia recupera il 5% della vita; vicino a una Caserma solo il 10%', () => {
+  const G = regni(), cap = DM.capitalOf(G, 0), t = DM.addUnit(G, 'T', 0, cap.x + .5, cap.y);
+  t.hp = 1000;
+  assert.match(DM.foodTurn(G, 0), /ha mangiato e recupera/);
+  assert.equal(t.hp, 1175, 'il 5% di 3.500');
+  G.fields.push({ id: 999, o: 0, k: 'caserma', x: cap.x, y: cap.y + .2, a: 0, c: cap.id });
+  DM.foodTurn(G, 0); assert.equal(t.hp, 1175, 'ci pensa la Caserma');
+  t.hp = 3490; G.fields.pop(); DM.foodTurn(G, 0); assert.equal(t.hp, 3500, 'mai più del massimo');
+});
+
+test('Regni: demolire è gratis e senza rimborso; non le città, e non con un nemico entro 3 cm', () => {
+  const G = regni(), cap = DM.capitalOf(G, 0), m = DM.addSite(G, 0, 'min', 20, 26, { mt: 'ferro' }), m0 = cap.inv.mon;
+  m.inv.mat.ferro = 500;
+  assert.match(DM.demolish(G, cap), /non si demoliscono/);
+  assert.match(DM.demolish(G, DM.addSite(G, 1, 'min', 40, 26)), /un tuo edificio/);
+  const e = DM.addUnit(G, 'S', 1, 22.5, 26);
+  assert.match(DM.demolish(G, m), /nemica entro 3 cm/);
+  G.dip = 1; assert.equal(DM.demolishError(G, m), '', 'in pace non è un nemico'); G.dip = 0;
+  e.x = 24;
+  assert.match(DM.demolish(G, m), /Miniera demolita/);
+  assert.ok(!G.sites.includes(m) && cap.inv.mon === m0 && !cap.inv.mat.ferro);
+  G.regni = 0; assert.match(DM.demolishError(G, G.sites.find(s => s.o === 0 && s.k !== 'cap')), /solo in Regni/);
+});
+
+test('Regni: la Miniera dentro il confine della città è collegata da sola e usa la sua cassa; fuori no', () => {
+  const G = regni(), cap = DM.capitalOf(G, 0);
+  const far = DM.addSite(G, 0, 'min', cap.x + 1.5, cap.y, { mt: 'ferro' }), m = DM.addSite(G, 0, 'min', cap.x + .3, cap.y, { mt: 'ferro' });
+  const c2 = DM.addSite(G, 0, 'citta', 22, 26);
+  m.inv.mat.ferro = 200; far.inv.mat.ferro = 100;
+  assert.ok(DM.roadLinked(G, cap).includes(m) && DM.roadLinked(G, m).includes(cap) && !DM.roadLinked(G, cap).includes(far));
+  assert.equal(DM.purse(G, m), cap.inv); assert.equal(cap.inv.mat.ferro, 200);
+  assert.equal(DM.purse(G, far), far.inv);
+  G.roads.push({ o: 0, a: m.id, b: c2.id, x1: m.x, y1: m.y, x2: 22, y2: 26 });   // una strada che parte dalla Miniera vale per la città
+  assert.ok(DM.roadLinked(G, cap).includes(c2));
+  m.o = 1; assert.equal(DM.purse(G, m), m.inv, 'presa dal nemico: non è più collegata');
+  m.o = 0; G.regni = 0; assert.equal(DM.purse(G, m), m.inv); assert.ok(!DM.roadLinked(G, cap).includes(m));
+});
+
+test('Regni: la varietà del cibo dà contentezza (+5 a tipo oltre il primo, cozze +10, massimo +20, per 8 giri)', () => {
+  const G = regni(), cap = DM.capitalOf(G, 0); G.round = 13;
+  const V = vr => { cap.vr = vr; return DM.foodVariety(G, cap).pts; };
+  assert.deepEqual([V({}), V({ grano: 13 }), V({ cozze: 13 }), V({ grano: 13, riso: 6 }), V({ grano: 13, riso: 5 }), V({ grano: 13, cozze: 13 })], [0, 0, 0, 5, 0, 10]);
+  assert.equal(V({ grano: 13, riso: 13, cozze: 13 }), 15);
+  assert.equal(V({ grano: 13, riso: 13, pesce: 13, frutta: 13, datteri: 13, cozze: 13 }), 20);
+  delete cap.vr; const t0 = DM.ctTargets(G, cap);
+  DM.foodTurn(G, 0);
+  assert.deepEqual(DM.foodVariety(G, cap).list.sort(), ['grano', 'maiali e galline']);
+  const t1 = DM.ctTargets(G, cap);
+  assert.deepEqual([t1.m.t - t0.m.t, t1.n.t - t0.n.t, t1.g.t - t0.g.t], [5, 5, 5]);
+  assert.match(t1.n.why.join(), /\+5 2 tipi di cibo/);
+});
+
+test('Regni: Dispensa e Caserma intorno alle tende di un Accampamento, una per tipo; il Pozzo no', () => {
+  const G = regni(), cap = DM.capitalOf(G, 0); cap.inv.mon = 1e6;
+  const a = DM.addSite(G, 0, 'acc', 22, 26); a.inv.mon = 1e5; DM.foodTurn(G, 0);
+  assert.match(DM.fieldCheck(G, 'pozzo', a.x + .23, a.y, 0).err, /dentro una tua Città o la tua Capitale\./);
+  assert.match(DM.fieldCheck(G, 'granaio', a.x + .1, a.y, 0).err, /tende/);
+  assert.match(DM.fieldCheck(G, 'granaio', a.x + .29, a.y, 0).err, /Troppo lontano/);
+  assert.match(DM.fieldCheck(G, 'granaio', a.x + 1, a.y, 0).err, /dentro una tua Città.*Accampamento/);
+  const d = DM.placeField(G, 'granaio', a.x + .22, a.y, 0), c = DM.placeField(G, 'caserma', a.x, a.y + .22, 0);
+  assert.ok(!d.err && !c.err, d.err || c.err);
+  assert.equal(a.inv.mon, 1e5 - 20000);
+  assert.match(DM.fieldCheck(G, 'granaio', a.x - .22, a.y, 0).err, /ha già la sua Dispensa/);
+  assert.equal(Math.round(DM.foodInfo(G, a).capT - DM.foodInfo(G, a).baseT), 500);
+  DM.cur(G).res.S = 1; assert.match(DM.deploy(G, 'S', a.x + 1.4, a.y), /schierat/);
+  const t = DM.addUnit(G, 'T', 0, a.x + .5, a.y); t.hp = 1000;
+  DM.cityTurn(G, 0); assert.equal(t.hp, 1350);
+  // diventa Città: gli edifici restano; demolito, spariscono
+  const b = DM.addSite(G, 0, 'acc', 22, 30); b.inv.mon = 1e5; const e = DM.placeField(G, 'granaio', b.x + .22, b.y, 0).f;
+  assert.match(DM.demolish(G, b), /Accampamento demolito/); assert.ok(!G.fields.includes(e));
+  a.k = 'citta'; DM.foodTurn(G, 0);
+  assert.ok(DM.cityHas(G, a, 'granaio') && DM.cityHas(G, a, 'caserma') && DM.inCity(G, a, d.f.x, d.f.y));
+  assert.ok(!DM.fieldCheck(G, 'granaio', d.f.x, d.f.y, 0, d.f).err, 'il posto va bene anche in città');
 });

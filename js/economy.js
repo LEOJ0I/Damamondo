@@ -13,11 +13,19 @@
   DM.costsText = k => DM.COST[k].map(DM.costText).join(' oppure ');
   DM.mulCost = (o, n) => ({ m: o.m * n, r: Object.fromEntries(Object.entries(o.r).map(e => [e[0], e[1] * n])) });
 
+  // 👑 Regni (22 dicembre): una Miniera (o un Porto, un Aeroporto) dentro il confine di una tua città è collegata da sola,
+  // senza strada, e usa la cassa della città. I Campi no: quelli vogliono la strada.
+  const INNER = ['min', 'porto', 'aer'];
+  DM.cityAround = (G, s) => {
+    if (!s || !G || !G.regni || s.par !== undefined || !INNER.includes(s.k) || !DM.cityAt) return null;
+    const c = DM.cityAt(G, s.x, s.y, s.o);
+    return c && c.inv ? c : null;
+  };
   // La cassa di un edificio. 👑 Regni: gli edifici dentro una città (Porto, Aeroporto…) usano la cassa della loro città;
   // quello che avevano dentro passa alla città.
   DM.purseSite = (G, s) => {
-    if (!s || !G || !G.regni || s.par === undefined) return s;
-    const c = DM.siteById(G, s.par);
+    if (!s || !G || !G.regni) return s;
+    const c = s.par !== undefined ? DM.siteById(G, s.par) : DM.cityAround(G, s);
     return c && c.o === s.o && c.inv ? c : s;
   };
   DM.purse = function (G, s) {
@@ -184,12 +192,14 @@
   const mainOf = (G, s) => s.par ? DM.siteById(G, s.par) || s : s;
   // gli altri tuoi edifici collegati a s dalle tue strade (gli edifici interni valgono come la loro città)
   DM.roadLinked = function (G, s) {
-    if (!s || !G.roads.length) return [];
+    if (!s || (!G.roads.length && !G.regni)) return [];
+    const inn = G.regni ? G.sites.filter(z => z.o === s.o).map(z => [z, DM.cityAround(G, z)]).filter(p => p[1]) : [];   // 👑 dentro la città: collegati da soli
     const o = s.o, start = mainOf(G, s).id, seen = new Set([start]), todo = [start];
     while (todo.length) {
       const cur = todo.pop();
       const next = G.roads.filter(r => r.o === o && (r.a === cur || r.b === cur)).map(r => r.a === cur ? r.b : r.a);
       if (typeof cur === 'string' && cur[0] === 'b') { const [bid, end] = cur.slice(1).split(':'); next.push('b' + bid + ':' + (end === '1' ? '2' : '1')); }
+      inn.forEach(([z, c]) => { if (z.id === cur) next.push(c.id); else if (c.id === cur) next.push(z.id); });
       next.forEach(id => { if (!seen.has(id) && DM.nodePos(G, id)) { seen.add(id); todo.push(id); } });
     }
     return G.sites.filter(z => z.o === o && z !== s && seen.has(mainOf(G, z).id));

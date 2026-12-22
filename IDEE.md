@@ -520,7 +520,7 @@ Proposte (da decidere):
 - Idea per dopo: un Accampamento che arriva a 3.000 abitanti diventa Città da solo.
 - Più avanti, con la contentezza del popolo (e le classi sociali), con la fame scende anche quella.
 - Le truppe vicino a una tua città o a una tua strada mangiano dalla città; lontane hanno una scorta per 6 giri, poi
-  hanno fame e perdono un decimo della vita a giro.
+  non recuperano più vita (dal 22 dicembre: prima perdevano un decimo della vita a giro).
 - Avviso 3 giri prima dell'inverno se la scorta è bassa. D'inverno ci si muove più piano (vedi sotto).
 - **In Regni niente pozioni** (deciso dall'utente: tutte nascoste per ora); più avanti cose vere: Medici, Muratori.
 - Da fare: Granaio, Pozzo, Mercato (le cozze si vendono), il Carro che porta il cibo dei campi lontani, la
@@ -581,7 +581,7 @@ punire troppo.
   seconda ondata: ora c'è il limite degli abitanti, fatto dai Quartieri (vedi sotto).
 - Decisi il 17 dicembre: **niente livelli** (un edificio per tipo in ogni città; si aggiungono più avanti se servono).
   **Le epoche cambiano solo nome e disegno**, non cosa fa l'edificio. **Il Mercato vende soltanto** il cibo che
-  avanza (100 soldi la tonnellata), **non compra**: chi vuole comprare cibo fa scambi con gli altri giocatori (da
+  avanza (50 soldi la tonnellata dal 22 dicembre, prima 100), **non compra**: chi vuole comprare cibo fa scambi con gli altri giocatori (da
   fare: il Carro che porta il cibo, anche negli edifici degli altri).
 - FATTO (prima ondata): in «🌾 Costruisci» ci sono anche 🏚️ Granaio (8.000), 🪣 Pozzo (5.000) e 🛒 Mercato
   (10.000). Si mettono dentro una tua Città o Capitale (si vede il cerchio verde), fuori dalla piazza e non sopra le
@@ -622,7 +622,7 @@ Il limite di ogni edificio (quanti in una città), come ha chiesto il giocatore:
   25.000 + 5.000 per ogni ampliamento già fatto (il giocatore: «dopo un po' costa di più, ma non troppo»), più
   diamanti 50 + platino 100 (o diamanti 50 + argento 200). Lo sconto dell'Officina vale sui soldi.
 - **🛒 Il Mercato a mano** (deciso dal giocatore): tocchi il Municipio nello zoom: «🧺 Vendi 10 t» o «🧺 Vendi il
-  resto» (tiene 3 giri di scorta). 100 soldi la tonnellata, le cozze il triplo. Quando la scorta è piena il cibo in
+  resto» (tiene 3 giri di scorta). 50 soldi la tonnellata (dal 22 dicembre, prima 100), le cozze il triplo. Quando la scorta è piena il cibo in
   più si perde, e il gioco te lo dice.
 - **🧱 Le Mura della città** (idea del giocatore): pezzi sull'anello al bordo della città, messi dallo zoom; dove
   passa una strada il pezzo è una **Porta** (le tue truppe passano, i nemici no). Anello chiuso = città **murata**
@@ -1169,19 +1169,22 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
      (500 kg, 1 t, 2,5 t, come nell'opzione col ferro).
    - Il Carrarmato leggero si compra anche con 500 kg di titanio al posto delle 2 t di ferro.
    **C'era già:** il cibo passa con le strade (le città collegate lo mettono insieme); 1 punto di carico = 2 t di cibo.
-   **DA DECIDERE** (chiesto dall'utente; tra parentesi la proposta di Claude, non ancora approvata):
-   - Fame delle truppe: all'utente non piace che muoiano, e nemmeno che diventino più deboli (frustrante).
-     (Proposta: niente punizioni, un premio: chi mangia recupera un po' di vita a ogni giro, chi non mangia no.)
-   - Contentezza dalla varietà del cibo (+5 per ogni tipo oltre il primo; **le 🦪 cozze +10 invece di +5**, deciso
-     dall'utente il 22 dicembre; il massimo era +15: con le cozze forse +20).
-   - Demolire gratis Miniere e altri edifici (con conferma, senza rimborso, quello che c'è dentro va perso).
-   - Meno soldi dal cibo (da 100 a 50 a tonnellata).
-   - Più edifici negli Accampamenti (Pozzo, Dispensa e Caserma, uno per tipo).
-   - Terremoto troppo forte: al terzo una Miniera muore (in Regni danneggia ma non distrugge: lascia 500 di vita).
-   - Officina: è forte, ma piace perché premia chi conquista invece di distruggere (lasciarla così).
-   - Un edificio come una Miniera dentro il confine della città è collegato da solo? (Sì dentro il confine; no con i
-     campi, che costano poco e sostituirebbero le strade.)
-   - Le carte degli eventi da rifare per Regni (dopo la rivolta, tutte insieme).
+   **FATTO il 22 dicembre, seconda parte (decisa con l'utente; tutto solo in Regni):**
+   - 🍞 **Fame delle truppe:** nessuna punizione. Chi mangia recupera il **5% della vita a giro**, chi non mangia no.
+     Vicino a una Caserma, nel Porto o nell'Aeroporto resta il 10% (i due non si sommano).
+   - 🍽️ **Varietà del cibo:** +5 di contentezza per ogni tipo oltre il primo, le cozze +10, al massimo +20, per tutte e
+     5 le classi. Un tipo conta se è arrivato in città negli ultimi 8 giri. Il cibo portato dal Carro non conta come tipo.
+   - 🗑️ **Demolire** (in «Altro», con conferma): gratis e senza rimborso; non le Città e la Capitale; non con una
+     truppa di terra nemica entro 3 cm (se no chi sta per perdere un edificio lo cancella apposta).
+   - 💰 **Il cibo si vende a 50 soldi a tonnellata** (prima 100), le cozze sempre al triplo (150). Per i bot, negli
+     scambi, il cibo vale 100 (prima 200): resta il doppio del Mercato.
+   - ⛺ **Accampamenti:** Dispensa e Caserma intorno alle tende (entro 0,3 cm). **Limite: una per tipo in ogni
+     Accampamento.** Niente Pozzo: gli abitanti di un Accampamento non danno soldi e mangiano. Se diventa Città restano.
+   - 🌍 **Terremoto e maremoto** danneggiano ma non distruggono: lasciano sempre almeno 500 di vita.
+   - ⛏️ **Miniera, Porto e Aeroporto dentro il confine di una città** sono collegati da soli e usano la cassa della
+     città. I Campi no: quelli vogliono la strada.
+   - 🔧 L'Officina resta com'è.
+   **Da fare più avanti:** le carte degli eventi rifatte per Regni (dopo la rivolta, tutte insieme).
 4. Contentezza e classi sociali, leggi e rivolta: **ideate tutte a parole il 17 dicembre** (sono tre pezzi dello
    stesso meccanismo: ogni legge fa arrabbiare qualche classe, e le classi arrabbiate fanno le rivolte). Si
    costruiscono dopo l'Assedio: prima contentezza e leggi insieme, poi la rivolta. (Il 17 dicembre per un momento
