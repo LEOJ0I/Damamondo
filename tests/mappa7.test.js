@@ -42,6 +42,18 @@ test('🏞️ Generatore 7: i laghi almeno a 1 cm dal mare e non enormi; nessun 
   assert.ok(lakes >= 60 && rivers >= 45, lakes + ' laghi, ' + rivers + ' fiumi');
 });
 
+test('🏔️ Generatore 7: un lago sta tutto in basso o tutto in montagna, mai metà e metà; i fiumi non vanno in salita', () => {
+  let up = 0, low = 0;
+  maps.forEach(({ m }) => {
+    m.g7l.forEach(l => {
+      const C = new Set(l.c), S = new Set(); l.c.forEach(k => [1, -1, N, -N].forEach(d => { if (!C.has(k + d) && m.g7[k + d] !== 2) S.add(m.g7[k + d] >= 3 ? k + d : -1 - k - d); }));
+      const hi = [...S].filter(k => k >= 0).length / S.size; assert.ok(l.up ? hi > .95 : hi < .05, (l.up ? 'montagna ' : 'pianura ') + hi); l.up ? up++ : low++;
+    });
+    m.g7r.forEach(r => assert.ok(r.climb <= .25));
+  });
+  assert.ok(up >= 8 && low >= 30, up + ' in montagna, ' + low + ' in basso');
+});
+
 test('🌊 Generatore 7: penisole, promontori, golfi, baie; i confini delle grandezze', () => {
   const n = {}; maps.forEach(({ m }) => m.g7f.forEach(f => { n[f.k] = (n[f.k] || 0) + 1; if (f.k === 'penisola') assert.ok(f.len >= 4 && f.len <= 8 && f.w <= 3); if (f.k === 'golfo') assert.ok(f.len >= 3 && f.len <= 6); if (f.k === 'stretto') assert.ok(f.w >= .7 && f.w <= 1.4); }));
   ['penisola', 'golfo', 'promontorio', 'baia'].forEach(k => assert.ok(n[k] >= 10, k + ' ' + n[k]));

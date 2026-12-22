@@ -99,7 +99,7 @@
         const long = rnd() < .35, a = long ? rnd(3, 4.8) : rnd(1.7, 3), b = long ? rnd(.9, 1.3) : a * rnd(.65, .9), p = i || !free(x, y, a * .8, .8) ? spot((a + b) / 2, .7, round(a)) : [x, y];
         if (!p) continue;
         const d = R.dir(); blob(p[0], p[1], a, b, d, b);
-        if (rnd() < .8) ridge(p[0], p[1], d, a * rnd(.7, 1.2), b * .55, rnd(-.3, .3));
+        if (rnd() < .8) ridge(p[0], p[1], d, a * rnd(1, 1.6), b * .42, rnd(-.5, .5));
       }
       for (let i = 0; i < small; i++) { const r = rnd() < .3 ? rnd(.7, 1.1) : rnd(.25, .65), p = spot(r, .35, round(r)); if (p) blob(p[0], p[1], r, r * rnd(.6, 1), R.dir(), r * .8); }
     };
@@ -218,12 +218,12 @@
     // ---- 4. le montagne: catene in mezzo alle terre ----
     R.step(4);
     masses.forEach(m => {
-      const area = m.a * m.b * 3.1, n = max(1, Math.round(area / 115 + rnd(-.3, .9)));
+      const area = m.a * m.b * 3.1, n = max(1, Math.round(area / 85 + rnd(-.3, .9)));
       for (let i = 0; i < n; i++) {
         for (let q = 0; q < 40; q++) {
           const e = R.dir(), r = rnd(0, .75), x = m.x + (e[0] * m.c * m.a - e[1] * m.s * m.b) * r, y = m.y + (e[0] * m.s * m.a + e[1] * m.c * m.b) * r;
           if (!near(3, x, y) || D[floor(y * MR) * N + floor(x * MR)] < 22 || (q < 30 && ridges.some(r => r.P.some(p => (p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y) < 20)))) continue;   // catene staccate, non una macchia sola
-          ridge(x, y, R.dir(), rnd(.8, 1.6) * m.a, rnd(.8, 1.5), rnd(-.6, .6)); break;
+          ridge(x, y, R.dir(), rnd(.9, 1.7) * m.a, rnd(.65, 1.15), rnd(-.7, .7)); break;
         }
       }
     });
@@ -244,26 +244,35 @@
     hs.sort((a, b) => b - a);
     const cutA = hs[floor(hs.length * G7.A)], cutM = hs[floor(hs.length * (G7.A + G7.M[isl]))];
 
-    // ---- 5. i laghi: lontani dal mare almeno 1 cm, al massimo 3-4 cm ----
+    // ---- 5. i laghi: lontani dal mare almeno 1 cm, al massimo 3-4 cm. L'acqua è piatta: un lago sta tutto in basso o tutto
+    // in montagna (piccolo, dentro una conca), mai metà e metà (idea del giocatore, vista in 3D) ----
     R.step(5);
     const lakes = [], ln = R.noise(1.1, 31, W, H), nL = Math.round((cells / 100 / 130 + rnd(.4, 1.6)) * G7.lakes[hum]);
-    for (let q = 0; q < 500 && lakes.length < nL; q++) {
+    const flat = (L, up) => {   // la riva: 3 mm tutti alla stessa altezza
+      const lev = up ? cutM + .12 : cutM - .12, S = new Set(L.c); let edge = L.c;
+      for (let r = 0; r < 3; r++) { const next = []; edge.forEach(z => [1, -1, N, -N].forEach(d => { const q = z + d; if (!S.has(q) && t[q] === 1) { S.add(q); next.push(q); } })); edge = next; }
+      S.forEach(z => { E[z] = up ? lev : min(E[z], lev); });
+    };
+    for (let q = 0; q < 900 && lakes.length < nL; q++) {
       const k = floor(rnd() * t.length); if (t[k] !== 1) continue;
       const deep = D[k] / 10 - G7.lakeSea; if (deep < .3) continue;
-      const a = min(rnd(.45, G7.lakeMax), deep / .95), b = a * rnd(.5, .85), x = (k % N + .5) / MR, y = (floor(k / N) + .5) / MR, d = R.dir();
-      if (lakes.some(l => sqrt((l.x - x) * (l.x - x) + (l.y - y) * (l.y - y)) < l.a + a + 2.2) || (E[k] > cutA && rnd() < .6)) continue;
+      const up = E[k] > cutM, a = min(rnd(.45, up ? .95 : G7.lakeMax), deep / .95), b = a * rnd(.5, .85), x = (k % N + .5) / MR, y = (floor(k / N) + .5) / MR, d = R.dir();
+      if (lakes.some(l => sqrt((l.x - x) * (l.x - x) + (l.y - y) * (l.y - y)) < l.a + a + 2.2) || (up && rnd() < .5)) continue;
       const L = { x, y, a, c: [] };
       for (let j = max(0, floor((y - a * 1.4) * MR)); j < min(M, (y + a * 1.4) * MR); j++) for (let i = max(0, floor((x - a * 1.4) * MR)); i < min(N, (x + a * 1.4) * MR); i++) {
         const px = (i + .5) / MR - x, py = (j + .5) / MR - y, u = (px * d[0] + py * d[1]) / a, v = (py * d[0] - px * d[1]) / b, z = j * N + i;
         if (sqrt(u * u + v * v) + ln(x + px, y + py) * .5 < .92 && t[z] === 1 && D[z] >= G7.lakeSea * 10) L.c.push(z);
       }
       if (L.c.length < 25) continue;
-      L.c.forEach(z => { t[z] = 2; }); lakes.push(L);
+      const high = L.c.filter(z => E[z] > cutM).length / L.c.length;
+      if (up ? high < .9 : high > .12) continue;   // a cavallo tra montagna e pianura: no
+      flat(L, up); L.up = up; L.c.forEach(z => { t[z] = 2; }); lakes.push(L);
     }
     map.g7l = lakes;
 
     // ---- 6. i fiumi: dal mare si cerca, per ogni punto, la strada più facile per l'acqua (evitando i monti) ----
     const n = N / 2, m = M / 2, cost = new Float64Array(n * m), way = new Float64Array(n * m).fill(1e9), next = new Int32Array(n * m).fill(-1), len = new Float32Array(n * m), r1 = R.noise(.6, 41, W, H), r2 = R.noise(1.5, 42, W, H);
+    const tall = new Float64Array(n * m); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const z = (j * 2 + 1) * N + i * 2 + 1; tall[j * n + i] = t[z] ? max(E[z], cutM - .15) : cutM - .15; }   // quanto è alto un monte
     const heap = [], push = k => { let i = heap.push(k) - 1; while (i) { const p = (i - 1) >> 1; if (way[heap[p]] <= way[k]) break; heap[i] = heap[p]; i = p; } heap[i] = k; };
     const pop = () => { const top = heap[0], k = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && way[heap[c + 1]] < way[heap[c]]) c++; if (way[heap[c]] >= way[k]) break; heap[i] = heap[c]; i = c; } heap[i] = k; } return top; };
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
@@ -275,25 +284,29 @@
     while (heap.length) {
       const k = pop(); if (done[k]) continue; done[k] = 1;
       const x = k % n, y = floor(k / n);
-      for (const s of ST) { const i = x + s[0], j = y + s[1]; if (i < 0 || j < 0 || i >= n || j >= m) continue; const q = j * n + i, w = way[k] + cost[q] * s[2]; if (!done[q] && isW(q) && w < way[q]) { way[q] = w; next[q] = k; len[q] = len[k] + s[2] / 5; push(q); } }
+      for (const s of ST) { const i = x + s[0], j = y + s[1]; if (i < 0 || j < 0 || i >= n || j >= m) continue; const q = j * n + i, w = way[k] + cost[q] * s[2] + max(0, tall[k] - tall[q]) * 60;   // risalire costa tantissimo
+        if (!done[q] && isW(q) && w < way[q]) { way[q] = w; next[q] = k; len[q] = len[k] + s[2] / 5; push(q); } }
     }
     // le sorgenti: in montagna o in collina, lontane tra loro; prima i fiumi più lunghi
     R.step(6);
-    const river = new Uint8Array(n * m), riv = map.g7r = [], perLand = land.L.map(P => P.length / 100), used = perLand.map(() => 0);
+    const m1 = R.noise(.75, 43, W, H), m2 = R.noise(.75, 44, W, H), river = new Uint8Array(n * m), riv = map.g7r = [], perLand = land.L.map(P => P.length / 100), used = perLand.map(() => 0);
     const cand = []; for (let q = 0; q < 900; q++) { const k = floor(rnd() * n * m), z = (floor(k / n) * 2 + 1) * N + (k % n) * 2 + 1; if (t[z] === 1 && E[z] > cutM - .25 && E[z] < cutA + .3 && len[k] >= 1.6) cand.push({ k, z, v: len[k] * rnd(.55, 1) }); }
     cand.sort((a, b) => b.v - a.v || a.k - b.k);
     const cap = perLand.map(a => a < 6 ? 0 : max(a > 14 ? 1 : 0, Math.round((a < 60 ? 1 : 1.2 + a / 300) * G7.rivers[hum] + (rnd() - .5) * .8)));
     cand.forEach(c => {
       const o = land.own[c.z]; if (o < 0 || used[o] >= cap[o] || c.v < (perLand[o] > 60 ? 3 : 1.2)) return;
       const cx = c.k % n / 5, cy = floor(c.k / n) / 5; if (riv.some(r => (r.x - cx) * (r.x - cx) + (r.y - cy) * (r.y - cy) < 6)) return;
-      const P = []; let k = c.k, own = 0; while (k >= 0) { P.push([k % n / 5 + .1, floor(k / n) / 5 + .1]); if (river[k]) break; own++; k = next[k]; }
+      const P = []; let k = c.k, own = 0, climb = 0; for (let q = k; next[q] >= 0; q = next[q]) climb += max(0, tall[next[q]] - tall[q]);
+      if (climb > .25) return;   // l'acqua non va in salita: qui il fiume non può nascere
+      while (k >= 0) { P.push([k % n / 5 + .1, floor(k / n) / 5 + .1]); if (river[k]) break; own++; k = next[k]; }
       if (own < (perLand[o] > 60 ? 14 : 7)) return;   // un ramo troppo corto di un fiume che c'è già
       k = c.k; for (let i = 0; i < own; i++) { river[k] = 1; k = next[k]; }
-      used[o]++; riv.push({ x: cx, y: cy, P, len: own / 5 });
+      used[o]++; riv.push({ x: cx, y: cy, P, len: own / 5, climb });
     });
     const wet = (x, y, r) => { for (let j = floor((y - r) * MR); j <= (y + r) * MR; j++) for (let i = floor((x - r) * MR); i <= (x + r) * MR; i++) if (i >= 0 && j >= 0 && i < N && j < M && ((i + .5) / MR - x) * ((i + .5) / MR - x) + ((j + .5) / MR - y) * ((j + .5) / MR - y) <= r * r && t[j * N + i]) t[j * N + i] = 2; };
     riv.forEach(r => {
       let P = r.P; for (let q = 0; q < 3; q++) P = P.map((p, i) => i && i < P.length - 1 ? [(P[i - 1][0] + p[0] * 2 + P[i + 1][0]) / 4, (P[i - 1][1] + p[1] * 2 + P[i + 1][1]) / 4] : p);   // le curve dolci
+      P = P.map(p => { const z = floor(p[1] * MR) * N + floor(p[0] * MR), a = .75 * min(1, D[z] / 14); return [p[0] + m1(p[0], p[1]) * a, p[1] + m2(p[0], p[1]) * a]; });   // le anse: di più lontano dal mare
       const w1 = .13 + min(.1, r.len / 100) + (hum - 2) * .02;
       P.forEach((p, i) => { const q = P[i + 1] || p, w = .1 + (w1 - .1) * min(1, i / 25); for (let s = 0; s < 4; s++) wet(p[0] + (q[0] - p[0]) * s / 4, p[1] + (q[1] - p[1]) * s / 4, w); });
     });

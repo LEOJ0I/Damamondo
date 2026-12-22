@@ -1512,6 +1512,9 @@ scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come 
 - Oggi c'è già dentro tutto (masse di terra, forme nuove, montagne a catena, laghi, fiumi), ma le partite nuove usano
   ancora il generatore 6: il 7 parte solo se una mappa ha `gen: 7`. Il seghettato è `opts.jag` (0 poco, 1 medio, 2 tanto).
 - Terra: poche isole ~40%, medie ~28%, tante ~22% (come prima). Laghi: nessuno a meno di 1 cm dal mare.
+- **I laghi in piano (idea del giocatore, 22 dicembre, guardando una mappa in 3D):** un lago non sta mai metà in montagna e
+  metà in pianura. O è tutto in basso, o è un laghetto di montagna piccolo dentro una conca, con le Montagne tutto
+  intorno. I fiumi non vanno mai in salita. Le montagne sono catene lunghe e strette, non macchie tonde.
 - **Da decidere insieme:** quanto seghettato (Claude consiglia medio).
 - Quando si accende: lo stesso numero di mappa darà una mappa diversa da prima. Restano uguali le partite salvate, gli
   scenari, le mappe segrete, la mappa originale e quella del simbolo.
