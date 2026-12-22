@@ -2562,7 +2562,7 @@ test('🧪 👑 Regni: «🗑️ Demolisci» chiede conferma; Dispensa e Caserma
   await p.click('#info [data-act=demoyes]');
   assert.deepEqual(await p.evaluate(id => [!!DM.siteById(DM.game, id), DM.game.fields.some(f => f.c === id), DM.ui.selB], at[2]), [false, false, null]);
   await p.evaluate(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.redraw(); });
-  assert.match(await p.locator('#bubble').innerText(), /tipi? di cibo/);
+  assert.match(await p.locator('#bubble').innerText(), /tip[oi] di cibo/);
   await shot('regni-varieta', p);
   assert.deepEqual(errs, []);
   await ctx.close();
@@ -2879,6 +2879,45 @@ test('🧪 👑 Regni: 🏛️ il governo sotto la contentezza del regno: si sce
   await p.evaluate(() => { const c = DM.capitalOf(DM.game, 0); DM.ui.selB = c; DM.ui.more = true; DM.ui.moreFor = c.id; DM.redraw(); });
   await p.click('[data-act=dipwar]'); const dip = p.locator('#info .ally', { hasText: 'Guerra e pace' });
   assert.match(await dip.textContent(), /passa 3 a 2/); await dip.evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); await shot('regni-parlamento-3', p);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 👑 Regni: 👑 la famiglia reale: il sovrano, i figli, la scelta dell’erede, il nome della dinastia e la Storia', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.names[0] = 'Generale Rosso'; G.p = 0; G.regni = 1; G.round = 25; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.dipSetup(G); DM.playGame(G, null);
+    const c = DM.capitalOf(G, 0); DM.foodTurn(G, 0); DM.ctTurn(G, 0); c.name = 'Tolosa';
+    c.inv.mon = 60000; DM.redraw();
+  });
+  await p.evaluate(() => {
+    const G = DM.game; DM.storySetup(G); G.players.forEach(q => { delete q.dy; }); DM.dyScan(G);
+    const S = G.players[0].dy; DM.dyRename(G, 'Montebruno'); Object.assign(S.K, { n: 'Manfredi', f: 0, t: 'gue', q: 1, r0: 3 });
+    S.kids = [{ n: 'Costanza', f: 1, t: 'sag', b: 10 }, { n: 'Aimone', f: 0, t: 'ava', b: 20 }]; DM.redraw();
+  });
+  await p.click('[data-side=ecoP]'); await p.waitForTimeout(400);
+  const box = p.locator('.laws.dyn');
+  assert.match(await box.textContent(), /Famiglia reale: Re Manfredi/);
+  await p.click('[data-act=dyn]');
+  assert.match(await box.textContent(), /Dinastia dei Montebruno.*Manfredi, guerriero.*Re da 22 giri.*Costanza, saggia erede.*Principessa · adulta.*Aimone, avaro.*bambino, adulto tra 7 giri/);
+  const view = async n => { await box.evaluate(e => e.scrollIntoView({ block: 'start' })); await p.waitForTimeout(250); await shot(n, p); };
+  await view('regni-dinastie-1');
+  await p.click('[data-act=heir][data-arg="1"]'); assert.match(await box.textContent(), /Aimone, avaro erede/);
+  await p.evaluate(() => { const G = DM.game, S = G.players[0].dy; G.round = 70; S.K.end = 70; S.kids[1].b = 62; DM.rand = () => .99; DM.dyTurn(G, 0); DM.redraw(); });
+  assert.match(await box.textContent(), /Re Aimone.*reggenza fino al giro 74/); await view('regni-dinastie-2');
+  await p.click('button[data-side-close]'); await p.waitForTimeout(400);
+  await p.evaluate(() => { const c = DM.capitalOf(DM.game, 0); DM.ui.selB = c; DM.ui.more = true; DM.ui.moreFor = c.id; DM.redraw(); });
+  await p.click('[data-act=namedyn]'); await p.fill('#nameIn', 'Roccalta'); await p.click('[data-act=nameok]');
+  await p.evaluate(() => DM.openStory()); await p.waitForTimeout(400);
+  assert.match(await p.locator('body').textContent(), /dinastia dei Roccalta[^]*orì re Manfredi[^]*Salì al trono suo figlio Aimone, ancora bambino/);
+  await shot('regni-dinastie-3', p);
   assert.deepEqual(errs, []);
   await ctx.close();
 });

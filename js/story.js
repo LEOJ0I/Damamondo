@@ -505,6 +505,7 @@
       else if (e.k === 'aband') say(e, pick(e.a >= 0 ? T.aband : T.aband0, i, e.r));   // 🧪 👑 Regni: il Municipio distrutto
       else if (e.k === 'reborn') say(e, pick(T.reborn, i, e.r));
       else if (e.k === 'elez') say(e, pick(e.c ? T.elezY : T.elezN, i, e.r));
+      else if (e.k === 'king') say(e, e.x);   // 👑 le dinastie: il testo è già pronto (js/dinastie.js)
       else if (e.k === 'gov') say(e, pick(e.c ? T.coup : T.gov, i, e.r).replace(/\{G\}/g, e.g));   // 🏛️ js/governo.js
       else if (e.k === 'loss') {
         // tante battaglie di fila tra gli stessi due stati: una frase sola, con le perdite di tutti e due

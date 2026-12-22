@@ -291,6 +291,7 @@
     if (pr) v += add(pr, 'proteste dei Sacerdoti qui vicino 🙏');
     const gv = DM.govAnger ? DM.govAnger(G, s) : 0;   // 🏛️ i disordini del cambio di governo
     if (gv) v += add(gv, 'il governo è cambiato 🏛️');
+    (DM.dyAnger ? DM.dyAnger(G, s) : []).forEach(z => { v += add(z[0], z[1]); });   // 👑 la crisi di successione, il sovrano crudele (js/dinastie.js)
     const cq = DM.cuForced ? DM.cuForced(G, s) : 0;
     if (cq) v += add(cq, 'Cultura unica 📜');
     const cap = G.sites.find(z => z.k === 'cap' && z.o === s.o && z !== s);

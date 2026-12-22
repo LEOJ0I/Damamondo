@@ -423,9 +423,9 @@
   }
   // dare un nome al proprio edificio o al proprio stato
   function nameUI() {
-    const st = ui.naming.k === 'state', re = ui.naming.re, s = ui.selB;
-    return `<b>✏️ ${re ? 'Il nome della religione' : st ? 'Il nome del tuo stato' : 'Il nome di questo edificio (' + DM.nameOf(s.k) + ')'}</b>` +
-      row(`<input type="text" id="nameIn" class="namein" maxlength="${DM.NAME_MAX}" autocomplete="off" spellcheck="false" value="${esc(ui.nameVal || '')}" placeholder="${re ? 'Es. Culto di Velaro' : st ? 'Es. Regno del Nord' : 'Es. Fortezza del Lago'}" aria-label="Nome">` +
+    const st = ui.naming.k === 'state', re = ui.naming.re, dy = ui.naming.dy, s = ui.selB;
+    return `<b>✏️ ${dy ? 'Il nome della dinastia (dinastia dei…)' : re ? 'Il nome della religione' : st ? 'Il nome del tuo stato' : 'Il nome di questo edificio (' + DM.nameOf(s.k) + ')'}</b>` +
+      row(`<input type="text" id="nameIn" class="namein" maxlength="${DM.NAME_MAX}" autocomplete="off" spellcheck="false" value="${esc(ui.nameVal || '')}" placeholder="${dy ? 'Es. Montebruno' : re ? 'Es. Culto di Velaro' : st ? 'Es. Regno del Nord' : 'Es. Fortezza del Lago'}" aria-label="Nome">` +
         btn('nameok', 'OK', '', 'go') + btn('namecancel', 'Annulla')) +
       `<small>Al massimo ${DM.NAME_MAX} lettere.${st || re ? ' Lo vedranno tutti.' : ' Lascia vuoto per togliere il nome.'}</small>`;
   }
@@ -536,6 +536,7 @@
     if (G.regni && DM.colError && DM.mode === 'normale' && !s.ab && (s.k === 'cap' || s.k === 'citta') && s.par === undefined) b.push(btn('colo', '🧳 Manda coloni', s.id, ui.colo === s.id ? 'on' : ''));   // 🧪 👑
     b.push(btn('namesite', s.name ? '✏️ Cambia nome' : '✏️ Dai un nome'));
     if (s.k === 'cap') b.push(btn('namestate', '✏️ Nome dello stato'));
+    if (s.k === 'cap' && DM.dyOf && (DM.dyOf(G, G.p) || {}).d) b.push(btn('namedyn', '✏️ Nome della dinastia'));
     if (ui.demo === s.id && G.regni) {   // la conferma, al posto dei pulsanti
       const full = DM.purseSite(G, s) === s && DM.fmtInv(I) !== 'vuoto', fb = (G.fields || []).filter(f => f.c === s.id).map(f => DM.FIELD[f.k].name);
       h += '<p class="req">Demolisci? È gratis, ma non ricevi niente indietro' + (full ? ' e quello che c’è dentro va perso (' + DM.fmtInv(I) + ')' : '') + (fb.length ? '. Spariscono anche: ' + fb.join(', ') : '') + (G.roads.some(r => r.a === s.id || r.b === s.id) ? '. Spariscono anche le strade che arrivano qui' : '') + '.</p>' +
@@ -733,7 +734,7 @@
     $('ecoT').innerHTML = (s ? `<div class="ecoHead">Edificio scelto: <b style="color:${pcol(s.o)}">${s.name ? esc(s.name) + ' · ' : ''}${DM.nameOf(s.k)}</b> <small>· vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}</small></div><div class="chips">${invChips(s.inv).join('') || chip('vuoto', 'empty')}</div>` : '<small>Prima tocca un tuo edificio sulla mappa: ' + (cl ? 'si compra lì, con i soldi di tutte le tue città.' : 'si vende e si compra con quello che c’è dentro.') + '</small>') +
       (G.phase === 'play' ? (cl ? `<small>Soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}${zm ? '' : ' (la Capitale ne tiene più della metà)'}</small>` :
         `<small>Miniere: ${G.sites.filter(z => z.k === 'min' && z.o === viewer()).length} · soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}</small>`) : '') +
-      (G.phase === 'play' && DM.ctAverage && DM.ctAverage(G, viewer()) ? `<div class="ctb">😀 Contentezza media del regno: ${ctBars(DM.ctAverage(G, viewer()))}</div>` + govUI() + lawsUI() : '');
+      (G.phase === 'play' && DM.ctAverage && DM.ctAverage(G, viewer()) ? `<div class="ctb">😀 Contentezza media del regno: ${ctBars(DM.ctAverage(G, viewer()))}</div>` + govUI() + dynUI() + lawsUI() : '');
     if (!cl) banco(s);
     shop(s);
   }
@@ -888,6 +889,23 @@
       const bt = act || !mine ? '' : ask ? `<span class="gvb"><button type="button" data-act="govyes" data-arg="${z.k}">Sì, cambia</button><button type="button" data-act="govask" data-arg="">No</button></span>` : `<button type="button" data-act="govask" data-arg="${z.k}"${w ? ' disabled' : ''}>Scegli</button>`;
       return `<div class="law${act ? ' act' : ''}"><div><b>${z.ico} ${z.name}</b> ${act ? '<b class="ok">adesso</b>' : ''}<br><small>✅ ${z.give} · ❌ ${z.cost}<br>${[who(z.up, '+' + DM.GV.up), who(z.down, '−' + Math.abs(DM.GV.down))].filter(Boolean).join(' · ')}</small></div>${bt}</div>`;
     }).join('');
+    return h + '</div>';
+  }
+  // 🧪 👑 Regni: 👑 la famiglia reale (o chi comanda), con l'erede da scegliere (js/dinastie.js)
+  function dynUI() {
+    const me = viewer(), S = DM.dyOf ? DM.dyOf(G, me) : null;
+    if (!S) return '';
+    const mon = S.t === 'mon', r = G.round, mine = me === G.p && !botNow() && !waitNet(), n = x => x + (x === 1 ? ' giro' : ' giri'), K = S.K;
+    let h = `<div class="laws dyn"><button type="button" class="lawb${ui.dynOpen ? ' on' : ''}" data-act="dyn">${mon ? '👑 Famiglia reale' : '🎖️ Chi comanda'}: ${K ? esc(DM.rulerTitle(G, me, K)) : 'nessuno'}</button>`;
+    if (S.cr) h += ` <small class="warn">crisi di successione fino al giro ${S.cr}: rabbia +${DM.DY.crisis}</small>`;
+    if (!ui.dynOpen) return h + '</div>';
+    if (mon) h += `<p class="why">Dinastia ${esc(DM.dyDei(S.d))}</p>`;
+    if (K) { const T = DM.traitOf(K.t); h += `<div class="law${S.reg ? ' pend' : ' act'}"><div><b>${T.ico} ${esc(DM.rulerName(K))}, ${DM.traitName(K)}</b><br><small>${T.text}<br>${mon ? (K.f ? 'Regina' : 'Re') + ' da ' : 'Comanda da '}${n(Math.max(0, r - K.r0))}${S.reg ? ` · <b class="warn">reggenza fino al giro ${S.reg}: la caratteristica non vale, Nobili −${Math.abs(DM.DY.reg)}</b>` : ''}</small></div></div>`; }
+    if (mon && K) h += (S.kids || []).map((z, i) => {
+      const T = DM.traitOf(z.t), a = z.b + DM.DY.adult - r, heir = (S.h || 0) === i;
+      return `<div class="law"><div><b>${T.ico} ${esc(z.n)}, ${DM.traitName(z)}</b> ${heir ? '<b class="ok">erede</b>' : ''}<br><small>${T.text}<br>${z.f ? 'Principessa' : 'Principe'} · ${a > 0 ? (z.f ? 'bambina, adulta' : 'bambino, adulto') + ' tra ' + n(a) : z.f ? 'adulta' : 'adulto'}${!heir && i ? ' · se è l’erede: Nobili −' + Math.abs(DM.DY.pick) + ' per ' + n(DM.DY.pickGiri) : ''}</small></div>${!heir && mine ? `<button type="button" data-act="heir" data-arg="${i}">Erede</button>` : ''}</div>`;
+    }).join('') || '';
+    if (mon && K && !S.reg && !(S.kids || []).length) h += `<p class="why">Ancora nessun figlio. Senza un erede, alla morte ${K.f ? 'della regina' : 'del re'} c’è la crisi: rabbia +${DM.DY.crisis} per ${n(DM.DY.crisisGiri)}.</p>`;
     return h + '</div>';
   }
   function ctPanel(s) {
@@ -1342,11 +1360,14 @@
     namesite: () => { if (ui.selB) { ui.naming = { k: 'site', id: ui.selB.id }; ui.nameVal = ui.selB.name || ''; ui.nameFocus = true; ui.msg = ''; } },
     namerel: id => { if (ui.selB) { ui.naming = { k: 'site', id: ui.selB.id, re: +id }; ui.nameVal = DM.relOf(G, id).n; ui.nameFocus = true; ui.msg = ''; } },
     namestate: () => { ui.naming = { k: 'state' }; ui.nameVal = G.names[G.p]; ui.nameFocus = true; ui.msg = ''; },
+    namedyn: () => { const S = DM.dyOf(G, G.p); if (!S || !S.d) return; ui.naming = { k: 'state', dy: 1 }; ui.nameVal = S.d; ui.nameFocus = true; ui.msg = ''; },
+    dyn: () => { ui.dynOpen = !ui.dynOpen; },
+    heir: i => { const r = DM.dyHeir(G, +i); ui.msg = r.err || r.msg; },
     namecancel: () => { ui.naming = null; },
     nameok: () => {
       const n = ui.naming, v = $('nameIn') ? $('nameIn').value : ui.nameVal || '';
       if (!n) return;
-      ui.msg = n.re ? DM.relRename(G, n.re, v) : n.k === 'state' ? DM.nameState(G, G.p, v) : DM.nameSite(G, DM.siteById(G, n.id), v);
+      ui.msg = n.dy ? DM.dyRename(G, v) : n.re ? DM.relRename(G, n.re, v) : n.k === 'state' ? DM.nameState(G, G.p, v) : DM.nameSite(G, DM.siteById(G, n.id), v);
       seenNews();
       if (/non va bene|C’è già/.test(ui.msg)) { ui.nameVal = v; ui.nameFocus = true; } else ui.naming = null;
     },

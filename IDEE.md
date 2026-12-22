@@ -949,7 +949,7 @@ bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
   ogni 24 giri. Vale subito, ma per 3 giri ci sono disordini: rabbia +15 in tutte le città.
   - 👑 Monarchia: Nobili +10. ⚔️ Governo militare: Guerrieri +10, Contadini e Mercanti −10, truppe −10% di soldi.
     🏛️ Repubblica: Contadini e Lavoratori +10, Nobili −10. 💰 Repubblica dei mercanti: Mercanti +10, Lavoratori −10, Banco +15%.
-  - Colpo di stato: Monarchia → resta (più avanti cambia la casata); Governo militare → Monarchia; Repubbliche → Governo
+  - Colpo di stato: Monarchia → resta, ma cambia la dinastia; Governo militare → Monarchia; Repubbliche → Governo
     militare, ma solo se la media del regno è sotto 50. Non fa ripartire l'attesa dei 24 giri.
   - I cambi finiscono nella Storia. I bot restano in Monarchia finché non si allenano, alla fine di Regni.
 - **Passo 2 FATTO: Parlamento, decreto, elezioni**, solo nelle due Repubbliche.
@@ -1512,6 +1512,23 @@ scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come 
   succedono, e vengono scritti nella Storia.
 - I personaggi si tengono, e non tutti devono avere effetti: possono essere piccoli easter egg per capire come sta il
   popolo e cosa fa, per rendere tutto più immersivo. Stessa cosa per re e dinastie. Gli effetti solo dove servono davvero.
+
+**👑 Le dinastie: decise e FATTE il 23 dicembre (js/dinastie.js; vale questo, sotto restano le idee di partenza)**
+- In Monarchia regna un re o una regina (metà e metà) di una **dinastia** (la parola «casata» non piace al giocatore; nel
+  pannello c'è la «Famiglia reale»). Il nome della dinastia esce a caso e si può cambiare. I nomi dei sovrani sono nobili,
+  diversi da quelli dei soldati, coi numeri (Ottone II).
+- Regna **da 40 a 100 giri**, senza sapere quanto; il primo regna già da 0-30 giri a inizio partita. Prima dei 40 giri può
+  morire giovane: **0,2% a giro** (circa 1 su 13), apposta raro. Niente avvisi speciali e niente avvisi agli altri: solo la
+  riga normale del turno, e la Storia.
+- 8 caratteristiche: Saggio (tutte +3), Generoso (Contadini e Lavoratori +5), Costruttore (edifici −10% di soldi), Diplomatico
+  (Mercanti e Nobili +5), Guerriero (danno +5%, Mercanti −5), Avaro (soldi delle città +10%, Contadini −5), Crudele (rabbia
+  −10, tutte −3), Festaiolo (tutte +5, soldi delle città −10%).
+- Figli: 5% a giro, al massimo 2, adulti dopo 12 giri. L'erede è il primo; col secondo Nobili −10 per 6 giri. Erede bambino:
+  reggenza, la caratteristica non vale e Nobili −5. Nessun erede: crisi, rabbia +15 per 3 giri, poi una dinastia nuova.
+- Governo militare: un generale. Repubblica: un Console. Repubblica dei mercanti: un Doge. Quando muoiono ne arriva un altro,
+  senza crisi; con le elezioni perse cambia il capo. Il colpo di stato in Monarchia cambia la dinastia.
+- Soprannomi alla morte: il Breve (prima dei 40 giri), il Conquistatore (2 o più città prese), l'Odiato (una rivolta),
+  l'Amato (media del regno 65 o più), se no la caratteristica («il Saggio»). Sovrani e dinastie finiscono nella Storia.
 
 **Come (proposte di Claude, da decidere):**
 - Ogni sovrano ha una caratteristica (per esempio «saggio»: popolo più contento; «guerriero»: truppe più forti). Quando
