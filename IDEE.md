@@ -1505,17 +1505,24 @@ scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come 
 - **Come si prova:** un foglio con 12 mappe una accanto all'altra, per vedere subito se qualcosa viene troppo grande,
   troppo strano o tutto uguale.
 
-**🗺️ A che punto siamo col generatore 7 (cominciato il 22 dicembre, `js/mappa7.js`): PASSO 1 fatto, NON ancora acceso**
+**🗺️ A che punto siamo col generatore 7 (cominciato il 22 dicembre, `js/mappa7.js`): nel 🧪 LABORATORIO, da provare giocando**
 - I passi: (1) il foglio con 12 mappe per scegliere il seghettato (4 mappe, ognuna con coste poco, medio e tanto
   seghettate); (2) si sistemano fiumi, laghi e isole e si fa un altro foglio; (3) nel 🧪 Laboratorio, e il giocatore la
   prova giocando; (4) solo dopo il suo ok diventa la mappa di tutte le partite nuove.
-- Oggi c'è già dentro tutto (masse di terra, forme nuove, montagne a catena, laghi, fiumi), ma le partite nuove usano
-  ancora il generatore 6: il 7 parte solo se una mappa ha `gen: 7`. Il seghettato è `opts.jag` (0 poco, 1 medio, 2 tanto).
+- C'è già dentro tutto (masse di terra, forme nuove, montagne a catena, laghi, fiumi), ma senza Laboratorio le partite
+  nuove usano ancora il generatore 6: il 7 parte solo se una mappa ha `gen: 7`. Il seghettato è `opts.jag` (0 poco, 1 medio, 2 tanto).
 - Terra: poche isole ~40%, medie ~28%, tante ~22% (come prima). Laghi: nessuno a meno di 1 cm dal mare.
 - **I laghi in piano (idea del giocatore, 22 dicembre, guardando una mappa in 3D):** un lago non sta mai metà in montagna e
   metà in pianura. O è tutto in basso, o è un laghetto di montagna piccolo dentro una conca, con le Montagne tutto
   intorno. I fiumi non vanno mai in salita. Le montagne sono catene lunghe e strette, non macchie tonde.
-- **Da decidere insieme:** quanto seghettato (Claude consiglia medio).
+- **Seghettato: MEDIO (deciso dal giocatore il 22 dicembre).** Fatti i passi 1, 2 e 3.
+- **Nel Laboratorio:** in «Nuova partita» c'è la scelta «🧪 Mappa» (Nuova / Quella di prima), che parte su Nuova; vale in
+  Damamondo, epoche, Regni, Zombie e Classico (generata), e anche nel Multiplayer col Laboratorio del capo. Senza
+  Laboratorio non cambia niente. Finché è in prova, se il generatore viene ritoccato le partite salvate con la mappa
+  nuova possono non corrispondere più: per una partita lunga conviene aspettare.
+- **I bot sulla mappa nuova:** mettono il Porto solo nel mare vero (almeno 40 cm² d'acqua collegata, mai in un lago) e le
+  Navi seguono una rotta che gira intorno a penisole e isole. Sulle mappe vecchie e negli scenari i bot restano uguali.
+- **Resta il passo 4:** dopo l'ok del giocatore, accenderla per tutte le partite nuove.
 - Quando si accende: lo stesso numero di mappa darà una mappa diversa da prima. Restano uguali le partite salvate, gli
   scenari, le mappe segrete, la mappa originale e quella del simbolo.
 

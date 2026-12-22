@@ -1,4 +1,4 @@
-// 🗺️ Il generatore 7 (js/mappa7.js): per ora si chiede con gen: 7, le partite nuove usano ancora il 6.
+// 🗺️ Il generatore 7 (js/mappa7.js): si sceglie col 🧪 Laboratorio (gen: 7); senza, le partite nuove usano ancora il 6.
 const test = require('node:test'), assert = require('node:assert/strict');
 const DM = require('./load')();
 const N = 600, M = 420, make = (isl, seed, o) => DM.makeMap(Object.assign({ isl, gen: 7 }, o), seed);
@@ -67,4 +67,24 @@ test('🏰 Generatore 7: c’è posto per le Capitali (anche in 6) e tutte le op
   });
   [[0, 0, 0], [4, 4, 4], [2, 0, 3]].forEach(([hum, temp, comp]) => { const m = make(1, 5, { hum, temp, comp }); DM.rebuildMap(m, 1); assert.ok(new Set(m.cells).size >= 3); });
   const dry = maps.length && [1, 2, 3].reduce((a, s) => a + make(0, s, { hum: 0 }).g7r.length, 0), wet = [1, 2, 3].reduce((a, s) => a + make(0, s, { hum: 4 }).g7r.length, 0); assert.ok(wet > dry, wet + ' ' + dry);
+});
+
+test('⛵ Generatore 7: i bot mettono i Porti nel mare vero (mai in un lago) e le loro Navi girano intorno alle coste', () => {
+  let ports = 0, moved = 0;
+  [[1, 25], [2, 47], [2, 58]].forEach(([isl, seed]) => {
+    const G = DM.newGame({ isl, gen: 7 }, seed); DM.setPlayers(G, 3); for (let i = 0; i < 3; i++) DM.setBot(G, i, i ? 'normale' : 'difficile');
+    for (let g = 0; G.phase !== 'play' && g < 40; g++) DM.botSetup(G);
+    assert.equal(G.phase, 'play');
+    G.players.forEach(q => { q.res.N = Math.max(q.res.N || 0, 3); q.res.porto = Math.max(q.res.porto || 0, 1); });
+    while (G.phase === 'play' && G.round <= 22 && DM.alive(G).length > 1) {
+      const at = new Map(G.units.filter(u => u.t === 'N').map(u => [u.id, [u.x, u.y]]));
+      DM.botPlayTurn(G);
+      G.units.forEach(u => { const p = at.get(u.id); if (p && Math.hypot(p[0] - u.x, p[1] - u.y) > .3) moved++; });
+      DM.endTurn(G);
+    }
+    G.sites.filter(s => s.k === 'porto').forEach(s => { ports++; assert.ok(DM.openSea(G, s.x, s.y), 'Porto nel mare vero'); });
+  });
+  assert.ok(ports >= 2, ports + ' porti'); assert.ok(moved >= 15, moved + ' mosse di Navi');
+  // un laghetto non è il mare vero
+  const G = DM.newGame({ isl: 0, gen: 7 }, 22), l = G.map.g7l[0]; assert.ok(!DM.openSea(G, l.x, l.y)); assert.ok(DM.openSea(G, .2, .2));
 });

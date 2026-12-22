@@ -82,6 +82,29 @@
     riverCache.set(G.map, R);
     return R;
   }
+  // 🗺️ generatore 7: il mare vero (almeno 40 cm² d'acqua tutta collegata). I Porti dei bot vanno lì, non in un laghetto
+  // o in un fiume, da dove le Navi non escono più. Una volta per mappa.
+  const seaCache = new WeakMap();
+  DM.openSea = function (G, x, y) {
+    const map = G.map, N = map.W * DM.MR, M = map.H * DM.MR;
+    let Z = seaCache.get(map);
+    if (!Z) {
+      Z = new Uint8Array(N * M);
+      const seen = new Uint8Array(N * M), t = map.g7 || map.cells, wet = k => map.g7 ? !t[k] : DM.BIOMES[t[k]] === 'S' || DM.BIOMES[t[k]] === 'I', q = [];
+      for (let k = 0; k < Z.length; k++) {
+        if (seen[k] || !wet(k)) continue;
+        const P = []; q.push(k); seen[k] = 1;
+        while (q.length) {
+          const z = q.pop(), i = z % N; P.push(z);
+          for (const n of [i ? z - 1 : -1, i < N - 1 ? z + 1 : -1, z - N, z + N]) if (n >= 0 && n < Z.length && !seen[n] && wet(n)) { seen[n] = 1; q.push(n); }
+        }
+        if (P.length >= 4000) P.forEach(z => { Z[z] = 1; });
+      }
+      seaCache.set(map, Z);
+    }
+    const i = Math.floor(x * DM.MR), j = Math.floor(y * DM.MR);
+    return i >= 0 && j >= 0 && i < N && j < M && Z[j * N + i] === 1;
+  };
   // dal punto (sx, sy): tempo minimo per arrivare a ogni casella con il tipo di truppa t (Infinity = non si arriva)
   function field(G, t, o, sx, sy) {
     const GW = Math.round(DM.W / CELL), GH = Math.round(DM.H / CELL);   // la griglia: grande quanto la mappa di questa partita
@@ -436,7 +459,7 @@
       }
     }
     if (q.res.porto > 0 && (q.res.N > 0 || q.res.X > 0) && !G.sites.some(s => mine(s) && s.k === 'porto')) {
-      const ok = homeSpots(.4, 1.6).filter(([x, y]) => DM.bAt(G, x, y) === 'S' || DM.bAt(G, x, y) === 'F');
+      const ok = homeSpots(.4, 1.6).filter(([x, y]) => G.map.g7 ? DM.openSea(G, x, y) : DM.bAt(G, x, y) === 'S' || DM.bAt(G, x, y) === 'F');
       for (const [x, y] of ok.slice(0, 40)) if ((r = attempt(G, () => DM.buildSite(G, 'porto', x, y)))) { yield say(r, 'act', [x, y]); break; }
     }
 
@@ -450,8 +473,9 @@
       const near = s => mine(s) && s.k === 'porto' && dist(s, myCap) <= 1.9;
       yard = G.sites.find(near) || null;
       if (!yard && q.res.porto > 0) {
-        if ((r = attempt(G, () => DM.buildInside(G, myCap, 'porto')))) yield say(r, 'act', [myCap.x, myCap.y]);
-        else for (const [x, y] of ring(myCap.x, myCap.y, .3, 1.8, .3).filter(([x, y]) => DM.WATER.includes(DM.bAt(G, x, y) || 'x'))) {
+        const g7 = G.map.g7, seaIn = !g7 || ring(myCap.x, myCap.y, .1, .2, .1, 12).some(([x, y]) => DM.openSea(G, x, y));   // mappa nuova: solo nel mare vero
+        if (seaIn && (r = attempt(G, () => DM.buildInside(G, myCap, 'porto')))) yield say(r, 'act', [myCap.x, myCap.y]);
+        else for (const [x, y] of ring(myCap.x, myCap.y, .3, 1.8, .3).filter(([x, y]) => g7 ? DM.openSea(G, x, y) : DM.WATER.includes(DM.bAt(G, x, y) || 'x'))) {
           if ((r = attempt(G, () => DM.buildSite(G, 'porto', x, y)))) { yield say(r, 'act', [x, y]); break; }
         }
         yard = G.sites.find(near) || null;
@@ -948,7 +972,7 @@
       const sea = A.every(v => T[v.t].kind === 'sea'), air = A.every(v => T[v.t].kind === 'air');
       if (air) return null;   // gli Elicotteri vanno dritti (ci pensa l'attacco normale)
       const t = sea ? 'N' : A.some(v => v.t === 'T') ? 'T' : 'S';
-      const F = field(G, t, o, u.x, u.y), R = Math.min(...A.map(v => DM.stat(G, v)[1]).filter(g => g > 0));
+      const g7 = sea && G.map.g7 && !G.bat, F = g7 ? seaFrom(u, t) : field(G, t, o, u.x, u.y), R = Math.min(...A.map(v => DM.stat(G, v)[1]).filter(g => g > 0));
       let best = null, bs = Infinity;
       // scenari: si marcia verso le città della carta obiettivo (lungo la strada vera); le altre città nemiche
       // contano solo se sono sulla strada (tappe), non se sono fuori mano
@@ -967,6 +991,7 @@
       if (!best) return null;
       if (dist(u, best.z) <= R * .9) return null;   // già a tiro: si spara
       if (best.c === F.cellOf(u.x, u.y)) return toward(u, best.z, R * .8);   // il percorso è finito: gli ultimi passi dritti
+      if (g7) return seaStep(u, best.c, t) || toward(u, best.z, R * .8);
       return F.step(best.c, sea ? 3 : 2.5);
     }
     // 🧪 Battaglia: verso e lungo la strada vera (i ponti, intorno a paludi e colline), fermandosi a "keep" cm
@@ -1124,9 +1149,32 @@
       const an = Math.atan2(w.y - SG.cy, w.x - SG.cx), off = ram ? .5 : R * .8, q = { x: w.x + Math.cos(an) * off, y: w.y + Math.sin(an) * off };
       return { goal: () => pathTo(u, q, .2), score: 22 - DM.segD(u.x, u.y, w) * .1 };
     }
+    // 🗺️ mappa nuova (coste seghettate, insenature, stretti): le Navi seguono una rotta vera sull'acqua
+    function wet(x, y) { return DM.WATER.includes(DM.bAt(G, x, y) || 'x'); }
+    function clearSea(u, x, y) { const n = Math.ceil(Math.hypot(x - u.x, y - u.y) / .1); for (let i = 1; i <= n; i++) if (!wet(u.x + (x - u.x) * i / n, u.y + (y - u.y) * i / n)) return false; return true; }
+    function wide(F) { if (F.n === undefined) { F.n = 0; for (let k = 0; k < F.dist.length; k++) if (F.dist[k] < Infinity) F.n++; } return F.n >= 150; }
+    // la rotta parte dalla Nave; se è in un'insenatura più stretta della griglia, dal primo punto di mare aperto che vede
+    function seaFrom(u, t) {
+      const F = field(G, t, o, u.x, u.y); if (wide(F)) return F;
+      for (const [x, y] of ring(u.x, u.y, .3, 2.1, .3)) if (F.sp[F.cellOf(x, y)] > 0 && clearSea(u, x, y)) { const Q = field(G, t, o, x, y); if (wide(Q)) return Q; }
+      return F;
+    }
+    // il punto che si raggiunge in linea retta sull'acqua e che lascia meno strada fino alla casella c
+    function seaStep(u, c, t) {
+      const GW = Math.round(DM.W / CELL), F = field(G, t, o, (c % GW + .5) * CELL, (Math.floor(c / GW) + .5) * CELL), v = Math.max(1, DM.baseSpeed(G, t, u.x, u.y, o) || 3);
+      const open = DM.openSea(G, u.x, u.y);   // chi è nel mare vero non si infila nei fiumi
+      let best = null, bd = F.dist[F.cellOf(u.x, u.y)] - .05;
+      for (const [x, y] of ring(u.x, u.y, v / 8, v, v / 8, 32)) { const k = F.cellOf(x, y), d = F.dist[k]; if (d < bd && (!open || DM.openSea(G, x, y)) && F.sp[k] > 0 && clearSea(u, x, y)) { bd = d; best = [x, y]; } }
+      return best;
+    }
+    function seaWay(u, e, keep) {
+      const F = seaFrom(u, u.t), [c, d] = F.near(e.x, e.y, Math.max(1, keep));
+      return c < 0 || d === Infinity ? null : seaStep(u, c, u.t);
+    }
     function toward(u, e, keep) {   // punto verso e, fermandosi a "keep" cm (la portata)
       const d = dist(u, e);
       if (d <= keep) return [u.x, u.y];
+      if (G.map.g7 && !G.bat && u.t && T[u.t].kind === 'sea') { const w = seaWay(u, e, keep); if (w) return w; }
       const f = (d - keep) / d;
       return [u.x + (e.x - u.x) * f, u.y + (e.y - u.y) * f];
     }

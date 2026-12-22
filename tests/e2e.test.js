@@ -2486,6 +2486,53 @@ test('🧪 Regni (prova): il bottone 🔍 apre la mappa vista da vicino (20 volt
   await ctx.close();
 });
 
+test('🧪 mappa nuova: la scelta c’è solo col Laboratorio e parte su «Nuova»; la partita salvata la ritrova uguale; con «Quella di prima» resta il generatore 6', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  const play = async pick => {
+    await p.evaluate(() => DM.showMenu('nuova'));
+    if (pick) await p.selectOption('#mgen', pick);
+    await p.fill('#seed', '25'); await p.click('[data-m=inizia]');
+    await p.waitForFunction(() => DM.game && !document.getElementById('game').hidden, null, { timeout: 60000 });
+    return p.evaluate(() => [DM.game.map.opts.gen, !!DM.game.map.g7, Array.from(DM.game.map.cells).reduce((h, v) => (h * 31 + v) | 0, 7)]);
+  };
+  await p.evaluate(() => DM.showMenu('nuova'));
+  assert.equal(await p.locator('#mgen').count(), 0, 'senza Laboratorio non c’è');
+  const old = await play(); assert.deepEqual(old.slice(0, 2), [6, false]);
+  await p.evaluate(() => { DM.Prefs.set({ lab: true }); DM.showMenu('nuova'); });
+  assert.equal(await p.locator('#mgen').inputValue(), '7', 'parte su Nuova');
+  await shot('mappa-nuova-menu', p);
+  const now = await play(); assert.deepEqual(now.slice(0, 2), [7, true]); assert.notEqual(now[2], old[2]);
+  await shot('mappa-nuova', p);
+  assert.equal(await p.evaluate(() => { const H = DM.deserialize(DM.serialize(DM.game)); return Array.from(H.map.cells).reduce((h, v) => (h * 31 + v) | 0, 7); }), now[2], 'salvata e ripresa: la stessa mappa');
+  assert.deepEqual(await play('6'), old, 'quella di prima è proprio quella di prima');
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 multiplayer: la mappa nuova (col Laboratorio del capo) è identica sui due telefoni', async () => {
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const A = await ctx2.newPage(), B = await ctx2.newPage(), errs = [];
+  [A, B].forEach(p => p.on('pageerror', e => errs.push(e.message)));
+  for (const p of [A, B]) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); }
+  await A.evaluate(() => DM.Prefs.set({ lab: true }));
+  for (const p of [A, B]) { await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode');
+  await B.fill('#mcode', await A.locator('.roomcode').innerText()); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  assert.equal(await A.locator('select[data-mopt=g7]').inputValue(), '1', 'parte su Nuova');
+  await B.waitForSelector('select[data-mopt=g7]');
+  await A.click('[data-m=mvia]');
+  await A.waitForSelector('#game:not([hidden])'); await B.waitForSelector('#game:not([hidden])');
+  const look = P => P.evaluate(() => [DM.game.map.opts.gen, !!DM.game.map.g7, Array.from(DM.game.map.cells).reduce((h, v) => (h * 31 + v) | 0, 7)]);
+  const a = await look(A); assert.deepEqual(a.slice(0, 2), [7, true]); assert.deepEqual(await look(B), a);
+  assert.deepEqual(errs, []);
+  await ctx2.close();
+});
+
 test('🧪 👑 Regni nel menu: è una modalità, l’Epoca si sceglie a parte; guerra e pace e la storia ci sono sempre; il 🔍 solo in Regni', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);

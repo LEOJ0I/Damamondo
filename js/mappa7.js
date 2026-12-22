@@ -1,4 +1,4 @@
-// Damamondo – 🗺️ il generatore 7 (deciso il 18 e il 22 dicembre; per ora NON è acceso: le partite nuove usano ancora il 6).
+// Damamondo – 🗺️ il generatore 7 (deciso il 18 e il 22 dicembre; per ora solo col 🧪 Laboratorio: senza, le partite nuove usano ancora il 6).
 // Costruisce la terra nell'ordine in cui nasce davvero: masse di terra → forme speciali (penisole, promontori, golfi, baie,
 // stretti) → coste seghettate → montagne → laghi (mai a meno di 1 cm dal mare) → fiumi che scendono dai monti al mare.
 // I biomi (pianura, deserto, giungla…) li mette sopra js/map.js, come prima.

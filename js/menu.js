@@ -240,7 +240,7 @@
       const ON = DM.NET_OPTS, o = R.opts || {};
       const optSel = k => `<label>${ON[k][0]} <select data-mopt="${k}">${ON[k][1].map((t, v) => `<option value="${v}"${+o[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
       const bt = O.batType(), bo = R.opts || {};   // 🧪 Battaglia e Assedio (col Laboratorio del capo)
-      const optKeys = bt !== 'guerra' ? [] : R.mode === 'classico' ? ['isl'] : ['isl', 'hum', 'temp', 'comp', 'evt'];   // 🧪 guerra e pace e la Storia, col Laboratorio del capo, ci sono sempre
+      const optKeys = bt !== 'guerra' ? [] : (R.lab ? ['g7'] : []).concat(R.mode === 'classico' ? ['isl'] : ['isl', 'hum', 'temp', 'comp', 'evt']);   // 🧪 g7: la mappa nuova   // 🧪 guerra e pace e la Storia, col Laboratorio del capo, ci sono sempre
       const batBtn = (k, v, t, on, off) => `<button type="button"${host ? ` data-m="mbat" data-arg="${k}=${v}"` : tip('bat:' + k, v)} aria-pressed="${on}"${on ? ' class="on"' : ''}${off ? ' disabled' : ''}>${t}</button>`;
       const BS = DM.BATTLE_SIZES, bs = BS && BS[bo.bs] ? bo.bs : 'piccola', giri = DM.BATTLE_ROUNDS && DM.BATTLE_ROUNDS[bo.giri] ? bo.giri : 'normali';
       const batCards = !R.lab || rKind === 'regni' || !DM.BATTLE_MODES || !DM.BATTLE_MODES.includes(R.mode) ? '' :
@@ -320,17 +320,19 @@
       </div><small>${isSiege() ? 'La città al centro, con le mura intorno: la forma delle mura e il terreno (in pianura, su una collina, col fiume accanto o con la palude intorno) vengono dal numero. Con la palude ci sono più giri (lì ci si avvicina piano); in pianura chi difende ha più punti. Lo stesso numero dà la stessa città.' : 'Un campo di battaglia: pianura, colline, boschi, paludi e spesso un fiume con i ponti. Lo stesso numero dà lo stesso campo.'}</small></div>` :
       mode === 'classico' ? `<div class="card"><b>La mappa</b><div class="opts">
         <label>Mappa <select id="clmap"><option value="gen">Generata</option><option value="orig">La mappa originale</option></select></label>
+        ${labMap()}
         <label>Isole <select id="isl"><option value="0">Poche</option><option value="1" selected>Medie</option><option value="2">Tante</option></select></label>
         <label>Numero mappa <input type="text" id="seed" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="a caso"></label>
-      </div><small>Con la mappa originale isole e numero non contano.${lab() ? ' 🧪 Ci sono sempre guerra e pace (all’inizio nessuno è in guerra, bisogna dichiararla; i bot la dichiarano subito a tutti) e la storia (il gioco racconta la partita come un libro di storia: si legge col bottone 📜 in alto).' : ''}</small></div>` :
+      </div><small>Con la mappa originale isole e numero non contano.${labMapNote()}${lab() ? ' 🧪 Ci sono sempre guerra e pace (all’inizio nessuno è in guerra, bisogna dichiararla; i bot la dichiarano subito a tutti) e la storia (il gioco racconta la partita come un libro di storia: si legge col bottone 📜 in alto).' : ''}</small></div>` :
       `<div class="card"><b>La mappa</b><div class="opts">
+        ${labMap()}
         <label>Isole <select id="isl"><option value="0">Poche</option><option value="1" selected>Medie</option><option value="2">Tante</option></select></label>
         <label>Umidità <select id="hum"><option value="0">Bassa</option><option value="1">Medio bassa</option><option value="2" selected>Media</option><option value="3">Medio alta</option><option value="4">Alta</option></select></label>
         <label>Temperatura <select id="tmp"><option value="0">Calda</option><option value="1">Medio calda</option><option value="2" selected>Media</option><option value="3">Medio fredda</option><option value="4">Fredda</option></select></label>
         ${mode === 'zombie' ? '' : '<label>Eventi (carte dei giri) <select id="evt"><option value="1" selected>Sì</option><option value="0">No</option></select></label>'}
         <label>Varietà dei biomi <select id="cmp"><option value="0">Semplicissima</option><option value="1">Semplice</option><option value="2" selected>Media</option><option value="3">Estrema</option><option value="4">Estremissima</option></select></label>
         <label>Numero mappa <input type="text" id="seed" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="a caso"></label>
-      </div><small>Stesse opzioni e stesso numero danno la stessa mappa.${lab() && mode !== 'zombie' ? ' 🧪 Ci sono sempre guerra e pace (all’inizio nessuno è in guerra, bisogna dichiararla; i bot la dichiarano subito a tutti) e la storia (il gioco racconta la partita come un libro di storia: si legge col bottone 📜 in alto).' : ''}</small></div>`) +
+      </div><small>Stesse opzioni e stesso numero danno la stessa mappa.${labMapNote()}${lab() && mode !== 'zombie' ? ' 🧪 Ci sono sempre guerra e pace (all’inizio nessuno è in guerra, bisogna dichiararla; i bot la dichiarano subito a tutti) e la storia (il gioco racconta la partita come un libro di storia: si legge col bottone 📜 in alto).' : ''}</small></div>`) +
       '<div class="stack">' + b('inizia', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>'),
     regole: () => '<div class="stack">' + b('home', '← Menu', 'back') + '</div><h2>Regolamento</h2>' +
       '<p class="center"><a href="regole.html" target="_blank" rel="noopener">Apri le regole in una pagina a parte (da stampare o condividere)</a></p>' +
@@ -580,6 +582,9 @@
   }
 
   let cur = 'home', pmode = '';
+  // 🧪 la mappa nuova (generatore 7, js/mappa7.js): col Laboratorio si sceglie, e parte accesa
+  const labMap = () => lab() ? '<label>🧪 Mappa <select id="mgen"><option value="7" selected>Nuova</option><option value="6">Quella di prima</option></select></label>' : '';
+  const labMapNote = () => lab() ? ' 🧪 La mappa nuova è in prova (coste seghettate, penisole, golfi, isole a gruppi, fiumi e laghi veri): lo stesso numero dà una mappa diversa da quella di prima.' : '';
   const lab = () => !!DM.Prefs.get('lab');   // il 🧪 Laboratorio (Impostazioni: 5 tocchi sulla versione)
   DM.showMenu = function (screen) {
     cur = screen || 'home';
@@ -611,6 +616,7 @@
     }
     const cl = mode === 'classico' && DM.Secrets.hasOrig(), zm = mode === 'zombie';
     const opts = cl ? { isl: +$('isl').value, mode: 'classico' } : { isl: +$('isl').value, hum: +$('hum').value, temp: +$('tmp').value, comp: +$('cmp').value };
+    if (lab() && $('mgen') && $('mgen').value === '7') opts.gen = 7;   // 🧪 la mappa nuova
     if (zm) { opts.mode = 'zombie'; np = 2; who[0] = ''; who[1] = zlvl; }   // tu contro gli zombi (il giocatore 2)
     if (mode === 'antica' || mode === 'medioevo' || mode === 'polvere') opts.mode = mode;   // le epoche: Antichità, Medioevo e Polvere da sparo
     if (!cl && !zm && $('evt') && $('evt').value === '1') opts.events = 1;
