@@ -348,11 +348,11 @@
           const nDr = T[k].magic ? G.units.filter(u => u.o === o && T[u.t].riders).length : 0;   // Medioevo: un Mago in più per il Drago
           if (mineU.filter(u => T[u.t].heal).length + (q.res[k] || 0) >= Math.max(1, Math.ceil(mineU.filter(u => !T[u.t].heal).length / 5)) + nDr) break;
         }
-        const ok = DM.COST[k] && (T[k] && T[k].base ? DM.COST[k].some(c => DM.canPay(DM.payInvs(G, s), c)) : DM.COST[k].some(c => s.inv.mon - c.m >= (k === 'min' || k === 'acc' ? 0 : L.keep) && DM.canPay([s.inv], c)));
+        const ok = DM.COST[k] && (T[k] && T[k].base ? DM.COST[k].some(c => DM.canPay(DM.payInvs(G, s), c)) : DM.COST[k].some(c => DM.purse(G, s).mon - c.m >= (k === 'min' || k === 'acc' ? 0 : L.keep) && DM.canPay([DM.purse(G, s)], c)));
         if (!ok) continue;
         // le truppe: più volte nello stesso turno, finché ci sono soldi e materiali
         for (let k2 = 0; k2 < (T[k] ? (k === 'S' && L.armies ? 10 : k === 'B' || T[k].heal ? 1 : k === 'U' ? L.subs - G.units.filter(u => u.o === o && u.t === 'U').length : 3) : k === 'muro' ? L.walls : 1) && n < L.buys + (k === 'S' && L.armies ? 8 : 0); k2++) {
-          if (!(T[k] && T[k].base) && !DM.COST[k].some(c => s.inv.mon - c.m >= (T[k] ? L.keep : 0) && DM.canPay([s.inv], c))) break;
+          if (!(T[k] && T[k].base) && !DM.COST[k].some(c => DM.purse(G, s).mon - c.m >= (T[k] ? L.keep : 0) && DM.canPay([DM.purse(G, s)], c))) break;
           if ((r = attempt(G, () => DM.buy(G, s, k)))) { n++; yield say(r, 'act', [s.x, s.y]); } else break;
         }
       }

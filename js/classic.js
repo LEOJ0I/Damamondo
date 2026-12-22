@@ -115,7 +115,7 @@
     giri10: [
       { title: T5, text: '…c’è una pioggia di meteoriti: per i prossimi 3 giri costruire Elicotteri, Navi e Carrarmati costa la metà.', play: ev('meteoriti', 'Elicotteri, Navi e Carrarmati a metà prezzo') },
       { title: T5, text: '…c’è stato un terremoto: ogni edificio perde 2.000 di vita.',
-        play: G => { let m = ''; G.sites.slice().forEach(s => { if (!G.sites.includes(s)) return; s.hp -= 2000; if (s.hp <= 0) m += ' ' + DM.nameOf(s.k) + ' distrutto!' + DM.destroySite(G, s); }); return 'Ogni edificio perde 2.000 di vita.' + m; } },
+        play: G => { let m = ''; m = hitSites(G, G.sites.slice(), 2000); return 'Ogni edificio perde 2.000 di vita.' + m; } },
       { title: T5, text: '…è arrivato un inverno gelido: per 3 giri fiumi e laghi ghiacciano. Le truppe di terra ci camminano sopra a velocità piena, Navi e Sottomarini non ci navigano.', play: ev('gelo', 'Fiumi e laghi ghiacciati') },
       { title: T5, text: '…è l’età dell’oro: ogni Capitale riceve 20.000 soldi.', play: G => { alive(G).forEach(o => gain(G, o, 20000)); return 'Ogni Capitale riceve 20.000 soldi.'; } }
     ],
@@ -169,7 +169,19 @@
   DM.METALS = METALS;
   const pick = list => list[Math.min(list.length - 1, Math.floor(DM.rand() * list.length))];
   const giftMats = () => DM.MATERIALS.filter(m => m !== 'ossidiana' && m !== 'criolite');
-  const hitSites = (G, list, dmg) => { let m = ''; list.forEach(s => { if (!G.sites.includes(s)) return; s.hp -= dmg; if (s.hp <= 0) m += ' ' + DM.nameOf(s.k) + ' distrutto!' + DM.destroySite(G, s); }); return m; };
+  // toglie vita a tanti edifici; se ne cadono tanti dice quanti per tipo (una riga per edificio riempiva la carta)
+  const hitSites = (G, list, dmg) => {
+    const lost = {}; let n = 0, more = '';
+    list.forEach(s => {
+      if (!G.sites.includes(s)) return;
+      s.hp -= dmg;
+      if (s.hp <= 0) { const k = s.k; lost[k] = (lost[k] || 0) + 1; n++; more += DM.destroySite(G, s); }
+    });
+    if (!n) return '';
+    const ks = Object.keys(lost), fem = k => k === 'cap' || k === 'staz' || k === 'mins' || (DM.FEM_SITES || []).includes(k);
+    return (n === 1 ? ' ' + DM.nameOf(ks[0]) + ' distrutt' + (fem(ks[0]) ? 'a' : 'o') + '!'
+      : ' ' + n + ' edifici distrutti: ' + ks.sort((a, b) => lost[b] - lost[a]).map(k => DM.nameOf(k) + ' ×' + lost[k]).join(', ') + '.') + more;
+  };
   DM.CARDS_NORMAL = {
     giri5: [
       { fx: 'pioggia', title: T5, text: '…c’è una grande pioggia: per i prossimi 3 giri la gittata di tutte le truppe diminuisce del 50%.', play: ev('pioggia', 'Gittata dimezzata') },
@@ -503,7 +515,7 @@
   const cityLike = s => s.k === 'cap' || s.k === 'citta' || s.k === 'acc';
   DM.moneyOf = (G, p) => G.sites.filter(s => s.o === p && cityLike(s)).reduce((t, s) => t + s.inv.mon, 0);
   // inventari da cui si paga: prima l'edificio scelto, poi le altre città del giocatore (i soldi si teletrasportano)
-  DM.payInvs = (G, site) => !DM.isClassic() && !(DM.isZombie && DM.isZombie()) ? [site.inv]   // nel Classico e con gli zombi i soldi si teletrasportano
+  DM.payInvs = (G, site) => !DM.isClassic() && !(DM.isZombie && DM.isZombie()) ? [DM.purse ? DM.purse(G, site) : site.inv]   // nel Classico e con gli zombi i soldi si teletrasportano
     : [site.inv].concat(G.sites.filter(s => s !== site && s.o === site.o && cityLike(s)).sort((a, b) => (a.k === 'cap') - (b.k === 'cap')).map(s => s.inv));
   // la Capitale deve avere più della metà dei soldi: se non ce l'ha, le città le mandano il necessario
   DM.balanceMoney = function (G, p) {

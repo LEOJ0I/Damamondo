@@ -226,19 +226,23 @@
   // il Municipio toccato nello zoom: la piazza
   DM.hallAt = (G, x, y) => G.regni ? G.sites.find(s => CITY_IN[s.k] && Math.hypot(DM.hallOf(s)[0] - x, DM.hallOf(s)[1] - y) < PLAZA[s.k]) || null : null;
 
+  // gli edifici dentro le città non tengono niente: tutto nella cassa della città
+  DM.sweepPurses = G => { if (G && G.regni) G.sites.forEach(s => { if (s.par !== undefined) DM.purse(G, s); }); };
   // i soldi: dal tuo edificio più vicino e da quelli collegati a lui con le strade
-  function payFrom(G, x, y) {
+  // (dentro una città paga la città, anche se lì vicino c'è un altro edificio)
+  function payFrom(G, x, y, city) {
     const mine = G.sites.filter(s => s.o === G.p && s.inv);
     if (!mine.length) return null;
-    const near = mine.reduce((b, s) => Math.hypot(s.x - x, s.y - y) < Math.hypot(b.x - x, b.y - y) ? s : b);
+    const near = city && city.o === G.p && city.inv ? city : DM.purseSite(G, mine.reduce((b, s) => Math.hypot(s.x - x, s.y - y) < Math.hypot(b.x - x, b.y - y) ? s : b));
+    DM.sweepPurses(G);
     return { near, invs: [near.inv].concat(DM.roadLinked(G, near).filter(s => s.inv && !DM.roadBlocked(G, s)).map(s => s.inv)) };
   }
   DM.placeField = function (G, k, x, y, a) {
     const c = DM.fieldCheck(G, k, x, y, a);
     if (c.err) return c;
-    const F = DM.FIELD[k], P = payFrom(G, x, y), price = DM.fieldPrice(G, k, c.city);
+    const F = DM.FIELD[k], P = payFrom(G, x, y, c.city), price = DM.fieldPrice(G, k, c.city);
     if (!P || !DM.pay(P.invs, [{ m: price, r: {} }])) {
-      return { err: 'Servono ' + DM.fmtN(price) + ' soldi ' + (P ? 'in ' + (DM.siteProper ? DM.siteProper(G, P.near) || DM.nameOf(P.near.k) : DM.nameOf(P.near.k)) + ' (il tuo edificio più vicino) o negli edifici collegati a lui con le strade.' : 'in un tuo edificio.') };
+      return { err: 'Servono ' + DM.fmtN(price) + ' soldi ' + (P ? 'in ' + (DM.siteProper ? DM.siteProper(G, P.near) || DM.nameOf(P.near.k) : DM.nameOf(P.near.k)) + (c.city ? '' : ' (il tuo edificio più vicino)') + ' o negli edifici collegati a lui con le strade.' : 'in un tuo edificio.') };
     }
     G.fields = G.fields || [];
     const id = G.fields.reduce((m, z) => Math.max(m, z.id), 0) + 1;
@@ -417,11 +421,12 @@
   };
 
   // in Regni non ci sono le Coltivazioni con le bacche (ci sono i Campi) e, per ora, le pozioni
-  const noRegni = k => k === 'col' || !!(DM.POTIONS && DM.POTIONS[k]);
+  const wall = k => k === 'muro' || k === 'upg_muro';   // le mura si fanno dallo zoom, intorno alla città
+  const noRegni = k => k === 'col' || wall(k) || !!(DM.POTIONS && DM.POTIONS[k]);
   const banned0 = DM.banned;
   DM.banned = (G, k) => (G && G.regni && noRegni(k)) || (banned0 ? banned0(G, k) : false);
   const bannedText0 = DM.bannedText;
-  DM.bannedText = k => k === 'col' ? 'In Regni non ci sono le Coltivazioni con le bacche: si fanno i Campi (🔍 lo zoom, poi 🌾 Costruisci).'
+  DM.bannedText = k => wall(k) ? 'In Regni le mura si fanno dallo zoom, intorno alle città (🔍, poi 🌾 Costruisci).' : k === 'col' ? 'In Regni non ci sono le Coltivazioni con le bacche: si fanno i Campi (🔍 lo zoom, poi 🌾 Costruisci).'
     : DM.POTIONS && DM.POTIONS[k] ? 'In Regni niente pozioni: più avanti arriveranno cose vere, come i Medici e i Muratori.' : bannedText0 ? bannedText0(k) : '';
 
   // ======== 🍞 il cibo e le stagioni (decisi col consiglio dei 5, 17 dicembre) ========
@@ -579,6 +584,7 @@
   }
   // all'inizio del turno di o: i campi producono, le città e le truppe mangiano
   DM.foodTurn = function (G, o) {
+    DM.sweepPurses(G);
     if (!G.regni || G.phase !== 'play' || G.bat) return '';
     init(G, o); syncCity(G); G0 = G;
     const se = seasonOf(G), N = nets(G, o), msgs = [];
@@ -917,11 +923,11 @@
     const k = t.want.k, q = t.want.q;
     for (const v of DM.tradeUnits(G, t.b, d)) {
       if (haveOf(v.cg, k) >= q) { startTrade(G, t, v); return G.names[t.b] + ' accetta! Le truppe partono da sole per il Deposito.'; }
-      const s = G.sites.find(z => z.o === t.b && Math.hypot(z.x - v.x, z.y - v.y) <= 1 && (k === 'cibo' ? popSite(mainOf(G, z)) && (mainOf(G, z).cibo || 0) >= q : haveOf(z.inv, k) >= q));
+      const s = G.sites.find(z => z.o === t.b && Math.hypot(z.x - v.x, z.y - v.y) <= 1 && (k === 'cibo' ? popSite(mainOf(G, z)) && (mainOf(G, z).cibo || 0) >= q : haveOf(DM.purse(G, z), k) >= q));
       if (!s) continue;
       const room = k === 'cibo' ? DM.foodRoom(v) : DM.cargoRoom(v, k);
       if (room + 1e-9 < q) continue;
-      if (k === 'cibo') { mainOf(G, s).cibo -= q; addGoods(v, { cibo: q }); } else if (k === 'mon') { s.inv.mon -= q; addGoods(v, { mon: q }); } else { s.inv.mat[k] -= q; addGoods(v, { mat: { [k]: q } }); }
+      if (k === 'cibo') { mainOf(G, s).cibo -= q; addGoods(v, { cibo: q }); } else if (k === 'mon') { DM.purse(G, s).mon -= q; addGoods(v, { mon: q }); } else { DM.purse(G, s).mat[k] -= q; addGoods(v, { mat: { [k]: q } }); }
       startTrade(G, t, v);
       return G.names[t.b] + ' accetta! Le truppe partono da sole per il Deposito.';
     }

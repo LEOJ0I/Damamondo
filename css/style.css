@@ -404,6 +404,10 @@ ul.profs li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; jus
 #cardPop[hidden] { display: none; }
 #cardPop .card-in { width: min(320px, 100%); background: #b08a55; background-image: linear-gradient(160deg, #c9a46d, #9c7444); color: #2b1d0e; border-radius: 16px; padding: 18px 18px 16px;
   box-shadow: 0 14px 40px rgba(0,0,0,.45), inset 0 0 0 3px rgba(255,255,255,.18); font-family: "Comic Sans MS", "Segoe Print", "Bradley Hand", cursive, sans-serif; animation: cardflip .5s ease-out; }
+/* una carta lunga scorre dentro: il bottone OK si vede sempre */
+#cardPop .card-in { display: flex; flex-direction: column; max-height: 100%; box-sizing: border-box; }
+#cardPop .card-in > * { flex-shrink: 0; }
+#cardPop .card-in > .res { flex-shrink: 1; min-height: 60px; overflow-y: auto; }
 #cardPop .deck { font-size: 13px; letter-spacing: .5px; text-transform: uppercase; opacity: .8; margin-bottom: 8px; }
 #cardPop b { display: block; font-size: 19px; margin-bottom: 6px; }
 #cardPop p { margin: 6px 0; font-size: 16px; line-height: 1.4; }

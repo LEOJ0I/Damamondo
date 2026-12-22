@@ -28,7 +28,8 @@
     // a terra sull'acqua: nel proprio Porto e sul suo molo fino alla riva
     if (o !== undefined && DM.onPier(G, o, x, y)) return d.land.P;
     // altrimenti solo sui ponti. Il Carrarmato non passa sul liv. 1, il Carro non attraversa i fiumi.
-    if (br && t !== 'C' && !(t === 'T' && br.lv === 1)) return d.land.P;
+    // 👑 Regni: sul liv. 2 passa anche il Carro; sul liv. 1 nessun mezzo
+    if (br && (G.regni ? br.lv >= 2 || !(t === 'C' || d.veh) : t !== 'C' && !(t === 'T' && br.lv === 1))) return d.land.P;
     // zombi: fiumi e laghi a guado (a metà velocità); del mare solo le strisce sottilissime (terra a 1,5 mm da tutte e due le parti)
     if (d.ford && b === 'F') return d.land.P * d.ford;
     if (d.ford) {
@@ -48,7 +49,7 @@
     let v = DM.baseSpeed(G, u.t, x, y, u.o);
     if (v <= 0) return 0;
     // sulla strada raddoppia chi va a terra, tranne il Carro (nelle epoche antiche tutte le truppe di terra: Arcieri, Cavalieri, Catapulte...)
-    const onRoad = u.t === 'S' || u.t === 'T' || (DM.isOld && DM.isOld() && d.kind === 'land' && u.t !== 'C');
+    const onRoad = u.t === 'S' || u.t === 'T' || ((G.regni || (DM.isOld && DM.isOld())) && d.kind === 'land' && u.t !== 'C');   // (Regni: anche le truppe nuove)
     if (road && onRoad && !(DM.eventOn && DM.eventOn(G, 'strade'))) v *= 2;   // carta "strade allagate"
     if (u.vp === G.round && u.o === G.p) {
       // Pozione Velocità: +1 cm, oppure x2 se il bioma ha un malus (calcolato dopo il malus)
@@ -152,7 +153,36 @@
     const hk = [], hv = [];
     const push = (k, d) => { hk.push(k); hv.push(d); let i = hk.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (hv[p] <= hv[i]) break; [hk[p], hk[i]] = [hk[i], hk[p]]; [hv[p], hv[i]] = [hv[i], hv[p]]; i = p; } };
     const pop = () => { const k = hk[0], d = hv[0], lk = hk.pop(), lv = hv.pop(); if (hk.length) { hk[0] = lk; hv[0] = lv; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < hk.length && hv[l] < hv[m]) m = l; if (r < hk.length && hv[r] < hv[m]) m = r; if (m === i) break; [hk[m], hk[i]] = [hk[i], hk[m]]; [hv[m], hv[i]] = [hv[i], hv[m]]; i = m; } } return [k, d]; };
-    dist[start] = 0; push(start, 0);
+    // costo di un tratto dritto (Infinity se passa dove non si può)
+    const segCost = (a, b) => {
+      const L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(L / .05));
+      let c = 0;
+      for (let q = 0; q < n; q++) {
+        const f = (q + .5) / n, x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
+        let v = Infinity; for (const u of us) v = Math.min(v, DM.speedAt(G, u, x, y));
+        if (!(v > 0)) return Infinity;
+        c += (L / n) / v;
+      }
+      if (land && DM.wallBlocker(G, us[0].o, a.x, a.y, b.x, b.y)) return Infinity;
+      return c;
+    };
+    // vicino ai ponti un quadratino è solo in parte percorribile: lì si guarda il passaggio vero, non solo il centro
+    // (prima la truppa si fermava sul bordo del ponte e non ripartiva più)
+    const nb = new Map(), nearBridge = k => {
+      if (!G.bridges.length) return false;
+      if (!nb.has(k)) nb.set(k, G.bridges.some(r => DM.segD(cx(k), cy(k), r) < .35 + C));
+      return nb.get(k);
+    };
+    dist[start] = 0;
+    if (nearBridge(start)) {   // dal punto vero ai quadratini intorno che si raggiungono dritti
+      const i0 = start % CW, j0 = Math.floor(start / CW);
+      for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
+        const i = i0 + di, j = j0 + dj, n = j * CW + i;
+        if (i < 0 || j < 0 || i >= CW || j >= CH || n === start) continue;
+        const c = segCost({ x: mx, y: my }, { x: cx(n), y: cy(n) });
+        if (c < dist[n]) { dist[n] = c; prev[n] = start; push(n, c); }
+      }
+    } else push(start, 0);
     let best = start, bestD = Math.hypot(cx(start) - tx, cy(start) - ty);
     const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
     while (hk.length) {
@@ -169,6 +199,7 @@
         if (!sn) continue;
         if (di && dj && (!speed(j * CW + ni) || !speed(nj * CW + i))) continue;   // niente angoli tagliati
         if (land && DM.wallBlocker(G, us[0].o, cx(k), cy(k), cx(n), cy(n))) continue;
+        if ((nearBridge(k) || nearBridge(n)) && segCost({ x: cx(k), y: cy(k) }, { x: cx(n), y: cy(n) }) === Infinity) continue;
         const nd = d + C * Math.hypot(di, dj) * (1 / sk + 1 / sn) / 2;
         if (nd < dist[n]) { dist[n] = nd; prev[n] = k; push(n, nd); }
       }
@@ -180,19 +211,6 @@
     const pts = ks.map(k => ({ x: cx(k), y: cy(k) }));
     pts[0] = { x: mx, y: my };
     if (best === goal && us.every(u => DM.speedAt(G, u, tx, ty) > 0)) pts[pts.length - 1] = { x: tx, y: ty };
-    // costo di un tratto dritto (Infinity se passa dove non si può)
-    const segCost = (a, b) => {
-      const L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(L / .05));
-      let c = 0;
-      for (let q = 0; q < n; q++) {
-        const f = (q + .5) / n, x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
-        let v = Infinity; for (const u of us) v = Math.min(v, DM.speedAt(G, u, x, y));
-        if (!(v > 0)) return Infinity;
-        c += (L / n) / v;
-      }
-      if (land && DM.wallBlocker(G, us[0].o, a.x, a.y, b.x, b.y)) return Infinity;
-      return c;
-    };
     // raddrizza: da ogni punto, il più lontano raggiungibile in linea retta senza costare di più
     const path = [pts[0]];
     for (let i = 0; i < pts.length - 1;) {
@@ -246,6 +264,7 @@
   // La rete: edifici ed estremità dei ponti, unite dalle strade; ogni ponte unisce le sue due estremità.
   // from: nodo di partenza (edificio o estremità di un ponte); senza from si parte da dove sta il gruppo:
   // sopra o vicino (entro 1 cm) a un proprio edificio collegato, oppure sopra una propria strada.
+  // to.road: l'arrivo è un punto in mezzo a quella strada (Regni), non un edificio.
   // Se la mossa non basta per arrivare, il gruppo avanza lungo la strada e si ferma dove finisce la velocità (partial: true).
   DM.planRoad = function (G, us, from, to, budget = 1) {
     if (!to || us.some(u => T[u.t].kind !== 'land')) return null;
@@ -260,12 +279,13 @@
       G.sites.filter(z => z.o === o && Math.hypot(z.x - mx, z.y - my) <= 1).forEach(z => startLinks.push({ id: z.id, road: false }));
       G.bridges.filter(z => z.o === o).forEach(z => { const id = DM.bridgeId(G, z); [['1', z.x1, z.y1], ['2', z.x2, z.y2]].forEach(([e, x, y]) => { if (Math.hypot(x - mx, y - my) <= .35) startLinks.push({ id: 'b' + id + ':' + e, road: false }); }); });
       // sopra una strada: si può andare verso tutte e due le sue estremità
-      G.roads.filter(r => r.o === o && DM.segD(mx, my, r) < .35).forEach(r => { startLinks.push({ id: r.a, road: true }, { id: r.b, road: true }); });
+      G.roads.filter(r => r.o === o && DM.segD(mx, my, r) < .35).forEach(r => { startLinks.push({ id: r.a, road: true }, { id: r.b, road: true }); if (r === to.road) startLinks.push({ id: to.id, road: true }); });
     }
-    const posOf = id => id === S ? { x: mx, y: my } : DM.nodePos(G, id);
+    const posOf = id => id === S ? { x: mx, y: my } : to.road && id === to.id ? { x: to.x, y: to.y } : DM.nodePos(G, id);
     const links = cur => {
       if (cur === S) return startLinks;
       const out = G.roads.filter(r => r.o === o && (r.a === cur || r.b === cur)).map(r => ({ id: r.a === cur ? r.b : r.a, road: true }));
+      if (to.road && (to.road.a === cur || to.road.b === cur)) out.push({ id: to.id, road: true });
       if (typeof cur === 'string' && cur[0] === 'b') { const [bid, end] = cur.slice(1).split(':'); out.push({ id: 'b' + bid + ':' + (end === '1' ? '2' : '1'), road: false }); }
       return out;
     };
@@ -344,6 +364,16 @@
     const goal = plane ? null : (target ? { id: target.id, x: target.x, y: target.y } : DM.nodeNear(G, tx, ty));
     if (goal && G.roads.some(r => r.o === G.p)) plan = DM.planRoad(G, A, null, goal, budget);
     if (!plan) plan = DM.planStraight(G, A, target ? target.x : tx, target ? target.y : ty);
+    // 👑 Regni: toccando un punto della propria strada (non solo un edificio) si viaggia sulla strada, se porta più vicino
+    if (G.regni && !goal && !plane && !plan.path) {
+      const r = G.roads.filter(z => z.o === G.p && DM.segD(tx, ty, z) < .25).sort((a, b) => DM.segD(tx, ty, a) - DM.segD(tx, ty, b))[0];
+      if (r) {
+        const lx = r.x2 - r.x1, ly = r.y2 - r.y1, f = Math.max(0, Math.min(1, ((tx - r.x1) * lx + (ty - r.y1) * ly) / (lx * lx + ly * ly || 1)));
+        const P = DM.planRoad(G, A, null, { id: '@road', x: r.x1 + lx * f, y: r.y1 + ly * f, road: r }, budget);
+        const far = p => Math.hypot(tx - mx - p.dx, ty - my - p.dy);
+        if (P && far(P) < far(plan) - .05) plan = P;
+      }
+    }
     let { dx, dy } = plan;
     if (plane && Math.hypot(mx + dx - target.x, my + dy - target.y) > .05) return 'Aeroporto troppo lontano per un turno (' + DM.TROOPS.A.air + ' cm).';
     // trofeo "Muraglia": un muro ha fermato questo esercito (prima di arrivare dove voleva)

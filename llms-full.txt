@@ -140,11 +140,11 @@ Elicottero | 75.000 soldi + 1.000 l petrolio + 2 t ferro + 4 t piombo
 Carrarmato | 125.000 soldi + 1 t titanio + 1.500 l petrolio + 10 t piombo
 Sottomarino | 20.000 soldi + 500 l petrolio + 1 t piombo + 5 t rame
 oppure 20.000 soldi + 500 l petrolio + 1 t piombo + 500 kg ferro
-Carro | 100.000 soldi + 500 kg titanio
+Carro | 100.000 soldi + 500 kg titanio + 500 l petrolio
 oppure 100.000 soldi + 2 t ferro + 500 l petrolio
-Nave Carro | 200.000 soldi + 1 t titanio
+Nave Carro | 200.000 soldi + 1 t titanio + 1.000 l petrolio
 oppure 200.000 soldi + 5 t ferro + 1.000 l petrolio
-Aereo Carro | 500.000 soldi + 2 t e 500 kg titanio
+Aereo Carro | 500.000 soldi + 2 t e 500 kg titanio + 2.500 l petrolio
 oppure 500.000 soldi + 10 t ferro + 2.500 l petrolio
 
 ### Regole particolari

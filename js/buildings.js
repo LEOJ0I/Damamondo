@@ -111,7 +111,7 @@
     if (Math.hypot(a.x - b.x, a.y - b.y) < .3) return 'Sono nello stesso punto.';
     const pl = DM.roadPlan(G, { id: a.id, x: a.x, y: a.y, site: a }, b);
     if (pl.err) return pl.err;
-    const invs = [a.inv].concat(b.site ? [b.site.inv] : []);
+    const invs = [...new Set([DM.purse(G, a)].concat(b.site ? [DM.purse(G, b.site)] : []))];
     if (!DM.pay(invs, [pl.cost])) return 'Servono ' + (b.site ? '(in totale nei due edifici) ' : 'in questo edificio ') + DM.costText(pl.cost) + ' per ' + pl.pieces + (pl.pieces > 1 ? ' pezzi' : ' pezzo') + (pl.hard ? ' (costo doppio)' : '') + '.';
     G.roads.push({ o: G.p, a: a.id, b: b.id, x1: a.x, y1: a.y, x2: b.x, y2: b.y });
     return 'Strada costruita (' + pl.pieces + (pl.pieces > 1 ? ' pezzi' : ' pezzo') + (pl.hard ? ', costo doppio' : '') + (b.bridge ? ', collegata al ponte' : '') + ').';
