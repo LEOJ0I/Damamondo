@@ -442,7 +442,7 @@
     if (s.par && DM.siteById(G, s.par)) h += row(btn('opensite', '← Torna a ' + DM.nameOf(DM.siteById(G, s.par).k), s.par));
     if (s.k === 'citta' && I.mon < DM.CITY_MIN_MONEY) h += '<br><small>Con meno di 5.000 soldi dentro conta come Accampamento (niente rendita).</small>';
     if (s.k === 'col') { const k = DM.BERRY_OF_BIOME[DM.bAt(G, s.x, s.y)]; h += '<br><small>Bacche ' + k + ': prossima al giro ' + (G.round + 5 - ((G.round - s.r0) % 5 + 5) % 5) + '.</small>'; }
-    if (!mine) return h + '<br><small>Edificio di ' + G.names[s.o] + allyMark(s.o) + '.</small>' + (look || botNow() ? '' : useUI(s) + cargoUI(s));   // un tuo Carro vicino può consegnargli qualcosa
+    if (!mine) return h + '<br><small>' + (G.players[s.o] && G.players[s.o].reb ? '🏴 Città indipendente, tenuta dai ribelli' : 'Edificio di ' + G.names[s.o] + allyMark(s.o)) + '.</small>' + (look || botNow() ? '' : useUI(s) + cargoUI(s));   // un tuo Carro vicino può consegnargli qualcosa
     const b = [];
     (DM.SPAWNS[s.k] || '').split('').filter(t => q.res[t] > 0).forEach(t => b.push(btn('deployhere', 'Schiera ' + DM.trName(t) + ' (' + q.res[t] + ')', t)));
     if (s.k === 'acc' && DM.COST.citta) b.push(btn('upgrade', 'Trasforma in Città'));   // (con gli zombi le Città non ci sono)
@@ -763,12 +763,14 @@
     return L.map(c => `<span class="ctc" title="${c.name}: ${c.v}"><i>${c.ico}</i><b><s style="width:${c.v}%;background:${c.col}"></s></b>${c.face}` +
       (full ? ` <small>${c.name} ${c.v}${c.t !== undefined && c.t !== c.v ? (c.t > c.v ? ' ↗' : ' ↘') : ''}</small>` : '') + '</span>').join('');
   }
+  // 🔥 disordini, rivolta o tregua (js/rivolta.js)
+  const rivLine = (s, tag) => { const t = DM.rivText ? DM.rivText(G, s) : ''; return t ? `<${tag}><small>${t}</small></div>` : ''; };
   function ctBubble(s) {
     const L = DM.ctInfo ? DM.ctInfo(G, s) : null, me = DM.viewer ? DM.viewer(G) : G.p;
     if (!L || !(s.o === me || (DM.allied && DM.allied(G, s.o, me)))) return '';
     const fx = L.filter(c => c.fx && c.v < 30).map(c => c.face + ' ' + c.name + ': ' + c.fx);   // nel fumetto solo i guai; i premi nel pannello
     const A = DM.ctAnger && DM.ctAnger(G, s);
-    return `<div class="bi ctb">${ctBars(L)}${A ? `<span class="ctc" title="Rabbia: ${A.v}"><i>🔥</i><b><s style="width:${A.v}%;background:${A.col}"></s></b><small>${A.v}</small></span>` : ''}</div>` + (fx.length ? `<div class="bi"><small>${fx.join(' · ')}</small></div>` : '');
+    return `<div class="bi ctb">${ctBars(L)}${A ? `<span class="ctc" title="Rabbia: ${A.v}"><i>🔥</i><b><s style="width:${A.v}%;background:${A.col}"></s></b><small>${A.v}</small></span>` : ''}</div>` + rivLine(s, 'div class="bi rivl"') + (fx.length && !s.riv ? `<div class="bi"><small>${fx.join(' · ')}</small></div>` : '');
   }
   // 🧪 👑 Regni: 📜 le leggi (al massimo 3; entrano in vigore il giro dopo)
   function lawsUI() {
@@ -790,7 +792,7 @@
     if (!L || !(s.o === me || (DM.allied && DM.allied(G, s.o, me)))) return '';
     const A = DM.ctAnger && DM.ctAnger(G, s);
     return '<div class="ctp"><b>😀 Contentezza</b>' + L.map(c => `<div class="ctr">${ctBars([c], true)}<small class="why">${c.why.length ? c.why.join(' · ') : 'niente di speciale'}${c.fx ? ' → ' + c.fx : ''}</small></div>`).join('') +
-      (A ? `<div class="ctr"><span class="ctc"><i>🔥</i><b><s style="width:${A.v}%;background:${A.col}"></s></b> <small>Rabbia ${A.v}${A.red ? ' · <b class="warn">alta</b>' : ''}</small></span><small class="why">${A.why.join(' · ')}</small></div>` : '') +
+      (A ? `<div class="ctr"><span class="ctc"><i>🔥</i><b><s style="width:${A.v}%;background:${A.col}"></s></b> <small>Rabbia ${A.v}${A.red ? ' · <b class="warn">alta</b>' : ''}</small></span><small class="why">${A.why.join(' · ')}</small></div>` : '') + rivLine(s, 'div class="rivl"') +
       (DM.cityHas(G, s, 'patibolo') ? `<small class="why">⚖️ ${DM.justiceOn(G, s) ? 'Giustizia fatta: si rifà dal giro ' + (s.gj + DM.CT.justice.giri) : 'Giustizia pronta (bottone nel fumetto della città)'}</small>` : '') + '</div>';
   }
   // Fumetto sopra l'edificio scelto: cosa c'è dentro

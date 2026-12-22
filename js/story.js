@@ -62,7 +62,8 @@
     up: G.units.filter(v => !v.carried).map(v => [v.id, v.o, Math.round(v.x * 10) / 10, Math.round(v.y * 10) / 10])
   });
   // due stati nemici: non alleati e (con 🧪 Guerra e pace) in guerra
-  const foes = (G, a, b) => a !== b && a >= 0 && b >= 0 && !(DM.allied && DM.allied(G, a, b)) && !(G.dip && DM.noWar && DM.noWar(G, a, b));
+  const isReb = (G, o) => !!(G.players[o] && G.players[o].reb);   // (🧪 👑 Regni: i ribelli non sono uno stato in guerra)
+  const foes = (G, a, b) => a !== b && a >= 0 && b >= 0 && !isReb(G, a) && !isReb(G, b) && !(DM.allied && DM.allied(G, a, b)) && !(G.dip && DM.noWar && DM.noWar(G, a, b));
   const months = g => { const m = Math.max(1, Math.round(g / 2)); return g >= 24 ? 'più di un anno' : m === 1 ? 'un mese' : m + ' mesi'; };
   const push = (G, e) => { e.r = G.round; G.story.ev.push(e); return e; };
   // una guerra senza dichiarazione (senza 🧪 Guerra e pace): comincia al primo colpo tra due stati
@@ -203,7 +204,8 @@
     now.s.forEach(z => {
       const o = old.get(z[0]);
       if (!o) { S.own[z[0]] = [z[1]]; if (z[2] !== 'cap' || was.s.some(q => q[1] === z[1])) push(G, { k: 'found', a: z[1], n: z[3] }); return; }
-      if (o[1] !== z[1]) {
+      if (o[1] !== z[1] && isReb(G, z[1])) push(G, { k: 'indip', a: z[1], b: o[1], n: z[3] });   // 🧪 👑 Regni: la città ribelle
+      else if (o[1] !== z[1]) {
         if (!G.dip) hostile(G, z[1], o[1]);
         const e = push(G, { k: 'take', a: z[1], b: o[1], n: z[3], cap: o[2] === 'cap' }), had = S.own[z[0]] || [];
         if (e.cap) {   // chi ha preso la capitale: la truppa più vicina
@@ -311,6 +313,7 @@
     raze: ['{A} rase al suolo {N}, città di {B}.', '{N}, città di {B}, fu distrutta da {A}.'],
     raze0: ['{N}, città di {B}, andò distrutta.'],
     aband: ['{A} distrusse il Municipio di {N}: la città, di {B}, rimase abbandonata.', 'Il Municipio di {N} crollò sotto i colpi di {A}: la città restò vuota e abbandonata.'],
+    indip: ['{N} si ribellò a {B} e diventò indipendente.', 'La gente di {N} cacciò i governanti di {B}: la città diventò indipendente.'],
     aband0: ['Il Municipio di {N} crollò: la città di {B} rimase abbandonata.'],
     reborn: ['{A} costruì un Municipio nuovo a {N}: la città rinacque.', '{N} rinacque: {A} le diede un Municipio nuovo.'],
     lossN: ['{A} vinse {W}: {B} perse {n} truppe.', 'Fu {W}: {B} perse {n} truppe contro {A}.', 'Ci fu {W}, e la vinse {A}: {B} perse {n} truppe.'],
@@ -494,6 +497,7 @@
       if (e.k === 'found') say(e, pick(T.found, i, e.r));
       else if (e.k === 'newcap') say(e, pick(T.newcap, i, e.r));
       else if (e.k === 'raze') say(e, pick(e.a >= 0 ? T.raze : T.raze0, i, e.r));
+      else if (e.k === 'indip') say(e, pick(T.indip, i, e.r));   // 🧪 👑 Regni: la rivolta riuscita
       else if (e.k === 'aband') say(e, pick(e.a >= 0 ? T.aband : T.aband0, i, e.r));   // 🧪 👑 Regni: il Municipio distrutto
       else if (e.k === 'reborn') say(e, pick(T.reborn, i, e.r));
       else if (e.k === 'loss') {

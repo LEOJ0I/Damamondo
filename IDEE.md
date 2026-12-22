@@ -802,6 +802,22 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   nuovo»; se i ribelli vincono, la città diventa il suo stato e gioca come gli altri (può anche riprendersi le città
   del suo vecchio stato). Un giocatore nuovo potrà anche entrare come rivoluzionario in una città molto arrabbiata.
 - La fame fa scendere la contentezza (vedi il cibo).
+- **Passo 1 FATTO il 22 dicembre** (`js/rivolta.js`), con queste decisioni nuove:
+  - 🕊️ **Tregua:** nei 4 giri dopo la conquista di una città non può scoppiare niente (una città presa parte da circa
+    90 di rabbia: senza Tregua ogni conquista porterebbe a una rivolta).
+  - 🛡️ **Presidio:** ogni truppa di terra che combatte, dentro la città, toglie 5 di rabbia (al massimo 20). I Carri,
+    le navi e gli aerei non contano.
+  - Con la forza: la classe scende di 15 in quella città e di 5 nelle altre. Finita una rivolta, 6 giri di calma.
+  - I ribelli sono al massimo 20; restano in città e sparano alle truppe del padrone che hanno a tiro. Una città
+    indipendente non attacca nessuno: risponde solo a chi l'ha attaccata negli ultimi 6 giri.
+  - Mentre la gente si calma, i 3 giri per l'indipendenza si fermano. Non si stacca nemmeno l'ultima città di chi è
+    senza Capitale.
+  - Nelle città dei **bot** per ora non succede: non le sanno calmare.
+  - Per ora si ribellano **tutte le classi allo stesso modo** (con i Soldati). **Passo 2, da fare:** sciopero dei
+    Lavoratori (3 giri), Mercanti che se ne vanno (metà soldi per 6 giri), ammutinamento dei Guerrieri (un terzo delle
+    truppe vicine), colpo di stato dei Nobili (via le leggi, 2 giri di disordini; il cambio di famiglia reale arriva
+    con le dinastie). Sacerdoti e coloni arrivano con religioni e culture.
+  - I ribelli sono già uno «stato» a parte: più avanti può diventare un giocatore vero o un bot.
 
 **📜 Le leggi e il governo** (chat del 14-15 dicembre; l'idea è del giocatore, «leggi e ideologia dello stato»; le
 leggi sono state **decise il 17 dicembre** (tabella sotto) e le prime 6 **FATTE il 19 dicembre**; il governo è ancora

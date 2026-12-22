@@ -2560,6 +2560,53 @@ test('🧪 👑 Regni: «🗑️ Demolisci» chiede conferma; Dispensa e Caserma
   await ctx.close();
 });
 
+test('🧪 👑 Regni: 🔥 Disordini, rivolta coi ribelli in città e città indipendente (fumetto, mappa, zoom)', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  const id = await p.evaluate(() => {
+    for (let z = 0; z < 20; z++) {   // (il posto della Capitale cambia: se lì non c'è spazio si riprova)
+      const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+      DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+      let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+      G.bots[0] = null; G.p = 0; G.regni = 1; G.round = 25; DM.playGame(G, null);
+      const c = DM.capitalOf(G, 0); let s = null;
+      for (let t = 0; t < 6.28 && !s; t += .2) {
+        const x = c.x + Math.cos(t) * 5, y = c.y + Math.sin(t) * 5;
+        if ([0, 1, 2, 3, 4, 5, 6, 7].every(i => DM.canStand(G, 'S', x + Math.cos(i * .785) * 1.2, y + Math.sin(i * .785) * 1.2)) && !G.sites.some(q => Math.hypot(q.x - x, q.y - y) < 3)) s = DM.addSite(G, 0, 'citta', x, y);
+      }
+      if (!s) continue;
+      s.name = 'Tolosa'; s.inv.mon = 20000; DM.claim(G, 0, s.x, s.y); DM.foodTurn(G, 0); DM.ctTurn(G, 0); s.pop = 3000;
+      DM.CLASSES.forEach(k => { s.ct[k.k] = 10; }); DM.rivTurn(G, 0);
+      DM.ui.selB = s; DM.redraw(); return s.id;
+    }
+  });
+  assert.match(await p.locator('#bubble').innerText(), /Disordini.*Contadini/);
+  await shot('regni-rivolta-1-disordini', p);
+  const say = await p.evaluate(id => { const G = DM.game, s = DM.siteById(G, id); G.round = s.riv.at; const m = DM.rivTurn(G, 0); DM.ui.selB = s; DM.redraw(); return m; }, id);
+  assert.match(say, /RIVOLTA a Tolosa.*6 ribelli/);
+  assert.match(await p.locator('#bubble').innerText(), /Rivolta.*6 ribelli.*Indipendente tra 3 giri/);
+  await shot('regni-rivolta-2-ribelli', p);
+  await p.evaluate(() => { DM.ui.selB = null; DM.redraw(); });
+  await shot('regni-rivolta-2b-mappa', p);
+  await p.evaluate(id => { const s = DM.siteById(DM.game, id); DM.zoomOpen(s.x, s.y); }, id);
+  await p.waitForFunction(() => DM.zoomState().on && !document.getElementById('zv').hidden);
+  await p.waitForTimeout(400);
+  await shot('regni-rivolta-3-zoom', p);
+  await p.click('#zvx');
+  await p.waitForFunction(() => document.getElementById('zv').hidden);
+  const free = await p.evaluate(id => { const G = DM.game, s = DM.siteById(G, id); let m = ''; for (let i = 0; i < 3; i++) { G.round++; DM.CLASSES.forEach(k => { s.ct[k.k] = 10; }); m = DM.rivTurn(G, 0); } DM.ui.selB = s; DM.redraw(); return [m, s.o === DM.rebOwner(G)]; }, id);
+  assert.match(free[0], /Tolosa è diventata indipendente/); assert.ok(free[1]);
+  assert.match(await p.locator('#info').innerText(), /Città indipendente, tenuta dai ribelli/);
+  await shot('regni-rivolta-4-indipendente', p);
+  // il gioco va avanti: il turno passa saltando i ribelli
+  assert.equal(await p.evaluate(() => { const G = DM.game; DM.endTurn(G); DM.redraw(); return G.p; }), 1);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
 test('🧪 👑 Regni: nello zoom «🌾 Costruisci» mette un Campo (bordo verde, soldi pagati), toccandolo si toglie', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);

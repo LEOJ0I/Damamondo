@@ -41,7 +41,8 @@
   // non si sparano, non si bombardano, non si conquistano (e le mine dell'uno non scoppiano sotto l'altro).
   // I bot dichiarano guerra a tutti al primo giro e non fanno la pace.
   const inWar = (G, a, b) => (G.dw || []).some(w => (w.a === a && w.b === b) || (w.a === b && w.b === a));
-  DM.noWar = (G, a, b) => !!G.dip && a !== b && a >= 0 && b >= 0 && !DM.allied(G, a, b) && !inWar(G, a, b);
+  const reb = (G, o) => !!(G.players[o] && G.players[o].reb);   // (🧪 👑 Regni: coi ribelli si combatte sempre, js/rivolta.js)
+  DM.noWar = (G, a, b) => !!G.dip && a !== b && a >= 0 && b >= 0 && !reb(G, a) && !reb(G, b) && !DM.allied(G, a, b) && !inWar(G, a, b);
   DM.dipWar = (G, a, b) => !!G.dip && inWar(G, a, b);
   const endWars = (G, os) => { if (G.dw) G.dw = G.dw.filter(w => !(os.includes(w.a) && os.includes(w.b))); };
   DM.dipSetup = function (G) {
