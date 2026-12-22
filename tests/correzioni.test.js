@@ -134,7 +134,16 @@ test('Regni: demolire è gratis e senza rimborso; non le città, e non con un ne
   const e = DM.addUnit(G, 'S', 1, 22.5, 26);
   assert.match(DM.demolish(G, m), /nemica entro 3 cm/);
   G.dip = 1; assert.equal(DM.demolishError(G, m), '', 'in pace non è un nemico'); G.dip = 0;
-  e.x = 24;
+  e.x = 24; assert.equal(DM.demolishError(G, m), '', 'a 4 cm si può');
+  // anche le navi e gli aerei; il Sottomarino solo se si vede
+  const hid = DM.hiddenFrom;
+  for (const t of ['N', 'E', 'U']) {
+    const v = DM.addUnit(G, t, 1, 21, 26);
+    DM.hiddenFrom = () => false; assert.match(DM.demolishError(G, m), /nemica entro 3 cm/, t);
+    DM.hiddenFrom = (g, u) => u.t === 'U'; assert.equal(!DM.demolishError(G, m), t === 'U', 'nascosto: ' + t);
+    G.units.pop(); assert.ok(v);
+  }
+  DM.hiddenFrom = hid;
   assert.match(DM.demolish(G, m), /Miniera demolita/);
   assert.ok(!G.sites.includes(m) && cap.inv.mon === m0 && !cap.inv.mat.ferro);
   G.regni = 0; assert.match(DM.demolishError(G, G.sites.find(s => s.o === 0 && s.k !== 'cap')), /solo in Regni/);

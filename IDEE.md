@@ -1175,7 +1175,8 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
    - 🍽️ **Varietà del cibo:** +5 di contentezza per ogni tipo oltre il primo, le cozze +10, al massimo +20, per tutte e
      5 le classi. Un tipo conta se è arrivato in città negli ultimi 8 giri. Il cibo portato dal Carro non conta come tipo.
    - 🗑️ **Demolire** (in «Altro», con conferma): gratis e senza rimborso; non le Città e la Capitale; non con una
-     truppa di terra nemica entro 3 cm (se no chi sta per perdere un edificio lo cancella apposta).
+     truppa nemica entro 3 cm, di terra, di mare o aerea (se no chi sta per perdere un edificio lo cancella apposta).
+     Quelle che adesso non si vedono, come il Sottomarino nascosto, non contano.
    - 💰 **Il cibo si vende a 50 soldi a tonnellata** (prima 100), le cozze sempre al triplo (150). Per i bot, negli
      scambi, il cibo vale 100 (prima 200): resta il doppio del Mercato.
    - ⛺ **Accampamenti:** Dispensa e Caserma intorno alle tende (entro 0,3 cm). **Limite: una per tipo in ogni
