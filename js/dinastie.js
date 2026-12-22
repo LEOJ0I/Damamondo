@@ -50,7 +50,7 @@
   DM.rulerTitle = (G, o, K) => { const t = title(G, o, K).replace(/^(il|la) /, ''); return t.charAt(0).toUpperCase() + t.slice(1) + ' ' + nameOf(K); };
   const person = used => { const f = DM.rand() < .5 ? 1 : 0, L = DM.ROYAL[f ? 'f' : 'm'].filter(n => !used.includes(n)); return { n: pick(L.length ? L : DM.ROYAL[f ? 'f' : 'm']), f, t: pick(DM.TRAITS).k }; };
   const house = G => { const u = G.players.map(q => q.dy && q.dy.d), L = DM.ROYAL.d.filter(n => !u.includes(n)); return pick(L.length ? L : DM.ROYAL.d); };
-  const tell = (G, o, x) => { if (DM.storyPush) DM.storyPush(G, { k: 'king', a: o, x }); };
+  const tell = (G, o, x) => { if (DM.storyPush) DM.storyPush(G, { k: 'king', a: o, x, pv: DM.storyFor(G, o, 1) }); };   // pv: chi lo sa (js/notizie.js)
 
   // ---- sale al potere ----
   function rule(G, o, z, r0) {
@@ -75,7 +75,8 @@
     });
   };
   // il governo è cambiato (js/governo.js); coup: col colpo di stato cambia anche la dinastia
-  function gov(G, o, coup) {
+  function gov(G, o, coup) { const m = change(G, o, coup); DM.realmNews(G, o, m); return m; }
+  function change(G, o, coup) {
     const S = G.players[o].dy;
     if (!on(G) || !S || (S.t === kind(G, o) && !(coup && S.t === 'mon'))) return '';
     const d = S.d, K = start(G, o), N = G.players[o].dy;
@@ -125,6 +126,11 @@
 
   // ---- all'inizio del turno ----
   DM.dyTurn = function (G, o) {
+    const m = turn(G, o);
+    DM.realmNews(G, o, m.replace(' Puoi scegliere l’erede.', ''));
+    return m;
+  };
+  function turn(G, o) {
     if (!on(G)) return '';
     DM.dyScan(G);
     const S = live(G, o) ? G.players[o].dy : null, r = rn(G), msgs = [];
@@ -145,7 +151,7 @@
       msgs.push('👶 È nat' + (z.f ? 'a la principessa ' : 'o il principe ') + z.n + ' (' + trait(z.t).ico + ' ' + DM.traitName(z) + ')' + (S.kids.length === 1 ? ': è l’erede al trono.' : '. Puoi scegliere l’erede.'));
     }
     return msgs.map(m => ' ' + m).join('');
-  };
+  }
   const end0 = DM.endTurn;
   DM.endTurn = function (G) {
     const r = end0.apply(this, arguments);

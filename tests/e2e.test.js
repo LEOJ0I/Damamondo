@@ -2742,7 +2742,7 @@ test('🧪 👑 Regni: 🌍 i coloni in un altro regno: si chiede, l’altro acc
   await p.touchscreen.tap(at[0], at[1]);
   await p.waitForSelector('[data-act=colcall]');
   const info = await p.locator('#info').textContent();
-  assert.match(info, /4 gruppi di tuoi coloni/); assert.doesNotMatch(info, /integrati/);
+  assert.match(info, /4 gruppi di tuoi coloni/); assert.doesNotMatch(info, /integrati: \d|\d+ gruppi su|si sono integrati/);
   await p.locator('[data-act=colcall]').scrollIntoViewIfNeeded();
   await shot('regni-estero-3-citta', p);
   await p.click('[data-act=colcall]');
@@ -2966,6 +2966,64 @@ test('🧪 👑 Regni: 🎨 i personaggi all’inizio del turno, e le notizie le
   await B.click('#end'); await A.waitForFunction(() => DM.game.p === 0 && DM.game.round === 31); await A.waitForTimeout(700); await B.waitForTimeout(400);
   assert.match(await A.locator('#info').textContent(), /È mort[oa] (re|la regina)/);
   assert.doesNotMatch(await B.locator('body').innerText(), /mort[oa] (re|la regina)/);
+  assert.deepEqual(errs, []);
+  await ctx2.close();
+});
+
+test('🧪 👑 Regni: 👀 coi coloni si sa cosa succede negli altri regni (e con due telefoni gli altri non leggono niente)', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.names[0] = 'Generale Rosso'; G.p = 0; G.regni = 1; G.round = 25; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.dipSetup(G); DM.playGame(G, null);
+    const c = DM.capitalOf(G, 0); DM.foodTurn(G, 0); DM.ctTurn(G, 0); c.name = 'Tolosa';
+    c.inv.mon = 60000; DM.redraw();
+  });
+  await p.evaluate(() => {
+    const G = DM.game, a = DM.capitalOf(G, 0), b = DM.capitalOf(G, 1); G.bots = [null, null]; G.p = 0; a.name = 'Tolosa'; b.name = 'Velia'; b.cu = { 1: 70, 0: 30 }; b.colG = { 0: { n: 4, i: 0, u: 0 } }; a.cu = { 0: 74, 1: 26 }; a.colG = { 1: { n: 3, i: 0, u: 0 } };
+    DM.ctTurn(G, 1); DM.dyScan(G); G.players.forEach(q => { q.dy.K.r0 = 5; q.dy.K.end = 999; q.dy.kids = []; }); G.players[1].dy.K.end = 0; G.players[1].dy.kids = [{ n: 'Aimone', f: 0, t: 'sag', b: 1 }]; b.ct.g = 31; G.players[1].ct = { log: [], b: G.round, w0: 1 }; const t0 = DM.ctTargets; DM.ctTargets = (g, s) => { const t = t0(g, s); if (s === b) t.g.t = 5; return t; }; DM.redraw();
+  });
+  await p.click('#end'); await p.waitForFunction(() => DM.game.p === 1); await p.waitForTimeout(400);
+  assert.match(await p.locator('#info').textContent(), /È mort/);
+  await p.click('#end'); await p.waitForFunction(() => DM.game.p === 0); await p.waitForTimeout(500);
+  assert.match(await p.locator('#info').textContent(), /I tuoi coloni a Velia \(la Capitale di .+\) raccontano:.*Sono arrabbiati: ⚔️ Guerrieri.*È mort.*Aimone/);
+  await shot('regni-notizie-1', p);
+  await p.evaluate(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); }); await p.waitForTimeout(300);
+  await p.locator('text=/sa cosa succede qui e in tutto il regno/').first().scrollIntoViewIfNeeded(); await shot('regni-notizie-2', p);
+  await p.evaluate(() => { DM.ui.selB = DM.capitalOf(DM.game, 1); DM.ui.msg = ''; DM.redraw(); });
+  assert.deepEqual(errs, []);
+  await ctx.close();
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const A = await ctx2.newPage(), B = await ctx2.newPage(); [A, B].forEach(q => q.on('pageerror', e => errs.push(e.message)));
+  for (const q of [A, B]) { await q.goto(URL); await q.waitForSelector('[data-m=gioca]'); await q.click('[data-m=gioca]'); await q.click('[data-m=multi]'); }
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode'); await B.fill('#mcode', await A.locator('.roomcode').innerText()); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  await A.click('[data-m=mvia]'); await B.waitForSelector('#game:not([hidden])');
+  for (const q of [A, B]) {
+    await q.waitForSelector('[data-act=kit]', { timeout: 20000 }); await q.click('[data-act=kit][data-arg="0"]');
+    await q.evaluate(() => { const G = DM.game; let xy; for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; } DM.placeCapital(G, xy[0], xy[1]); DM.redraw(); });
+  }
+  await A.waitForFunction(() => DM.game.phase === 'play' && DM.game.p === 0);
+  // online: A ha i coloni nella Capitale di B; B non ne ha
+  await A.evaluate(() => { const G = DM.game; G.regni = 1; G.round = 30; DM.storySetup(G); G.players.forEach((q, i) => { q.cu = { t: 'guer', n: 'Popolo ' + i }; }); DM.foodInit(G); DM.ctTurn(G, 0); DM.dyScan(G); G.players.forEach(q => { q.dy.K.r0 = 5; q.dy.K.end = 999; q.dy.kids = [{ n: 'Aimone', f: 0, t: 'sag', b: 1 }]; }); G.players.forEach(q => { q.dy.K.end = 30; }); const b = DM.capitalOf(G, 1); b.cu = { 1: 70, 0: 30 }; b.colG = { 0: { n: 4, i: 0, u: 0 } }; DM.redraw(); });
+  // una legge la legge solo chi la fa
+  await A.click('[data-side=ecoP]'); await A.waitForSelector('[data-act=laws]'); await A.click('[data-act=laws]'); await A.click('[data-act=lawt][data-arg=tasse]'); await A.waitForTimeout(400);
+  assert.match(await A.locator('body').innerText(), /Tasse alte: approvata/); assert.ok(await B.evaluate(() => DM.lawsOf(DM.game, 0).on.tasse) > 0); assert.doesNotMatch(await B.locator('body').innerText(), /approvata/);
+  await A.keyboard.press('Escape'); await A.waitForSelector('#side', { state: 'hidden' });
+  await A.click('#end'); await B.waitForFunction(() => DM.game.p === 1 && DM.game.regni); await B.waitForTimeout(600);
+  assert.match(await B.locator('#info').textContent(), /È mort/); assert.doesNotMatch(await A.locator('body').innerText(), /È mort/);
+  await B.click('#end'); await A.waitForFunction(() => DM.game.p === 0 && DM.game.round === 31); await A.waitForTimeout(700); await B.waitForTimeout(400);
+  const ta = await A.locator('#info').textContent();
+  assert.match(ta, /I tuoi coloni nella Capitale di .+ raccontano:.*È mort/); assert.match(ta, /in vigore: .*Tasse/);
+  assert.doesNotMatch(await B.locator('body').innerText(), /in vigore|raccontano/);
+  // la Storia: A sa di tutti e due i re, B solo del suo
+  const n = q => q.evaluate(() => { DM.openStory(); const t = document.getElementById('storyBody').textContent; return (t.match(/[Mm]orì/g) || []).length; });
+  assert.deepEqual([await n(A), await n(B)], [2, 1]);
   assert.deepEqual(errs, []);
   await ctx2.close();
 });

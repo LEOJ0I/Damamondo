@@ -28,7 +28,7 @@
   let lastHuman = -1;
   DM.viewer = H => {
     if (DM.Online && DM.Online.inGame && H === DM.game && DM.Online.seat >= 0) return DM.Online.seat;
-    if (!H || !H.bat || !DM.isBot) return H.p;
+    if (!H || !(H.bat || H.regni) || !DM.isBot) return H.p;   // (Regni: nel turno di un bot non si guarda coi suoi occhi)
     if (!DM.isBot(H, H.p)) { lastHuman = H.p; return H.p; }
     const hs = H.players.map((q, i) => i).filter(i => !DM.isBot(H, i));
     return hs.length ? (hs.includes(lastHuman) ? lastHuman : hs[0]) : H.p;
@@ -67,7 +67,7 @@
     DM.draw($('c'), G, ui, view(), ui.Z);
     if (DM.trophyCheck) DM.trophyCheck(G);   // trofei: controlla lo stato (prima del salvataggio, che tiene i conteggi della partita)
     hud(); info(); eco(); reserveMenu(); legend(); buttons();
-    if (online()) DM.Online.afterRender(G, ui.msg);   // online: la mia mossa va agli altri
+    if (online()) DM.Online.afterRender(G, ui.msg && ui.msg === ui.priv ? '' : ui.msg);   // online: la mia mossa va agli altri
     // online, capo: tocca a chi si è scollegato → richiesta sullo schermo (aspettare o far giocare un bot)
     if (online() && DM.Online.role === 'host' && waitNet() && / scollegato$/.test(DM.Online.seatNote(G.p))) {
       const k = G.round + ':' + G.p;
@@ -169,13 +169,16 @@
       (no >= 1 ? `<small class="why">${L.length ? 'Non crede a niente il ' + cuPc(no) + '%' : 'Qui non c’è ancora una religione'}</small>` : '') +
       (st ? `<small class="why">La religione del regno: ${esc(st.R.n)} (${cuPc(st.v)}%)</small>` : '') + '</div>';
   }
+  // 👀 chi legge le notizie di questa città (js/notizie.js): lo vede il padrone
+  const spyLine = s => { const L = DM.spies(G, s).map(o => esc(G.names[o])); return L.length ? `<small class="why warn">👀 ${L.join(', ')} ${L.length === 1 ? 'sa' : 'sanno'} cosa succede qui${s.k === 'cap' ? ' e in tutto il regno' : ''}: ${L.length === 1 ? 'i suoi coloni sono' : 'i loro coloni sono'} più del ${DM.NW.pct}%.</small>` : ''; };
   // 🏛️ i gruppi di coloni stranieri: il padrone vede quanti si sono integrati, chi li ha mandati no
   function colGroupLines(s) {
     const me = viewer(), n = k => k + (k === 1 ? ' gruppo' : ' gruppi');
     return Object.keys(s.colG || {}).map(Number).filter(o => o !== s.o && (s.o === me || o === me)).map(o => {
       const g = s.colG[o];
-      return `<small class="why">🧳 ${o === me ? n(g.n) + ' di tuoi coloni' : n(g.n) + ' di coloni di ' + esc(G.names[o]) + (g.i || DM.lawOn(G, me, 'integ') ? ' · 🏛️ integrati: ' + g.i + ' su ' + g.n : '')}</small>`;
-    }).join('');
+      return `<small class="why">🧳 ${o === me ? n(g.n) + ' di tuoi coloni' : n(g.n) + ' di coloni di ' + esc(G.names[o]) + (g.i || DM.lawOn(G, me, 'integ') ? ' · 🏛️ integrati: ' + g.i + ' su ' + g.n : '')}</small>` +
+        (o === me ? `<small class="why">👀 Sopra il ${DM.NW.pct}% i coloni ti raccontano cosa succede qui${s.k === 'cap' ? ' e in tutto il regno' : ''} (quelli integrati no).</small>` : '');
+    }).join('') + (s.o === me ? spyLine(s) : '');
   }
   // 📣 nella città di un altro regno: chi ha mandato i coloni può chiamare la rivolta
   function colCallUI(s) {
@@ -195,7 +198,7 @@
         `<button type="button" data-act="colgo" data-arg="${t.s.id}"${t.err || t.wait ? ' disabled' : ''}>${t.s.o !== s.o ? 'Chiedi' : 'Manda'}</button></div>`;
     };
     h += T.length ? T.map(line).join('') : '<p class="req">Non hai un’altra città dove mandarli.</p>';
-    if (F.length) h += `<b>🌍 Negli altri regni</b><small>Il padrone deve accettare. Entrare costa ${DM.fmtN(DM.CO.fee)} soldi (niente se ha la legge Integrazione). ${o === s.o ? `Se lì superate il ${DM.CO.call}% puoi chiamare la rivolta.` : 'Non sono del tuo popolo: non potrai chiamarli alla rivolta.'}</small>` + F.map(line).join('');
+    if (F.length) h += `<b>🌍 Negli altri regni</b><small>Il padrone deve accettare. Entrare costa ${DM.fmtN(DM.CO.fee)} soldi (niente se ha la legge Integrazione). ${o === s.o ? `Sopra il ${DM.NW.pct}% ti raccontano cosa succede lì (dalla Capitale, in tutto il regno); sopra il ${DM.CO.call}% puoi chiamare la rivolta.` : 'Non sono del tuo popolo: non potrai chiamarli alla rivolta.'}</small>` + F.map(line).join('');
     if (war) h += '<small>⚔️ Dove sei in guerra non puoi mandare coloni.</small>';
     return h + '</div>';
   }
@@ -1334,7 +1337,7 @@
     colcall: id => { const s = DM.siteById(G, id); ui.msg = `<p class="req">📣 Chiami alla rivolta i tuoi coloni a ${esc(s.name || DM.nameOf(s.k))}? Lo sapranno tutti. Se resistono ${DM.RIV.hold} giri la città passa a te; se perdono, quei coloni non si ribellano più.</p>` + row(btn('colcallyes', 'Sì, rivolta', id, 'warn') + btn('colcallno', 'No')); },
     colcallyes: id => { const r = DM.colCall(G, DM.siteById(G, id)); ui.msg = esc(r.err || r.msg); seenNews(); },
     colcallno: () => { ui.msg = ''; },
-    colgo: id => { const r = DM.colSend(G, ui.selB, DM.siteById(G, id)); ui.msg = esc(r.err || r.msg); if (!r.err) { ui.colo = 0; ui.more = false; } },
+    colgo: id => { const r = DM.colSend(G, ui.selB, DM.siteById(G, id)); ui.msg = ui.priv = esc(r.err || r.msg); if (!r.err) { ui.colo = 0; ui.more = false; } },
     demoyes: id => { delete ui.demo; const s = DM.siteById(G, id); ui.msg = DM.demolish(G, s); if (!G.sites.includes(s)) { ui.selB = null; ui.more = false; } },
     // 🧪 guerra e pace
     dipwar: o => { ui.dipWar = +o; },
@@ -1365,12 +1368,13 @@
     namestate: () => { ui.naming = { k: 'state' }; ui.nameVal = G.names[G.p]; ui.nameFocus = true; ui.msg = ''; },
     namedyn: () => { const S = DM.dyOf(G, G.p); if (!S || !S.d) return; ui.naming = { k: 'state', dy: 1 }; ui.nameVal = S.d; ui.nameFocus = true; ui.msg = ''; },
     dyn: () => { ui.dynOpen = !ui.dynOpen; },
-    heir: i => { const r = DM.dyHeir(G, +i); ui.msg = r.err || r.msg; },
+    heir: i => { const r = DM.dyHeir(G, +i); ui.msg = ui.priv = r.err || r.msg; },   // ui.priv: online non va agli altri telefoni
     namecancel: () => { ui.naming = null; },
     nameok: () => {
       const n = ui.naming, v = $('nameIn') ? $('nameIn').value : ui.nameVal || '';
       if (!n) return;
       ui.msg = n.dy ? DM.dyRename(G, v) : n.re ? DM.relRename(G, n.re, v) : n.k === 'state' ? DM.nameState(G, G.p, v) : DM.nameSite(G, DM.siteById(G, n.id), v);
+      if (n.dy || n.re) ui.priv = ui.msg;
       seenNews();
       if (/non va bene|C’è già/.test(ui.msg)) { ui.nameVal = v; ui.nameFocus = true; } else ui.naming = null;
     },
@@ -1457,16 +1461,16 @@
     done: () => { resetModes(); ui.msg = ''; },
     gov: () => { ui.govOpen = !ui.govOpen; ui.govAsk = ''; },
     govask: k => { ui.govAsk = k; },
-    govyes: k => { ui.govAsk = ''; const r = DM.govSet(G, k); ui.msg = r.err || r.msg; },
+    govyes: k => { ui.govAsk = ''; const r = DM.govSet(G, k); ui.msg = ui.priv = r.err || r.msg; },
     laws: () => { ui.lawsOpen = !ui.lawsOpen; },
     // 🎭 la scelta della cultura
     cupick: k => { ui.cuN = $('cuName').value.trim(); ui.cuT = k; ui.cuErr = ''; },
     curnd: () => { ui.cuT = DM.CULTURES[Math.floor(Math.random() * DM.CULTURES.length)].k; let n = ui.cuN; for (let i = 0; i < 20 && n === ui.cuN; i++) n = DM.cuFreeName(G, G.p); ui.cuN = n; ui.cuErr = ''; },
     cuok: () => { const r = DM.cuChoose(G, G.p, ui.cuT, $('cuName').value); if (r.err) { ui.cuN = $('cuName').value.trim(); ui.cuErr = r.err; } else { ui.cuErr = ''; ui.msg = r.msg; } },
     lawask: k => { ui.lawAsk = k; },
-    lawdec: k => { ui.lawAsk = ''; const r = DM.lawToggle(G, k, true); ui.msg = r.err || r.msg; },
-    lawt: k => { const r = DM.lawToggle(G, k); ui.msg = r.err || r.msg; },
-    justice: () => { const r = DM.justice(G, ui.selB); ui.msg = r.err || r.msg; },
+    lawdec: k => { ui.lawAsk = ''; const r = DM.lawToggle(G, k, true); ui.msg = ui.priv = r.err || r.msg; },
+    lawt: k => { const r = DM.lawToggle(G, k); ui.msg = ui.priv = r.err || r.msg; },
+    justice: () => { const r = DM.justice(G, ui.selB); ui.msg = ui.priv = r.err || r.msg; },
     bank: () => { if (ui.selB) ui.bubbleOff = 's' + ui.selB.id; openSide('ecoP'); const e = $('bancoBox'); if (e && !e.hidden) setTimeout(() => e.scrollIntoView({ block: 'start' }), 0); },
     shopopen: () => { if (ui.selB) ui.bubbleOff = 's' + ui.selB.id; openSide('ecoP'); setTimeout(() => { const e = $('shop'); if (e) e.previousElementSibling.scrollIntoView({ block: 'start' }); }, 0); },
     resopen: () => { openRes(true); return true; },

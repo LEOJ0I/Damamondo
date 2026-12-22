@@ -444,7 +444,7 @@
     const seen = {}, warOf = {}, placeOf = {}, bseen = {};   // seen: i nomi delle guerre già usati («La seconda guerra di…»); warOf: il nome della guerra in corso tra due stati
     const names = lastNames = [];
     const st0 = S.ev.find(e => e.k === 'start'), capName = q => { const z = st0 && st0.st.find(c => c[0] === q); return z ? z[1] : G.names[q]; };
-    const E = S.ev;
+    const E = S.ev, who = DM.viewer ? DM.viewer(G) : G.p;
     const say = (e, text) => {
       if (!text) return;
       const lead = /^\{[ABNL]\}/;
@@ -466,6 +466,7 @@
     };
     for (let i = 0; i < E.length; i++) {
       const e = E[i];
+      if (e.pv && G.phase === 'play' && !e.pv.includes(who)) continue;   // 🧪 👑 Regni: chi non lo sa lo legge alla fine (js/notizie.js)
       if (e.k === 'start') {
         const L = e.st.map(([o, c]) => G.names[o] + ', con capitale ' + c);
         say(e, pick(e.st.length > 1 ? T.start : T.start1, i, e.r).replace('{L}', and(L)).replace('{n}', e.st.length));

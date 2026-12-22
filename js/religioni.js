@@ -78,7 +78,9 @@
     if (!n) return 'Questo nome non va bene: provane un altro.';
     if (G.rel.some(z => z !== R && z.n.toLowerCase() === n.toLowerCase())) return 'C’è già una religione con questo nome.';
     const old = R.n; R.n = n;
-    if (old !== n) DM.addNews(G, '🕯️', '«' + old + '» ora si chiama «' + n + '».');
+    // lo sa chi ce l'ha in una sua città (o ha i coloni dove è nata)
+    const to = G.players.map((q, i) => i).filter(i => i !== G.p && (DM.spies(G, DM.siteById(G, R.c)).includes(i) || G.sites.some(s => s.o === i && s.rel && s.rel[id] > 0)));
+    if (old !== n && to.length) DM.addNews(G, '🕯️', '«' + old + '» ora si chiama «' + n + '».', to);
     return '🕯️ Ora si chiama «' + n + '».';
   };
 
@@ -122,11 +124,11 @@
       if (DM.rand() < DM.relChance(G, s)) {
         const R = DM.relBorn(G, s);
         msgs.push('🕯️ A ' + nm(s) + ' nasce una religione: «' + R.n + '»! ' + giftText(R) + '.');
-        DM.addNews(G, '🕯️', 'A ' + nm(s) + ' (' + G.names[o] + ') nasce una religione: «' + R.n + '». ' + giftText(R) + '.', G.players.map((q, i) => i).filter(i => i !== o && !G.players[i].out));
+        DM.cityNews(G, s, '🕯️ Nasce una religione: «' + R.n + '». ' + giftText(R) + '.');
       }
       const L = DM.relList(G, s), top = L[0];
-      L.filter(z => near[z.id] && !had.includes(String(z.id))).forEach(z => msgs.push('🕯️ «' + z.R.n + '» arriva a ' + nm(s) + ' da una città vicina.'));
-      if (top && top0 && top.id !== top0.id) msgs.push('🕯️ A ' + nm(s) + ' ora la religione più diffusa è «' + top.R.n + '».');
+      L.filter(z => near[z.id] && !had.includes(String(z.id))).forEach(z => { msgs.push('🕯️ «' + z.R.n + '» arriva a ' + nm(s) + ' da una città vicina.'); DM.cityNews(G, s, '🕯️ Arriva «' + z.R.n + '» da una città vicina.'); });
+      if (top && top0 && top.id !== top0.id) { msgs.push('🕯️ A ' + nm(s) + ' ora la religione più diffusa è «' + top.R.n + '».'); DM.cityNews(G, s, '🕯️ Ora la religione più diffusa è «' + top.R.n + '».'); }
       life(G, s);
     });
     return msgs.length ? ' ' + msgs.join(' ') : '';
@@ -134,7 +136,8 @@
   const endTurn0 = DM.endTurn;
   DM.endTurn = function (G) {
     const r = endTurn0.apply(this, arguments);
-    return on(G) && typeof r === 'string' ? r + DM.relTurn(G, G.p) : r;
+    if (on(G)) DM.tellOnly(G, G.p, DM.relTurn(G, G.p));   // lo legge solo il padrone (js/alliance.js)
+    return r;
   };
 
   // ---- i doni ----

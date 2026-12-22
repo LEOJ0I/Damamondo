@@ -1540,6 +1540,16 @@ scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come 
 - Personaggi e notizie della dinastia li legge **solo il padrone**, anche online (DM.tellOnly). I bot non hanno personaggi.
 - Generali e inventori con un bonus: per ora no, il sovrano fa già quella parte.
 
+**👀 Chi sa cosa succede negli altri regni: deciso (idea del giocatore) e FATTO il 23 dicembre (js/notizie.js)**
+- Le notizie di una **città** (classi arrabbiate, disordini, scioperi, proteste, fame, religioni) le legge il padrone e chi
+  lì ha **coloni non integrati sopra il 20%** della gente. Quelle del **regno** (morte del re, eredi, elezioni, leggi) chi li
+  ha nella **Capitale**. Scala: **20% sai, 30% puoi chiamare la rivolta**.
+- Restano per tutti: guerre, rivolte scoppiate, colpi di stato, cambi di governo, città che cambiano padrone.
+- I personaggi li legge solo il padrone. La Storia segue la stessa regola; a fine partita si svela tutto a tutti.
+- Il padrone vede nella città «👀 … sa cosa succede qui». Si difende rifiutando i coloni o con Integrazione.
+- Si leggono all'inizio del proprio turno («👀 I tuoi coloni a … raccontano: …»), al massimo 12 notizie.
+- Il nome per ora resta **coloni** (il giocatore pensava anche a «immigrati» o «migranti»: si può ancora cambiare).
+
 **Come (proposte di Claude, da decidere):**
 - Ogni sovrano ha una caratteristica (per esempio «saggio»: popolo più contento; «guerriero»: truppe più forti). Quando
   muore sale l'erede; se è un bambino c'è la reggenza; se manca l'erede scoppia una crisi di successione (uno dei pochi

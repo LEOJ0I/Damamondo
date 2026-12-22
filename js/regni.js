@@ -665,7 +665,7 @@
           const before = s.pop;
           s.pop = Math.max(Math.round(POP(s.k) * FD.minPop), Math.round(s.pop * (1 - FD.lose)));
           s.fame = 1; delete s.grew;
-          if (before > s.pop) msgs.push('🍞 Fame a ' + (s.name || DM.nameOf(s.k)) + ': ' + DM.fmtN(before - s.pop) + ' abitanti in meno.');
+          if (before > s.pop) { msgs.push('🍞 Fame a ' + (s.name || DM.nameOf(s.k)) + ': ' + DM.fmtN(before - s.pop) + ' abitanti in meno.'); DM.cityNews(G, s, '🍞 C’è fame: ' + DM.fmtN(before - s.pop) + ' abitanti in meno.'); }
         } else {
           delete s.fame;
           const lim = DM.popLimit(G, s);   // 🏘️ il limite degli abitanti (i Quartieri); chi è già sopra non perde nessuno
@@ -697,7 +697,7 @@
       const g = need > 0 ? Math.floor(have / need) : 99, main = n.sites.find(s => s.k === 'cap') || n.sites[0];
       if (g < 6 + w) msgs.push('❄️ Mancano ' + w + (w === 1 ? ' giro' : ' giri') + ' all’inverno: la scorta di ' + (main.name || DM.nameOf(main.k)) + ' basta per ' + g + (g === 1 ? ' giro' : ' giri') + '.');
     });
-    if (seasonOf(G) !== seasonOf(G, (G.round || 1) - 1) && G.p === o && o === G.players.findIndex(q => !q.out)) msgs.unshift(DM.regniDate(G).icon + ' Comincia l’' + (seasonOf(G) === 'est' ? 'estate' : seasonOf(G) === 'aut' ? 'autunno' : seasonOf(G) === 'inv' ? 'inverno' : 'primavera') + '.');
+    if (seasonOf(G) !== seasonOf(G, (G.round || 1) - 1) && G.p === o) msgs.unshift(DM.regniDate(G).icon + ' Comincia l’' + (seasonOf(G) === 'est' ? 'estate' : seasonOf(G) === 'aut' ? 'autunno' : seasonOf(G) === 'inv' ? 'inverno' : 'primavera') + '.');
     if (DM.isBot && DM.isBot(G, o)) botFarm(G, o);
     return msgs.length ? ' ' + msgs.join(' ') : '';
   };
@@ -1106,7 +1106,8 @@
   const endTurn0 = DM.endTurn;
   DM.endTurn = function (G) {
     const r = endTurn0.apply(this, arguments);
-    return G.regni && G.phase === 'play' ? r + DM.foodTurn(G, G.p) + DM.tradeTurn(G, G.p) : r;
+    if (G.regni && G.phase === 'play') DM.tellOnly(G, G.p, DM.foodTurn(G, G.p) + DM.tradeTurn(G, G.p));   // lo legge solo il padrone (js/alliance.js)
+    return r;
   };
   // da lontano, sulle proprie città: la scorta in giri (verde, gialla, rossa)
   DM.drawFoodBadges = function (cx, G, Z) {

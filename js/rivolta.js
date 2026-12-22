@@ -123,14 +123,16 @@
   // ⚒️ lo sciopero, 💰 i Mercanti che se ne vanno, 👑 il colpo di stato; gli altri: subito i ribelli
   function outbreak(G, s, k) {
     const r = rn(G), o = s.o;
-    if (k === 'l') { s.riv = { k, st: r, o }; return '✊ Sciopero a ' + nm(G, s) + '! Miniere e Officine ferme. Se entro ' + RV.strike + ' giri la rabbia non scende a ' + DM.CT.anger.red + ' o meno, arrivano i ribelli.'; }
+    if (k === 'l') { s.riv = { k, st: r, o }; DM.cityNews(G, s, '✊ Comincia uno sciopero: Miniere e Officine ferme.'); return '✊ Sciopero a ' + nm(G, s) + '! Miniere e Officine ferme. Se entro ' + RV.strike + ' giri la rabbia non scende a ' + DM.CT.anger.red + ' o meno, arrivano i ribelli.'; }
     if (k === 'm') {   // la rendita arriva ogni 10 giri: restano via almeno fino alla prossima, se no non si sentirebbe
       const until = r + Math.max(RV.gone, 10 - ((r - (s.r0 || 0)) % 10));
       s.riv = { k, mg: until, o };
+      DM.cityNews(G, s, '💸 I Mercanti se ne vanno, fino al giro ' + until + '.');
       return '💸 I Mercanti se ne vanno da ' + nm(G, s) + ': fino al giro ' + until + ' la rendita e il Mercato danno metà soldi.';
     }
     if (k === 'p') {
       s.riv = { k, pr: r + RV.prot, o };
+      DM.cityNews(G, s, '🙏 I Sacerdoti protestano.');
       return '🙏 Proteste dei Sacerdoti a ' + nm(G, s) + '! Per ' + RV.prot + ' giri la rabbia sale di ' + RV.protAnger + ' nelle tue città vicine.';
     }
     if (k === 'n' && s.k === 'cap') {
@@ -154,6 +156,7 @@
   function crushed(G, s) {
     const k = s.riv.k, c = cls(k), by = s.riv.by;
     over(G, s);
+    if (by === undefined) DM.cityNews(G, s, '⚔️ La rivolta è finita con la forza.');
     if (by !== undefined) { DM.addNews(G, '⚔️', 'La rivolta dei coloni a ' + nm(G, s) + ' è finita: i ribelli sono stati battuti.', [s.o, by]); return; }
     drop(s, k, RV.force);
     G.sites.forEach(z => { if (z !== s && isCity(z) && z.o === s.o && !z.ab) drop(z, k, RV.others); });
@@ -245,7 +248,7 @@
         const v = s.riv;
         if (!A.red) {
           v.c++;
-          if (v.c >= RV.calm) { const mu = DM.rebUnits(G, s).filter(u => u.mut !== undefined).length; sendHome(G, s); over(G, s); msgs.push('🕊️ A ' + nm(G, s) + ' i ribelli tornano a casa: la rivolta è finita con le buone.' + (mu ? ' Tornano con te anche gli ammutinati: ' + mu + '.' : '')); }
+          if (v.c >= RV.calm) { const mu = DM.rebUnits(G, s).filter(u => u.mut !== undefined).length; sendHome(G, s); over(G, s); DM.cityNews(G, s, '🕊️ La rivolta è finita con le buone.'); msgs.push('🕊️ A ' + nm(G, s) + ' i ribelli tornano a casa: la rivolta è finita con le buone.' + (mu ? ' Tornano con te anche gli ammutinati: ' + mu + '.' : '')); }
           else msgs.push('🕊️ A ' + nm(G, s) + ' la gente si calma: se resta così, il prossimo giro i ribelli tornano a casa.');
           return;
         }
@@ -255,26 +258,28 @@
         else msgs.push('🔥 A ' + nm(G, s) + ' ci sono ancora ' + nReb(DM.rebUnits(G, s).length) + ': ' + (RV.hold - v.h === 1 ? 'manca 1 giro' : 'mancano ' + (RV.hold - v.h) + ' giri') + ' e la città diventa indipendente.');
       } else if (s.riv && s.riv.st !== undefined) {   // lo sciopero
         const left = s.riv.st + RV.strike - rn(G);
-        if (!A.red) { over(G, s); msgs.push('🕊️ Lo sciopero a ' + nm(G, s) + ' è finito: si torna al lavoro.'); }
+        if (!A.red) { over(G, s); DM.cityNews(G, s, '🕊️ Lo sciopero è finito.'); msgs.push('🕊️ Lo sciopero a ' + nm(G, s) + ' è finito: si torna al lavoro.'); }
         else if (left <= 0) msgs.push(DM.startRevolt(G, s, 'l'));
         else msgs.push('✊ A ' + nm(G, s) + ' continua lo sciopero: tra ' + left + (left === 1 ? ' giro' : ' giri') + ' arrivano i ribelli.');
       } else if (s.riv && s.riv.mg !== undefined) {
-        if (rn(G) > s.riv.mg) { over(G, s); msgs.push('💰 I Mercanti tornano a ' + nm(G, s) + '.'); }
+        if (rn(G) > s.riv.mg) { over(G, s); DM.cityNews(G, s, '💰 I Mercanti sono tornati.'); msgs.push('💰 I Mercanti tornano a ' + nm(G, s) + '.'); }
       } else if (s.riv && s.riv.pr !== undefined) {
-        if (!A.red || rn(G) >= s.riv.pr) { over(G, s); msgs.push('🙏 Le proteste dei Sacerdoti a ' + nm(G, s) + ' sono finite.'); }
+        if (!A.red || rn(G) >= s.riv.pr) { over(G, s); DM.cityNews(G, s, '🙏 Le proteste dei Sacerdoti sono finite.'); msgs.push('🙏 Le proteste dei Sacerdoti a ' + nm(G, s) + ' sono finite.'); }
       } else if (s.riv && s.riv.cp !== undefined) {
         if (rn(G) >= s.riv.cp) {
           over(G, s);
           G.sites.forEach(z => { if (isCity(z) && z.o === o && !z.ab && z.ct) z.ct.n = Math.max(z.ct.n, RV.coupJoy); });
+          DM.cityNews(G, s, '👑 Il colpo di stato è finito.');
           msgs.push('👑 Il colpo di stato è finito: la Capitale riprende a lavorare, i Nobili sono contenti e puoi fare di nuovo le leggi.');
         }
       } else if (s.riv) {
-        if (!A.red) { delete s.riv; msgs.push('🕊️ I disordini a ' + nm(G, s) + ' sono finiti.'); }
+        if (!A.red) { delete s.riv; DM.cityNews(G, s, '🕊️ I disordini sono finiti.'); msgs.push('🕊️ I disordini a ' + nm(G, s) + ' sono finiti.'); }
         else if (rn(G) >= s.riv.at) msgs.push(outbreak(G, s, rebel(G, s)));
         else s.riv.k = rebel(G, s);
       } else if (A.red && DM.riotSoon(G, s)) {
         const k = rebel(G, s), c = cls(k), T = DM.ctTargets(G, s)[k], why = T.why.filter(w => w[0] === '−')[0];
         s.riv = { k, o, at: rn(G) + 1 + Math.min(2, Math.floor(DM.rand() * 3)) };
+        DM.cityNews(G, s, '⚠️ Disordini! I più arrabbiati: ' + c.ico + ' ' + c.name + '.');
         msgs.push('⚠️ Disordini a ' + nm(G, s) + '! I più arrabbiati: ' + c.ico + ' ' + c.name + (why ? ' (' + why.slice(1).replace(/^\d+ /, '') + ')' : '') + '. Porta la rabbia a ' + DM.CT.anger.red + ' o meno, o entro 3 giri ' + will(s, k) + '.');
       }
     });
@@ -283,7 +288,8 @@
   const end0 = DM.endTurn;
   DM.endTurn = function (G) {
     const r = end0.apply(this, arguments);
-    return on(G) && typeof r === 'string' ? r + DM.rivTurn(G, G.p) : r;
+    if (on(G)) DM.tellOnly(G, G.p, DM.rivTurn(G, G.p));   // lo legge solo il padrone (js/alliance.js)
+    return r;
   };
 
   // ---- con i ribelli in città (o durante il colpo di stato) non si produce niente: soldi, cibo dei campi, Officine ----

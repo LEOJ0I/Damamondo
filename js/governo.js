@@ -108,11 +108,13 @@
     const S = G.players[o].gov, r = rn(G), m = Math.round(DM.govMean(G, o));
     if (!S.el) S.el = r + GV.el;
     if (S.weak && S.weak === r) return ' 🗳️ Il governo è di nuovo forte: si possono fare leggi nuove.';
+    if (r === S.el - GV.elSoon) DM.realmNews(G, o, '🗳️ Tra ' + GV.elSoon + ' giri ci sono le elezioni.');
     if (r === S.el - GV.elSoon) return ' 🗳️ Tra ' + GV.elSoon + ' giri ci sono le elezioni: la media del regno è ' + m + ', per vincere serve ' + GV.calm + '.';
     if (r < S.el) return '';
     S.el = r + GV.el;
     const win = DM.govMean(G, o) >= GV.calm;
-    if (DM.storyPush) DM.storyPush(G, { k: 'elez', a: o, c: win ? 1 : 0 });
+    if (DM.storyPush) DM.storyPush(G, { k: 'elez', a: o, c: win ? 1 : 0, pv: DM.storyFor(G, o, 1) });
+    DM.realmNews(G, o, '🗳️ ' + G.names[o] + (win ? ' ha vinto le elezioni.' : ' ha perso le elezioni: niente leggi nuove fino al giro ' + (r + GV.weak) + '.'));
     if (win) return ' 🗳️ Hai vinto le elezioni (media del regno ' + m + ')! Le prossime: giro ' + S.el + '.';
     S.weak = r + GV.weak;
     return ' 🗳️ Hai perso le elezioni (media del regno ' + m + ', ne serviva ' + GV.calm + '): niente leggi nuove fino al giro ' + S.weak + '. Il regno resta tuo.';
@@ -120,7 +122,8 @@
   const end0 = DM.endTurn;
   DM.endTurn = function (G) {
     const r = end0.apply(this, arguments);
-    return on(G) && typeof r === 'string' ? r + DM.govTurn(G, G.p) : r;
+    if (on(G)) DM.tellOnly(G, G.p, DM.govTurn(G, G.p));   // lo legge solo il padrone (js/alliance.js)
+    return r;
   };
   // ---- i vantaggi ----
   const cost0 = DM.costOf;

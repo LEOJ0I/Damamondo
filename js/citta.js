@@ -312,7 +312,8 @@
   const endTurn0 = DM.endTurn;
   DM.endTurn = function (G) {
     const r = endTurn0.apply(this, arguments);
-    return on(G) ? (r || '') + DM.cityTurn(G, G.p) : r;
+    if (on(G)) DM.tellOnly(G, G.p, DM.cityTurn(G, G.p));   // lo legge solo il padrone (js/alliance.js)
+    return r;
   };
 
   // 🪖 dalla città con la Caserma si schiera fino a 1,5 cm (invece di 1)

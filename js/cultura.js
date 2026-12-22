@@ -88,14 +88,15 @@
       const m0 = DM.cuList(G, s)[0].o;
       DM.cuAdd(s, o, DM.cuSpeed(G, s));
       if (s.cu[o] >= 100) delete s.cuQ;
-      if (m0 !== o && DM.cuList(G, s)[0].o === o) msgs.push('🎭 A ' + (s.name || DM.nameOf(s.k)) + ' la tua cultura ora è la più diffusa.');
+      if (m0 !== o && DM.cuList(G, s)[0].o === o) { msgs.push('🎭 A ' + (s.name || DM.nameOf(s.k)) + ' la tua cultura ora è la più diffusa.'); DM.cityNews(G, s, '🎭 Ora i più numerosi sono i ' + DM.cuName(G, o) + '.'); }
     });
     return msgs.length ? ' ' + msgs.join(' ') : '';
   };
   const endTurn0 = DM.endTurn;
   DM.endTurn = function (G) {
     const r = endTurn0.apply(this, arguments);
-    return on(G) && typeof r === 'string' ? r + DM.cuTurn(G, G.p) : r;
+    if (on(G)) DM.tellOnly(G, G.p, DM.cuTurn(G, G.p));   // lo legge solo il padrone (js/alliance.js)
+    return r;
   };
 
   // ---- i bonus ----

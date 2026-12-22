@@ -108,7 +108,7 @@
     if (!L.length || DM.rand() >= PG.backP) return '';
     const z = pick(L), s = DM.siteById(G, z.c), B = DM.PG_BACK[z.j], x = { n: z.n, f: z.f, city: nm(s) }, bad = !!s.fame;
     z.r = rn(G); z.s++;
-    if (!bad && !z.h && DM.storyPush && rn(G) - (Q.st === undefined ? -99 : Q.st) >= PG.story) { z.h = 1; Q.st = rn(G); DM.storyPush(G, { k: 'king', a: o, x: DM.pgFill(B.st, x) }); }
+    if (!bad && !z.h && DM.storyPush && rn(G) - (Q.st === undefined ? -99 : Q.st) >= PG.story) { z.h = 1; Q.st = rn(G); DM.storyPush(G, { k: 'king', a: o, x: DM.pgFill(B.st, x), pv: DM.storyFor(G, o) }); }
     return DM.pgFill(pick(bad ? B.bad : B.ok), x);
   }
   // ---- 🎉 una storia nuova ----

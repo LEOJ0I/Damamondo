@@ -112,7 +112,7 @@
     text: (G, r) => {
       const a = DM.siteById(G, r.a), b = DM.siteById(G, r.s), cu = DM.colCulture(G, a), q = G.players[cu], t = q && q.cu && DM.CULTURES.find(z => z.k === q.cu.t), fee = DM.colFee(G, b);
       return '<b>' + esc(G.names[r.from]) + '</b> vuole mandare ' + CO.n + ' coloni a <b>' + esc(nm(b)) + '</b>: ' + esc(DM.cuName(G, cu)) + (t ? ' (' + t.ico + ' ' + t.give + ')' : '') + '. Se accetti hai ' + CO.n + ' abitanti in più' + (fee ? ' e ' + DM.fmtN(fee) + ' soldi' : ' (con Integrazione non pagano)') +
-        '. Lì passano dal ' + Math.round(share(b, cu)) + '% al ' + Math.round(DM.colAfter(b, cu, CO.n)) + '%: sopra il ' + DM.CU.min + '% ti danno metà del loro pro, sopra il ' + CO.call + '% possono ribellarsi.';
+        '. Lì passano dal ' + Math.round(share(b, cu)) + '% al ' + Math.round(DM.colAfter(b, cu, CO.n)) + '%: sopra il ' + DM.CU.min + '% ti danno metà del loro pro' + (cu === r.from ? ' e raccontano le tue notizie a chi li manda' : '') + ', sopra il ' + CO.call + '% possono ribellarsi.';
     },
     yes: (G, r) => {
       const a = DM.siteById(G, r.a), b = DM.siteById(G, r.s), e = DM.colError(G, a, b, r.from);
@@ -201,7 +201,8 @@
   const endTurn0 = DM.endTurn;
   DM.endTurn = function (G) {
     const r = endTurn0.apply(this, arguments);
-    return on(G) && typeof r === 'string' ? r + DM.colTurn(G, G.p) : r;
+    if (on(G)) DM.tellOnly(G, G.p, DM.colTurn(G, G.p));   // lo legge solo il padrone (js/alliance.js)
+    return r;
   };
   DM.colAnger = (G, s) => on(G) && s.colA > rn(G) ? CO.anger : 0;   // lo legge DM.ctAnger (js/contenti.js)
   // i gruppi che partono da questa città o ci arrivano

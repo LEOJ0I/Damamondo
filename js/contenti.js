@@ -183,18 +183,19 @@
         if (v >= C.red && v0 < C.red) back.push(c.ico + ' ' + c.name);
       });
       const nm = s.name || DM.nameOf(s.k);
-      if (went.length) msgs.push('😠 A ' + nm + ' sono arrabbiati: ' + went.join(', ') + '.');
-      if (back.length) msgs.push('😐 A ' + nm + ' si sono calmati: ' + back.join(', ') + '.');
+      if (went.length) { msgs.push('😠 A ' + nm + ' sono arrabbiati: ' + went.join(', ') + '.'); DM.cityNews(G, s, '😠 Sono arrabbiati: ' + went.join(', ') + '.'); }
+      if (back.length) { msgs.push('😐 A ' + nm + ' si sono calmati: ' + back.join(', ') + '.'); DM.cityNews(G, s, '😐 Si sono calmati: ' + back.join(', ') + '.'); }
       const A = DM.ctAnger && DM.ctAnger(G, s);   // 🔥 la rabbia entra o esce dal rosso
-      if (A && A.red && !s.ctR) { s.ctR = 1; if (!(DM.riotSoon && DM.riotSoon(G, s))) msgs.push('🔥 A ' + nm + ' la rabbia è alta (' + A.v + '): calma la città.'); }
-      else if (A && !A.red && s.ctR) { delete s.ctR; msgs.push('🔥 A ' + nm + ' la rabbia è scesa (' + A.v + ').'); }
+      if (A && A.red && !s.ctR) { s.ctR = 1; DM.cityNews(G, s, '🔥 La rabbia è alta (' + A.v + ').'); if (!(DM.riotSoon && DM.riotSoon(G, s))) msgs.push('🔥 A ' + nm + ' la rabbia è alta (' + A.v + '): calma la città.'); }
+      else if (A && !A.red && s.ctR) { delete s.ctR; msgs.push('🔥 A ' + nm + ' la rabbia è scesa (' + A.v + ').'); DM.cityNews(G, s, '🔥 La rabbia è scesa (' + A.v + ').'); }
     });
     return msgs.length ? ' ' + msgs.join(' ') : '';
   };
   const endTurn0 = DM.endTurn;
   DM.endTurn = function (G) {
     const r = endTurn0.apply(this, arguments);
-    return regni(G) && typeof r === 'string' ? r + DM.ctTurn(G, G.p) : r;
+    if (regni(G)) DM.tellOnly(G, G.p, DM.ctTurn(G, G.p));   // lo legge solo il padrone (js/alliance.js)
+    return r;
   };
 
   // ---- gli effetti: 😠 sotto 30 il danno, 😀 sopra 60 il premio ----
@@ -341,7 +342,7 @@
   // all'inizio del turno: le leggi che entrano in vigore e i Lavori pubblici da pagare
   function lawTurn(G, o) {
     const S = lawsOf(G, o), r = G.round || 1, msgs = [];
-    DM.LAWS.forEach(L => { if (S.on[L.k] === r) msgs.push('📜 Da oggi è in vigore: ' + L.ico + ' ' + L.name + '.'); });
+    DM.LAWS.forEach(L => { if (S.on[L.k] !== r) return; const m = '📜 Da oggi è in vigore: ' + L.ico + ' ' + L.name + '.'; msgs.push(m); DM.realmNews(G, o, m); });
     if (DM.lawOn(G, o, 'lavori')) {
       let tot = 0;
       G.sites.filter(s => isCity(s) && s.o === o && !s.ab).forEach(s => { const m = Math.min(C.law.lavoriCost, s.inv.mon || 0); s.inv.mon -= m; tot += m; });
@@ -352,7 +353,8 @@
   const endTurn1 = DM.endTurn;
   DM.endTurn = function (G) {
     const r = endTurn1.apply(this, arguments);
-    return regni(G) && typeof r === 'string' ? r + lawTurn(G, G.p) : r;
+    if (regni(G)) DM.tellOnly(G, G.p, lawTurn(G, G.p));   // lo legge solo il padrone (js/alliance.js)
+    return r;
   };
   // gli effetti
   const FOOT = k => k === 'S' || !!(DM.TROOPS[k] && DM.TROOPS[k].foot);
