@@ -267,6 +267,14 @@
   }
   DM.syncWalls = syncWalls;
 
+  // una truppa che si riposa già in Caserma, nel Porto o nell'Aeroporto (il cibo non si somma, js/regni.js)
+  const hasCas = s => isCity(s) || s.k === 'acc';
+  DM.restsHere = function (G, u) {
+    if (G.sites.some(s => hasCas(s) && DM.cityHas(G, s, 'caserma') && (s.o === u.o || (DM.allied && DM.allied(G, u.o, s.o))) && Math.hypot(s.x - u.x, s.y - u.y) <= DM.CAS.near + 1e-9)) return true;
+    const kd = (T()[u.t] || {}).kind, k = kd === 'sea' ? 'porto' : kd === 'air' ? 'aer' : '';
+    return !!k && G.sites.some(s => s.o === u.o && s.k === k && Math.hypot(s.x - u.x, s.y - u.y) <= DM.DOCK.near + 1e-9);
+  };
+
   // ======== all'inizio del turno di o: Officina, Caserma, Porto e Aeroporto ========
   DM.cityTurn = function (G, o) {
     if (!on(G)) return '';
@@ -284,8 +292,8 @@
       (G.walls || []).filter(w => w.o === o && (w.cw === s.id || DM.segD(s.x, s.y, w) < 1.5)).forEach(w => fix(w, DM.OFF.other * n, w.mx || DM.WALL.hp));
       if (tot > 0) msgs.push('🔧 ' + (n > 1 ? 'Le ' + n + ' Officine' : 'L’Officina') + ' di ' + nm(s) + ' ripar' + (n > 1 ? 'ano' : 'a') + ' ' + DM.fmtN(tot) + ' di vita.');
     });
-    // 🪖 il riposo: le truppe di o vicine a una Caserma (sua o di un alleato)
-    const cas = G.sites.filter(s => isCity(s) && DM.cityHas(G, s, 'caserma') && (s.o === o || (DM.allied && DM.allied(G, o, s.o))));
+    // 🪖 il riposo: le truppe di o vicine a una Caserma (sua o di un alleato; anche in un Accampamento)
+    const cas = G.sites.filter(s => hasCas(s) && DM.cityHas(G, s, 'caserma') && (s.o === o || (DM.allied && DM.allied(G, o, s.o))));
     let rested = 0;
     if (cas.length) G.units.filter(u => u.o === o && !u.carried && u.hp < maxU(u) && cas.some(s => Math.hypot(s.x - u.x, s.y - u.y) <= DM.CAS.near + 1e-9)).forEach(u => {
       u.hp = Math.min(maxU(u), u.hp + Math.ceil(maxU(u) * DM.CAS.heal)); rested++;
@@ -312,7 +320,7 @@
   DM.deploy = function (G, t, x, y) {
     const r = deploy0.apply(this, arguments);
     if (!on(G) || typeof r !== 'string' || !/^Troppo lontano/.test(r)) return r;
-    const c = G.sites.find(s => isCity(s) && s.o === G.p && DM.cityHas(G, s, 'caserma') && Math.hypot(s.x - x, s.y - y) <= DM.CAS.spawn + 1e-9);
+    const c = G.sites.find(s => hasCas(s) && s.o === G.p && DM.cityHas(G, s, 'caserma') && Math.hypot(s.x - x, s.y - y) <= DM.CAS.spawn + 1e-9);
     if (!c) return r;
     const old = DM.SPAWN_R[c.k];
     DM.SPAWN_R[c.k] = Math.max(old || 1, DM.CAS.spawn);

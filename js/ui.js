@@ -108,7 +108,7 @@
       return;
     }
     const c = !ui.cardAnim && !DM.FX.busy && G && G.cardsShown && G.cardsShown[0];
-    if (!c && goalPop(el)) return;
+    if (!c && (culturePop(el) || goalPop(el))) return;
     if (!c) { el.hidden = true; el.dataset.k = ''; return; }
     const k = c.deck + c.text + G.cardsShown.length;
     if (el.dataset.k === k) return;
@@ -120,6 +120,37 @@
     if (DM.Sfx) DM.Sfx.play('cargo');
     // durante il turno di un bot la carta si legge e poi si chiude da sola (non blocca chi guarda)
     if (botNow()) setTimeout(() => { if (G.cardsShown && G.cardsShown[0] === c) { G.cardsShown.shift(); ui.cardFx = c; render(); } }, ui.botFast ? 1200 : 3500);
+  }
+  // 🧪 👑 Regni: 🎭 all'inizio del tuo primo turno scegli la cultura del tuo popolo (js/cultura.js)
+  function culturePop(el) {
+    if (!G || !DM.cuNeeds || !DM.cuNeeds(G, G.p) || waitNet() || ui.cardAnim || (DM.FX && DM.FX.busy)) return false;
+    const key = (G.nid || G.seed) + ':' + G.p;
+    if (ui.cuFor !== key) { ui.cuFor = key; ui.cuT = ''; ui.cuErr = ''; ui.cuN = ''; }
+    const k = 'cult' + key + ui.cuT + ui.cuErr + ui.cuN;
+    if (el.dataset.k === k) return true;
+    const old = $('cuList'), was = old ? old.scrollTop : 0;   // (se è già aperta non si rigira)
+    el.dataset.k = k;
+    const many = localHumans().length > 1 ? ` di <b style="color:${pcol(G.p)}">${esc(G.names[G.p])}</b>` : '';
+    el.innerHTML = `<div class="card-in goal cult${old && !el.hidden ? ' still' : ''}"><div class="deck">🎭 La cultura${many}</div><b>Scegli la cultura del tuo popolo</b><div id="cuList" role="radiogroup" aria-label="Le culture">` +
+      DM.CULTURES.map(c => `<button type="button" role="radio" aria-checked="${ui.cuT === c.k}" data-act="cupick" data-arg="${c.k}" class="cuo${ui.cuT === c.k ? ' on' : ''}"><i>${c.ico}</i><span><strong>${c.name}</strong><small>✅ ${c.give}<br>❌ ${c.cost}</small></span></button>`).join('') +
+      `</div><label for="cuName">Il nome del popolo</label><div class="cun"><input id="cuName" maxlength="${DM.CU.nameMax}" value="${esc(ui.cuN)}" placeholder="Vuoto = a caso" autocomplete="off"><button type="button" data-act="curnd" aria-label="Cultura e nome a caso">🎲 A caso</button></div>` +
+      (ui.cuErr ? `<p class="cue" role="alert">${esc(ui.cuErr)}</p>` : '') + `<button type="button" data-act="cuok" class="go"${ui.cuT ? '' : ' disabled'}>${ui.cuT ? 'Comincia' : 'Scegli una cultura'}</button></div>`;
+    el.hidden = false;
+    $('cuList').scrollTop = was;
+    const pk = el.querySelector('.cuo.on'); if (pk && old) pk.scrollIntoView({ block: 'nearest' });   // quella presa a caso si vede
+    return true;
+  }
+  // nel fumetto solo se la città è mista
+  const cuPc = v => v > 99 && v < 100 ? 99 : Math.max(1, Math.round(v));
+  const cuHas = s => G.regni && DM.cuMix && DM.mode === 'normale' && G.phase === 'play' && s.par === undefined && (s.k === 'cap' || s.k === 'citta');
+  const cuBubble = s => { const L = cuHas(s) ? DM.cuList(G, s) : []; return L.length > 1 ? `<div class="bi"><small>🎭 ${L.slice(0, 3).map(c => cuPc(c.v) + '% ' + esc(DM.cuName(G, c.o))).join(' · ')}</small></div>` : ''; };
+  // 🎭 nel pannello della città: le percentuali e i bonus (la vedono tutti)
+  function cuPanel(s) {
+    if (!cuHas(s)) return '';
+    const L = DM.cuMix(G, s), fx = DM.cuFxText(G, s);
+    return `<div class="ctp cup"><b>🎭 Cultura</b><div class="cub">${L.map(c => `<s style="width:${c.v}%;background:${pcol(c.o)}"></s>`).join('')}</div>` +
+      L.map(c => `<div class="ctr"><i style="background:${pcol(c.o)}"></i> ${esc(DM.cuName(G, c.o))} <b>${cuPc(c.v)}%</b>${c.t ? ` <small>${c.t.ico} ${c.t.name}${c.role === 'main' ? ' · la più diffusa: pro e contro' : c.role === 'half' ? ' · metà del pro' : c.twin ? ' · come un’altra: non si somma' : ' · sotto il 20%: nessun bonus'}</small>` : ''}</div>`).join('') +
+      (fx ? `<small class="why">In questa città: ${fx}</small>` : '') + '</div>';
   }
   // scenari: la carta dell'obiettivo segreto, all'inizio, solo a chi la possiede (su questo telefono)
   const goalSeen = new Set();
@@ -417,12 +448,14 @@
   // la scorta in tonnellate: quanta ce n'è e quanta ce ne sta (la base, 6 giri o 8 all'inizio, più 500 t per Dispensa)
   const scortaText = I => I.capT === undefined ? '' : '<br>🌾 Scorta: ' + DM.fmtT(I.cibo) + ' su ' + DM.fmtT(I.capT) +
     (I.disp ? ' <small>(base ' + DM.fmtT(I.baseT) + ' + 🥫 ' + I.disp + (I.disp === 1 ? ' Dispensa' : ' Dispense') + ' × ' + DM.fmtT(DM.FOOD.dispensa) + ')</small>' : ' <small>(con una 🥫 Dispensa ' + DM.fmtT(DM.FOOD.dispensa) + ' in più)</small>');
+  // 🍽️ la varietà del cibo
+  const varText = I => I.vr && I.vr.n ? '<br><small>🍽️ ' + I.vr.n + (I.vr.n === 1 ? ' tipo' : ' tipi') + ' di cibo ' + I.vr.ico + (I.vr.pts ? ' · contentezza +' + I.vr.pts : ' · con un altro tipo la gente è più contenta') + '</small>' : '';
   function foodLine(I, own) {
     let h = '<br>👥 ' + DM.fmtN(I.pop) + ' abitanti' + (I.fame ? '' : I.cresce ? ' (cresce)' : '');
     if (!own) return h;
     h += ` · <b style="color:${I.col}">🌾 cibo per ${I.giri > 24 ? 'più di 24' : I.giri} ${I.giri === 1 ? 'giro' : 'giri'}</b>` + (I.fame ? ' · <span class="warn">ha fame!</span>' : '');
     h += scortaText(I);
-    h += '<br><small>Mangia ' + DM.fmtT(I.need) + ' a giro' + (I.many > 1 ? ' (con le città collegate: ' + DM.fmtT(I.netNeed) + ')' : '') + ' · i campi collegati ne danno ' + DM.fmtT(I.prod) + ' in questa stagione</small>';
+    h += '<br><small>Mangia ' + DM.fmtT(I.need) + ' a giro' + (I.many > 1 ? ' (con le città collegate: ' + DM.fmtT(I.netNeed) + ')' : '') + ' · i campi collegati ne danno ' + DM.fmtT(I.prod) + ' in questa stagione</small>' + varText(I);
     return h;
   }
   function siteInfo(s, look) {
@@ -432,7 +465,7 @@
     let h = `<b style="color:${pcol(s.o)}">${s.name ? '«' + esc(s.name) + '» · ' : ''}${DM.nameOf(s.k)}${s.par ? ' (dentro una città)' : ''}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}` +
       (s.k === 'min' ? ' · ' + s.mt : '') + (s.ign ? ' · ignifuga' : '') + (s.up ? ' · migliorata' : '') +
       (G.regni && DM.foodInfo && DM.foodInfo(G, s) ? foodLine(DM.foodInfo(G, s), s.o === G.p || s.o === (DM.viewer ? DM.viewer(G) : G.p)) : '') +
-      (!mine ? `<br>Contiene: ${DM.fmtInv(I)}` + (inside.length ? '<br>Truppe dentro: ' + DM.composition(inside) : '') : '') + ctPanel(s);
+      (!mine ? `<br>Contiene: ${DM.fmtInv(I)}` + (inside.length ? '<br>Truppe dentro: ' + DM.composition(inside) : '') : '') + ctPanel(s) + cuPanel(s);
     if (s.siege) return `<b style="color:${pcol(s.o)}">🏰 La città di ${G.names[s.o]}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}<br><small>Se la distruggono, vince chi attacca. Il cerchio giallo è la piazza: chi attacca vince anche se la tiene per ${DM.SIEGE_HOLD} turni di fila.<br>${DM.siegeGroundText(G)}</small>`;   // 🧪 Assedio
     if (s.k === 'dep' && G.regni) h += depUI(s);   // 🧪 👑 il Deposito: gli scambi
     const inner = G.sites.filter(z => z.par === s.id);
@@ -440,7 +473,7 @@
     if (s.par && DM.siteById(G, s.par)) h += row(btn('opensite', '← Torna a ' + DM.nameOf(DM.siteById(G, s.par).k), s.par));
     if (s.k === 'citta' && I.mon < DM.CITY_MIN_MONEY) h += '<br><small>Con meno di 5.000 soldi dentro conta come Accampamento (niente rendita).</small>';
     if (s.k === 'col') { const k = DM.BERRY_OF_BIOME[DM.bAt(G, s.x, s.y)]; h += '<br><small>Bacche ' + k + ': prossima al giro ' + (G.round + 5 - ((G.round - s.r0) % 5 + 5) % 5) + '.</small>'; }
-    if (!mine) return h + '<br><small>Edificio di ' + G.names[s.o] + allyMark(s.o) + '.</small>' + (look || botNow() ? '' : useUI(s) + cargoUI(s));   // un tuo Carro vicino può consegnargli qualcosa
+    if (!mine) return h + '<br><small>' + (G.players[s.o] && G.players[s.o].reb ? '🏴 Città indipendente, tenuta dai ribelli' : 'Edificio di ' + G.names[s.o] + allyMark(s.o)) + '.</small>' + (look || botNow() ? '' : useUI(s) + cargoUI(s));   // un tuo Carro vicino può consegnargli qualcosa
     const b = [];
     (DM.SPAWNS[s.k] || '').split('').filter(t => q.res[t] > 0).forEach(t => b.push(btn('deployhere', 'Schiera ' + DM.trName(t) + ' (' + q.res[t] + ')', t)));
     if (s.k === 'acc' && DM.COST.citta) b.push(btn('upgrade', 'Trasforma in Città'));   // (con gli zombi le Città non ci sono)
@@ -454,9 +487,14 @@
     Object.keys(DM.POTIONS).filter(k => I.mat[k] > 0).forEach(k => b.push(btn('potion', 'Usa ' + DM.POTIONS[k] + ' (' + I.mat[k] + ')', k)));
     Object.keys(DM.UPGRADES).filter(k => I.mat[k] > 0).forEach(k => b.push(btn('upg', 'Usa ' + DM.UPGRADES[k] + ' (' + I.mat[k] + ')', k)));
     if (s.k !== 'cap') b.push(btn('cedeb', 'Cedi edificio'));
+    if (G.regni && DM.demolish && s.k !== 'cap' && s.k !== 'citta') b.push(btn('demo', '🗑️ Demolisci', s.id, 'warn'));   // 🧪 👑
     b.push(btn('namesite', s.name ? '✏️ Cambia nome' : '✏️ Dai un nome'));
     if (s.k === 'cap') b.push(btn('namestate', '✏️ Nome dello stato'));
-    h += row(b.join(''));
+    if (ui.demo === s.id && G.regni) {   // la conferma, al posto dei pulsanti
+      const full = DM.purseSite(G, s) === s && DM.fmtInv(I) !== 'vuoto', fb = (G.fields || []).filter(f => f.c === s.id).map(f => DM.FIELD[f.k].name);
+      h += '<p class="req">Demolisci? È gratis, ma non ricevi niente indietro' + (full ? ' e quello che c’è dentro va perso (' + DM.fmtInv(I) + ')' : '') + (fb.length ? '. Spariscono anche: ' + fb.join(', ') : '') + (G.roads.some(r => r.a === s.id || r.b === s.id) ? '. Spariscono anche le strade che arrivano qui' : '') + '.</p>' +
+        row(btn('demoyes', 'Sì, demolisci', s.id, 'warn') + btn('demono', 'No'));
+    } else h += row(b.join(''));
     // Classico: i soldi si teletrasportano tra la Capitale e le altre città (la Capitale tiene la maggioranza)
     if (DM.isClassic() && s.k !== 'cap' && DM.isCityLike(s) && DM.capitalOf(G, G.p)) h += row('<small>Soldi:</small>' +
       `<input type="number" id="mq" value="${ui.moneyQty || 1000}" min="1000" step="1000" inputmode="numeric" aria-label="Soldi da spostare">` +
@@ -519,7 +557,7 @@
 
   // strade: soldi e materiali vanno istantaneamente negli altri tuoi edifici collegati
   function roadUI(s) {
-    const to = DM.roadLinked(G, s).filter(z => DM.purseSite(G, z) === z);   // (gli edifici dentro le città usano la cassa della città)
+    const to = DM.roadLinked(G, s).filter(z => DM.purseSite(G, z) === z && z !== DM.purseSite(G, s));   // (gli edifici dentro le città usano la cassa della città)
     if (!to.length) return '';
     const I = DM.purse(G, s), what = ['mon'].concat(DM.ITEMS).filter(m => m === 'mon' ? I.mon > 0 : I.mat[m] > 0);
     let h = '<div class="road"><b>🛣️ Sposta lungo le strade</b><small> (arriva istantaneamente)</small>';
@@ -689,7 +727,7 @@
     const owned = m => bankLots(mine ? s : null, m) > 0;
     const order = ms.filter(m => m === sold && owned(m)).concat(ms.filter(m => m !== sold && owned(m)), ms.filter(m => !owned(m)));
     const card = m => {
-      const [lot, base] = DM.BANK[m], pr = DM.bankPrice ? DM.bankPrice(G, m) : base, have = mine ? DM.purse(G, s).mat[m] || 0 : 0, k = bankLots(mine ? s : null, m);
+      const [lot, base] = DM.BANK[m], pr = DM.bankPrice ? DM.bankPrice(G, m, mine ? s : null) : base, have = mine ? DM.purse(G, s).mat[m] || 0 : 0, k = bankLots(mine ? s : null, m);
       const locked = !!sold && sold !== m, off = !mine || locked || !k, n = Math.max(1, Math.min(k, ui.bankQ[m] || 1));
       const tag = pr === base ? '' : (pr < base ? (DM.eventOn(G, 'meteoriti') && (DM.METALS || []).includes(m) ? '☄️ ' : '📉 ') : '🤑 ') + (pr * 2 === base ? '½' : pr * 4 === base ? '¼' : pr === base * 3 ? '×3' : '×' + String(Math.round(pr / base * 100) / 100).replace('.', ','));
       const price = pr === base ? `<b>${DM.fmtN(pr)}</b>` : `<s>${DM.fmtN(base)}</s> ${chip(tag + ' ' + DM.fmtN(pr), 'gold')}`;
@@ -720,14 +758,14 @@
     if (T[k]) { if (k === 'U') return DM.SPAWNS[s.k].includes(k) && !!DM.waterSpot(G, s); if (k === 'N' && (s.k === 'cap' || s.k === 'citta')) return !!DM.riverSpot(G, s); if (!DM.SPAWNS[s.k].includes(k)) return false; }
     if (k === 'bomba' && !DM.BOMB.bomba.from.includes(s.k)) return false;
     if (k === 'superbomba' && !DM.BOMB.superbomba.from.includes(s.k)) return false;
-    return DM.costOf(G, k).some(o => DM.canPay(DM.payInvs(G, s), o));
+    return DM.costOf(G, k, s).some(o => DM.canPay(DM.payInvs(G, s), o));
   }
   function shop(s) {
     const cl = DM.isClassic() || (DM.isZombie && DM.isZombie());
     $('shop').innerHTML = (s && s.o === G.p ? '' : '<small>Tocca un tuo edificio sulla mappa per comprare' + (cl ? '.' : ' con quello che contiene.') + '</small>') +
       SHOP.map(([title, ks]) => [title, (title === 'Pozioni' ? Object.keys(DM.POTIONS) : title === 'Truppe' ? (DM.troopKeys ? DM.troopKeys(G) : DM.TROOP_KEYS).split('') : ks).filter(k => DM.COST[k] && !(DM.banned && DM.banned(G, k)))]).filter(([, ks]) => ks.length).map(([title, ks]) => `<h4>${title}</h4>` + ks.map(k => {
         const ok = canBuyHere(s, k), later = DM.invented && !DM.invented(G, k) ? DM.inventRound(G, k) : null;
-        return `<div class="item${ok ? '' : ' no'}${later ? ' later' : ''}"><div class="what"><b>${k === 'upg_ponte' ? 'Miglioramento ponte (1 cm al liv. 2)' : k === 'upg_mina' ? 'Miglioramento mina (colpisce anche ' + (DM.planeEra && DM.planeEra(G) ? 'gli Aerei)' : 'gli Elicotteri)') : k === 'upg_muro' ? DM.UPG_PACK.upg_muro + ' miglioramenti di muro (+vita e congelamento)' : k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k)}</b>${DM.troopHint && DM.troopHint(G, k) ? '<small class="thint">' + DM.troopHint(G, k) + '</small>' : ''}<div class="cost">${DM.costOf(G, k).map(costChips).join('<small class="or">oppure</small>')}${DM.costOf(G, k) !== DM.COST[k] ? chip('☄️ metà prezzo', 'gold') : ''}</div>${later ? `<div class="soon">⏳ Non ancora inventato: ${later.far ? 'arriva solo nel ' + later.year : 'arriva al giro ' + later.r + ' (' + later.date + ')'}</div>` : ''}</div>` +
+        return `<div class="item${ok ? '' : ' no'}${later ? ' later' : ''}"><div class="what"><b>${k === 'upg_ponte' ? 'Miglioramento ponte (1 cm al liv. 2)' : k === 'upg_mina' ? 'Miglioramento mina (colpisce anche ' + (DM.planeEra && DM.planeEra(G) ? 'gli Aerei)' : 'gli Elicotteri)') : k === 'upg_muro' ? DM.UPG_PACK.upg_muro + ' miglioramenti di muro (+vita e congelamento)' : k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k)}</b>${DM.troopHint && DM.troopHint(G, k) ? '<small class="thint">' + DM.troopHint(G, k) + '</small>' : ''}<div class="cost">${DM.costOf(G, k, s).map(costChips).join('<small class="or">oppure</small>')}${DM.costOf(G, k, s) !== DM.COST[k] ? chip('☄️ metà prezzo', 'gold') : ''}</div>${later ? `<div class="soon">⏳ Non ancora inventato: ${later.far ? 'arriva solo nel ' + later.year : 'arriva al giro ' + later.r + ' (' + later.date + ')'}</div>` : ''}</div>` +
           `<button type="button" class="playonly${ok ? ' go' : ''}" data-act="buyk" data-arg="${k}">Compra</button></div>`;
       }).join('')).join('');
   }
@@ -748,7 +786,7 @@
     const I = G.regni && DM.foodInfo ? DM.foodInfo(G, s) : null;
     if (!I) return '';
     const own = s.o === (DM.viewer ? DM.viewer(G) : G.p);
-    return `<div class="bi">👥 ${DM.fmtN(I.pop)} abitanti` + (own && I.lim ? ` su ${DM.fmtN(I.lim)}` + (I.full ? ' <b class="warn">(piena: servono Quartieri)</b>' : '') : '') + (own ? ` · <b style="color:${I.col}">🌾 cibo per ${I.giri > 24 ? 'più di 24' : I.giri} ${I.giri === 1 ? 'giro' : 'giri'}</b>` + (I.fame ? ' · <b class="warn">ha fame!</b>' : '') + scortaText(I) + `<br><small>mangia ${DM.fmtT(I.need)} a giro · i campi ne danno ${DM.fmtT(I.prod)}</small>` : '') +
+    return `<div class="bi">👥 ${DM.fmtN(I.pop)} abitanti` + (own && I.lim ? ` su ${DM.fmtN(I.lim)}` + (I.full ? ' <b class="warn">(piena: servono Quartieri)</b>' : '') : '') + (own ? ` · <b style="color:${I.col}">🌾 cibo per ${I.giri > 24 ? 'più di 24' : I.giri} ${I.giri === 1 ? 'giro' : 'giri'}</b>` + (I.fame ? ' · <b class="warn">ha fame!</b>' : '') + scortaText(I) + `<br><small>mangia ${DM.fmtT(I.need)} a giro · i campi ne danno ${DM.fmtT(I.prod)}</small>` + varText(I) : '') +
       (I.edifici && I.edifici.length ? '<br><small>' + I.edifici.map(k => { const c = DM.cityCount(G, s, k); return DM.FIELD[k].ico + ' ' + (c > 1 ? c + ' ' + (DM.FIELD[k].pl || DM.FIELD[k].name) : DM.FIELD[k].name); }).join(' · ') + '</small>' : '') + '</div>';
   }
   // 🧪 👑 Regni: 😀 la contentezza delle 5 classi (solo per le città tue e degli alleati)
@@ -756,12 +794,14 @@
     return L.map(c => `<span class="ctc" title="${c.name}: ${c.v}"><i>${c.ico}</i><b><s style="width:${c.v}%;background:${c.col}"></s></b>${c.face}` +
       (full ? ` <small>${c.name} ${c.v}${c.t !== undefined && c.t !== c.v ? (c.t > c.v ? ' ↗' : ' ↘') : ''}</small>` : '') + '</span>').join('');
   }
+  // 🔥 disordini, rivolta o tregua (js/rivolta.js)
+  const rivLine = (s, tag) => { const t = DM.rivText ? DM.rivText(G, s) : ''; return t ? `<${tag}><small>${t}</small></div>` : ''; };
   function ctBubble(s) {
     const L = DM.ctInfo ? DM.ctInfo(G, s) : null, me = DM.viewer ? DM.viewer(G) : G.p;
     if (!L || !(s.o === me || (DM.allied && DM.allied(G, s.o, me)))) return '';
     const fx = L.filter(c => c.fx && c.v < 30).map(c => c.face + ' ' + c.name + ': ' + c.fx);   // nel fumetto solo i guai; i premi nel pannello
     const A = DM.ctAnger && DM.ctAnger(G, s);
-    return `<div class="bi ctb">${ctBars(L)}${A ? `<span class="ctc" title="Rabbia: ${A.v}"><i>🔥</i><b><s style="width:${A.v}%;background:${A.col}"></s></b><small>${A.v}</small></span>` : ''}</div>` + (fx.length ? `<div class="bi"><small>${fx.join(' · ')}</small></div>` : '');
+    return `<div class="bi ctb">${ctBars(L)}${A ? `<span class="ctc" title="Rabbia: ${A.v}"><i>🔥</i><b><s style="width:${A.v}%;background:${A.col}"></s></b><small>${A.v}</small></span>` : ''}</div>` + rivLine(s, 'div class="bi rivl"') + (fx.length && !s.riv ? `<div class="bi"><small>${fx.join(' · ')}</small></div>` : '');
   }
   // 🧪 👑 Regni: 📜 le leggi (al massimo 3; entrano in vigore il giro dopo)
   function lawsUI() {
@@ -769,7 +809,8 @@
     const me = viewer(), on = DM.LAWS.filter(L => DM.lawOn(G, me, L.k) || DM.lawPending(G, me, L.k));
     const mine = me === G.p && !botNow() && !waitNet(), CN = { c: 'Contadini', l: 'Lavoratori', m: 'Mercanti', g: 'Guerrieri', n: 'Nobili' };
     const who = (s, sg) => s ? s.split('').map(k => CN[k]).join(', ') + ' ' + sg : '';
-    let h = `<div class="laws"><button type="button" class="lawb${ui.lawsOpen ? ' on' : ''}" data-act="laws">📜 Leggi ${on.length}/${DM.CT.law.max}${on.length ? ': ' + on.map(L => L.ico).join(' ') : ''}</button>`;
+    const cu = G.players[me] && G.players[me].cu, ct = cu && DM.CULTURES.find(c => c.k === cu.t);
+    let h = (ct ? `<div class="laws"><small>🎭 Il tuo popolo: <b>${esc(cu.n)}</b> · ${ct.ico} ${ct.name} (✅ ${ct.give} · ❌ ${ct.cost})</small></div>` : '') + `<div class="laws"><button type="button" class="lawb${ui.lawsOpen ? ' on' : ''}" data-act="laws">📜 Leggi ${on.length}/${DM.CT.law.max}${on.length ? ': ' + on.map(L => L.ico).join(' ') : ''}</button>`;
     if (ui.lawsOpen) h += DM.LAWS.map(L => {
       const act = DM.lawOn(G, me, L.k), pend = DM.lawPending(G, me, L.k), w = DM.lawWait(G, me, L.k);
       const st = act ? '<b class="ok">in vigore</b>' : pend ? '<b>dal giro ' + DM.lawsOf(G, me).on[L.k] + '</b>' : w ? 'si rimette dal giro ' + (G.round + w) : '';
@@ -783,7 +824,7 @@
     if (!L || !(s.o === me || (DM.allied && DM.allied(G, s.o, me)))) return '';
     const A = DM.ctAnger && DM.ctAnger(G, s);
     return '<div class="ctp"><b>😀 Contentezza</b>' + L.map(c => `<div class="ctr">${ctBars([c], true)}<small class="why">${c.why.length ? c.why.join(' · ') : 'niente di speciale'}${c.fx ? ' → ' + c.fx : ''}</small></div>`).join('') +
-      (A ? `<div class="ctr"><span class="ctc"><i>🔥</i><b><s style="width:${A.v}%;background:${A.col}"></s></b> <small>Rabbia ${A.v}${A.red ? ' · <b class="warn">alta</b>' : ''}</small></span><small class="why">${A.why.join(' · ')}</small></div>` : '') +
+      (A ? `<div class="ctr"><span class="ctc"><i>🔥</i><b><s style="width:${A.v}%;background:${A.col}"></s></b> <small>Rabbia ${A.v}${A.red ? ' · <b class="warn">alta</b>' : ''}</small></span><small class="why">${A.why.join(' · ')}</small></div>` : '') + rivLine(s, 'div class="rivl"') +
       (DM.cityHas(G, s, 'patibolo') ? `<small class="why">⚖️ ${DM.justiceOn(G, s) ? 'Giustizia fatta: si rifà dal giro ' + (s.gj + DM.CT.justice.giri) : 'Giustizia pronta (bottone nel fumetto della città)'}</small>` : '') + '</div>';
   }
   // Fumetto sopra l'edificio scelto: cosa c'è dentro
@@ -794,7 +835,7 @@
       `<div class="bc">${out.join('') || chip('vuoto', 'empty')}</div>` +
       (main !== s ? `<div class="bi">💰 Cassa ${main.name ? "di " + esc(main.name) : "della " + DM.nameOf(main.k)}</div>` : '') +
       (inside.length ? `<div class="bi">🪖 ${DM.composition([...new Set(inside.flatMap(u => DM.armyOf(G, u)))])}</div>` : '') +
-      (inner.length ? `<div class="bi">🏠 Dentro: ${inner.map(z => DM.nameOf(z.k)).join(', ')}</div>` : '') + foodBubble(s) + ctBubble(s) + bubbleActs(s);
+      (inner.length ? `<div class="bi">🏠 Dentro: ${inner.map(z => DM.nameOf(z.k)).join(', ')}</div>` : '') + foodBubble(s) + ctBubble(s) + cuBubble(s) + bubbleActs(s);
   }
   // le azioni dell'edificio, a icone, dentro il fumetto (il resto in "Altro", nel riquadro in basso)
   function bubbleActs(s) {
@@ -857,6 +898,7 @@
     if (u.oc) c.push(chip('in territorio nemico da ' + u.oc + ' giri'));
     if (u.cg && DM.cargoPts(u.cg) > 0) c.push(chip('📦 ' + DM.fmtInv(u.cg)));
     A.filter(v => v.hn).forEach(v => c.unshift(chip('⭐ ' + esc(v.hn), 'gold')));   // 📜 gli eroi (🧪 la Storia)
+    if (!u.g && DM.cuUnitText && DM.cuUnitText(u)) c.push(chip('🎭 ' + DM.cuUnitText(u)));   // 🧪 👑 Regni: nata in una città con quella cultura
     if (!u.g && DM.gradeChip && DM.gradeChip(G, u)) c.push(chip(DM.gradeChip(G, u), u.gr ? 'grade gold' : 'grade'));   // 🧪 👑 Regni: i gradi
     if (G.bat && G.bat.siege && DM.siegeChip && DM.siegeChip(G, u)) c.push(chip(DM.siegeChip(G, u)));   // 🧪 Assedio: sulla torre, sulla scala
     if (G.bat && G.bat.hist && DM.histChip && DM.histChip(G, u)) c.push(chip(DM.histChip(G, u)));   // 🧪 Battaglie storiche (Gerusalemme: la torre che brucia)
@@ -1193,6 +1235,10 @@
     allyleave: () => { ui.allyLeave = true; },
     allyleaveyes: () => { ui.allyLeave = false; ui.msg = DM.leaveAlliance(G, G.p); seenNews(); },
     allyleaveno: () => { ui.allyLeave = false; },
+    // 🧪 👑 demolire un edificio (chiede conferma)
+    demo: id => { const e = DM.demolishError(G, DM.siteById(G, id)); if (e) ui.msg = e; else ui.demo = +id; },
+    demono: () => { delete ui.demo; },
+    demoyes: id => { delete ui.demo; const s = DM.siteById(G, id); ui.msg = DM.demolish(G, s); if (!G.sites.includes(s)) { ui.selB = null; ui.more = false; } },
     // 🧪 guerra e pace
     dipwar: o => { ui.dipWar = +o; },
     dipwarno: () => { delete ui.dipWar; },
@@ -1309,6 +1355,10 @@
     unboard: a => { const [v, u] = a.split(':'); ui.msg = DM.unboard(G, DM.unitById(G, v), DM.unitById(G, u)); },
     done: () => { resetModes(); ui.msg = ''; },
     laws: () => { ui.lawsOpen = !ui.lawsOpen; },
+    // 🎭 la scelta della cultura
+    cupick: k => { ui.cuN = $('cuName').value.trim(); ui.cuT = k; ui.cuErr = ''; },
+    curnd: () => { ui.cuT = DM.CULTURES[Math.floor(Math.random() * DM.CULTURES.length)].k; let n = ui.cuN; for (let i = 0; i < 20 && n === ui.cuN; i++) n = DM.cuFreeName(G, G.p); ui.cuN = n; ui.cuErr = ''; },
+    cuok: () => { const r = DM.cuChoose(G, G.p, ui.cuT, $('cuName').value); if (r.err) { ui.cuN = $('cuName').value.trim(); ui.cuErr = r.err; } else { ui.cuErr = ''; ui.msg = r.msg; } },
     lawt: k => { const r = DM.lawToggle(G, k); ui.msg = r.err || r.msg; },
     justice: () => { const r = DM.justice(G, ui.selB); ui.msg = r.err || r.msg; },
     bank: () => { if (ui.selB) ui.bubbleOff = 's' + ui.selB.id; openSide('ecoP'); const e = $('bancoBox'); if (e && !e.hidden) setTimeout(() => e.scrollIntoView({ block: 'start' }), 0); },

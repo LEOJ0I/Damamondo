@@ -52,7 +52,7 @@
   DM.conquestTick = function (G) {
     let msg = '';
     G.units.forEach(u => {
-      if (u.carried || DM.TROOPS[u.t].zombie) return;   // gli zombi non conquistano: distruggono
+      if (u.carried || u.reb || DM.TROOPS[u.t].zombie) return;   // gli zombi non conquistano: distruggono (i ribelli: js/rivolta.js)
       const c = DM.terrAt(G, u.x, u.y);
       // si conquista il territorio del giocatore su cui sta la truppa; lo impediscono solo le SUE truppe entro 2 cm.
       // Il territorio di un alleato non si conquista.

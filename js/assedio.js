@@ -451,6 +451,7 @@
     (G.walls || []).forEach(w => { if (w.cw === s.id) w.o = by; });
     G.roads = G.roads.filter(r => r.a !== s.id && r.b !== s.id);
   };
+  DM.takeCity = takeCity;
   DM.abandonCity = function (G, s) {
     const by = G.p, old = s.o, wasCap = s.k === 'cap', name = nm(G, s);
     s.hp = 0; s.ab = 1;

@@ -296,6 +296,15 @@ test('Classico: ogni carta ha la sua animazione (si vede qualcosa, un tocco la s
       await idle();
     }
   }
+  // 🧪 👑 Regni ha le sue carte (js/eventi.js)
+  const L = await ev(() => { DM.game.regni = 1; return ['giri5', 'giri10'].flatMap(d => DM.regniCards(d).map(c => c.fx)).filter(f => !DM.CARDS_NORMAL.giri5.concat(DM.CARDS_NORMAL.giri10).some(c => c.fx === f)).concat('terremoto'); });
+  assert.deepEqual(L.slice().sort(), ['carestia', 'mercanti', 'nevicata', 'predicatore', 'profughi', 'raccolto', 'terremoto']);
+  for (const fx of L) {
+    await ev(fx => { const c = DM.capitalOf(DM.game, 0); DM.cardFx(DM.game, { deck: 'giri5', idx: 0, fx, at: fx === 'terremoto' ? [c.x, c.y] : null }); }, fx);
+    await page.waitForTimeout(600);
+    assert.ok(await ev(() => DM.FX.busy), fx + ': durante l’animazione non si gioca'); assert.ok(await fxInk() > 0, fx + ': si vede qualcosa');
+    await ev(() => DM.FX.skip()); await idle();
+  }
   // per la prova della notte: di nuovo il Classico
   await ev(() => { const G = DM.newGame({ mode: 'classico' }, 12); DM.setPlayers(G, 2); for (let i = 0; i < 2; i++) { DM.chooseKit(G, 0); let ok = false; for (let y = 5; y < 38 && !ok; y += .5) for (let x = 5 + i * 25; x < 56 && !ok; x += .5) if (!DM.capitalSpotError(G, x, y, 2)) { DM.placeCapital(G, x, y); ok = true; } } DM.playGame(G, null); });
   // il meteo resta disegnato: con la notte la mappa è più scura

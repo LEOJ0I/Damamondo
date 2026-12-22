@@ -121,13 +121,15 @@ test('Regni, cibo: d’inverno i campi non producono; la città affamata perde a
   assert.equal(cap.pop, 5757, 'scorta piena e cibo in più: cresce (1% a giro)');
 });
 
-test('Regni, cibo: le truppe lontane hanno una scorta per 6 giri, poi hanno fame e perdono vita; niente pozioni', () => {
+test('Regni, cibo: le truppe lontane hanno una scorta per 6 giri, poi non recuperano vita (ma non ne perdono); niente pozioni', () => {
   const G = play(regni());
   const u = DM.addUnit(G, 'S', 0, 25, 20);   // lontana da casa (ma nel suo territorio non importa)
   for (let i = 0; i < 6; i++) DM.foodTurn(G, 0);
   assert.equal(u.sc, 0); assert.ok(!u.fame);
-  const hp = u.hp; DM.foodTurn(G, 0);
-  assert.ok(u.fame && u.hp < hp, 'ha fame e perde vita');
+  u.hp = 300; const msg = DM.foodTurn(G, 0);
+  assert.ok(u.fame && u.hp === 300, 'senza cibo: non recupera e non perde');
+  assert.match(msg, /1 truppa è rimasta senza cibo/);
+  assert.doesNotMatch(DM.foodTurn(G, 0), /senza cibo/, 'l’avviso una volta sola');
   assert.match(DM.unitFoodText(G, u), /lontana da casa/);
   assert.ok(DM.banned(G, 'poz_curatruppe'), 'in Regni niente pozioni');
   assert.match(DM.bannedText('poz_velocita'), /niente pozioni/);
@@ -189,9 +191,9 @@ test('Regni, edifici: con la Dispensa la scorta tiene 500 t in più, col Pozzo s
   assert.equal(cap.pop, Math.ceil(pop * 1.02), 'col Pozzo: +2%');
   assert.equal(cap.inv.mon, m0, 'il Mercato non vende da solo');
   assert.match(msg, /scorta .* è piena: .* perso\. Vendilo al Mercato/);
-  // si vende a mano: 10 t = 1.000 soldi; «il resto» lascia 3 giri di scorta
-  assert.match(DM.sellFood(G, cap, 10).msg, /Venduti 10 t di cibo: \+1\.000 soldi/);
-  assert.equal(cap.inv.mon, m0 + 1000);
+  // si vende a mano: 10 t = 500 soldi; «il resto» lascia 3 giri di scorta
+  assert.match(DM.sellFood(G, cap, 10).msg, /Venduti 10 t di cibo: \+500 soldi/);
+  assert.equal(cap.inv.mon, m0 + 500);
   const r = DM.sellFood(G, cap, 'resto');
   assert.ok(!r.err, r.err);
   assert.equal(Math.round(cap.cibo * 10), Math.round(cap.pop * .015 * 3 * 10));

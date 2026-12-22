@@ -55,8 +55,8 @@ test('Contentezza: gli effetti (😠 sotto 30, sopra 80 il premio del 10%), e fu
   G.fields.push({ id: 999, o: 0, k: 'mercato', x: s.x, y: s.y, c: s.id });
   s.cibo = 500;
   const r = DM.sellFood(G, s, 10);
-  assert.equal(r.m, 1100);
-  assert.equal(DM.FOOD.sell, 100, 'il prezzo torna normale');
+  assert.equal(r.m, 550);
+  assert.equal(DM.FOOD.sell, 50, 'il prezzo torna normale');
   // le truppe che nascono vicino alla città
   set(20);
   G.players[0].res.S = 1;

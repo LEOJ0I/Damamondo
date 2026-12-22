@@ -20,7 +20,7 @@
     // sotto 30 (😠): quanto resta; sopra 60 (😀): il premio
     bad: { c: .75, l: .5, m: .75, g: .9, n: .85 }, good: 1.1, unitGiri: 6,
     // passo 2: 🔥 la rabbia della città, 🔒 il Carcere, ⚖️ il Patibolo
-    anger: { red: 70, conq: 20, far: 10, farCm: 15, siege: 10, carcere: -15 },
+    anger: { red: 70, conq: 20, far: 10, farCm: 15, siege: 10, carcere: -15, guard: -5, guardMax: -20 },
     justice: { anger: -25, giri: 8, up: 10, down: -10 },
     // passo 3: 📜 le leggi
     law: { max: 3, wait: 6, up: 10, down: -10, leva: .8, levaMine: .9, tasse: 1.25, razEat: .75, razGrow: .5, commercio: 1.2, lavori: .75, lavoriCost: 500, privilegi: .9 }
@@ -122,6 +122,7 @@
     if (DM.ctAtPeace(G, o)) add('m', C.m.peace, 'pace');
     if (DM.ctAtWar(G, o)) add('m', C.m.war, 'guerra lunga');
     if (recent(p.cart, G, C.m.cartGiri)) add('m', C.m.cart, 'un Carro distrutto');
+    if (DM.cuTrade) add('m', DM.cuTrade(G, s), 'più culture 🎭');
     if (fame) add('m', C.m.fame, 'fame');
     // ⚔️ Guerrieri
     if (has('caserma')) add('g', C.g.caserma, 'Caserma');
@@ -139,7 +140,9 @@
     DM.LAWS.forEach(L => { if (!DM.lawOn(G, o, L.k)) return; (L.up || '').split('').forEach(k => add(k, C.law.up, L.name + ' 📜')); (L.down || '').split('').forEach(k => add(k, L.hard || C.law.down, L.name + ' 📜')); });
     // ⚖️ la Giustizia del Patibolo: Mercanti e Nobili contenti, Contadini e Lavoratori no
     if (DM.justiceOn(G, s)) { const J = C.justice; add('m', J.up, 'Giustizia ⚖️'); add('n', J.up, 'Giustizia ⚖️'); add('c', J.down, 'Giustizia ⚖️'); add('l', J.down, 'Giustizia ⚖️'); }
-    // per tutti
+    // per tutti (🍽️ la varietà del cibo: 22 dicembre)
+    const vr = DM.foodVariety ? DM.foodVariety(G, s) : { pts: 0 };
+    if (vr.pts) KEYS.forEach(k => add(k, vr.pts, vr.n + ' tipi di cibo'));
     const siege = DM.rsOfCity && DM.rsOfCity(G, s), conq = recent(s.ctConq, G, C.all.conqGiri);
     KEYS.forEach(k => { if (siege) add(k, C.all.siege, 'assedio'); if (conq) add(k, C.all.conq, 'appena conquistata'); out[k].t = Math.max(0, Math.min(100, out[k].t)); });
     return out;
@@ -164,7 +167,7 @@
       if (went.length) msgs.push('😠 A ' + nm + ' sono arrabbiati: ' + went.join(', ') + '.');
       if (back.length) msgs.push('😐 A ' + nm + ' si sono calmati: ' + back.join(', ') + '.');
       const A = DM.ctAnger && DM.ctAnger(G, s);   // 🔥 la rabbia entra o esce dal rosso
-      if (A && A.red && !s.ctR) { s.ctR = 1; msgs.push('🔥 A ' + nm + ' la rabbia è alta (' + A.v + '): calma la città.'); }
+      if (A && A.red && !s.ctR) { s.ctR = 1; if (!(DM.riotSoon && DM.riotSoon(G, s))) msgs.push('🔥 A ' + nm + ' la rabbia è alta (' + A.v + '): calma la città.'); }
       else if (A && !A.red && s.ctR) { delete s.ctR; msgs.push('🔥 A ' + nm + ' la rabbia è scesa (' + A.v + ').'); }
     });
     return msgs.length ? ' ' + msgs.join(' ') : '';
@@ -258,11 +261,15 @@
     let v = Math.round(100 - avg);
     why.push(v + ' dalle classi');
     if (recent(s.ctConq, G, C.all.conqGiri)) v += add(A.conq, 'appena conquistata');
+    const cu = DM.cuAnger ? DM.cuAnger(G, s) : 0;   // 🎭 un popolo diverso (js/cultura.js)
+    if (cu) v += add(cu, 'cultura diversa 🎭');
     const cap = G.sites.find(z => z.k === 'cap' && z.o === s.o && z !== s);
     if (s.k !== 'cap' && (!cap || Math.hypot(cap.x - s.x, cap.y - s.y) > A.farCm)) v += add(A.far, 'lontana dalla Capitale');
     if (DM.rsOfCity && DM.rsOfCity(G, s)) v += add(A.siege, 'assedio');
     if (DM.cityHas(G, s, 'carcere')) v += add(A.carcere, 'Carcere 🔒');
     if (DM.justiceOn(G, s)) v += add(C.justice.anger, 'Giustizia ⚖️');
+    const gd = DM.guardOf ? DM.guardOf(G, s) : 0;   // 🛡️ il Presidio (js/rivolta.js)
+    if (gd) v += add(Math.max(A.guardMax, gd * A.guard), 'Presidio 🛡️ (' + gd + (gd === 1 ? ' truppa)' : ' truppe)'));
     v = Math.max(0, Math.min(100, v));
     return { v, why, red: v > A.red, col: v > A.red ? '#c0392b' : v > 40 ? '#d4a017' : '#2e9e4f' };
   };

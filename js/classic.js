@@ -170,14 +170,15 @@
   const pick = list => list[Math.min(list.length - 1, Math.floor(DM.rand() * list.length))];
   const giftMats = () => DM.MATERIALS.filter(m => m !== 'ossidiana' && m !== 'criolite');
   // toglie vita a tanti edifici; se ne cadono tanti dice quanti per tipo (una riga per edificio riempiva la carta)
+  const QUAKE_MIN = 500;   // 👑 Regni (22 dicembre): terremoto e maremoto lasciano almeno 500 di vita
   const hitSites = (G, list, dmg) => {
     const lost = {}; let n = 0, more = '';
     list.forEach(s => {
       if (!G.sites.includes(s)) return;
-      s.hp -= dmg;
+      s.hp = G.regni ? Math.max(Math.min(s.hp, QUAKE_MIN), s.hp - dmg) : s.hp - dmg;   // 👑 Regni: danneggia ma non distrugge
       if (s.hp <= 0) { const k = s.k; lost[k] = (lost[k] || 0) + 1; n++; more += DM.destroySite(G, s); }
     });
-    if (!n) return '';
+    if (!n) return G.regni ? ' Nessuno è crollato.' : '';
     const ks = Object.keys(lost), fem = k => k === 'cap' || k === 'staz' || k === 'mins' || (DM.FEM_SITES || []).includes(k);
     return (n === 1 ? ' ' + DM.nameOf(ks[0]) + ' distrutt' + (fem(ks[0]) ? 'a' : 'o') + '!'
       : ' ' + n + ' edifici distrutti: ' + ks.sort((a, b) => lost[b] - lost[a]).map(k => DM.nameOf(k) + ' ×' + lost[k]).join(', ') + '.') + more;
@@ -259,7 +260,8 @@
   };
   // le carte della montagna valgono solo negli scenari che le hanno (G.mcards), fuori dal Classico, per l'Alta montagna
   DM.mountainCards = G => !!(G && G.mcards) && !DM.isClassic();
-  const deckOf = (G, deck) => DM.isClassic() ? DM.CARDS[deck] : deck === 'A' && DM.mountainCards(G) ? DM.MOUNTAIN_CARDS[DM.mode] || DM.MOUNTAIN_CARDS.normale : DM.MODE_CARDS && DM.MODE_CARDS[DM.mode] ? DM.MODE_CARDS[DM.mode][deck] : DM.CARDS_NORMAL[deck];
+  const deckOf = (G, deck) => (DM.regniDeck && DM.regniDeck(G, deck)) || deckFor(G, deck);   // 🧪 👑 Regni ha il suo mazzo (js/eventi.js)
+  const deckFor = (G, deck) => DM.isClassic() ? DM.CARDS[deck] : deck === 'A' && DM.mountainCards(G) ? DM.MOUNTAIN_CARDS[DM.mode] || DM.MOUNTAIN_CARDS.normale : DM.MODE_CARDS && DM.MODE_CARDS[DM.mode] ? DM.MODE_CARDS[DM.mode][deck] : DM.CARDS_NORMAL[deck];
   // quanto paga il Banco adesso (corsa all'oro ×3, meteoriti: metalli a metà, crollo del Banco a metà)
   DM.bankPrice = (G, m) => {
     let p = DM.BANK[m][1];
@@ -289,7 +291,8 @@
     const result = c.play(G, A || [], p === undefined ? G.p : p, at);
     G.cardArmy = null;
     const dead = DM.cleanupDead(G);
-    const card = { deck, idx, fx: c.fx, title: c.title, text: c.text, result, at: where };
+    const card = { deck, idx, fx: c.fx, title: c.title, text: c.text, result, at: where || G.cardAt || null };
+    delete G.cardAt;
     (G.cardsShown = G.cardsShown || []).push(card);   // per la finestrella della carta (non si salva)
     return card;
   };

@@ -7,15 +7,18 @@
     // 🏗️ gli edifici della città (prima ondata, 17 dicembre): dentro una tua Città o Capitale, uno per tipo
     // (17 dicembre, seconda ondata: «max» è quanti se ne mettono in una città; 0 = nessun limite, solo lo spazio)
     quart: { w: .15, h: .11, m: 3000, name: 'Quartiere', pl: 'Quartieri', city: 1, ico: '🏘️', max: 0, what: '8 case: il limite degli abitanti della città sale di 1.000' },
-    granaio: { w: .08, h: .06, m: 8000, name: 'Dispensa', pl: 'Dispense', fem: 1, city: 1, ico: '🥫', what: 'la scorta della città tiene 500 t in più (quante Dispense vuoi)' },   // (la chiave resta «granaio»: prima si chiamava Granaio)
+    granaio: { w: .08, h: .06, m: 8000, name: 'Dispensa', pl: 'Dispense', fem: 1, city: 1, ico: '🥫', what: 'la scorta tiene 500 t in più (in città quante ne vuoi, in un Accampamento una)' },   // (la chiave resta «granaio»: prima si chiamava Granaio)
     pozzo: { w: .045, h: .045, m: 5000, name: 'Pozzo', city: 1, ico: '🪣', max: 1, what: 'con il cibo in più la città cresce del 2% a giro invece dell’1%' },
-    mercato: { w: .09, h: .07, m: 10000, name: 'Mercato', city: 1, ico: '🛒', max: 1, what: 'qui vendi il cibo della scorta quando vuoi tu (100 soldi la tonnellata, le cozze il triplo): tocca il Municipio' },
+    mercato: { w: .09, h: .07, m: 10000, name: 'Mercato', city: 1, ico: '🛒', max: 1, what: 'qui vendi il cibo della scorta quando vuoi tu (50 soldi la tonnellata, le cozze il triplo): tocca il Municipio' },
     officina: { w: .07, h: .055, m: 8000, name: 'Officina', pl: 'Officine', fem: 1, city: 1, ico: '🔧', max: 3, what: 'ripara 500 di vita alla città e 200 agli edifici collegati e alle mura a ogni giro; costruire in città costa il 20% in meno' },
-    caserma: { w: .1, h: .07, m: 12000, name: 'Caserma', fem: 1, city: 1, ico: '🪖', max: 1, what: 'riposo: le truppe entro 1 cm recuperano il 10% della vita a ogni giro; dalla città si schiera fino a 1,5 cm' },
+    caserma: { w: .1, h: .07, m: 12000, name: 'Caserma', fem: 1, city: 1, ico: '🪖', max: 1, what: 'riposo: le truppe entro 1 cm recuperano il 10% della vita a ogni giro; da lì si schiera fino a 1,5 cm' },
     // 🎣 le Reti da pesca (17 dicembre): in acqua, davanti alla tua costa; il pesce dipende dal bioma marino (js/mare.js)
     reti: { w: .12, h: .08, m: 3000, name: 'Reti da pesca', sea: 1, ico: '🎣' }
   };
   DM.CITY_B = ['quart', 'granaio', 'pozzo', 'mercato', 'officina', 'caserma'];
+  // ⛺ (22 dicembre) in un Accampamento, uno per tipo: intorno alle tende, entro 0,3 cm dal centro
+  DM.CAMP_B = ['granaio', 'caserma'];
+  DM.CAMP_R = { in: .165, out: .3 };
   const isCityB = k => !!(DM.FIELD[k] && DM.FIELD[k].city);
   DM.isCityB = isCityB;
   DM.FIELD_LINK = .3;   // entro 0,3 cm da una tua strada o da un tuo edificio: è collegato
@@ -95,7 +98,7 @@
     G.fields = G.fields.filter(f => {
       if (!isCityB(f.k)) return true;
       const s = DM.siteById(G, f.c);
-      if (!s || !CITY_IN[s.k]) return false;
+      if (!s || !(CITY_IN[s.k] || (s.k === 'acc' && DM.CAMP_B.includes(f.k)))) return false;
       f.o = s.o; return true;
     });
   }
@@ -159,8 +162,9 @@
   };
   // 🏗️ un edificio della città: tutto dentro una tua Città o Capitale, fuori dalla piazza, uno per tipo
   function cityCheck(G, k, f, P, skip) {
-    const s = cityAt(G, f.x, f.y, G.p);
-    if (!s) return { err: 'Il ' + DM.FIELD[k].name + ' va dentro una tua Città o la tua Capitale.' };
+    const s = cityAt(G, f.x, f.y, G.p), camp = !s && DM.CAMP_B.includes(k) && DM.campAt(G, f.x, f.y, G.p);
+    if (camp) return campCheck(G, k, f, P, skip, camp);
+    if (!s) return { err: (DM.FIELD[k].fem ? 'La ' : 'Il ') + DM.FIELD[k].name + ' va dentro una tua Città o la tua Capitale' + (DM.CAMP_B.includes(k) ? ' (o intorno alle tende di un tuo Accampamento)' : '') + '.' };
     for (const [px, py] of P) {
       const b = biome(G, px, py);
       if (!b || DM.WATER.includes(b)) return { err: 'Qui c’è l’acqua.' };
@@ -168,13 +172,35 @@
     }
     const hl = DM.hallOf(s);
     if (rectDist(f, hl[0], hl[1]) < PLAZA[s.k] + .01) return { err: 'Così copri la piazza: allontanalo un po’.' };
+    return cityFree(G, k, f, skip) || { linked: true, food: [DM.FIELD[k].name, DM.FIELD[k].ico], city: s };
+  }
+  // ⛺ gli edifici dell'Accampamento: fuori dalle tende, dentro il cerchio di 0,3 cm
+  DM.campAt = (G, x, y, o) => G.sites.filter(s => s.k === 'acc' && (o === undefined || s.o === o) && Math.hypot(s.x - x, s.y - y) <= DM.CAMP_R.out).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0] || null;
+  DM.campPoly = s => Array.from({ length: 40 }, (_, i) => [s.x + Math.cos(i * Math.PI / 20) * DM.CAMP_R.out, s.y + Math.sin(i * Math.PI / 20) * DM.CAMP_R.out]);
+  function campCheck(G, k, f, P, skip, s) {
+    const F = DM.FIELD[k];
+    for (const [px, py] of P) {
+      const b = biome(G, px, py);
+      if (!b || DM.WATER.includes(b)) return { err: 'Qui c’è l’acqua.' };
+      if ('AHIZ'.includes(b)) return { err: 'Su Alta montagna, ghiaccio e lava non si costruisce.' };
+      if (Math.hypot(px - s.x, py - s.y) > DM.CAMP_R.out) return { err: 'Troppo lontano dalle tende: avvicinalo all’Accampamento.' };
+      if (cityAt(G, px, py)) return { err: 'Così entra in una città: spostalo un po’.' };
+    }
+    if (rectDist(f, s.x, s.y) < DM.CAMP_R.in) return { err: 'Così copri le tende: allontanalo un po’.' };
+    if ((G.fields || []).some(z => z.k === k && z.c === s.id && z !== skip)) return { err: 'Questo Accampamento ha già la sua ' + F.name + ' (una per Accampamento).' };
+    if (G.sites.some(z => z !== s && !CITY_IN[z.k] && rectDist(f, z.x, z.y) < siteR(z) + .02)) return { err: 'Troppo vicino a un altro edificio.' };
+    return cityFree(G, k, f, skip) || { linked: true, food: [F.name, F.ico], city: s };
+  }
+  // quanti ce ne stanno, e niente strade, altri edifici o mura sotto (null = va bene)
+  function cityFree(G, k, f, skip) {
+    const s = cityAt(G, f.x, f.y, G.p) || {};
     const mx = DM.FIELD[k].max, nk = (G.fields || []).filter(z => z.k === k && z.c === s.id && z !== skip).length;
     if (mx && nk >= mx) { const F = DM.FIELD[k]; return { err: mx === 1 ? 'Questa città ha già ' + (F.fem ? 'la sua ' : 'il suo ') + F.name + (F.fem ? ' (una per città).' : ' (uno per città).') : 'Questa città ha già ' + mx + ' ' + (F.pl || F.name) + ' (il massimo).' }; }
     if (roadSegs(G).some(q => segRectDist(f, q) < .04)) return { err: 'Così copri la strada: spostalo un po’.' };
     const other = (G.fields || []).find(z => z !== skip && overlap(f, DM.fieldRect(z), .008));
     if (other) return { err: 'C’è già ' + (isCityB(other.k) ? (DM.FIELD[other.k].fem ? 'la ' : 'il ') + DM.FIELD[other.k].name : other.k === 'campo' ? 'un Campo' : 'un Allevamento') + ': spostalo un po’.' };
     if ((G.walls || []).some(w => segRectDist(f, [w.x1, w.y1, w.x2, w.y2]) < .02)) return { err: 'Così copri le mura: spostalo un po’.' };
-    return { linked: true, food: [DM.FIELD[k].name, DM.FIELD[k].ico], city: s };
+    return null;
   }
   // ======== 🏛️ il Municipio (17 dicembre): arriva gratis con la città; dove lo sposti, la piazza lo segue ========
   // Per le regole la città resta dov'è: cambia solo com'è fatta dentro (piazza, vie, case, dove c'è posto per gli edifici).
@@ -227,7 +253,7 @@
   DM.hallAt = (G, x, y) => G.regni ? G.sites.find(s => CITY_IN[s.k] && Math.hypot(DM.hallOf(s)[0] - x, DM.hallOf(s)[1] - y) < PLAZA[s.k]) || null : null;
 
   // gli edifici dentro le città non tengono niente: tutto nella cassa della città
-  DM.sweepPurses = G => { if (G && G.regni) G.sites.forEach(s => { if (s.par !== undefined) DM.purse(G, s); }); };
+  DM.sweepPurses = G => { if (G && G.regni) G.sites.forEach(s => { if (DM.purseSite(G, s) !== s) DM.purse(G, s); }); };
   // i soldi: dal tuo edificio più vicino e da quelli collegati a lui con le strade
   // (dentro una città paga la città, anche se lì vicino c'è un altro edificio)
   function payFrom(G, x, y, city) {
@@ -434,7 +460,7 @@
   DM.FOOD = {
     eat: .015, pop: { cap: 6000, citta: 3000, acc: 300 }, troop: 5,
     keep: 6, start: 8, startGiri: 12,                    // un edificio tiene 6 giri del suo consumo; si comincia con 8 giri di scorta (nei primi 12 giri ci stanno)
-    dispensa: 500, growPozzo: .02, sell: 100,           // ogni Dispensa 500 t in più (18 dicembre: prima il Granaio, 12 giri); col Pozzo cresce del 2%; il Mercato: soldi per tonnellata
+    dispensa: 500, growPozzo: .02, sell: 50,           // ogni Dispensa 500 t in più (18 dicembre: prima il Granaio, 12 giri); col Pozzo cresce del 2%; il Mercato: soldi per tonnellata
     house: 1000, quartBase: { cap: 8, citta: 4 }, accMax: 1000, sellKeep: 3,   // 🏘️ un Quartiere = 1.000 abitanti; quelli di partenza; il Mercato tiene 3 giri
     campo: { pri: 8, est: 20, aut: 32, inv: 0 },         // un Campo in Pianura (circa 90 ettari): si semina, cresce, il raccolto, niente
     patateInv: 6,                                        // d'inverno le patate (Montagna) si conservano: 6 t
@@ -443,7 +469,9 @@
     all: 6, allT: 10,                                    // le renne della Tundra e i bufali della Palude danno di più (10 t)
     cozze: 10, cozzeSell: 3,                             // 🦪 la Stazione di pesca: 10 t di cozze (un cibo caro: il Mercato le vende al triplo)
     hold: { campo: 30, all: 10, allT: 15, reti: 20 },              // il cibo che un campo non collegato tiene al massimo (il resto si perde)
-    lose: .05, grow: .01, minPop: .1, hurt: .1, away: 6,
+    lose: .05, grow: .01, minPop: .1, away: 6,
+    heal: .05,                                           // 🍞 (22 dicembre) chi mangia recupera il 5% della vita a giro; chi non mangia non perde niente
+    typeGiri: 8, typePt: 5, typeCozze: 10, typeMax: 20,  // 🍽️ la varietà: un tipo conta se è arrivato negli ultimi 8 giri
     base: { cap: ['campo', 'campo', 'all'], citta: ['campo', 'all'] }   // i Campi di base (gratis) che arrivano con la città
   };
   const FD = DM.FOOD;
@@ -491,7 +519,7 @@
       const list = [s].concat(DM.roadLinked(G, s).map(z => mainOf(G, z)).filter(z => z && z.o === o && popSite(z) && z !== s));
       const uniq = [...new Set(list)];
       uniq.forEach(z => seen.add(z));
-      out.push({ sites: uniq, prod: 0, fish: 0, fields: 0 });
+      out.push({ sites: uniq, prod: 0, fish: 0, fields: 0, types: new Set() });
     });
     return out;
   }
@@ -596,23 +624,23 @@
       if (G.units.some(u => u.o !== o && !u.carried && rectDist(R, u.x, u.y) < .05)) { f.rv = 1; return; }   // un nemico sopra: raccolto rovinato
       delete f.rv;
       const y = DM.fieldYield(G, f, se), n = fieldNet(G, N, f);
-      if (n) { n.prod += y + (f.st || 0); n.fields++; delete f.st; }
+      if (n) { if (y + (f.st || 0) > 0) n.types.add(DM.fieldType(G, f)); n.prod += y + (f.st || 0); n.fields++; delete f.st; }
       else f.st = Math.min((f.st || 0) + y, DM.fieldHold(G, f));         // non collegato: il cibo resta nel campo (fino a quando è pieno)
     });
     // 🦪 le Stazioni di pesca: le barche portano le cozze al tuo Porto più vicino collegato a una tua città
     // (il Porto è come in Damamondo normale: non pesca; si pesca con le Reti)
     G.sites.filter(s => s.o === o && s.k === 'staz').forEach(s => {
       const n = portNet(G, N, o, s);
-      if (n) { n.prod += FD.cozze; n.cozze = (n.cozze || 0) + FD.cozze; s.fed = 1; } else s.fed = 0;
+      if (n) { n.prod += FD.cozze; n.cozze = (n.cozze || 0) + FD.cozze; n.types.add('cozze'); s.fed = 1; } else s.fed = 0;
     });
     // le truppe: vicine alla rete mangiano da lì, lontane dalla loro scorta (6 giri)
-    const eaters = new Map(), hungryU = [];
+    const eaters = new Map(), hungryU = [], fedU = [];
     G.units.filter(u => u.o === o && !u.carried).forEach(u => {
       const n = unitNet(G, N, u);
       if (n) { if (!eaters.has(n)) eaters.set(n, []); eaters.get(n).push(u); }
       else {
         const cv = foodCart(G, u);   // 🛒 un Carro di viveri vicino: mangia da lì
-        if (cv) { cv.cg.cibo = r1(cv.cg.cibo - FD.troop); u.sc = FD.away; return; }
+        if (cv) { cv.cg.cibo = r1(cv.cg.cibo - FD.troop); u.sc = FD.away; fedU.push(u); return; }
         u.sc = (u.sc === undefined ? FD.away : u.sc) - 1; if (u.sc < 0) { u.sc = 0; hungryU.push(u); }
       }
     });
@@ -622,7 +650,7 @@
       const need = n.sites.reduce((t, s) => t + needOf(s), 0);
       const hungry = tot + 1e-9 < need;
       tot = Math.max(0, tot - need);
-      (eaters.get(n) || []).forEach(u => { if (tot >= FD.troop) { tot -= FD.troop; u.sc = FD.away; } else hungryU.push(u); });
+      (eaters.get(n) || []).forEach(u => { if (tot >= FD.troop) { tot -= FD.troop; u.sc = FD.away; fedU.push(u); } else hungryU.push(u); });
       const room = n.sites.reduce((t, s) => t + cap(s), 0), keep = Math.min(tot, room), extra = tot > room + 1e-9;   // scorta piena e cibo in più: la gente cresce
       n.sites.forEach(s => {
         s.cibo = room > 0 ? keep * cap(s) / room : 0;
@@ -640,19 +668,21 @@
         }
       });
       n.lost = tot - keep;
-      if (n.cozze) n.sites.forEach(s => { s.coz = G.round; });   // 🦪 hanno mangiato le cozze (servirà per la varietà del cibo)
+      n.sites.forEach(s => { delete s.coz; if (n.types.size) { s.vr = s.vr || {}; n.types.forEach(t => { s.vr[t] = G.round || 1; }); } });   // 🍽️ la varietà: quando è arrivato ogni tipo
       // 🦪 le cozze nella scorta (si vendono al triplo); 🛒 il Mercato non vende più da solo (17 dicembre): decidi tu
       n.sites.forEach(z => { z.cz = Math.min(z.cibo || 0, (z.cz || 0) + (n.cozze || 0) * (room > 0 ? cap(z) / room : 0)); if (z.cz < .05) delete z.cz; });
       const mk = n.sites.find(z => DM.cityHas(G, z, 'mercato'));
       if (mk && n.lost >= .5) msgs.push('🛒 La scorta di ' + (mk.name || DM.nameOf(mk.k)) + ' è piena: ' + DM.fmtT(n.lost) + ' di cibo perso. Vendilo al Mercato (tocca il Municipio nello zoom).');
     });
-    // le truppe affamate perdono vita
-    hungryU.forEach(u => { u.fame = 1; u.hp -= Math.ceil((u.mx || DM.TROOPS[u.t].hp) * FD.hurt); });
-    G.units.filter(u => u.o === o && !hungryU.includes(u)).forEach(u => { delete u.fame; });
-    if (hungryU.length) {
-      const dead = DM.cleanupDead ? DM.cleanupDead(G) : [];
-      msgs.push('🍞 ' + hungryU.length + (hungryU.length === 1 ? ' truppa ha fame e perde vita' : ' truppe hanno fame e perdono vita') + (dead.length ? ' (' + dead.length + ' morte)' : '') + '.');
-    }
+    // chi mangia recupera un po' di vita, chi non mangia no (22 dicembre: prima le truppe affamate perdevano vita).
+    // Dove si riposa già (Caserma, Porto, Aeroporto) vale solo il riposo: i due non si sommano
+    const maxU = u => u.mx || DM.TROOPS[u.t].hp, healed = fedU.filter(u => u.hp > 0 && u.hp < maxU(u) && !(DM.restsHere && DM.restsHere(G, u)));
+    healed.forEach(u => { u.hp = Math.min(maxU(u), u.hp + Math.ceil(maxU(u) * FD.heal)); });
+    if (healed.length) msgs.push('🍞 ' + healed.length + (healed.length === 1 ? ' truppa ha mangiato e recupera' : ' truppe hanno mangiato e recuperano') + ' un po’ di vita.');
+    const fresh = hungryU.filter(u => !u.fame).length;   // l'avviso solo la prima volta
+    G.units.filter(u => u.o === o).forEach(u => { delete u.fame; });
+    hungryU.forEach(u => { u.fame = 1; });
+    if (fresh) msgs.push('🍞 ' + fresh + (fresh === 1 ? ' truppa è rimasta senza cibo: non recupera' : ' truppe sono rimaste senza cibo: non recuperano') + ' vita finché non mangia' + (fresh === 1 ? '' : 'no') + '.');
     // l'inverno arriva: la scorta basta?
     const w = toWinter(G);
     if (w > 0 && w <= 3) N.forEach(n => {
@@ -663,6 +693,16 @@
     if (seasonOf(G) !== seasonOf(G, (G.round || 1) - 1) && G.p === o && o === G.players.findIndex(q => !q.out)) msgs.unshift(DM.regniDate(G).icon + ' Comincia l’' + (seasonOf(G) === 'est' ? 'estate' : seasonOf(G) === 'aut' ? 'autunno' : seasonOf(G) === 'inv' ? 'inverno' : 'primavera') + '.');
     if (DM.isBot && DM.isBot(G, o)) botFarm(G, o);
     return msgs.length ? ' ' + msgs.join(' ') : '';
+  };
+  // 🍽️ la varietà del cibo: i tipi arrivati in città negli ultimi 8 giri; +5 di contentezza per ogni tipo oltre il primo
+  // (le cozze +10), al massimo +20. Il tipo è quello del terreno: grano, patate, maiali e galline, pesce, cozze…
+  DM.fieldType = (G, f) => f.f || (DM.fieldFood(G, f.k, f.x, f.y, f.o) || ['cibo'])[0];
+  const FOOD_ICO = { cozze: '🦪', pesce: '🐟' };
+  [DM.FIELD_CROP, DM.FIELD_ANIMAL, { t: DM.FIELD_TOWN }].forEach(L => Object.values(L).forEach(v => { FOOD_ICO[v[0]] = v[1]; }));
+  DM.foodVariety = function (G, s) {
+    const list = Object.keys((s && s.vr) || {}).filter(t => (G.round || 1) - s.vr[t] < FD.typeGiri), coz = list.includes('cozze');
+    const pts = list.length < 2 ? 0 : Math.min(FD.typeMax, (list.length - 1 - (coz ? 1 : 0)) * FD.typePt + (coz ? FD.typeCozze : 0));
+    return { list, n: list.length, pts, ico: list.map(t => FOOD_ICO[t] || '🍽️').join(' ') };
   };
   // 🛒 vendere al Mercato la scorta della città: qty in tonnellate, oppure 'resto' (tutto tranne 3 giri)
   DM.sellFood = function (G, site, qty) {
@@ -752,7 +792,7 @@
     G.sites.filter(z => z.o === s.o && z.k === 'staz').forEach(z => { if (portNet(G, N, s.o, z) === n) prod += FD.cozze; });
     const need = n.sites.reduce((t, z) => t + needOf(z), 0), have = n.sites.reduce((t, z) => t + (z.cibo || 0), 0);
     const giri = need > 0 ? Math.floor(have / need) : 99;
-    return { pop: s.pop, base: POP(s.k), cibo: s.cibo || 0, need: needOf(s), giri, prod, netNeed: need, many: n.sites.length, fame: !!s.fame, cresce: !!s.grew, full: !!s.full, lim: DM.popLimit(G, s), cz: s.cz || 0, keep: keepOf(s), baseT: needOf(s) * keepOf(s), disp: nDisp(s), capT: cap(s), edifici: DM.CITY_B.filter(k => DM.cityHas(G, s, k)), col: giri >= 6 ? '#1f9a43' : giri >= 3 ? '#c98a0c' : '#d9342b' };
+    return { vr: DM.foodVariety(G, s), pop: s.pop, base: POP(s.k), cibo: s.cibo || 0, need: needOf(s), giri, prod, netNeed: need, many: n.sites.length, fame: !!s.fame, cresce: !!s.grew, full: !!s.full, lim: DM.popLimit(G, s), cz: s.cz || 0, keep: keepOf(s), baseT: needOf(s) * keepOf(s), disp: nDisp(s), capT: cap(s), edifici: DM.CITY_B.filter(k => DM.cityHas(G, s, k)), col: giri >= 6 ? '#1f9a43' : giri >= 3 ? '#c98a0c' : '#d9342b' };
   };
   // la rendita dipende dagli abitanti (una città affamata perde gente, e quindi soldi)
   // (con più gente cresce più piano: il doppio degli abitanti = una volta e mezza i soldi)
@@ -762,7 +802,7 @@
     const n = unitNet(G, nets(G, u.o), u);
     const load = '';
     if (!n && foodCart(G, u)) return load + ' · 🍞 mangia dal Carro dei viveri';
-    return load + (n ? ' · 🍞 mangia dalla sua città' + (u.fame ? ' (ha fame!)' : '') : ' · 🍞 lontana da casa: scorta per ' + (u.sc === undefined ? FD.away : u.sc) + ' giri' + (u.fame ? ' (ha fame!)' : ''));
+    return load + (n ? ' · 🍞 mangia dalla sua città' + (u.fame ? ' (ma non c’è cibo: non recupera vita)' : ' (e recupera un po’ di vita)') : ' · 🍞 lontana da casa: scorta per ' + (u.sc === undefined ? FD.away : u.sc) + ' giri' + (u.fame ? ' (senza cibo: non recupera vita)' : ''));
   };
   // D'inverno a terra ci si muove più piano: Tundra, Montagna e Alta montagna × 0,75, Glaciale (le bufere) × 0,5
   DM.WINTER_SLOW = { T: .75, M: .75, A: .75, H: .5 };
@@ -809,7 +849,7 @@
   // contano nelle mosse, non combattono); al Deposito la merce resta bloccata finché arrivano tutti e due, poi si
   // scambia e ognuno torna a casa con la merce dell'altro. Se una truppa sparisce lo scambio salta (la merce torna a
   // chi l'aveva portata); se il Deposito è conquistato o distrutto, la merce dentro è persa.
-  DM.TRADE = { near: .45, water: 1, stuck: 3, foodValue: 200, depMax: 3 };
+  DM.TRADE = { near: .45, water: 1, stuck: 3, foodValue: 100, depMax: 3 };
   const addDep = () => {
     if (!DM.COST || !DM.BUILDING_HP) return;
     DM.COST.dep = [{ m: 15000, r: {} }];
@@ -866,7 +906,7 @@
   };
   const wantGoods = w => { const g = emptyG(); if (w.k === 'mon') g.mon = w.q; else if (w.k === 'cibo') g.cibo = w.q; else g.mat[w.k] = w.q; return g; };
   DM.wantText = w => DM.goodsText(wantGoods(w));
-  // quanto vale (per i bot): i soldi, i materiali al prezzo del Banco, il cibo 200 soldi la tonnellata
+  // quanto vale (per i bot): i soldi, i materiali al prezzo del Banco, il cibo 100 soldi la tonnellata (il doppio del Mercato)
   DM.goodsValue = function (G, g) {
     let v = g.mon || 0;
     Object.keys(g.mat || {}).forEach(m => { const B = DM.BANK && DM.BANK[m]; if (B && g.mat[m] > 0) v += g.mat[m] * (DM.bankPrice ? DM.bankPrice(G, m) : B[1]) / B[0]; });

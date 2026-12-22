@@ -520,7 +520,7 @@ Proposte (da decidere):
 - Idea per dopo: un Accampamento che arriva a 3.000 abitanti diventa Città da solo.
 - Più avanti, con la contentezza del popolo (e le classi sociali), con la fame scende anche quella.
 - Le truppe vicino a una tua città o a una tua strada mangiano dalla città; lontane hanno una scorta per 6 giri, poi
-  hanno fame e perdono un decimo della vita a giro.
+  non recuperano più vita (dal 22 dicembre: prima perdevano un decimo della vita a giro).
 - Avviso 3 giri prima dell'inverno se la scorta è bassa. D'inverno ci si muove più piano (vedi sotto).
 - **In Regni niente pozioni** (deciso dall'utente: tutte nascoste per ora); più avanti cose vere: Medici, Muratori.
 - Da fare: Granaio, Pozzo, Mercato (le cozze si vendono), il Carro che porta il cibo dei campi lontani, la
@@ -581,7 +581,7 @@ punire troppo.
   seconda ondata: ora c'è il limite degli abitanti, fatto dai Quartieri (vedi sotto).
 - Decisi il 17 dicembre: **niente livelli** (un edificio per tipo in ogni città; si aggiungono più avanti se servono).
   **Le epoche cambiano solo nome e disegno**, non cosa fa l'edificio. **Il Mercato vende soltanto** il cibo che
-  avanza (100 soldi la tonnellata), **non compra**: chi vuole comprare cibo fa scambi con gli altri giocatori (da
+  avanza (50 soldi la tonnellata dal 22 dicembre, prima 100), **non compra**: chi vuole comprare cibo fa scambi con gli altri giocatori (da
   fare: il Carro che porta il cibo, anche negli edifici degli altri).
 - FATTO (prima ondata): in «🌾 Costruisci» ci sono anche 🏚️ Granaio (8.000), 🪣 Pozzo (5.000) e 🛒 Mercato
   (10.000). Si mettono dentro una tua Città o Capitale (si vede il cerchio verde), fuori dalla piazza e non sopra le
@@ -622,7 +622,7 @@ Il limite di ogni edificio (quanti in una città), come ha chiesto il giocatore:
   25.000 + 5.000 per ogni ampliamento già fatto (il giocatore: «dopo un po' costa di più, ma non troppo»), più
   diamanti 50 + platino 100 (o diamanti 50 + argento 200). Lo sconto dell'Officina vale sui soldi.
 - **🛒 Il Mercato a mano** (deciso dal giocatore): tocchi il Municipio nello zoom: «🧺 Vendi 10 t» o «🧺 Vendi il
-  resto» (tiene 3 giri di scorta). 100 soldi la tonnellata, le cozze il triplo. Quando la scorta è piena il cibo in
+  resto» (tiene 3 giri di scorta). 50 soldi la tonnellata (dal 22 dicembre, prima 100), le cozze il triplo. Quando la scorta è piena il cibo in
   più si perde, e il gioco te lo dice.
 - **🧱 Le Mura della città** (idea del giocatore): pezzi sull'anello al bordo della città, messi dallo zoom; dove
   passa una strada il pezzo è una **Porta** (le tue truppe passano, i nemici no). Anello chiuso = città **murata**
@@ -704,6 +704,28 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
 - Quando arrivano coloni stranieri, il padrone della città **sceglie se accoglierli**. Se dice sì guadagna abitanti,
   una caratteristica della loro cultura e magari soldi pagati per entrare, ma nella sua città cresce la cultura di chi
   li ha mandati. Se dice no non rischia niente e non guadagna niente. (La legge Integrazione li fa ambientare prima.)
+
+**🎭 Culture e coloni: decise il 23 dicembre** (un passo alla volta; prima di tutto solo nell'epoca di oggi di Regni)
+- **Passo 1, la cultura: FATTO** (`js/cultura.js`). All'inizio del primo turno si sceglie una cultura e il nome del popolo
+  (vuoto = a caso); i bot a caso. Due giocatori possono avere la stessa cultura: restano due popoli diversi.
+  - 👶 Prolifica: crescita doppia, si mangia +10%. ⚒️ Laboriosa: miniere +10%, crescita la metà. 💰 Mercantile: Banco +20%,
+    truppe +10% di prezzo (solo i soldi). ⚔️ Guerriera: danno +10%, miniere −10%. ⛵ Marinara: navi e pesca +10%, a piedi
+    −10% di velocità. 🌾 Contadina: campi +10%, soldi −10%.
+  - I bonus valgono **città per città**. La cultura più diffusa dà tutto il pro e tutto il contro; le altre **sopra il 20%**
+    metà del pro e nessun contro; lo stesso tipo conta una volta sola. Per le truppe conta la città dove nascono.
+  - Una città conquistata tiene la sua cultura: la tua sale di 1 punto a giro; nelle tue città di 1 punto ogni 4 giri.
+  - Più il popolo è diverso, più la rabbia sale (fino a +15). Con due culture sopra il 20% i Mercanti +5.
+- **Passo 2, le leggi (da fare):** Tolleranza (rabbia per la cultura a metà, la tua sale di mezzo punto a giro), Cultura
+  unica (2 punti a giro, più rabbia nelle città conquistate), Integrazione (coi coloni stranieri).
+- **Passo 3, i coloni nel proprio regno (da fare; idea del giocatore):** coloni e immigrati sono **lo stesso gruppo**, cambia
+  solo il nome. Un gruppo = 500 abitanti veri; portano la cultura (e più avanti la religione) più diffusa nella città da
+  cui partono. Camminano **da soli**, senza Carri, e non si possono attaccare: 1 giro ogni 5 cm, la metà con la strada,
+  il doppio col mare, minimo 1. Un gruppo ogni 3 giri per città; ne restano almeno 1.500; dove arrivano serve posto.
+  Se all'arrivo la città è assediata, piena o ha cambiato padrone, tornano indietro.
+- **Passo 4, i coloni negli altri regni (da fare):** il padrone risponde **prima** della partenza. Se accoglie guadagna
+  abitanti, 10.000 soldi e, sopra il 20%, metà del pro della loro cultura; sopra il 30% chi li ha mandati può chiamare la
+  rivolta.
+- Le religioni useranno lo stesso sistema.
 
 **Classi sociali** (la contentezza cambia per classe; **decise il 17 dicembre: 5 classi**)
 
@@ -802,6 +824,28 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   nuovo»; se i ribelli vincono, la città diventa il suo stato e gioca come gli altri (può anche riprendersi le città
   del suo vecchio stato). Un giocatore nuovo potrà anche entrare come rivoluzionario in una città molto arrabbiata.
 - La fame fa scendere la contentezza (vedi il cibo).
+- **Passo 1 FATTO il 22 dicembre** (`js/rivolta.js`), con queste decisioni nuove:
+  - 🕊️ **Tregua:** nei 4 giri dopo la conquista di una città non può scoppiare niente (una città presa parte da circa
+    90 di rabbia: senza Tregua ogni conquista porterebbe a una rivolta).
+  - 🛡️ **Presidio:** ogni truppa di terra che combatte, dentro la città, toglie 5 di rabbia (al massimo 20). I Carri,
+    le navi e gli aerei non contano.
+  - Con la forza: la classe scende di 15 in quella città e di 5 nelle altre. Finita una rivolta, 6 giri di calma.
+  - I ribelli sono al massimo 20; restano in città e sparano alle truppe del padrone che hanno a tiro. Una città
+    indipendente non attacca nessuno: risponde solo a chi l'ha attaccata negli ultimi 6 giri.
+  - Mentre la gente si calma, i 3 giri per l'indipendenza si fermano. Non si stacca nemmeno l'ultima città di chi è
+    senza Capitale.
+  - Nelle città dei **bot** per ora non succede: non le sanno calmare.
+  - **Passo 2 FATTO il 22 dicembre: ogni classe a modo suo** (si ribella la più arrabbiata):
+    - ⚒️ **Lavoratori:** 3 giri di sciopero (ferme le Officine e le Miniere vicine), poi i ribelli.
+    - 💰 **Mercanti:** se ne vanno. Rendita e Mercato a metà per almeno 6 giri, e comunque fino alla prossima rendita
+      (arriva ogni 10 giri: se no spesso non si sentirebbe). Niente ribelli.
+    - ⚔️ **Guerrieri:** ammutinamento, un terzo (almeno 1) delle truppe di terra che combattono entro 2 cm passa ai
+      ribelli. Con le buone tornano dal padrone. Se lì non ci sono truppe, arrivano i Soldati ribelli.
+    - 👑 **Nobili:** nella Capitale colpo di stato: via tutte le leggi, 2 giri senza produrre e senza fare leggi, poi
+      Nobili a 80 in tutto il regno. Nelle altre città arrivano i ribelli. Con la legge Privilegi dei Nobili niente
+      colpo di stato: tocca alla classe più arrabbiata dopo di loro.
+    - Più avanti: il cambio di famiglia reale (dinastie), Sacerdoti e coloni (religioni e culture), i bot.
+  - I ribelli sono già uno «stato» a parte: più avanti può diventare un giocatore vero o un bot.
 
 **📜 Le leggi e il governo** (chat del 14-15 dicembre; l'idea è del giocatore, «leggi e ideologia dello stato»; le
 leggi sono state **decise il 17 dicembre** (tabella sotto) e le prime 6 **FATTE il 19 dicembre**; il governo è ancora
@@ -1169,19 +1213,38 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
      (500 kg, 1 t, 2,5 t, come nell'opzione col ferro).
    - Il Carrarmato leggero si compra anche con 500 kg di titanio al posto delle 2 t di ferro.
    **C'era già:** il cibo passa con le strade (le città collegate lo mettono insieme); 1 punto di carico = 2 t di cibo.
-   **DA DECIDERE** (chiesto dall'utente; tra parentesi la proposta di Claude, non ancora approvata):
-   - Fame delle truppe: all'utente non piace che muoiano, e nemmeno che diventino più deboli (frustrante).
-     (Proposta: niente punizioni, un premio: chi mangia recupera un po' di vita a ogni giro, chi non mangia no.)
-   - Contentezza dalla varietà del cibo (+5 per ogni tipo oltre il primo; **le 🦪 cozze +10 invece di +5**, deciso
-     dall'utente il 22 dicembre; il massimo era +15: con le cozze forse +20).
-   - Demolire gratis Miniere e altri edifici (con conferma, senza rimborso, quello che c'è dentro va perso).
-   - Meno soldi dal cibo (da 100 a 50 a tonnellata).
-   - Più edifici negli Accampamenti (Pozzo, Dispensa e Caserma, uno per tipo).
-   - Terremoto troppo forte: al terzo una Miniera muore (in Regni danneggia ma non distrugge: lascia 500 di vita).
-   - Officina: è forte, ma piace perché premia chi conquista invece di distruggere (lasciarla così).
-   - Un edificio come una Miniera dentro il confine della città è collegato da solo? (Sì dentro il confine; no con i
-     campi, che costano poco e sostituirebbero le strade.)
-   - Le carte degli eventi da rifare per Regni (dopo la rivolta, tutte insieme).
+   **FATTO il 22 dicembre, seconda parte (decisa con l'utente; tutto solo in Regni):**
+   - 🍞 **Fame delle truppe:** nessuna punizione. Chi mangia recupera il **5% della vita a giro**, chi non mangia no.
+     Vicino a una Caserma, nel Porto o nell'Aeroporto resta il 10% (i due non si sommano).
+   - 🍽️ **Varietà del cibo:** +5 di contentezza per ogni tipo oltre il primo, le cozze +10, al massimo +20, per tutte e
+     5 le classi. Un tipo conta se è arrivato in città negli ultimi 8 giri. Il cibo portato dal Carro non conta come tipo.
+   - 🗑️ **Demolire** (in «Altro», con conferma): gratis e senza rimborso; non le Città e la Capitale; non con una
+     truppa nemica entro 3 cm, di terra, di mare o aerea (se no chi sta per perdere un edificio lo cancella apposta).
+     Quelle che adesso non si vedono, come il Sottomarino nascosto, non contano.
+   - 💰 **Il cibo si vende a 50 soldi a tonnellata** (prima 100), le cozze sempre al triplo (150). Per i bot, negli
+     scambi, il cibo vale 100 (prima 200): resta il doppio del Mercato.
+   - ⛺ **Accampamenti:** Dispensa e Caserma intorno alle tende (entro 0,3 cm). **Limite: una per tipo in ogni
+     Accampamento.** Niente Pozzo: gli abitanti di un Accampamento non danno soldi e mangiano. Se diventa Città restano.
+   - 🌍 **Terremoto e maremoto** danneggiano ma non distruggono: lasciano sempre almeno 500 di vita.
+   - ⛏️ **Miniera, Porto e Aeroporto dentro il confine di una città** sono collegati da soli e usano la cassa della
+     città. I Campi no: quelli vogliono la strada.
+   - 🔧 L'Officina resta com'è.
+   **🃏 Carte degli eventi per Regni: FATTE il 22 dicembre** (`js/eventi.js`, un mazzo solo per Regni; le altre modalità
+   tengono le loro carte). Decisioni:
+   - Ogni carta esce solo nella sua stagione e solo se sulla mappa c'è quello che serve (deserto, ghiacci, vulcani,
+     navi…); la stessa carta non esce due volte di fila. Il maltempo (pioggia, vento, tempesta, nebbia, notte, sabbia,
+     strade, neve, aurora) dura **1 giro**, le altre cose 3 giri.
+   - Tolte: Primavera e Fiera degli alchimisti. Al loro posto Buon raccolto (campi +50%) e Fiera dei mercanti (cibo al
+     doppio, Mercanti +10).
+   - Nuove: Nevicata (d'inverno al posto della pioggia), Carestia (campi a metà), Profughi (500 abitanti in una città),
+     Predicatore (rabbia +15 in una città per 6 giri).
+   - Rifatte: Festa (contentezza +10, niente soldi), Età dell'oro (niente a chi ha la Capitale in rivolta), Epidemia
+     (−10% degli abitanti nelle città, −5% col Pozzo; non tocca le truppe), Terremoto (entro 10 cm da un punto, mura
+     comprese), Vena (anche Miniere sottomarine, non quelle in sciopero), Meteoriti (sconta tutti i mezzi), Ondata di
+     caldo (solo d'estate; gli edifici sul ghiaccio perdono 2.000), Inverno gelido (solo d'inverno; alla fine chi è sul
+     fiume torna a riva).
+   - La lava non cancella più una città di Regni: la lascia abbandonata, come l'Assedio.
+   - Nelle altre epoche di Regni restano le carte dell'epoca; Festa e Predicatore come sopra solo nell'epoca di oggi.
 4. Contentezza e classi sociali, leggi e rivolta: **ideate tutte a parole il 17 dicembre** (sono tre pezzi dello
    stesso meccanismo: ogni legge fa arrabbiare qualche classe, e le classi arrabbiate fanno le rivolte). Si
    costruiscono dopo l'Assedio: prima contentezza e leggi insieme, poi la rivolta. (Il 17 dicembre per un momento

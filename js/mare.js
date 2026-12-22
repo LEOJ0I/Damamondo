@@ -284,7 +284,7 @@
   const eco0 = DM.economyTick;
   if (eco0) DM.economyTick = function (G) {
     const r = eco0.apply(this, arguments);
-    if (G && G.regni) G.sites.forEach(s => { const age = G.round - s.r0; if (s.k === 'mins' && s.mt && age > 0 && age % 5 === 0) s.inv.mat[s.mt] = (s.inv.mat[s.mt] || 0) + DM.QTY[s.mt]; });
+    if (G && G.regni) G.sites.forEach(s => { const age = G.round - s.r0; if (s.k === 'mins' && s.mt && age > 0 && age % 5 === 0) s.inv.mat[s.mt] = (s.inv.mat[s.mt] || 0) + (DM.mineMul && !DM.mineMul(G, s) ? 0 : DM.QTY[s.mt]); });
     return r;
   };
   // muovendo un Sottomarino vicino a una sorgente: la trova
