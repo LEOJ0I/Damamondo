@@ -2899,14 +2899,14 @@ test('🧪 👑 Regni: 👑 la famiglia reale: il sovrano, i figli, la scelta de
   });
   await p.evaluate(() => {
     const G = DM.game; DM.storySetup(G); G.players.forEach(q => { delete q.dy; }); DM.dyScan(G);
-    const S = G.players[0].dy; DM.dyRename(G, 'Montebruno'); Object.assign(S.K, { n: 'Manfredi', f: 0, t: 'gue', q: 1, r0: 3 });
+    const S = G.players[0].dy; DM.dyRename(G, 'Montescuro'); Object.assign(S.K, { n: 'Manfredi', f: 0, t: 'gue', q: 1, r0: 3 }); S.us = { Manfredi: 1 };
     S.kids = [{ n: 'Costanza', f: 1, t: 'sag', b: 10 }, { n: 'Aimone', f: 0, t: 'ava', b: 20 }]; DM.redraw();
   });
   await p.click('[data-side=ecoP]'); await p.waitForTimeout(400);
   const box = p.locator('.laws.dyn');
   assert.match(await box.textContent(), /Famiglia reale: Re Manfredi/);
   await p.click('[data-act=dyn]');
-  assert.match(await box.textContent(), /Dinastia dei Montebruno.*Manfredi, guerriero.*Re da 22 giri.*Costanza, saggia erede.*Principessa · adulta.*Aimone, avaro.*bambino, adulto tra 7 giri/);
+  assert.match(await box.textContent(), /Dinastia dei Montescuro.*Manfredi, guerriero.*Re da 22 giri.*Costanza, saggia erede.*Principessa · adulta.*Aimone, avaro.*bambino, adulto tra 7 giri/);
   const view = async n => { await box.evaluate(e => e.scrollIntoView({ block: 'start' })); await p.waitForTimeout(250); await shot(n, p); };
   await view('regni-dinastie-1');
   await p.click('[data-act=heir][data-arg="1"]'); assert.match(await box.textContent(), /Aimone, avaro erede/);
