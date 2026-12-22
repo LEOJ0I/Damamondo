@@ -102,7 +102,7 @@
     if (!q) return 'Qui non c’è il giro delle mura.';
     if (DM.ringWalls(G, s, rg).some(w => w.ci === i)) return 'Qui il muro c’è già.';
     if (slotWet(G, q)) return 'Qui c’è l’acqua: dal mare i nemici a piedi non entrano lo stesso.';
-    const fl = (G.fields || []).find(f => DM.FIELD[f.k] && !DM.FIELD[f.k].sea && DM.segRectDist(Object.assign({ w: DM.FIELD[f.k].w, h: DM.FIELD[f.k].h }, f), q) < (DM.FIELD[f.k].city ? .012 : .03));
+    const fl = (G.fields || []).find(f => DM.FIELD[f.k] && !DM.FIELD[f.k].sea && DM.segNear(Object.assign({ w: DM.FIELD[f.k].w, h: DM.FIELD[f.k].h }, f), q, DM.FIELD[f.k].city ? .012 : .03));
     if (fl) return 'Qui c’è ' + (fl.k === 'campo' ? 'un Campo' : fl.k === 'all' ? 'un Allevamento' : DM.FIELD[fl.k].fem ? 'l’' + DM.FIELD[fl.k].name : 'il ' + DM.FIELD[fl.k].name) + ': spostalo o toglilo prima.';
     if (G.units.some(u => u.o !== G.p && !u.carried && DM.segD(u.x, u.y, { x1: q[0], y1: q[1], x2: q[2], y2: q[3] }) < .05)) return 'C’è un nemico proprio lì.';
     return '';

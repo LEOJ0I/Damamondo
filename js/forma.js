@@ -96,18 +96,23 @@
   DM.cityOutline = function (G, s) {
     G = G || lastG || DM.game; if (G) lastG = G;
     if (!isCity(s)) return null;
-    const key = [s.x, s.y, s.k, s.amp || 0, s.shv || 0, s.shape ? s.shape.n + (s.shape.a || 0) : '', G && G.map ? G.map.version + ':' + G.map.seed : ''].join('|');
-    const c = CACHE.get(s);
-    if (c && c.key === key) return c.o;
+    // la chiave: tutto quello che cambia la forma (si guarda migliaia di volte a turno: niente testi da montare)
+    const c = CACHE.get(s), m = G && G.map, amp = s.amp || 0, shv = s.shv || 0, sh = s.shape ? s.shape.n + (s.shape.a || 0) : '', ver = m ? m.version : '', seed = m ? m.seed : '';
+    if (c && c.x === s.x && c.y === s.y && c.k === s.k && c.amp === amp && c.shv === shv && c.sh === sh && c.ver === ver && c.seed === seed) return c.o;
     const o = outline(G, s);
-    CACHE.set(s, { key, o });
+    CACHE.set(s, { x: s.x, y: s.y, k: s.k, amp, shv, sh, ver, seed, o });
     return o;
   };
   DM.cityPoly = (G, s) => { const o = DM.cityOutline(G, s); return o ? o.pts : null; };
   DM.inCity = (G, s, x, y) => { const P = DM.cityPoly(G, s); return !!P && pip(P, x, y); };
   DM.cityEdgeDist = (G, s, x, y) => { const P = DM.cityPoly(G, s); return P ? edgeDist(P, x, y) : Infinity; };
   // il punto del confine più lontano dal centro (per i cerchi è il raggio)
-  DM.cityR = (s, G) => { const P = DM.cityPoly(G, s); return P ? Math.max(...P.map(p => Math.hypot(p[0] - s.x, p[1] - s.y))) : 0; };
+  DM.cityR = (s, G) => {
+    const o = DM.cityOutline(G, s);
+    if (!o) return 0;
+    if (o.r === undefined) o.r = Math.max(...o.pts.map(p => Math.hypot(p[0] - s.x, p[1] - s.y)));   // una volta sola: il confine è in cache
+    return o.r;
+  };
   // 🌊 i punti d'acqua dentro la città o sul suo confine (quello dello zoom), dal più vicino al centro
   DM.cityWater = function (G, s) {
     const P = DM.cityPoly(G, s); if (!P) return [];

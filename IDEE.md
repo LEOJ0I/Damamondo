@@ -1485,7 +1485,7 @@ si calcolano da soli su ogni mappa: col generatore 7 basta ricontrollare qualche
 imparino sulle mappe definitive e che i kit si bilancino con quei bot.
 1. 🗺️ **Il generatore 7** (la mappa nuova).
 2. ⚖️ **I kit:** i ⛵ Navigatori FATTI (qui sotto); gli altri con le partite tra bot, quando i bot sanno spendere.
-3. 🤖 **I bot** che sanno fare tutto (il prossimo lavoro).
+3. 🤖 **I bot** che sanno fare tutto: il passo 1 («far crescere i bot») è FATTO, vedi qui sotto.
 
 **⛵ I Navigatori: FATTO il 22 dicembre (deciso dal giocatore).** Erano il kit più forte: un esercito pronto dal primo
 giro. Ora sono il **kit esploratore**, in tutte le modalità con i kit:
@@ -1503,6 +1503,40 @@ Soldi (20.000) e Porti (12) uguali.
 - **I 💰 Mercanti restano così per adesso (deciso il 22 dicembre).** Si ricontrollano con Minatori e Maghi quando i bot
   sapranno spendere (oggi tengono fermo più di un milione). Dubbio: una persona con 650.000 soldi può comprare 130
   Miniere al primo giro; se sono troppi, l'idea è 500.000 soldi tenendo la Città.
+- **Ricontrollati coi bot che sanno spendere (22 dicembre, 12 partite, 40 giri):** Tribù 23, Navigatori 21, Minatori 20,
+  Mercanti 20, Maghi 16. I Mercanti non sono troppo forti; i più deboli sono i 🧙 Maghi (forse perché i bot usano poco
+  le pozioni: da guardare nel passo dei kit).
+
+**🤖 I bot in Regni, passo 1 «far crescere i bot»: FATTO il 22 dicembre (deciso dal giocatore; `js/botregni.js`).**
+Solo in Regni; nelle altre modalità i bot sono identici a prima. Non hanno regole speciali: fanno solo quello che può
+fare anche una persona.
+1. **Tengono i minerali che servono** (argento, platino e ferro per le Città, ferro e oro per le strade, rame e piombo
+   per i fanti). Quanti, dipende dai soldi: un bot povero vende di più.
+2. **Miniere dove può uscire il minerale che manca.** Prima ferro e oro, perché senza strade i minerali restano nelle
+   Miniere. Se il minerale è lontano, un soldato va a prendere quella terra. Una Miniera sta dentro il confine della
+   città, così è già collegata. Se un fiume taglia la strada, il bot fa un ponte.
+3. **Città nuove**, ad almeno 2,6 cm dalle altre e con la terra per i campi. Al massimo (Capitale compresa): Facile 3,
+   Normale 7, Difficile 10; Normale e Difficile fino a 3 in più se hanno milioni fermi.
+4. **Non tengono soldi fermi:** altre truppe, Quartieri, edifici, Ampliamento, mura. Contano anche quanti campi servono
+   alla gente e alle truppe, e li mettono pure intorno alle Miniere collegate.
+5. **Guardie:** Normale 2 in Capitale e 1 per Città, Difficile 3 e 2, Facile 1 in Capitale. Se arriva un nemico
+   combattono anche loro.
+- **I turni non si allungano troppo:** vendite, acquisti, strade e lavori in città si vedono con un messaggio solo.
+- **Un errore vecchio corretto:** in pace il bot credeva che i nemici fossero oltre il mare e teneva il suo unico Carro
+  fermo al porto.
+- **Prima e dopo (8 partite, 32 bot Normale, 45 giri):**
+  | | Prima | Adesso |
+  |---|---|---|
+  | Città (in media) | 1,2 | 6,0 |
+  | Bot con una città sola | 81% | 3% |
+  | Truppe | 9 | 40 |
+  | Campi | 20 | 87 |
+  | Soldi fermi | 1.789.000 | 1.266.000 |
+- **Resta da migliorare:** dopo il giro 40 circa metà dei bot ha ancora più di un milione. I motivi visti: finiscono
+  rame, piombo o petrolio (niente minerali, niente truppe); hanno già le truppe che si sono dati come tetto (50 Normale,
+  80 Difficile); i soldi stanno in città non ancora collegate alla Capitale.
+- **I passi dopo (da decidere):** 2) contentezza, leggi e rivolte; 3) coloni e governo; 4) le navi nuove; 5) gli
+  assedi; poi i kit.
 
 **🏰 Le Capitali più vicine: FATTO il 22 dicembre (deciso dal giocatore).** Distanza minima **8 cm da 3 giocatori in su e
 12 cm in 2** (prima 10 e 15). Sotto gli 8 no: un Elicottero si muove di 4 e spara a 4, colpirebbe una Capitale alla prima
