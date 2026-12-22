@@ -37,7 +37,7 @@
   };
   DM.colTrip = function (G, a, b) {
     const road = !!(a.k && b.k) && DM.roadLinked(G, a).includes(b), sea = !road && DM.colSea(G, a, b);
-    return { giri: Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / CO.cm * (road ? .5 : sea ? 2 : 1) - 1e-9)), road, sea };
+    return { giri: Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / CO.cm * (road ? .5 : sea ? 2 : 1) * (a.k && DM.relMul ? DM.relMul(G, a, 'trip') : 1) - 1e-9)), road, sea };
   };
   // perché non si può mandare un gruppo ('' = si può); senza b controlla solo la partenza
   DM.colFee = (G, b) => DM.lawOn(G, b.o, 'integ') ? 0 : CO.fee;   // quanto costa entrare in un altro regno
@@ -78,14 +78,16 @@
     s.pop = P - n;
     if (tot > 0) { s.cu = {}; Object.keys(c).forEach(k => { if (c[k] > 0) s.cu[k] = c[k] / tot * 100; }); }
   }
-  function enter(s, o, n) { DM.cuAdd(s, o, DM.colAfter(s, o, n) - share(s, o)); s.pop += n; }
+  function enter(s, o, n, re) { if (DM.relMove) DM.relMove(s, re || 0, n); DM.cuAdd(s, o, DM.colAfter(s, o, n) - share(s, o)); s.pop += n; }
 
   function go(G, a, b) {   // il gruppo parte (già controllato)
-    const cu = DM.colCulture(G, a), t = DM.colTrip(G, a, b), r = rn(G);
+    const cu = DM.colCulture(G, a), t = DM.colTrip(G, a, b), r = rn(G), re = DM.relTop ? DM.relTop(G, a) : 0;
+    if (DM.relMove) DM.relMove(a, re, -CO.n);
     leave(a, cu, CO.n);
     a.colR = r;
     G.coloN = (G.coloN || 0) + 1;
     const c = { id: G.coloN, o: a.o, a: a.id, b: b.id, n: CO.n, cu, x0: a.x, y0: a.y, x1: b.x, y1: b.y, r0: r, r1: r + t.giri };
+    if (re) c.re = re;   // 🕯️ la religione che portano
     if (b.o !== a.o) { c.h = b.o; c.f = DM.colFee(G, b); DM.purse(G, a).mon -= c.f; }
     list(G).push(c);
     return { c, msg: '🧳 ' + CO.n + ' ' + DM.cuName(G, cu) + ' partono da ' + nm(a) + ' per ' + nm(b) + ': arrivano tra ' + giri(t.giri) + '.' };
@@ -173,7 +175,7 @@
         const h = isCity(b) && b.o === o ? b : G.sites.filter(s => isCity(s) && s.o === o && s.pop !== undefined).sort((x, y) => Math.hypot(x.x - c.x1, x.y - c.y1) - Math.hypot(y.x - c.x1, y.y - c.y1))[0];
         if (!h) { done(); msgs.push(who + ' non hanno più una città dove tornare: si disperdono.'); return; }
         if (shut(G, h)) return;   // aspettano fuori
-        enter(h, c.cu, c.n); if (c.f) DM.purse(G, h).mon += c.f; done(); msgs.push(who + ' sono tornati a ' + nm(h) + (c.f ? ' coi tuoi ' + DM.fmtN(c.f) + ' soldi' : '') + '.');
+        enter(h, c.cu, c.n, c.re); if (c.f) DM.purse(G, h).mon += c.f; done(); msgs.push(who + ' sono tornati a ' + nm(h) + (c.f ? ' coi tuoi ' + DM.fmtN(c.f) + ' soldi' : '') + '.');
         return;
       }
       const out = !!b && c.h !== undefined && b.o === c.h;   // in un altro regno
@@ -186,7 +188,7 @@
         return;
       }
       if (DM.cuList(G, b)[0].o !== c.cu) b.colA = r + CO.angerGiri;   // gente diversa: un po' di rabbia
-      enter(b, c.cu, c.n); done();
+      enter(b, c.cu, c.n, c.re); done();
       if (c.f) DM.purse(G, b).mon += c.f;
       if (out) {
         if (c.cu === o) { const g = (b.colG = b.colG || {})[o] = b.colG[o] || { n: 0, i: 0, u: 0 }; g.n++; }

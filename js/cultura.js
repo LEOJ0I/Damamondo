@@ -118,7 +118,7 @@
     DM.cuMix(G, s, who).forEach(c => { if (c.role === 'main') { add(c.t.pro, 1); add(c.t.con, 1); } else if (c.role === 'half') add(c.t.pro, CU.half); });
     return fx;
   };
-  const mul = (G, s, k) => on(G) && isCity(s) && !s.ab ? Math.max(0, 1 + (DM.cuFx(G, s)[k] || 0)) : 1;
+  const mul = (G, s, k) => on(G) && isCity(s) && !s.ab ? Math.max(0, 1 + (DM.cuFx(G, s)[k] || 0)) * (DM.relMul ? DM.relMul(G, s, k) : 1) : 1;   // coi doni delle religioni (js/religioni.js)
   DM.cuMul = mul;
   DM.cuFxText = (G, s, who) => { const fx = DM.cuFx(G, s, who); return Object.keys(fx).filter(k => Math.abs(fx[k]) > 1e-9).map(k => LABEL[k] + ' ' + (fx[k] > 0 ? '+' : '−') + Math.round(Math.abs(fx[k]) * 100) + '%').join(' · '); };
   // rabbia e Mercanti (li leggono DM.ctAnger e DM.ctTargets, js/contenti.js)

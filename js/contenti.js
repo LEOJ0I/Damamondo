@@ -266,6 +266,9 @@
     if (cu) v += add(cu, 'cultura diversa 🎭');
     const co = DM.colAnger ? DM.colAnger(G, s) : 0;   // 🧳 coloni appena arrivati (js/coloni.js)
     if (co) v += add(co, 'coloni appena arrivati 🧳');
+    const re = DM.relAnger ? DM.relAnger(G, s) : 0, rc = DM.relCalm ? DM.relCalm(G, s) : 0;   // 🕯️ le religioni (js/religioni.js)
+    if (re) v += add(re, 'religione diversa da quella del regno 🕯️');
+    if (rc) v += add(rc, 'dono della Pace 🕊️');
     const cq = DM.cuForced ? DM.cuForced(G, s) : 0;
     if (cq) v += add(cq, 'Cultura unica 📜');
     const cap = G.sites.find(z => z.k === 'cap' && z.o === s.o && z !== s);

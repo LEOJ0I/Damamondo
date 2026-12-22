@@ -42,7 +42,7 @@
     if (!DM.pay(invsOf(G, s), cost)) return { err: 'Servono ' + cost.map(DM.costText).join(' oppure ') + ' in questa città (o negli edifici collegati).' };
     retire(G, s);   // 🧱 le mura che c'erano restano dove sono (le mura vecchie): si costruisce intorno
     s.amp = (s.amp || 0) + 1;
-    s.mx = DM.maxHp(s) + DM.AMP.hp; s.hp += DM.AMP.hp;
+    s.mx = (DM.maxHp0 || DM.maxHp)(s) + DM.AMP.hp; s.hp += DM.AMP.hp;
     return { msg: '📐 ' + nm(s) + ' si allarga: c’è più posto per costruire (' + Math.round(s.amp * 25) + '% in più) e +' + DM.fmtN(DM.AMP.hp) + ' di vita.' + (s.old && s.old.some(r => r.rg === curRg(s) - 1) ? ' 🧱 Le mura vecchie restano dove sono: il confine nuovo è più in là.' : '') + ' Il prossimo Ampliamento costa ' + DM.fmtN(DM.ampCost(G, s)[0].m) + ' soldi.' };
   };
 

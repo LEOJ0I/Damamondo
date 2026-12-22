@@ -2259,6 +2259,13 @@ test('multiplayer, scenari: ognuno sceglie il suo stato, gli altri sono bot del 
   assert.equal(await A.evaluate(() => DM.Online.seat), 0);
   // ognuno vede solo il suo obiettivo, e la carta salta fuori solo quando è il suo turno (con l'OK che chiude sempre)
   const goalSeen = async (P, o) => {
+    // (se un bot ha pescato una carta, per esempio in Alta montagna, prima si vede quella: si chiude e poi c'è l'obiettivo)
+    for (let z = 0; z < 5; z++) {
+      await P.waitForSelector('#cardPop:not([hidden]) .card-in');
+      if (await P.locator('#cardPop .goal').count()) break;
+      await P.click('#cardPop [data-act=cardok]');
+      await P.waitForFunction(() => document.querySelector('#cardPop:not([hidden]) .goal') || (DM.game.cardsShown || []).length, null, { timeout: 15000 });
+    }
     await P.waitForSelector('#cardPop:not([hidden]) .goal');
     const g = await P.evaluate(o => DM.goalText(DM.game, o), o);
     assert.ok((await P.locator('#cardPop').innerText()).includes(g));
@@ -2743,6 +2750,54 @@ test('🧪 👑 Regni: 🌍 i coloni in un altro regno: si chiede, l’altro acc
   assert.match(await p.locator('#info').innerText(), /si ribellano: 3 ribelli/);
   await p.waitForTimeout(300);
   await shot('regni-estero-4-rivolta', p);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 👑 Regni: 🕯️ le religioni nel pannello della città, si cambia il nome, e il Tempio nello zoom', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  const at = await p.evaluate(() => {
+    for (let z = 0; z < 20; z++) {
+      const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+      DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+      let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+      G.bots[0] = null; G.p = 0; G.regni = 1; G.round = 25; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.playGame(G, null);
+      const c = DM.capitalOf(G, 0); DM.foodTurn(G, 0); DM.ctTurn(G, 0); DM.cuTurn(G, 0); c.pop = 6000; c.inv.mon = 60000; c.name = 'Tolosa';
+      G.rel = [{ id: 1, n: 'Culto di Velaro', g: ['fish', 'calm'], c: c.id, r: 14 }, { id: 2, n: 'Voce di Mareva', g: ['money', 'dmg'], c: 0, r: 18 }]; G.relN = 2; c.rel = { 1: 52, 2: 24 };
+      let pos = null;
+      for (let r = .1; r < .8 && !pos; r += .03) for (let a = 0; a < 6.28 && !pos; a += .2) { const x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r; if (!DM.fieldCheck(G, 'tempio', x, y, DM.fieldAngle(G, x, y)).err) pos = [x, y]; }
+      if (!pos) continue;
+      DM.ui.selB = c; DM.ui.more = false; DM.redraw(); return pos;
+    }
+  });
+  assert.match(await p.locator('#bubble').textContent(), /52% Culto di Velaro · 24% Voce di Mareva/);
+  await p.evaluate(() => { DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); });
+  const t = await p.locator('#info').textContent();
+  assert.match(t, /Religioni.*Culto di Velaro.*52%.*doni interi.*pesca \+10%.*rabbia −5.*Voce di Mareva.*metà dei doni.*Non crede a niente il 24%.*religione del regno: Culto di Velaro/);
+  const view = () => p.evaluate(() => { const e = [...document.querySelectorAll('#info .cup')].pop(); e.scrollIntoView({ block: 'start' }); });
+  await view(); await p.waitForTimeout(200);
+  await shot('regni-religioni-1-pannello', p);
+  await p.click('[data-act=namerel]');
+  await p.fill('#nameIn', 'Via del Vento');
+  await p.click('[data-act=nameok]');
+  assert.equal(await p.evaluate(() => DM.game.rel[0].n), 'Via del Vento');
+  await p.evaluate(([x, y]) => DM.zoomOpen(x, y), at);
+  await p.waitForFunction(() => DM.zoomState().on && !document.getElementById('zv').hidden);
+  await p.click('#zvb [data-z=build]');
+  await p.locator('#zvb [data-z=k][data-arg=tempio]').scrollIntoViewIfNeeded();
+  assert.match(await p.locator('#zvb [data-z=k][data-arg=tempio]').innerText(), /Tempio[^]*15\.000 soldi · max 1/);
+  await shot('regni-religioni-2-elenco', p);
+  await p.click('#zvb [data-z=k][data-arg=tempio]');
+  await p.waitForFunction(() => DM.zoomState().mode === 'place');
+  await p.click('#zvb [data-z=put]');
+  await p.waitForFunction(() => DM.cityHas(DM.game, DM.capitalOf(DM.game, 0), 'tempio'));
+  await p.click('#zvb [data-z=off]');
+  await p.waitForTimeout(300);
+  await shot('regni-religioni-3-tempio', p);
   assert.deepEqual(errs, []);
   await ctx.close();
 });

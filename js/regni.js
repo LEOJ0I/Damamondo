@@ -416,6 +416,13 @@
       for (let x = -w / 2 + .014; x < w / 2 - .008; x += .008) { g.beginPath(); g.moveTo(x, -h / 2 + .008); g.lineTo(x, -h / 2 + .022); g.stroke(); }   // le sbarre
       g.fillStyle = col; g.fillRect(w / 2 - .016, -h / 2, .016, .016);   // la torretta
       g.strokeStyle = '#2f3134'; g.lineWidth = .003; g.strokeRect(-w / 2, -h / 2, w, h);
+    } else if (k === 'tempio') {   // 🕯️ la scalinata, le colonne bianche e il tetto col colore del giocatore
+      g.fillStyle = '#cfc7b4'; g.fillRect(-w / 2, -h / 2, w, h);
+      g.fillStyle = '#e9e3d3'; g.fillRect(-w / 2 + .006, -h / 2 + .012, w - .012, h - .022);
+      g.fillStyle = '#8d8574'; for (let i = 0; i < 5; i++) g.fillRect(-w / 2 + .01 + i * (w - .025) / 4, -h / 2 + .02, .005, h - .034);   // le colonne
+      g.fillStyle = col; g.beginPath(); g.moveTo(-w / 2, -h / 2 + .018); g.lineTo(0, -h / 2 - .004); g.lineTo(w / 2, -h / 2 + .018); g.closePath(); g.fill();   // il tetto
+      g.fillStyle = '#ffd76a'; g.beginPath(); g.arc(0, -h / 2 + .01, .004, 0, 7); g.fill();   // la luce
+      g.strokeStyle = '#5a5344'; g.lineWidth = .0025; g.strokeRect(-w / 2, -h / 2, w, h);
     } else if (k === 'patibolo') {   // ⚖️ un palco di legno con la scaletta e il drappo del giocatore
       g.fillStyle = '#8a5a3a'; g.fillRect(-w / 2, -h / 2, w, h);
       g.strokeStyle = '#5a3a22'; g.lineWidth = .002;

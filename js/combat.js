@@ -356,7 +356,7 @@
     }
     if (k === 'poz_miglioracitta') {
       if (site.k !== 'citta') return { msg: 'Si usa solo su una Città.' };
-      site.up = (site.up || 0) + 10000; site.mx = DM.maxHp(site) + 5000; site.hp += 5000; I.mat[k]--;
+      site.up = (site.up || 0) + 10000; site.mx = (DM.maxHp0 || DM.maxHp)(site) + 5000; site.hp += 5000; I.mat[k]--;
       return { msg: 'Città migliorata: +10.000 di rendita e +5.000 di vita.' };
     }
     if (k === 'poz_ignifuga') { site.ign = true; I.mat[k]--; return { msg: 'Edificio protetto dalle eruzioni.' }; }

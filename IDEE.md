@@ -683,6 +683,22 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   una, una religione nuova nasce **difficilmente** (proposta: un quarto della probabilità, ancora meno se quella che
   c'è supera l'80%): possibile, ma raro. I 🙏 Sacerdoti sono quelli della religione più grande della città; con tante
   religioni si arrabbiano un po', ma non con la legge Tolleranza.
+- **Passo 1 FATTO il 23 dicembre, `js/religioni.js`** (solo nell'epoca di oggi di Regni):
+  - Dal giro 10 ogni città ha l'1% a giro di far nascere una religione (3% col Tempio); un quarto dove ce n'è già una, un
+    decimo se quella supera l'80%. **Nessun limite** a quante ce ne sono (deciso dal giocatore: basta la probabilità bassa).
+    Il nome è inventato; lo può cambiare chi ha la città dove è nata.
+  - **2 doni a caso** (deciso dal giocatore: non si scelgono): Raccolto campi +5%, Mare pesca +10%, Coraggio danno +5%,
+    Protezione vita della città +10%, Offerte soldi +5%, Famiglia crescita +25%, Pace rabbia −5, Pellegrini coloni in metà
+    tempo. La più diffusa dà i doni interi, le altre metà; sotto il 20% niente; lo stesso dono conta una volta sola.
+  - Parte dal 10%. La più diffusa sale di 1 a giro (2 col Tempio) tra chi non crede a niente, e di un quarto tra chi crede in
+    altro. Entro 10 cm arriva nelle città vicine, anche straniere: mezzo punto a giro, 1 con la strada. I coloni la portano.
+  - Una religione straniera **non si può fermare** (deciso dal giocatore). La religione non chiama la rivolta.
+  - La religione del regno è quella con più seguaci; dove la più diffusa è un'altra, rabbia fino a +10.
+  - 🕯️ Tempio: 15.000 soldi, massimo 1 per città. Il simbolo è la candela, che non è di nessuna religione vera.
+  - **Passo 2 (da fare):** i 🙏 Sacerdoti dove i credenti superano il 20%. Contenti: Tempio +10, religione del regno sopra il
+    60% +10, Cultura unica +10. Scontenti: Tolleranza −10, Integrazione −10, altre religioni sopra il 20% −10 (non con la
+    Tolleranza). Sopra 80 la religione si diffonde il doppio, arrabbiati la metà. Rivolta: proteste, +10 di rabbia nelle città
+    vicine per 4 giri, senza ribelli.
 - (Prima proposta, sostituita: religioni legate ai biomi, scelte dal menu: Culto del Mare, della Terra, della
   Montagna, del Cielo.)
 

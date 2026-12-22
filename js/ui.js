@@ -153,6 +153,19 @@
       (fx ? `<small class="why">In questa città: ${fx}</small>` : '') +
       (s.o === viewer() && s.cu && (s.cu[s.o] || 0) < 100 ? `<small class="why">La tua cultura sale di ${DM.cuSpeed(G, s) >= 1 ? DM.cuSpeed(G, s) + (DM.cuSpeed(G, s) === 1 ? ' punto' : ' punti') + ' a giro' : '1 punto ogni ' + Math.round(1 / DM.cuSpeed(G, s)) + ' giri'}</small>` : '') + colGroupLines(s) + '</div>';
   }
+  // 🕯️ le religioni nella città (js/religioni.js): le percentuali e i doni (le vedono tutti)
+  const RCOL = ['#d9a441', '#7a5cc0', '#2f9e8f', '#c4577d', '#5a8f3d', '#4a78b8', '#a8683a', '#8a8f2f'];
+  const rcol = id => RCOL[(id - 1) % RCOL.length];
+  const relBubble = s => { const L = cuHas(s) && DM.relList ? DM.relList(G, s) : []; return L.length ? `<div class="bi"><small>🕯️ ${L.slice(0, 2).map(z => cuPc(z.v) + '% ' + esc(z.R.n)).join(' · ')}</small></div>` : ''; };
+  function relPanel(s) {
+    if (!cuHas(s) || !DM.relList || !(G.rel || []).length) return '';
+    const L = DM.relList(G, s), no = DM.relNone(s), st = DM.relState(G, s.o);
+    return `<div class="ctp cup"><b>🕯️ Religioni</b><div class="cub">${L.map(z => `<s style="width:${z.v}%;background:${rcol(z.id)}"></s>`).join('')}<s style="width:${no}%;background:#9994"></s></div>` +
+      L.map((z, i) => `<div class="ctr"><i style="background:${rcol(z.id)}"></i> ${esc(z.R.n)} <b>${cuPc(z.v)}%</b> <small>${z.v <= DM.RE.min ? 'sotto il ' + DM.RE.min + '%: ancora niente doni' : i ? 'metà dei doni' : 'doni interi'}<br>${DM.relGiftText(z.R)}</small></div>` +
+        (z.R.c === s.id && s.o === G.p && s.o === viewer() && !botNow() ? row(btn('namerel', '✏️ Cambia nome alla religione', z.id)) : '')).join('') +
+      (no >= 1 ? `<small class="why">${L.length ? 'Non crede a niente il ' + cuPc(no) + '%' : 'Qui non c’è ancora una religione'}</small>` : '') +
+      (st ? `<small class="why">La religione del regno: ${esc(st.R.n)} (${cuPc(st.v)}%)</small>` : '') + '</div>';
+  }
   // 🏛️ i gruppi di coloni stranieri: il padrone vede quanti si sono integrati, chi li ha mandati no
   function colGroupLines(s) {
     const me = viewer(), n = k => k + (k === 1 ? ' gruppo' : ' gruppi');
@@ -170,7 +183,7 @@
   // 🧳 i coloni: dove mandare il gruppo (quanti giri, e quanto cambia la cultura lì)
   function coloUI(s) {
     const e = DM.colError(G, s), o = DM.colCulture(G, s), T = DM.colTargets(G, s);
-    let h = `<div class="colo"><b>🧳 Manda coloni</b><small>Partono ${DM.CO.n} abitanti: <b>${esc(DM.cuName(G, o))}</b>, la cultura più diffusa qui. Camminano da soli e non si possono richiamare.</small>`;
+    let h = `<div class="colo"><b>🧳 Manda coloni</b><small>Partono ${DM.CO.n} abitanti: <b>${esc(DM.cuName(G, o))}</b>, la cultura più diffusa qui${DM.relTop && DM.relTop(G, s) ? ', e portano la religione <b>' + esc(DM.relOf(G, DM.relTop(G, s)).n) + '</b>' : ''}. Camminano da soli e non si possono richiamare.</small>`;
     if (e) return h + `<p class="req">${esc(e)}</p></div>`;
     const F = DM.colForeign(G, s), war = G.players.some((q, i) => i !== s.o && !q.out && !q.reb && DM.dipWar && DM.dipWar(G, s.o, i));
     const line = t => {
@@ -410,11 +423,11 @@
   }
   // dare un nome al proprio edificio o al proprio stato
   function nameUI() {
-    const st = ui.naming.k === 'state', s = ui.selB;
-    return `<b>✏️ ${st ? 'Il nome del tuo stato' : 'Il nome di questo edificio (' + DM.nameOf(s.k) + ')'}</b>` +
-      row(`<input type="text" id="nameIn" class="namein" maxlength="${DM.NAME_MAX}" autocomplete="off" spellcheck="false" value="${esc(ui.nameVal || '')}" placeholder="${st ? 'Es. Regno del Nord' : 'Es. Fortezza del Lago'}" aria-label="Nome">` +
+    const st = ui.naming.k === 'state', re = ui.naming.re, s = ui.selB;
+    return `<b>✏️ ${re ? 'Il nome della religione' : st ? 'Il nome del tuo stato' : 'Il nome di questo edificio (' + DM.nameOf(s.k) + ')'}</b>` +
+      row(`<input type="text" id="nameIn" class="namein" maxlength="${DM.NAME_MAX}" autocomplete="off" spellcheck="false" value="${esc(ui.nameVal || '')}" placeholder="${re ? 'Es. Culto di Velaro' : st ? 'Es. Regno del Nord' : 'Es. Fortezza del Lago'}" aria-label="Nome">` +
         btn('nameok', 'OK', '', 'go') + btn('namecancel', 'Annulla')) +
-      `<small>Al massimo ${DM.NAME_MAX} lettere.${st ? ' Lo vedranno tutti.' : ' Lascia vuoto per togliere il nome.'}</small>`;
+      `<small>Al massimo ${DM.NAME_MAX} lettere.${st || re ? ' Lo vedranno tutti.' : ' Lascia vuoto per togliere il nome.'}</small>`;
   }
 
   const kitAll = () => DM.isOld && DM.isOld() ? 'Tutti: ' + DM.nameOf('cap') + ' e 1 ' + DM.trName('C') + '.' : 'Tutti: Capitale con Aeroporto gratis e 1 Carro.';
@@ -497,7 +510,7 @@
     let h = `<b style="color:${pcol(s.o)}">${s.name ? '«' + esc(s.name) + '» · ' : ''}${DM.nameOf(s.k)}${s.par ? ' (dentro una città)' : ''}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}` +
       (s.k === 'min' ? ' · ' + s.mt : '') + (s.ign ? ' · ignifuga' : '') + (s.up ? ' · migliorata' : '') +
       (G.regni && DM.foodInfo && DM.foodInfo(G, s) ? foodLine(DM.foodInfo(G, s), s.o === G.p || s.o === (DM.viewer ? DM.viewer(G) : G.p)) : '') +
-      (!mine ? `<br>Contiene: ${DM.fmtInv(I)}` + (inside.length ? '<br>Truppe dentro: ' + DM.composition(inside) : '') : '') + ctPanel(s) + cuPanel(s);
+      (!mine ? `<br>Contiene: ${DM.fmtInv(I)}` + (inside.length ? '<br>Truppe dentro: ' + DM.composition(inside) : '') : '') + ctPanel(s) + cuPanel(s) + relPanel(s);
     if (s.siege) return `<b style="color:${pcol(s.o)}">🏰 La città di ${G.names[s.o]}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}<br><small>Se la distruggono, vince chi attacca. Il cerchio giallo è la piazza: chi attacca vince anche se la tiene per ${DM.SIEGE_HOLD} turni di fila.<br>${DM.siegeGroundText(G)}</small>`;   // 🧪 Assedio
     if (s.k === 'dep' && G.regni) h += depUI(s);   // 🧪 👑 il Deposito: gli scambi
     const inner = G.sites.filter(z => z.par === s.id);
@@ -869,7 +882,7 @@
       `<div class="bc">${out.join('') || chip('vuoto', 'empty')}</div>` +
       (main !== s ? `<div class="bi">💰 Cassa ${main.name ? "di " + esc(main.name) : "della " + DM.nameOf(main.k)}</div>` : '') +
       (inside.length ? `<div class="bi">🪖 ${DM.composition([...new Set(inside.flatMap(u => DM.armyOf(G, u)))])}</div>` : '') +
-      (inner.length ? `<div class="bi">🏠 Dentro: ${inner.map(z => DM.nameOf(z.k)).join(', ')}</div>` : '') + foodBubble(s) + ctBubble(s) + cuBubble(s) + coloLines(s) + bubbleActs(s);
+      (inner.length ? `<div class="bi">🏠 Dentro: ${inner.map(z => DM.nameOf(z.k)).join(', ')}</div>` : '') + foodBubble(s) + ctBubble(s) + cuBubble(s) + relBubble(s) + coloLines(s) + bubbleActs(s);
   }
   // le azioni dell'edificio, a icone, dentro il fumetto (il resto in "Altro", nel riquadro in basso)
   function bubbleActs(s) {
@@ -1303,12 +1316,13 @@
     },
     cedeb: () => { ui.cedeBTo = !ui.cedeBTo; },
     namesite: () => { if (ui.selB) { ui.naming = { k: 'site', id: ui.selB.id }; ui.nameVal = ui.selB.name || ''; ui.nameFocus = true; ui.msg = ''; } },
+    namerel: id => { if (ui.selB) { ui.naming = { k: 'site', id: ui.selB.id, re: +id }; ui.nameVal = DM.relOf(G, id).n; ui.nameFocus = true; ui.msg = ''; } },
     namestate: () => { ui.naming = { k: 'state' }; ui.nameVal = G.names[G.p]; ui.nameFocus = true; ui.msg = ''; },
     namecancel: () => { ui.naming = null; },
     nameok: () => {
       const n = ui.naming, v = $('nameIn') ? $('nameIn').value : ui.nameVal || '';
       if (!n) return;
-      ui.msg = n.k === 'state' ? DM.nameState(G, G.p, v) : DM.nameSite(G, DM.siteById(G, n.id), v);
+      ui.msg = n.re ? DM.relRename(G, n.re, v) : n.k === 'state' ? DM.nameState(G, G.p, v) : DM.nameSite(G, DM.siteById(G, n.id), v);
       seenNews();
       if (/non va bene|C’è già/.test(ui.msg)) { ui.nameVal = v; ui.nameFocus = true; } else ui.naming = null;
     },
