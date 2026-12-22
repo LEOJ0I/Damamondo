@@ -77,3 +77,34 @@ test('Con i bot si va avanti 60 giri: le percentuali restano giuste', () => {
   try { for (let i = 0; i < 180; i++) { DM.endTurn(G); G.sites.forEach(s => { if (s.rel) { const t = Object.values(s.rel).reduce((x, y) => x + y, 0); assert.ok(t <= 100.01 && Object.values(s.rel).every(v => v > 0), JSON.stringify(s.rel)); } }); } } finally { DM.RE.born = old; }
   assert.ok(G.rel && G.rel.length > 2);
 });
+
+// ---- passo 2: 🙏 i Sacerdoti ----
+const law = (G, k) => { G.players[0].laws = { on: k ? { [k]: 1 } : {}, off: {} }; };
+
+test('🙏 I Sacerdoti ci sono solo dove i credenti superano il 20%; le altre città restano a 5 classi', () => {
+  const { G, a, b } = setup(); rel(G, 1, ['fish', 'dmg']); rel(G, 2, ['fish', 'dmg']); a.rel = { 1: 12, 2: 9 }; b.rel = { 1: 20 };
+  DM.ctTurn(G, 0); assert.ok(a.ct.p > 0); assert.equal(b.ct.p, undefined); assert.equal(DM.ctInfo(G, a).length, 6); assert.equal(DM.ctInfo(G, b).length, 5);
+  const M = DM.ctAverage(G, 0); assert.equal(M.length, 6); assert.equal(M[5].v, Math.round(a.ct.p));
+  delete a.rel; DM.ctTurn(G, 0); assert.equal(a.ct.p, undefined); assert.equal(DM.ctInfo(G, a).length, 5);
+});
+
+test('🙏 Che cosa li fa contenti: Tempio, religione del regno, leggi; un’altra religione no (salvo Tolleranza)', () => {
+  const { G, a } = setup(); rel(G, 1, ['fish', 'dmg']); rel(G, 2, ['fish', 'dmg']); a.rel = { 1: 50 }; DM.ctTurn(G, 0); law(G);
+  const T = () => DM.ctTargets(G, a).p, base = T().t, d = f => { f(); return T().t - base; };
+  assert.equal(d(() => temple(G, a)), 10); assert.equal(d(() => { a.rel = { 1: 61 }; }), 20); assert.equal(d(() => { a.rel = { 1: 61, 2: 25 }; }), 10);
+  a.rel = { 1: 50 }; G.fields = G.fields.filter(f => f.k !== 'tempio');
+  assert.equal(d(() => law(G, 'unica')), 10); assert.equal(d(() => law(G, 'integ')), -10); a.rel = { 1: 50, 2: 25 }; assert.equal(d(() => law(G)), -10); assert.equal(d(() => law(G, 'toll')), -10);
+  assert.ok(T().why.every(w => !/altre religioni/.test(w)));
+});
+
+test('🙏 Molto contenti: la religione va al doppio; arrabbiati: a metà; anche verso le città vicine', () => {
+  const go = v => { const { G, a, b } = setup(); rel(G, 1, ['fish', 'trip']); a.rel = { 1: 30 }; a.ct.p = v; rand(.99, () => DM.relTurn(G, 0)); return [a.rel[1], b.rel[1]]; };
+  assert.deepEqual([go(60), go(81), go(29)], [[31, .5], [32, 1], [30.5, .25]]);
+});
+
+test('🙏 Le proteste: +10 di rabbia nelle città vicine per 4 giri, niente ribelli; la rabbia conta 6 classi', () => {
+  const { G, a, b } = setup(); G.units = []; rel(G, 1, ['fish', 'dmg']); a.rel = { 1: 50 }; DM.CLASSES.forEach(c => { a.ct[c.k] = 10; }); a.ct.p = 70; const v = DM.ctAnger(G, a).why[0]; assert.match(v, /80 dalle classi/);
+  a.ct.p = 5; const w = DM.ctAnger(G, b).v; DM.rivTurn(G, 0); assert.equal(a.riv.k, 'p'); G.round = a.riv.at; assert.match(DM.rivTurn(G, 0), /Proteste dei Sacerdoti/);
+  assert.equal(DM.ctAnger(G, b).v, w + 10); assert.equal(DM.rivProtest(G, a), 0); assert.equal(G.units.filter(u => u.reb).length, 0); assert.match(DM.rivText(G, a), /ancora per 4 giri/);
+  G.round += 3; DM.rivTurn(G, 0); assert.ok(a.riv); G.round++; assert.match(DM.rivTurn(G, 0), /sono finite/); assert.equal(a.riv, undefined); assert.equal(DM.ctAnger(G, b).v, w);
+});

@@ -1,4 +1,4 @@
-// Damamondo – 🧪 👑 Regni: 🕯️ le religioni, passo 1 (decise il 23 dicembre).
+// Damamondo – 🧪 👑 Regni: 🕯️ le religioni e i 🙏 Sacerdoti (decise il 23 dicembre).
 // - Inventate, non sono di nessun giocatore e non si possono fermare. Nascono da sole: dal giro 10 ogni città ha l'1% a giro
 //   (3% col Tempio); dove ce n'è già una un quarto, sopra l'80% un decimo. Nessun limite a quante ce ne sono.
 // - Ognuna ha 2 doni a caso (DM.GIFTS), città per città: la più diffusa dà i doni interi, le altre metà; sotto il 20% niente;
@@ -7,11 +7,13 @@
 //   un quarto tra chi crede in altro. Nelle città entro 10 cm arriva di mezzo punto a giro (1 con la strada), anche in quelle degli altri.
 // - I coloni portano la religione più diffusa da dove partono (js/coloni.js).
 // - La religione del regno è quella con più seguaci; dove la più diffusa è un'altra, rabbia fino a +10.
+// - 🙏 I Sacerdoti (la sesta classe, js/contenti.js) ci sono dove i credenti superano il 20%. Molto contenti (sopra 80): la
+//   religione più diffusa lì va al doppio, in città e verso le vicine; arrabbiati (sotto 30): a metà.
 // G.rel = [{ id, n: nome, g: [doni], c: città dove è nata, r: giro }]; s.rel = { id: % }; s.relP = la vita in più. Nessun DOM qui.
 (function (DM) {
   'use strict';
   const RE = DM.RE = { from: 10, born: .01, temple: .03, second: .25, strong: 80, strongMul: .1, start: 10, min: 20, half: .5, up: 1, upTemple: 2, contest: .25,
-    near: .5, nearRoad: 1, cm: 10, anger: 10 };
+    near: .5, nearRoad: 1, cm: 10, anger: 10, happy: 2, angry: .5 };
   // v: quanto cambia (k come in js/cultura.js, più hp = vita della città, calm = rabbia, trip = viaggio dei coloni)
   DM.GIFTS = [
     { k: 'field', ico: '🌾', name: 'Raccolto', v: .05, text: 'campi +5%' },
@@ -80,6 +82,13 @@
     return '🕯️ Ora si chiama «' + n + '».';
   };
 
+  // ---- 🙏 i Sacerdoti ----
+  DM.relPriests = function (G, s) {
+    if (!s.ct) return;
+    if (!(on(G) && 100 - none(s) > RE.min)) delete s.ct.p; else if (s.ct.p === undefined) s.ct.p = DM.CT.start;
+  };
+  const zeal = s => !s.ct || s.ct.p === undefined ? 1 : s.ct.p > DM.CT.bonus ? RE.happy : s.ct.p < DM.CT.red ? RE.angry : 1;
+
   // ---- a ogni turno del padrone ----
   // quanto spingono le città vicine: { id: punti a giro } (per ogni religione conta la spinta più forte)
   DM.relNear = function (G, s) {
@@ -91,7 +100,7 @@
       if (!ids.length) return;
       if (!road) road = DM.roadLinked(G, s);
       const v = road.includes(z) ? RE.nearRoad : RE.near;
-      ids.forEach(q => { out[q.id] = Math.max(out[q.id] || 0, v); });
+      ids.forEach((q, i) => { out[q.id] = Math.max(out[q.id] || 0, v * (i ? 1 : zeal(z))); });
     });
     return out;
   };
@@ -108,7 +117,7 @@
     const msgs = [];
     G.sites.filter(s => isCity(s) && s.o === o && !s.ab).forEach(s => {
       const top0 = DM.relList(G, s)[0], had = Object.keys(s.rel || {}), near = DM.relNear(G, s);
-      if (top0) DM.relAdd(s, top0.id, DM.cityHas(G, s, 'tempio') ? RE.upTemple : RE.up, RE.contest);
+      if (top0) DM.relAdd(s, top0.id, (DM.cityHas(G, s, 'tempio') ? RE.upTemple : RE.up) * zeal(s), RE.contest);
       Object.keys(near).forEach(id => { if (!top0 || top0.id !== +id) DM.relAdd(s, +id, near[id]); });
       if (DM.rand() < DM.relChance(G, s)) {
         const R = DM.relBorn(G, s);
@@ -174,6 +183,6 @@
   };
 
   // ---- 🕯️ il Tempio ----
-  DM.FIELD.tempio = { w: .08, h: .06, m: 15000, name: 'Tempio', city: 1, ico: '🕯️', max: 1, what: 'una religione nasce più facilmente (3% a giro invece di 1%) e la più diffusa sale il doppio più in fretta' };
+  DM.FIELD.tempio = { w: .08, h: .06, m: 15000, name: 'Tempio', city: 1, ico: '🕯️', max: 1, what: 'una religione nasce più facilmente (3% a giro invece di 1%) e la più diffusa sale il doppio più in fretta; Sacerdoti +10' };
   if (DM.CITY_B && !DM.CITY_B.includes('tempio')) DM.CITY_B.push('tempio');
 })(globalThis.DM = globalThis.DM || {});

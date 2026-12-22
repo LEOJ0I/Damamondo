@@ -2,6 +2,7 @@
 // Ogni città (Capitale o Città) ha 5 barre da 0 a 100: 🌾 Contadini, ⚒️ Lavoratori, 💰 Mercanti, ⚔️ Guerrieri, 👑 Nobili.
 // Ogni classe ha un «livello giusto» (50 più i punti delle cose che la fanno salire o scendere); a ogni turno del
 // padrone la barra si avvicina di 5 punti al livello giusto (con la fame scende di 10). 😀 sopra 60, 😠 sotto 30.
+// La sesta, 🙏 Sacerdoti (s.ct.p), c'è solo dove i credenti superano il 20% (js/religioni.js).
 // Sotto 30 la classe fa danni piccoli, sopra 80 dà un premio del 10%. Nessun DOM qui.
 (function (DM) {
   'use strict';
@@ -16,6 +17,7 @@
     m: { mercato: 10, dep: 5, peace: 10, peaceGiri: 8, war: -15, warGiri: 8, cart: -10, cartGiri: 6, fame: -30 },
     g: { caserma: 10, win: 10, winGiri: 6, conq: 15, conqGiri: 12, lose: -15, loseGiri: 6, fame: -40 },
     n: { cap: 10, big: 10, bigPop: 5000, grow: 10, growGiri: 12, lost: -20, lostGiri: 12, fame: -30 },
+    p: { tempio: 10, state: 10, statePct: 60, other: -10, fame: -30 },
     all: { siege: -10, conq: -20, conqGiri: 12 },
     // sotto 30 (😠): quanto resta; sopra 60 (😀): il premio
     bad: { c: .75, l: .5, m: .75, g: .9, n: .85 }, good: 1.1, unitGiri: 6,
@@ -34,6 +36,11 @@
     { k: 'n', ico: '👑', name: 'Nobili', bad: 'la città dà il 15% di soldi in meno', good: 'la città dà il 10% di soldi in più' }
   ];
   const KEYS = DM.CLASSES.map(c => c.k);
+  const PRIEST = DM.PRIEST = { k: 'p', ico: '🙏', name: 'Sacerdoti', bad: 'la religione più diffusa qui si diffonde a metà velocità', good: 'la religione più diffusa qui si diffonde il doppio più in fretta' };
+  // le classi di questa città (5, o 6 coi Sacerdoti)
+  DM.classesOf = s => s && s.ct && s.ct.p !== undefined ? DM.CLASSES.concat(PRIEST) : DM.CLASSES;
+  DM.classOf = k => DM.CLASSES.concat(PRIEST).find(z => z.k === k) || DM.CLASSES[0];
+  const keysOf = s => DM.classesOf(s).map(z => z.k);
   DM.ctFace = v => v > C.green ? '😀' : v < C.red ? '😠' : '😐';
   DM.ctColor = v => v > C.green ? '#2e9e4f' : v < C.red ? '#c0392b' : '#d4a017';
 
@@ -90,19 +97,20 @@
         if (G.players[s.o]) P(G, s.o).take = r;
         if (G.players[s.ctO]) P(G, s.ctO).lost = r;
         s.ctConq = r; s.ctO = s.o;
-        KEYS.forEach(k => { s.ct[k] = Math.min(s.ct[k], C.conq); });
+        keysOf(s).forEach(k => { s.ct[k] = Math.min(s.ct[k], C.conq); });
       }
     });
   }
 
   // ---- il livello giusto di ogni classe (con le ragioni, per il pannello) ----
   DM.ctTargets = function (G, s) {
+    const KEYS = keysOf(s);
     const o = s.o, p = P(G, o), r = G.round || 1, out = {};
     const need = (s.pop || 0) * DM.FOOD.eat, lim = DM.popLimit ? DM.popLimit(G, s) : 0, fame = !!s.fame;
     const has = k => DM.cityHas(G, s, k), cnt = k => DM.cityCount(G, s, k);
     const nf = (G.fields || []).filter(f => f.o === o && (f.k === 'campo' || f.k === 'all') && fieldCity(G, f) === s).length;
     const hit = recent(s.ctF, G, C.c.fieldGiri) || (G.fields || []).some(f => f.o === o && f.rv && (f.k === 'campo' || f.k === 'all') && fieldCity(G, f) === s);
-    const add = (k, v, why) => { if (!v) return; out[k].t += v; out[k].why.push((v > 0 ? '+' : '−') + Math.abs(v) + ' ' + why); };
+    const add = (k, v, why) => { if (!v || !out[k]) return; out[k].t += v; out[k].why.push((v > 0 ? '+' : '−') + Math.abs(v) + ' ' + why); };
     KEYS.forEach(k => { out[k] = { t: C.base, why: [] }; });
     // 🌾 Contadini
     if (need > 0 && (s.cibo || 0) >= need * C.c.foodGiri) add('c', C.c.food, 'scorta per ' + C.c.foodGiri + ' giri');
@@ -136,6 +144,14 @@
     if (recent(p.take, G, C.n.growGiri)) add('n', C.n.grow, 'il regno si allarga');
     if (recent(p.lost, G, C.n.lostGiri)) add('n', C.n.lost, 'una città persa');
     if (fame) add('n', C.n.fame, 'fame');
+    // 🙏 Sacerdoti
+    if (out.p) {
+      const L = DM.relList(G, s), st = DM.relState(G, o);
+      if (has('tempio')) add('p', C.p.tempio, 'Tempio');
+      if (st && L.some(z => z.id === st.id && z.v > C.p.statePct)) add('p', C.p.state, 'la religione del regno è forte');
+      if (!DM.lawOn(G, o, 'toll') && L.slice(1).some(z => z.v > DM.RE.min)) add('p', C.p.other, 'altre religioni in città');
+      if (fame) add('p', C.p.fame, 'fame');
+    }
     // 📜 le leggi in vigore: contenti +10, scontenti −10 (Tasse alte −15)
     DM.LAWS.forEach(L => { if (!DM.lawOn(G, o, L.k)) return; (L.up || '').split('').forEach(k => add(k, C.law.up, L.name + ' 📜')); (L.down || '').split('').forEach(k => add(k, L.hard || C.law.down, L.name + ' 📜')); });
     if (DM.cuToll) KEYS.forEach(k => add(k, DM.cuToll(G, s), 'Tolleranza 🤝'));
@@ -155,12 +171,13 @@
     scan(G);
     const msgs = [];
     G.sites.filter(s => isCity(s) && s.o === o && !s.ab && s.ct).forEach(s => {
+      if (DM.relPriests) DM.relPriests(G, s);   // 🙏 arrivano o se ne vanno i Sacerdoti
       const T = DM.ctTargets(G, s), went = [], back = [];
-      KEYS.forEach(k => {
+      keysOf(s).forEach(k => {
         const v0 = s.ct[k], t = T[k].t, down = s.fame ? C.hungry : C.step;
         const v = v0 > t ? Math.max(t, v0 - down) : Math.min(t, v0 + C.step);
         s.ct[k] = v;
-        const c = DM.CLASSES.find(z => z.k === k);
+        const c = DM.classOf(k);
         if (v < C.red && v0 >= C.red) went.push(c.ico + ' ' + c.name);
         if (v >= C.red && v0 < C.red) back.push(c.ico + ' ' + c.name);
       });
@@ -228,14 +245,14 @@
     if (!regni(G) || !isCity(s) || s.ab) return null;
     if (!s.ct) scan(G);
     const T = DM.ctTargets(G, s);
-    return DM.CLASSES.map(c => ({ k: c.k, ico: c.ico, name: c.name, v: Math.round(s.ct[c.k]), t: T[c.k].t, why: T[c.k].why, face: DM.ctFace(s.ct[c.k]), col: DM.ctColor(s.ct[c.k]),
+    return DM.classesOf(s).map(c => ({ k: c.k, ico: c.ico, name: c.name, v: Math.round(s.ct[c.k]), t: T[c.k].t, why: T[c.k].why, face: DM.ctFace(s.ct[c.k]), col: DM.ctColor(s.ct[c.k]),
       fx: s.ct[c.k] < C.red ? c.bad : s.ct[c.k] > C.bonus ? c.good : '' }));
   };
   DM.ctAverage = function (G, o) {
     if (!regni(G)) return null;
     const cs = G.sites.filter(s => isCity(s) && s.o === o && !s.ab && s.ct);
     if (!cs.length) return null;
-    return DM.CLASSES.map(c => { const v = Math.round(cs.reduce((t, s) => t + s.ct[c.k], 0) / cs.length); return { k: c.k, ico: c.ico, name: c.name, v, face: DM.ctFace(v), col: DM.ctColor(v) }; });
+    return (cs.some(s => s.ct.p !== undefined) ? DM.CLASSES.concat(PRIEST) : DM.CLASSES).map(c => { const L = cs.filter(s => s.ct[c.k] !== undefined), v = Math.round(L.reduce((t, s) => t + s.ct[c.k], 0) / L.length); return { k: c.k, ico: c.ico, name: c.name, v, face: DM.ctFace(v), col: DM.ctColor(v) }; });
   };
 
   // ======== passo 2: 🔥 la rabbia, 🔒 il Carcere, ⚖️ il Patibolo (19 dicembre) ========
@@ -258,7 +275,7 @@
   DM.ctAnger = function (G, s) {
     if (!regni(G) || !isCity(s) || s.ab || !s.ct) return null;
     const A = C.anger, why = [], add = (v, t) => { why.push((v > 0 ? '+' : '−') + Math.abs(v) + ' ' + t); return v; };
-    const avg = KEYS.reduce((t, k) => t + s.ct[k], 0) / KEYS.length;
+    const K = keysOf(s), avg = K.reduce((t, k) => t + s.ct[k], 0) / K.length;
     let v = Math.round(100 - avg);
     why.push(v + ' dalle classi');
     if (recent(s.ctConq, G, C.all.conqGiri)) v += add(A.conq, 'appena conquistata');
@@ -269,6 +286,8 @@
     const re = DM.relAnger ? DM.relAnger(G, s) : 0, rc = DM.relCalm ? DM.relCalm(G, s) : 0;   // 🕯️ le religioni (js/religioni.js)
     if (re) v += add(re, 'religione diversa da quella del regno 🕯️');
     if (rc) v += add(rc, 'dono della Pace 🕊️');
+    const pr = DM.rivProtest ? DM.rivProtest(G, s) : 0;   // 🙏 le proteste in una città vicina (js/rivolta.js)
+    if (pr) v += add(pr, 'proteste dei Sacerdoti qui vicino 🙏');
     const cq = DM.cuForced ? DM.cuForced(G, s) : 0;
     if (cq) v += add(cq, 'Cultura unica 📜');
     const cap = G.sites.find(z => z.k === 'cap' && z.o === s.o && z !== s);
@@ -284,7 +303,7 @@
 
   // ======== passo 3: 📜 le leggi (decise il 17 e il 19 dicembre) ========
   // Al massimo 3 in vigore. Una legge nuova entra in vigore il giro dopo; una legge tolta si rimette dopo 6 giri.
-  // up / down: le classi contente e scontente (c l m g n).
+  // up / down: le classi contente e scontente (c l m g n p).
   DM.LAWS = [
     { k: 'leva', ico: '⚔️', name: 'Leva obbligatoria', give: 'le truppe a piedi costano il 20% in meno', cost: 'le miniere producono il 10% in meno', up: 'g', down: 'lc' },
     { k: 'tasse', ico: '💰', name: 'Tasse alte', give: 'le città danno il 25% di soldi in più', cost: '', up: '', down: 'ml', hard: -15 },
@@ -293,9 +312,9 @@
     { k: 'lavori', ico: '🏗️', name: 'Lavori pubblici', give: 'gli edifici costano il 25% in meno', cost: '500 soldi a giro per ogni città', up: 'l', down: 'n' },
     { k: 'priv', ico: '👑', name: 'Privilegi dei Nobili', give: 'i Nobili sono contenti (niente colpi di stato)', cost: 'le città danno il 10% di soldi in meno (i Nobili non pagano)', up: 'n', down: 'cl' },
     // 🎭 le leggi della cultura (23 dicembre; js/cultura.js): una esclude l'altra
-    { k: 'toll', ico: '🤝', name: 'Tolleranza', give: 'la rabbia per la cultura diversa è la metà', cost: 'la tua cultura sale a metà velocità', up: '', down: '', not: 'unica', note: 'tutte le classi +3 nelle città con più culture' },
-    { k: 'unica', ico: '📜', name: 'Cultura unica', give: 'la tua cultura sale il doppio più in fretta', cost: 'rabbia +10 nelle città conquistate, finché non sono tutte della tua cultura', up: 'n', down: '', not: 'toll' },
-    { k: 'integ', ico: '🏛️', name: 'Integrazione', give: 'a ogni giro ogni gruppo di coloni stranieri ha il 5% di integrarsi: conta come il tuo popolo e non si ribella', cost: 'i coloni non pagano per entrare e, integrati, non danno più il loro pro', up: 'm', down: 'n' }   // 🧳 js/coloni.js
+    { k: 'toll', ico: '🤝', name: 'Tolleranza', give: 'la rabbia per la cultura diversa è la metà', cost: 'la tua cultura sale a metà velocità', up: '', down: 'p', not: 'unica', note: 'tutte le classi +3 nelle città con più culture' },
+    { k: 'unica', ico: '📜', name: 'Cultura unica', give: 'la tua cultura sale il doppio più in fretta', cost: 'rabbia +10 nelle città conquistate, finché non sono tutte della tua cultura', up: 'np', down: '', not: 'toll' },
+    { k: 'integ', ico: '🏛️', name: 'Integrazione', give: 'a ogni giro ogni gruppo di coloni stranieri ha il 5% di integrarsi: conta come il tuo popolo e non si ribella', cost: 'i coloni non pagano per entrare e, integrati, non danno più il loro pro', up: 'm', down: 'np' }   // 🧳 js/coloni.js
   ];
   const lawsOf = (G, o) => { const q = G.players[o]; if (!q) return { on: {}, off: {} }; return q.laws || (q.laws = { on: {}, off: {} }); };
   DM.lawsOf = lawsOf;

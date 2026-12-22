@@ -9,24 +9,25 @@
 //   Officine ferme), poi i ribelli; 💰 Mercanti se ne vanno: metà soldi per almeno 6 giri, niente ribelli; ⚔️ Guerrieri
 //   l'ammutinamento: un terzo delle truppe vicine passa ai ribelli (con le buone tornano dal padrone); 👑 Nobili il colpo di
 //   stato nella Capitale: via tutte le leggi, 2 giri senza produrre, poi Nobili contenti (nelle altre città: i ribelli).
+//   🙏 Sacerdoti le proteste: +10 di rabbia nelle città vicine (10 cm) dello stesso regno per 4 giri, niente ribelli.
 // - 🛡️ Il Presidio: ogni truppa di terra che combatte, dentro la città, toglie 5 di rabbia (al massimo 20).
 // - Nelle città dei bot per ora non succede (non le sanno calmare).
 // - 📣 La rivolta dei coloni (js/coloni.js): la chiama chi li ha mandati (s.riv.by). Non finisce con le buone, solo battendo i
 //   ribelli; se resistono 3 giri la città passa a lui, e i ribelli diventano suoi Soldati. C'è anche nelle città dei bot.
 // I ribelli sono uno «stato» in più in fondo a G.players ({ reb: 1, out: true }): non ha turni, non vince e non conta in G.np.
 // Nella città: s.riv = { k: classe, at: giro in cui scoppia } e poi { k, r0, h: giri di resistenza, c: giri di calma, o: padrone };
-// lo sciopero { k, st: dal giro }, i Mercanti { k, mg: fino al giro }, il colpo di stato { k, cp: fino al giro };
+// lo sciopero { k, st: dal giro }, i Mercanti { k, mg: fino al giro }, il colpo di stato { k, cp: fino al giro }, le proteste { k, pr: fino al giro };
 // s.rivNo = fino a che giro non può ricominciare. Nelle truppe: u.reb = la città, u.mut = il vecchio padrone (ammutinati). Nessun DOM qui.
 (function (DM) {
   'use strict';
   const RV = DM.RIV = { people: 500, max: 20, hold: 3, calm: 2, truce: 4, rest: 6, force: -15, others: -5, foe: 6, color: '#33333d',
-    strike: 3, gone: 6, goneMul: .5, mut: 1 / 3, mutR: 2, coup: 2, coupJoy: 80 };
+    strike: 3, gone: 6, goneMul: .5, mut: 1 / 3, mutR: 2, coup: 2, coupJoy: 80, prot: 4, protAnger: 10, protCm: 10 };
   const on = G => !!(G && G.regni && DM.mode === 'normale' && !G.bat && G.phase === 'play');
   const isCity = s => !!s && (s.k === 'cap' || s.k === 'citta') && !s.par;
   const bot = (G, o) => !!(DM.isBot && DM.isBot(G, o));
   const nm = (G, s) => s.name || (G.story && G.story.nm && G.story.nm[s.id]) || DM.nameOf(s.k);
   const rn = G => G.round || 1;
-  const cls = k => DM.CLASSES.find(c => c.k === k) || DM.CLASSES[0];
+  const cls = k => DM.classOf(k);
   const nReb = n => n + (n === 1 ? ' ribelle' : ' ribelli');
 
   // ---- lo «stato» dei ribelli ----
@@ -69,10 +70,10 @@
   DM.riotTruce = (G, s) => s.ctConq !== undefined && s.ctConq !== null ? Math.max(0, s.ctConq + RV.truce - rn(G)) : 0;
   const restOf = (G, s) => Math.max(0, (s.rivNo || 0) - rn(G));
   DM.riotSoon = (G, s) => on(G) && !bot(G, s.o) && !DM.riotTruce(G, s) && !restOf(G, s);   // qui la rabbia alta porta i Disordini
-  const worst = s => DM.CLASSES.reduce((b, c) => s.ct[c.k] < s.ct[b] ? c.k : b, 'c');
+  const worst = s => DM.classesOf(s).reduce((b, c) => s.ct[c.k] < s.ct[b] ? c.k : b, 'c');
   // la classe che si ribella: la più arrabbiata (coi Privilegi dei Nobili in vigore niente colpi di stato)
-  const rebel = (G, s) => { const k = worst(s); return k === 'n' && DM.lawOn(G, s.o, 'priv') ? ['l', 'm', 'g'].reduce((b, c) => s.ct[c] < s.ct[b] ? c : b, 'c') : k; };
-  const WILL = { c: 'scoppia la rivolta', l: 'comincia lo sciopero', m: 'se ne vanno dalla città', g: 'si ammutinano', n: 'fanno un colpo di stato' };
+  const rebel = (G, s) => { const k = worst(s); return k === 'n' && DM.lawOn(G, s.o, 'priv') ? ['l', 'm', 'g'].concat(s.ct.p !== undefined ? ['p'] : []).reduce((b, c) => s.ct[c] < s.ct[b] ? c : b, 'c') : k; };
+  const WILL = { c: 'scoppia la rivolta', l: 'comincia lo sciopero', m: 'se ne vanno dalla città', g: 'si ammutinano', n: 'fanno un colpo di stato', p: 'cominciano le proteste' };
   const will = (s, k) => k === 'n' && s.k !== 'cap' ? WILL.c : WILL[k];
   const drop = (s, k, v) => { if (s.ct) s.ct[k] = Math.max(0, s.ct[k] + v); };
 
@@ -127,6 +128,10 @@
       const until = r + Math.max(RV.gone, 10 - ((r - (s.r0 || 0)) % 10));
       s.riv = { k, mg: until, o };
       return '💸 I Mercanti se ne vanno da ' + nm(G, s) + ': fino al giro ' + until + ' la rendita e il Mercato danno metà soldi.';
+    }
+    if (k === 'p') {
+      s.riv = { k, pr: r + RV.prot, o };
+      return '🙏 Proteste dei Sacerdoti a ' + nm(G, s) + '! Per ' + RV.prot + ' giri la rabbia sale di ' + RV.protAnger + ' nelle tue città vicine.';
     }
     if (k === 'n' && s.k === 'cap') {
       const S = DM.lawsOf(G, o), n = Object.keys(S.on).length;
@@ -254,6 +259,8 @@
         else msgs.push('✊ A ' + nm(G, s) + ' continua lo sciopero: tra ' + left + (left === 1 ? ' giro' : ' giri') + ' arrivano i ribelli.');
       } else if (s.riv && s.riv.mg !== undefined) {
         if (rn(G) > s.riv.mg) { over(G, s); msgs.push('💰 I Mercanti tornano a ' + nm(G, s) + '.'); }
+      } else if (s.riv && s.riv.pr !== undefined) {
+        if (!A.red || rn(G) >= s.riv.pr) { over(G, s); msgs.push('🙏 Le proteste dei Sacerdoti a ' + nm(G, s) + ' sono finite.'); }
       } else if (s.riv && s.riv.cp !== undefined) {
         if (rn(G) >= s.riv.cp) {
           over(G, s);
@@ -279,6 +286,8 @@
   };
 
   // ---- con i ribelli in città (o durante il colpo di stato) non si produce niente: soldi, cibo dei campi, Officine ----
+  // 🙏 le proteste: la rabbia in più nelle città vicine (la legge DM.ctAnger)
+  DM.rivProtest = (G, s) => on(G) && G.sites.some(z => z !== s && z.o === s.o && z.riv && z.riv.pr !== undefined && z.riv.o === z.o && Math.hypot(z.x - s.x, z.y - s.y) <= RV.protCm) ? RV.protAnger : 0;
   const dead = s => DM.rivOn(s) || !!(s && s.riv && s.riv.cp !== undefined);
   const noWork = s => dead(s) || !!(s && s.riv && s.riv.st !== undefined);
   const gone = s => !!(s && s.riv && s.riv.mg !== undefined);
@@ -322,6 +331,7 @@
     const v = s.riv || {}, r = rn(G), more = n => n + (n === 1 ? ' giro' : ' giri');
     if (v.st !== undefined) return '✊ <b>Sciopero</b> (⚒️ Lavoratori): Miniere e Officine ferme. Porta la rabbia a ' + DM.CT.anger.red + ' o meno, o tra ' + more(v.st + RV.strike - r) + ' arrivano i ribelli.';
     if (v.mg !== undefined) return '💸 <b>I Mercanti se ne sono andati</b>: la rendita e il Mercato danno metà soldi fino al giro ' + v.mg + '.';
+    if (v.pr !== undefined) return '🙏 <b>Proteste</b> dei Sacerdoti: rabbia +' + RV.protAnger + ' nelle tue città vicine, ancora per ' + more(v.pr - r) + '.';
     if (v.cp !== undefined) return '👑 <b>Colpo di stato</b>: la Capitale non produce niente e non si fanno leggi ancora per ' + more(v.cp - r) + '. Il regno resta tuo.';
     if (s.riv) return '⚠️ <b>Disordini</b> (' + cls(s.riv.k).ico + ' ' + cls(s.riv.k).name + '): porta la rabbia a ' + DM.CT.anger.red + ' o meno, o ' + will(s, s.riv.k) + '.';
     const t = DM.riotTruce(G, s), A = t && DM.ctAnger(G, s);
@@ -338,7 +348,7 @@
       if (!s.riv || !(DM.rivOn(s) || s.o === me)) return;
       const x = s.x - sz * .95, y = s.y - sz * .8;
       cx.fillStyle = '#fff'; cx.strokeStyle = '#c0392b'; cx.lineWidth = 2 * px; cx.beginPath(); cx.arc(x, y, 11 * px, 0, 7); cx.fill(); cx.stroke();
-      cx.fillStyle = '#000'; cx.fillText(DM.rivOn(s) ? '🔥' : s.riv.st !== undefined ? '✊' : s.riv.mg !== undefined ? '💸' : s.riv.cp !== undefined ? '👑' : '⚠️', x, y + px);
+      cx.fillStyle = '#000'; cx.fillText(DM.rivOn(s) ? '🔥' : s.riv.st !== undefined ? '✊' : s.riv.pr !== undefined ? '🙏' : s.riv.mg !== undefined ? '💸' : s.riv.cp !== undefined ? '👑' : '⚠️', x, y + px);
     });
     cx.restore();
   };

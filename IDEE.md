@@ -695,10 +695,12 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   - Una religione straniera **non si può fermare** (deciso dal giocatore). La religione non chiama la rivolta.
   - La religione del regno è quella con più seguaci; dove la più diffusa è un'altra, rabbia fino a +10.
   - 🕯️ Tempio: 15.000 soldi, massimo 1 per città. Il simbolo è la candela, che non è di nessuna religione vera.
-  - **Passo 2 (da fare):** i 🙏 Sacerdoti dove i credenti superano il 20%. Contenti: Tempio +10, religione del regno sopra il
-    60% +10, Cultura unica +10. Scontenti: Tolleranza −10, Integrazione −10, altre religioni sopra il 20% −10 (non con la
-    Tolleranza). Sopra 80 la religione si diffonde il doppio, arrabbiati la metà. Rivolta: proteste, +10 di rabbia nelle città
-    vicine per 4 giri, senza ribelli.
+  - **Passo 2 FATTO il 23 dicembre: i 🙏 Sacerdoti**, la sesta classe, solo nelle città dove i credenti superano il 20%
+    (partono da 60). Contenti: Tempio +10, religione del regno sopra il 60% in quella città +10, Cultura unica +10. Scontenti:
+    Tolleranza −10, Integrazione −10, un'altra religione sopra il 20% −10 (non con la Tolleranza), fame −30.
+    - Sopra 80 la religione più diffusa lì va al doppio, sotto 30 a metà (in città e verso le città vicine).
+    - Se si ribellano loro: **proteste**, +10 di rabbia nelle città dello stesso regno entro 10 cm per 4 giri, senza ribelli.
+      Finiscono prima se la rabbia della città esce dal rosso. Più proteste vicine non si sommano.
 - (Prima proposta, sostituita: religioni legate ai biomi, scelte dal menu: Culto del Mare, della Terra, della
   Montagna, del Cielo.)
 
@@ -736,7 +738,7 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
     città con più culture (se no sarebbe un premio gratis per chi ne ha una sola).
   - 📜 Cultura unica: la tua sale il doppio più in fretta, Nobili +10; rabbia +10 nelle città conquistate finché non sono
     tutte della tua cultura.
-  - Integrazione: vedi il passo 4. I Sacerdoti (contenti o no con queste leggi) con le religioni.
+  - Integrazione: vedi il passo 4. I Sacerdoti: vedi le religioni.
 - **Passo 3, i coloni nel proprio regno — FATTO il 23 dicembre, `js/coloni.js`; idea del giocatore:** coloni e immigrati sono **lo stesso gruppo**, cambia
   solo il nome. Un gruppo = 500 abitanti veri; portano la cultura (e più avanti la religione) più diffusa nella città da
   cui partono. Camminano **da soli**, senza Carri, e non si possono attaccare: 1 giro ogni 5 cm, la metà con la strada,

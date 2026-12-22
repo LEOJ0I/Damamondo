@@ -854,7 +854,7 @@
   function lawsUI() {
     if (!DM.LAWS || !DM.lawsOf) return '';
     const me = viewer(), on = DM.LAWS.filter(L => DM.lawOn(G, me, L.k) || DM.lawPending(G, me, L.k));
-    const mine = me === G.p && !botNow() && !waitNet(), CN = { c: 'Contadini', l: 'Lavoratori', m: 'Mercanti', g: 'Guerrieri', n: 'Nobili' };
+    const mine = me === G.p && !botNow() && !waitNet(), CN = { c: 'Contadini', l: 'Lavoratori', m: 'Mercanti', g: 'Guerrieri', n: 'Nobili', p: 'Sacerdoti' };
     const who = (s, sg) => s ? s.split('').map(k => CN[k]).join(', ') + ' ' + sg : '';
     const cu = G.players[me] && G.players[me].cu, ct = cu && DM.CULTURES.find(c => c.k === cu.t);
     let h = (ct ? `<div class="laws"><small>🎭 Il tuo popolo: <b>${esc(cu.n)}</b> · ${ct.ico} ${ct.name} (✅ ${ct.give} · ❌ ${ct.cost})</small></div>` : '') + `<div class="laws"><button type="button" class="lawb${ui.lawsOpen ? ' on' : ''}" data-act="laws">📜 Leggi ${on.length}/${DM.CT.law.max}${on.length ? ': ' + on.map(L => L.ico).join(' ') : ''}</button>`;

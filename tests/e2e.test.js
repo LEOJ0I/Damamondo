@@ -2767,7 +2767,7 @@ test('🧪 👑 Regni: 🕯️ le religioni nel pannello della città, si cambia
       let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
       G.bots[0] = null; G.p = 0; G.regni = 1; G.round = 25; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.playGame(G, null);
       const c = DM.capitalOf(G, 0); DM.foodTurn(G, 0); DM.ctTurn(G, 0); DM.cuTurn(G, 0); c.pop = 6000; c.inv.mon = 60000; c.name = 'Tolosa';
-      G.rel = [{ id: 1, n: 'Culto di Velaro', g: ['fish', 'calm'], c: c.id, r: 14 }, { id: 2, n: 'Voce di Mareva', g: ['money', 'dmg'], c: 0, r: 18 }]; G.relN = 2; c.rel = { 1: 52, 2: 24 };
+      G.rel = [{ id: 1, n: 'Culto di Velaro', g: ['fish', 'calm'], c: c.id, r: 14 }, { id: 2, n: 'Voce di Mareva', g: ['money', 'dmg'], c: 0, r: 18 }]; G.relN = 2; c.rel = { 1: 52, 2: 24 }; DM.ctTurn(G, 0); c.ct.p = 25;
       let pos = null;
       for (let r = .1; r < .8 && !pos; r += .03) for (let a = 0; a < 6.28 && !pos; a += .2) { const x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r; if (!DM.fieldCheck(G, 'tempio', x, y, DM.fieldAngle(G, x, y)).err) pos = [x, y]; }
       if (!pos) continue;
@@ -2781,6 +2781,16 @@ test('🧪 👑 Regni: 🕯️ le religioni nel pannello della città, si cambia
   const view = () => p.evaluate(() => { const e = [...document.querySelectorAll('#info .cup')].pop(); e.scrollIntoView({ block: 'start' }); });
   await view(); await p.waitForTimeout(200);
   await shot('regni-religioni-1-pannello', p);
+  // 🙏 i Sacerdoti: la sesta barra, con le ragioni
+  assert.match(t, /Sacerdoti 25.*altre religioni in città.*metà velocità/);
+  await p.evaluate(() => { const e = document.querySelector('#info .ctp'); e.scrollIntoView({ block: 'end' }); });
+  await p.waitForTimeout(200);
+  await shot('regni-sacerdoti-1-barre', p);
+  await p.evaluate(() => { const G = DM.game, c = DM.capitalOf(G, 0); c.riv = { k: 'p', pr: G.round + 4, o: 0 }; DM.ui.more = false; DM.redraw(); });
+  await p.waitForTimeout(200);
+  assert.match(await p.locator('#bubble').textContent(), /Proteste dei Sacerdoti: rabbia \+10 nelle tue città vicine, ancora per 4 giri/);
+  await shot('regni-sacerdoti-2-proteste', p);
+  await p.evaluate(() => { delete DM.capitalOf(DM.game, 0).riv; DM.ui.more = true; DM.redraw(); });
   await p.click('[data-act=namerel]');
   await p.fill('#nameIn', 'Via del Vento');
   await p.click('[data-act=nameok]');
