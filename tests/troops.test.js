@@ -167,7 +167,7 @@ test('strade: costo per pezzo, doppio nei biomi difficili, acqua solo con ponte,
   cap.inv.mat.ferro = 10000; cap.inv.mat.oro = 1000;
   assert.match(DM.buildRoad(G, cap, a), /1 pezzo/);
   assert.equal(cap.inv.mon, 240000);
-  assert.equal(cap.inv.mat.ferro, 8000);
+  assert.deepEqual([cap.inv.mat.ferro, cap.inv.mat.oro], [9800, 950]);   // 200 kg di ferro e 50 kg d'oro
   assert.match(DM.buildRoad(G, a, cap), /già collegati/);
   a.inv.mon = b.inv.mon = 1e5; a.inv.mat = { ferro: 1e4, oro: 1e3 }; b.inv.mat = { ferro: 1e4, oro: 1e3 };
   assert.match(DM.buildRoad(G, a, b), /costruita/);

@@ -129,7 +129,7 @@
         ['Coltivazione', n(DM.BUILDING_HP.col), cost('col')], ['Miniera', n(DM.BUILDING_HP.min), cost('min')],
         ['Ponte liv. 1', n(DM.BRIDGE_HP[1]), cost('ponte1') + ' per pezzo (1 cm)'], ['Ponte liv. 2', n(DM.BRIDGE_HP[2]), 'Miglioramento ponte: ' + cost('upg_ponte') + ' per ogni cm del ponte'],
         ['Muro', n(DM.WALL.hp), cost('muro') + ' per pezzo (1 cm)'], ['Mina', '–', cost('mina')], ['Mina migliorata', '–', 'Miglioramento mina: ' + cost('upg_mina')], ['Muro migliorato', '+' + n(DM.WALL.up), DM.UPG_PACK.upg_muro + ' miglioramenti di muro: ' + cost('upg_muro')],
-        ['Strada', '5.000', n(DM.ROAD_COST.m) + ' soldi + 2 t ferro + 100 kg oro per tratto (massimo 5 cm)']]) +
+        ['Strada', '5.000', n(DM.ROAD_COST.m) + ' soldi + ' + Object.keys(DM.ROAD_COST.r).map(m => qty(m, DM.ROAD_COST.r[m])).join(' + ') + ' per tratto (massimo 5 cm)']]) +
       art('Gli edifici si costruiscono nel proprio territorio, con una propria truppa entro 2 cm, e mai su mare, fiumi, laghi, Banchisa o Lavico. Città, Capitale e Accampamenti non si costruiscono in Giungla, Palude e Alta montagna. La Coltivazione si costruisce soltanto in Deserto, Giungla, Palude e Tundra, gli unici biomi che producono bacche.', 'Costruzione') +
       '<h4>Porti</h4>' +
       art('Le Navi partono da un Porto. Sui fiumi il Porto non è necessario se entro 1 cm si trova una Città del giocatore.', 'Funzione') +

@@ -173,7 +173,7 @@
   DM.BRIDGE_HP = { 1: 5e3, 2: 1e4 };
   DM.WALL = { hp: 3000, up: 500, max: 5 };   // mura: vita di un pezzo, vita in più se migliorato, lunghezza massima di un tratto
   DM.UPG_PACK = { upg_muro: 5 };              // quanti miglioramenti si ricevono per ogni acquisto
-  DM.ROAD_COST = { m: 1e4, r: { ferro: 2000, oro: 100 } };
+  DM.ROAD_COST = { m: 1e4, r: { ferro: 200, oro: 50 } };   // prima 2 t di ferro e 100 kg d'oro (deciso il 19-20 dicembre)
   DM.ROAD_PIECE = 5;
 
   DM.BOMB = {

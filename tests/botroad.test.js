@@ -23,7 +23,7 @@ test('bot Difficile: costruisce una strada fino alla miniera e poi sposta istant
   assert.ok(log.some(t => /strada costruita.*da Capitale a Miniera/.test(t)), log.join(' | '));
   assert.ok(G.roads.some(r => r.o === 0 && [r.a, r.b].includes(cap.id) && [r.a, r.b].includes(m.id)));
   assert.ok(DM.roadLinked(G, cap).includes(m));
-  m.inv.mat.oro = 100; m.inv.mon = 7000;
+  m.inv.mat.oro = 100; m.inv.mon = 7000; cap.inv.mat.oro = 0;   // (poco oro: non si vende al Banco)
   next(G);
   const log2 = turn(G);
   assert.ok(log2.some(t => /sposta istantaneamente lungo le strade soldi e oro da Miniera a Capitale/.test(t)), log2.join(' | '));

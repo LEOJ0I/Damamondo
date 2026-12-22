@@ -26,6 +26,8 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
   Catapulta cerchio 2 cm (300/150), Trabucco 1 cm (400/200), Cannone ovale 1×2 cm dietro il bersaglio (500/250), Drago 1,5 cm (600/300).
 - Assedio in collina: dentro le mura è Montagna, gittata doppia per chi tira da lontano.
 - Bot che difende migliorato.
+- **Strade più economiche** (20 dicembre), solo nel moderno (Damamondo normale e Regni): ogni tratto costa 10.000 soldi,
+  200 kg di ferro (prima 2 t) e 50 kg d'oro (prima 100). Le epoche restano come sono.
 
 ## Da decidere insieme
 - FATTO: in collina le macchine non raddoppiano più la gittata (sulla collina della città, di chiunque siano).

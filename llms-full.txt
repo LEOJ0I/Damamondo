@@ -290,7 +290,7 @@ Muro | 3.000 | 10.000 soldi + 500 kg ferro per pezzo (1 cm)
 Mina | – | 15.000 soldi + 1 t ferro + 3 t piombo
 Mina migliorata | – | Miglioramento mina: 5.000 soldi + 500 kg ferro + 2 t piombo
 Muro migliorato | +500 | 5 miglioramenti di muro: 50.000 soldi + 200 kg criolite
-Strada | 5.000 | 10.000 soldi + 2 t ferro + 100 kg oro per tratto (massimo 5 cm)
+Strada | 5.000 | 10.000 soldi + 200 kg ferro + 50 kg oro per tratto (massimo 5 cm)
 
 8.1 Costruzione. Gli edifici si costruiscono nel proprio territorio, con una propria truppa entro 2 cm, e mai su mare, fiumi, laghi, Banchisa o Lavico. Città, Capitale e Accampamenti non si costruiscono in Giungla, Palude e Alta montagna. La Coltivazione si costruisce soltanto in Deserto, Giungla, Palude e Tundra, gli unici biomi che producono bacche.
 
