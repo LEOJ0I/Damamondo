@@ -1505,6 +1505,17 @@ scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come 
 - **Come si prova:** un foglio con 12 mappe una accanto all'altra, per vedere subito se qualcosa viene troppo grande,
   troppo strano o tutto uguale.
 
+**🗺️ A che punto siamo col generatore 7 (cominciato il 22 dicembre, `js/mappa7.js`): PASSO 1 fatto, NON ancora acceso**
+- I passi: (1) il foglio con 12 mappe per scegliere il seghettato (4 mappe, ognuna con coste poco, medio e tanto
+  seghettate); (2) si sistemano fiumi, laghi e isole e si fa un altro foglio; (3) nel 🧪 Laboratorio, e il giocatore la
+  prova giocando; (4) solo dopo il suo ok diventa la mappa di tutte le partite nuove.
+- Oggi c'è già dentro tutto (masse di terra, forme nuove, montagne a catena, laghi, fiumi), ma le partite nuove usano
+  ancora il generatore 6: il 7 parte solo se una mappa ha `gen: 7`. Il seghettato è `opts.jag` (0 poco, 1 medio, 2 tanto).
+- Terra: poche isole ~40%, medie ~28%, tante ~22% (come prima). Laghi: nessuno a meno di 1 cm dal mare.
+- **Da decidere insieme:** quanto seghettato (Claude consiglia medio).
+- Quando si accende: lo stesso numero di mappa darà una mappa diversa da prima. Restano uguali le partite salvate, gli
+  scenari, le mappe segrete, la mappa originale e quella del simbolo.
+
 ### 👑 Dinastie, re e personaggi (chat del 15 dicembre; da fare)
 **Deciso:**
 - Le dinastie si tengono. Il dubbio del giocatore («per avere una dinastia il re, cioè io, deve morire: è strano»)
