@@ -43,14 +43,14 @@
       art('A turno, ciascun giocatore sceglie uno dei kit di partenza indicati nella tabella e colloca la propria Capitale.', 'Scelta del kit') +
       table(['', ...DM.KITS.map(k => k.name)], [
         ['Soldi', ...DM.KITS.map(k => n(k.money))],
-        ['Soldati', ...DM.KITS.map(k => k.S || '–')], ['Navi', ...DM.KITS.map(k => k.N || '–')], ['Elicotteri', ...DM.KITS.map(k => k.E || '–')],
+        ['Soldati', ...DM.KITS.map(k => k.S || '–')], ['Navi', ...DM.KITS.map(k => k.N || '–')], ['Navi Carro', ...DM.KITS.map(k => k.X || '–')], ['Elicotteri', ...DM.KITS.map(k => k.E || '–')],
         ['Accampamenti', ...DM.KITS.map(k => k.acc || '–')], ['Città', ...DM.KITS.map(k => k.citta || '–')], ['Porti', ...DM.KITS.map(k => k.porto || '–')],
         ['Miniere', ...DM.KITS.map(k => k.min ? k.min + (k.diceChoice ? ' (*)' : '') : '–')], ['Aeroporti', ...DM.KITS.map(k => k.aer || '–')],
         ['Pezzi di ponte liv. 1', ...DM.KITS.map(k => k.ponte1 || '–')], ['Materiali', ...DM.KITS.map(k => k.materials ? '1 punto di ogni materiale' : '–')],
         ['Pozioni', ...DM.KITS.map(k => k.potions ? '2 di ogni tipo' : '–')]]) +
       '<p class="note">(*) Per ciascuna di queste miniere il giocatore sceglie il minerale tra quelli che il bioma può produrre, invece di tirare il dado.</p>' +
       art('Ogni kit comprende inoltre la Capitale e un Carro. La prima Città o Capitale di ogni giocatore contiene gratuitamente un Aeroporto. Tribù è il kit standard.', 'Dotazione comune') +
-      art('La Capitale non può essere collocata in Mare, Giungla, Palude, Alta montagna, Lavico, Banchisa, né su fiumi o laghi. La distanza minima tra due Capitali è di <b>15 cm con due giocatori</b> e di <b>10 cm con tre o più</b>.', 'Collocazione della Capitale') +
+      art('La Capitale non può essere collocata in Mare, Giungla, Palude, Alta montagna, Lavico, Banchisa, né su fiumi o laghi. La distanza minima tra due Capitali è di <b>' + DM.capitalMinDist(2) + ' cm con due giocatori</b> e di <b>' + DM.capitalMinDist(3) + ' cm con tre o più</b>.', 'Collocazione della Capitale') +
       art('Truppe ed edifici del kit restano nella riserva finché il giocatore non li colloca sulla mappa. Le truppe di terra si schierano entro <b>2 cm dalla Capitale</b> o entro <b>1 cm da una Città o da un Accampamento</b>; l\'Elicottero anche entro 1 cm da un Aeroporto. Navi e Navi Carro si schierano all\'interno di un Porto, l\'Aereo Carro all\'interno di un Aeroporto.', 'Riserva e schieramento'));
 
     const lim = DM.LIMIT_STEPS;

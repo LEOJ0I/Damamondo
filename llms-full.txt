@@ -38,14 +38,15 @@ Per tenere fermi i pezzi | Patafix o prodotti simili sotto i segnalini
 2.2 Scelta del kit. A turno, ciascun giocatore sceglie uno dei kit di partenza indicati nella tabella e colloca la propria Capitale.
  | Tribù | Minatori | Mercanti | Navigatori | Maghi
 Soldi | 250.000 | 5.000 | 650.000 | 20.000 | 30.000
-Soldati | 5 | 5 | – | 15 | 5
-Navi | 1 | 1 | 1 | 4 | 1
+Soldati | 5 | 5 | – | 7 | 5
+Navi | 1 | 1 | 1 | 1 | 1
+Navi Carro | – | – | – | 1 | –
 Elicotteri | – | – | – | 1 | –
-Accampamenti | 5 | – | – | 10 | 1
+Accampamenti | 5 | – | – | 3 | 1
 Città | – | – | 1 | – | –
 Porti | 12 | 7 | 7 | 12 | 2
 Miniere | – | 5 | – | – | 2 (*)
-Aeroporti | – | – | – | 2 | –
+Aeroporti | – | – | – | 1 | –
 Pezzi di ponte liv. 1 | 1 | – | – | – | –
 Materiali | – | 1 punto di ogni materiale | – | – | –
 Pozioni | – | – | – | – | 2 di ogni tipo
@@ -54,7 +55,7 @@ Pozioni | – | – | – | – | 2 di ogni tipo
 
 2.3 Dotazione comune. Ogni kit comprende inoltre la Capitale e un Carro. La prima Città o Capitale di ogni giocatore contiene gratuitamente un Aeroporto. Tribù è il kit standard.
 
-2.4 Collocazione della Capitale. La Capitale non può essere collocata in Mare, Giungla, Palude, Alta montagna, Lavico, Banchisa, né su fiumi o laghi. La distanza minima tra due Capitali è di 15 cm con due giocatori e di 10 cm con tre o più.
+2.4 Collocazione della Capitale. La Capitale non può essere collocata in Mare, Giungla, Palude, Alta montagna, Lavico, Banchisa, né su fiumi o laghi. La distanza minima tra due Capitali è di 12 cm con due giocatori e di 8 cm con tre o più.
 
 2.5 Riserva e schieramento. Truppe ed edifici del kit restano nella riserva finché il giocatore non li colloca sulla mappa. Le truppe di terra si schierano entro 2 cm dalla Capitale o entro 1 cm da una Città o da un Accampamento; l'Elicottero anche entro 1 cm da un Aeroporto. Navi e Navi Carro si schierano all'interno di un Porto, l'Aereo Carro all'interno di un Aeroporto.
 
@@ -674,12 +675,13 @@ Strada lastricata (1 cm) | 10.000 soldi + 3 t pietra + 100 kg oro
 
  | Tribù | Minatori | Mercanti | Navigatori | Maghi
 Soldi | 250.000 | 5.000 | 650.000 | 20.000 | 30.000
-Spadaccino | 3 | 3 | – | 10 | 3
-Arciere | 2 | 2 | – | 5 | 2
-Legionario | 1 | – | – | 2 | –
-Cavaliere | – | – | – | 2 | –
-Trireme | 1 | 1 | 1 | 4 | 1
-Accampamenti | 5 | – | – | 10 | 1
+Spadaccino | 3 | 3 | – | 4 | 3
+Arciere | 2 | 2 | – | 2 | 2
+Legionario | 1 | – | – | 1 | –
+Cavaliere | – | – | – | 1 | –
+Trireme | 1 | 1 | 1 | 1 | 1
+Nave da carico | – | – | – | 1 | –
+Accampamenti | 5 | – | – | 3 | 1
 Città | – | – | 1 | – | –
 Porti | 12 | 7 | 7 | 12 | 2
 Miniere | – | 5 | – | – | 2
@@ -844,12 +846,13 @@ Strada lastricata (1 cm) | 10.000 soldi + 3 t pietra + 100 kg oro
 
  | Tribù | Minatori | Mercanti | Navigatori | Maghi
 Soldi | 250.000 | 5.000 | 650.000 | 20.000 | 30.000
-Fante | 3 | 3 | – | 10 | 3
-Balestriere | 2 | 2 | – | 5 | 2
-Cavaliere in armatura | 1 | – | – | 2 | –
+Fante | 3 | 3 | – | 5 | 3
+Balestriere | 2 | 2 | – | 2 | 2
+Cavaliere in armatura | 1 | – | – | 1 | –
 Mago | – | – | – | – | 2
-Drakkar | 1 | 1 | 1 | 4 | 1
-Accampamenti | 5 | – | – | 10 | 1
+Drakkar | 1 | 1 | 1 | 1 | 1
+Cocca | – | – | – | 1 | –
+Accampamenti | 5 | – | – | 3 | 1
 Città | – | – | 1 | – | –
 Porti | 12 | 7 | 7 | 12 | 2
 Miniere | – | 5 | – | – | 2
@@ -1001,11 +1004,12 @@ Strada lastricata (1 cm) | 10.000 soldi + 3 t pietra + 100 kg oro
 
  | Tribù | Minatori | Mercanti | Navigatori | Maghi
 Soldi | 250.000 | 5.000 | 650.000 | 20.000 | 30.000
-Moschettiere | 3 | 3 | – | 10 | 3
-Granatiere | 1 | 2 | – | 5 | 2
-Ussaro | 1 | – | – | 2 | –
-Fregata | 1 | 1 | 1 | 4 | 1
-Accampamenti | 5 | – | – | 10 | 1
+Moschettiere | 3 | 3 | – | 5 | 3
+Granatiere | 1 | 2 | – | 2 | 2
+Ussaro | 1 | – | – | 1 | –
+Fregata | 1 | 1 | 1 | 1 | 1
+Galeone da carico | – | – | – | 1 | –
+Accampamenti | 5 | – | – | 3 | 1
 Città | – | – | 1 | – | –
 Porti | 12 | 7 | 7 | 12 | 2
 Miniere | – | 5 | – | – | 2

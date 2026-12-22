@@ -43,7 +43,7 @@ test('Polvere da sparo: tabelle, nomi e materiali; tornando al normale tutto tor
 
 test('kit senza Aeroporto, Razzi creati nella Reggia, 5 tesori lontani dalle Reggie; salvata resta Polvere da sparo', () => {
   const G = pgame(2, 3);   // Navigatori
-  assert.deepEqual([G.players[0].res.S, G.players[0].res.R, G.players[0].res.K, G.players[0].res.N], [10, 5, 2, 4]);
+  assert.deepEqual([G.players[0].res.S, G.players[0].res.R, G.players[0].res.K, G.players[0].res.N, G.players[0].res.X], [5, 2, 1, 1, 1]);
   assert.ok(!G.sites.some(s => s.k === 'aer'));
   const cap = DM.capitalOf(G, 0); rich(cap);
   for (const k of ['S', 'R', 'K', 'P', 'B', 'C']) assert.match(DM.buy(G, cap, k), /creat/, k);

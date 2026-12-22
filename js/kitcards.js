@@ -7,7 +7,7 @@
     'Tribù': { st: 'tribu', bg: '#f3e6c8', art: 'drawTribeVillage', pick: ['L', 'S'], line: 'Si allarga in fretta: tanti accampamenti e porti.' },
     'Minatori': { st: 'miniera', bg: '#e6e1da', art: 'drawMineTown', pick: ['F', 'R'], line: 'Pochi soldi, ma 5 miniere e un po’ di ogni materiale.' },
     'Mercanti': { st: 'mercanti', bg: '#f6e3c4', art: 'drawMarket', pick: ['N'], line: 'Il più ricco: tanti soldi e una Città già pronta.' },
-    'Navigatori': { st: 'vichingo', bg: '#d8e6f0', art: 'drawLonghouses', pick: ['K'], line: 'L’esercito più grande, con tante navi e accampamenti.' },
+    'Navigatori': { st: 'vichingo', bg: '#d8e6f0', art: 'drawLonghouses', pick: ['K'], line: 'Gli esploratori: una nave che porta tanto e arriva lontano, su altre isole.' },
     'Maghi': { st: 'maghi', bg: '#e4def0', art: 'drawMageTower', pick: ['M', 'F', 'R'], line: 'Pozioni pronte e il minerale delle miniere a scelta.' }
   };
   DM.kitLook = k => LOOK[k.name] || null;

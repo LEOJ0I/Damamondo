@@ -74,7 +74,7 @@
     { name: 'Tribù', money: 250000, S: 3, R: 1, K: 1, N: 1, acc: 5, citta: 0, porto: 12, min: 0, aer: 0, ponte1: 1 },
     { name: 'Minatori', money: 5000, S: 3, R: 2, N: 1, acc: 0, citta: 0, porto: 7, min: 5, aer: 0, materials: true },
     { name: 'Mercanti', money: 650000, S: 0, N: 1, acc: 0, citta: 1, porto: 7, min: 0, aer: 0 },
-    { name: 'Navigatori', money: 20000, S: 10, R: 5, K: 2, N: 4, acc: 10, citta: 0, porto: 12, min: 0, aer: 0 },
+    { name: 'Navigatori', money: 20000, S: 5, R: 2, K: 1, N: 1, X: 1, acc: 3, citta: 0, porto: 12, min: 0, aer: 0 },
     { name: 'Maghi', money: 30000, S: 3, R: 2, N: 1, acc: 1, citta: 0, porto: 2, min: 2, aer: 0, potions: true, diceChoice: 2 }
   ];
   // negli scenari della Macchina del tempo (1756, 1812, 1860, 1861) la guerra è già cominciata: mosse e spari a 8 dal primo giro
@@ -276,7 +276,7 @@
         table(['Cosa', 'Costo'], [['Porto', cost('porto')], [DM.NAMES.ponte1, cost('ponte1')], ['Miglioramento ponte (diventa di pietra)', cost('upg_ponte')], ['Mura di pietra (1 cm)', cost('muro')],
           ['Strada lastricata (1 cm)', n(DM.ROAD_COST.m) + ' soldi + ' + Object.keys(DM.ROAD_COST.r).map(m => qty(m, DM.ROAD_COST.r[m])).join(' + ')]]) +
         '<h4>Kit di partenza</h4>' +
-        table(['', ...DM.KITS.map(k => k.name)], [['Soldi', ...DM.KITS.map(k => n(k.money))], ...['S', 'R', 'K', 'N'].map(t => [T[t].name, ...DM.KITS.map(k => k[t] || '–')]),
+        table(['', ...DM.KITS.map(k => k.name)], [['Soldi', ...DM.KITS.map(k => n(k.money))], ...['S', 'R', 'K', 'N', 'X'].map(t => [T[t].name, ...DM.KITS.map(k => k[t] || '–')]),
           ['Accampamenti', ...DM.KITS.map(k => k.acc || '–')], ['Città', ...DM.KITS.map(k => k.citta || '–')], ['Porti', ...DM.KITS.map(k => k.porto || '–')], ['Miniere', ...DM.KITS.map(k => k.min || '–')]]) +
         art('Ogni kit ha anche la Reggia e un Carro coi cavalli; non c’è l’Aeroporto gratis.', 'Dotazione comune') +
         '<h4>Eventi</h4>' + art('Le carte sono quelle del gioco normale; sei parlano delle cose della Polvere da sparo:', 'Carte cambiate') +

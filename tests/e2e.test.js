@@ -154,7 +154,7 @@ test('partita completa sul telefono', async (t) => {
     assert.match(await info(), /Giocatore 2.*scegli il kit/s);
     await act('Minatori');
     await tapCm(A[0] + 3, A[1]);
-    assert.match(await info(), /minimo 15 cm/);
+    assert.match(await info(), /minimo 12 cm/);
     B = await findSpot(A, 16);
     await tapCm(B[0], B[1]);
     assert.match(await hud(), /Giocatore 1.*Giro 1.*Mosse 0\/1.*Spari 0\/1/s);
@@ -513,7 +513,7 @@ test('pulsanti dei pannelli: pozioni, bacche, Superbomba, dado dei Maghi, edific
   await t.test('cessione a un nuovo giocatore', async () => {
     // zona di territorio mio lontana dalle Capitali, tagliata da una linea verticale
     const C = await findSpot(A, 16);
-    const okB = await ev(([c, b]) => Math.hypot(c[0] - b[0], c[1] - b[1]) >= 10, [C, B]);
+    const okB = await ev(([c, b]) => Math.hypot(c[0] - b[0], c[1] - b[1]) >= 8, [C, B]);
     assert.ok(C && okB, 'sulla mappa 7 serve un punto per la nuova Capitale');
     await ev(c => DM.claim(DM.game, 0, c[0], c[1]), C);
     await page.click('#ced');
@@ -525,7 +525,7 @@ test('pulsanti dei pannelli: pozioni, bacche, Superbomba, dado dei Maghi, edific
     await act('Navigatori');
     assert.match(await info(), /Giocatore 3 \(kit Navigatori\) è entrato in gioco/);
     const cap = await ev(() => { const c = DM.capitalOf(DM.game, 2); return [c.x, c.y]; });
-    assert.ok(Math.hypot(cap[0] - A[0], cap[1] - A[1]) >= 10 && Math.hypot(cap[0] - B[0], cap[1] - B[1]) >= 10);
+    assert.ok(Math.hypot(cap[0] - A[0], cap[1] - A[1]) >= 8 && Math.hypot(cap[0] - B[0], cap[1] - B[1]) >= 8);
     await shot('08-nuovo-giocatore');
   });
 

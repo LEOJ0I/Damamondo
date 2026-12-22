@@ -1469,17 +1469,31 @@ contentezza, leggi, rivolta, culture) lavorano su città e regioni, non sulla fo
 si calcolano da soli su ogni mappa: col generatore 7 basta ricontrollare qualche partita. Conta solo che i bot
 imparino sulle mappe definitive e che i kit si bilancino con quei bot.
 1. 🗺️ **Il generatore 7** (la mappa nuova).
-2. ⚖️ **I kit:** prima i ⛵ Navigatori (proposta qui sotto), poi gli altri con le partite tra bot.
-3. 🤖 **I bot** che sanno fare tutto.
+2. ⚖️ **I kit:** i ⛵ Navigatori FATTI (qui sotto); gli altri con le partite tra bot, quando i bot sanno spendere.
+3. 🤖 **I bot** che sanno fare tutto (il prossimo lavoro).
 
-**⛵ I Navigatori (il kit più forte, visto giocando):** partono con 15 Soldati, 4 Navi, 1 Elicottero,
-10 Accampamenti e 2 Aeroporti: un esercito pronto dal primo giro che si muove ovunque e schiaccia gli altri prima
-che facciano miniere ed esercito. Il giocatore l'aveva pensato come **kit esploratore** (navi ed Elicottero per
-andare in altri continenti e portare gli esploratori). Proposta di Claude, **i numeri si decidono insieme**:
-4 Navi → 1 Nave + 1 Nave Carro (porta tanto ma spara 100: nave da esplorazione); 15 Soldati → 6-8;
-10 Accampamenti → 3; 2 Aeroporti → 1; l'Elicottero resta. Vale ovunque (i kit si scelgono in tutte le modalità).
-Gli altri kit (Tribù, Minatori, Mercanti, Maghi) si controllano poi con tante partite tra bot (un bot però non
-sfrutta i Navigatori come una persona: per loro conta quello che ha visto il giocatore).
+**⛵ I Navigatori: FATTO il 22 dicembre (deciso dal giocatore).** Erano il kit più forte: un esercito pronto dal primo
+giro. Ora sono il **kit esploratore**, in tutte le modalità con i kit:
+| | Prima | Adesso |
+|---|---|---|
+| Moderna | 15 Soldati, 4 Navi, 1 Elicottero, 10 Accampamenti, 2 Aeroporti | 7 Soldati, 1 Nave, **1 Nave Carro**, 1 Elicottero, 3 Accampamenti, 1 Aeroporto |
+| Antichità | 10 Spadaccini, 5 Arcieri, 2 Legionari, 2 Cavalieri, 4 Triremi, 10 Accampamenti | 4 Spadaccini, 2 Arcieri, 1 Legionario, 1 Cavaliere, 1 Trireme, **1 Nave da carico**, 3 Accampamenti |
+| Medioevo | 10 Fanti, 5 Balestrieri, 2 Cavalieri in armatura, 4 Drakkar, 10 Accampamenti | 5 Fanti, 2 Balestrieri, 1 Cavaliere in armatura, 1 Drakkar, **1 Cocca**, 3 Accampamenti |
+| Polvere da sparo | 10 Moschettieri, 5 Granatieri, 2 Ussari, 4 Fregate, 10 Accampamenti | 5 Moschettieri, 2 Granatieri, 1 Ussaro, 1 Fregata, **1 Galeone da carico**, 3 Accampamenti |
+Soldi (20.000) e Porti (12) uguali.
+- **Prove (partite tra bot, 5 kit insieme, stesso peso a territorio, esercito, città e soldi; giusto = 20%):** prima
+  Navigatori 26, Mercanti 21, Tribù 20, Minatori 19, Maghi 14; dopo Minatori 23, Tribù 21, Mercanti 20, Navigatori 20,
+  Maghi 16. Attenzione a come si conta: dando tanti punti a ogni città i Mercanti sembravano troppo forti solo perché
+  ne hanno una in più in partenza.
+- **I 💰 Mercanti restano così per adesso (deciso il 22 dicembre).** Si ricontrollano con Minatori e Maghi quando i bot
+  sapranno spendere (oggi tengono fermo più di un milione). Dubbio: una persona con 650.000 soldi può comprare 130
+  Miniere al primo giro; se sono troppi, l'idea è 500.000 soldi tenendo la Città.
+
+**🏰 Le Capitali più vicine: FATTO il 22 dicembre (deciso dal giocatore).** Distanza minima **8 cm da 3 giocatori in su e
+12 cm in 2** (prima 10 e 15). Sotto gli 8 no: un Elicottero si muove di 4 e spara a 4, colpirebbe una Capitale alla prima
+mossa. A 8 cm ci stanno di solito 15-17 Capitali (nel caso peggiore 10).
+- **Più avanti (idea del giocatore):** più giocatori nella stessa partita (Claude propone fino a 8, i colori ci sono già)
+  e giocatori che entrano a metà partita; un pezzo c'è già: cedere un territorio a un giocatore nuovo.
 
 **🗺️ Il generatore 7 (per tutte le partite nuove, provato prima nel 🧪 Laboratorio; le partite salvate e gli
 scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come adesso):**

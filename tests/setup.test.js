@@ -9,7 +9,7 @@ test('limiti di movimento e sparo per giro (vince l’intervallo precedente)', (
   sh.forEach((v, i) => assert.equal(DM.shotLimit(i + 1), v, 'spari giro ' + (i + 1)));
 });
 
-test('Capitale: biomi vietati e distanza minima 15 cm (2 giocatori) / 10 cm (3+)', () => {
+test('Capitale: biomi vietati e distanza minima 12 cm (2 giocatori) / 8 cm (3+)', () => {
   const G = DM.newGame({}, 1, DM.mapFromFn(testBiome));
   DM.setPlayers(G, 2);
   DM.chooseKit(G, 0);
@@ -19,7 +19,7 @@ test('Capitale: biomi vietati e distanza minima 15 cm (2 giocatori) / 10 cm (3+)
   assert.equal(DM.placeCapital(G, 15, 20), '');
   assert.equal(G.phase, 'kit');
   DM.chooseKit(G, 1);
-  assert.match(DM.placeCapital(G, 28, 20), /minimo 15 cm/);
+  assert.match(DM.placeCapital(G, 26, 20), /minimo 12 cm/);
   assert.match(DM.placeCapital(G, 45, 20), /Schiera/);
   assert.equal(G.phase, 'play');
   assert.equal(G.p, 0);
@@ -27,8 +27,24 @@ test('Capitale: biomi vietati e distanza minima 15 cm (2 giocatori) / 10 cm (3+)
   DM.setPlayers(G3, 3);
   DM.chooseKit(G3, 0); DM.placeCapital(G3, 15, 20);
   DM.chooseKit(G3, 0);
-  assert.match(DM.placeCapital(G3, 24, 20), /minimo 10 cm/);
-  assert.equal(DM.placeCapital(G3, 26, 20), '');
+  assert.match(DM.placeCapital(G3, 22, 20), /minimo 8 cm/);
+  assert.equal(DM.placeCapital(G3, 24, 20), '');
+});
+
+test('⛵ Navigatori in ogni epoca: pochi soldati, una nave da guerra e una da carico, che si schiera in un Porto', () => {
+  const want = { normale: { S: 7, E: 1, aer: 1 }, antica: { S: 4, F: 2, L: 1, K: 1, aer: 0 }, medioevo: { S: 5, F: 2, K: 1, aer: 0 }, polvere: { S: 5, R: 2, K: 1, aer: 0 } };
+  for (const m in want) {
+    try {
+      const map = DM.mapFromFn(testBiome); if (m !== 'normale') map.opts.mode = m;
+      const G = DM.newGame(map.opts, 1, map); DM.setPlayers(G, 2);
+      DM.chooseKit(G, 3); DM.placeCapital(G, 15, 20); DM.chooseKit(G, 0); DM.placeCapital(G, 45, 20);
+      const r = G.players[0].res, w = Object.assign({ N: 1, X: 1, C: 1, acc: 3, porto: 12 }, want[m]);
+      for (const k in w) assert.equal(r[k] || 0, w[k], m + ' ' + k);
+      const p = DM.addSite(G, 0, 'porto', 1.5, 20);
+      assert.match(DM.deploy(G, 'X', p.x, p.y), /schierat/, m);
+      assert.equal(G.units.filter(u => u.t === 'X').length, 1); assert.equal(r.X, 0);
+    } finally { DM.setMode('normale'); }
+  }
 });
 
 test('kit: contenuto, Carro, Aeroporto gratis nella Capitale', () => {
@@ -37,7 +53,8 @@ test('kit: contenuto, Carro, Aeroporto gratis nella Capitale', () => {
   assert.deepEqual([tri.res.S, tri.res.acc, tri.res.porto, tri.res.N, tri.res.ponte1, tri.res.C], [5, 5, 12, 1, 1, 1]);
   assert.deepEqual([min.res.min, min.res.porto], [5, 7]);
   assert.equal(mer.res.citta, 1);
-  assert.deepEqual([nav.res.S, nav.res.N, nav.res.E, nav.res.aer, nav.res.acc], [15, 4, 1, 2, 10]);
+  assert.deepEqual([nav.res.S, nav.res.N, nav.res.X, nav.res.E, nav.res.aer, nav.res.acc, nav.res.porto], [7, 1, 1, 1, 1, 3, 12]);
+  assert.ok(![tri, min, mer, mag].some(q => q.res.X), 'la Nave Carro ce l’hanno solo i Navigatori');
   assert.deepEqual([mag.res.min, mag.dice, mag.res.acc, mag.res.porto], [2, 2, 1, 2]);
   const capInv = o => DM.capitalOf(G, o).inv;
   assert.equal(capInv(0).mon, 250000);
