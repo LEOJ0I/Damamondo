@@ -43,6 +43,9 @@
     ui.mode = ''; ui.pick = []; ui.cede = null; ui.pz = null; ui.cedeBTo = false; ui.naming = null; ui.mineAt = null; ui.spawn = ''; ui.choice = null; ui.bridgeA = null;
   }
 
+  // 🧪 👑 Regni: le notizie di inizio turno solo per chi gioca adesso su questo telefono (dinastie, personaggi)
+  const turnNote = () => G.phase === 'play' && localHumans().includes(G.p) ? esc(DM.turnNote(G, G.p)) : '';
+
   // ---------- Disegno e pannelli ----------
   // Prima di un'azione: begin(tipo, dettagli) fa la "foto" della partita; il draw() che segue passa dalle animazioni
   // (js/fx.js), che decidono quando ridisegnare davvero (render).
@@ -1571,7 +1574,7 @@
     resetModes();
     ui.sel = null; ui.selB = null; ui.group = null; ui.gshoot = false; ui.gLast = null;
     begin('turn');
-    ui.msg = DM.endTurn(G);
+    ui.msg = (DM.endTurn(G) || '') + turnNote();
     DM.FX.quick = false;
     if (DM.isBot(G, G.p)) focusBotHome(); else focus();
     return draw();
@@ -1865,7 +1868,7 @@
     G.cardsShown = shown;
     DM.applyLook(G);
     if (turn) { resetModes(); ui.sel = null; ui.selB = null; } else { ui.sel = sel ? DM.unitById(G, sel) || null : null; ui.selB = selB ? DM.siteById(G, selB) || null : null; }
-    ui.msg = msg || '';
+    ui.msg = (msg || '') + (turn ? turnNote() : '');
     if (turn && netMine(G.p) && !DM.isBot(G, G.p) && ['kit', 'cap', 'play'].includes(G.phase)) {   // tocca a me!
       DM.announce({ key: 'turno', now: true, icon: '🔔', ms: 2600, text: '<b>Tocca a te!</b>' + (G.phase === 'kit' ? ' Scegli il kit.' : G.phase === 'cap' ? ' Metti la tua Capitale.' : '') });
       if (DM.Sfx) DM.Sfx.play('secret');

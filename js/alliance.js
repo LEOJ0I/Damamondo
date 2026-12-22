@@ -92,6 +92,15 @@
     return text;
   };
 
+  // ---- 🧪 👑 Regni: le notizie di inizio turno che legge solo o (online il testo del turno va a tutti i telefoni) ----
+  // G.pm = { o, r: giro, x: testo }
+  DM.tellOnly = function (G, o, text) {
+    if (!text) return;
+    if (!G.pm || G.pm.o !== o || G.pm.r !== G.round) G.pm = { o, r: G.round, x: '' };
+    G.pm.x += text;
+  };
+  DM.turnNote = (G, o) => G.pm && G.pm.o === o && G.pm.r === G.round ? G.pm.x : '';
+
   // ---- richieste ----
   const KIND = { ally: 'l’alleanza', use: 'il permesso', win: 'la vittoria insieme', peace: 'la pace', name: 'il nuovo nome' };
   function makeReq(G, r) {

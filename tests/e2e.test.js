@@ -2833,7 +2833,7 @@ test('🧪 👑 Regni: 🕊️ i bot cominciano in pace; si chiede la pace, dico
   await p.click('[data-act=dippeace]'); await p.waitForTimeout(200);
   assert.match(await box.textContent(), /dice di no: la guerra è appena cominciata \(riprova tra 4 giri\)/);
   await see(); await shot('regni-pace-2', p);
-  await p.evaluate(() => { const G = DM.game; G.round += 12; G.units = G.units.filter(u => u.o !== 1); DM.capitalOf(G, 0).inv.mon = 300000; DM.redraw(); });
+  await p.evaluate(() => { const G = DM.game; G.round += 12; G.units = G.units.filter(u => u.o !== 1); DM.capitalOf(G, 0).inv.mon = 300000; DM.capitalOf(G, 1).inv.mon = 0; DM.redraw(); });
   await p.click('[data-act=dippeace]'); await p.waitForTimeout(200);
   assert.ok(await p.evaluate(() => DM.noWar(DM.game, 0, 1)));
   assert.match(await box.textContent(), /In pace con/);
@@ -2920,6 +2920,54 @@ test('🧪 👑 Regni: 👑 la famiglia reale: il sovrano, i figli, la scelta de
   await shot('regni-dinastie-3', p);
   assert.deepEqual(errs, []);
   await ctx.close();
+});
+
+test('🧪 👑 Regni: 🎨 i personaggi all’inizio del turno, e le notizie le legge solo il padrone (anche con due telefoni)', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.names[0] = 'Generale Rosso'; G.p = 0; G.regni = 1; G.round = 25; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.dipSetup(G); DM.playGame(G, null);
+    const c = DM.capitalOf(G, 0); DM.foodTurn(G, 0); DM.ctTurn(G, 0); c.name = 'Tolosa';
+    c.inv.mon = 60000; DM.redraw();
+  });
+  const turn = async (sw, n) => {
+    await p.evaluate(sw => {
+      const G = DM.game, c = DM.capitalOf(G, 0); G.bots = [null, null]; G.p = 1; DM.dyScan(G); G.players.forEach(q => { q.dy.K.r0 = 5; q.dy.K.end = 999; q.dy.kids = [{ n: 'Aimone', f: 0, t: 'sag', b: 9 }]; delete q.pg; });
+      if (sw === 'warn') { c.ct.m = 35; G.players[0].ct = { log: [], b: G.round, w0: 1 }; DM.lawsOf(G, 0).on.tasse = 1; } else { G.players[0].pg = { w: {}, P: [{ n: 'Tullo', f: 0, j: 'forno', c: c.id, r: 1, s: 1 }] }; Object.keys(c.ct).forEach(k => { c.ct[k] = 60; }); }
+      const r0 = DM.rand; window.r0 = window.r0 || r0; DM.rand = sw === 'warn' ? window.r0 : () => 0; if (sw !== 'warn') G.players[0].dy.kids.push({ n: 'Isotta', f: 1, t: 'sag', b: 9 }); DM.redraw();
+    }, sw);
+    await p.click('#end'); await p.waitForFunction(() => DM.game.p === 0); await p.waitForTimeout(500);
+    const t = await p.locator('#info').textContent(); await shot(n, p); return t;
+  };
+  assert.match(await turn('back', 'regni-personaggi-1'), /Il forno di Tullo, a Tolosa, ha aperto la terza bottega/);
+  assert.match(await turn('warn', 'regni-personaggi-2'), /💰.*(chiude bottega|comprato una mappa|non fa più sconti)/);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+  // online: l'amico finisce il turno, il re del capo muore: lo legge solo il capo
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const A = await ctx2.newPage(), B = await ctx2.newPage(); [A, B].forEach(q => q.on('pageerror', e => errs.push(e.message)));
+  for (const q of [A, B]) { await q.goto(URL); await q.waitForSelector('[data-m=gioca]'); await q.click('[data-m=gioca]'); await q.click('[data-m=multi]'); }
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode'); await B.fill('#mcode', await A.locator('.roomcode').innerText()); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  await A.click('[data-m=mvia]'); await B.waitForSelector('#game:not([hidden])');
+  for (const q of [A, B]) {
+    await q.waitForSelector('[data-act=kit]', { timeout: 20000 }); await q.click('[data-act=kit][data-arg="0"]');
+    await q.evaluate(() => { const G = DM.game; let xy; for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; } DM.placeCapital(G, xy[0], xy[1]); DM.redraw(); });
+  }
+  await A.waitForFunction(() => DM.game.phase === 'play' && DM.game.p === 0);
+  await A.evaluate(() => { const G = DM.game; G.regni = 1; G.round = 30; G.players.forEach((q, i) => { q.cu = { t: 'guer', n: 'Popolo ' + i }; }); DM.foodInit(G); DM.ctTurn(G, 0); DM.dyScan(G); G.players.forEach(q => { q.dy.K.r0 = 5; q.dy.K.end = 999; }); G.players[0].dy.K.end = 31; DM.redraw(); });
+  await A.click('#end'); await B.waitForFunction(() => DM.game.p === 1 && DM.game.regni); await B.waitForTimeout(400);
+  await B.click('#end'); await A.waitForFunction(() => DM.game.p === 0 && DM.game.round === 31); await A.waitForTimeout(700); await B.waitForTimeout(400);
+  assert.match(await A.locator('#info').textContent(), /È mort[oa] (re|la regina)/);
+  assert.doesNotMatch(await B.locator('body').innerText(), /mort[oa] (re|la regina)/);
+  assert.deepEqual(errs, []);
+  await ctx2.close();
 });
 
 test('🧪 👑 Regni: nello zoom «🌾 Costruisci» mette un Campo (bordo verde, soldi pagati), toccandolo si toglie', async () => {

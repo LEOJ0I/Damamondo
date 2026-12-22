@@ -1530,6 +1530,16 @@ scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come 
 - Soprannomi alla morte: il Breve (prima dei 40 giri), il Conquistatore (2 o più città prese), l'Odiato (una rivolta),
   l'Amato (media del regno 65 o più), se no la caratteristica («il Saggio»). Sovrani e dinastie finiscono nella Storia.
 
+**🎨 I personaggi del popolo: decisi e FATTI il 23 dicembre (js/personaggi.js)**
+- **Nessun effetto:** raccontano e avvisano. Una riga all'inizio del turno, al massimo una a giro, tono semplice e spiritoso.
+- ⚠️ Gli avvisi vengono prima di tutto: una classe tra 30 e 40 che sta scendendo; uno ogni 6 giri per classe.
+- 🎉 Se no, 15% a giro, una frase che nasce da quello che succede (pane, vittorie, guerra, pace, principi, stagioni, leggi,
+  governo, porto…). Mai la stessa due volte di fila; con la fame o la rivolta in città niente scherzi.
+- 🌟 Chi ha un mestiere (forno, arte, bottega, invenzioni, mare, feste) può tornare dopo almeno 15 giri, e allora entra nella
+  Storia (al massimo uno ogni 24 giri). Se la città è persa, il personaggio resta là.
+- Personaggi e notizie della dinastia li legge **solo il padrone**, anche online (DM.tellOnly). I bot non hanno personaggi.
+- Generali e inventori con un bonus: per ora no, il sovrano fa già quella parte.
+
 **Come (proposte di Claude, da decidere):**
 - Ogni sovrano ha una caratteristica (per esempio «saggio»: popolo più contento; «guerriero»: truppe più forti). Quando
   muore sale l'erede; se è un bambino c'è la reggenza; se manca l'erede scoppia una crisi di successione (uno dei pochi

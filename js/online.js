@@ -898,6 +898,7 @@
       this.lastNet = s; this.lastP = G.p;
       const cards = (G.cardsShown || []).filter(c => !c.net);
       cards.forEach(c => { c.net = 1; });
+      if (G.pm && G.pm.x) msg = String(msg || '').split(G.pm.x).join('');   // 👑 le notizie di inizio turno le legge solo il padrone
       const m = { t: 'st', s, msg: String(msg || ''), cards: cards.map(c => ({ deck: c.deck, title: c.title, text: c.text, result: c.result || '' })) };
       this.sendGame(m, '');
     },

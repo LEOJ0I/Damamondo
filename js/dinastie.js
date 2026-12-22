@@ -149,7 +149,8 @@
   const end0 = DM.endTurn;
   DM.endTurn = function (G) {
     const r = end0.apply(this, arguments);
-    return on(G) && typeof r === 'string' ? r + DM.dyTurn(G, G.p) : r;
+    if (on(G)) DM.tellOnly(G, G.p, DM.dyTurn(G, G.p));   // lo legge solo il padrone (js/alliance.js)
+    return r;
   };
   const cu0 = DM.cuChoose;   // al primo giro la dinastia si vede appena scelta la cultura
   DM.cuChoose = function (G) { const r = cu0.apply(this, arguments); if (r.msg) DM.dyScan(G); return r; };
