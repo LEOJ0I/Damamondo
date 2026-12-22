@@ -150,7 +150,8 @@
     const L = DM.cuMix(G, s), fx = DM.cuFxText(G, s);
     return `<div class="ctp cup"><b>🎭 Cultura</b><div class="cub">${L.map(c => `<s style="width:${c.v}%;background:${pcol(c.o)}"></s>`).join('')}</div>` +
       L.map(c => `<div class="ctr"><i style="background:${pcol(c.o)}"></i> ${esc(DM.cuName(G, c.o))} <b>${cuPc(c.v)}%</b>${c.t ? ` <small>${c.t.ico} ${c.t.name}${c.role === 'main' ? ' · la più diffusa: pro e contro' : c.role === 'half' ? ' · metà del pro' : c.twin ? ' · come un’altra: non si somma' : ' · sotto il 20%: nessun bonus'}</small>` : ''}</div>`).join('') +
-      (fx ? `<small class="why">In questa città: ${fx}</small>` : '') + '</div>';
+      (fx ? `<small class="why">In questa città: ${fx}</small>` : '') +
+      (s.o === viewer() && s.cu && (s.cu[s.o] || 0) < 100 ? `<small class="why">La tua cultura sale di ${DM.cuSpeed(G, s) >= 1 ? DM.cuSpeed(G, s) + (DM.cuSpeed(G, s) === 1 ? ' punto' : ' punti') + ' a giro' : '1 punto ogni ' + Math.round(1 / DM.cuSpeed(G, s)) + ' giri'}</small>` : '') + '</div>';
   }
   // scenari: la carta dell'obiettivo segreto, all'inizio, solo a chi la possiede (su questo telefono)
   const goalSeen = new Set();
@@ -814,8 +815,8 @@
     if (ui.lawsOpen) h += DM.LAWS.map(L => {
       const act = DM.lawOn(G, me, L.k), pend = DM.lawPending(G, me, L.k), w = DM.lawWait(G, me, L.k);
       const st = act ? '<b class="ok">in vigore</b>' : pend ? '<b>dal giro ' + DM.lawsOf(G, me).on[L.k] + '</b>' : w ? 'si rimette dal giro ' + (G.round + w) : '';
-      const bt = mine ? `<button type="button" data-act="lawt" data-arg="${L.k}"${!act && !pend && (w || on.length >= DM.CT.law.max) ? ' disabled' : ''}>${act || pend ? 'Togli' : 'Approva'}</button>` : '';
-      return `<div class="law${act ? ' act' : pend ? ' pend' : ''}"><div><b>${L.ico} ${L.name}</b> ${st}<br><small>✅ ${L.give}${L.cost ? ' · ❌ ' + L.cost : ''}<br>${[who(L.up, '+10'), who(L.down, L.hard ? String(L.hard).replace('-', '−') : '−10')].filter(Boolean).join(' · ')}</small></div>${bt}</div>`;
+      const bt = mine ? `<button type="button" data-act="lawt" data-arg="${L.k}"${!act && !pend && (w || on.length >= DM.CT.law.max || (L.not && on.some(z => z.k === L.not))) ? ' disabled' : ''}>${act || pend ? 'Togli' : 'Approva'}</button>` : '';
+      return `<div class="law${act ? ' act' : pend ? ' pend' : ''}"><div><b>${L.ico} ${L.name}</b> ${st}<br><small>✅ ${L.give}${L.cost ? ' · ❌ ' + L.cost : ''}<br>${[who(L.up, '+10'), who(L.down, L.hard ? String(L.hard).replace('-', '−') : '−10'), L.note, L.not ? 'non insieme a ' + DM.LAWS.find(z => z.k === L.not).name : ''].filter(Boolean).join(' · ')}</small></div>${bt}</div>`;
     }).join('');
     return h + '</div>';
   }

@@ -2648,6 +2648,14 @@ test('🧪 👑 Regni: 🎭 all’inizio si sceglie la cultura (tipo e nome), po
   assert.match(await p.locator('#info .cup').textContent(), /Lunari 70%.*la più diffusa.*Orbani 30%.*metà del pro.*miniere \+10%/);
   await p.evaluate(() => { const e = document.querySelector('#info .cup'); for (let q = e; q; q = q.parentElement) if (q.tagName === 'DETAILS') q.open = true; e.scrollIntoView({ block: 'center' }); });
   await shot('regni-cultura-3-pannello', p);
+  assert.match(await p.locator('#info .cup').textContent(), /1 punto ogni 4 giri/);
+  // 📜 le leggi della cultura: una esclude l'altra
+  await p.evaluate(() => { DM.game.round++; DM.lawToggle(DM.game, 'unica'); DM.ui.lawsOpen = true; DM.redraw(); });
+  assert.equal(await p.locator('[data-act=lawt][data-arg=toll]').first().getAttribute('disabled'), '');
+  await p.evaluate(() => { const b = document.querySelector('[data-act=lawt][data-arg=toll]'); for (let q = b; q; q = q.parentElement) { q.hidden = false; if (q.tagName === 'DETAILS') q.open = true; } b.scrollIntoView({ block: 'center' }); });
+  await p.waitForTimeout(500);   // (il pannello finisce di aprirsi)
+  await p.evaluate(() => { document.documentElement.scrollLeft = 0; document.body.scrollLeft = 0; });
+  await shot('regni-cultura-4-leggi', p);
   assert.deepEqual(errs, []);
   await ctx.close();
 });

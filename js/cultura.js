@@ -9,7 +9,7 @@
 // Nessun DOM qui.
 (function (DM) {
   'use strict';
-  const CU = DM.CU = { min: 20, half: .5, up: 1, upHome: .25, anger: 15, merc: 5, nameMax: 16 };
+  const CU = DM.CU = { min: 20, half: .5, up: 1, upHome: .25, anger: 15, merc: 5, law: { toll: .5, tollUp: 3, unica: 2, unicaAnger: 10 }, nameMax: 16 };
   // pro / con: quanto cambia ogni cosa (somma di percentuali)
   DM.CULTURES = [
     { k: 'prol', ico: '👶', name: 'Prolifica', pro: { grow: 1 }, con: { eat: .1 }, give: 'la popolazione cresce il doppio', cost: 'si mangia il 10% in più' },
@@ -66,6 +66,8 @@
     c[o] = Math.round((100 - Object.keys(c).reduce((t, k) => t + (+k === o ? 0 : c[k]), 0)) * 1e4) / 1e4;
     return c;
   };
+  // quanti punti a giro sale la cultura del padrone (con le leggi)
+  DM.cuSpeed = (G, s) => (s.cuQ ? CU.up : CU.upHome) * (DM.lawOn(G, s.o, 'toll') ? CU.law.toll : 1) * (DM.lawOn(G, s.o, 'unica') ? CU.law.unica : 1);
   DM.cuTurn = function (G, o) {
     if (!on(G)) return '';
     scan(G);
@@ -74,7 +76,7 @@
     G.sites.filter(s => isCity(s) && s.o === o && !s.ab).forEach(s => {
       if ((s.cu[o] || 0) >= 100) { delete s.cuQ; return; }
       const m0 = DM.cuList(G, s)[0].o;
-      DM.cuAdd(s, o, s.cuQ ? CU.up : CU.upHome);
+      DM.cuAdd(s, o, DM.cuSpeed(G, s));
       if (s.cu[o] >= 100) delete s.cuQ;
       if (m0 !== o && DM.cuList(G, s)[0].o === o) msgs.push('🎭 A ' + (s.name || DM.nameOf(s.k)) + ' la tua cultura ora è la più diffusa.');
     });
@@ -110,7 +112,10 @@
   DM.cuMul = mul;
   DM.cuFxText = (G, s) => { const fx = DM.cuFx(G, s); return Object.keys(fx).filter(k => Math.abs(fx[k]) > 1e-9).map(k => LABEL[k] + ' ' + (fx[k] > 0 ? '+' : '−') + Math.round(Math.abs(fx[k]) * 100) + '%').join(' · '); };
   // rabbia e Mercanti (li leggono DM.ctAnger e DM.ctTargets, js/contenti.js)
-  DM.cuAnger = (G, s) => on(G) && s.cu && people(G, s.o) ? Math.round(CU.anger * (100 - (s.cu[s.o] || 0)) / 100) : 0;
+  DM.cuAnger = (G, s) => on(G) && s.cu && people(G, s.o) ? Math.round(CU.anger * (100 - (s.cu[s.o] || 0)) / 100 * (DM.lawOn(G, s.o, 'toll') ? CU.law.toll : 1)) : 0;
+  // le leggi: Tolleranza +3 a tutti dove ci sono più culture; Cultura unica +10 di rabbia nelle città conquistate
+  DM.cuToll = (G, s) => on(G) && s.cu && DM.cuList(G, s).length > 1 && DM.lawOn(G, s.o, 'toll') ? CU.law.tollUp : 0;
+  DM.cuForced = (G, s) => on(G) && s.cuQ && DM.lawOn(G, s.o, 'unica') ? CU.law.unicaAnger : 0;
   DM.cuTrade = (G, s) => on(G) && s.cu && DM.cuList(G, s).filter(c => c.v > CU.min).length > 1 ? CU.merc : 0;
 
   const near = (G, z) => DM.ctCityNear(G, z.o, z.x, z.y);

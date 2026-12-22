@@ -138,6 +138,7 @@
     if (fame) add('n', C.n.fame, 'fame');
     // 📜 le leggi in vigore: contenti +10, scontenti −10 (Tasse alte −15)
     DM.LAWS.forEach(L => { if (!DM.lawOn(G, o, L.k)) return; (L.up || '').split('').forEach(k => add(k, C.law.up, L.name + ' 📜')); (L.down || '').split('').forEach(k => add(k, L.hard || C.law.down, L.name + ' 📜')); });
+    if (DM.cuToll) KEYS.forEach(k => add(k, DM.cuToll(G, s), 'Tolleranza 🤝'));
     // ⚖️ la Giustizia del Patibolo: Mercanti e Nobili contenti, Contadini e Lavoratori no
     if (DM.justiceOn(G, s)) { const J = C.justice; add('m', J.up, 'Giustizia ⚖️'); add('n', J.up, 'Giustizia ⚖️'); add('c', J.down, 'Giustizia ⚖️'); add('l', J.down, 'Giustizia ⚖️'); }
     // per tutti (🍽️ la varietà del cibo: 22 dicembre)
@@ -203,16 +204,16 @@
     try { return sell0.apply(this, arguments); } finally { DM.FOOD.sell = p0; }
   };
   // ⚔️ le truppe che nascono vicino alla città
+  function born(G, n0) {
+    if (!regni(G) || G.units.length <= n0) return;
+    const u = G.units[G.units.length - 1], s = cityNear(G, u.o, u.x, u.y);
+    const m = s && Math.hypot(s.x - u.x, s.y - u.y) <= 2.5 ? DM.ctMul(G, s, 'g') : 1;
+    if (m !== 1) { u.ctg = m; u.ctu = (G.round || 1) + C.unitGiri; }
+  }
   const deploy0 = DM.deploy;
-  DM.deploy = function (G) {
-    const n0 = G.units.length, r = deploy0.apply(this, arguments);
-    if (regni(G) && G.units.length > n0) {
-      const u = G.units[G.units.length - 1], s = cityNear(G, u.o, u.x, u.y);
-      const m = s && Math.hypot(s.x - u.x, s.y - u.y) <= 2.5 ? DM.ctMul(G, s, 'g') : 1;
-      if (m !== 1) { u.ctg = m; u.ctu = (G.round || 1) + C.unitGiri; }
-    }
-    return r;
-  };
+  DM.deploy = function (G) { const n0 = G.units.length, r = deploy0.apply(this, arguments); born(G, n0); return r; };
+  const buy0 = DM.buy;   // le truppe comprate nascono subito, senza passare dalla riserva
+  DM.buy = function (G) { const n0 = G.units.length, r = buy0.apply(this, arguments); born(G, n0); return r; };
   const hit0 = DM.hitMul;
   DM.hitMul = function (G, a) {
     const m = hit0 ? hit0.apply(this, arguments) : 1;
@@ -263,6 +264,8 @@
     if (recent(s.ctConq, G, C.all.conqGiri)) v += add(A.conq, 'appena conquistata');
     const cu = DM.cuAnger ? DM.cuAnger(G, s) : 0;   // 🎭 un popolo diverso (js/cultura.js)
     if (cu) v += add(cu, 'cultura diversa 🎭');
+    const cq = DM.cuForced ? DM.cuForced(G, s) : 0;
+    if (cq) v += add(cq, 'Cultura unica 📜');
     const cap = G.sites.find(z => z.k === 'cap' && z.o === s.o && z !== s);
     if (s.k !== 'cap' && (!cap || Math.hypot(cap.x - s.x, cap.y - s.y) > A.farCm)) v += add(A.far, 'lontana dalla Capitale');
     if (DM.rsOfCity && DM.rsOfCity(G, s)) v += add(A.siege, 'assedio');
@@ -276,14 +279,17 @@
 
   // ======== passo 3: 📜 le leggi (decise il 17 e il 19 dicembre) ========
   // Al massimo 3 in vigore. Una legge nuova entra in vigore il giro dopo; una legge tolta si rimette dopo 6 giri.
-  // up / down: le classi contente e scontente (c l m g n). Tolleranza, Cultura unica e Integrazione arrivano con le culture.
+  // up / down: le classi contente e scontente (c l m g n). Integrazione arriva coi coloni.
   DM.LAWS = [
     { k: 'leva', ico: '⚔️', name: 'Leva obbligatoria', give: 'le truppe a piedi costano il 20% in meno', cost: 'le miniere producono il 10% in meno', up: 'g', down: 'lc' },
     { k: 'tasse', ico: '💰', name: 'Tasse alte', give: 'le città danno il 25% di soldi in più', cost: '', up: '', down: 'ml', hard: -15 },
     { k: 'raz', ico: '🍞', name: 'Razionamento', give: 'si mangia il 25% in meno (la scorta dura di più)', cost: 'la gente cresce a metà velocità', up: '', down: 'cg' },
     { k: 'comm', ico: '🛤️', name: 'Libero commercio', give: 'il Mercato e il Banco vendono il 20% più caro', cost: '', up: 'm', down: 'l' },
     { k: 'lavori', ico: '🏗️', name: 'Lavori pubblici', give: 'gli edifici costano il 25% in meno', cost: '500 soldi a giro per ogni città', up: 'l', down: 'n' },
-    { k: 'priv', ico: '👑', name: 'Privilegi dei Nobili', give: 'i Nobili sono contenti (niente colpi di stato)', cost: 'le città danno il 10% di soldi in meno (i Nobili non pagano)', up: 'n', down: 'cl' }
+    { k: 'priv', ico: '👑', name: 'Privilegi dei Nobili', give: 'i Nobili sono contenti (niente colpi di stato)', cost: 'le città danno il 10% di soldi in meno (i Nobili non pagano)', up: 'n', down: 'cl' },
+    // 🎭 le leggi della cultura (23 dicembre; js/cultura.js): una esclude l'altra
+    { k: 'toll', ico: '🤝', name: 'Tolleranza', give: 'la rabbia per la cultura diversa è la metà', cost: 'la tua cultura sale a metà velocità', up: '', down: '', not: 'unica', note: 'tutte le classi +3 nelle città con più culture' },
+    { k: 'unica', ico: '📜', name: 'Cultura unica', give: 'la tua cultura sale il doppio più in fretta', cost: 'rabbia +10 nelle città conquistate, finché non sono tutte della tua cultura', up: 'n', down: '', not: 'toll' }
   ];
   const lawsOf = (G, o) => { const q = G.players[o]; if (!q) return { on: {}, off: {} }; return q.laws || (q.laws = { on: {}, off: {} }); };
   DM.lawsOf = lawsOf;
@@ -296,6 +302,8 @@
     const S = lawsOf(G, o), r = G.round || 1;
     if (S.on[k] !== undefined) { delete S.on[k]; S.off[k] = r; return { msg: '📜 ' + L.ico + ' ' + L.name + ': tolta. Si può rimettere dal giro ' + (r + C.law.wait) + '.' }; }
     if (Object.keys(S.on).length >= C.law.max) return { err: 'Al massimo ' + C.law.max + ' leggi: prima togline una.' };
+    const no = L.not && S.on[L.not] !== undefined && DM.LAWS.find(z => z.k === L.not);
+    if (no) return { err: L.name + ' e ' + no.name + ' sono il contrario: prima togli ' + no.name + '.' };
     const w = DM.lawWait(G, o, k);
     if (w > 0) return { err: L.name + ' si può rimettere dal giro ' + (r + w) + '.' };
     S.on[k] = r + 1;

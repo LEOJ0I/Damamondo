@@ -72,3 +72,18 @@ test('Con i bot si va avanti molti giri senza errori: ognuno ha la sua cultura e
   assert.ok(G.players.every(q => q.cu)); G.sites.filter(s => s.cu).forEach(s => near(Object.values(s.cu).reduce((a, b) => a + b, 0), 100));
   assert.equal(new Set(G.players.map(q => q.cu.n)).size, 3);
 });
+
+test('📜 Tolleranza e Cultura unica: velocità, rabbia, contentezza; mai insieme; dal giro dopo', () => {
+  const mk = law => { const G = regni(), s = DM.addSite(G, 1, 'citta', 25, 30); DM.ctTurn(G, 0); DM.cuTurn(G, 0); s.o = 0; DM.ctTurn(G, 0); DM.cuTurn(G, 0); s.cu = { 0: 20, 1: 80 };
+    if (law) { assert.ok(DM.lawToggle(G, law).msg); assert.equal(DM.cuSpeed(G, s), 1, 'non ancora'); } G.round++; return { G, s, c: DM.capitalOf(G, 0) }; };
+  const a = mk(''), t = mk('toll'), u = mk('unica'), ang = z => DM.ctAnger(z.G, z.s).v, T = (z, s, k) => DM.ctTargets(z.G, s)[k].t;
+  assert.deepEqual([a, t, u].map(z => DM.cuSpeed(z.G, z.s)), [1, .5, 2]);
+  assert.deepEqual([a, t, u].map(z => DM.cuSpeed(z.G, z.c)), [.25, .125, .5]);
+  assert.deepEqual([a, t, u].map(z => DM.cuAnger(z.G, z.s)), [12, 6, 12]);
+  assert.deepEqual([a, t, u].map(z => DM.cuForced(z.G, z.s)), [0, 0, 10]); assert.equal(DM.cuForced(u.G, u.c), 0);
+  assert.ok(DM.ctAnger(u.G, u.s).why.some(w => /Cultura unica/.test(w)) && ang(t) < 100);
+  assert.equal(T(t, t.s, 'c'), T(a, a.s, 'c') + 3); assert.equal(T(t, t.c, 'c'), T(a, a.c, 'c'), 'una cultura sola: niente premio');
+  assert.equal(T(u, u.c, 'n'), T(a, a.c, 'n') + 10);
+  assert.match(DM.lawToggle(t.G, 'unica').err, /contrario/); assert.ok(DM.lawToggle(t.G, 'toll').msg); assert.ok(DM.lawToggle(t.G, 'unica').msg);
+  DM.cuTurn(u.G, 0); near(u.s.cu[0], 22);
+});

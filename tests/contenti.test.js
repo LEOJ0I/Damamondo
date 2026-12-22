@@ -63,6 +63,8 @@ test('Contentezza: gli effetti (😠 sotto 30, sopra 80 il premio del 10%), e fu
   assert.match(DM.deploy(G, 'S', s.x + .5, s.y), /schierat/);
   const u = G.units[G.units.length - 1];
   assert.equal(u.ctg, .9); assert.equal(u.ctu, 31);
+  s.inv.mon = 1e6; ['rame', 'piombo'].forEach(m => { s.inv.mat[m] = 1e5; }); const n0 = G.units.length; DM.buy(G, s, 'S');
+  assert.equal(G.units.length, n0 + 1); assert.equal(G.units[n0].ctg, .9, 'comprata: nasce subito, ma conta lo stesso');
   assert.equal(DM.hitMul(G, u, u), .9);
   G.round = 32; assert.equal(DM.hitMul(G, u, u), 1, 'dopo 6 giri passa');
   G.regni = 0;

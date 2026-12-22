@@ -715,8 +715,12 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
     metà del pro e nessun contro; lo stesso tipo conta una volta sola. Per le truppe conta la città dove nascono.
   - Una città conquistata tiene la sua cultura: la tua sale di 1 punto a giro; nelle tue città di 1 punto ogni 4 giri.
   - Più il popolo è diverso, più la rabbia sale (fino a +15). Con due culture sopra il 20% i Mercanti +5.
-- **Passo 2, le leggi (da fare):** Tolleranza (rabbia per la cultura a metà, la tua sale di mezzo punto a giro), Cultura
-  unica (2 punti a giro, più rabbia nelle città conquistate), Integrazione (coi coloni stranieri).
+- **Passo 2, le leggi: FATTO** (23 dicembre). Non si possono avere insieme.
+  - 🤝 Tolleranza: rabbia per la cultura a metà; la tua cultura sale a metà velocità; tutte le classi +3, ma solo nelle
+    città con più culture (se no sarebbe un premio gratis per chi ne ha una sola).
+  - 📜 Cultura unica: la tua sale il doppio più in fretta, Nobili +10; rabbia +10 nelle città conquistate finché non sono
+    tutte della tua cultura.
+  - Integrazione arriva coi coloni stranieri (passo 4). I Sacerdoti (contenti o no con queste leggi) con le religioni.
 - **Passo 3, i coloni nel proprio regno (da fare; idea del giocatore):** coloni e immigrati sono **lo stesso gruppo**, cambia
   solo il nome. Un gruppo = 500 abitanti veri; portano la cultura (e più avanti la religione) più diffusa nella città da
   cui partono. Camminano **da soli**, senza Carri, e non si possono attaccare: 1 giro ogni 5 cm, la metà con la strada,
@@ -896,7 +900,7 @@ bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
   approvata **entra in vigore il giro dopo** (idea del giocatore); una legge tolta si rimette **dopo 6 giri**.
   Contenti **+10**, scontenti **−10** sul livello giusto (le Tasse alte **−15**: danno tanto e non accontentano
   nessuno). Si cambiano dal pannello 💰 col bottone «📜 Leggi» (in 👑 Monarchia le cambi tu da solo, subito).
-  Tolleranza, Cultura unica e Integrazione arrivano con le culture e i coloni. I bot non usano ancora le leggi.
+  Tolleranza e Cultura unica sono arrivate il 23 dicembre con le culture; Integrazione arriva coi coloni. I bot non usano ancora le leggi.
 - **I coloni integrati** (idea del giocatore) non ubbidiscono più allo Stato che li ha mandati: quando quello chiama
   la rivolta, si ribellano solo i non integrati (se sono meno della metà dei coloni, la rivolta fallisce subito). Il
   padrone della città lo vede («🏛️ 3 gruppi di coloni su 5 si sono integrati»); chi li ha mandati no, lo scopre solo
