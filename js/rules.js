@@ -13,12 +13,81 @@
   const dec = v => v === undefined ? '' : String(v).replace('.', ',');
   const BIO_LAND = 'PDGLTMAHVZI';
 
-  // dietro le mura nelle epoche: il corpo a corpo non arriva, le macchine da assedio fanno danno pieno (i nomi vengono dalle truppe della modalità)
-  DM.wallRules = art => {
-    const names = f => DM.TROOP_KEYS.split('').filter(k => f(DM.TROOPS[k])).map(k => DM.TROOPS[k].name);
-    const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + (/^E/.test(a[a.length - 1]) ? ' ed ' : ' e ') + a[a.length - 1];
-    const melee = names(t => t.melee && !t.siege), siege = names(t => t.siege);
-    return art('Chi combatte <b>corpo a corpo</b> (' + list(melee) + ') non arriva a chi sta dietro un muro nemico: prima bisogna abbattere il muro. Le macchine da assedio (' + list(siege) + ') fanno danno pieno anche oltre le mura. Per tutti gli altri vale la regola normale, cioè metà danno.', 'Dietro le mura');
+  // ---- gli attrezzi dei capitoli delle altre modalità (Classico, Zombie, epoche) ----
+  // ruleBook('A') dà gli articoli A.1, A.2… e le tabelle che si leggono dalla modalità accesa in quel momento (DM.setMode)
+  DM.ruleBook = function (letter) {
+    const n = DM.fmtN, T = DM.TROOPS, keys = () => DM.TROOP_KEYS.split('');
+    const table = (head, rows) => '<div class="tw"><table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
+      rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+    const ul = items => '<ul>' + items.map(i => `<li>${i}</li>`).join('') + '</ul>';
+    const cap = s => s.charAt(0).toUpperCase() + s.slice(1), dec = v => String(v).replace('.', ',');
+    const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + (/^e/i.test(a[a.length - 1]) ? ' ed ' : ' e ') + a[a.length - 1];
+    const qty = (m, q) => DM.fmtQty(m, q) + ' ' + m;
+    const mats = r => Object.keys(r).map(m => ' + ' + qty(m, r[m])).join('');
+    const cost = k => DM.COST[k].map(o => n(o.m) + ' soldi' + mats(o.r)).join('<br>oppure ');
+    const mm = v => dec(Math.floor(v * 10 + 1e-9) / 10);   // al millimetro, per difetto
+    let an = 0;
+    const art = (text, title) => `<p class="art"><b>${letter}.${++an}</b> ${title ? `<b>${title}.</b> ` : ''}${text}</p>`;
+    const box = (kind, text) => `<div class="box ${kind}"><b>${kind === 'ex' ? 'Esempio' : 'Importante'}</b>${text}</div>`;
+    const names = f => keys().filter(k => f(T[k])).map(k => T[k].name);
+    const landK = () => keys().filter(k => T[k].kind === 'land');
+    // solo truppe della modalità: in queste tabelle il Laboratorio aggiunge le sue (es. la Bombarda), che restano segrete
+    const shooters = () => keys().filter(k => DM.TUNDRA_RANGE.includes(k)), hitters = () => keys().filter(k => DM.BIOME_DMG[k]);
+
+    // le truppe, con le note della modalità
+    const troops = note => table(['Truppa', 'Gittata (cm)', 'Danno', 'Vita', 'Velocità (cm)', 'Note'], keys().map(k => {
+      const t = T[k], v = t.kind === 'sea' ? dec(t.sea) + ' in mare' + (t.river ? ', ' + dec(t.river) + ' sui fiumi' : '') : t.kind === 'air' ? dec(t.air) + ' dappertutto' : dec(t.land.P);
+      return [t.name, t.range ? dec(t.range) : '–', t.dmg ? n(t.dmg) : '–', n(t.hp), v, note[k]];
+    }));
+    const speeds = () => '<h4>Velocità nei biomi (cm per turno)</h4>' + table(['Bioma', ...landK().map(k => T[k].name)],
+      'PDGLTMAHVZI'.split('').map(b => [DM.BIOME_NAME[b], ...landK().map(k => T[k].land[b] !== undefined ? dec(T[k].land[b]) : '–')]));
+    const ranges = () => table(['Truppa', 'Pianura', 'Tundra e Montagna', 'Alta montagna'], shooters().map(k => [T[k].name, dec(T[k].range), mm(T[k].range * 2), mm(T[k].range * DM.RANGE_MULT.A)]));
+    const damages = () => '<h4>Danno nei biomi</h4>' + table(['Bioma', ...hitters().map(k => T[k].name)], ['D', 'G'].map(b => [DM.BIOME_NAME[b], ...hitters().map(k => n(DM.BIOME_DMG[k][b]))]));
+
+    // quanto vale ogni truppa in un esercito e sui mezzi
+    const points = () => '<h4>Eserciti e trasporto</h4>' +
+      art('Un esercito o una flotta arriva al massimo a 100 punti, come sempre. Nella tabella vedi quanti punti <b>vale</b> ogni truppa, quanti ne <b>occupa</b> a bordo di un mezzo e quanti ne <b>porta</b>, tra truppe e merci, chi trasporta.', 'I punti') +
+      table(['Truppa', 'Vale', 'Occupa', 'Porta truppe', 'Porta merci'], keys().map(k => {
+        const v = DM.TROOP_CAP[k], who = T[k].riders;
+        return [T[k].name, DM.LAND_PTS[k] || DM.FLEET_PTS[k] || '–', T[k].kind === 'land' && DM.TROOP_VALUE[k] || '–', v ? v + (who ? ' (solo ' + T[who].plural + ')' : '') : '–', DM.CARGO_CAP[k] || '–'];
+      }));
+
+    // chi brucia e che cosa fanno le bacche alle truppe della modalità
+    const fire = () => {
+      const R = DM.BERRY_RANGE, sg = v => v ? (v > 0 ? '+' : '') + dec(v) : '–', flame = keys().some(k => T[k].burnHit);
+      return '<h4>Fuoco e bacche</h4>' +
+        art('Chi sta sul Lavico' + (flame ? ' o viene colpito dal Drago' : '') + ' brucia, e a ogni turno perde la vita scritta nella tabella. Le bacche le lanci fino a ' + R.cap + ' cm da ' + DM.nameOf('cap') + ' e Città, ' + R.acc + ' da un Accampamento, e fanno l’effetto di sempre; se però la truppa sta già nel bioma della bacca, si aggiunge o si toglie la quantità della tabella.', 'Bruciature e bacche') +
+        table(['Truppa', 'Bruciatura', 'Deserto (danno)', DM.BIOME_NAME.G + ' (danno)', 'Tundra (gittata)', 'Palude (velocità)'], keys().map(k =>
+          [T[k].name, DM.BURN[k] && (T[k].kind === 'land' || flame) ? '-' + n(DM.BURN[k]) : '–', ...DM.BERRY_STACK[k].map(sg)]));
+    };
+
+    // miniere: la tabella del dado e i materiali che nel gioco normale non ci sono
+    const mines = own => table(['Bioma', '1', '2', '3', '4', '5', '6'], Object.keys(DM.MINE_TABLE).map(b => [DM.BIOME_NAME[b], ...DM.MINE_TABLE[b].split(' ').map(cap)])) +
+      table(['Materiale', 'Prodotto da una miniera', 'Al Banco'], own.map(m => [cap(m), qty(m, DM.QTY[m]), qty(m, DM.BANK[m][0]) + ' = ' + n(DM.BANK[m][1]) + ' soldi']));
+    const prices = more => table(['Cosa', 'Costo'], [['Porto', cost('porto')], ...(more || []), [DM.NAMES.ponte1 + ' (1 cm)', cost('ponte1')], ['Miglioramento ponte (diventa di pietra)', cost('upg_ponte')], ['Pezzo di muro di pietra (1 cm)', cost('muro')],
+      ['Strada lastricata (1 cm)', n(DM.ROAD_COST.m) + ' soldi' + mats(DM.ROAD_COST.r)]]);
+
+    const kits = () => {
+      const q = f => DM.KITS.map(f), has = k => DM.KITS.some(z => z[k]);
+      return table(['', ...q(k => k.name)], [['Soldi', ...q(k => n(k.money))], ...keys().filter(k => k !== 'C' && has(k)).map(t => [T[t].name, ...q(k => k[t] || '–')]),
+        ['Accampamenti', ...q(k => k.acc || '–')], ['Città', ...q(k => k.citta || '–')], ['Porti', ...q(k => k.porto || '–')],
+        ['Miniere', ...q(k => k.min ? k.min + (k.diceChoice ? ' (*)' : '') : '–')], ['Pezzi di ponte', ...q(k => k.ponte1 || '–')],
+        ['Materiali', ...q(k => k.materials ? '1 punto di ogni materiale' : '–')], ['Pozioni', ...q(k => k.potions ? '2 di ogni tipo' : '–')]]) +
+        '<p class="note">(*) Per queste miniere il minerale lo scegli tu, tra quelli che il bioma può dare, invece di affidarti al dado.</p>';
+    };
+    // le carte degli Eventi che cambiano rispetto al gioco normale
+    const cards = about => {
+      const D = DM.MODE_CARDS[DM.mode], own = ['giri5', 'giri10'].flatMap(d => D[d].filter((c, i) => c !== DM.CARDS_NORMAL[d][i]).map(c => cap(c.text.replace(/^…/, ''))));
+      return '<h4>Eventi</h4>' + art('Se scegli gli Eventi, le carte sono quelle del gioco normale, tranne ' + (['zero', 'una', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette'][own.length] || own.length) + ' che parlano ' + about + ':', 'Carte cambiate') + ul(own);
+    };
+
+    // dietro le mura: il corpo a corpo non arriva; danno pieno per le macchine da assedio e per chi vola
+    const walls = () => {
+      const fly = names(t => t.kind === 'air' && t.dmg);
+      return art('Chi combatte <b>corpo a corpo</b> (' + list(names(t => t.melee && !t.siege)) + ') non arriva a chi sta dietro un muro nemico: prima devi abbattere il muro. Le macchine da assedio (' + list(names(t => t.siege)) + ') fanno danno pieno anche oltre le mura' +
+        (fly.length ? ', come il ' + list(fly) + ' che ci vola sopra' : '') + '. Tutti gli altri fanno metà danno, come nel gioco normale.', 'Dietro le mura');
+    };
+    return { art, box, table, ul, n, T, B: DM.BOMB, cap, dec, list, qty, cost, troops, shooters: () => list(shooters().map(k => T[k].name)), speeds, ranges, damages, points, fire, mines, prices, kits, cards, walls };
   };
 
   DM.rulesHTML = function () {
@@ -93,7 +162,9 @@
       art('Porta materiali, soldi, bombe, pozioni e bacche. Non attacca, e la strada non gli raddoppia la velocità.', 'Carro') +
       art('In un turno puoi muovere il Carro fino a <b>' + DM.MOVES_PER_TURN.C + ' volte</b> e la Nave Carro fino a <b>' + DM.MOVES_PER_TURN.X + ' volte</b>, ogni volta con tutta la sua velocità; l’Aereo Carro una volta sola, come le altre truppe. Ogni mossa conta nel limite dei movimenti (art. 3.2), quindi tre mosse del Carro valgono come tre truppe mosse.', 'Più mosse per i mezzi da carico') +
       box('ex', 'In Pianura il Carro fa ' + dec(T.C.land.P) + ' cm a mossa: con la prima arriva a una miniera e carica i minerali, con la seconda torna verso la Capitale e con la terza va avanti di altri ' + dec(T.C.land.P) + ' cm. Sono 3 movimenti. Al 16° giro ne puoi fare ' + DM.moveLimit(16) + ', quindi te ne restano ' + (DM.moveLimit(16) - 3) + ' per le altre truppe.') +
-      art('Se compri una Nave Carro o un Aereo Carro, a bordo trovi già un Carro in regalo.', 'Carro in omaggio'));
+      art('Se compri una Nave Carro o un Aereo Carro, a bordo trovi già un Carro in regalo.', 'Carro in omaggio') +
+      art('Quando una truppa cambia bioma a metà strada, conta la parte di turno che ha già usato: il resto della mossa lo fa con la velocità del terreno nuovo. Se trova un ostacolo, per esempio l’acqua, prova a girarci intorno da sola.', 'Se cambi bioma mentre ti muovi') +
+      box('ex', 'Un Soldato fa ' + dec(T.S.land.P) + ' cm in Pianura e ' + dec(T.S.land.M) + ' in Montagna. Se cammina ' + dec(T.S.land.P / 2) + ' cm in Pianura ha usato metà del turno, quindi in Montagna gli resta l’altra metà: ' + dec(T.S.land.M / 2) + ' cm.'));
 
     add('Eserciti e flotte', () =>
       art('Un esercito è un gruppo di truppe che si muovono e attaccano insieme; se dentro c’è almeno una Nave o una Nave Carro si chiama flotta. Puoi unire le truppe che stanno entro 1 cm l’una dall’altra.', 'Che cosa sono') +

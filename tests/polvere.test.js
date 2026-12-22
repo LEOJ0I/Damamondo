@@ -244,7 +244,7 @@ test('bot nella Polvere da sparo: con un Porto vicino alla Reggia compra il Vasc
 test('Macchina del tempo nella Polvere da sparo: 1812, 1860 e 1861 con Ussari e Cannoni, 8 mosse e spari, niente tesori, sempre', () => {
   assert.deepEqual(DM.SCENARIOS.filter(z => z.era === 'polvere').map(z => z.id), ['europa1756', 'europa1812', 'italia1860', 'secessione1861']);
   const rules = DM.polvereRulesHTML();
-  DM.SCENARIOS.filter(z => z.era === 'polvere').forEach(z => assert.ok(rules.includes('<b>' + z.short + '</b>'), 'le regole nominano ' + z.short));
+  DM.SCENARIOS.filter(z => z.era === 'polvere').forEach(z => assert.ok(rules.includes('<b>' + z.short + '.</b>'), 'le regole nominano ' + z.short));
   const G = DM.newScenario('europa1812', 0, 'normale', { era: true });
   assert.equal(DM.mode, 'polvere');
   assert.equal(DM.moveLimit(1), 8); assert.equal(DM.shotLimit(1), 8);

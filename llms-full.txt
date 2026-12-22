@@ -98,7 +98,7 @@ Mazzo | Carta
 
 ### Macchina del tempo: le Alpi
 
-3.7 Carte della montagna. Negli scenari con le Alpi una cresta di Alta montagna va dalle Alpi Marittime alle Alpi Giulie: per passare dalla Gallia (o dalla Francia, dalla Svizzera, dalla Germania) alla pianura del Po bisogna attraversarla. Restano aperte solo la costa ligure e la porta di Lubiana. Se in Nuova partita si sceglie «Carte della montagna: Sì» (è già scelto), ogni volta che un esercito di terra entra in Alta montagna (o ci si muove dentro) pesca una carta da questo mazzo; le carte tornano nel mazzo.
+3.7 Carte della montagna. Negli scenari con le Alpi (1914, 1941 e 1944) una cresta di Alta montagna va dalle Alpi Marittime alle Alpi Giulie. Per scendere nella pianura del Po dalla Francia, dalla Svizzera o dalla Germania devi attraversarla, oppure passare dalla costa ligure o dalla porta di Lubiana, che restano aperte. In «Nuova partita» trovi «Carte della montagna», già su Sì: con quelle, ogni volta che un tuo esercito di terra entra in Alta montagna o ci si muove dentro peschi una carta, che poi torna nel mazzo.
 - Oh no, una valanga! Il 20% delle truppe dell’esercito che ti ha fatto pescare questa carta muore (almeno 1 truppa).
 - Una bufera di neve: il 10% delle truppe dell’esercito che ti ha fatto pescare questa carta muore assiderato (almeno 1 truppa).
 - I pastori del posto vi mostrano un sentiero: l’esercito può muoversi ancora una volta in questo turno.
@@ -160,6 +160,10 @@ oppure 500.000 soldi + 10 t ferro + 2.500 l petrolio
 Esempio: In Pianura il Carro fa 4 cm a mossa: con la prima arriva a una miniera e carica i minerali, con la seconda torna verso la Capitale e con la terza va avanti di altri 4 cm. Sono 3 movimenti. Al 16° giro ne puoi fare 5, quindi te ne restano 2 per le altre truppe.
 
 4.11 Carro in omaggio. Se compri una Nave Carro o un Aereo Carro, a bordo trovi già un Carro in regalo.
+
+4.12 Se cambi bioma mentre ti muovi. Quando una truppa cambia bioma a metà strada, conta la parte di turno che ha già usato: il resto della mossa lo fa con la velocità del terreno nuovo. Se trova un ostacolo, per esempio l’acqua, prova a girarci intorno da sola.
+
+Esempio: Un Soldato fa 1,5 cm in Pianura e 0,8 in Montagna. Se cammina 0,75 cm in Pianura ha usato metà del turno, quindi in Montagna gli resta l’altra metà: 0,4 cm.
 
 ## 5. Eserciti e flotte
 
@@ -561,11 +565,11 @@ Giro | I turni di tutti i giocatori, uno dopo l’altro.
 
 ## 🏛️ Modalità Antichità
 
-A.1 Che cos’è. L’Antichità si sceglie in «Nuova partita» (o nella stanza online), alla voce «Epoca». Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.
+A.1 Che cos’è. Scegli l’Antichità in «Nuova partita», oppure nella stanza online, alla voce «Epoca». Valgono le regole di Damamondo, tranne dove questo capitolo dice altro.
 
-A.2 La Foresta. La Giungla qui si chiama Foresta: stesse regole (e la sua bacca è la bacca di foresta).
+A.2 Le truppe antiche. Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine non esistono ancora. Combatti con Spadaccini, Arcieri, Legionari, Cavalieri, Elefanti e Catapulte; in mare hai Triremi e Navi da carico, e il Carro lo tirano i buoi. Le truppe di terra le compri in Capitale, Città e Accampamenti, le navi nei Porti.
 
-A.3 Niente cose moderne. Non ci sono le cose moderne: niente Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine. Al loro posto ci sono le truppe della tabella; sul mare navigano Triremi e Navi da carico e il Carro è tirato dai buoi.
+A.3 La Foresta. Qui la Giungla si chiama Foresta. Funziona allo stesso modo, e la sua bacca è la bacca di foresta.
 Truppa | Gittata (cm) | Danno | Vita | Velocità (cm) | Note
 Spadaccino | 0,5 | 90 | 120 | 1,5 | corpo a corpo
 Arciere | 2,5 | 60 | 80 | 1,5 | tira da lontano
@@ -607,7 +611,7 @@ Banchisa | 0,7 | 0,7 | 0,5 | 1,4 | 0,5 | 0,3 | 1
 
 ### Gittata nei biomi
 
-A.4 Dall’alto si tira più lontano. Chi tira da lontano (Arciere e Catapulta) ha la gittata doppia in Tundra e in Montagna e ×2,5 in Alta montagna, arrotondata per difetto al millimetro. Chi combatte corpo a corpo non ha questo vantaggio, nemmeno con la bacca di Tundra.
+A.4 Tirare più lontano. Arciere e Catapulta, che tirano da lontano, hanno la gittata doppia in Tundra e in Montagna e ×2,5 in Alta montagna, arrotondata per difetto al millimetro. A chi combatte corpo a corpo il terreno non allunga il braccio, e nemmeno la bacca di Tundra.
 Truppa | Pianura | Tundra e Montagna | Alta montagna
 Arciere | 2,5 | 5 | 6,2
 Catapulta | 4 | 8 | 10
@@ -618,15 +622,43 @@ Bioma | Spadaccino | Arciere | Legionario | Cavaliere | Elefante | Catapulta
 Deserto | 60 | 40 | 80 | 110 | 550 | 140
 Foresta | 130 | 80 | 170 | 210 | 1.150 | 280
 
+### Eserciti e trasporto
+
+A.5 I punti. Un esercito o una flotta arriva al massimo a 100 punti, come sempre. Nella tabella vedi quanti punti vale ogni truppa, quanti ne occupa a bordo di un mezzo e quanti ne porta, tra truppe e merci, chi trasporta.
+Truppa | Vale | Occupa | Porta truppe | Porta merci
+Spadaccino | 1 | 1 | – | –
+Arciere | 1 | 1 | – | –
+Legionario | 2 | 2 | – | –
+Cavaliere | 2 | 2 | – | –
+Elefante | 20 | 20 | 3 | 1
+Catapulta | 10 | 10 | – | –
+Trireme | 20 | – | 100 | 10
+Carro coi buoi | 10 | 10 | 4 | 20
+Nave da carico | 35 | – | 500 | 50
+
+### Fuoco e bacche
+
+A.6 Bruciature e bacche. Chi sta sul Lavico brucia, e a ogni turno perde la vita scritta nella tabella. Le bacche le lanci fino a 15 cm da Capitale e Città, 10 da un Accampamento, e fanno l’effetto di sempre; se però la truppa sta già nel bioma della bacca, si aggiunge o si toglie la quantità della tabella.
+Truppa | Bruciatura | Deserto (danno) | Foresta (danno) | Tundra (gittata) | Palude (velocità)
+Spadaccino | -20 | -20 | +30 | – | -0,1
+Arciere | -15 | -10 | +20 | +1,2 | -0,1
+Legionario | -25 | -30 | +40 | – | -0,1
+Cavaliere | -25 | -30 | +50 | – | -0,2
+Elefante | -400 | -150 | +300 | – | -0,1
+Catapulta | -300 | -40 | +80 | +2 | -0,05
+Trireme | – | -100 | +150 | – | -0,4
+Carro coi buoi | -300 | – | – | – | -0,3
+Nave da carico | – | – | – | – | -1
+
 ### Regole particolari
 
-A.5 Lo scudo. Il Legionario si ripara sotto lo scudo (la «testuggine» dei Romani): i colpi degli Arcieri gli fanno metà danno (30 invece di 60). Le Frecce infuocate no: quelle lo colpiscono in pieno.
+A.7 Lo scudo. Il Legionario si ripara sotto lo scudo, come nella testuggine dei Romani: un Arciere gli fa metà danno, 30 invece di 60. Le Frecce infuocate invece lo colpiscono in pieno.
 
-A.6 Catapulta e assedio. Il masso della Catapulta fa 300 di danno alle truppe e 1.500 (×5) a edifici, mura e ponti. I ponti si possono colpire con Catapulte, Triremi, Frecce infuocate e Fulmini di Giove.
+A.8 Catapulta e assedio. Il masso della Catapulta fa 300 di danno alle truppe e 1.500 (×5) a edifici, mura e ponti. I ponti li puoi colpire con Catapulte, Triremi, Frecce infuocate e Fulmini di Giove.
 
-A.7 Dietro le mura. Chi combatte corpo a corpo (Spadaccino, Legionario, Cavaliere ed Elefante) non arriva a chi sta dietro un muro nemico: prima bisogna abbattere il muro. Le macchine da assedio (Catapulta) fanno danno pieno anche oltre le mura. Per tutti gli altri vale la regola normale, cioè metà danno.
+A.9 Dietro le mura. Chi combatte corpo a corpo (Spadaccino, Legionario, Cavaliere ed Elefante) non arriva a chi sta dietro un muro nemico: prima devi abbattere il muro. Le macchine da assedio (Catapulta) fanno danno pieno anche oltre le mura. Tutti gli altri fanno metà danno, come nel gioco normale.
 
-A.8 Chi si salva. Quando vengono distrutti un Elefante, una Catapulta, un Carro coi buoi o una nave, si salva uno Spadaccino (come l’autista nel gioco normale), se c’è terra vicino. Arcieri, Legionari e Cavalieri non lasciano nessuno.
+A.10 Chi si salva. Se ti distruggono un Elefante, una Catapulta, un Carro coi buoi o una nave, uno Spadaccino si salva, purché ci sia terra vicino. Le altre truppe non lasciano nessuno.
 
 ### Frecce infuocate e Fulmine di Giove
 
@@ -636,7 +668,7 @@ Fulmine di Giove (al posto della Superbomba) | 15.000 | 30 cm da Capitale o Citt
 
 ### Materiali e miniere
 
-A.9 Materiali. Titanio, uranio, piombo e petrolio non si trovano. Ci sono invece il legno e la pietra. Il minerale della miniera si tira con il dado sulla tabella seguente.
+A.11 Materiali. Titanio, uranio, piombo e petrolio non li trovi. Le miniere danno invece legno e pietra, e il dado si legge su questa tabella. Gli altri materiali valgono come sempre.
 Bioma | 1 | 2 | 3 | 4 | 5 | 6
 Foresta | Legno | Legno | Diamanti | Ferro | Oro | Oro
 Deserto | Diamanti | Oro | Oro | Rame | Rame | Pietra
@@ -653,11 +685,12 @@ Pietra | 5 t pietra | 5 t pietra = 4.000 soldi
 
 ### Edifici, ponti, mura e strade
 
+A.12 Prezzi. Cambiano solo i prezzi qui sotto. Tutto il resto costa come nel gioco normale.
 Cosa | Costo
 Porto | 5.000 soldi + 2 t legno + 1 t rame
-Pezzo di ponte di legno | 5.000 soldi + 400 kg legno
+Pezzo di ponte di legno (1 cm) | 5.000 soldi + 400 kg legno
 Miglioramento ponte (diventa di pietra) | 5.000 soldi + 1 t pietra
-Muro di pietra (1 cm) | 10.000 soldi + 5 t pietra
+Pezzo di muro di pietra (1 cm) | 10.000 soldi + 5 t pietra
 Strada lastricata (1 cm) | 10.000 soldi + 3 t pietra + 100 kg oro
 
 ### Kit di partenza
@@ -673,13 +706,18 @@ Nave da carico | – | – | – | 1 | –
 Accampamenti | 5 | – | – | 3 | 1
 Città | – | – | 1 | – | –
 Porti | 12 | 7 | 7 | 12 | 2
-Miniere | – | 5 | – | – | 2
+Miniere | – | 5 | – | – | 2 (*)
+Pezzi di ponte | 1 | – | – | – | –
+Materiali | – | 1 punto di ogni materiale | – | – | –
+Pozioni | – | – | – | – | 2 di ogni tipo
 
-A.10 Dotazione comune. Ogni kit ha anche la Capitale e un Carro coi buoi; non c’è l’Aeroporto gratis.
+(*) Per queste miniere il minerale lo scegli tu, tra quelli che il bioma può dare, invece di affidarti al dado.
+
+A.13 Uguale per tutti. In più ogni kit ha la Capitale e un Carro coi buoi. L’Aeroporto gratis non c’è.
 
 ### Eventi
 
-A.11 Carte cambiate. Le carte sono quelle del gioco normale; cinque parlano delle cose antiche:
+A.14 Carte cambiate. Se scegli gli Eventi, le carte sono quelle del gioco normale, tranne cinque che parlano delle cose antiche:
 - C’è un vento fortissimo: per 3 giri Arcieri e Catapulte tirano a metà gittata (il vento porta via frecce e massi).
 - Il mare è in tempesta: per 3 giri Triremi e Navi da carico vanno a metà velocità.
 - C’è una nebbia fitta: per 3 giri nessuno può lanciare Frecce infuocate, Fulmini di Giove e bacche.
@@ -688,9 +726,14 @@ A.11 Carte cambiate. Le carte sono quelle del gioco normale; cinque parlano dell
 
 ### Macchina del tempo
 
-A.12 Scenari antichi. Nella Macchina del tempo ci sono tre scenari antichi: Grecia, primavera 480 a.C. (Serse e la Macedonia contro Atene e Sparta, con Tebe e Argo neutrali; la Persia ha già il suo ponte di barche sull’Ellesponto), Grecia, primavera 431 a.C. (la guerra del Peloponneso: Atene, con la flotta più forte, contro Sparta, Corinto e Tebe, con Argo e la Macedonia neutrali; Atene parte con le sue mura e le Lunghe Mura fino al Pireo già costruite) e Mediterraneo, primavera 218 a.C. (Annibale e Cartagine contro Roma e Siracusa, con i Galli, i Numidi e la Macedonia di Filippo V neutrali; la mappa è quella grande, 90 × 63 cm, dal Portogallo ad Alessandria d’Egitto e dal Sahara alla Manica, con la Grecia e l’Illiria romana). Si giocano sempre con le regole dell’Antichità e con quelle della Macchina del tempo: 8 mosse e 8 spari dal primo giro, ogni giro sono 3 mesi, gli obiettivi segreti. Gli anni sono avanti Cristo e quindi scendono (218, 217, 216 a.C.…); arrivano le notizie della storia vera (le Termopili e Salamina, Annibale sulle Alpi, Canne…), ma non cambiano niente. Non ci sono i tesori nascosti e le invenzioni. Sono scenari storici, quindi niente cose di fantasia: non c’è il Fulmine di Giove (le Frecce infuocate sì, si usavano davvero negli assedi).
+A.15 Scenari antichi. Gli scenari antichi sono tre, e si giocano sempre con le regole dell’Antichità:
+- Grecia, primavera 480 a.C. Serse e la Macedonia attaccano Atene e Sparta, mentre Tebe e Argo stanno a guardare, neutrali. La Persia ha già il suo ponte di barche sull’Ellesponto.
+- Grecia, primavera 431 a.C. È la guerra del Peloponneso: Atene, che ha la flotta più forte, contro Sparta, Corinto e Tebe. Argo e la Macedonia sono neutrali. Le mura di Atene e le Lunghe Mura fino al Pireo sono già costruite.
+- Mediterraneo, primavera 218 a.C. Annibale e Cartagine contro Roma e Siracusa, con i Galli, i Numidi e la Macedonia di Filippo V neutrali. La mappa è quella grande, 90 × 63 cm: dal Portogallo ad Alessandria d’Egitto e dal Sahara alla Manica, Grecia e Illiria romana comprese.
 
-A.13 Carte della montagna. Negli scenari con le Alpi una cresta di Alta montagna va dalle Alpi Marittime alle Alpi Giulie: per passare dalla Gallia (o dalla Francia, dalla Svizzera, dalla Germania) alla pianura del Po bisogna attraversarla. Restano aperte solo la costa ligure e la porta di Lubiana. Se in Nuova partita si sceglie «Carte della montagna: Sì» (è già scelto), ogni volta che un esercito di terra entra in Alta montagna (o ci si muove dentro) pesca una carta da questo mazzo; le carte tornano nel mazzo.
+A.16 Come si giocano. Valgono anche le regole della Macchina del tempo: 8 mosse e 8 spari dal primo giro, 3 mesi per ogni giro, obiettivi segreti. Gli anni avanti Cristo scendono (218, 217, 216 a.C.…). Ogni tanto arriva una notizia della storia vera, come le Termopili, Salamina o Canne, che però non cambia niente nella partita. Tesori nascosti e invenzioni non ci sono, e nemmeno il Fulmine di Giove, che è fantasia; le Frecce infuocate restano, perché negli assedi si usavano davvero.
+
+A.17 Carte della montagna. Nello scenario del 218 a.C. una cresta di Alta montagna va dalle Alpi Marittime alle Alpi Giulie. Per scendere nella pianura del Po dalla Gallia devi attraversarla, oppure passare dalla costa ligure o dalla porta di Lubiana, che restano aperte. In «Nuova partita» trovi «Carte della montagna», già su Sì: con quelle, ogni volta che un tuo esercito di terra entra in Alta montagna o ci si muove dentro peschi una carta, che poi torna nel mazzo.
 - Oh no, una valanga! Il 20% delle truppe dell’esercito che ti ha fatto pescare questa carta muore (almeno 1 truppa).
 - Fa un freddo terribile: muore il 10% delle truppe dell’esercito che ti ha fatto pescare questa carta (almeno 1 truppa); se ci sono Elefanti, ne muore anche uno.
 - I pastori del posto vi mostrano un sentiero: l’esercito può muoversi ancora una volta in questo turno.
@@ -699,15 +742,15 @@ A.13 Carte della montagna. Negli scenari con le Alpi una cresta di Alta montagna
 - Il passo è libero e il tempo è bello: non succede niente.
 - I montanari vi tendono un’imboscata dall’alto e fanno rotolare i massi: muore il 10% delle truppe dell’esercito (almeno 1 truppa).
 
-Importante: Gli stili delle truppe (trofei) nell’Antichità non si vedono: ogni truppa ha il suo disegno.
+Importante: Gli stili delle truppe che vinci con i trofei nell’Antichità non si vedono: ogni truppa ha già il suo disegno.
 
 ## 🏰 Modalità Medioevo
 
-M.1 Che cos’è. Il Medioevo si sceglie in «Nuova partita» (o nella stanza online), alla voce «Epoca». Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.
+M.1 Che cos’è. Scegli il Medioevo in «Nuova partita», oppure nella stanza online, alla voce «Epoca». Valgono le regole di Damamondo, tranne dove questo capitolo dice altro.
 
-M.2 La Foresta. La Giungla qui si chiama Foresta: stesse regole (e la sua bacca è la bacca di foresta).
+M.2 Le truppe del Medioevo. Hai fanti, cavalieri e macchine da assedio, ma anche la magia dei Maghi e un Drago. Di moderno non c’è niente: Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine restano fuori. In mare navigano Drakkar e Cocche, e il Carro lo tirano i cavalli.
 
-M.3 Niente cose moderne. Non ci sono le cose moderne: niente Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine. Al loro posto ci sono le truppe della tabella, con la magia del Mago e il Drago; sul mare navigano Drakkar e Cocche e il Carro è tirato dai cavalli.
+M.3 Nomi diversi. La Capitale si chiama Castello del Re e la Giungla si chiama Foresta (con la sua bacca di foresta). Cambia solo il nome, le regole sono quelle di sempre.
 Truppa | Gittata (cm) | Danno | Vita | Velocità (cm) | Note
 Fante | 0,5 | 100 | 150 | 1,5 | corpo a corpo
 Balestriere | 2,5 | 90 | 90 | 1,5 | tira da lontano; danno doppio al Drago; passa l’armatura
@@ -751,11 +794,11 @@ Vulcanico | 1,5 | 1,5 | 2,5 | 0,5 | 0,8 | 1,5 | 1,2 | 3
 Lavico | 0,7 | 0,7 | 1,2 | 0,2 | 0,4 | 0,7 | 0,6 | 1,5
 Banchisa | 0,7 | 0,7 | 1,2 | 0,2 | 0,4 | 0,7 | 0,6 | 1,5
 
-M.4 Chi vola e chi naviga. Il Drago vola a 4,5 cm per turno dappertutto, anche sopra mare e montagne (ma non atterra su Lavico e Banchisa). Il Drakkar va 3 cm in mare e anche nei fiumi e nei laghi; la Cocca 3,5 cm in mare, nei fiumi non entra.
+M.4 Chi vola e chi naviga. Il Drago fa 4,5 cm per turno dappertutto, anche sopra mare e montagne, ma su Lavico e Banchisa non atterra. Il Drakkar fa 3 cm in mare e 3 su fiumi e laghi; la Cocca 3,5, solo in mare.
 
 ### Gittata nei biomi
 
-M.5 Dall’alto si tira più lontano. Chi tira da lontano (Balestriere e Trabucco) ha la gittata doppia in Tundra e in Montagna e ×2,5 in Alta montagna, arrotondata per difetto al millimetro. Il Mago e chi combatte corpo a corpo no.
+M.5 Tirare più lontano. Balestriere e Trabucco, che tirano da lontano, hanno la gittata doppia in Tundra e in Montagna e ×2,5 in Alta montagna, arrotondata per difetto al millimetro. Per tutti gli altri, Drago compreso, resta uguale.
 Truppa | Pianura | Tundra e Montagna | Alta montagna
 Balestriere | 2,5 | 5 | 6,2
 Trabucco | 5 | 10 | 12,5
@@ -766,41 +809,75 @@ Bioma | Fante | Balestriere | Cavaliere in armatura | Trabucco
 Deserto | 70 | 60 | 140 | 100
 Foresta | 140 | 130 | 280 | 210
 
+### Eserciti e trasporto
+
+M.6 I punti. Un esercito o una flotta arriva al massimo a 100 punti, come sempre. Nella tabella vedi quanti punti vale ogni truppa, quanti ne occupa a bordo di un mezzo e quanti ne porta, tra truppe e merci, chi trasporta.
+Truppa | Vale | Occupa | Porta truppe | Porta merci
+Fante | 1 | 1 | – | –
+Balestriere | 1 | 1 | – | –
+Cavaliere in armatura | 2 | 2 | – | –
+Trabucco | 10 | 10 | – | –
+Ariete | 10 | 10 | – | –
+Mago | 1 | 1 | – | –
+Frate | 1 | 1 | – | –
+Drago | 20 | – | 3 (solo Maghi) | –
+Carro coi cavalli | 10 | 10 | 4 | 20
+Drakkar | 20 | – | 10 | 10
+Cocca | 35 | – | 50 | 50
+
+### Fuoco e bacche
+
+M.7 Bruciature e bacche. Chi sta sul Lavico o viene colpito dal Drago brucia, e a ogni turno perde la vita scritta nella tabella. Le bacche le lanci fino a 15 cm da Castello del Re e Città, 10 da un Accampamento, e fanno l’effetto di sempre; se però la truppa sta già nel bioma della bacca, si aggiunge o si toglie la quantità della tabella.
+Truppa | Bruciatura | Deserto (danno) | Foresta (danno) | Tundra (gittata) | Palude (velocità)
+Fante | -20 | -20 | +40 | – | -0,1
+Balestriere | -15 | -20 | +30 | +1 | -0,1
+Cavaliere in armatura | -30 | -40 | +60 | – | -0,2
+Trabucco | -300 | -30 | +60 | +2 | -0,05
+Ariete | -300 | – | – | – | -0,05
+Mago | -15 | – | – | – | -0,1
+Frate | -15 | – | – | – | -0,1
+Drago | -300 | – | – | – | –
+Carro coi cavalli | -300 | – | – | – | -0,3
+Drakkar | – | -100 | +150 | – | -0,4
+Cocca | – | – | – | – | -1
+
 ### ✨ La magia: il Mago
 
-M.6 Il Mago non combatte. Il Mago non combatte: non fa danno e non ha gittata. Fa due cose: ✨ cura i feriti e comanda il Drago (vedi più avanti). Curare conta come lo sparo del turno.
+M.8 A che cosa serve. Il Mago non combatte, perché non ha né danno né gittata. Ti serve a ✨ curare i feriti e a comandare il Drago.
 
-M.7 La Cura. La Cura dà +150 di vita a ogni truppa entro 1 cm dal Mago (lui compreso), tua o di un alleato, senza superare la vita massima. Nella Foresta la cura è doppia (+300). Il Mago cura persone e animali, non le macchine: Trabucchi, Arieti, Carri e navi si curano solo con la pozione Curatruppe. Un Mago a bordo di un Carro o di una nave non cura.
+M.9 La Cura. La Cura ridà +150 di vita a ogni truppa tua o di un alleato che sta entro 1 cm dal Mago, lui compreso, senza superare la vita massima. In Foresta vale il doppio (+300). Guarisce persone e animali; per Trabucchi, Arieti, Carri e navi ci vuole la pozione Curatruppe. Da bordo di un Carro o di una nave il Mago non può curare.
 
-M.8 Il Mago nell’esercito. I Maghi non sparano mai. Un esercito con dei Maghi, nel turno, sceglie una cosa sola per tutto l’esercito: 🎯 Spara, e sparano solo le altre truppe; oppure ✨ Cura, e nessuno spara ma cura ogni Mago (fino a 2 × il limite degli spari). Le cure di più Maghi si sommano: con 2 Maghi ogni truppa prende +300.
+M.10 Il Mago nell’esercito. A ogni turno un esercito con dei Maghi sceglie una cosa sola: 🎯 Spara, e tirano soltanto le altre truppe, oppure ✨ Cura, e allora nessuno spara. Curare conta come lo sparo del turno. Le cure si sommano, quindi con 2 Maghi vicini ogni truppa prende +300; insieme possono curare al massimo tanti Maghi quanto il doppio del limite degli spari.
 
-Esempio: Un esercito di 4 Fanti feriti (vita 50 su 150) e 1 Mago sceglie ✨ Cura: ogni Fante torna a 150. Se sceglie 🎯 Spara, sparano i 4 Fanti e nessuno guarisce.
+Esempio: Hai un esercito con 4 Fanti feriti (50 di vita su 150) e 1 Mago. Con ✨ Cura ogni Fante torna a 150. Con 🎯 Spara attaccano i 4 Fanti e non guarisce nessuno.
 
-M.9 Il Frate. Negli scenari storici della Macchina del tempo non ci sono le cose di fantasia: niente Mago, Drago e Pioggia di meteore. Al posto del Mago c’è il Frate (nel Medioevo i feriti li curavano frati e monaci): costa 15.000 soldi, ha 80 di vita, non combatte ma cura come il Mago (+150 di vita a chi è entro 1 cm). Si crea nel Castello del Re e nelle Città. Fuori dagli scenari storici il Frate non c’è.
-
-### Regole particolari
-
-M.10 L’armatura. Il Cavaliere in armatura prende il 30% di danno in meno dai colpi delle truppe (70 invece di 100 da un Fante), tranne dal Balestriere e dal Trabucco: i dardi della balestra e i massi passano l’armatura. Pioggia di fuoco e Pioggia di meteore lo colpiscono in pieno.
+M.11 Il Frate. Negli scenari storici la fantasia resta fuori: niente Mago, Drago e Pioggia di meteore. I feriti li cura il Frate, perché nel Medioevo lo facevano davvero frati e monaci. Costa 15.000 soldi, ha 80 di vita, non combatte e guarisce come il Mago (+150 entro 1 cm). Lo crei nel Castello del Re e nelle Città; nelle altre partite non c’è.
 
 ### 🐉 Il Drago e la sua Tana
 
-M.11 Il Drago. Il Balestriere fa danno doppio al Drago (180). Quello che il Drago colpisce prende fuoco e brucia per 2 turni, come sul Lavico. Se ne può avere uno solo e si compra solo nella sua Tana.
+M.12 Il Drago. Puoi averne uno solo, e lo compri soltanto nella sua Tana. Quello che colpisce prende fuoco e brucia per 2 turni, come sul Lavico. Occhio ai Balestrieri, che gli fanno danno doppio (180).
 
-M.12 La Tana del Drago. La Tana del Drago è una grotta: costa 30.000 soldi + 5 t pietra, ha 8.000 di vita e se ne può avere una sola. Si compra in un negozio (va nella riserva, come gli altri edifici) e si costruisce sul tuo territorio solo in Montagna, Alta montagna o nel Vulcanico. È l’unico posto dove si compra il Drago: soldi, oro e ossidiana devono essere dentro la Tana (portali con un Carro o lungo una strada). Il Drago appena comprato dorme nella Tana. Il Drago che sta nella Tana guarisce di 500 di vita all’inizio di ogni tuo turno.
+M.13 La Tana del Drago. La Tana del Drago costa 30.000 soldi + 5 t pietra, ha 8.000 di vita e anche di questa puoi averne una sola. La compri come gli altri edifici e la costruisci nel tuo territorio, solo in Montagna, Alta montagna o nel Vulcanico. Per comprare il Drago devi portare dentro la Tana i soldi, l’oro e l’ossidiana, con un Carro o lungo una strada. Appena arrivato il Drago dorme, e finché sta nella Tana guarisce di 500 all’inizio di ogni tuo turno.
 
-M.13 Il Drago e i Maghi. Il Drago ubbidisce solo ai Maghi: è sotto controllo se ha almeno 1 Mago in groppa, oppure un tuo Mago entro 4 cm. Si guarda alla fine del tuo turno: se il nemico ti uccide il Mago, nel tuo turno hai ancora tempo di portarne un altro vicino. Se alla fine del turno il Drago è senza Mago, torna istantaneamente nella Tana e si addormenta, e dorme per tutto il tuo turno dopo.
+M.14 Il Drago e i Maghi. Il Drago ubbidisce soltanto ai Maghi. È sotto controllo se ne ha almeno uno in groppa, oppure se un tuo Mago sta entro 4 cm. Il controllo si fa alla fine del tuo turno: se un nemico ti uccide il Mago, hai ancora il tempo di portarne vicino un altro. Se resta senza, il Drago torna istantaneamente nella Tana e dorme per tutto il tuo turno dopo.
 
-M.14 Il sonno del Drago. Il Drago che dorme non si muove e non attacca. Si sveglia quando un tuo Mago entra nella Tana (o gli sale in groppa). Ma se si è addormentato perché era rimasto senza Mago, dorme un turno intero: nel tuo turno dopo non si sveglia, nemmeno con un Mago nella Tana; dal turno successivo sì. Il Drago appena comprato invece si sveglia subito. Se il nemico distrugge la Tana mentre il Drago dorme, il Drago scompare. Se il Drago è sveglio resta con te, ma la prossima volta che resta senza Mago vola via per sempre, perché non ha più dove tornare. Una Tana nuova si può sempre costruire.
+M.15 Il sonno del Drago. Mentre dorme il Drago non si muove e non attacca. Si sveglia quando un tuo Mago entra nella Tana o gli sale in groppa: subito, se lo hai appena comprato; se invece era tornato a casa perché senza Mago, solo dopo aver dormito un turno intero.
 
-M.15 In groppa al Drago. Il Drago porta in groppa fino a 3 Maghi, e solo Maghi: salgono e scendono come sugli altri veicoli (entro 1 cm), e volano con lui alla sua velocità, anche sopra mare e montagne. I Maghi in groppa si vedono e si possono colpire uno per uno. In groppa curano solo il Drago: selezioni il Drago e premi ✨ Cura, e ogni Mago in groppa gli dà +150 di vita (doppio in Foresta). Conta come lo sparo del Drago: in quel turno il Drago non attacca. Se il Drago muore, i Maghi in groppa cadono e muoiono con lui.
+M.16 Senza la Tana. Se il nemico distrugge la Tana mentre il Drago dorme, il Drago scompare. Se è sveglio resta con te, ma la prossima volta che rimane senza Mago vola via per sempre, a meno che nel frattempo tu abbia costruito una Tana nuova.
 
-Esempio: Il tuo Drago con 1 Mago in groppa attacca un castello. I Balestrieri nemici colpiscono il Mago, che muore. Nel tuo turno porti un altro Mago entro 4 cm dal Drago: il Drago resta. Se non ci riesci, alla fine del turno il Drago torna istantaneamente nella Tana e dorme: per tutto il tuo turno dopo resta lì (e guarisce di 500), poi lo sveglia un tuo Mago nella Tana.
+M.17 In groppa al Drago. Il Drago porta in groppa fino a 3 Maghi, e soltanto Maghi. Salgono e scendono come sugli altri mezzi (entro 1 cm) e volano con lui anche sopra mare e montagne. I nemici li vedono e possono colpirli uno per uno. Da lassù curano solo il Drago: lo selezioni, premi ✨ Cura e ogni Mago gli dà +150 di vita (il doppio in Foresta), ma in quel turno il Drago non attacca. Se il Drago muore, i Maghi in groppa cadono e muoiono con lui.
 
-M.16 Trabucco, Ariete e assedio. Il masso del Trabucco fa 400 di danno alle truppe e 2.000 a edifici, mura e ponti. L’Ariete alle truppe non fa niente, ma colpisce edifici, mura e ponti con 3.000 di danno. I ponti si possono colpire con Trabucchi, Arieti, Drakkar, Piogge di fuoco e Piogge di meteore.
+Esempio: Il tuo Drago attacca un castello con 1 Mago in groppa, e i Balestrieri nemici ti uccidono il Mago. Nel tuo turno ne porti un altro entro 4 cm e il Drago resta dov’è. Se non ci riesci, a fine turno torna istantaneamente nella Tana, dove dorme per tutto il tuo turno dopo e guarisce di 500; poi lo sveglia un tuo Mago.
 
-M.17 Dietro le mura. Chi combatte corpo a corpo (Fante e Cavaliere in armatura) non arriva a chi sta dietro un muro nemico: prima bisogna abbattere il muro. Le macchine da assedio (Trabucco e Ariete) fanno danno pieno anche oltre le mura. Per tutti gli altri vale la regola normale, cioè metà danno.
+### Regole particolari
 
-M.18 Chi si salva. Quando vengono distrutti un Trabucco, un Ariete, un Carro coi cavalli o una nave, si salva un Fante (come l’autista nel gioco normale), se c’è terra vicino. Balestrieri, Cavalieri, Maghi e Draghi non lasciano nessuno (e i Maghi in groppa al Drago muoiono con lui).
+M.18 L’armatura. I colpi delle truppe tolgono al Cavaliere in armatura il 30% in meno: un Fante gli fa 70 di danno invece di 100. Fanno eccezione Balestriere e Trabucco, perché dardi e massi passano l’armatura. Anche Pioggia di fuoco e Pioggia di meteore lo colpiscono in pieno.
+
+M.19 Trabucco, Ariete e assedio. Il masso del Trabucco fa 400 di danno alle truppe e 2.000 a edifici, mura e ponti. L’Ariete contro le truppe non serve a niente, ma a edifici, mura e ponti toglie 3.000. I ponti li puoi colpire con Trabucchi, Arieti, Drakkar, Piogge di fuoco e Piogge di meteore.
+
+M.20 Dietro le mura. Chi combatte corpo a corpo (Fante e Cavaliere in armatura) non arriva a chi sta dietro un muro nemico: prima devi abbattere il muro. Le macchine da assedio (Trabucco e Ariete) fanno danno pieno anche oltre le mura, come il Drago che ci vola sopra. Tutti gli altri fanno metà danno, come nel gioco normale.
+
+M.21 Chi si salva. Se ti distruggono un Trabucco, un Ariete, un Carro coi cavalli o una nave, un Fante si salva, purché ci sia terra vicino. Le altre truppe non lasciano nessuno.
 
 ### Pioggia di fuoco e Pioggia di meteore
 
@@ -810,7 +887,7 @@ Pioggia di meteore (al posto della Superbomba) | 15.000 | 30 cm da Castello o Ci
 
 ### Materiali e miniere
 
-M.19 Materiali. Come nell’Antichità: titanio, uranio, piombo e petrolio non si trovano; ci sono invece il legno e la pietra. L’ossidiana, che serve per il Drago, si trova solo nel Vulcanico.
+M.22 Materiali. Come nell’Antichità non trovi titanio, uranio, piombo e petrolio, ma le miniere danno legno e pietra. L’ossidiana, che ti serve per il Drago, sta solo nel Vulcanico.
 Bioma | 1 | 2 | 3 | 4 | 5 | 6
 Foresta | Legno | Legno | Diamanti | Ferro | Oro | Oro
 Deserto | Diamanti | Oro | Oro | Rame | Rame | Pietra
@@ -821,16 +898,19 @@ Alta montagna | Platino | Platino | Ferro | Pietra | Pietra | Legno
 Pianura | Carbone | Carbone | Rame | Rame | Legno | Legno
 Glaciale | Ferro | Diamanti | Diamanti | Criolite | Criolite | Criolite
 Vulcanico | Oro | Ferro | Pietra | Ossidiana | Ossidiana | Ossidiana
+Materiale | Prodotto da una miniera | Al Banco
+Legno | 2 t legno | 2 t legno = 4.000 soldi
+Pietra | 5 t pietra | 5 t pietra = 4.000 soldi
 
 ### Edifici, ponti, mura e strade
 
-M.20 Il Castello. La Capitale si chiama Castello del Re; le regole degli edifici sono quelle di sempre.
+M.23 Prezzi. Cambiano solo i prezzi qui sotto, più la Tana del Drago che nel gioco normale non c’è. Tutto il resto costa come sempre.
 Cosa | Costo
 Porto | 5.000 soldi + 2 t legno + 100 kg ferro
-Tana del Drago (vita 8.000, una sola; in Montagna, Alta montagna o Vulcanico) | 30.000 soldi + 5 t pietra
-Pezzo di ponte di legno | 5.000 soldi + 400 kg legno
+Tana del Drago (vita 8.000, una sola) | 30.000 soldi + 5 t pietra
+Pezzo di ponte di legno (1 cm) | 5.000 soldi + 400 kg legno
 Miglioramento ponte (diventa di pietra) | 5.000 soldi + 1 t pietra
-Mura di pietra (1 cm) | 10.000 soldi + 5 t pietra
+Pezzo di muro di pietra (1 cm) | 10.000 soldi + 5 t pietra
 Strada lastricata (1 cm) | 10.000 soldi + 3 t pietra + 100 kg oro
 
 ### Kit di partenza
@@ -846,13 +926,18 @@ Cocca | – | – | – | 1 | –
 Accampamenti | 5 | – | – | 3 | 1
 Città | – | – | 1 | – | –
 Porti | 12 | 7 | 7 | 12 | 2
-Miniere | – | 5 | – | – | 2
+Miniere | – | 5 | – | – | 2 (*)
+Pezzi di ponte | 1 | – | – | – | –
+Materiali | – | 1 punto di ogni materiale | – | – | –
+Pozioni | – | – | – | – | 2 di ogni tipo
 
-M.21 Dotazione comune. Ogni kit ha anche il Castello del Re e un Carro coi cavalli; non c’è l’Aeroporto gratis.
+(*) Per queste miniere il minerale lo scegli tu, tra quelli che il bioma può dare, invece di affidarti al dado.
+
+M.24 Uguale per tutti. In più ogni kit ha il Castello del Re e un Carro coi cavalli. L’Aeroporto gratis non c’è.
 
 ### Eventi
 
-M.22 Carte cambiate. Le carte sono quelle del gioco normale; cinque parlano delle cose del Medioevo:
+M.25 Carte cambiate. Se scegli gli Eventi, le carte sono quelle del gioco normale, tranne cinque che parlano delle cose del Medioevo:
 - C’è un vento fortissimo: per 3 giri Balestrieri e Trabucchi tirano a metà gittata e il Drago vola a metà velocità.
 - Il mare è in tempesta: per 3 giri Drakkar e Cocche vanno a metà velocità.
 - C’è una nebbia fitta: per 3 giri nessuno può lanciare Piogge di fuoco, Piogge di meteore e bacche.
@@ -861,9 +946,13 @@ M.22 Carte cambiate. Le carte sono quelle del gioco normale; cinque parlano dell
 
 ### Macchina del tempo
 
-M.23 Scenario medievale. Nella Macchina del tempo ci sono due scenari medievali: Lombardia, primavera 1176 (l’imperatore Federico Barbarossa e il Monferrato contro la Lega Lombarda e la Lega Veronese, con Venezia e Cremona neutrali; Milano, Alessandria e Pavia partono con le loro mura e i fiumi con i loro ponti) e Francia, primavera 1429 (la guerra dei Cent’anni: l’Inghilterra e la Borgogna contro il re di Francia e l’Angiò, con la Bretagna e la Lorena neutrali; gli Inglesi assediano Orléans, che parte con le sue mura; la mappa è quella grande, 90 × 63 cm, con il Sud: la Guienna inglese con Bordeaux e Bayonne, Tolosa e la Linguadoca del re, la Provenza degli Angiò, la Franca Contea borgognona con Besançon). Si giocano con le regole del Medioevo e con quelle della Macchina del tempo: 8 mosse e 8 spari dal primo giro, ogni giro sono 3 mesi, gli obiettivi segreti, le notizie della storia vera (la battaglia di Legnano, Giovanna d’Arco a Orléans…) che non cambiano niente. Sono scenari storici: niente Mago, Drago e Pioggia di meteore, ma ci sono i Frati.
+M.26 Scenari medievali. Gli scenari medievali sono due:
+- Lombardia, primavera 1176. L’imperatore Federico Barbarossa e il Monferrato contro la Lega Lombarda e la Lega Veronese, con Venezia e Cremona neutrali. Milano, Alessandria e Pavia hanno già le loro mura e i fiumi i loro ponti.
+- Francia, primavera 1429. Siamo nella guerra dei Cent’anni: l’Inghilterra e la Borgogna contro il re di Francia e l’Angiò, mentre Bretagna e Lorena sono neutrali. Gli Inglesi assediano Orléans, che parte con le sue mura. La mappa è quella grande, 90 × 63 cm, e arriva fino al Sud: la Guienna inglese con Bordeaux e Bayonne, Tolosa e la Linguadoca del re, la Provenza degli Angiò. A est c’è la Franca Contea borgognona, con Besançon.
 
-M.24 Carte della montagna. Negli scenari con le Alpi una cresta di Alta montagna va dalle Alpi Marittime alle Alpi Giulie: per passare dalla Gallia (o dalla Francia, dalla Svizzera, dalla Germania) alla pianura del Po bisogna attraversarla. Restano aperte solo la costa ligure e la porta di Lubiana. Se in Nuova partita si sceglie «Carte della montagna: Sì» (è già scelto), ogni volta che un esercito di terra entra in Alta montagna (o ci si muove dentro) pesca una carta da questo mazzo; le carte tornano nel mazzo.
+M.27 Come si giocano. Valgono anche le regole della Macchina del tempo: 8 mosse e 8 spari dal primo giro, 3 mesi per ogni giro, obiettivi segreti. Le notizie della storia vera (la battaglia di Legnano, Giovanna d’Arco a Orléans) arrivano ma non cambiano niente nella partita. Mago, Drago e Pioggia di meteore non ci sono; al loro posto hai i Frati.
+
+M.28 Carte della montagna. Negli scenari con le Alpi (1176 e 1429) una cresta di Alta montagna va dalle Alpi Marittime alle Alpi Giulie. Per scendere nella pianura del Po dalla Francia, dalla Svizzera o dalla Germania devi attraversarla, oppure passare dalla costa ligure o dalla porta di Lubiana, che restano aperte. In «Nuova partita» trovi «Carte della montagna», già su Sì: con quelle, ogni volta che un tuo esercito di terra entra in Alta montagna o ci si muove dentro peschi una carta, che poi torna nel mazzo.
 - Oh no, una valanga! Il 20% delle truppe dell’esercito che ti ha fatto pescare questa carta muore (almeno 1 truppa).
 - Una tormenta di neve: il 10% delle truppe dell’esercito che ti ha fatto pescare questa carta muore di freddo (almeno 1 truppa).
 - I pastori del posto vi mostrano un sentiero: l’esercito può muoversi ancora una volta in questo turno.
@@ -872,13 +961,13 @@ M.24 Carte della montagna. Negli scenari con le Alpi una cresta di Alta montagna
 - Il passo è libero e il tempo è bello: non succede niente.
 - I signori del passo chiedono il pedaggio: paga 2.000 soldi.
 
-Importante: Gli stili delle truppe (trofei) nel Medioevo non si vedono: ogni truppa ha il suo disegno.
+Importante: Gli stili delle truppe che vinci con i trofei nel Medioevo non si vedono: ogni truppa ha già il suo disegno.
 
 ## 💥 Modalità Polvere da sparo
 
-P.1 Che cos’è. La Polvere da sparo (dal 1600 al 1850 circa) si sceglie in «Nuova partita» (o nella stanza online), alla voce «Epoca». Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.
+P.1 Che cos’è. È l’epoca che va più o meno dal 1600 al 1850. La scegli in «Nuova partita», oppure nella stanza online, alla voce «Epoca». Valgono le regole di Damamondo, tranne dove questo capitolo dice altro.
 
-P.2 Niente cose moderne. Non ci sono le cose moderne: niente Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine. Al loro posto ci sono le truppe della tabella; l’unica che vola è la Mongolfiera. Sul mare navigano Fregate, Vascelli di linea e Galeoni da carico e il Carro è tirato dai cavalli. La Capitale si chiama Reggia.
+P.2 Le truppe. Al posto di Soldati, Elicotteri e Carrarmati hai Moschettieri, Granatieri, Ussari e Cannoni; l’unica che vola è la Mongolfiera. Sottomarini, Aerei, Aeroporti e mine non ci sono. In mare navigano Fregate, Vascelli di linea e Galeoni da carico, e il Carro lo tirano i cavalli. La Capitale si chiama Reggia, con le stesse regole di sempre.
 Truppa | Gittata (cm) | Danno | Vita | Velocità (cm) | Note
 Moschettiere | 1,5 | 90 | 120 | 1,5 | tira da lontano; fa il quadrato
 Granatiere | 1 | 120 | 150 | 1,2 | ogni granata colpisce 2 truppe
@@ -918,50 +1007,81 @@ Vulcanico | 1,5 | 1,2 | 3 | 0,6 | 3
 Lavico | 0,7 | 0,6 | 1,5 | 0,3 | 1,5
 Banchisa | 0,7 | 0,6 | 1,5 | 0,3 | 1,5
 
-P.3 Chi vola e chi naviga. La Mongolfiera vola a 2 cm per turno dappertutto, anche sopra mare e montagne (ma non atterra su Lavico e Banchisa). La Fregata va 4 cm in mare e 2 cm nei fiumi e nei laghi; il Vascello di linea 2,5 cm e il Galeone 3 cm, solo in mare.
+P.3 Chi vola e chi naviga. La Mongolfiera fa 2 cm per turno dappertutto, anche sopra mare e montagne, ma su Lavico e Banchisa non atterra. La Fregata fa 4 cm in mare e 2 su fiumi e laghi. Vascello di linea (2,5 cm) e Galeone (3 cm) vanno solo in mare.
 
-### Gittata e danno nei biomi
+### Gittata nei biomi
 
-P.4 Dall’alto si tira più lontano. Chi tira da lontano (Moschettiere, Granatiere e Cannone) ha la gittata doppia in Tundra e in Montagna e ×2,5 in Alta montagna, arrotondata per difetto al millimetro. L’Ussaro, che combatte corpo a corpo, no.
+P.4 Tirare più lontano. Moschettiere, Granatiere e Cannone, che tirano da lontano, hanno la gittata doppia in Tundra e in Montagna e ×2,5 in Alta montagna, arrotondata per difetto al millimetro. All’Ussaro, che combatte corpo a corpo, non cambia niente.
 Truppa | Pianura | Tundra e Montagna | Alta montagna
 Moschettiere | 1,5 | 3 | 3,7
 Granatiere | 1 | 2 | 2,5
 Cannone | 4 | 8 | 10
+
+### Danno nei biomi
+
 Bioma | Moschettiere | Granatiere | Ussaro | Cannone
 Deserto | 60 | 80 | 130 | 210
 Giungla | 130 | 170 | 250 | 420
 
+### Eserciti e trasporto
+
+P.5 I punti. Un esercito o una flotta arriva al massimo a 100 punti, come sempre. Nella tabella vedi quanti punti vale ogni truppa, quanti ne occupa a bordo di un mezzo e quanti ne porta, tra truppe e merci, chi trasporta.
+Truppa | Vale | Occupa | Porta truppe | Porta merci
+Moschettiere | 1 | 1 | – | –
+Granatiere | 1 | 1 | – | –
+Ussaro | 2 | 2 | – | –
+Cannone | 10 | 10 | – | –
+Mongolfiera | 10 | – | – | –
+Carro coi cavalli | 10 | 10 | 4 | 20
+Fregata | 20 | – | 10 | 10
+Vascello di linea | 40 | – | 20 | 10
+Galeone da carico | 35 | – | 50 | 50
+
+### Fuoco e bacche
+
+P.6 Bruciature e bacche. Chi sta sul Lavico brucia, e a ogni turno perde la vita scritta nella tabella. Le bacche le lanci fino a 15 cm da Reggia e Città, 10 da un Accampamento, e fanno l’effetto di sempre; se però la truppa sta già nel bioma della bacca, si aggiunge o si toglie la quantità della tabella.
+Truppa | Bruciatura | Deserto (danno) | Giungla (danno) | Tundra (gittata) | Palude (velocità)
+Moschettiere | -20 | -20 | +30 | +0,5 | -0,1
+Granatiere | -20 | -30 | +40 | +0,5 | -0,1
+Ussaro | -30 | -40 | +60 | – | -0,2
+Cannone | -300 | -60 | +100 | +2 | -0,05
+Mongolfiera | – | – | – | – | –
+Carro coi cavalli | -300 | – | – | – | -0,3
+Fregata | – | -100 | +150 | – | -0,4
+Vascello di linea | – | -200 | +300 | – | -0,4
+Galeone da carico | – | – | – | – | -1
+
 ### Regole particolari
 
-P.5 Le granate. Ogni granata del Granatiere colpisce 2 truppe del gruppo nemico (un esercito o le truppe dentro un edificio), 120 di danno a ognuna. Se il nemico è da solo, la granata colpisce solo lui.
+P.7 Le granate. Ogni granata del Granatiere colpisce 2 truppe dello stesso esercito, o di quelle dentro un edificio, con 120 di danno a testa. Se il nemico è da solo ne colpisce una.
 
-P.6 Il quadrato. Un esercito (o un gruppo dentro un edificio) con almeno 3 Moschettieri fa il quadrato: i colpi degli Ussari gli fanno metà danno (90 invece di 180).
+P.8 Il quadrato. Un esercito con almeno 3 Moschettieri fa il quadrato, e vale anche per chi sta dentro un edificio: gli Ussari gli fanno metà danno (90 invece di 180).
 
-P.7 Il Vascello di linea. Il Vascello di linea fa danno doppio alle navi (1.600 a ogni colpo) e può colpire i ponti, come la Fregata.
+P.9 Il Vascello di linea. Il Vascello di linea fa danno doppio alle navi, cioè 1.600 a colpo. Come la Fregata, può colpire i ponti.
 
-P.8 Cannone e assedio. La palla del Cannone fa 500 di danno alle truppe e 2.500 a edifici, mura e ponti. I ponti si possono colpire con Cannoni, Fregate, Vascelli, Razzi e Polveriere.
+P.10 Cannone e assedio. La palla del Cannone fa 500 di danno alle truppe e 2.500 a edifici, mura e ponti. I ponti li puoi colpire con Cannoni, Fregate, Vascelli, Razzi e Polveriere.
 
-P.9 Dietro le mura. Chi combatte corpo a corpo (Ussaro) non arriva a chi sta dietro un muro nemico: prima bisogna abbattere il muro. Le macchine da assedio (Cannone) fanno danno pieno anche oltre le mura. Per tutti gli altri vale la regola normale, cioè metà danno.
+P.11 Dietro le mura. Chi combatte corpo a corpo (Ussaro) non arriva a chi sta dietro un muro nemico: prima devi abbattere il muro. Le macchine da assedio (Cannone) fanno danno pieno anche oltre le mura. Tutti gli altri fanno metà danno, come nel gioco normale.
 
-P.10 La Mongolfiera. La Mongolfiera non spara. Le tue truppe che tirano da lontano entro 1,5 cm da una tua Mongolfiera vedono meglio il nemico e tirano 1 cm più lontano (un Moschettiere 2,5 cm invece di 1,5). Più Mongolfiere vicine non si sommano.
+P.12 La Mongolfiera. La Mongolfiera non spara, ma guida il tiro degli altri: le tue truppe che tirano da lontano, se stanno entro 1,5 cm da lei, arrivano 1 cm più in là (un Moschettiere 2,5 cm invece di 1,5). Due Mongolfiere vicine non raddoppiano l’effetto.
 
-P.11 Chi si salva. Quando vengono distrutti un Cannone, un Carro coi cavalli o una nave, si salva un Moschettiere (come l’autista nel gioco normale), se c’è terra vicino. Granatieri, Ussari e Mongolfiere non lasciano nessuno.
+P.13 Chi si salva. Se ti distruggono un Cannone, un Carro coi cavalli o una nave, un Moschettiere si salva, purché ci sia terra vicino. Le altre truppe non lasciano nessuno.
 
 ### ⚓ L’arrembaggio
 
-P.12 Come si fa. Al posto di sparare, una Fregata (o un esercito con una Fregata) può andare all’arrembaggio (pulsante ⚓ Abborda) di una nave nemica che sta entro 0,5 cm e ha meno di 1/3 della sua vita. Conta come lo sparo del turno.
+P.14 Come si fa. Una Fregata, da sola o in una flotta, può andare all’arrembaggio invece di sparare. Serve una nave nemica entro 0,5 cm che abbia meno di 1/3 della sua vita; poi premi ⚓ Abborda. Conta come lo sparo del turno.
 
-P.13 Il bottino. La nave diventa tua, con la vita che le resta e con tutto il carico (soldi e materiali). Le truppe che erano a bordo si buttano in mare e scappano a nuoto: spariscono dalla partita. La nave presa in questo turno non si muove e non spara.
+P.15 Il bottino. La nave diventa tua con la vita che le resta e con tutto il carico, soldi e materiali. Le truppe che erano a bordo si buttano in mare, scappano a nuoto e spariscono dalla partita. In questo turno la nave presa non si muove e non spara.
 
-Esempio: Un Vascello nemico ha 1.500 di vita su 5.000 (meno di 1/3). La tua Fregata gli arriva a 0,4 cm e sceglie ⚓ Abborda: il Vascello è tuo, con il suo carico.
+Esempio: Un Vascello nemico è sceso a 1.500 di vita su 5.000, meno di 1/3. La tua Fregata gli arriva a 0,4 cm e tu premi ⚓ Abborda: adesso il Vascello è tuo, carico compreso.
 
 ### 💰 I tesori
 
-P.14 Dove sono. Quando comincia la partita, sulla mappa ci sono 5 forzieri, lontani dalle Reggie (almeno 8 cm). Di ogni forziere tutti vedono solo un cerchio tratteggiato di 5 cm di diametro: il forziere è in un punto a caso dentro il cerchio (non per forza in mezzo).
+P.16 Dove sono. Quando comincia la partita il gioco nasconde 5 forzieri, ad almeno 8 cm dalle Reggie. Sulla mappa tutti vedono solo un cerchio tratteggiato di 5 cm di diametro per ogni forziere, che sta in un punto a caso lì dentro, non per forza in mezzo.
 
-P.15 Chi lo prende. Una truppa di terra (o una nave, se il forziere è sulla costa) che passa a 0,5 cm dal forziere lo prende. Nel forziere ci sono da 20.000 a 50.000 soldi e un po’ di oro o di argento, che vanno istantaneamente nella Reggia. Il forziere sparisce per tutti e un avviso dice a tutti chi l’ha trovato.
+P.17 Chi lo prende. Lo prende la prima truppa di terra che ci passa a 0,5 cm, o la prima nave se è sulla costa. Dentro ci sono da 20.000 a 50.000 soldi e un po’ d’oro o d’argento, che arrivano istantaneamente nella Reggia. Il forziere sparisce per tutti, e un avviso dice chi l’ha trovato.
 
-P.16 La Mongolfiera lo trova. La Mongolfiera vede il punto esatto del forziere da 3 cm: da quel momento il suo padrone (e i suoi alleati) lo vede segnato sulla mappa con 💰. La Mongolfiera però non può prenderlo: deve andarci una truppa.
+P.18 Cercarli dall’alto. La Mongolfiera vede il punto esatto da 3 cm. Da quel momento tu e i tuoi alleati trovate il forziere segnato sulla mappa con 💰, però a prenderlo deve andarci una truppa.
 
 ### Razzi e Polveriera
 
@@ -971,7 +1091,7 @@ Arma | Danno | Gittata | Effetto | Costo
 
 ### Materiali e miniere
 
-P.17 Materiali. Come nell’Antichità ci sono il legno e la pietra e non si trovano titanio, uranio e petrolio; in più torna il piombo, per le palle dei moschetti e delle Fregate.
+P.19 Materiali. Le miniere danno legno e pietra, come nell’Antichità, e non trovi titanio, uranio e petrolio. Il piombo invece c’è, e ti serve per Moschettieri, Granatieri e Fregate.
 Bioma | 1 | 2 | 3 | 4 | 5 | 6
 Giungla | Legno | Legno | Diamanti | Ferro | Oro | Oro
 Deserto | Diamanti | Oro | Oro | Rame | Piombo | Pietra
@@ -982,15 +1102,19 @@ Alta montagna | Platino | Platino | Ferro | Pietra | Pietra | Legno
 Pianura | Carbone | Carbone | Piombo | Piombo | Legno | Legno
 Glaciale | Ferro | Diamanti | Diamanti | Criolite | Criolite | Criolite
 Vulcanico | Oro | Ferro | Pietra | Ossidiana | Ossidiana | Ossidiana
+Materiale | Prodotto da una miniera | Al Banco
+Legno | 2 t legno | 2 t legno = 4.000 soldi
+Pietra | 5 t pietra | 5 t pietra = 4.000 soldi
+Piombo | 10 t piombo | 1 t piombo = 1.000 soldi
 
 ### Edifici, ponti, mura e strade
 
-P.18 La Reggia. La Capitale si chiama Reggia; le regole degli edifici sono quelle di sempre.
+P.20 Prezzi. Cambiano solo i prezzi qui sotto. Tutto il resto costa come nel gioco normale.
 Cosa | Costo
 Porto | 5.000 soldi + 2 t legno + 100 kg ferro
-Pezzo di ponte di legno | 5.000 soldi + 400 kg legno
+Pezzo di ponte di legno (1 cm) | 5.000 soldi + 400 kg legno
 Miglioramento ponte (diventa di pietra) | 5.000 soldi + 1 t pietra
-Mura di pietra (1 cm) | 10.000 soldi + 5 t pietra
+Pezzo di muro di pietra (1 cm) | 10.000 soldi + 5 t pietra
 Strada lastricata (1 cm) | 10.000 soldi + 3 t pietra + 100 kg oro
 
 ### Kit di partenza
@@ -1005,13 +1129,18 @@ Galeone da carico | – | – | – | 1 | –
 Accampamenti | 5 | – | – | 3 | 1
 Città | – | – | 1 | – | –
 Porti | 12 | 7 | 7 | 12 | 2
-Miniere | – | 5 | – | – | 2
+Miniere | – | 5 | – | – | 2 (*)
+Pezzi di ponte | 1 | – | – | – | –
+Materiali | – | 1 punto di ogni materiale | – | – | –
+Pozioni | – | – | – | – | 2 di ogni tipo
 
-P.19 Dotazione comune. Ogni kit ha anche la Reggia e un Carro coi cavalli; non c’è l’Aeroporto gratis.
+(*) Per queste miniere il minerale lo scegli tu, tra quelli che il bioma può dare, invece di affidarti al dado.
+
+P.21 Uguale per tutti. In più ogni kit ha la Reggia e un Carro coi cavalli. L’Aeroporto gratis non c’è.
 
 ### Eventi
 
-P.20 Carte cambiate. Le carte sono quelle del gioco normale; sei parlano delle cose della Polvere da sparo:
+P.22 Carte cambiate. Se scegli gli Eventi, le carte sono quelle del gioco normale, tranne sei che parlano delle cose di quest’epoca:
 - Piove a dirotto e la polvere da sparo si bagna: per 3 giri Moschettieri, Cannoni, Fregate e Vascelli fanno metà danno.
 - C’è un vento fortissimo: per 3 giri la Mongolfiera va a metà velocità, ma le navi a vela vanno una volta e mezza più veloci.
 - Il mare è in tempesta: per 3 giri Fregate, Vascelli e Galeoni vanno a metà velocità.
@@ -1021,9 +1150,15 @@ P.20 Carte cambiate. Le carte sono quelle del gioco normale; sei parlano delle c
 
 ### Macchina del tempo
 
-P.21 Scenari nella Polvere da sparo. Gli scenari Europa 1756, Europa 1812, Italia 1860 e Secessione 1861 si giocano con le regole della Polvere da sparo: gli eserciti di partenza hanno anche Ussari, Cannoni, Granatieri e Vascelli (gli Inglesi nel 1812 hanno i Razzi, l’Unione nel 1861 la Mongolfiera). Il 1756 ha la mappa grande (90 × 63 cm), dalla Manica a San Pietroburgo e da Milano a Stoccolma, con le capitali vere: Londra, Parigi, Vienna, Berlino, Dresda, Stoccolma e San Pietroburgo. Nel 1756 la Mongolfiera non c’è ancora: il primo volo è del 1783. Le fortezze famose (Magdeburgo, Schweidnitz, Colberg, Königsberg, Praga, Olmütz e Dresda) partono con le loro mura. Restano le regole della Macchina del tempo: 8 mosse e 8 spari dal primo giro, ogni giro sono 3 mesi, gli obiettivi segreti. Non ci sono i tesori nascosti e non arrivano le invenzioni moderne (mine, Sottomarini, aerei).
+P.23 Gli scenari. Quattro scenari si giocano con le regole della Polvere da sparo, e gli eserciti di partenza hanno anche Ussari, Cannoni, Granatieri e Vascelli:
+- Europa 1756. Comincia la guerra dei Sette anni. La mappa è quella grande, 90 × 63 cm, dalla Manica a San Pietroburgo e da Milano a Stoccolma, con le capitali vere: Londra, Parigi, Vienna, Berlino, Dresda, Stoccolma e San Pietroburgo. Le fortezze famose (Magdeburgo, Schweidnitz, Colberg, Königsberg, Praga, Olmütz e Dresda) partono con le loro mura. La Mongolfiera non c’è ancora, perché il primo volo è del 1783.
+- Europa 1812. Napoleone entra in Russia con la Grande Armata, mentre in Spagna avanzano gli Inglesi di Wellington, che hanno i Razzi.
+- Italia 1860. Garibaldi sbarca a Marsala con i Mille.
+- Secessione 1861. Il Nord contro il Sud degli Stati Uniti; l’Unione ha la Mongolfiera.
 
-P.22 Carte della montagna. Negli scenari con le Alpi una cresta di Alta montagna va dalle Alpi Marittime alle Alpi Giulie: per passare dalla Gallia (o dalla Francia, dalla Svizzera, dalla Germania) alla pianura del Po bisogna attraversarla. Restano aperte solo la costa ligure e la porta di Lubiana. Se in Nuova partita si sceglie «Carte della montagna: Sì» (è già scelto), ogni volta che un esercito di terra entra in Alta montagna (o ci si muove dentro) pesca una carta da questo mazzo; le carte tornano nel mazzo.
+P.24 Come si giocano. Valgono anche le regole della Macchina del tempo: 8 mosse e 8 spari dal primo giro, 3 mesi per ogni giro, obiettivi segreti. Tesori nascosti non ce ne sono, e le invenzioni moderne (mine, Sottomarini, aerei) non arrivano.
+
+P.25 Carte della montagna. Negli scenari con le Alpi (1756, 1812 e 1860) una cresta di Alta montagna va dalle Alpi Marittime alle Alpi Giulie. Per scendere nella pianura del Po dalla Francia, dalla Svizzera o dalla Germania devi attraversarla, oppure passare dalla costa ligure o dalla porta di Lubiana, che restano aperte. In «Nuova partita» trovi «Carte della montagna», già su Sì: con quelle, ogni volta che un tuo esercito di terra entra in Alta montagna o ci si muove dentro peschi una carta, che poi torna nel mazzo.
 - Oh no, una valanga! Il 20% delle truppe dell’esercito che ti ha fatto pescare questa carta muore (almeno 1 truppa).
 - Una bufera di neve: il 10% delle truppe dell’esercito che ti ha fatto pescare questa carta muore assiderato (almeno 1 truppa).
 - I pastori del posto vi mostrano un sentiero: l’esercito può muoversi ancora una volta in questo turno.
@@ -1032,32 +1167,40 @@ P.22 Carte della montagna. Negli scenari con le Alpi una cresta di Alta montagna
 - Il passo è libero e il tempo è bello: non succede niente.
 - I muli con le provviste cadono in un burrone: paga 2.000 soldi per ricomprarle.
 
-Importante: Gli stili delle truppe (trofei) nella Polvere da sparo non si vedono: ogni truppa ha il suo disegno.
+Importante: Gli stili delle truppe che vinci con i trofei nella Polvere da sparo non si vedono: ogni truppa ha già il suo disegno.
 
 ## 🧟 Modalità Zombie
 
-Z.1 Che cos’è. Si gioca da soli contro gli zombi, su una mappa generata (senza mappe segrete). Valgono le regole di Damamondo, con le differenze di questo capitolo. Vince chi resiste più ondate: il gioco ricorda il record per ogni livello (Facile, Normale, Difficile).
+Z.1 Che cos’è. Sei da solo contro gli zombi, su una mappa generata (senza mappe segrete). Conta quante ondate resisti: il gioco si ricorda il tuo record per ogni livello, Facile, Normale e Difficile. Valgono le regole di Damamondo, tranne dove questo capitolo dice altro.
 
-Z.2 Kit. Un solo kit, "Sopravvissuto": la Capitale, 20.000 soldi, 6 Soldati e 1 Carrarmato.
+Z.2 Kit. Il kit è uno solo, «Sopravvissuto»: la Capitale, 20.000 soldi, 6 Soldati e 1 Carrarmato.
 
-Z.3 Tane. Le tane degli zombi (vita 8.000) nascono lontano dalla Capitale, dove gli zombi possono arrivare a piedi: 3 all'inizio, 4 dall'ondata 10, 5 dall'ondata 20. Chi distrugge una tana riceve 20.000 soldi; dopo 3 giri ne nasce un'altra.
+Z.3 Mosse e spari. Cominci con 3 mosse e 5 spari a turno. Guadagni una mossa ogni 10 ondate e uno sparo ogni 5.
 
-Z.4 Ondate. A ogni giro, dopo il turno del giocatore, dalle tane esce un'ondata: Zombi (1 + metà del numero dell'ondata), Corridori dall'ondata 4, Giganti dall'ondata 6 e, ogni 10 ondate, il Boss (15.000 di vita all'ondata 10, 30.000 alla 20…). Con il livello Facile gli zombi sono il 70%, con Difficile il 140%. Quando il Boss cade, le tane si fermano per un giro.
+Z.4 Una sola Capitale. Se cade la Capitale la partita è finita. Città nuove non ne puoi fare: compri solo Accampamenti, per schierare le truppe più lontano, e non si trasformano in Città.
 
-Z.5 Movimento. Ogni zombi va verso la truppa o l'edificio del giocatore più vicino e lo colpisce quando ci arriva. Gli zombi camminano solo sulla terra; fiumi e laghi li attraversano a guado, a metà velocità. Le mura li fermano (e le colpiscono), le mine scoppiano.
+### Gli zombi
 
-Z.6 Elicotteri. Zombi e Corridori colpiscono gli Elicotteri quando li raggiungono (gli Elicotteri volano bassi per sparare). Giganti e Boss lanciano sassi agli Elicotteri fino a 2 cm, invece di camminare. Un Elicottero abbattuto non diventa zombi.
+Z.5 Le tane. Escono dalle tane, che nascono lontano dalla Capitale, dove possono arrivare da te a piedi. Sono 3 all’inizio, 4 dall’ondata 10 e 5 dall’ondata 20, con 8.000 di vita ciascuna. Se ne distruggi una prendi 20.000 soldi, però dopo 3 giri ne nasce un’altra.
 
-Z.7 Contagio. Un Soldato ucciso da uno zombi si rialza come Zombi; un Carrarmato distrutto da uno zombi si rialza come Gigante.
+Z.6 Le ondate. A ogni giro, finito il tuo turno, arriva un’ondata. Gli Zombi sono 1 più la metà del numero dell’ondata; dalla 4 si aggiungono i Corridori, dalla 6 i Giganti. Ogni 10 ondate c’è il Boss, con 15.000 di vita all’ondata 10, 30.000 alla 20 e così via; quando lo abbatti, le tane si fermano per un giro. Al livello Facile gli zombi sono il 70% del Normale, al Difficile il 140%.
+
+Esempio: All’ondata 8, a livello Normale, escono 5 Zombi, 3 Corridori e 1 Gigante. A livello Difficile sono 7 Zombi, 4 Corridori e 1 Gigante.
 Zombi | Vita | Danno | Portata (cm) | Velocità (cm) | Soldi se lo uccidi
 Zombi | 150 | 40 | 0,6 | 1 | 1.000
 Corridore | 80 | 30 | 0,6 | 3 | 1.500
 Gigante | 2.500 | 600 (doppio sugli edifici) | 0,8 | 0,7 | 8.000
 Boss | 15.000 | 2.000 (doppio sugli edifici) | 1 | 0,9 | 50.000
 
-Z.8 Soldi. Si compra solo con i soldi, che si spostano all'istante tra le città del giocatore. La Capitale rende 5.000 soldi a ogni giro; ogni zombi ucciso ne vale un po'. Non ci sono Banco, miniere e materiali.
+Z.7 Come si muovono. Ogni zombi va verso la tua truppa o il tuo edificio più vicino e lo colpisce appena ci arriva. Cammina solo sulla terra, ma fiumi e laghi li attraversa a guado, a metà velocità. I terreni difficili lo rallentano poco: uno Zombi fa 1 cm in Pianura, 0,8 in Montagna e 0,6 in Alta montagna. Le tue mura lo fermano finché non le butta giù, e le mine gli scoppiano sotto i piedi.
 
-Z.9 Capitale unica. Non si possono comprare Città, solo Accampamenti (per schierare le truppe più lontano), che non diventano Città: la Capitale è unica. Quando la Capitale cade, la partita è finita.
+Z.8 Contagio. Un Soldato ucciso da uno zombi si rialza come Zombi, un Carrarmato come Gigante.
+
+Z.9 Elicotteri. Zombi e Corridori arrivano anche agli Elicotteri, che per sparare volano bassi. Giganti e Boss, se ne hanno uno entro 2 cm, invece di camminare gli tirano un sasso. Un Elicottero abbattuto non diventa zombi.
+
+### Soldi e difese
+
+Z.10 I soldi. Paghi tutto in soldi: Banco, miniere e materiali non ci sono. La Capitale ne rende 5.000 a ogni giro, il resto lo guadagni uccidendo zombi e distruggendo tane. I soldi passano istantaneamente dalla Capitale agli Accampamenti e viceversa.
 Cosa | Prezzo
 Soldato | 3.000
 Carrarmato | 25.000
@@ -1069,71 +1212,96 @@ Congelamento | 10.000
 Bomba | 15.000
 Superbomba | 60.000
 
-Z.10 Mosse e spari. Mosse e spari: 3 mosse (una in più ogni 10 ondate) e 5 spari (uno in più ogni 5 ondate). La Bomba colpisce tutto entro 0,6 cm dal punto toccato, senza radioattività.
+Z.11 Bomba. Contro le orde la Bomba è diversa: colpisce tutto entro 0,6 cm dal punto che tocchi, senza lasciare radioattività.
 
-Z.11 Mine e congelamento. Si possono avere al massimo 8 mine posate insieme. Il congelamento ferma Zombi e Corridori per 2 giri, ma Giganti e Boss (troppo grossi) solo per 1.
+Z.12 Mine e Congelamento. Sulla mappa puoi avere al massimo 8 mine insieme. Il Congelamento ferma Zombi e Corridori per 2 giri, ma Giganti e Boss sono troppo grossi e restano fermi per 1 solo.
 
-Z.12 Trofeo. Trofeo Ultimo umano: superare 100 ondate con il livello Normale o Difficile.
+Z.13 Trofeo. Se superi 100 ondate a livello Normale o Difficile vinci il trofeo «Ultimo umano».
 
 ## 🏛️ Modalità Damamondo Classico
 
-C.1 Che cos’è. Damamondo com’era prima dei biomi speciali e delle miniere. Valgono le regole di Damamondo, con le differenze di questo capitolo.
+C.1 Che cos’è. È Damamondo com’era all’inizio, prima delle miniere e dei biomi speciali. Montagne e fiumi sono pericolosi, perché ogni volta che ci entri peschi una carta. Valgono le regole di Damamondo, tranne dove questo capitolo dice altro.
 
-C.2 Mappa. Si gioca sulla mappa originale oppure su una mappa generata con soli cinque biomi: Pianura, Mare, Fiumi e laghi, Montagna e Alta montagna. Non ci sono vulcani.
+C.2 Mappa. Giochi sulla mappa originale, oppure su una generata con cinque biomi: Pianura, Mare, Fiumi e laghi, Montagna e Alta montagna. Vulcani non ce ne sono.
 
-C.3 Cosa non c’è. Non esistono miniere, minerali, Banco, bacche, Coltivazioni, Aeroporti, strade, Carro, Nave Carro e Aereo Carro. Le pozioni sono solo Stipendio+, Velocità e Curacittà.
+C.3 Cosa non c’è. Miniere, minerali, Banco, bacche, Coltivazioni, Aeroporti, strade, Carro, Nave Carro e Aereo Carro non esistono: tutto si paga in soldi. Le pozioni sono quattro, Stipendio+, Velocità, Curacittà e Congelamento.
 
-C.4 Kit. Un solo kit, uguale per tutti: la Capitale, 30.000 soldi, 2 Soldati, 10 Porti e 5 pezzi di ponte liv. 1.
+C.4 Kit. Il kit è uno solo, uguale per tutti: la Capitale, 30.000 soldi, 2 Soldati, 10 Porti e 5 pezzi di ponte liv. 1.
 
-C.5 Soldi. I soldi si spostano all’istante tra le città del giocatore (Capitale, Città e Accampamenti), e si spende da qualsiasi città. La Capitale deve però tenere sempre più della metà dei soldi del giocatore. Se una città viene distrutta, i soldi che c’erano dentro vanno perduti.
+### Il turno
 
-C.6 Rendita. La Capitale rende 20.000 soldi e ogni Città 10.000 soldi, ogni 10 giri.
+C.5 Limiti. Movimenti e spari crescono andando avanti con i giri, ma con numeri un po’ diversi da quelli di Damamondo.
+Giri | Movimenti | Spari
+1–4 | 1 | 1
+5–10 | 2 | 1
+11–15 | 3 | 2
+16–20 | 5 | 5
+21 e oltre | 8 | 8
 
-C.7 Schieramento. Soldati, Elicotteri e Carrarmati nascono da Capitale, Città e Accampamenti, le Navi dai Porti.
-Truppa | Gittata (cm) | Danno | Vita | Velocità (cm) | Costo
-Soldato | 2 | 70 | 100 | 2 | 1.000
-Nave | 3 | 500 | 3.500 | 3 | 5.000
-Elicottero | 3 | 160 | 2.000 | 3 | 7.000
-Carrarmato | 3 | 1.500 | 7.000 | 1 | 15.000
-Sottomarino | 3 | 500 | 1.500 | 3 | 3.000
+C.6 Bomba e Superbomba. Una Superbomba vale 5 spari. La Bomba ne vale 3, come in Damamondo.
 
-C.8 Biomi. A terra la velocità si divide per 2 in Montagna e per 4 in Alta montagna. Fiumi e laghi si attraversano anche a guado, a velocità dimezzata (Soldato 1 cm, Carrarmato 0,5 cm); sui ponti si va a velocità piena. In Montagna e in Alta montagna la gittata non cambia.
-Edificio o arma | Costo | Note
+### Soldi e città
+
+C.7 Dove stanno i soldi. I soldi passano istantaneamente da una tua città all’altra (Capitale, Città e Accampamenti), e puoi pagare da quella che vuoi. La Capitale però deve tenere sempre più della metà dei tuoi soldi. Il fondo minimo nelle Città qui non c’è.
+
+C.8 Rendita. Ogni 10 giri la Capitale rende 20.000 soldi e ogni Città 10.000.
+
+C.9 Città e Capitale distrutte. Se ti distruggono una città perdi i soldi che c’erano dentro. Quando cade la Capitale, il suo posto lo prende la tua Città più ricca; se non hai Città sei eliminato, anche se ti restano degli Accampamenti.
+
+### Le truppe
+
+C.10 Schieramento. Soldati, Elicotteri e Carrarmati nascono da Capitale, Città e Accampamenti, le Navi dai Porti.
+Truppa | Gittata (cm) | Danno | Vita | Costo
+Soldato | 2 | 70 | 100 | 1.000
+Nave | 3 | 500 | 3.500 | 5.000
+Elicottero | 3 | 160 | 2.000 | 7.000
+Carrarmato | 3 | 1.500 | 7.000 | 15.000
+Sottomarino | 3 | 500 | 1.500 | 3.000
+
+C.11 I biomi. A terra la velocità si divide per 2 in Montagna e per 4 in Alta montagna; gittata e danno non cambiano mai. Fiumi e laghi li attraversi anche a guado, a metà velocità, ma peschi una carta. Sul ponte vai a velocità piena e non peschi niente.
+Velocità (cm per turno) | Soldato | Nave | Elicottero | Carrarmato | Sottomarino
+Pianura | 2 | – | 3 | 1 | –
+Montagna | 1 | – | 3 | 0,5 | –
+Alta montagna | 0,5 | – | 3 | 0,25 | –
+Fiume / lago | 1 | 3 | 3 | 0,5 | 3
+Mare | – | 3 | 3 | – | 3
+
+C.12 Sottomarino. Nasce in acqua entro 1 cm da una tua città, senza bisogno del Porto, e va dappertutto: mare, fiumi e laghi. È nascosto agli avversari, che lo vedono solo quando spara (fino al tuo turno successivo) o quando una loro Nave gli arriva entro 2 cm. Chi lo vede può colpirlo con qualsiasi truppa. Porta 20 punti truppa e non entra nelle flotte.
+
+### Edifici, armi e pozioni
+
+Cosa | Costo | Note
 Città | 10.000 | vita 10.000
-Accampamento | 5.000 | serve a schierare truppe
-Porto | 5.000 |
-Pezzo di ponte liv. 1 | 1.000 | 1 cm
+Accampamento | 5.000 | vita 5.000; serve a schierare truppe
+Porto | 5.000 | vita 5.000
+Pezzo di ponte liv. 1 | 1.000 | 1 cm; attraversa fiumi e laghi
 Miglioramento ponte | 1.000 | porta al liv. 2 un pezzo (1 cm) di un ponte già costruito: sopra passano i Carrarmati, sotto le Navi
+Pezzo di muro | 2.000 | 1 cm; vita 2.000
+5 miglioramenti di muro | 12.000 | ogni pezzo migliorato ha 500 di vita in più e un congelamento dentro
+Mina | 5.000 | 1.000 di danno a ogni truppa
+Miglioramento mina | 2.000 | la mina colpisce anche gli Elicotteri
 Bomba | 25.000 | danno 2.500
-Superbomba | 100.000 | danno 10.000; area radioattiva per 5 giri, 100 danni a turno a chi ci resta dentro
-Stipendio+ | 4.000 |
-Velocità | 2.000 |
-Curacittà | 1.000 |
-Congelamento | 3.000 | pozione: in un punto qualsiasi, tutte le truppe entro 2 cm (anche le tue) ferme per 2 giri
-Mina | 5.000 | nascosta; miglioramento 2.000 per colpire anche gli Elicotteri
-Pezzo di muro | 2.000 | 1 cm, vita 2.000; 5 miglioramenti 12.000
+Superbomba | 100.000 | danno 10.000; lascia per 5 giri un’area radioattiva, che toglie 100 di vita a turno a chi ci resta dentro
+Stipendio+ | 4.000 | per 1 turno tre truppe o eserciti, scelti da te, fanno danni doppi
+Velocità | 2.000 | una truppa o un esercito fa 1 cm in più; dove il terreno la rallenta, invece, la velocità raddoppia
+Curacittà | 1.000 | ridà 1.000 punti vita a un Accampamento, 2.000 a una Città, 4.000 alla Capitale
+Congelamento | 3.000 | ferma per 2 giri tutte le truppe entro 2 cm da un punto
 
-### Congelamento, mine, Sottomarino e mura
+C.13 Congelamento. Scegli un punto qualsiasi della mappa: le truppe entro 2 cm, anche le tue, per 2 giri non si muovono, non sparano e non salgono o scendono dai mezzi. Colpirle però si può.
 
-C.9 Congelamento. Si sceglie un punto qualsiasi della mappa: tutte le truppe, tue e avversarie, entro 2 cm (un cerchio di 4 cm) non possono fare niente per 2 giri: niente movimento, niente spari, non salgono e non scendono dai mezzi. Possono però essere colpite.
+C.14 Mine. La mina la compri in una città e la posi entro 1 cm da una tua truppa, sulla terra o in acqua. Gli avversari non la vedono. Quando un loro esercito passa o si ferma entro 0,75 cm, si blocca lì e ogni sua truppa subisce 1.000 di danno, come le altre truppe avversarie nel cerchio; poi la mina sparisce. Le tue truppe non la fanno esplodere, e gli Elicotteri ci passano sopra se non l’hai migliorata.
 
-C.10 Mine. Si compra in una città e va nella riserva; si posa entro 1 cm da una propria truppa, sulla terra o in acqua, ed è nascosta agli avversari. Quando un esercito avversario passa o si ferma entro 0,75 cm dalla mina (un cerchio di 1,5 cm), si ferma lì e ogni sua truppa subisce 1.000 danni (anche le altre truppe avversarie nel cerchio); poi la mina sparisce. Le truppe del proprietario non la fanno esplodere. Gli Elicotteri ci passano sopra, a meno che la mina sia migliorata.
+C.15 Mura. Le mura le compri a pezzi da 1 cm e le posi toccando l’inizio e la fine, al massimo 5 cm alla volta, nel tuo territorio e mai sull’acqua. Bloccano le truppe di terra avversarie; passano invece le tue, gli Elicotteri e chi va per mare. Oltre il muro si può sparare, ma chi sta al riparo prende metà danno. Ogni pezzo si colpisce come un edificio e quando crolla apre un varco.
 
-C.11 Sottomarino. Nasce in acqua entro 1 cm da una propria città, senza bisogno del Porto, e va dappertutto: mare, fiumi e laghi. È nascosto agli avversari: si vede quando spara (fino al suo turno successivo) e dalle Navi nemiche entro 2 cm. Lo può colpire qualsiasi truppa che lo vede. Porta 20 punti truppa e non entra nelle flotte.
-
-C.12 Mura. Si comprano a pezzi da 1 cm e si posano toccando l’inizio e la fine (al massimo 5 cm alla volta), nel proprio territorio e non sull’acqua. Bloccano le truppe di terra avversarie; le proprie truppe, gli Elicotteri e le truppe di mare passano. Si spara oltre i muri. Ogni pezzo si colpisce come un edificio e, quando crolla, apre un varco.
-
-C.13 Mura migliorate. I miglioramenti (ponte, muro, mina) si comprano in una città come le pozioni e si usano toccando la cosa già costruita. Con 12.000 si hanno 5 miglioramenti di muro: ogni pezzo migliorato ha 500 di vita in più e, quando crollano, liberano un congelamento. Il proprietario può anche farli scattare quando vuole con un pulsante: il pezzo crolla e congela tutto entro 2 cm.
-
-C.14 Capitale distrutta. Se la Capitale viene distrutta, diventa Capitale la Città più ricca del giocatore.
+C.16 Miglioramenti. I miglioramenti di ponti, mura e mine li compri in una città come le pozioni, poi tocchi la cosa già costruita. Quando un pezzo di muro migliorato crolla, il congelamento che ha dentro ferma tutte le truppe entro 2 cm. Puoi anche farlo scattare tu quando vuoi, con un pulsante: il pezzo viene giù e congela.
 
 ### Le carte
 
-C.15 Carte dei giri. All’inizio di ogni 5° giro si pesca una carta dal mazzo «5 giri», e di ogni 10° giro dal mazzo «10 giri» (al 10°, 20°… si pescano tutte e due). Valgono per tutti.
+C.17 Carte dei giri. All’inizio di ogni 5° giro il gioco pesca una carta dal mazzo «5 giri», e all’inizio di ogni 10° una dal mazzo «10 giri» (al 10°, al 20° e così via escono tutte e due). Valgono per tutti.
 
-C.16 Carte dei biomi. Ogni volta che una truppa o un esercito si muove dentro la Montagna, l’Alta montagna o un fiume/lago (non sui ponti) si pesca una carta del mazzo di quel bioma, anche se ci era già: una carta per ogni bioma attraversato nella mossa. Le truppe volanti non pescano. Dopo una carta la mossa non si può annullare.
+C.18 Carte dei biomi. Ogni volta che una truppa o un esercito si muove dentro la Montagna, l’Alta montagna o un fiume o lago (non sui ponti) peschi una carta del mazzo di quel bioma, anche se ci era già. Se nella stessa mossa attraversi più biomi, ne peschi una per ognuno. Gli Elicotteri da soli non pescano. Dopo una carta la mossa non si può annullare.
 
-C.17 Mazzo. Le carte tornano nel mazzo: ogni volta se ne pesca una a caso. Le percentuali si arrotondano per difetto, ma valgono i minimi scritti sulla carta (se le truppe sono meno del minimo, le subiscono tutte).
+C.19 Mazzi e percentuali. Ogni carta torna nel suo mazzo, quindi può uscire di nuovo. Le percentuali si arrotondano per difetto, ma valgono i minimi scritti sulla carta: se le truppe sono meno del minimo, le perdi tutte.
 Mazzo | Carta
 5 giri | c’è una grande pioggia: per i prossimi 3 giri la gittata di tutte le truppe diminuisce del 50%.
 5 giri | c’è un vento fortissimo: per 3 giri gli Elicotteri vanno a metà velocità.

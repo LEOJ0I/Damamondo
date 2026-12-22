@@ -253,9 +253,12 @@
       { title: TA, text: '…la nebbia scende sul ghiacciaio: il 10% delle truppe dell’esercito si perde e scompare (almeno 1 truppa).', play: deathCard(10, 1, 'scompare') })
   };
   // il testo delle regole: art(testo, titolo) è quello del regolamento che lo usa
+  // (gli anni degli scenari con le Alpi vengono da js/scenario.js)
   DM.mountainRules = (mode, art) => {
     const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
-    return art('Negli scenari con le Alpi una cresta di Alta montagna va dalle Alpi Marittime alle Alpi Giulie: per passare dalla Gallia (o dalla Francia, dalla Svizzera, dalla Germania) alla pianura del Po bisogna attraversarla. Restano aperte solo la costa ligure e la porta di Lubiana. Se in Nuova partita si sceglie «Carte della montagna: Sì» (è già scelto), ogni volta che un esercito di terra entra in Alta montagna (o ci si muove dentro) pesca una carta da questo mazzo; le carte tornano nel mazzo.', 'Carte della montagna') +
+    const years = DM.SCENARIOS ? DM.SCENARIOS.filter(s => !s.lab && DM.scenAlps(s.id) && (s.era || 'normale') === mode).map(s => DM.SCEN_DATES[s.id][0]).map(y => y < 0 ? -y + ' a.C.' : '' + y) : [];
+    const which = years.length > 1 ? 'Negli scenari con le Alpi (' + years.slice(0, -1).join(', ') + ' e ' + years[years.length - 1] + ')' : years.length ? 'Nello scenario del ' + years[0] : 'Negli scenari con le Alpi';
+    return art(which + ' una cresta di Alta montagna va dalle Alpi Marittime alle Alpi Giulie. Per scendere nella pianura del Po ' + (mode === 'antica' ? 'dalla Gallia' : 'dalla Francia, dalla Svizzera o dalla Germania') + ' devi attraversarla, oppure passare dalla costa ligure o dalla porta di Lubiana, che restano aperte. In «Nuova partita» trovi «Carte della montagna», già su Sì: con quelle, ogni volta che un tuo esercito di terra entra in Alta montagna o ci si muove dentro peschi una carta, che poi torna nel mazzo.', 'Carte della montagna') +
       '<ul>' + (DM.MOUNTAIN_CARDS[mode] || DM.MOUNTAIN_CARDS.normale).map(c => '<li>' + cap(c.text.replace(/^…/, '')) + '</li>').join('') + '</ul>';
   };
   // le carte della montagna valgono solo negli scenari che le hanno (G.mcards), fuori dal Classico, per l'Alta montagna
@@ -471,44 +474,50 @@
 
   // ---- il regolamento del Classico (si legge nel menu Regole solo dopo averlo sbloccato) ----
   DM.classicRulesHTML = function () {
-    const n = DM.fmtN, T = C.TROOPS, K = C.KITS[0];
-    const table = (head, rows) => '<div class="tw"><table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
-      rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
-    let an = 0;
-    const art = (text, title) => `<p class="art"><b>C.${++an}</b> ${title ? `<b>${title}.</b> ` : ''}${text}</p>`;
-    const sp = v => String(v).replace('.', ',');
+    const { art, table, n, dec } = DM.ruleBook('C'), T = C.TROOPS, K = C.KITS[0], keys = 'SNETU'.split('');
+    const euro = k => n(C.COST[k][0].m), S = CLASSIC_SCALARS, hp = C.BUILDING_HP;
+    // le fasce dei limiti (giri in cui movimenti e spari restano uguali)
+    const lim = [];
+    for (let r = 1; r <= 40; r++) { const l = lim[lim.length - 1]; if (l && l.m === S.moveLimit(r) && l.s === S.shotLimit(r)) l.b = r; else lim.push({ a: r, b: r, m: S.moveLimit(r), s: S.shotLimit(r) }); }
+    const speed = (k, b) => { const t = T[k]; return t.kind === 'air' ? dec(t.air) : t.kind === 'land' ? (b === 'S' ? '–' : dec(t.land[b])) : b === 'S' ? dec(t.sea) : b === 'F' ? dec(t.river) : '–'; };
     return '<section class="rule" id="regC"><h3>🏛️ Modalità Damamondo Classico</h3>' +
-      art('Damamondo com’era prima dei biomi speciali e delle miniere. Valgono le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
-      art('Si gioca sulla mappa originale oppure su una mappa generata con soli cinque biomi: Pianura, Mare, Fiumi e laghi, Montagna e Alta montagna. Non ci sono vulcani.', 'Mappa') +
-      art('Non esistono miniere, minerali, Banco, bacche, Coltivazioni, Aeroporti, strade, Carro, Nave Carro e Aereo Carro. Le pozioni sono solo Stipendio+, Velocità e Curacittà.', 'Cosa non c’è') +
-      art(`Un solo kit, uguale per tutti: la Capitale, ${n(K.money)} soldi, ${K.S} Soldati, ${K.porto} Porti e ${K.ponte1} pezzi di ponte liv. 1.`, 'Kit') +
-      art('I soldi si spostano all’istante tra le città del giocatore (Capitale, Città e Accampamenti), e si spende da qualsiasi città. La Capitale deve però tenere sempre <b>più della metà</b> dei soldi del giocatore. Se una città viene distrutta, i soldi che c’erano dentro vanno perduti.', 'Soldi') +
-      art(`La Capitale rende ${n(C.INCOME.cap)} soldi e ogni Città ${n(C.INCOME.citta)} soldi, ogni 10 giri.`, 'Rendita') +
+      art('È Damamondo com’era all’inizio, prima delle miniere e dei biomi speciali. Montagne e fiumi sono pericolosi, perché ogni volta che ci entri peschi una carta. Valgono le regole di Damamondo, tranne dove questo capitolo dice altro.', 'Che cos’è') +
+      art('Giochi sulla mappa originale, oppure su una generata con cinque biomi: Pianura, Mare, Fiumi e laghi, Montagna e Alta montagna. Vulcani non ce ne sono.', 'Mappa') +
+      art('Miniere, minerali, Banco, bacche, Coltivazioni, Aeroporti, strade, Carro, Nave Carro e Aereo Carro non esistono: tutto si paga in soldi. Le pozioni sono quattro, Stipendio+, Velocità, Curacittà e Congelamento.', 'Cosa non c’è') +
+      art(`Il kit è uno solo, uguale per tutti: la Capitale, ${n(K.money)} soldi, ${K.S} Soldati, ${K.porto} Porti e ${K.ponte1} pezzi di ponte liv. 1.`, 'Kit') +
+      '<h4>Il turno</h4>' +
+      art('Movimenti e spari crescono andando avanti con i giri, ma con numeri un po’ diversi da quelli di Damamondo.', 'Limiti') +
+      table(['Giri', 'Movimenti', 'Spari'], lim.map((l, i) => [i === lim.length - 1 ? l.a + ' e oltre' : l.a + '–' + l.b, l.m, l.s])) +
+      art(`Una Superbomba vale <b>${C.BOMB.superbomba.shots} spari</b>. La Bomba ne vale ${C.BOMB.bomba.shots}, come in Damamondo.`, 'Bomba e Superbomba') +
+      '<h4>Soldi e città</h4>' +
+      art('I soldi passano istantaneamente da una tua città all’altra (Capitale, Città e Accampamenti), e puoi pagare da quella che vuoi. La Capitale però deve tenere sempre <b>più della metà</b> dei tuoi soldi. Il fondo minimo nelle Città qui non c’è.', 'Dove stanno i soldi') +
+      art(`Ogni 10 giri la Capitale rende ${n(C.INCOME.cap)} soldi e ogni Città ${n(C.INCOME.citta)}.`, 'Rendita') +
+      art('Se ti distruggono una città perdi i soldi che c’erano dentro. Quando cade la Capitale, il suo posto lo prende la tua Città più ricca; se non hai Città sei eliminato, anche se ti restano degli Accampamenti.', 'Città e Capitale distrutte') +
+      '<h4>Le truppe</h4>' +
       art('Soldati, Elicotteri e Carrarmati nascono da Capitale, Città e Accampamenti, le Navi dai Porti.', 'Schieramento') +
-      table(['Truppa', 'Gittata (cm)', 'Danno', 'Vita', 'Velocità (cm)', 'Costo'], 'SNETU'.split('').map(k => {
-        const t = T[k];
-        return [t.name, t.range, n(t.dmg), n(t.hp), t.kind === 'land' ? t.land.P : t.kind === 'sea' ? t.sea : t.air, n(C.COST[k][0].m)];
-      })) +
-      art(`A terra la velocità si divide per 2 in Montagna e per 4 in Alta montagna. Fiumi e laghi si attraversano anche a guado, a velocità dimezzata (Soldato ${sp(T.S.land.F)} cm, Carrarmato ${sp(T.T.land.F)} cm); sui ponti si va a velocità piena. In Montagna e in Alta montagna la gittata non cambia.`, 'Biomi') +
-      table(['Edificio o arma', 'Costo', 'Note'], [
-        ['Città', n(C.COST.citta[0].m), 'vita ' + n(C.BUILDING_HP.citta)], ['Accampamento', n(C.COST.acc[0].m), 'serve a schierare truppe'], ['Porto', n(C.COST.porto[0].m), ''],
-        ['Pezzo di ponte liv. 1', n(C.COST.ponte1[0].m), '1 cm'], ['Miglioramento ponte', n(C.COST.upg_ponte[0].m), 'porta al liv. 2 un pezzo (1 cm) di un ponte già costruito: sopra passano i Carrarmati, sotto le Navi'],
-        ['Bomba', n(C.COST.bomba[0].m), 'danno ' + n(C.BOMB.bomba.dmg)], ['Superbomba', n(C.COST.superbomba[0].m), 'danno ' + n(C.BOMB.superbomba.dmg) + '; area radioattiva per ' + C.BOMB.superbomba.radTurns + ' giri, ' + C.BOMB.superbomba.radDmg + ' danni a turno a chi ci resta dentro'],
-        ['Stipendio+', n(C.COST.poz_stipendio[0].m), ''], ['Velocità', n(C.COST.poz_velocita[0].m), ''], ['Curacittà', n(C.COST.poz_curacitta[0].m), ''],
-        ['Congelamento', n(C.COST.poz_congela[0].m), 'pozione: in un punto qualsiasi, tutte le truppe entro 2 cm (anche le tue) ferme per 2 giri'],
-        ['Mina', n(C.COST.mina[0].m), 'nascosta; miglioramento ' + n(C.COST.upg_mina[0].m) + ' per colpire anche gli Elicotteri'],
-        ['Pezzo di muro', n(C.COST.muro[0].m), '1 cm, vita ' + n(C.WALL.hp) + '; 5 miglioramenti ' + n(C.COST.upg_muro[0].m)]]) +
-      '<h4>Congelamento, mine, Sottomarino e mura</h4>' +
-      art('Si sceglie un punto qualsiasi della mappa: tutte le truppe, tue e avversarie, entro 2 cm (un cerchio di 4 cm) non possono fare niente per 2 giri: niente movimento, niente spari, non salgono e non scendono dai mezzi. Possono però essere colpite.', 'Congelamento') +
-      art('Si compra in una città e va nella riserva; si posa entro 1 cm da una propria truppa, sulla terra o in acqua, ed è nascosta agli avversari. Quando un esercito avversario passa o si ferma entro 0,75 cm dalla mina (un cerchio di 1,5 cm), si ferma lì e ogni sua truppa subisce 1.000 danni (anche le altre truppe avversarie nel cerchio); poi la mina sparisce. Le truppe del proprietario non la fanno esplodere. Gli Elicotteri ci passano sopra, a meno che la mina sia migliorata.', 'Mine') +
-      art('Nasce in acqua entro 1 cm da una propria città, senza bisogno del Porto, e va dappertutto: mare, fiumi e laghi. È nascosto agli avversari: si vede quando spara (fino al suo turno successivo) e dalle Navi nemiche entro 2 cm. Lo può colpire qualsiasi truppa che lo vede. Porta 20 punti truppa e non entra nelle flotte.', 'Sottomarino') +
-      art('Si comprano a pezzi da 1 cm e si posano toccando l’inizio e la fine (al massimo 5 cm alla volta), nel proprio territorio e non sull’acqua. Bloccano le truppe di terra avversarie; le proprie truppe, gli Elicotteri e le truppe di mare passano. Si spara oltre i muri. Ogni pezzo si colpisce come un edificio e, quando crolla, apre un varco.', 'Mura') +
-      art('I miglioramenti (ponte, muro, mina) si comprano in una città come le pozioni e si usano toccando la cosa già costruita. Con 12.000 si hanno 5 miglioramenti di muro: ogni pezzo migliorato ha ' + C.WALL.up + ' di vita in più e, quando crollano, liberano un congelamento. Il proprietario può anche farli scattare quando vuole con un pulsante: il pezzo crolla e congela tutto entro 2 cm.', 'Mura migliorate') +
-      art('Se la Capitale viene distrutta, diventa Capitale la Città più ricca del giocatore.', 'Capitale distrutta') +
+      table(['Truppa', 'Gittata (cm)', 'Danno', 'Vita', 'Costo'], keys.map(k => [T[k].name, dec(T[k].range), n(T[k].dmg), n(T[k].hp), euro(k)])) +
+      art('A terra la velocità si divide per 2 in Montagna e per 4 in Alta montagna; gittata e danno non cambiano mai. Fiumi e laghi li attraversi anche a guado, a metà velocità, ma peschi una carta. Sul ponte vai a velocità piena e non peschi niente.', 'I biomi') +
+      table(['Velocità (cm per turno)', ...keys.map(k => T[k].name)], [['Pianura', 'P'], ['Montagna', 'M'], ['Alta montagna', 'A'], ['Fiume / lago', 'F'], ['Mare', 'S']].map(([name, b]) => [name, ...keys.map(k => speed(k, b))])) +
+      art(`Nasce in acqua entro 1 cm da una tua città, senza bisogno del Porto, e va dappertutto: mare, fiumi e laghi. È <b>nascosto agli avversari</b>, che lo vedono solo quando spara (fino al tuo turno successivo) o quando una loro Nave gli arriva entro 2 cm. Chi lo vede può colpirlo con qualsiasi truppa. Porta ${DM.EXTRA_NORMAL ? DM.EXTRA_NORMAL.TROOP_CAP.U : DM.TROOP_CAP.U} punti truppa e non entra nelle flotte.`, 'Sottomarino') +
+      '<h4>Edifici, armi e pozioni</h4>' +
+      table(['Cosa', 'Costo', 'Note'], [
+        ['Città', euro('citta'), 'vita ' + n(hp.citta)], ['Accampamento', euro('acc'), 'vita ' + n(hp.acc) + '; serve a schierare truppe'], ['Porto', euro('porto'), 'vita ' + n(hp.porto)],
+        ['Pezzo di ponte liv. 1', euro('ponte1'), '1 cm; attraversa fiumi e laghi'], ['Miglioramento ponte', euro('upg_ponte'), 'porta al liv. 2 un pezzo (1 cm) di un ponte già costruito: sopra passano i Carrarmati, sotto le Navi'],
+        ['Pezzo di muro', euro('muro'), '1 cm; vita ' + n(C.WALL.hp)], ['5 miglioramenti di muro', euro('upg_muro'), 'ogni pezzo migliorato ha ' + n(C.WALL.up) + ' di vita in più e un congelamento dentro'],
+        ['Mina', euro('mina'), '1.000 di danno a ogni truppa'], ['Miglioramento mina', euro('upg_mina'), 'la mina colpisce anche gli Elicotteri'],
+        ['Bomba', euro('bomba'), 'danno ' + n(C.BOMB.bomba.dmg)], ['Superbomba', euro('superbomba'), 'danno ' + n(C.BOMB.superbomba.dmg) + '; lascia per ' + C.BOMB.superbomba.radTurns + ' giri un’area radioattiva, che toglie ' + C.BOMB.superbomba.radDmg + ' di vita a turno a chi ci resta dentro'],
+        ['Stipendio+', euro('poz_stipendio'), 'per 1 turno tre truppe o eserciti, scelti da te, fanno danni doppi'],
+        ['Velocità', euro('poz_velocita'), 'una truppa o un esercito fa 1 cm in più; dove il terreno la rallenta, invece, la velocità raddoppia'],
+        ['Curacittà', euro('poz_curacitta'), 'ridà 1.000 punti vita a un Accampamento, 2.000 a una Città, 4.000 alla Capitale'],
+        ['Congelamento', euro('poz_congela'), 'ferma per 2 giri tutte le truppe entro 2 cm da un punto']]) +
+      art('Scegli un punto qualsiasi della mappa: le truppe entro 2 cm, anche le tue, per 2 giri non si muovono, non sparano e non salgono o scendono dai mezzi. Colpirle però si può.', 'Congelamento') +
+      art('La mina la compri in una città e la posi entro 1 cm da una tua truppa, sulla terra o in acqua. Gli avversari non la vedono. Quando un loro esercito passa o si ferma entro 0,75 cm, si blocca lì e ogni sua truppa subisce 1.000 di danno, come le altre truppe avversarie nel cerchio; poi la mina sparisce. Le tue truppe non la fanno esplodere, e gli Elicotteri ci passano sopra se non l’hai migliorata.', 'Mine') +
+      art(`Le mura le compri a pezzi da 1 cm e le posi toccando l’inizio e la fine, al massimo ${C.WALL.max} cm alla volta, nel tuo territorio e mai sull’acqua. Bloccano le truppe di terra avversarie; passano invece le tue, gli Elicotteri e chi va per mare. Oltre il muro si può sparare, ma chi sta al riparo prende metà danno. Ogni pezzo si colpisce come un edificio e quando crolla apre un varco.`, 'Mura') +
+      art('I miglioramenti di ponti, mura e mine li compri in una città come le pozioni, poi tocchi la cosa già costruita. Quando un pezzo di muro migliorato crolla, il congelamento che ha dentro ferma tutte le truppe entro 2 cm. Puoi anche farlo scattare tu quando vuoi, con un pulsante: il pezzo viene giù e congela.', 'Miglioramenti') +
       '<h4>Le carte</h4>' +
-      art('All’inizio di ogni 5° giro si pesca una carta dal mazzo «5 giri», e di ogni 10° giro dal mazzo «10 giri» (al 10°, 20°… si pescano tutte e due). Valgono per tutti.', 'Carte dei giri') +
-      art('Ogni volta che una truppa o un esercito si muove dentro la Montagna, l’Alta montagna o un fiume/lago (non sui ponti) si pesca una carta del mazzo di quel bioma, anche se ci era già: una carta per ogni bioma attraversato nella mossa. Le truppe volanti non pescano. Dopo una carta la mossa non si può annullare.', 'Carte dei biomi') +
-      art('Le carte tornano nel mazzo: ogni volta se ne pesca una a caso. Le percentuali si arrotondano per difetto, ma valgono i minimi scritti sulla carta (se le truppe sono meno del minimo, le subiscono tutte).', 'Mazzo') +
+      art('All’inizio di ogni 5° giro il gioco pesca una carta dal mazzo «5 giri», e all’inizio di ogni 10° una dal mazzo «10 giri» (al 10°, al 20° e così via escono tutte e due). Valgono per tutti.', 'Carte dei giri') +
+      art('Ogni volta che una truppa o un esercito si muove dentro la Montagna, l’Alta montagna o un fiume o lago (non sui ponti) peschi una carta del mazzo di quel bioma, anche se ci era già. Se nella stessa mossa attraversi più biomi, ne peschi una per ognuno. Gli Elicotteri da soli non pescano. Dopo una carta la mossa non si può annullare.', 'Carte dei biomi') +
+      art('Ogni carta torna nel suo mazzo, quindi può uscire di nuovo. Le percentuali si arrotondano per difetto, ma valgono i minimi scritti sulla carta: se le truppe sono meno del minimo, le perdi tutte.', 'Mazzi e percentuali') +
       table(['Mazzo', 'Carta'], [['5 giri', 'giri5'], ['10 giri', 'giri10'], ['Montagna', 'M'], ['Fiume/lago', 'F'], ['Alta montagna', 'A']]
         .flatMap(([name, k]) => DM.CARDS[k].map(c => [name, c.text.replace(/^…/, '')]))) +
       '</section>';

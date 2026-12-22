@@ -481,8 +481,13 @@ Proposte (da decidere):
 - Tolti il PDF del regolamento e `npm run pdf`: restano la pagina regole.html e il menu Regole.
 - **Tono:** si dà del tu, frasi normali, niente burocratese (skill anti AI slop). Le tabelle e i numeri degli articoli restano.
 - Le regole delle epoche stanno nei loro capitoli: per esempio il corpo a corpo e le macchine da assedio contro le mura
-  (DM.wallRules in js/rules.js) non sono più nel regolamento normale, dove quelle truppe non esistono.
-- Fatto: Damamondo normale. Da riscrivere con lo stesso tono: Classico, Antichità, Medioevo, Polvere da sparo e Zombie.
+  non sono più nel regolamento normale, dove quelle truppe non esistono.
+- Fatto: Damamondo normale, Classico, Antichità, Medioevo, Polvere da sparo e Zombie. I capitoli del 🧪 Laboratorio (Battaglia,
+  Assedio, Battaglie storiche, guerra e pace, Storia) si riscrivono quando escono dal Laboratorio.
+- Le tabelle delle epoche escono da un posto solo, `DM.ruleBook` in js/rules.js, e mostrano solo le truppe di quell'epoca: quelle
+  del Laboratorio (Grande Bombarda e simili) restano segrete. Ogni epoca dice anche quanto vale una truppa in un esercito,
+  quanto porta, quanto brucia e che cosa le fanno le bacche.
+- Il Classico ha i suoi limiti di movimenti e spari, scritti nel suo capitolo; lì la Superbomba vale 5 spari.
 
 ## Il menu (deciso il 16 dicembre)
 - Le epoche non sono più nella «Modalità»: si scelgono nella card «Epoca» (Moderna, Antichità, Medioevo, Polvere da
