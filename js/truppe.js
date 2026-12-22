@@ -45,7 +45,7 @@
       I: [{ m: 10000, r: { rame: 2, piombo: 2 } }],
       D: [{ m: 8000, r: { rame: 1 } }],
       k: [{ m: 8000, r: { ferro: 1000 } }],
-      Y: [{ m: 70000, r: { ferro: 2000, petrolio: 800, piombo: 5 } }],
+      Y: [{ m: 70000, r: { ferro: 2000, petrolio: 800, piombo: 5 } }, { m: 70000, r: { titanio: 500, petrolio: 800, piombo: 5 } }],   // 500 kg di titanio al posto di 2 t di ferro, come il Carro (22 dicembre)
       H: [{ m: 200000, r: { titanio: 2000, petrolio: 2500, piombo: 15 } }],
       m: [{ m: 90000, r: { ferro: 2000, petrolio: 1000, piombo: 12 } }],
       W: [{ m: 60000, r: { ferro: 1500, petrolio: 800, piombo: 8 } }],

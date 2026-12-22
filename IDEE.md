@@ -26,6 +26,8 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
   Catapulta cerchio 2 cm (300/150), Trabucco 1 cm (400/200), Cannone ovale 1×2 cm dietro il bersaglio (500/250), Drago 1,5 cm (600/300).
 - Assedio in collina: dentro le mura è Montagna, gittata doppia per chi tira da lontano.
 - Bot che difende migliorato.
+- **Strade più economiche** (20 dicembre), solo nel moderno (Damamondo normale e Regni): ogni tratto costa 10.000 soldi,
+  200 kg di ferro (prima 2 t) e 50 kg d'oro (prima 100). Le epoche restano come sono.
 
 ## Da decidere insieme
 - FATTO: in collina le macchine non raddoppiano più la gittata (sulla collina della città, di chiunque siano).
@@ -1151,6 +1153,35 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
 3c. **(deciso il 19 dicembre, cambia l'ordine del 18) Si va avanti con Regni**: Carcere e Patibolo, contentezza,
    leggi e rivolta, culture, religioni, governo e dinastie. Il 🗺️ generatore 7 e ⚖️ i kit (anche i ⛵ Navigatori)
    si fanno **alla fine, prima di allenare i bot** (punto 6). Vedi «🗺️ Il generatore 7 e ⚖️ i kit» qui sotto.
+3d. **La lista del 20 dicembre** (l'utente ha giocato una partita in Regni coi bot).
+   **FATTO il 22 dicembre:**
+   - La carta del terremoto (e del maremoto) dice quanti edifici per tipo («Miniera ×40») e scorre: OK si vede sempre.
+   - Sulla strada raddoppiano tutte le truppe di terra di Regni (prima solo Soldato e Carrarmato), mai il Carro; si può
+     toccare anche un punto in mezzo alla strada, non solo un edificio.
+   - Medico, Meccanico e Fante anticarro non lasciano più un Soldato quando muoiono.
+   - Ponti in Regni: sul livello 2 passa anche il Carro; sul livello 1 nessun mezzo (nemmeno quelli nuovi). Fuori da
+     Regni il Carro resta come prima.
+   - Una truppa che si fermava sul bordo del ponte non ripartiva più: corretto in tutte le modalità.
+   - **Cassa unica:** in Regni Porto e Aeroporto dentro una città usano la cassa della città. Quello che si costruisce
+     dentro una città lo paga la città, anche se lì vicino c'è un altro edificio.
+   - Via i pezzi di muro e il loro miglioramento dal negozio di Regni (le mura si fanno dallo zoom).
+   - Carro, Nave Carro e Aereo Carro (Damamondo normale e Regni): il petrolio serve anche nell'opzione col titanio
+     (500 kg, 1 t, 2,5 t, come nell'opzione col ferro).
+   - Il Carrarmato leggero si compra anche con 500 kg di titanio al posto delle 2 t di ferro.
+   **C'era già:** il cibo passa con le strade (le città collegate lo mettono insieme); 1 punto di carico = 2 t di cibo.
+   **DA DECIDERE** (chiesto dall'utente; tra parentesi la proposta di Claude, non ancora approvata):
+   - Fame delle truppe: all'utente non piace che muoiano, e nemmeno che diventino più deboli (frustrante).
+     (Proposta: niente punizioni, un premio: chi mangia recupera un po' di vita a ogni giro, chi non mangia no.)
+   - Contentezza dalla varietà del cibo (+5 per ogni tipo oltre il primo; **le 🦪 cozze +10 invece di +5**, deciso
+     dall'utente il 22 dicembre; il massimo era +15: con le cozze forse +20).
+   - Demolire gratis Miniere e altri edifici (con conferma, senza rimborso, quello che c'è dentro va perso).
+   - Meno soldi dal cibo (da 100 a 50 a tonnellata).
+   - Più edifici negli Accampamenti (Pozzo, Dispensa e Caserma, uno per tipo).
+   - Terremoto troppo forte: al terzo una Miniera muore (in Regni danneggia ma non distrugge: lascia 500 di vita).
+   - Officina: è forte, ma piace perché premia chi conquista invece di distruggere (lasciarla così).
+   - Un edificio come una Miniera dentro il confine della città è collegato da solo? (Sì dentro il confine; no con i
+     campi, che costano poco e sostituirebbero le strade.)
+   - Le carte degli eventi da rifare per Regni (dopo la rivolta, tutte insieme).
 4. Contentezza e classi sociali, leggi e rivolta: **ideate tutte a parole il 17 dicembre** (sono tre pezzi dello
    stesso meccanismo: ogni legge fa arrabbiare qualche classe, e le classi arrabbiate fanno le rivolte). Si
    costruiscono dopo l'Assedio: prima contentezza e leggi insieme, poi la rivolta. (Il 17 dicembre per un momento

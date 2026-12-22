@@ -38,7 +38,7 @@ test('Antichit√†: tabelle, legno, miniere; tornando al normale tutto torna com‚Ä
   assert.ok(DM.MATERIALS.includes('piombo') && !DM.MATERIALS.includes('legno'));
   assert.equal(DM.nameOf('bomba'), 'Bomba');
   assert.equal(DM.RANGE_BIOMES, 'T');
-  assert.deepEqual([DM.RANGE_MULT, DM.ROAD_COST.r], [{}, { ferro: 2000, oro: 100 }]);
+  assert.deepEqual([DM.RANGE_MULT, DM.ROAD_COST.r], [{}, { ferro: 200, oro: 50 }]);
   assert.ok(!DM.MATERIALS.includes('pietra'));
 });
 

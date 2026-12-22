@@ -142,9 +142,9 @@
     E: [{ m: 75e3, r: { petrolio: 1000, ferro: 2000, piombo: 4 } }],
     T: [{ m: 125e3, r: { titanio: 1000, petrolio: 1500, piombo: 10 } }],
     U: [{ m: 2e4, r: { petrolio: 500, piombo: 1, rame: 5 } }, { m: 2e4, r: { petrolio: 500, piombo: 1, ferro: 500 } }],   // 20.000 (dicembre 2026; prima 10.000: nascosto e troppo conveniente)
-    C: [{ m: 1e5, r: { titanio: 500 } }, { m: 1e5, r: { ferro: 2000, petrolio: 500 } }],
-    X: [{ m: 2e5, r: { titanio: 1000 } }, { m: 2e5, r: { ferro: 5000, petrolio: 1000 } }],
-    A: [{ m: 5e5, r: { titanio: 2500 } }, { m: 5e5, r: { ferro: 1e4, petrolio: 2500 } }],
+    C: [{ m: 1e5, r: { titanio: 500, petrolio: 500 } }, { m: 1e5, r: { ferro: 2000, petrolio: 500 } }],
+    X: [{ m: 2e5, r: { titanio: 1000, petrolio: 1000 } }, { m: 2e5, r: { ferro: 5000, petrolio: 1000 } }],
+    A: [{ m: 5e5, r: { titanio: 2500, petrolio: 2500 } }, { m: 5e5, r: { ferro: 1e4, petrolio: 2500 } }],
     citta: [{ m: 5e4, r: { argento: 500, ferro: 200 } }, { m: 5e4, r: { platino: 200, ferro: 200 } }],
     acc: [{ m: 5e3, r: {} }],
     porto: [{ m: 5e3, r: { petrolio: 200, rame: 1, piombo: 2 } }],
@@ -173,7 +173,7 @@
   DM.BRIDGE_HP = { 1: 5e3, 2: 1e4 };
   DM.WALL = { hp: 3000, up: 500, max: 5 };   // mura: vita di un pezzo, vita in più se migliorato, lunghezza massima di un tratto
   DM.UPG_PACK = { upg_muro: 5 };              // quanti miglioramenti si ricevono per ogni acquisto
-  DM.ROAD_COST = { m: 1e4, r: { ferro: 2000, oro: 100 } };
+  DM.ROAD_COST = { m: 1e4, r: { ferro: 200, oro: 50 } };   // prima 2 t di ferro e 100 kg d'oro (deciso il 19-20 dicembre)
   DM.ROAD_PIECE = 5;
 
   DM.BOMB = {

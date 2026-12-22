@@ -13,6 +13,22 @@
   DM.costsText = k => DM.COST[k].map(DM.costText).join(' oppure ');
   DM.mulCost = (o, n) => ({ m: o.m * n, r: Object.fromEntries(Object.entries(o.r).map(e => [e[0], e[1] * n])) });
 
+  // La cassa di un edificio. 👑 Regni: gli edifici dentro una città (Porto, Aeroporto…) usano la cassa della loro città;
+  // quello che avevano dentro passa alla città.
+  DM.purseSite = (G, s) => {
+    if (!s || !G || !G.regni || s.par === undefined) return s;
+    const c = DM.siteById(G, s.par);
+    return c && c.o === s.o && c.inv ? c : s;
+  };
+  DM.purse = function (G, s) {
+    const c = DM.purseSite(G, s);
+    if (c !== s && s.inv) {
+      if (s.inv.mon) { c.inv.mon += s.inv.mon; s.inv.mon = 0; }
+      Object.keys(s.inv.mat).forEach(m => { if (s.inv.mat[m] > 0) c.inv.mat[m] = (c.inv.mat[m] || 0) + s.inv.mat[m]; delete s.inv.mat[m]; });
+    }
+    return c.inv;
+  };
+
   const canPay = DM.canPay = (invs, o) => invs.reduce((t, I) => t + I.mon, 0) >= o.m &&
     Object.keys(o.r).every(m => invs.reduce((t, I) => t + (I.mat[m] || 0), 0) >= o.r[m]);
   // Paga la prima alternativa possibile prendendo dagli inventari in ordine. Restituisce l'alternativa o null.
@@ -34,9 +50,9 @@
     n = Math.max(1, Math.floor(n) || 1);
     if (!site || site.o !== G.p) return 'Seleziona prima l’edificio da cui vendere.';
     if (q.sold && q.sold !== m) return 'In un turno puoi vendere un solo tipo di materiale (hai già venduto ' + q.sold + ').';
-    if ((site.inv.mat[m] || 0) < lot * n) return 'Non hai abbastanza ' + m + ' in questo edificio (servono ' + DM.fmtQty(m, lot * n) + ').';
-    site.inv.mat[m] -= lot * n;
-    site.inv.mon += price * n;
+    if ((DM.purse(G, site).mat[m] || 0) < lot * n) return 'Non hai abbastanza ' + m + ' in questo edificio (servono ' + DM.fmtQty(m, lot * n) + ').';
+    DM.purse(G, site).mat[m] -= lot * n;
+    DM.purse(G, site).mon += price * n;
     q.sold = m;
     return 'Venduti ' + DM.fmtQty(m, lot * n) + ' di ' + m + ' per ' + DM.fmtN(price * n) + ' soldi.';
   };
@@ -76,13 +92,13 @@
     if (!DM.COST[k]) return DM.nameOf(k) + ' non si può comprare in questa modalità.';
     if (DM.invented && !DM.invented(G, k)) { const w = DM.inventRound(G, k); return DM.nameOf(k) + ': non è ancora stato inventato. ' + (w.far ? 'Arriva solo nel ' + w.year + '.' : 'Arriva al giro ' + w.r + ' (' + w.date + ').'); }
     // Classico: il ponte di liv. 2 è un miglioramento di un pezzo di liv. 1 della riserva
-    const invs = DM.payInvs ? DM.payInvs(G, site) : [site.inv];
+    const invs = DM.payInvs ? DM.payInvs(G, site) : [DM.purse(G, site)];
     const cost = DM.costOf ? DM.costOf(G, k) : DM.COST[k];
     if (!DM.pay(invs, cost)) return 'Non hai abbastanza risorse ' + (invs.length > 1 ? '' : 'in questo edificio ') + 'per ' + DM.nameOf(k) + '. Serve: ' + cost.map(DM.costText).join(' oppure ') + '.';
     if (DM.balanceMoney) DM.balanceMoney(G, G.p);
     if (DM.UPGRADES[k]) {   // i miglioramenti restano nell'edificio, come le pozioni
       const n = (DM.UPG_PACK && DM.UPG_PACK[k]) || 1;
-      site.inv.mat[k] = (site.inv.mat[k] || 0) + n;
+      DM.purse(G, site).mat[k] = (DM.purse(G, site).mat[k] || 0) + n;
       return (n > 1 ? n + ' × ' : '') + DM.nameOf(k) + ' in ' + DM.nameOf(site.k) + ': selezionalo da qui e tocca la cosa da migliorare.';
     }
     if (T[k]) {
@@ -99,7 +115,7 @@
       return DM.nameOf(k) + ' ' + DM.agr(k, G.p, 'creat') + ' in ' + DM.nameOf(site.k) + '.' + extra;
     }
     if (k === 'bomba' || k === 'superbomba' || DM.POTIONS[k]) {
-      site.inv.mat[k] = (site.inv.mat[k] || 0) + 1;
+      DM.purse(G, site).mat[k] = (DM.purse(G, site).mat[k] || 0) + 1;
       return DM.nameOf(k) + (k === 'bomba' && DM.isAntica && DM.isAntica() ? ' create in ' : k === 'bomba' && DM.isPolvere && DM.isPolvere() ? ' creati in ' : ' creata in ') + DM.nameOf(site.k) + '.';   // le Frecce infuocate (Antichità)
     }
     q.res[k] = (q.res[k] || 0) + 1;
@@ -112,7 +128,7 @@
     if (!DM.COST.citta) return 'In questa modalità gli Accampamenti non diventano Città.';
     if (DM.NO_CITY.includes(DM.bAt(G, site.x, site.y))) return 'Niente città in ' + DM.BIOME_NAME.G + ', Palude o Alta montagna.';
     const ops = DM.COST.citta.map(o => ({ m: o.m - DM.COST.acc[0].m, r: o.r }));
-    if (!DM.pay(DM.payInvs ? DM.payInvs(G, site) : [site.inv], ops)) return 'Servono in questo Accampamento: ' + ops.map(DM.costText).join(' oppure ') + '.';
+    if (!DM.pay(DM.payInvs ? DM.payInvs(G, site) : [DM.purse(G, site)], ops)) return 'Servono in questo Accampamento: ' + ops.map(DM.costText).join(' oppure ') + '.';
     if (DM.balanceMoney) DM.balanceMoney(G, G.p);
     site.k = 'citta'; site.hp += DM.BUILDING_HP.citta - DM.BUILDING_HP.acc; site.r0 = G.round;
     return 'L’Accampamento ora è una Città.';
@@ -137,7 +153,7 @@
     if (!site || site.o !== c.o) return 'Si carica solo dai tuoi edifici (negli edifici degli altri si può solo scaricare).';
     if (Math.hypot(c.x - site.x, c.y - site.y) > 1) return 'Il veicolo deve essere entro 1 cm dall’edificio.';
     if (c.t === 'A' && site.k !== 'aer' && !G.sites.some(s => s.o === G.p && s.k === 'aer' && Math.hypot(s.x - c.x, s.y - c.y) <= .3)) return 'L’Aereo Carro carica e scarica solo in un Aeroporto.';
-    const I = site.inv, g = cargo(c), lot = lotOf(m), room = DM.cargoRoom(c, m);
+    const I = DM.purse(G, site), g = cargo(c), lot = lotOf(m), room = DM.cargoRoom(c, m);
     const have = m === 'mon' ? I.mon : (I.mat[m] || 0);
     const n = Math.floor(Math.min(have, room + 1e-6, qty > 0 ? qty : Infinity) / lot) * lot;
     if (n <= 0) return 'Non c’è spazio (o niente da caricare).';
@@ -148,7 +164,7 @@
     if (!c || !c.cg || c.o !== G.p) return 'Niente da scaricare.';
     if (Math.hypot(c.x - site.x, c.y - site.y) > 1) return 'Il veicolo deve essere entro 1 cm dall’edificio.';
     if (c.t === 'A' && site.k !== 'aer' && !G.sites.some(s => s.o === G.p && s.k === 'aer' && Math.hypot(s.x - c.x, s.y - c.y) <= .3)) return 'L’Aereo Carro carica e scarica solo in un Aeroporto.';
-    const I = site.inv, g = c.cg, keys = m ? [m] : ['mon'].concat(DM.ITEMS);
+    const I = DM.purse(G, site), g = c.cg, keys = m ? [m] : ['mon'].concat(DM.ITEMS);
     let moved = 0;
     keys.forEach(k => {
       const have = k === 'mon' ? g.mon : (g.mat[k] || 0), lot = lotOf(k);
@@ -182,13 +198,15 @@
   DM.roadSend = function (G, a, b, m, qty) {
     if (!a || !b || a.o !== G.p || b.o !== G.p) return 'Scegli due tuoi edifici.';
     if (a === b) return 'Scegli un altro edificio.';
+    const Ia = DM.purse(G, a), Ib = DM.purse(G, b);
+    if (Ia === Ib) return 'Questi due edifici hanno già la stessa cassa.';
     if (!DM.roadLinked(G, a).includes(b)) return 'I due edifici non sono collegati dalle tue strade.';
     const blk = [a, b].find(s => DM.roadBlocked(G, s));
     if (blk) return (DM.siteProper(G, blk) || DM.nameOf(blk.k)) + ' è stato attaccato: fino al giro ' + (blk.atk + DM.ROAD_BLOCK) + ' niente spostamenti istantanei (usa un Carro).';
-    const have = m === 'mon' ? a.inv.mon : (a.inv.mat[m] || 0);
+    const have = m === 'mon' ? Ia.mon : (Ia.mat[m] || 0);
     const n = Math.min(have, qty > 0 ? qty : Infinity);
     if (!(n > 0)) return 'Qui non ce n’è.';
-    if (m === 'mon') { a.inv.mon -= n; b.inv.mon += n; } else { a.inv.mat[m] -= n; b.inv.mat[m] = (b.inv.mat[m] || 0) + n; }
+    if (m === 'mon') { Ia.mon -= n; Ib.mon += n; } else { Ia.mat[m] -= n; Ib.mat[m] = (Ib.mat[m] || 0) + n; }
     return 'Spostati istantaneamente ' + (m === 'mon' ? DM.fmtN(n) + ' soldi' : DM.fmtQty(m, n) + ' di ' + DM.nameOf(m).toLowerCase()) + ' ' + DM.siteTo(G, b) + ' lungo le strade.';
   };
 

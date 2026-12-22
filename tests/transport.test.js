@@ -83,7 +83,7 @@ test('Nave Carro comprata: il Carro in regalo parte a bordo con il carico, e sce
   G.players[0].res.porto = 1;
   DM.buildSite(G, 'porto', 1.7, 20);
   const port = G.sites.at(-1);
-  port.inv.mon = 1e6; port.inv.mat.titanio = 1000;
+  port.inv.mon = 1e6; port.inv.mat.titanio = 1000; port.inv.mat.petrolio = 1000;
   DM.buy(G, port, 'X');
   const x = G.units.find(u => u.t === 'X'), c = DM.aboard(G, x)[0];
   assert.equal(c.t, 'C');

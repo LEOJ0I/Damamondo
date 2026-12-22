@@ -426,7 +426,7 @@
     return h;
   }
   function siteInfo(s, look) {
-    const q = DM.cur(G), mine = s.o === G.p && !look, I = s.inv;
+    const q = DM.cur(G), mine = s.o === G.p && !look, I = DM.purse(G, s);
     const inside = G.units.filter(u => u.o === s.o && Math.hypot(u.x - s.x, u.y - s.y) <= .3);
     // il contenuto dei propri edifici lo dice il fumetto sopra l'edificio; qui restano nome, vita e pulsanti
     let h = `<b style="color:${pcol(s.o)}">${s.name ? '«' + esc(s.name) + '» · ' : ''}${DM.nameOf(s.k)}${s.par ? ' (dentro una città)' : ''}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}` +
@@ -472,7 +472,7 @@
     // Carrarmato) si vedono quelle cariche e una sola vuota per tipo, così un esercito di 10 Carrarmati non riempie il riquadro
     const cars = DM.cargoNear(G, s).filter(c => own || full(c)).filter(c => 'CXA'.includes(c.t) || full(c) || (!seen[c.t] && (seen[c.t] = 1)));
     if (!cars.length) return '';
-    const I = s.inv, here = own ? ['mon'].concat(DM.ITEMS).filter(m => m === 'mon' ? I.mon > 0 : I.mat[m] > 0) : [];
+    const I = DM.purse(G, s), here = own ? ['mon'].concat(DM.ITEMS).filter(m => m === 'mon' ? I.mon > 0 : I.mat[m] > 0) : [];
     const lab = m => m === 'mon' ? 'soldi' : DM.nameOf(m).toLowerCase();
     return `<div class="cargo">${own ? '' : `<b>🎁 Consegna a ${G.names[s.o]}</b><small> (regali e scambi: si scarica, non si carica)</small><br>`}<label>Quantità (vuoto = il massimo): <input type="number" id="cq" min="0" inputmode="numeric" value="${ui.cargoQty || ''}"></label>` +
       cars.map(c => {
@@ -519,9 +519,9 @@
 
   // strade: soldi e materiali vanno istantaneamente negli altri tuoi edifici collegati
   function roadUI(s) {
-    const to = DM.roadLinked(G, s);
+    const to = DM.roadLinked(G, s).filter(z => DM.purseSite(G, z) === z);   // (gli edifici dentro le città usano la cassa della città)
     if (!to.length) return '';
-    const I = s.inv, what = ['mon'].concat(DM.ITEMS).filter(m => m === 'mon' ? I.mon > 0 : I.mat[m] > 0);
+    const I = DM.purse(G, s), what = ['mon'].concat(DM.ITEMS).filter(m => m === 'mon' ? I.mon > 0 : I.mat[m] > 0);
     let h = '<div class="road"><b>🛣️ Sposta lungo le strade</b><small> (arriva istantaneamente)</small>';
     const blk = [s].concat(to).filter(z => DM.roadBlocked(G, z));
     if (DM.roadBlocked(G, s)) return h + `<br><small class="warn">Questo edificio è stato attaccato: fino al giro ${s.atk + DM.ROAD_BLOCK} non manda e non riceve niente lungo le strade (usa un Carro).</small></div>`;
@@ -675,7 +675,7 @@
   const LIGHT_ORE = ['argento', 'oro', 'platino', 'diamanti', 'criolite', 'uranio'];
   const hexOre = m => `<svg class="ore" viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true"><path d="${[0, 1, 2, 3, 4, 5].map(i => (i ? 'L' : 'M') + Math.cos(i * Math.PI / 3).toFixed(3) + ' ' + Math.sin(i * Math.PI / 3).toFixed(3)).join(' ')}Z" fill="${ORE_COL()[m] || '#777'}" stroke="#fff" stroke-width=".14"/><text x="0" y=".3" text-anchor="middle" font-size="${(DM.SYMBOL[m] || '').length > 1 ? .78 : .9}" font-weight="800" fill="${LIGHT_ORE.includes(m) ? '#222' : '#fff'}" font-family="sans-serif">${DM.SYMBOL[m] || m[0].toUpperCase()}</text></svg>`;
   const lastRound = k => Math.max(...(G.events || []).filter(e => e.k === k && e.until > G.round).map(e => e.until - 1));
-  function bankLots(s, m) { return s ? Math.floor((s.inv.mat[m] || 0) / DM.BANK[m][0]) : 0; }
+  function bankLots(s, m) { return s ? Math.floor((DM.purse(G, s).mat[m] || 0) / DM.BANK[m][0]) : 0; }
   function banco(s) {
     const live = G.phase === 'play' && !waitNet(), mine = live && s && s.o === G.p, sold = live ? DM.cur(G).sold : '';
     if (ui.bankFor !== (mine ? s.id + '/' + G.round + '/' + G.p : '')) { ui.bankFor = mine ? s.id + '/' + G.round + '/' + G.p : ''; ui.bankQ = {}; }
@@ -689,7 +689,7 @@
     const owned = m => bankLots(mine ? s : null, m) > 0;
     const order = ms.filter(m => m === sold && owned(m)).concat(ms.filter(m => m !== sold && owned(m)), ms.filter(m => !owned(m)));
     const card = m => {
-      const [lot, base] = DM.BANK[m], pr = DM.bankPrice ? DM.bankPrice(G, m) : base, have = mine ? s.inv.mat[m] || 0 : 0, k = bankLots(mine ? s : null, m);
+      const [lot, base] = DM.BANK[m], pr = DM.bankPrice ? DM.bankPrice(G, m) : base, have = mine ? DM.purse(G, s).mat[m] || 0 : 0, k = bankLots(mine ? s : null, m);
       const locked = !!sold && sold !== m, off = !mine || locked || !k, n = Math.max(1, Math.min(k, ui.bankQ[m] || 1));
       const tag = pr === base ? '' : (pr < base ? (DM.eventOn(G, 'meteoriti') && (DM.METALS || []).includes(m) ? '☄️ ' : '📉 ') : '🤑 ') + (pr * 2 === base ? '½' : pr * 4 === base ? '¼' : pr === base * 3 ? '×3' : '×' + String(Math.round(pr / base * 100) / 100).replace('.', ','));
       const price = pr === base ? `<b>${DM.fmtN(pr)}</b>` : `<s>${DM.fmtN(base)}</s> ${chip(tag + ' ' + DM.fmtN(pr), 'gold')}`;
@@ -788,17 +788,18 @@
   }
   // Fumetto sopra l'edificio scelto: cosa c'è dentro
   function bubbleHTML(s) {
-    const out = invChips(s.inv), inside = G.units.filter(u => u.o === s.o && !u.carried && Math.hypot(u.x - s.x, u.y - s.y) <= .3);
+    const out = invChips(DM.purse(G, s)), main = DM.purseSite(G, s), inside = G.units.filter(u => u.o === s.o && !u.carried && Math.hypot(u.x - s.x, u.y - s.y) <= .3);
     const inner = G.sites.filter(z => z.par === s.id);
     return `<div class="bt"><b style="color:${pcol(s.o)}">${s.name ? esc(s.name) + ' <small>· ' + DM.nameOf(s.k) + '</small>' : DM.nameOf(s.k)}</b><small>❤ ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}</small></div>` +
       `<div class="bc">${out.join('') || chip('vuoto', 'empty')}</div>` +
+      (main !== s ? `<div class="bi">💰 Cassa ${main.name ? "di " + esc(main.name) : "della " + DM.nameOf(main.k)}</div>` : '') +
       (inside.length ? `<div class="bi">🪖 ${DM.composition([...new Set(inside.flatMap(u => DM.armyOf(G, u)))])}</div>` : '') +
       (inner.length ? `<div class="bi">🏠 Dentro: ${inner.map(z => DM.nameOf(z.k)).join(', ')}</div>` : '') + foodBubble(s) + ctBubble(s) + bubbleActs(s);
   }
   // le azioni dell'edificio, a icone, dentro il fumetto (il resto in "Altro", nel riquadro in basso)
   function bubbleActs(s) {
     if (s.o !== G.p || botNow() || waitNet()) return '';
-    const I = s.inv, r = DM.cur(G).res, cl = DM.isClassic(), zm = DM.isZombie && DM.isZombie(), md = DM.isMedioevo && DM.isMedioevo(), an = DM.isAntica && DM.isAntica(), pv = DM.isPolvere && DM.isPolvere();
+    const I = DM.purse(G, s), r = DM.cur(G).res, cl = DM.isClassic(), zm = DM.isZombie && DM.isZombie(), md = DM.isMedioevo && DM.isMedioevo(), an = DM.isAntica && DM.isAntica(), pv = DM.isPolvere && DM.isPolvere();
     const shopHere = DM.isCityLike(s) || s.k === 'porto' || s.k === 'aer' || s.k === 'min' || s.k === 'grotta';   // nella Tana del Drago si compra il Drago
     const a = (act, ico, label, arg, cls) => `<button type="button" class="${cls || ''}" data-act="${act}"${arg !== undefined ? ` data-arg="${arg}"` : ''}><b>${ico}</b>${label}</button>`;
     const b = [];
