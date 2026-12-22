@@ -665,12 +665,13 @@
       (war.length ? 'In guerra con ' + war.map(nm).join(', ') + '. ' : 'Non sei in guerra con nessuno. ') +
       (calm.length ? 'In pace con ' + calm.map(nm).join(', ') + ': non vi sparate e non vi conquistate finché qualcuno non dichiara guerra.' : '') + '</small>';
     const wait = (G.reqs || []).filter(r => r.from === me && r.k === 'peace');
+    if (ui.dipSay && ui.dipSay[0] === me && ui.dipSay[1] === G.round && !wait.length) h += '<p class="req">' + esc(ui.dipSay[2]) + '</p>';   // la risposta del bot, qui vicino al bottone
     if (wait.length) h += '<br><small>⏳ Aspetti la risposta: la pace con ' + wait.map(r => esc(G.names[r.b])).join(', ') + '.</small>';
     if (ui.dipWar !== undefined && calm.includes(ui.dipWar)) {
       return h + '<p class="req">Dichiari guerra a ' + nm(ui.dipWar) + '? Vale subito e lo sapranno tutti.</p>' + row(btn('dipwaryes', 'Sì, guerra', ui.dipWar, 'warn') + btn('dipwarno', 'No')) + '</div>';
     }
     const b = calm.map(o => btn('dipwar', '⚔️ Dichiara guerra a ' + esc(G.names[o]), o, 'warn'))
-      .concat(war.filter(o => !DM.isBot(G, o)).map(o => btn('dippeace', '🕊️ Proponi la pace a ' + esc(G.names[o]), o)));
+      .concat(war.filter(o => G.regni || !DM.isBot(G, o)).map(o => btn('dippeace', '🕊️ Proponi la pace a ' + esc(G.names[o]), o)));
     return h + (b.length ? row(b.join('')) : '') + '</div>';
   }
   // le richieste per chi gioca su questo telefono (Accetta / Rifiuta sullo schermo) e gli avvisi per tutti
@@ -1294,8 +1295,8 @@
     // 🧪 guerra e pace
     dipwar: o => { ui.dipWar = +o; },
     dipwarno: () => { delete ui.dipWar; },
-    dipwaryes: o => { delete ui.dipWar; ui.msg = DM.declareWar(G, G.p, +o); seenNews(); },
-    dippeace: o => { ui.msg = DM.askPeace(G, G.p, +o); },
+    dipwaryes: o => { delete ui.dipWar; delete ui.dipSay; ui.msg = DM.declareWar(G, G.p, +o); seenNews(); },
+    dippeace: o => { ui.msg = DM.askPeace(G, G.p, +o); ui.dipSay = [G.p, G.round, ui.msg]; if (!DM.dipWar(G, G.p, +o)) seenNews(); },
     revoke: a => { const [id, o] = a.split(':'); const s = DM.siteById(G, id); if (s && s.o === G.p) { ui.msg = DM.revokePerm(G, s, +o); seenNews(); } },
     reqans: a => { const [id, o, y] = a.split(':').map(Number); answer(id, o, !!y); return true; },
     bombmode: k => {

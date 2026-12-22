@@ -304,8 +304,15 @@ Le guerre (deciso il 16 dicembre, prima nel 🧪 Laboratorio, nel normale e nel 
   stati non possono spararsi, conquistarsi o entrare negli edifici l'uno dell'altro. Attaccare un alleato o rompere la
   pace senza dichiarare guerra non si può.
 - La pace (un trattato) si fa solo se tutti e due accettano. Anche le alleanze sono trattati.
-- I bot dichiarano guerra a tutti al primo giro e non accettano la pace (come già non accettano le alleanze); più avanti,
-  magari in Regni, un bot potrebbe accettare la pace quando sta perdendo.
+- I bot dichiarano guerra a tutti al primo giro e non accettano la pace (come già non accettano le alleanze).
+- **In 👑 Regni no (FATTO il 23 dicembre, js/pace.js):** i bot cominciano in pace con tutti.
+  - Dal giro 12 (Facile 18, Difficile 8) un bot può dichiarare guerra a **un vicino alla volta** (città entro 25 cm; più
+    lontano solo se vicino non c'è nessuno), 20% a giro. Sceglie chi è vicino e debole: all'inizio vuole 1,4 volte la sua
+    forza, poi si accontenta sempre di meno (mai sotto 0,7). La forza = truppe che combattono, città e un quarto dei soldi.
+  - Accetta la pace dopo almeno 4 giri di guerra se sta perdendo (forza sotto 0,8), se combatte con più stati (sotto 1,1)
+    o se la guerra dura da 12 giri e non è molto più forte (sotto 1,5). Se dice di no spiega il perché.
+  - Quando perde di brutto (sotto la metà) la pace la propone lui. Dopo la pace non ti attacca per 10 giri.
+  - Alleanze coi bot ancora no.
 - Una guerra comincia con la dichiarazione e finisce quando uno viene eliminato o con la pace (o un'alleanza).
 - I nomi: il gioco mette subito un nome (alla guerra, alla pace, all'alleanza, per esempio con le città: «La guerra di
   Porto Ventoso», «La pace di Altavalle», «Il patto di Altavalle»); chi ha vinto (o chi ha firmato) può cambiarlo quando
@@ -750,8 +757,8 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   partenza. Se accoglie guadagna abitanti, 10.000 soldi (li paga **chi manda i coloni**, dalla cassa della città di
   partenza; tornano indietro col gruppo) e, sopra il 20%, metà del pro della loro cultura. Non si mandano a chi è in guerra
   con te; se la guerra scoppia durante il viaggio, tornano indietro.
-  - I **bot** accettano solo in pace, se c'è posto e se la cultura del gruppo lì resta al 30% o meno. Oggi però i bot
-    dichiarano guerra a tutti al primo giro e non fanno la pace: in pratica non accettano mai.
+  - I **bot** accettano solo in pace, se c'è posto e se la cultura del gruppo lì resta al 30% o meno. In Regni
+    i bot cominciano in pace, quindi si può davvero (dal 23 dicembre).
   - 📣 **Chiama la rivolta** (sopra il 30%): 1 Soldato ribelle ogni 500 coloni non integrati, al massimo 20. Non si calma con
     le buone: vanno battuti. Se resistono 3 giri la città passa a chi li ha mandati e i ribelli diventano suoi Soldati. Una
     volta battuti non si ribellano più: servono gruppi nuovi. Mai nella Capitale, nella Tregua, nei 6 giri di calma, contro
@@ -1003,7 +1010,7 @@ bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
   scarichi tu. Se una truppa sparisce o scoppia la guerra lo scambio salta e la merce torna a chi l'aveva portata;
   se il Deposito è conquistato o distrutto la merce dentro è persa. Se una truppa non trova la strada per 3 giri,
   lo scambio salta.
-- Attenzione: in Regni i bot dichiarano guerra a tutti al primo giro, quindi con loro si scambia solo dopo la pace.
+- In Regni i bot cominciano in pace (dal 23 dicembre), quindi si scambia con loro finché non scoppia una guerra.
 - Le idee del 15 dicembre (qui sotto) restano: le rotte commerciali, il filtro parolacce.
 
 #### Le idee della chat del 15 dicembre (tutto da decidere)

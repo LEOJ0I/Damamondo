@@ -647,9 +647,9 @@
       const G = DM.newGame(opts, seed);
       DM.setPlayers(G, np);
       for (let i = 0; i < np; i++) if (who[i]) DM.setBot(G, i, who[i]);
+      if (dip & 4) G.regni = 1;   // 🧪 👑 Regni (prima della pace: lì i bot cominciano in pace)
       if (dip & 1) DM.dipSetup(G);
       if (dip & 2) DM.storySetup(G);   // 🧪 📜 la Storia
-      if (dip & 4) G.regni = 1;   // 🧪 👑 Regni
       if (opts.bat) DM.battleSetup(G, opts.bat);   // 🧪 la Battaglia: punti, ponti e schieramento
       if (opts.mode === 'zombie') { G.names[1] = 'Zombi'; G.zb = { o: 1, lvl: zlvl, nests: 3, regrow: [], pause: 0, best: 0, kills: 0, killed: {} }; }
       // profili: nomi, medaglie e premi di chi gioca; i trofei vanno solo al profilo attivo

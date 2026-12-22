@@ -39,15 +39,16 @@
   // G.dip: all'inizio nessuno è in guerra; la guerra si dichiara (subito, lo sanno tutti), la pace si fa in due.
   // G.dw = le guerre: { a: chi l'ha dichiarata, b: contro chi, r: il giro }. Finché due stati non sono in guerra
   // non si sparano, non si bombardano, non si conquistano (e le mine dell'uno non scoppiano sotto l'altro).
-  // I bot dichiarano guerra a tutti al primo giro e non fanno la pace.
+  // I bot dichiarano guerra a tutti al primo giro e non fanno la pace; in 👑 Regni no: vedi js/pace.js.
   const inWar = (G, a, b) => (G.dw || []).some(w => (w.a === a && w.b === b) || (w.a === b && w.b === a));
   const reb = (G, o) => !!(G.players[o] && G.players[o].reb);   // (🧪 👑 Regni: coi ribelli si combatte sempre, js/rivolta.js)
   DM.noWar = (G, a, b) => !!G.dip && a !== b && a >= 0 && b >= 0 && !reb(G, a) && !reb(G, b) && !DM.allied(G, a, b) && !inWar(G, a, b);
   DM.dipWar = (G, a, b) => !!G.dip && inWar(G, a, b);
-  const endWars = (G, os) => { if (G.dw) G.dw = G.dw.filter(w => !(os.includes(w.a) && os.includes(w.b))); };
+  const endWars = (G, os) => { if (G.regni) (G.dw || []).filter(w => os.includes(w.a) && os.includes(w.b)).forEach(w => { (G.pax = G.pax || {})[Math.min(w.a, w.b) + ':' + Math.max(w.a, w.b)] = G.round; }); if (G.dw) G.dw = G.dw.filter(w => !(os.includes(w.a) && os.includes(w.b))); };
   DM.dipSetup = function (G) {
     if (G.zb || G.scen || G.bat) return '';
     G.dip = 1; G.dw = [];
+    if (G.regni) return '';   // 👑 Regni: anche i bot cominciano in pace (js/pace.js)
     const bots = G.players.map((q, i) => i).filter(i => DM.isBot && DM.isBot(G, i));
     bots.forEach(o => G.players.forEach((q, i) => { if (i !== o && !inWar(G, o, i)) G.dw.push({ a: o, b: i, r: 1 }); }));
     return bots.length ? DM.addNews(G, '⚔️', (bots.length > 1 ? 'I bot dichiarano' : list(G, bots) + ' 🤖 dichiara') + ' guerra a tutti!') : '';
@@ -61,6 +62,7 @@
     tidy(G);
     return DM.addNews(G, '⚔️', G.names[a] + ' dichiara guerra a ' + G.names[b] + '!');
   };
+  DM.makePeace = function (G, a, b) { endWars(G, [a, b]); const m = DM.addNews(G, '🕊️', G.names[a] + ' e ' + G.names[b] + ' hanno fatto la pace!'); tidy(G); return m; };
   DM.askPeace = function (G, from, to) {
     if (!alive(G, from) || !alive(G, to) || from === to) return 'Giocatore non valido.';
     if (!inWar(G, from, to)) return 'Non siete in guerra.';
@@ -76,7 +78,7 @@
       art('Nella tua Capitale, sotto «Altro», c’è il riquadro <b>⚔️ Guerra e pace</b>: dice con chi sei in guerra e con chi in pace. «Dichiara guerra» chiede una conferma e poi vale subito: lo sanno tutti. A un alleato non si dichiara guerra: prima bisogna uscire dall’alleanza.', 'Dichiarare guerra') +
       art('«Proponi la pace» manda una richiesta all’altro stato: la pace c’è solo se accetta. Con la pace la guerra finisce, e per attaccarsi di nuovo bisogna dichiararla un’altra volta.', 'Fare la pace') +
       art('Un’alleanza finisce le guerre tra chi ne fa parte. Chi esce da un’alleanza resta in pace con gli ex alleati, finché qualcuno non dichiara guerra.', 'Le alleanze') +
-      art('I bot dichiarano guerra a tutti al primo giro e non accettano la pace (come non accettano le alleanze).', 'I bot') +
+      art('I bot dichiarano guerra a tutti al primo giro e non accettano la pace (come non accettano le alleanze). In 👑 Regni invece cominciano in pace: più avanti attaccano un vicino alla volta, e accettano la pace quando stanno perdendo o la guerra è lunga.', 'I bot') +
       '</section>';
   };
   // il motivo per cui non si può attaccare o ('' = si può)
@@ -97,6 +99,7 @@
     G.reqs = G.reqs || [];
     if (G.reqs.some(z => z.k === r.k && z.from === r.from && z.b === r.b && z.s === r.s)) return 'Hai già mandato questa richiesta: aspetta la risposta.';
     const bot = r.to.find(i => DM.isBot && DM.isBot(G, i));
+    if (bot !== undefined && r.k === 'peace' && DM.botPeace) { const m = DM.botPeace(G, bot, r.from); if (m !== undefined) return m; }   // 👑 in Regni i bot ci pensano
     if (bot !== undefined) return G.names[bot] + (r.k === 'peace' ? ' 🤖 dice di no: i bot non fanno la pace.' : ' 🤖 dice di no: i bot non fanno alleanze e non prestano edifici.');
     r.id = G.reqId = (G.reqId || 0) + 1; r.ok = [];
     G.reqs.push(r);
@@ -189,8 +192,7 @@
       if (s) { (G.perm = G.perm || []).push({ s: s.id, o: r.from }); msg = DM.addNews(G, '🔑', G.names[s.o] + ' fa usare il suo ' + DM.nameOf(s.k) + ' a ' + G.names[r.from] + '.', [r.from, s.o]); }
     }
     if (r.k === 'peace') {
-      endWars(G, [r.from, r.b]);
-      msg = DM.addNews(G, '🕊️', G.names[r.from] + ' e ' + G.names[r.b] + ' hanno fatto la pace!');
+      msg = DM.makePeace(G, r.from, r.b);
     }
     if (r.k === 'win' && DM.onlyAllies(G)) {
       G.winners = groupOf(G, r.from).sort((a, b) => a - b);

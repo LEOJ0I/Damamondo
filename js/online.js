@@ -465,6 +465,7 @@
       if (m.t === 'side' && !this.inGame) this.pickSide(k.seat, +m.v);
       if (m.t === 'say') this.post(k.seat, m, m.to);
       if (m.t === 'st' && this.inGame && this.lastP === k.seat) this.gotState(m, c.peer);   // solo chi era di turno può mandare la partita
+      if (m.t === 'tmx' && this.inGame && (m.key === this.tmKey || m.key === this.tmPrev) && typeof m.key === 'string' && +m.key.split(':')[1] === k.seat) this.tmTell(m.key);
       if (m.t === 'ans' && this.inGame) this.gotAnswer(+m.id, k.seat, !!m.yes);
     },
     gone(c, quit) {
@@ -748,8 +749,8 @@
         if (s.kind === 'bot') { DM.setBot(G, i, s.lvl); G.looks.push(null); return; }
         G.names[i] = s.name; G.looks.push(s.look || null);
       });
+      if (R.lab && o.regni) G.regni = 1;   // 🧪 👑 Regni (prima della pace: lì i bot cominciano in pace)
       if (R.lab) { DM.dipSetup(G); DM.storySetup(G); }   // 🧪 col Laboratorio del capo: guerra e pace e la Storia ci sono sempre
-      if (R.lab && o.regni) G.regni = 1;   // 🧪 👑 Regni
       this.launch(G, special);
     },
     // 🧪 Battaglia e Assedio: il campo viene dalla grandezza e dal numero (niente mappe segrete: lì non ci sono)
@@ -1012,7 +1013,7 @@
       const key = this.tmKeyOf(G), ms = this.tmMs(G), s = this.room.seats[G.p];
       const timed = !!(key && ms && s && (s.kind === 'peer' || s.kind === 'host'));   // i bot non hanno il tempo
       if (key === this.tmKey && timed === !!this.tmEnd) return;
-      this.tmKey = key; this.tmEnd = timed ? Date.now() + ms : 0; this.tmWarned = false; this.tmSent = 0;
+      this.tmPrev = this.tmKey; this.tmKey = key; this.tmEnd = timed ? Date.now() + ms : 0; this.tmWarned = false; this.tmSent = 0;
       this.tmSend();
       this.tmTick();
     },
@@ -1039,15 +1040,23 @@
       else if (this.role === 'host') {   // tocca a un amico: gli si dice di finire il turno
         const k = Object.values(this.conns).find(z => z.seat === G.p);
         if (k) k.c.send({ t: 'tmout', key: this.tmKey });
-        if (k && this.tmTold !== this.tmKey) { this.tmTold = this.tmKey; this.tell('⏱️', '<b>' + esc(G.names[G.p]) + '</b>: tempo scaduto, il turno passa.'); }
+        if (k) this.tmTell(this.tmKey);
       }
+    },
+    // capo: l'avviso per tutti che il tempo di un amico è scaduto (una volta per turno)
+    tmTell(key) {
+      if (this.tmTold === key) return;
+      this.tmTold = key;
+      this.tell('⏱️', '<b>' + esc(DM.game.names[+key.split(':')[1]]) + '</b>: tempo scaduto, il turno passa.');
     },
     // il mio tempo è finito: le mosse fatte restano, il turno passa
     tmExpire() {
       const G = DM.game;
       if (!G || G.p !== this.seat || this.tmKeyOf(G) !== this.tmKey || !DM.netEndTurn) return;
-      const name = G.names[G.p];
-      if (DM.netEndTurn() && this.role === 'host') this.tell('⏱️', '<b>' + esc(name) + '</b>: tempo scaduto, il turno passa.');   // (per un amico l'avviso lo manda il capo)
+      const name = G.names[G.p], key = this.tmKey;
+      if (!DM.netEndTurn()) return;
+      if (this.role === 'host') this.tell('⏱️', '<b>' + esc(name) + '</b>: tempo scaduto, il turno passa.');
+      else if (this.hostConn) this.hostConn.send({ t: 'tmx', key });   // l'avviso per tutti lo manda il capo (che magari non se n'è ancora accorto)
     },
 
     // ---- uscire (capo: la stanza si chiude) ----
