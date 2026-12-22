@@ -813,10 +813,16 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   - Mentre la gente si calma, i 3 giri per l'indipendenza si fermano. Non si stacca nemmeno l'ultima città di chi è
     senza Capitale.
   - Nelle città dei **bot** per ora non succede: non le sanno calmare.
-  - Per ora si ribellano **tutte le classi allo stesso modo** (con i Soldati). **Passo 2, da fare:** sciopero dei
-    Lavoratori (3 giri), Mercanti che se ne vanno (metà soldi per 6 giri), ammutinamento dei Guerrieri (un terzo delle
-    truppe vicine), colpo di stato dei Nobili (via le leggi, 2 giri di disordini; il cambio di famiglia reale arriva
-    con le dinastie). Sacerdoti e coloni arrivano con religioni e culture.
+  - **Passo 2 FATTO il 22 dicembre: ogni classe a modo suo** (si ribella la più arrabbiata):
+    - ⚒️ **Lavoratori:** 3 giri di sciopero (ferme le Officine e le Miniere vicine), poi i ribelli.
+    - 💰 **Mercanti:** se ne vanno. Rendita e Mercato a metà per almeno 6 giri, e comunque fino alla prossima rendita
+      (arriva ogni 10 giri: se no spesso non si sentirebbe). Niente ribelli.
+    - ⚔️ **Guerrieri:** ammutinamento, un terzo (almeno 1) delle truppe di terra che combattono entro 2 cm passa ai
+      ribelli. Con le buone tornano dal padrone. Se lì non ci sono truppe, arrivano i Soldati ribelli.
+    - 👑 **Nobili:** nella Capitale colpo di stato: via tutte le leggi, 2 giri senza produrre e senza fare leggi, poi
+      Nobili a 80 in tutto il regno. Nelle altre città arrivano i ribelli. Con la legge Privilegi dei Nobili niente
+      colpo di stato: tocca alla classe più arrabbiata dopo di loro.
+    - Più avanti: il cambio di famiglia reale (dinastie), Sacerdoti e coloni (religioni e culture), i bot.
   - I ribelli sono già uno «stato» a parte: più avanti può diventare un giocatore vero o un bot.
 
 **📜 Le leggi e il governo** (chat del 14-15 dicembre; l'idea è del giocatore, «leggi e ideologia dello stato»; le

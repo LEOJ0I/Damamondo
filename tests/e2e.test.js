@@ -2601,6 +2601,16 @@ test('🧪 👑 Regni: 🔥 Disordini, rivolta coi ribelli in città e città in
   assert.match(free[0], /Tolosa è diventata indipendente/); assert.ok(free[1]);
   assert.match(await p.locator('#info').innerText(), /Città indipendente, tenuta dai ribelli/);
   await shot('regni-rivolta-4-indipendente', p);
+  // le altre classi: sciopero, Mercanti, colpo di stato
+  for (const [k, re] of [['l', /Sciopero.*Miniere e Officine ferme/], ['m', /Mercanti se ne sono andati.*metà soldi/], ['n', /Colpo di stato.*Il regno resta tuo/]]) {
+    await p.evaluate(k => {
+      const G = DM.game, c = DM.capitalOf(G, 0); delete c.riv; delete c.rivNo; delete c.ctConq;
+      const mad = () => { DM.CLASSES.forEach(z => { c.ct[z.k] = z.k === k ? 5 : 10; }); };
+      G.units = G.units.filter(u => u.o !== 0); mad(); DM.rivTurn(G, 0); G.round = c.riv.at; mad(); DM.rivTurn(G, 0); DM.ui.selB = c; DM.redraw();
+    }, k);
+    assert.match(await p.locator('#bubble').innerText(), re);
+    await shot('regni-rivolta-5-' + k, p);
+  }
   // il gioco va avanti: il turno passa saltando i ribelli
   assert.equal(await p.evaluate(() => { const G = DM.game; DM.endTurn(G); DM.redraw(); return G.p; }), 1);
   assert.deepEqual(errs, []);

@@ -147,3 +147,68 @@ test('Se la città cambia padrone la rivolta finisce; un giocatore nuovo non pre
   assert.ok(DM.rebUnits(b.G, b.s).every(u => u.o === 3)); assert.equal(DM.terrAt(b.G, 21, 20), 3);
   assert.ok(DM.capitalOf(b.G, 2)); assert.equal(b.G.names[3], 'Ribelli'); assert.ok(!DM.isBot(b.G, 2));
 });
+
+// ---- passo 2: ogni classe a modo suo ----
+const burst = (k, city) => {   // la classe k è la più arrabbiata: Disordini, poi scoppia
+  const { G, s } = setup(60), c = city === 'cap' ? DM.capitalOf(G, 0) : s;
+  const mad = () => { angry(c, 10); c.ct[k] = 5; };
+  mad(); const warn = DM.rivTurn(G, 0); G.round = c.riv.at; mad();
+  return { G, s, c, mad, warn, msg: DM.rivTurn(G, 0) };
+};
+
+test('⚒️ Lavoratori: 3 giri di sciopero (Miniere e Officine ferme), poi i ribelli; con la rabbia giù si torna al lavoro', () => {
+  const { G, s, mad, warn, msg } = burst('l');
+  assert.match(warn, /Lavoratori.*sciopero/); assert.match(msg, /Sciopero a Tolosa/);
+  const m = DM.addSite(G, 0, 'min', 21.5, 20.5);
+  assert.equal(DM.rebUnits(G, s).length, 0); assert.equal(DM.workMul(G, s), 0); assert.equal(DM.mineMul(G, m), 0); assert.notEqual(DM.incomeMul(G, s), 0);
+  for (let i = 0; i < 2; i++) { G.round++; mad(); assert.match(DM.rivTurn(G, 0), /continua lo sciopero/); }
+  G.round++; mad(); assert.match(DM.rivTurn(G, 0), /RIVOLTA.*Lavoratori/);
+  assert.equal(DM.rebUnits(G, s).length, 6); assert.equal(DM.mineMul(G, m), 0);
+  const b = burst('l'); assert.match(turn(b.G, b.s, 60), /sciopero a Tolosa è finito/); assert.equal(b.s.riv, undefined);
+});
+
+test('💰 Mercanti: se ne vanno, metà soldi per almeno 6 giri e almeno una rendita; niente ribelli', () => {
+  const { G, s, msg, mad } = burst('m');
+  assert.match(msg, /Mercanti se ne vanno da Tolosa/); assert.equal(DM.rebUnits(G, s).length, 0);
+  const until = s.riv.mg, a = DM.incomeMul(G, s), v = s.riv;
+  assert.ok(until - G.round >= 6);
+  assert.ok(Array.from({ length: until - G.round }, (_, i) => G.round + 1 + i).some(r => (r - s.r0) % 10 === 0), 'c’è almeno una rendita');
+  delete s.riv; assert.ok(Math.abs(DM.incomeMul(G, s) / 2 - a) < 1e-9); s.riv = v;
+  while (G.round < until) { G.round++; mad(); DM.rivTurn(G, 0); assert.ok(s.riv); }
+  G.round++; mad(); assert.match(DM.rivTurn(G, 0), /Mercanti tornano/); assert.equal(s.riv, undefined);
+});
+
+test('⚔️ Guerrieri: un terzo delle truppe vicine passa ai ribelli; con le buone tornano, senza truppe vicine arrivano i Soldati', () => {
+  const go = n => {
+    const { G, s } = setup(60);
+    angry(s, 0); s.ct.g = 0; DM.CLASSES.forEach(c => { if (c.k !== 'g') s.ct[c.k] = 5; });
+    for (let i = 0; i < n; i++) DM.addUnit(G, i % 2 ? 'T' : 'S', 0, 21.5, 20);
+    DM.addUnit(G, 'C', 0, 21.5, 20); DM.addUnit(G, 'S', 0, 25, 20);
+    return { G, s, msg: DM.startRevolt(G, s, 'g') };
+  };
+  const a = go(5), R = DM.rebOwner(a.G), us = DM.rebUnits(a.G, a.s);
+  assert.match(a.msg, /AMMUTINAMENTO/); assert.equal(us.length, 2); assert.ok(us.every(u => u.o === R && u.t !== 'C'));
+  a.G.units.forEach(u => { if (u.o === 0) u.hp = 9999; });   // (gli ammutinati sparano)
+  const n0 = a.G.units.filter(u => u.o === 0).length;
+  turn(a.G, a.s, 60); const m = turn(a.G, a.s, 60);
+  assert.match(m, /ammutinati: 2/); assert.equal(a.G.units.filter(u => u.o === 0).length, n0 + 2);
+  assert.ok(!a.G.units.some(u => u.reb || u.mut !== undefined));
+  const b = go(0); assert.match(b.msg, /RIVOLTA/); assert.equal(DM.rebUnits(b.G, b.s).length, 6);
+});
+
+test('👑 Nobili: colpo di stato nella Capitale, via le leggi, 2 giri fermi, poi contenti; nelle altre città i ribelli', () => {
+  const { G, s } = setup(60), c = DM.capitalOf(G, 0);
+  DM.lawToggle(G, 'leva'); G.round++;
+  const mad = () => { angry(c, 10); c.ct.n = 0; };
+  mad(); assert.match(DM.rivTurn(G, 0), /Nobili.*colpo di stato/);
+  G.round = c.riv.at; mad(); assert.match(DM.rivTurn(G, 0), /COLPO DI STATO.*tolgono tutte le leggi/);
+  assert.equal(DM.lawOn(G, 0, 'leva'), false); assert.equal(DM.incomeMul(G, c), 0); assert.notEqual(DM.incomeMul(G, s), 0);
+  assert.match(DM.lawToggle(G, 'comm').err, /colpo di stato/);
+  G.round++; mad(); DM.rivTurn(G, 0); assert.ok(c.riv);
+  G.round++; mad(); assert.match(DM.rivTurn(G, 0), /colpo di stato è finito/);
+  assert.equal(c.ct.n, 80); assert.equal(s.ct.n, 80); assert.equal(c.o, 0); assert.equal(c.k, 'cap'); assert.ok(DM.lawToggle(G, 'comm').msg);
+  assert.match(burst('n').msg, /RIVOLTA.*Nobili/);
+  // coi Privilegi dei Nobili niente colpo di stato: tocca alla classe dopo
+  const b = setup(60), d = DM.capitalOf(b.G, 0); DM.lawToggle(b.G, 'priv'); b.G.round++;
+  angry(d, 10); d.ct.n = 0; d.ct.m = 5; DM.rivTurn(b.G, 0); assert.equal(d.riv.k, 'm');
+});

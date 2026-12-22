@@ -1,18 +1,24 @@
-// Damamondo – 🧪 👑 Regni: 🔥 la rivolta (passo 1, deciso il 22 dicembre).
+// Damamondo – 🧪 👑 Regni: 🔥 la rivolta (decisa il 17 e il 22 dicembre).
 // - ⚠️ Disordini: quando la rabbia di una città (DM.ctAnger) supera 70. Dopo 1, 2 o 3 giri (a caso) scoppia la rivolta;
 //   se prima la rabbia torna a 70 o meno, non succede niente. 🕊️ Tregua: mai nei 4 giri dopo la conquista della città.
 // - 🔥 La rivolta: nella città compaiono i ribelli (1 Soldato ogni 500 abitanti). Finché ci sono, la città non produce niente.
 //   Se resistono 3 giri la città diventa indipendente (la Capitale mai, e nemmeno l'ultima città di chi è senza Capitale).
 //   Con la forza (tutti i ribelli battuti) finisce subito, ma la classe si arrabbia ancora di più, un po' anche nelle altre
 //   città; con le buone (rabbia fuori dal rosso) i ribelli tornano a casa dopo 2 giri. Poi 6 giri di calma.
+// - Ogni classe a modo suo (quella più arrabbiata): 🌾 Contadini i ribelli; ⚒️ Lavoratori 3 giri di sciopero (Miniere e
+//   Officine ferme), poi i ribelli; 💰 Mercanti se ne vanno: metà soldi per almeno 6 giri, niente ribelli; ⚔️ Guerrieri
+//   l'ammutinamento: un terzo delle truppe vicine passa ai ribelli (con le buone tornano dal padrone); 👑 Nobili il colpo di
+//   stato nella Capitale: via tutte le leggi, 2 giri senza produrre, poi Nobili contenti (nelle altre città: i ribelli).
 // - 🛡️ Il Presidio: ogni truppa di terra che combatte, dentro la città, toglie 5 di rabbia (al massimo 20).
 // - Nelle città dei bot per ora non succede (non le sanno calmare).
 // I ribelli sono uno «stato» in più in fondo a G.players ({ reb: 1, out: true }): non ha turni, non vince e non conta in G.np.
 // Nella città: s.riv = { k: classe, at: giro in cui scoppia } e poi { k, r0, h: giri di resistenza, c: giri di calma, o: padrone };
-// s.rivNo = fino a che giro non può ricominciare. Nelle truppe: u.reb = la città. Nessun DOM qui.
+// lo sciopero { k, st: dal giro }, i Mercanti { k, mg: fino al giro }, il colpo di stato { k, cp: fino al giro };
+// s.rivNo = fino a che giro non può ricominciare. Nelle truppe: u.reb = la città, u.mut = il vecchio padrone (ammutinati). Nessun DOM qui.
 (function (DM) {
   'use strict';
-  const RV = DM.RIV = { people: 500, max: 20, hold: 3, calm: 2, truce: 4, rest: 6, force: -15, others: -5, foe: 6, color: '#33333d' };
+  const RV = DM.RIV = { people: 500, max: 20, hold: 3, calm: 2, truce: 4, rest: 6, force: -15, others: -5, foe: 6, color: '#33333d',
+    strike: 3, gone: 6, goneMul: .5, mut: 1 / 3, mutR: 2, coup: 2, coupJoy: 80 };
   const on = G => !!(G && G.regni && DM.mode === 'normale' && !G.bat && G.phase === 'play');
   const isCity = s => !!s && (s.k === 'cap' || s.k === 'citta') && !s.par;
   const bot = (G, o) => !!(DM.isBot && DM.isBot(G, o));
@@ -62,6 +68,10 @@
   const restOf = (G, s) => Math.max(0, (s.rivNo || 0) - rn(G));
   DM.riotSoon = (G, s) => on(G) && !bot(G, s.o) && !DM.riotTruce(G, s) && !restOf(G, s);   // qui la rabbia alta porta i Disordini
   const worst = s => DM.CLASSES.reduce((b, c) => s.ct[c.k] < s.ct[b] ? c.k : b, 'c');
+  // la classe che si ribella: la più arrabbiata (coi Privilegi dei Nobili in vigore niente colpi di stato)
+  const rebel = (G, s) => { const k = worst(s); return k === 'n' && DM.lawOn(G, s.o, 'priv') ? ['l', 'm', 'g'].reduce((b, c) => s.ct[c] < s.ct[b] ? c : b, 'c') : k; };
+  const WILL = { c: 'scoppia la rivolta', l: 'comincia lo sciopero', m: 'se ne vanno dalla città', g: 'si ammutinano', n: 'fanno un colpo di stato' };
+  const will = (s, k) => k === 'n' && s.k !== 'cap' ? WILL.c : WILL[k];
   const drop = (s, k, v) => { if (s.ct) s.ct[k] = Math.max(0, s.ct[k] + v); };
 
   // ---- scoppia ----
@@ -73,9 +83,24 @@
     }
     return [s.x, s.y];
   }
+  // ⚔️ l'ammutinamento: un terzo delle truppe del padrone vicine alla città (almeno 1) passa ai ribelli
+  function mutiny(G, s, o, p) {
+    const T = DM.TROOPS, L = G.units.filter(u => { const t = T[u.t]; return u.o === s.o && !u.carried && !u.sg && !u.reb && t && t.kind === 'land' && t.dmg > 0 && !t.siegeOnly &&
+      Math.hypot(u.x - s.x, u.y - s.y) <= RV.mutR && DM.canStand(G, u.t, p[0], p[1]) && !G.units.some(v => v.carried === u.id); });
+    const out = [];
+    for (let n = Math.ceil(L.length * RV.mut); n > 0; n--) out.push(L.splice(Math.min(L.length - 1, Math.floor(DM.rand() * L.length)), 1)[0]);
+    out.forEach(u => {
+      const g = u.g; u.g = 0; u.an = 0;
+      if (g) { const r = G.units.filter(v => v.g === g); if (r.length < 2) r.forEach(v => { v.g = 0; v.an = 0; }); }
+      u.mut = u.o; u.o = o; u.x = u.px = p[0]; u.y = u.py = p[1]; u.oc = 0; delete u.ocO;
+    });
+    return out;
+  }
   DM.startRevolt = function (G, s, k) {
-    const o = rebels(G), n = Math.max(1, Math.min(RV.max, Math.round((s.pop || 0) / RV.people))), p = spot(G, s), us = [];
-    for (let i = 0; i < n; i++) { const u = DM.addUnit(G, 'S', o, p[0], p[1]); u.reb = s.id; us.push(u); }
+    const o = rebels(G), p = spot(G, s), us = k === 'g' ? mutiny(G, s, o, p) : [], mut = us.length;
+    if (!mut) for (let i = Math.max(1, Math.min(RV.max, Math.round((s.pop || 0) / RV.people))); i > 0; i--) us.push(DM.addUnit(G, 'S', o, p[0], p[1]));
+    const n = us.length;
+    us.forEach(u => { u.reb = s.id; });
     if (n > 1) {
       const g = ++G.gid, an = 1 + G.units.reduce((m, u) => u.o === o ? Math.max(m, u.an || 0) : m, 0);
       us.forEach(u => { u.g = g; u.an = an; });
@@ -83,13 +108,34 @@
     s.riv = { k, r0: rn(G), h: 0, c: 0, o: s.o };
     const c = cls(k);
     if (DM.addNews) DM.addNews(G, '🔥', 'Rivolta a ' + nm(G, s) + ' (' + G.names[s.o] + ')!', G.players.map((q, i) => i).filter(i => i !== s.o && !G.players[i].out));
-    return '🔥 RIVOLTA a ' + nm(G, s) + '! ' + c.ico + ' ' + c.name + ' contro di te: ' + nReb(n) + ' in città, che ora non produce niente. ' +
+    return (mut ? '⚔️ AMMUTINAMENTO a ' + nm(G, s) + '! Passano ai ribelli: ' + DM.composition(us) + '. La città ora non produce niente. ' :
+      '🔥 RIVOLTA a ' + nm(G, s) + '! ' + c.ico + ' ' + c.name + ' contro di te: ' + nReb(n) + ' in città, che ora non produce niente. ') +
       (canLeave(G, s) ? 'Hai ' + RV.hold + ' giri: poi la città diventa indipendente. ' : '') + 'Batti i ribelli o calma la città.';
   };
+  // ⚒️ lo sciopero, 💰 i Mercanti che se ne vanno, 👑 il colpo di stato; gli altri: subito i ribelli
+  function outbreak(G, s, k) {
+    const r = rn(G), o = s.o;
+    if (k === 'l') { s.riv = { k, st: r, o }; return '✊ Sciopero a ' + nm(G, s) + '! Miniere e Officine ferme. Se entro ' + RV.strike + ' giri la rabbia non scende a ' + DM.CT.anger.red + ' o meno, arrivano i ribelli.'; }
+    if (k === 'm') {   // la rendita arriva ogni 10 giri: restano via almeno fino alla prossima, se no non si sentirebbe
+      const until = r + Math.max(RV.gone, 10 - ((r - (s.r0 || 0)) % 10));
+      s.riv = { k, mg: until, o };
+      return '💸 I Mercanti se ne vanno da ' + nm(G, s) + ': fino al giro ' + until + ' la rendita e il Mercato danno metà soldi.';
+    }
+    if (k === 'n' && s.k === 'cap') {
+      const S = DM.lawsOf(G, o), n = Object.keys(S.on).length;
+      Object.keys(S.on).forEach(z => { delete S.on[z]; S.off[z] = r; });
+      s.riv = { k, cp: r + RV.coup, o };
+      if (DM.addNews) DM.addNews(G, '👑', 'Colpo di stato da ' + G.names[o] + '!', G.players.map((q, i) => i).filter(i => i !== o && !G.players[i].out));
+      return '👑 COLPO DI STATO! I Nobili prendono il potere' + (n ? ' e tolgono tutte le leggi' : '') + '. Per ' + RV.coup + ' giri la Capitale non produce niente e non si fanno leggi. Il regno resta tuo.';
+    }
+    return DM.startRevolt(G, s, k);
+  }
   const canLeave = (G, s) => s.k !== 'cap' && !!DM.capitalOf(G, s.o);
 
   // ---- finisce ----
-  const sendHome = (G, s) => { G.units = G.units.filter(u => u.reb !== s.id); };
+  // gli ammutinati tornano dal loro padrone (se c'è ancora), gli altri ribelli a casa
+  const back = (G, u) => { u.g = 0; u.an = 0; delete u.reb; if (u.mut === undefined || !G.players[u.mut] || G.players[u.mut].out) return false; u.o = u.mut; delete u.mut; u.oc = 0; delete u.ocO; return true; };
+  const sendHome = (G, s) => { const n = G.units.length; G.units = G.units.filter(u => u.reb !== s.id || back(G, u)); return n - G.units.length; };
   const over = (G, s) => { delete s.riv; delete s.ctR; s.rivNo = rn(G) + RV.rest; };
   // con la forza: non c'è più nessun ribelle
   function crushed(G, s) {
@@ -107,6 +153,7 @@
       if (G.terr[k] === old && (i + .5 - s.x * TR) ** 2 + (j + .5 - s.y * TR) ** 2 <= r * r) G.terr[k] = o;
     }
     DM.takeCity(G, s, o);
+    DM.rebUnits(G, s).forEach(u => { delete u.mut; });
     delete s.riv; delete s.ctR;
     if (DM.addNews) DM.addNews(G, '🏴', nm(G, s) + ' non è più di ' + G.names[old] + ': ora è indipendente.', G.players.map((z, i) => i).filter(i => i !== old && !G.players[i].out));
     return '🏴 ' + nm(G, s) + ' è diventata indipendente: i ribelli l’hanno tenuta ' + RV.hold + ' giri. Puoi riprenderla come una città nemica.';
@@ -114,14 +161,15 @@
   // città cambiata di padrone, abbandonata o distrutta: la rivolta non c'è più. Ribelli tutti battuti: finita con la forza
   DM.rivTidy = function (G) {
     const o = DM.rebOwner(G);
-    if (!on(G) || o < 0) return;
+    if (!on(G)) return;
     G.sites.forEach(s => {
-      if (!DM.rivOn(s)) return;
+      if (!s.riv) return;
       if (s.o !== s.riv.o || s.ab) { delete s.riv; return; }
-      if (!DM.rebUnits(G, s).length) crushed(G, s);
+      if (DM.rivOn(s) && !DM.rebUnits(G, s).length) crushed(G, s);
     });
+    if (o < 0) return;
     const ok = id => { const s = DM.siteById(G, id); return !!s && !s.ab && (s.o === o || DM.rivOn(s)); };
-    if (G.units.some(u => u.reb && !ok(u.reb))) G.units = G.units.filter(u => !u.reb || ok(u.reb));
+    if (G.units.some(u => u.reb && !ok(u.reb))) G.units = G.units.filter(u => !u.reb || ok(u.reb) || back(G, u));
   };
   const dead0 = DM.cleanupDead;
   DM.cleanupDead = function (G) {
@@ -141,7 +189,7 @@
     let dmg = 0;
     us.forEach(u => {
       const st = DM.stat(G, u);
-      const t = G.units.filter(v => v.o === o && !v.carried && v.hp > 0 && Math.hypot(v.x - u.x, v.y - u.y) <= st[1] + 1e-9 && !(DM.hiddenFrom && DM.hiddenFrom(G, v, u.o)))
+      const t = G.units.filter(v => v.o === o && !v.carried && v.hp > 0 && Math.hypot(v.x - u.x, v.y - u.y) <= st[1] + 1e-9 && Math.hypot(v.x - u.x, v.y - u.y) >= (DM.TROOPS[u.t].minRange || 0) && !(DM.hiddenFrom && DM.hiddenFrom(G, v, u.o)))
         .sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y) || a.hp - b.hp)[0];
       if (!t) return;
       const d = DM.wallBetween && DM.wallBetween(G, u.o, u.x, u.y, t.x, t.y) ? Math.ceil(st[0] / 20) * 10 : st[0];   // dietro le mura: metà
@@ -167,7 +215,7 @@
         const v = s.riv;
         if (!A.red) {
           v.c++;
-          if (v.c >= RV.calm) { sendHome(G, s); over(G, s); msgs.push('🕊️ A ' + nm(G, s) + ' i ribelli tornano a casa: la rivolta è finita con le buone.'); }
+          if (v.c >= RV.calm) { const mu = DM.rebUnits(G, s).filter(u => u.mut !== undefined).length; sendHome(G, s); over(G, s); msgs.push('🕊️ A ' + nm(G, s) + ' i ribelli tornano a casa: la rivolta è finita con le buone.' + (mu ? ' Tornano con te anche gli ammutinati: ' + mu + '.' : '')); }
           else msgs.push('🕊️ A ' + nm(G, s) + ' la gente si calma: se resta così, il prossimo giro i ribelli tornano a casa.');
           return;
         }
@@ -175,13 +223,27 @@
         if (!canLeave(G, s)) return;
         if (v.h >= RV.hold) msgs.push(leave(G, s));
         else msgs.push('🔥 A ' + nm(G, s) + ' ci sono ancora ' + nReb(DM.rebUnits(G, s).length) + ': ' + (RV.hold - v.h === 1 ? 'manca 1 giro' : 'mancano ' + (RV.hold - v.h) + ' giri') + ' e la città diventa indipendente.');
+      } else if (s.riv && s.riv.st !== undefined) {   // lo sciopero
+        const left = s.riv.st + RV.strike - rn(G);
+        if (!A.red) { over(G, s); msgs.push('🕊️ Lo sciopero a ' + nm(G, s) + ' è finito: si torna al lavoro.'); }
+        else if (left <= 0) msgs.push(DM.startRevolt(G, s, 'l'));
+        else msgs.push('✊ A ' + nm(G, s) + ' continua lo sciopero: tra ' + left + (left === 1 ? ' giro' : ' giri') + ' arrivano i ribelli.');
+      } else if (s.riv && s.riv.mg !== undefined) {
+        if (rn(G) > s.riv.mg) { over(G, s); msgs.push('💰 I Mercanti tornano a ' + nm(G, s) + '.'); }
+      } else if (s.riv && s.riv.cp !== undefined) {
+        if (rn(G) >= s.riv.cp) {
+          over(G, s);
+          G.sites.forEach(z => { if (isCity(z) && z.o === o && !z.ab && z.ct) z.ct.n = Math.max(z.ct.n, RV.coupJoy); });
+          msgs.push('👑 Il colpo di stato è finito: la Capitale riprende a lavorare, i Nobili sono contenti e puoi fare di nuovo le leggi.');
+        }
       } else if (s.riv) {
         if (!A.red) { delete s.riv; msgs.push('🕊️ I disordini a ' + nm(G, s) + ' sono finiti.'); }
-        else if (rn(G) >= s.riv.at) msgs.push(DM.startRevolt(G, s, worst(s)));
+        else if (rn(G) >= s.riv.at) msgs.push(outbreak(G, s, rebel(G, s)));
+        else s.riv.k = rebel(G, s);
       } else if (A.red && DM.riotSoon(G, s)) {
-        const k = worst(s), c = cls(k), T = DM.ctTargets(G, s)[k], why = T.why.filter(w => w[0] === '−')[0];
-        s.riv = { k, at: rn(G) + 1 + Math.min(2, Math.floor(DM.rand() * 3)) };
-        msgs.push('⚠️ Disordini a ' + nm(G, s) + '! I più arrabbiati: ' + c.ico + ' ' + c.name + (why ? ' (' + why.slice(1).replace(/^\d+ /, '') + ')' : '') + '. Porta la rabbia a ' + DM.CT.anger.red + ' o meno, o entro 3 giri scoppia la rivolta.');
+        const k = rebel(G, s), c = cls(k), T = DM.ctTargets(G, s)[k], why = T.why.filter(w => w[0] === '−')[0];
+        s.riv = { k, o, at: rn(G) + 1 + Math.min(2, Math.floor(DM.rand() * 3)) };
+        msgs.push('⚠️ Disordini a ' + nm(G, s) + '! I più arrabbiati: ' + c.ico + ' ' + c.name + (why ? ' (' + why.slice(1).replace(/^\d+ /, '') + ')' : '') + '. Porta la rabbia a ' + DM.CT.anger.red + ' o meno, o entro 3 giri ' + will(s, k) + '.');
       }
     });
     return msgs.filter(Boolean).map(m => ' ' + m).join('');
@@ -192,17 +254,38 @@
     return on(G) && typeof r === 'string' ? r + DM.rivTurn(G, G.p) : r;
   };
 
-  // ---- con i ribelli in città non si produce niente: soldi, cibo dei campi, Officine ----
+  // ---- con i ribelli in città (o durante il colpo di stato) non si produce niente: soldi, cibo dei campi, Officine ----
+  const dead = s => DM.rivOn(s) || !!(s && s.riv && s.riv.cp !== undefined);
+  const noWork = s => dead(s) || !!(s && s.riv && s.riv.st !== undefined);
+  const gone = s => !!(s && s.riv && s.riv.mg !== undefined);
   const inc0 = DM.incomeMul;
-  DM.incomeMul = function (G, s) { return on(G) && DM.rivOn(s) ? 0 : inc0.apply(this, arguments); };
+  DM.incomeMul = function (G, s) { return on(G) && dead(s) ? 0 : inc0.apply(this, arguments) * (on(G) && gone(s) ? RV.goneMul : 1); };
   const yield0 = DM.fieldYield;
   DM.fieldYield = function (G, f) {
     const y = yield0.apply(this, arguments);
-    if (!y || !on(G) || !G.sites.some(DM.rivOn)) return y;
-    return DM.rivOn((f.c !== undefined && DM.siteById(G, f.c)) || DM.ctCityNear(G, f.o, f.x, f.y)) ? 0 : y;
+    if (!y || !on(G) || !G.sites.some(dead)) return y;
+    return dead((f.c !== undefined && DM.siteById(G, f.c)) || DM.ctCityNear(G, f.o, f.x, f.y)) ? 0 : y;
   };
   const work0 = DM.workMul;
-  DM.workMul = function (G, s) { return on(G) && DM.rivOn(s) ? 0 : work0.apply(this, arguments); };
+  DM.workMul = function (G, s) { return on(G) && noWork(s) ? 0 : work0.apply(this, arguments); };
+  // le Miniere: ferme con lo sciopero, e poi con la rivolta dei Lavoratori della città più vicina
+  const mine0 = DM.mineMul;
+  DM.mineMul = function (G, m) {
+    const c = on(G) && G.sites.some(z => z.riv && z.riv.k === 'l') ? DM.ctCityNear(G, m.o, m.x, m.y) : null;
+    return c && c.riv && c.riv.k === 'l' && noWork(c) ? 0 : mine0.apply(this, arguments);
+  };
+  const sell0 = DM.sellFood;
+  DM.sellFood = function (G, site) {
+    const s = site && site.par ? DM.siteById(G, site.par) || site : site;
+    if (!on(G) || !gone(s)) return sell0.apply(this, arguments);
+    const p0 = DM.FOOD.sell; DM.FOOD.sell = p0 * RV.goneMul;
+    try { return sell0.apply(this, arguments); } finally { DM.FOOD.sell = p0; }
+  };
+  const law0 = DM.lawToggle;
+  DM.lawToggle = function (G) {
+    const c = on(G) && G.sites.find(s => s.o === G.p && s.riv && s.riv.cp !== undefined);
+    return c ? { err: '👑 C’è un colpo di stato: le leggi si rifanno dal giro ' + c.riv.cp + '.' } : law0.apply(this, arguments);
+  };
 
   // ---- per lo schermo: cosa succede nella città, in una riga ----
   DM.rivText = function (G, s) {
@@ -211,11 +294,15 @@
       const n = DM.rebUnits(G, s).length, v = s.riv, c = cls(v.k), left = RV.hold - v.h;
       return '🔥 <b>Rivolta</b> (' + c.ico + ' ' + c.name + '): ' + nReb(n) + ' in città, che non produce niente. ' + (v.c ? 'La gente si calma.' : canLeave(G, s) ? 'Indipendente tra ' + left + (left === 1 ? ' giro.' : ' giri.') : 'La Capitale resta tua.');
     }
-    if (s.riv) return '⚠️ <b>Disordini</b> (' + cls(s.riv.k).ico + ' ' + cls(s.riv.k).name + '): porta la rabbia a ' + DM.CT.anger.red + ' o meno, o scoppia la rivolta.';
+    const v = s.riv || {}, r = rn(G), more = n => n + (n === 1 ? ' giro' : ' giri');
+    if (v.st !== undefined) return '✊ <b>Sciopero</b> (⚒️ Lavoratori): Miniere e Officine ferme. Porta la rabbia a ' + DM.CT.anger.red + ' o meno, o tra ' + more(v.st + RV.strike - r) + ' arrivano i ribelli.';
+    if (v.mg !== undefined) return '💸 <b>I Mercanti se ne sono andati</b>: la rendita e il Mercato danno metà soldi fino al giro ' + v.mg + '.';
+    if (v.cp !== undefined) return '👑 <b>Colpo di stato</b>: la Capitale non produce niente e non si fanno leggi ancora per ' + more(v.cp - r) + '. Il regno resta tuo.';
+    if (s.riv) return '⚠️ <b>Disordini</b> (' + cls(s.riv.k).ico + ' ' + cls(s.riv.k).name + '): porta la rabbia a ' + DM.CT.anger.red + ' o meno, o ' + will(s, s.riv.k) + '.';
     const t = DM.riotTruce(G, s), A = t && DM.ctAnger(G, s);
     return A && A.red ? '🕊️ <b>Tregua</b>: ancora ' + t + (t === 1 ? ' giro' : ' giri') + ' senza disordini. Lascia un Presidio 🛡️ in città.' : '';
   };
-  // il segno sulla mappa grande: ⚠️ (solo per il padrone) e 🔥 (per tutti)
+  // il segno sulla mappa grande: ⚠️ ✊ 💸 👑 (solo per il padrone) e 🔥 (per tutti)
   const badge0 = DM.drawFoodBadges;
   DM.drawFoodBadges = function (cx, G, Z) {
     if (badge0) badge0.apply(this, arguments);
@@ -226,7 +313,7 @@
       if (!s.riv || !(DM.rivOn(s) || s.o === me)) return;
       const x = s.x - sz * .95, y = s.y - sz * .8;
       cx.fillStyle = '#fff'; cx.strokeStyle = '#c0392b'; cx.lineWidth = 2 * px; cx.beginPath(); cx.arc(x, y, 11 * px, 0, 7); cx.fill(); cx.stroke();
-      cx.fillStyle = '#000'; cx.fillText(DM.rivOn(s) ? '🔥' : '⚠️', x, y + px);
+      cx.fillStyle = '#000'; cx.fillText(DM.rivOn(s) ? '🔥' : s.riv.st !== undefined ? '✊' : s.riv.mg !== undefined ? '💸' : s.riv.cp !== undefined ? '👑' : '⚠️', x, y + px);
     });
     cx.restore();
   };
