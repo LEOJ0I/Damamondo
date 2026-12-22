@@ -2660,6 +2660,44 @@ test('🧪 👑 Regni: 🎭 all’inizio si sceglie la cultura (tipo e nome), po
   await ctx.close();
 });
 
+test('🧪 👑 Regni: 🧳 si mandano i coloni da una città all’altra: elenco, viaggio sulla mappa, arrivo', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  const id = await p.evaluate(() => {
+    for (let z = 0; z < 20; z++) {   // (il posto della Capitale cambia: se lì non c'è spazio si riprova)
+      const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+      DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+      let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+      G.bots[0] = null; G.p = 0; G.regni = 1; G.round = 25; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.playGame(G, null);
+      const c = DM.capitalOf(G, 0); let s = null;
+      for (let t = 0; t < 6.28 && !s; t += .1) { const x = c.x + Math.cos(t) * 8, y = c.y + Math.sin(t) * 8; if (DM.canStand(G, 'S', x, y) && !DM.colSea(G, c, { x, y }) && !G.sites.some(q => Math.hypot(q.x - x, q.y - y) < 3)) s = DM.addSite(G, 0, 'citta', x, y); }
+      if (!s) continue;
+      s.name = 'Tolosa'; DM.claim(G, 0, s.x, s.y); DM.foodTurn(G, 0); DM.ctTurn(G, 0); DM.cuTurn(G, 0); c.pop = 6000; s.pop = 3000; s.cu = { 1: 100 }; s.cuQ = 1;
+      DM.ui.selB = c; DM.ui.more = true; DM.ui.moreFor = c.id; DM.redraw(); return s.id;
+    }
+  });
+  await p.click('[data-act=colo]');
+  assert.match(await p.locator('.colo').innerText(), /500 abitanti: Velari[^]*Tolosa[^]*2 giri[^]*Velari 0% → 14%/);
+  await p.evaluate(() => document.querySelector('.colo').scrollIntoView({ block: 'start' }));
+  await shot('regni-coloni-1-elenco', p);
+  await p.click('[data-act=colgo]');
+  assert.match(await p.locator('#info').innerText(), /500 Velari partono.*Tolosa: arrivano tra 2 giri/);
+  assert.match(await p.locator('#bubble').textContent(), /500 Velari verso Tolosa: tra 2 giri/);
+  await p.evaluate(id => { const G = DM.game, s = DM.siteById(G, id); G.round++; DM.ui.more = false; DM.ui.selB = null; DM.ui.msg = ''; DM.redraw(); const v = document.getElementById('vp'), c = document.getElementById('c'), k = G.colo[0], Z = DM.ui.Z; v.scrollLeft = c.offsetLeft + (k.x0 + k.x1) / 2 * Z - v.clientWidth / 2; v.scrollTop = c.offsetTop + (k.y0 + k.y1) / 2 * Z - v.clientHeight / 2; }, id);
+  await p.waitForTimeout(300);
+  await shot('regni-coloni-2-viaggio', p);
+  const m = await p.evaluate(id => { const G = DM.game; G.round++; const r = DM.colTurn(G, 0); DM.ui.msg = r; DM.ui.selB = DM.siteById(G, id); DM.redraw(); return r; }, id);
+  await p.waitForTimeout(200);
+  assert.match(m, /arrivati a Tolosa \(ora sono il 14%\)/);
+  assert.match(await p.locator('#bubble').textContent(), /86% Orbani · 14% Velari/);
+  await shot('regni-coloni-3-arrivo', p);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
 test('🧪 👑 Regni: nello zoom «🌾 Costruisci» mette un Campo (bordo verde, soldi pagati), toccandolo si toglie', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);

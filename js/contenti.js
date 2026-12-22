@@ -264,6 +264,8 @@
     if (recent(s.ctConq, G, C.all.conqGiri)) v += add(A.conq, 'appena conquistata');
     const cu = DM.cuAnger ? DM.cuAnger(G, s) : 0;   // 🎭 un popolo diverso (js/cultura.js)
     if (cu) v += add(cu, 'cultura diversa 🎭');
+    const co = DM.colAnger ? DM.colAnger(G, s) : 0;   // 🧳 coloni appena arrivati (js/coloni.js)
+    if (co) v += add(co, 'coloni appena arrivati 🧳');
     const cq = DM.cuForced ? DM.cuForced(G, s) : 0;
     if (cq) v += add(cq, 'Cultura unica 📜');
     const cap = G.sites.find(z => z.k === 'cap' && z.o === s.o && z !== s);

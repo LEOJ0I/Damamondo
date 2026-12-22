@@ -153,6 +153,19 @@
       (fx ? `<small class="why">In questa città: ${fx}</small>` : '') +
       (s.o === viewer() && s.cu && (s.cu[s.o] || 0) < 100 ? `<small class="why">La tua cultura sale di ${DM.cuSpeed(G, s) >= 1 ? DM.cuSpeed(G, s) + (DM.cuSpeed(G, s) === 1 ? ' punto' : ' punti') + ' a giro' : '1 punto ogni ' + Math.round(1 / DM.cuSpeed(G, s)) + ' giri'}</small>` : '') + '</div>';
   }
+  // 🧳 i coloni: dove mandare il gruppo (quanti giri, e quanto cambia la cultura lì)
+  function coloUI(s) {
+    const e = DM.colError(G, s), o = DM.colCulture(G, s), T = DM.colTargets(G, s);
+    let h = `<div class="colo"><b>🧳 Manda coloni</b><small>Partono ${DM.CO.n} abitanti: <b>${esc(DM.cuName(G, o))}</b>, la cultura più diffusa qui. Camminano da soli e non si possono richiamare.</small>`;
+    if (e) return h + `<p class="req">${esc(e)}</p></div>`;
+    if (!T.length) return h + '<p class="req">Non hai un’altra città dove mandarli.</p></div>';
+    return h + T.map(t => {
+      const was = Math.round(((t.s.cu || { [t.s.o]: 100 })[o]) || 0), now = Math.round(DM.colAfter(t.s, o, DM.CO.n));
+      return `<div class="cl"><span><b>${esc(t.s.name || DM.nameOf(t.s.k))}</b> · ${t.giri} ${t.giri === 1 ? 'giro' : 'giri'}${t.road ? ' 🛣️' : t.sea ? ' 🌊' : ''}<br><small>${t.err ? '❌ ' + esc(t.err) : '👥 ' + DM.fmtN(t.s.pop) + ' · ' + esc(DM.cuName(G, o)) + ' ' + was + '% → ' + now + '%'}</small></span>` +
+        `<button type="button" data-act="colgo" data-arg="${t.s.id}"${t.err ? ' disabled' : ''}>Manda</button></div>`;
+    }).join('') + '</div>';
+  }
+  const coloLines = s => (DM.colOf && (s.o === viewer() || (DM.allied && DM.allied(G, s.o, viewer()))) ? DM.colOf(G, s) : []).map(c => `<div class="bi"><small>${esc(DM.colText(G, c))}</small></div>`).join('');
   // scenari: la carta dell'obiettivo segreto, all'inizio, solo a chi la possiede (su questo telefono)
   const goalSeen = new Set();
   const goalKey = o => (G.nid || G.seed) + ':' + o + ':' + G.goals[o].i;
@@ -489,6 +502,7 @@
     Object.keys(DM.UPGRADES).filter(k => I.mat[k] > 0).forEach(k => b.push(btn('upg', 'Usa ' + DM.UPGRADES[k] + ' (' + I.mat[k] + ')', k)));
     if (s.k !== 'cap') b.push(btn('cedeb', 'Cedi edificio'));
     if (G.regni && DM.demolish && s.k !== 'cap' && s.k !== 'citta') b.push(btn('demo', '🗑️ Demolisci', s.id, 'warn'));   // 🧪 👑
+    if (G.regni && DM.colError && DM.mode === 'normale' && !s.ab && (s.k === 'cap' || s.k === 'citta') && s.par === undefined) b.push(btn('colo', '🧳 Manda coloni', s.id, ui.colo === s.id ? 'on' : ''));   // 🧪 👑
     b.push(btn('namesite', s.name ? '✏️ Cambia nome' : '✏️ Dai un nome'));
     if (s.k === 'cap') b.push(btn('namestate', '✏️ Nome dello stato'));
     if (ui.demo === s.id && G.regni) {   // la conferma, al posto dei pulsanti
@@ -496,6 +510,7 @@
       h += '<p class="req">Demolisci? È gratis, ma non ricevi niente indietro' + (full ? ' e quello che c’è dentro va perso (' + DM.fmtInv(I) + ')' : '') + (fb.length ? '. Spariscono anche: ' + fb.join(', ') : '') + (G.roads.some(r => r.a === s.id || r.b === s.id) ? '. Spariscono anche le strade che arrivano qui' : '') + '.</p>' +
         row(btn('demoyes', 'Sì, demolisci', s.id, 'warn') + btn('demono', 'No'));
     } else h += row(b.join(''));
+    if (ui.colo === s.id) h += coloUI(s);
     // Classico: i soldi si teletrasportano tra la Capitale e le altre città (la Capitale tiene la maggioranza)
     if (DM.isClassic() && s.k !== 'cap' && DM.isCityLike(s) && DM.capitalOf(G, G.p)) h += row('<small>Soldi:</small>' +
       `<input type="number" id="mq" value="${ui.moneyQty || 1000}" min="1000" step="1000" inputmode="numeric" aria-label="Soldi da spostare">` +
@@ -836,7 +851,7 @@
       `<div class="bc">${out.join('') || chip('vuoto', 'empty')}</div>` +
       (main !== s ? `<div class="bi">💰 Cassa ${main.name ? "di " + esc(main.name) : "della " + DM.nameOf(main.k)}</div>` : '') +
       (inside.length ? `<div class="bi">🪖 ${DM.composition([...new Set(inside.flatMap(u => DM.armyOf(G, u)))])}</div>` : '') +
-      (inner.length ? `<div class="bi">🏠 Dentro: ${inner.map(z => DM.nameOf(z.k)).join(', ')}</div>` : '') + foodBubble(s) + ctBubble(s) + cuBubble(s) + bubbleActs(s);
+      (inner.length ? `<div class="bi">🏠 Dentro: ${inner.map(z => DM.nameOf(z.k)).join(', ')}</div>` : '') + foodBubble(s) + ctBubble(s) + cuBubble(s) + coloLines(s) + bubbleActs(s);
   }
   // le azioni dell'edificio, a icone, dentro il fumetto (il resto in "Altro", nel riquadro in basso)
   function bubbleActs(s) {
@@ -1239,6 +1254,8 @@
     // 🧪 👑 demolire un edificio (chiede conferma)
     demo: id => { const e = DM.demolishError(G, DM.siteById(G, id)); if (e) ui.msg = e; else ui.demo = +id; },
     demono: () => { delete ui.demo; },
+    colo: id => { ui.colo = ui.colo === +id ? 0 : +id; if (ui.colo) setTimeout(() => { const e = document.querySelector('.colo'); if (e) e.scrollIntoView({ block: 'nearest' }); }, 0); },   // 🧳 i coloni
+    colgo: id => { const r = DM.colSend(G, ui.selB, DM.siteById(G, id)); ui.msg = esc(r.err || r.msg); if (!r.err) { ui.colo = 0; ui.more = false; } },
     demoyes: id => { delete ui.demo; const s = DM.siteById(G, id); ui.msg = DM.demolish(G, s); if (!G.sites.includes(s)) { ui.selB = null; ui.more = false; } },
     // 🧪 guerra e pace
     dipwar: o => { ui.dipWar = +o; },

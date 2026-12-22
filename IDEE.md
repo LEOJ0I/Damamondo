@@ -721,11 +721,13 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   - 📜 Cultura unica: la tua sale il doppio più in fretta, Nobili +10; rabbia +10 nelle città conquistate finché non sono
     tutte della tua cultura.
   - Integrazione arriva coi coloni stranieri (passo 4). I Sacerdoti (contenti o no con queste leggi) con le religioni.
-- **Passo 3, i coloni nel proprio regno (da fare; idea del giocatore):** coloni e immigrati sono **lo stesso gruppo**, cambia
+- **Passo 3, i coloni nel proprio regno — FATTO il 23 dicembre, `js/coloni.js`; idea del giocatore:** coloni e immigrati sono **lo stesso gruppo**, cambia
   solo il nome. Un gruppo = 500 abitanti veri; portano la cultura (e più avanti la religione) più diffusa nella città da
   cui partono. Camminano **da soli**, senza Carri, e non si possono attaccare: 1 giro ogni 5 cm, la metà con la strada,
   il doppio col mare, minimo 1. Un gruppo ogni 3 giri per città; ne restano almeno 1.500; dove arrivano serve posto.
-  Se all'arrivo la città è assediata, piena o ha cambiato padrone, tornano indietro.
+  Se all'arrivo la città è assediata, in rivolta, piena o ha cambiato padrone, tornano indietro.
+  Un gruppo in viaggio non si richiama. Se in città la cultura più diffusa è un'altra, l'arrivo dà +5 di rabbia per 3 giri.
+  Da una città assediata o in rivolta non parte nessuno. I bot non mandano ancora coloni.
 - **Passo 4, i coloni negli altri regni (da fare):** il padrone risponde **prima** della partenza. Se accoglie guadagna
   abitanti, 10.000 soldi e, sopra il 20%, metà del pro della loro cultura; sopra il 30% chi li ha mandati può chiamare la
   rivolta.

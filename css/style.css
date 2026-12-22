@@ -623,6 +623,10 @@ details.mute button { margin: 4px 6px 0 0; min-height: 38px; }
 #cardPop .cult .cun input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 0; background: #f4ead2; color: #22304a; }
 #cardPop .cult .cun button { width: auto; margin: 0; flex: none; }
 #cardPop .cult .cue { color: #ffc9b8; font-size: 14px; }
+.colo { margin-top: 8px; }
+.colo > b { display: block; }
+.colo .cl { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.colo .cl button { flex: none; }
 .laws { margin-top: 6px; }
 .laws .lawb { font: inherit; padding: 6px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: none; color: inherit; }
 .laws .lawb.on { background: color-mix(in srgb, var(--ac) 25%, transparent); }
