@@ -607,6 +607,22 @@ details.mute button { margin: 4px 6px 0 0; min-height: 38px; }
 .ctp .ctr .ctc b { width: 70px; }
 .ctp .why { display: block; opacity: .75; margin-left: 22px; }
 /* 🧪 👑 Regni: 📜 le leggi */
+.cup .cub { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin: 4px 0; }
+.cup .cub s { display: block; height: 100%; }
+.cup .ctr > i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.cup .why { margin-left: 0; margin-top: 3px; }
+#cardPop .cult { padding: 14px; width: min(360px, 100%); }
+#cardPop .cult #cuList { flex: 0 1 auto; min-height: 90px; overflow-y: auto; display: grid; grid-auto-rows: max-content; gap: 6px; }
+#cardPop .cult.still { animation: none; }
+#cardPop .cult .cuo { display: flex; gap: 10px; align-items: center; text-align: left; margin: 0; padding: 7px 10px; border-radius: 10px; border: 2px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: inherit; font: inherit; }
+#cardPop .cult .cuo.on { border-color: #ffd45e; background: rgba(255,212,94,.2); }
+#cardPop .cult .cuo i { font-size: 24px; font-style: normal; }
+#cardPop .cult .cuo small { display: block; font-size: 13px; line-height: 1.35; }
+#cardPop .cult label { margin-top: 10px; font-size: 14px; }
+#cardPop .cult .cun { display: flex; gap: 8px; margin-top: 4px; }
+#cardPop .cult .cun input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 0; background: #f4ead2; color: #22304a; }
+#cardPop .cult .cun button { width: auto; margin: 0; flex: none; }
+#cardPop .cult .cue { color: #ffc9b8; font-size: 14px; }
 .laws { margin-top: 6px; }
 .laws .lawb { font: inherit; padding: 6px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: none; color: inherit; }
 .laws .lawb.on { background: color-mix(in srgb, var(--ac) 25%, transparent); }

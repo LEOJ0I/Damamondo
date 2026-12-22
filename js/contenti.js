@@ -122,6 +122,7 @@
     if (DM.ctAtPeace(G, o)) add('m', C.m.peace, 'pace');
     if (DM.ctAtWar(G, o)) add('m', C.m.war, 'guerra lunga');
     if (recent(p.cart, G, C.m.cartGiri)) add('m', C.m.cart, 'un Carro distrutto');
+    if (DM.cuTrade) add('m', DM.cuTrade(G, s), 'più culture 🎭');
     if (fame) add('m', C.m.fame, 'fame');
     // ⚔️ Guerrieri
     if (has('caserma')) add('g', C.g.caserma, 'Caserma');
@@ -260,6 +261,8 @@
     let v = Math.round(100 - avg);
     why.push(v + ' dalle classi');
     if (recent(s.ctConq, G, C.all.conqGiri)) v += add(A.conq, 'appena conquistata');
+    const cu = DM.cuAnger ? DM.cuAnger(G, s) : 0;   // 🎭 un popolo diverso (js/cultura.js)
+    if (cu) v += add(cu, 'cultura diversa 🎭');
     const cap = G.sites.find(z => z.k === 'cap' && z.o === s.o && z !== s);
     if (s.k !== 'cap' && (!cap || Math.hypot(cap.x - s.x, cap.y - s.y) > A.farCm)) v += add(A.far, 'lontana dalla Capitale');
     if (DM.rsOfCity && DM.rsOfCity(G, s)) v += add(A.siege, 'assedio');

@@ -2430,6 +2430,7 @@ test('🧪 Regni (prova): il bottone 🔍 apre la mappa vista da vicino (20 volt
     if (regni) G.regni = 1;
     DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
     let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    if (regni) G.players[0].cu = { t: 'guer', n: 'Velari' };
     G.bots[0] = null; G.p = 0; DM.playGame(G, null);
   }, regni);
   await start(true);
@@ -2518,7 +2519,7 @@ test('🧪 👑 Regni: «🗑️ Demolisci» chiede conferma; Dispensa e Caserma
     const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
     DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
     let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
-    G.bots[0] = null; G.p = 0; G.regni = 1; DM.playGame(G, null);
+    G.bots[0] = null; G.p = 0; G.regni = 1; G.players[0].cu = { t: 'guer', n: 'Velari' }; DM.playGame(G, null);
     const c = DM.capitalOf(G, 0); let a = null;
     for (let r = 1.2; r < 3 && !a; r += .1) for (let t = 0; t < 6.28 && !a; t += .2) {
       const s = DM.addSite(G, 0, 'acc', c.x + Math.cos(t) * r, c.y + Math.sin(t) * r);
@@ -2571,7 +2572,7 @@ test('🧪 👑 Regni: 🔥 Disordini, rivolta coi ribelli in città e città in
       const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
       DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
       let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
-      G.bots[0] = null; G.p = 0; G.regni = 1; G.round = 25; DM.playGame(G, null);
+      G.bots[0] = null; G.p = 0; G.regni = 1; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.round = 25; DM.playGame(G, null);
       const c = DM.capitalOf(G, 0); let s = null;
       for (let t = 0; t < 6.28 && !s; t += .2) {
         const x = c.x + Math.cos(t) * 5, y = c.y + Math.sin(t) * 5;
@@ -2617,6 +2618,40 @@ test('🧪 👑 Regni: 🔥 Disordini, rivolta coi ribelli in città e città in
   await ctx.close();
 });
 
+test('🧪 👑 Regni: 🎭 all’inizio si sceglie la cultura (tipo e nome), poi si vede nel pannello della città', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.p = 0; G.regni = 1; G.round = 25; DM.playGame(G, null); DM.foodTurn(G, 0); DM.ctTurn(G, 0); DM.redraw();
+  });
+  await p.waitForSelector('#cardPop .cult'); await p.waitForTimeout(700);   // (la carta finisce di girarsi)
+  assert.equal(await p.locator('#cardPop .cuo').count(), 6);
+  assert.ok(await p.locator('[data-act=cuok]').isDisabled());
+  await shot('regni-cultura-1-scelta', p);
+  await p.fill('#cuName', 'Lunari'); await p.click('[data-act=cupick][data-arg=cont]');
+  assert.equal(await p.inputValue('#cuName'), 'Lunari', 'il nome scritto resta');
+  const box = await p.locator('[data-act=cuok]').boundingBox(); assert.ok(box.y + box.height <= p.viewportSize().height, 'il bottone si vede tutto');
+  await shot('regni-cultura-2-scelta', p);
+  await p.click('[data-act=curnd]'); assert.notEqual(await p.inputValue('#cuName'), 'Lunari');
+  await p.click('[data-act=cupick][data-arg=lab]'); await p.fill('#cuName', 'Lunari'); await p.click('[data-act=cuok]');
+  await p.waitForFunction(() => document.getElementById('cardPop').hidden);
+  assert.deepEqual(await p.evaluate(() => DM.game.players[0].cu), { t: 'lab', n: 'Lunari' });
+  await p.evaluate(() => { const G = DM.game, c = DM.capitalOf(G, 0); G.players[1].cu = { t: 'prol', n: 'Orbani' }; c.cu = { 0: 70, 1: 30 }; DM.ui.selB = c; DM.redraw(); });
+  assert.match(await p.locator('#bubble').innerText(), /🎭 70% Lunari · 30% Orbani/);
+  await p.evaluate(() => { DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); });
+  assert.match(await p.locator('#info .cup').textContent(), /Lunari 70%.*la più diffusa.*Orbani 30%.*metà del pro.*miniere \+10%/);
+  await p.evaluate(() => { const e = document.querySelector('#info .cup'); for (let q = e; q; q = q.parentElement) if (q.tagName === 'DETAILS') q.open = true; e.scrollIntoView({ block: 'center' }); });
+  await shot('regni-cultura-3-pannello', p);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
 test('🧪 👑 Regni: nello zoom «🌾 Costruisci» mette un Campo (bordo verde, soldi pagati), toccandolo si toglie', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
@@ -2629,7 +2664,7 @@ test('🧪 👑 Regni: nello zoom «🌾 Costruisci» mette un Campo (bordo verd
     const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
     DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
     let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
-    G.bots[0] = null; G.p = 0; G.regni = 1; DM.playGame(G, null);
+    G.bots[0] = null; G.p = 0; G.regni = 1; G.players[0].cu = { t: 'guer', n: 'Velari' }; DM.playGame(G, null);
     const c = DM.capitalOf(G, 0);
     for (let r = .6; r < 1.5; r += .05) for (let a = 0; a < 6.28; a += .2) { const x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r; if (!DM.fieldCheck(G, 'campo', x, y, DM.fieldAngle(G, x, y)).err) return [x, y, c.inv.mon]; }
     }

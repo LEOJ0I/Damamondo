@@ -54,7 +54,7 @@
 
   // ---- Banco (10): un solo materiale per turno, i soldi restano nell'edificio ----
   DM.sell = function (G, site, m, n) {
-    const q = DM.cur(G), lot = DM.BANK[m][0], price = DM.bankPrice ? DM.bankPrice(G, m) : DM.BANK[m][1];
+    const q = DM.cur(G), lot = DM.BANK[m][0], price = DM.bankPrice ? DM.bankPrice(G, m, site) : DM.BANK[m][1];
     n = Math.max(1, Math.floor(n) || 1);
     if (!site || site.o !== G.p) return 'Seleziona prima l’edificio da cui vendere.';
     if (q.sold && q.sold !== m) return 'In un turno puoi vendere un solo tipo di materiale (hai già venduto ' + q.sold + ').';
@@ -101,7 +101,7 @@
     if (DM.invented && !DM.invented(G, k)) { const w = DM.inventRound(G, k); return DM.nameOf(k) + ': non è ancora stato inventato. ' + (w.far ? 'Arriva solo nel ' + w.year + '.' : 'Arriva al giro ' + w.r + ' (' + w.date + ').'); }
     // Classico: il ponte di liv. 2 è un miglioramento di un pezzo di liv. 1 della riserva
     const invs = DM.payInvs ? DM.payInvs(G, site) : [DM.purse(G, site)];
-    const cost = DM.costOf ? DM.costOf(G, k) : DM.COST[k];
+    const cost = DM.costOf ? DM.costOf(G, k, site) : DM.COST[k];
     if (!DM.pay(invs, cost)) return 'Non hai abbastanza risorse ' + (invs.length > 1 ? '' : 'in questo edificio ') + 'per ' + DM.nameOf(k) + '. Serve: ' + cost.map(DM.costText).join(' oppure ') + '.';
     if (DM.balanceMoney) DM.balanceMoney(G, G.p);
     if (DM.UPGRADES[k]) {   // i miglioramenti restano nell'edificio, come le pozioni

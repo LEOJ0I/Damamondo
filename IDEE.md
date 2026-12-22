@@ -705,6 +705,28 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   una caratteristica della loro cultura e magari soldi pagati per entrare, ma nella sua città cresce la cultura di chi
   li ha mandati. Se dice no non rischia niente e non guadagna niente. (La legge Integrazione li fa ambientare prima.)
 
+**🎭 Culture e coloni: decise il 23 dicembre** (un passo alla volta; prima di tutto solo nell'epoca di oggi di Regni)
+- **Passo 1, la cultura: FATTO** (`js/cultura.js`). All'inizio del primo turno si sceglie una cultura e il nome del popolo
+  (vuoto = a caso); i bot a caso. Due giocatori possono avere la stessa cultura: restano due popoli diversi.
+  - 👶 Prolifica: crescita doppia, si mangia +10%. ⚒️ Laboriosa: miniere +10%, crescita la metà. 💰 Mercantile: Banco +20%,
+    truppe +10% di prezzo (solo i soldi). ⚔️ Guerriera: danno +10%, miniere −10%. ⛵ Marinara: navi e pesca +10%, a piedi
+    −10% di velocità. 🌾 Contadina: campi +10%, soldi −10%.
+  - I bonus valgono **città per città**. La cultura più diffusa dà tutto il pro e tutto il contro; le altre **sopra il 20%**
+    metà del pro e nessun contro; lo stesso tipo conta una volta sola. Per le truppe conta la città dove nascono.
+  - Una città conquistata tiene la sua cultura: la tua sale di 1 punto a giro; nelle tue città di 1 punto ogni 4 giri.
+  - Più il popolo è diverso, più la rabbia sale (fino a +15). Con due culture sopra il 20% i Mercanti +5.
+- **Passo 2, le leggi (da fare):** Tolleranza (rabbia per la cultura a metà, la tua sale di mezzo punto a giro), Cultura
+  unica (2 punti a giro, più rabbia nelle città conquistate), Integrazione (coi coloni stranieri).
+- **Passo 3, i coloni nel proprio regno (da fare; idea del giocatore):** coloni e immigrati sono **lo stesso gruppo**, cambia
+  solo il nome. Un gruppo = 500 abitanti veri; portano la cultura (e più avanti la religione) più diffusa nella città da
+  cui partono. Camminano **da soli**, senza Carri, e non si possono attaccare: 1 giro ogni 5 cm, la metà con la strada,
+  il doppio col mare, minimo 1. Un gruppo ogni 3 giri per città; ne restano almeno 1.500; dove arrivano serve posto.
+  Se all'arrivo la città è assediata, piena o ha cambiato padrone, tornano indietro.
+- **Passo 4, i coloni negli altri regni (da fare):** il padrone risponde **prima** della partenza. Se accoglie guadagna
+  abitanti, 10.000 soldi e, sopra il 20%, metà del pro della loro cultura; sopra il 30% chi li ha mandati può chiamare la
+  rivolta.
+- Le religioni useranno lo stesso sistema.
+
 **Classi sociali** (la contentezza cambia per classe; **decise il 17 dicembre: 5 classi**)
 
 | Classe | Cosa fa | Se è scontenta |
