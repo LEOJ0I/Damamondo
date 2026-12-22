@@ -952,12 +952,15 @@ bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
   - Colpo di stato: Monarchia → resta (più avanti cambia la casata); Governo militare → Monarchia; Repubbliche → Governo
     militare, ma solo se la media del regno è sotto 50. Non fa ripartire l'attesa dei 24 giri.
   - I cambi finiscono nella Storia. I bot restano in Monarchia finché non si allenano, alla fine di Regni.
-- **Passo 2 (da fare): Parlamento, decreto, elezioni**, solo nelle due Repubbliche.
-  - Le leggi e la **dichiarazione di guerra** le vota il Parlamento. Se ti attaccano ti difendi subito, senza voto.
-  - Un voto per classe (nella Repubblica dei mercanti i Mercanti contano doppio): contenta (sopra 60) sì, arrabbiata (sotto
-    30) no, in mezzo sì solo se la legge le piace. Il voto si vede prima di proporre.
-  - Decreto d'urgenza: si fa lo stesso, ma tutte le classi −10 per 6 giri.
-  - Elezioni ogni 24 giri: con la media del regno sotto 50 si perdono, e per 6 giri non si cambiano leggi.
+- **Passo 2 FATTO: Parlamento, decreto, elezioni**, solo nelle due Repubbliche.
+  - Il Parlamento vota le leggi nuove e la guerra **che dichiari tu**. Togliere una legge è sempre libero; se ti attaccano
+    ti difendi subito.
+  - Un voto per classe, con la media del regno: sopra 60 sì, sotto 30 no, in mezzo sì solo se la proposta le piace (la guerra
+    piace a Guerrieri e Nobili). I Sacerdoti votano se sono in almeno una città. I Mercanti contano doppio nella loro
+    Repubblica. A pari voti passa. Il voto si vede prima di proporre.
+  - ⚡ Decreto d'urgenza: si fa lo stesso, ma tutte le classi −10 per 6 giri; più decreti si sommano.
+  - Elezioni ogni 24 giri dal cambio di governo (avviso 3 giri prima): con la media sotto 50 si perdono, e per 6 giri niente
+    leggi nuove, nemmeno col decreto (la guerra sì, col voto).
 
 *Chi può cambiare le leggi (dipende dal governo)*
 - Le ideologie di oggi (tipo comunismo o fascismo) no, perché fanno sembrare il gioco di parte. Ci sono le forme di

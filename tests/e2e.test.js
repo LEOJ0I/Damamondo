@@ -2864,6 +2864,21 @@ test('🧪 👑 Regni: 🏛️ il governo sotto la contentezza del regno: si sce
   await p.click('[data-act=govyes]');
   assert.match(await box.textContent(), /Governo: 🏛️ Repubblica.*disordini ancora per 3 giri: rabbia \+15.*Si può cambiare dal giro 49/);
   assert.ok(await p.locator('[data-act=govask][data-arg=mil]').isDisabled()); await view('regni-governo-3');
+  // 🗳️ il Parlamento: il voto si vede prima, col no resta il decreto
+  assert.match(await box.textContent(), /Elezioni al giro 49/);
+  await p.evaluate(() => { const c = DM.capitalOf(DM.game, 0); Object.assign(c.ct, { c: 72, l: 66, m: 45, g: 50, n: 25 }); DM.redraw(); });
+  await p.click('[data-act=gov]'); await p.click('[data-act=laws]');
+  const laws = p.locator('.laws:has([data-act=laws])');
+  assert.match(await laws.textContent(), /Leva obbligatoria.*passa 3 a 2.*Tasse alte.*non passa 2 a 3/);
+  await view('regni-parlamento-1');
+  await p.click('[data-act=lawask][data-arg=tasse]'); assert.match(await laws.textContent(), /Col decreto d’urgenza lo fai lo stesso/);
+  await p.locator('[data-act=lawdec]').evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); await shot('regni-parlamento-2', p);
+  await p.click('[data-act=lawdec]'); assert.match(await box.textContent(), /Un decreto pesa ancora: tutte le classi −10/);
+  await p.click('[data-act=lawt][data-arg=leva]'); assert.ok(await p.evaluate(() => DM.lawPending(DM.game, 0, 'leva') && DM.lawPending(DM.game, 0, 'tasse')));
+  await p.click('button[data-side-close]'); await p.waitForTimeout(400);
+  await p.evaluate(() => { const c = DM.capitalOf(DM.game, 0); DM.ui.selB = c; DM.ui.more = true; DM.ui.moreFor = c.id; DM.redraw(); });
+  await p.click('[data-act=dipwar]'); const dip = p.locator('#info .ally', { hasText: 'Guerra e pace' });
+  assert.match(await dip.textContent(), /passa 3 a 2/); await dip.evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); await shot('regni-parlamento-3', p);
   assert.deepEqual(errs, []);
   await ctx.close();
 });

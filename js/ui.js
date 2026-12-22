@@ -668,7 +668,8 @@
     if (ui.dipSay && ui.dipSay[0] === me && ui.dipSay[1] === G.round && !wait.length) h += '<p class="req">' + esc(ui.dipSay[2]) + '</p>';   // la risposta del bot, qui vicino al bottone
     if (wait.length) h += '<br><small>⏳ Aspetti la risposta: la pace con ' + wait.map(r => esc(G.names[r.b])).join(', ') + '.</small>';
     if (ui.dipWar !== undefined && calm.includes(ui.dipWar)) {
-      return h + '<p class="req">Dichiari guerra a ' + nm(ui.dipWar) + '? Vale subito e lo sapranno tutti.</p>' + row(btn('dipwaryes', 'Sì, guerra', ui.dipWar, 'warn') + btn('dipwarno', 'No')) + '</div>';
+      const V = DM.govVote ? DM.govVote(G, me, 'war') : null, no = V && !V.ok;   // 🗳️ in Repubblica vota il Parlamento
+      return h + '<p class="req">Dichiari guerra a ' + nm(ui.dipWar) + '? Vale subito e lo sapranno tutti.' + (V ? '<br>' + voteLine(V) + (no ? '<br>' + decText() : '') : '') + '</p>' + row(btn('dipwaryes', no ? '⚡ Guerra col decreto' : 'Sì, guerra', ui.dipWar, 'warn') + btn('dipwarno', 'No')) + '</div>';
     }
     const b = calm.map(o => btn('dipwar', '⚔️ Dichiara guerra a ' + esc(G.names[o]), o, 'warn'))
       .concat(war.filter(o => G.regni || !DM.isBot(G, o)).map(o => btn('dippeace', '🕊️ Proponi la pace a ' + esc(G.names[o]), o)));
@@ -851,6 +852,9 @@
     const A = DM.ctAnger && DM.ctAnger(G, s);
     return `<div class="bi ctb">${ctBars(L)}${A ? `<span class="ctc" title="Rabbia: ${A.v}"><i>🔥</i><b><s style="width:${A.v}%;background:${A.col}"></s></b><small>${A.v}</small></span>` : ''}</div>` + rivLine(s, 'div class="bi rivl"') + (fx.length && !s.riv ? `<div class="bi"><small>${fx.join(' · ')}</small></div>` : '');
   }
+  // 🗳️ come voterebbe il Parlamento (js/governo.js)
+  const voteLine = V => V ? `<span class="vote">🗳️ ${V.L.map(c => `<span title="${c.name}">${c.ico}${c.w > 1 ? '×' + c.w : ''}${c.yes ? '✅' : '❌'}</span>`).join(' ')} <b class="${V.ok ? 'ok' : 'warn'}">${V.ok ? 'passa' : 'non passa'} ${V.y} a ${V.n}</b></span>` : '';
+  const decText = () => `Il Parlamento dice di no. Col decreto d’urgenza lo fai lo stesso, ma tutte le classi −${Math.abs(DM.GV.dec)} per ${DM.GV.decGiri} giri.`;
   // 🧪 👑 Regni: 📜 le leggi (al massimo 3; entrano in vigore il giro dopo)
   function lawsUI() {
     if (!DM.LAWS || !DM.lawsOf) return '';
@@ -862,8 +866,10 @@
     if (ui.lawsOpen) h += DM.LAWS.map(L => {
       const act = DM.lawOn(G, me, L.k), pend = DM.lawPending(G, me, L.k), w = DM.lawWait(G, me, L.k);
       const st = act ? '<b class="ok">in vigore</b>' : pend ? '<b>dal giro ' + DM.lawsOf(G, me).on[L.k] + '</b>' : w ? 'si rimette dal giro ' + (G.round + w) : '';
-      const bt = mine ? `<button type="button" data-act="lawt" data-arg="${L.k}"${!act && !pend && (w || on.length >= DM.CT.law.max || (L.not && on.some(z => z.k === L.not))) ? ' disabled' : ''}>${act || pend ? 'Togli' : 'Approva'}</button>` : '';
-      return `<div class="law${act ? ' act' : pend ? ' pend' : ''}"><div><b>${L.ico} ${L.name}</b> ${st}<br><small>✅ ${L.give}${L.cost ? ' · ❌ ' + L.cost : ''}<br>${[who(L.up, '+10'), who(L.down, L.hard ? String(L.hard).replace('-', '−') : '−10'), L.note, L.not ? 'non insieme a ' + DM.LAWS.find(z => z.k === L.not).name : ''].filter(Boolean).join(' · ')}</small></div>${bt}</div>`;
+      const block = !act && !pend && (w || on.length >= DM.CT.law.max || (L.not && on.some(z => z.k === L.not)));
+      const wk = !act && !pend && DM.govWeak && DM.govWeak(G, me), V = mine && !act && !pend && !block && !wk && DM.govVote ? DM.govVote(G, me, L.k) : null;
+      const bt = !mine ? '' : V && !V.ok ? (ui.lawAsk === L.k ? `<span class="gvb"><button type="button" data-act="lawdec" data-arg="${L.k}">Sì, decreto</button><button type="button" data-act="lawask" data-arg="">No</button></span>` : `<button type="button" data-act="lawask" data-arg="${L.k}">⚡ Decreto</button>`) : `<button type="button" data-act="lawt" data-arg="${L.k}"${block || wk ? ' disabled' : ''}>${act || pend ? 'Togli' : 'Approva'}</button>`;
+      return `<div class="law${act ? ' act' : pend ? ' pend' : ''}"><div><b>${L.ico} ${L.name}</b> ${st}<br><small>✅ ${L.give}${L.cost ? ' · ❌ ' + L.cost : ''}<br>${[who(L.up, '+10'), who(L.down, L.hard ? String(L.hard).replace('-', '−') : '−10'), L.note, L.not ? 'non insieme a ' + DM.LAWS.find(z => z.k === L.not).name : ''].filter(Boolean).join(' · ')}${V ? '<br>' + voteLine(V) + (ui.lawAsk === L.k && !V.ok ? '<br>' + decText() : '') : ''}</small></div>${bt}</div>`;
     }).join('');
     return h + '</div>';
   }
@@ -874,6 +880,9 @@
     const CN = { c: 'Contadini', l: 'Lavoratori', m: 'Mercanti', g: 'Guerrieri', n: 'Nobili' }, who = (s, sg) => s ? s.split('').map(k => CN[k]).join(', ') + ' ' + sg : '';
     const n = x => x + (x === 1 ? ' giro' : ' giri');
     let h = `<div class="laws gov"><button type="button" class="lawb${ui.govOpen ? ' on' : ''}" data-act="gov">🏛️ Governo: ${V.ico} ${V.name}</button>` + (dis ? ` <small class="warn">disordini ancora per ${n(dis)}: rabbia +${DM.GV.anger}</small>` : '');
+    const el = DM.govElect(G, me), wk = DM.govWeak(G, me), nd = DM.govDecrees(G, me), av = Math.round(DM.govMean(G, me));
+    if (el) h += `<p class="why">🗳️ Elezioni al giro ${el}: media del regno <b class="${DM.govMean(G, me) >= DM.GV.calm ? 'ok' : 'warn'}">${av}</b>, per vincere serve ${DM.GV.calm}.${wk ? ` <b class="warn">Governo debole ancora per ${n(wk)}: niente leggi nuove.</b>` : ''}</p>`;
+    if (nd) h += `<p class="why">⚡ ${nd === 1 ? 'Un decreto pesa' : nd + ' decreti pesano'} ancora: tutte le classi −${nd * Math.abs(DM.GV.dec)}.</p>`;
     if (ui.govOpen) h += `<p class="why">${w ? 'Si può cambiare dal giro ' + (G.round + w) + '.' : 'Puoi cambiare governo: per ' + n(DM.GV.dis) + ' la rabbia sale di ' + DM.GV.anger + ' in tutte le città, e poi non si cambia per ' + n(DM.GV.wait) + '.'}</p>` + DM.GOVS.map(z => {
       const act = z === V, ask = ui.govAsk === z.k && !w && !act;
       const bt = act || !mine ? '' : ask ? `<span class="gvb"><button type="button" data-act="govyes" data-arg="${z.k}">Sì, cambia</button><button type="button" data-act="govask" data-arg="">No</button></span>` : `<button type="button" data-act="govask" data-arg="${z.k}"${w ? ' disabled' : ''}>Scegli</button>`;
@@ -1309,7 +1318,7 @@
     // 🧪 guerra e pace
     dipwar: o => { ui.dipWar = +o; },
     dipwarno: () => { delete ui.dipWar; },
-    dipwaryes: o => { delete ui.dipWar; delete ui.dipSay; ui.msg = DM.declareWar(G, G.p, +o); seenNews(); },
+    dipwaryes: o => { delete ui.dipWar; delete ui.dipSay; ui.msg = DM.declareWar(G, G.p, +o, true); seenNews(); },
     dippeace: o => { ui.msg = DM.askPeace(G, G.p, +o); ui.dipSay = [G.p, G.round, ui.msg]; if (!DM.dipWar(G, G.p, +o)) seenNews(); },
     revoke: a => { const [id, o] = a.split(':'); const s = DM.siteById(G, id); if (s && s.o === G.p) { ui.msg = DM.revokePerm(G, s, +o); seenNews(); } },
     reqans: a => { const [id, o, y] = a.split(':').map(Number); answer(id, o, !!y); return true; },
@@ -1430,6 +1439,8 @@
     cupick: k => { ui.cuN = $('cuName').value.trim(); ui.cuT = k; ui.cuErr = ''; },
     curnd: () => { ui.cuT = DM.CULTURES[Math.floor(Math.random() * DM.CULTURES.length)].k; let n = ui.cuN; for (let i = 0; i < 20 && n === ui.cuN; i++) n = DM.cuFreeName(G, G.p); ui.cuN = n; ui.cuErr = ''; },
     cuok: () => { const r = DM.cuChoose(G, G.p, ui.cuT, $('cuName').value); if (r.err) { ui.cuN = $('cuName').value.trim(); ui.cuErr = r.err; } else { ui.cuErr = ''; ui.msg = r.msg; } },
+    lawask: k => { ui.lawAsk = k; },
+    lawdec: k => { ui.lawAsk = ''; const r = DM.lawToggle(G, k, true); ui.msg = r.err || r.msg; },
     lawt: k => { const r = DM.lawToggle(G, k); ui.msg = r.err || r.msg; },
     justice: () => { const r = DM.justice(G, ui.selB); ui.msg = r.err || r.msg; },
     bank: () => { if (ui.selB) ui.bubbleOff = 's' + ui.selB.id; openSide('ecoP'); const e = $('bancoBox'); if (e && !e.hidden) setTimeout(() => e.scrollIntoView({ block: 'start' }), 0); },
