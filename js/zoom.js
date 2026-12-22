@@ -682,7 +682,7 @@
       html = (mine ? `<button type="button" data-z="hall">↔️ Sposta<small>${cost ? DM.fmtN(cost) + ' soldi' : 'gratis'}</small></button>` : '') +
         (mine && DM.amplia ? `<button type="button" data-z="amp">📐 Amplia<small>${DM.fmtN(DM.ampCost(G, sm)[0].m)} + materiali</small></button>` : '') +
         (mine && DM.setShape ? `<button type="button" data-z="shape">🔷 Forma<small>${DM.shapeCost(sm) ? DM.fmtN(DM.shapeCost(sm)) + ' soldi' : 'gratis'}</small></button>` : '') +
-        (mk ? `<button type="button" data-z="sell" data-arg="10">🧺 Vendi 10 t<small>${DM.fmtN(10 * DM.FOOD.sell)} soldi</small></button><button type="button" data-z="sell" data-arg="resto">🧺 Vendi il resto<small>${DM.fmtT(most)} · tiene 3 giri</small></button>` : '') +
+        (mk ? `<button type="button" data-z="sell" data-arg="10">🧺 Vendi 10 t<small>${DM.fmtN(Math.round(10 * (DM.foodPrice ? DM.foodPrice(G, sm) : DM.FOOD.sell)))} soldi</small></button><button type="button" data-z="sell" data-arg="resto">🧺 Vendi il resto<small>${DM.fmtT(most)} · tiene 3 giri</small></button>` : '') +
         '<button type="button" data-z="desel">✖</button>';
       if (!msg) msg = '🏛️ ' + DM.hallName(sm) + ' di ' + G.names[sm.o] + ': qui c’è la piazza della città.' + (I && mine ? ' 👥 ' + DM.fmtN(I.pop) + ' abitanti su ' + DM.fmtN(I.lim) + (I.full ? ' (piena: servono Quartieri)' : '') + '.' : '') + (mine && DM.cityWalled && DM.cityWalled(G, sm) ? ' 🏰 Murata.' : '') + (mine ? ' Se lo sposti, la piazza e le vie lo seguono.' : '');
     } else if (V.selF) {

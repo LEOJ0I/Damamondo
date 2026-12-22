@@ -10,7 +10,7 @@
     let msg = ' Un vulcano è eruttato!';
     // trofeo "Sopravvissuto": Capitali vicine alla lava (entro 2 cm dal bordo) senza Ignifuga
     const close = G.sites.filter(s => s.k === 'cap' && !s.ign && Math.hypot(s.x - v[0], s.y - v[1]) <= DM.lavaR(G.map) + 2);
-    G.sites.filter(s => near(s.x, s.y) && !s.ign).forEach(s => { msg += DM.destroySite(G, s); });
+    G.sites.filter(s => near(s.x, s.y) && !s.ign).forEach(s => { msg += G.regni && !G.bat && DM.lavaCity && !s.par && !s.ab && (s.k === 'cap' || s.k === 'citta') ? DM.lavaCity(G, s) : DM.destroySite(G, s); });   // 🧪 👑 Regni: la città resta abbandonata
     if (DM.trophyEvent) DM.trophyEvent(G, 'erupt', { safe: close.filter(s => G.sites.includes(s) && s.k === 'cap').map(s => s.o) });
     return msg;
   };

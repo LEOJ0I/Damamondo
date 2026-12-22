@@ -88,14 +88,14 @@
     if (f === 'T' && !t.melee) g = inRange ? g + F[2] : t.range * 2;   // il corpo a corpo (Antichità) non cambia
     // carta "vista dalla cima" (fuori dal Classico): chi tira da lontano ha almeno la gittata doppia, senza sommarla alla montagna
     if (u.vista > G.round && !(DM.isClassic && DM.isClassic()) && !t.melee && t.range > 0) g = Math.max(g, t.range * 2);
-    if (DM.eventOn && DM.eventOn(G, 'pioggia')) g = g / 2;
+    if (DM.eventOn && (DM.eventOn(G, 'pioggia') || DM.eventOn(G, 'nevicata'))) g = g / 2;
     if (DM.eventOn && DM.isOld && DM.isOld() && !(DM.isPolvere && DM.isPolvere()) && !t.melee && !t.magic && t.kind === 'land' && DM.eventOn(G, 'vento')) g = g / 2;   // Antichità, carta del vento: frecce e massi volano via   // Classico, carta della grande pioggia: gittata dimezzata
     // Polvere da sparo: la polvere bagnata dimezza il danno delle armi da fuoco; la Mongolfiera vicina fa tirare 1 cm più lontano
     if (t.gun && DM.eventOn && DM.eventOn(G, 'bagnata')) d = Math.round(d / 2);
     if (g > 0 && !t.melee && t.kind !== 'air' && DM.isPolvere && DM.isPolvere() && DM.spotted(G, u)) g += 1;
     if (u.vista > G.round && DM.isClassic && DM.isClassic()) g = g * 2;   // Classico, carta "vista dalla cima": gittata doppia
     if (DM.eventOn && DM.eventOn(G, 'aurora') && (b === 'T' || b === 'H')) g = g * 2;   // aurora boreale
-    if (DM.eventOn && DM.eventOn(G, 'notte')) g = Math.min(g, 1);   // carta "notte senza luna": al massimo 1 cm
+    if (DM.eventOn && DM.eventOn(G, 'notte')) g = Math.min(g, Math.max(1, t.minRange || 0));   // carta "notte senza luna": al massimo 1 cm
     return [Math.max(0, d) * (u.dd === G.round && u.o === G.p ? 2 : 1), g];
   };
 

@@ -1207,7 +1207,22 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
    - ⛏️ **Miniera, Porto e Aeroporto dentro il confine di una città** sono collegati da soli e usano la cassa della
      città. I Campi no: quelli vogliono la strada.
    - 🔧 L'Officina resta com'è.
-   **Da fare più avanti:** le carte degli eventi rifatte per Regni (dopo la rivolta, tutte insieme).
+   **🃏 Carte degli eventi per Regni: FATTE il 22 dicembre** (`js/eventi.js`, un mazzo solo per Regni; le altre modalità
+   tengono le loro carte). Decisioni:
+   - Ogni carta esce solo nella sua stagione e solo se sulla mappa c'è quello che serve (deserto, ghiacci, vulcani,
+     navi…); la stessa carta non esce due volte di fila. Il maltempo (pioggia, vento, tempesta, nebbia, notte, sabbia,
+     strade, neve, aurora) dura **1 giro**, le altre cose 3 giri.
+   - Tolte: Primavera e Fiera degli alchimisti. Al loro posto Buon raccolto (campi +50%) e Fiera dei mercanti (cibo al
+     doppio, Mercanti +10).
+   - Nuove: Nevicata (d'inverno al posto della pioggia), Carestia (campi a metà), Profughi (500 abitanti in una città),
+     Predicatore (rabbia +15 in una città per 6 giri).
+   - Rifatte: Festa (contentezza +10, niente soldi), Età dell'oro (niente a chi ha la Capitale in rivolta), Epidemia
+     (−10% degli abitanti nelle città, −5% col Pozzo; non tocca le truppe), Terremoto (entro 10 cm da un punto, mura
+     comprese), Vena (anche Miniere sottomarine, non quelle in sciopero), Meteoriti (sconta tutti i mezzi), Ondata di
+     caldo (solo d'estate; gli edifici sul ghiaccio perdono 2.000), Inverno gelido (solo d'inverno; alla fine chi è sul
+     fiume torna a riva).
+   - La lava non cancella più una città di Regni: la lascia abbandonata, come l'Assedio.
+   - Nelle altre epoche di Regni restano le carte dell'epoca; Festa e Predicatore come sopra solo nell'epoca di oggi.
 4. Contentezza e classi sociali, leggi e rivolta: **ideate tutte a parole il 17 dicembre** (sono tre pezzi dello
    stesso meccanismo: ogni legge fa arrabbiare qualche classe, e le classi arrabbiate fanno le rivolte). Si
    costruiscono dopo l'Assedio: prima contentezza e leggi insieme, poi la rivolta. (Il 17 dicembre per un momento

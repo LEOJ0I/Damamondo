@@ -260,7 +260,8 @@
   };
   // le carte della montagna valgono solo negli scenari che le hanno (G.mcards), fuori dal Classico, per l'Alta montagna
   DM.mountainCards = G => !!(G && G.mcards) && !DM.isClassic();
-  const deckOf = (G, deck) => DM.isClassic() ? DM.CARDS[deck] : deck === 'A' && DM.mountainCards(G) ? DM.MOUNTAIN_CARDS[DM.mode] || DM.MOUNTAIN_CARDS.normale : DM.MODE_CARDS && DM.MODE_CARDS[DM.mode] ? DM.MODE_CARDS[DM.mode][deck] : DM.CARDS_NORMAL[deck];
+  const deckOf = (G, deck) => (DM.regniDeck && DM.regniDeck(G, deck)) || deckFor(G, deck);   // 🧪 👑 Regni ha il suo mazzo (js/eventi.js)
+  const deckFor = (G, deck) => DM.isClassic() ? DM.CARDS[deck] : deck === 'A' && DM.mountainCards(G) ? DM.MOUNTAIN_CARDS[DM.mode] || DM.MOUNTAIN_CARDS.normale : DM.MODE_CARDS && DM.MODE_CARDS[DM.mode] ? DM.MODE_CARDS[DM.mode][deck] : DM.CARDS_NORMAL[deck];
   // quanto paga il Banco adesso (corsa all'oro ×3, meteoriti: metalli a metà, crollo del Banco a metà)
   DM.bankPrice = (G, m) => {
     let p = DM.BANK[m][1];
@@ -290,7 +291,8 @@
     const result = c.play(G, A || [], p === undefined ? G.p : p, at);
     G.cardArmy = null;
     const dead = DM.cleanupDead(G);
-    const card = { deck, idx, fx: c.fx, title: c.title, text: c.text, result, at: where };
+    const card = { deck, idx, fx: c.fx, title: c.title, text: c.text, result, at: where || G.cardAt || null };
+    delete G.cardAt;
     (G.cardsShown = G.cardsShown || []).push(card);   // per la finestrella della carta (non si salva)
     return card;
   };
