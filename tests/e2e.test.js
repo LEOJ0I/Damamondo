@@ -1570,7 +1570,7 @@ test('multiplayer, piano B: senza strada diretta si gioca tramite il server dei 
     for (let k = 0; k < 5; k++) {
       await P.evaluate(() => {
         const G = DM.game; let xy;
-        for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; }
+        for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if ([[0, 0], [.2, 0], [-.2, 0], [0, .2], [0, -.2]].every(d => !DM.capitalSpotError(G, x + d[0], y + d[1], G.np))) xy = [x, y]; }
         const c = document.getElementById('c'), r = c.getBoundingClientRect();
         c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + xy[0] / DM.W * r.width, clientY: r.top + xy[1] / DM.H * r.height }));
       });
@@ -1709,7 +1709,7 @@ test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita o
     await P.click('[data-act=kit][data-arg="0"]');
     await P.evaluate(() => {
       const G = DM.game; let xy;
-      for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; }
+      for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if ([[0, 0], [.2, 0], [-.2, 0], [0, .2], [0, -.2]].every(d => !DM.capitalSpotError(G, x + d[0], y + d[1], G.np))) xy = [x, y]; }
       const c = document.getElementById('c'), r = c.getBoundingClientRect();
       c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + xy[0] / DM.W * r.width, clientY: r.top + xy[1] / DM.H * r.height }));
     });
@@ -1911,7 +1911,7 @@ test('multiplayer: chi si scollega rientra al suo posto; il capo riapre la parti
   await B.waitForSelector('#game:not([hidden])');
   const setup = async P => {
     await P.waitForSelector('[data-act=kit]', { timeout: 20000 }); await P.click('[data-act=kit][data-arg="0"]');
-    await P.evaluate(() => { const G = DM.game; let xy; for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; } const c = document.getElementById('c'), r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + xy[0] / DM.W * r.width, clientY: r.top + xy[1] / DM.H * r.height })); });
+    await P.evaluate(() => { const G = DM.game; let xy; for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if ([[0, 0], [.2, 0], [-.2, 0], [0, .2], [0, -.2]].every(d => !DM.capitalSpotError(G, x + d[0], y + d[1], G.np))) xy = [x, y]; } const c = document.getElementById('c'), r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + xy[0] / DM.W * r.width, clientY: r.top + xy[1] / DM.H * r.height })); });
   };
   await setup(A); await until(B, /Tocca a te/); await setup(B);
   await A.waitForFunction(() => DM.game.phase === 'play');
@@ -2211,7 +2211,7 @@ test('multiplayer, Antichità: il capo la sceglie, l’amico (senza Laboratorio)
     await P.click('[data-act=kit][data-arg="0"]');
     await P.evaluate(() => {
       const G = DM.game; let xy;
-      for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; }
+      for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if ([[0, 0], [.2, 0], [-.2, 0], [0, .2], [0, -.2]].every(d => !DM.capitalSpotError(G, x + d[0], y + d[1], G.np))) xy = [x, y]; }
       const c = document.getElementById('c'), r = c.getBoundingClientRect();
       c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + xy[0] / DM.W * r.width, clientY: r.top + xy[1] / DM.H * r.height }));
     });
