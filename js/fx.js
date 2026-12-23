@@ -1033,13 +1033,14 @@
   };
 
   // ---------- la "foto" della partita e il confronto ----------
+  const lineKey = l => [l.x1, l.y1, l.x2, l.y2].join(',');   // ponte o strada: si riconosce da dove sta
   FX.snap = function (G, kind) {
     return {
       units: new Map(G.units.map(u => [u.id, { ref: u, x: u.x, y: u.y, hp: u.hp, carried: u.carried, g: u.g, o: u.o, s: u.s }])),
       sites: new Map(G.sites.map(s => [s.id, { ref: s, k: s.k, hp: s.hp, o: s.o, mon: s.inv.mon, mat: Object.assign({}, s.inv.mat) }])),
       walls: new Map((G.walls || []).map(w => [w.id, w])), wallHp: new Map((G.walls || []).map(w => [w.id, w.hp])),   // per numero: online e dopo «Annulla» la partita arriva come copia nuova
       siege: G.bat && G.bat.siege ? { dep: !!G.bat.dep, hold: G.bat.siege.hold || 0, booms: (G.boomFx || []).length, over: G.phase === 'over' } : null,
-      bridges: new Set(G.bridges), roads: new Set(G.roads), rad: G.rad.length,
+      bridges: new Set(G.bridges.map(lineKey)), roads: new Set(G.roads.map(lineKey)), rad: G.rad.length,   // ponti e strade per posizione: online la partita arriva come copia nuova
       terr: G.terr.slice(), p: G.p, round: G.round, erupt: G.map.erupt.length,
       cells: kind === 'turn' ? G.map.cells.slice() : null,
       noCap: G.players.map(q => !!q.noCap),
@@ -1080,10 +1081,10 @@
       if (JSON.stringify(s.inv.mat) !== JSON.stringify(b.mat)) out.cargo++;
     });
     G.sites.forEach(s => { if (!a.sites.has(s.id)) out.built.push(s); });
-    G.bridges.forEach(b => { if (!a.bridges.has(b)) out.bridges.push(b); });
+    G.bridges.forEach(b => { if (!a.bridges.has(lineKey(b))) out.bridges.push(b); });
     if (a.walls) { const W = new Set((G.walls || []).map(w => w.id)); a.walls.forEach((w, id) => { if (!W.has(id)) out.walls.push(w); }); }   // pezzi di muro crollati
     out.wallHits = a.wallHp ? (G.walls || []).filter(w => a.wallHp.has(w.id) && w.hp < a.wallHp.get(w.id)) : [];   // pezzi colpiti (ancora in piedi)
-    G.roads.forEach(r => { if (!a.roads.has(r)) out.roads.push(r); });
+    G.roads.forEach(r => { if (!a.roads.has(lineKey(r))) out.roads.push(r); });
     const terrBy = {};
     for (let i = 0; i < G.terr.length; i++) if (G.terr[i] !== a.terr[i] && G.terr[i] >= 0) (terrBy[G.terr[i]] = terrBy[G.terr[i]] || []).push(i);
     out.terr = Object.keys(terrBy).map(o => ({ o: +o, cells: terrBy[o] }));

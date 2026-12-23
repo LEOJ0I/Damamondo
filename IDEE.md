@@ -248,6 +248,7 @@ Assedio, secondo giro (FATTO 16 dicembre, approvato e salvato su GitHub):
   non solo nell'Assedio del Laboratorio.
   Corretto (23 dicembre): online e dopo «Annulla» a ogni mossa crollavano (animazione e suono) tutti i muri; ora i muri
   si riconoscono dal numero e crolla solo quello caduto davvero.
+  Lo stesso per ponti e strade: online ripartiva l'animazione di tutti; ora si riconoscono da dove stanno.
 - La scala: una scala di legno vera dalla truppa fino in cima al muro.
 - La scala rifatta (approvata): si disegna SOPRA la pedina (un po' trasparente, col bordo scuro),
   da fuori fino a dentro le mura, grande quanto la pedina; tolto il segno 🪜 (ripeteva la stessa cosa).
