@@ -230,6 +230,7 @@
     }
 
     // --- le strade: prima le Città, poi le Miniere coi minerali che servono di più ---
+    let port = false;   // serve un Porto collegato (lo dice js/botnavi.js)
     function* pave(need) {
       const c = cap(), w = wantOf(need);
       if (!c || blocked(c)) return;
@@ -237,7 +238,7 @@
       for (let i = 0; i < V.roadsTurn + (money() > V.rich * 3 ? 1 : 0) && G.roads.filter(z => z.o === o).length < V.roads; i++) {
         const linked = netOf(c).filter(z => z.par === undefined && !blocked(z)), net = [c].concat(linked);
         const linkedM = new Set(linked.filter(s => s.k === 'min').map(s => s.mt)), first = z => z.mt && w[z.mt] && !linkedM.has(z.mt) ? 1.5 : 1;   // il primo di ogni minerale vale di più
-        const val = z => first(z) * val0(z), val0 = z => z.k === 'citta' ? 6 : z.k === 'min' ? (w[z.mt] ? 3 + (DM.ROAD_COST.r[z.mt] || cityOps.some(k => k.r[z.mt]) ? 2 : 0) : 1.5) : z.k === 'acc' ? .5 : z.k === 'grotta' ? 3 : 1;
+        const val = z => first(z) * val0(z), val0 = z => z.k === 'citta' ? 6 : z.k === 'min' ? (w[z.mt] ? 3 + (DM.ROAD_COST.r[z.mt] || cityOps.some(k => k.r[z.mt]) ? 2 : 0) : 1.5) : z.k === 'acc' ? .5 : z.k === 'grotta' ? 3 : z.k === 'porto' && port && !linked.some(s => s.k === 'porto') ? 12 : 1;
         // si paga con quello che c'è ai due capi; se la strada parte da un'altra parte, la Capitale manda lì quello che manca
         const hold = linked.filter(s => s.k === 'min').length >= 3 ? saving() : 0;
         const payable = (a, z, cost) => { const I = [...new Set([DM.purse(G, c), DM.purse(G, a), DM.purse(G, z)])]; return DM.canPay(I, { m: cost.m + 5000 + hold, r: cost.r }); };
@@ -391,6 +392,6 @@
     const loadOrder = need => { const v = m => m === 'mon' ? .5 : short(m, need) + Math.min(.4, value(m) / 1000); return ['mon'].concat(DM.MATERIALS).sort((a, b) => v(b) - v(a)); };
     const camps = () => mySites('acc').length < 3 + Math.floor((G.round || 1) / 3);
 
-    return { V, needs, fetch, useful, loadOrder, spare, collect, found, dig, pave, invest, muster, garrison, guards, explorers, wants, saving, camps, calm, mission: () => [...goCalm, goCity, goBridge, goMine].find(m => m && !m.taken) || null };
+    return { V, wantPort: v => { port = v; }, needs, fetch, useful, loadOrder, spare, collect, found, dig, pave, invest, muster, garrison, guards, explorers, wants, saving, camps, calm, mission: () => [...goCalm, goCity, goBridge, goMine].find(m => m && !m.taken) || null };
   };
 })(globalThis.DM = globalThis.DM || {});

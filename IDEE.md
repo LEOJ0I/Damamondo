@@ -1262,7 +1262,7 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
     Tutto solo in Regni: nel Damamondo normale i punti e il Sottomarino da solo restano come prima.
   - **Il sonar (deciso il 18 dicembre):** in Regni solo la Corvetta ha il sonar, di **2 cm** (prima era 1,5); la ⚓ Nave
     non lo ha più (nel Damamondo normale la Nave tiene il suo sonar di 2 cm).
-  - I bot non comprano e non usano ancora le navi nuove: si allenano alla fine di Regni.
+  - Dal 23 dicembre le comprano e le usano anche i bot (vedi il passo 4 dei bot).
 
 ### 🗺️ Il piano di Regni (deciso il 17 dicembre)
 1. Le truppe nuove (FATTO).
@@ -1541,7 +1541,7 @@ fare anche una persona.
 - **Resta da migliorare:** dopo il giro 40 circa metà dei bot ha ancora più di un milione. I motivi visti: finiscono
   rame, piombo o petrolio (niente minerali, niente truppe); hanno già le truppe che si sono dati come tetto (50 Normale,
   80 Difficile); i soldi stanno in città non ancora collegate alla Capitale.
-- **I passi dopo (da decidere):** 4) le navi nuove; 5) gli assedi; poi i kit.
+- **I passi dopo (da decidere):** 5) gli assedi; poi i kit.
 
 **🤖 I bot in Regni, passo 2 «contentezza, leggi e rivolte»: FATTO il 23 dicembre (deciso dal giocatore; `js/botpopolo.js`).**
 1. **Contentezza:** il bot guarda la rabbia di ogni città e costruisce quello che manca alla classe che sta peggio. Se non
@@ -1571,6 +1571,22 @@ fare anche una persona.
 - I bot non chiamano ancora la rivolta dei loro coloni (📣) e non usano il decreto d'urgenza.
 - **Prove (Normale, 4 partite, 45 giri):** circa 34 gruppi mandati fuori e 17 dentro; alla fine 7 Repubbliche dei mercanti, 4
   militari, 3 Repubbliche, 2 Monarchie. Kit (12 partite): Tribù 23, Navigatori 21, Minatori 20, Maghi 19, Mercanti 17.
+
+**🤖 I bot in Regni, passo 4 «le navi nuove»: FATTO il 23 dicembre (deciso dal giocatore; `js/botnavi.js`).**
+1. **Corvetta:** se negli ultimi 12 giri si è visto un Sottomarino nemico (Facile 1, Normale 2, Difficile 3). Gli dà la caccia;
+   se non ce ne sono fa la scorta alla Corazzata.
+2. **Corazzata:** Normale con più di 350.000 soldi, Difficile 250.000, solo coi nemici oltre il mare. Colpisce prima le città.
+   Scappa dai Bombardieri, e dai Sottomarini se è senza Corvetta.
+3. **Sottomarini:** solo contro chi ha navi; in branco fino a 6, prima le navi grandi.
+4. **Portaerei:** solo Difficile con più di 1.600.000 soldi. Sta al largo; gli aerei decollano, colpiscono e tornano.
+5. **Porto:** lo fanno dentro una città sul mare, o collegano con una strada quello che hanno: se no i soldi non ci arrivano.
+6. Le navi molto rovinate tornano nel Porto a ripararsi. Chi risparmia per una nave grande, coi nemici solo oltre il mare, non
+   compra Carrarmati. Al massimo 8 Navi normali a testa. Facile usa solo la Corvetta.
+- I bot contano solo i Sottomarini che hanno visto: quelli nascosti non li sanno, come una persona.
+- **Prove (Normale, 8 partite, 45 giri):** comprate 54 Navi, 23 Sottomarini, 12 Corvette e 3 Corazzate (prima 13 Navi e 2
+  Sottomarini). Danni delle navi agli edifici: da 64.000 a 193.000. Le Corazzate sono rare perché vogliono 2.000 l di petrolio
+  e pochi bot ne hanno tanto; la Portaerei nelle partite normali non si è vista. Con soldi e materiali regalati (Difficile,
+  4 partite): 8 Corazzate e 2 Portaerei. Kit (12 partite): Tribù 22, Maghi 21, Minatori 20, Navigatori 19, Mercanti 17.
 
 **🏰 Le Capitali più vicine: FATTO il 22 dicembre (deciso dal giocatore).** Distanza minima **8 cm da 3 giocatori in su e
 12 cm in 2** (prima 10 e 15). Sotto gli 8 no: un Elicottero si muove di 4 e spara a 4, colpirebbe una Capitale alla prima

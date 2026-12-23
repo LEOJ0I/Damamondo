@@ -303,7 +303,11 @@
     const aim = !gc ? [] : G.sites.filter(z => foe(z) && !z.par && ((gc.c && gc.ids.includes(z.id)) || (gc.elim !== undefined && z.o === gc.elim)));
     const aimLand = aim.filter(z => landFoes.includes(z));
     const front = myCap ? (aimLand.length ? aimLand : landFoes.length ? landFoes : G.sites.filter(z => foe(z) && !z.par)).sort((a, b) => (homeF && landFoes.length ? homeF.near(a.x, a.y, 1.5)[1] - homeF.near(b.x, b.y, 1.5)[1] : dist(a, myCap) - dist(b, myCap)))[0] : null;
-    const need = GR ? GR.needs(needsOf(L)) : needsOf(L);
+    // 👑 Regni: le navi nuove (js/botnavi.js); nelle altre modalità è null
+    const NV = GR && DM.botNavi ? DM.botNavi(G, o, { attempt, say, roadMove, netOf, foe, visible, toward, march, ring, over: () => seaFoes }) : null;
+    const walk = NV && myCap ? homeF || field(G, 'S', o, myCap.x, myCap.y) : null, seaFoes = walk ? G.sites.filter(z => foe(z) && !z.par && !(walk.near(z.x, z.y, 1.5)[1] < Infinity)) : [];
+    if (NV) L = Object.assign({}, L, { wants: NV.wants(L.wants, overseas) });
+    const need = GR ? GR.needs(NV ? NV.needs(needsOf(L)) : needsOf(L)) : needsOf(L);
     // Polvere da sparo: finché non c'è la Mongolfiera, l'argento è la cosa più importante (miniere d'argento, e non si vende)
     const wantSilver = !!(DM.isPolvere && DM.isPolvere() && DM.COST.B && L.wants.includes('B') && !G.units.some(u => u.o === o && u.t === 'B') && !(q.res.B > 0));
     {
@@ -346,6 +350,7 @@
     // 1c) 👑 Regni: Città nuove, Miniere dove manca un minerale, strade, guardie ed edifici; per la prossima Città si risparmia
     if (GR) {
       yield* GR.muster();
+      if (NV) GR.wantPort(NV.wish().length > 0);
       if (roadsOn) yield* GR.pave(need);   // prima le strade: senza, i minerali restano nelle Miniere
       yield* GR.found();
       yield* GR.dig(need);
@@ -355,6 +360,7 @@
       if (GR.saving()) L = Object.assign({}, L, { keep: L.keep + GR.saving() });
     }
 
+    if (NV) yield* NV.shop(L.keep);   // 👑 Regni: Corvette, Corazzate, Sottomarini, Portaerei (poche a turno, prima delle truppe)
     // 2) acquisti nei propri edifici (Capitale, Città e Accampamenti), tenendo da parte qualche soldo:
     //    miniere e Accampamenti per crescere, un Carro ogni 4 miniere, poi le truppe e le armi della lista
     {
@@ -508,7 +514,8 @@
     // epoche antiche: qualche nave da guerra anche senza nemici oltre il mare (dal giro 8; una in più ogni 20 giri)
     const navy = G.units.filter(u => u.o === o && T[u.t].kind === 'sea' && T[u.t].dmg > 0).length + (q.res.N || 0) + (q.res.V || 0);
     const wantNavy = !!(DM.isOld && DM.isOld()) && G.round >= 8 && navy < 2 + Math.floor(G.round / 20);
-    if ((overseas || wantNavy) && L.armies && myCap) {
+    const fleet = NV ? NV.wish() : [];   // 👑 Regni: le navi nuove che mancano ancora
+    if ((overseas || wantNavy || fleet.length) && (L.armies || fleet.length) && myCap) {
       const near = s => mine(s) && s.k === 'porto' && dist(s, myCap) <= 1.9;
       yard = G.sites.find(near) || null;
       if (!yard && q.res.porto > 0) {
@@ -527,9 +534,10 @@
         const perOf = k => Object.assign({ mon: DM.COST[k][0].m }, DM.COST[k][0].r);
         const can = per => Math.min(...Object.keys(per).map(k => Math.floor((k === 'mon' ? I.mon - L.keep : (I.mat[k] || 0)) / per[k])));
         // nelle epoche antiche: il Vascello se si può pagare, se no la nave da guerra semplice (Trireme, Drakkar, Fregata)
-        const ship = DM.isOld && DM.isOld() ? (DM.COST.V && can(perOf('V')) > 0 ? 'V' : 'N') : 'N';
-        const per = DM.isOld && DM.isOld() ? perOf(ship) : oil ? { mon: 15000, petrolio: 500, rame: 3, piombo: 2 } : { mon: 15000, carbone: 5, rame: 3, piombo: 2 };
-        const n = Math.min(overseas ? 5 : 1, can(per));
+        const nk = fleet.find(k => can(perOf(k)) > 0);
+        const ship = nk || (DM.isOld && DM.isOld() ? (DM.COST.V && can(perOf('V')) > 0 ? 'V' : 'N') : 'N');
+        const per = nk || (DM.isOld && DM.isOld()) ? perOf(ship) : oil ? { mon: 15000, petrolio: 500, rame: 3, piombo: 2 } : { mon: 15000, carbone: 5, rame: 3, piombo: 2 };
+        const n = nk ? 1 : fleet.length && !overseas ? 0 : Math.min(NV ? 8 - G.units.filter(u => u.o === o && u.t === 'N').length : overseas ? 5 : 1, 5, can(per));   // (in Regni al massimo 8 Navi: il resto dei soldi va alla terra)
         if (n > 0) {
           if (byRoad) {   // con la strada: istantaneamente, senza Carro
             const items = {};
@@ -615,6 +623,7 @@
     }
 
     // 6) eserciti: truppe di terra vicine, ancora ferme, si uniscono
+    if (NV) yield* NV.fleets();
     const guard = GR ? GR.guards() : null, scouts = GR && !front ? GR.explorers() : null;   // 👑 Regni: chi resta a guardia; in pace chi esplora
     if (L.armies) {
       // i Maghi (chi cura) non fanno eserciti a casa: entrano negli eserciti che combattono (1 ogni 5 truppe), qui sotto
@@ -660,6 +669,7 @@
     if (G.bat && G.bat.siege && DM.siegeBotActs) for (const z of DM.siegeBotActs(G, o)) yield say({ msg: z.msg }, 'act', [z.x, z.y]);   // 🧪 Assedio: torri, scale, torre d'assedio
     yield* heals();
     yield* boards();
+    if (NV) yield* NV.launch();   // 🛫 gli aerei della Portaerei decollano
     yield* shootAll();
     if (L.bombs) yield* bombs();
 
@@ -712,8 +722,11 @@
         // Polvere da sparo: i tesori. Un forziere che si vede (la Mongolfiera l'ha trovato): ci va la truppa di terra libera più vicina
         const gold = goldFor(u);
         const onlyCarts = !own().some(v => T[v.t].kind === 'land' && v.t !== 'C');
+        const nv = NV ? NV.goal(u, A) : null;
         const lone = T[u.t].heal && A.length === 1 && healTarget(u), toDragon = A.length === 1 ? riderOf.get(u) : null;
-        if (toDragon && dist(u, toDragon) > .8) {
+        if (nv) {
+          if (!nv.stay) { goal = nv.goal; score = nv.score; }   // 👑 Regni: le navi nuove e gli aerei della Portaerei
+        } else if (toDragon && dist(u, toDragon) > .8) {
           goal = [toDragon.x, toDragon.y]; score = 34;   // il Mago del Drago va dal suo Drago (nella Tana lo sveglia)
         } else if (lone) {
           goal = [lone.x, lone.y]; score = 29;   // il Mago raggiunge l'esercito (il prossimo turno ci entra)
@@ -913,6 +926,7 @@
     yield* heals();
     yield* boards();
     yield* shootAll();
+    if (NV) yield* NV.land();
 
     G.tapR = saveR;
 
@@ -1012,7 +1026,7 @@
       const sea = A.every(v => T[v.t].kind === 'sea'), air = A.every(v => T[v.t].kind === 'air');
       if (air) return null;   // gli Elicotteri vanno dritti (ci pensa l'attacco normale)
       const t = sea ? 'N' : A.some(v => v.t === 'T') ? 'T' : 'S';
-      const g7 = sea && G.map.g7 && !G.bat, F = g7 ? seaFrom(u, t) : field(G, t, o, u.x, u.y), R = Math.min(...A.map(v => DM.stat(G, v)[1]).filter(g => g > 0));
+      const g7 = sea && G.map.g7 && !G.bat, F = g7 ? seaFrom(u, t) : field(G, t, o, u.x, u.y), R = NV && A.some(v => v.t === 'q') ? T.q.range : Math.min(...A.map(v => DM.stat(G, v)[1]).filter(g => g > 0));   // (la Corazzata tira da più lontano della sua scorta)
       let best = null, bs = Infinity;
       // scenari: si marcia verso le città della carta obiettivo (lungo la strada vera); le altre città nemiche
       // contano solo se sono sulla strada (tappe), non se sono fuori mano
@@ -1234,6 +1248,7 @@
         const A = DM.armyOf(G, u), R = Math.max(...A.map(v => DM.stat(G, v)[1])), dmg = A.reduce((t, v) => t + DM.stat(G, v)[0], 0);
         const E = G.units.filter(e => foe(e) && !e.carried && visible(e) && dist(e, u) <= R + (G.bat ? (DM.footprint(u.t) + DM.footprint(e.t)) / 2 : 0)).sort((a, b) => ((a.hp <= dmg ? 0 : 1) - (b.hp <= dmg ? 0 : 1)) || a.hp - b.hp)
           .concat(G.sites.filter(s => foe(s) && !s.par && razeOk(s) && dist(s, u) <= R).sort((a, b) => a.hp - b.hp));
+        if (NV) NV.aim(A, E);
         // le mura: chi combatte corpo a corpo e le macchine da assedio prima aprono un varco nel muro tra loro e la città nemica più vicina
         const breach = wallToBreach(u, A, R);
         if (breach && !(G.bat && G.bat.hist && E.some(e => e.t) && !(G.bat.siege && G.bat.siege.guns && T[u.t].siege))) E.unshift(breach);   // (🧪 Battaglie storiche: prima i nemici a tiro, poi il muro; a Costantinopoli i cannoni tirano prima alle mura)
