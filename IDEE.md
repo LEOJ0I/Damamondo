@@ -283,6 +283,7 @@ e poche righe chiare); poi il negozio con lo stesso stile, poi le altre schermat
     `node tools/make-menu-bg.js`). Sopra ci sono la stella dell'icona e il titolo.
   - **La mappa:** disegnata tre volte più fine, con le linee del mare attorno alle coste come nelle carte nautiche.
     I territori hanno il bordo pieno e morbido; le regole guardano sempre le caselle di prima.
+    I confini tra i biomi sono linee lisce, anche nelle mappe premio del Classico (a matita e pergamena).
   - **Il negozio:** il disegno di ogni truppa, poi vita, danno, gittata e velocità, poi i costi.
   - **Il fumetto** di truppe ed edifici ha la barra della vita.
   - **Le partite salvate** hanno il ritratto della mappa (js/minimap.js): sta solo nel telefono, al massimo uno ogni 20 secondi.

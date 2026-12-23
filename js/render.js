@@ -32,10 +32,12 @@
     }
     return d;
   }
-  function paintBase(map, plain, fine) {
-    const w = (map.W || 60) * MR, h = (map.H || 42) * MR, C = map.cells, N = C.length, F = fine || (w * h > 3e5 ? FINE_BIG : FINE);
+  // kinds (se serve): qui finisce il bioma disegnato in ogni punto
+  function paintBase(map, plain, kinds) {
+    const w = (map.W || 60) * MR, h = (map.H || 42) * MR, C = map.cells, N = C.length, F = w * h > 3e5 ? FINE_BIG : FINE;
     const c = document.createElement('canvas'); c.width = w * F; c.height = h * F;
     const g = c.getContext('2d'), im = g.createImageData(c.width, c.height), px = new Uint32Array(im.data.buffer);
+    if (kinds) kinds.k = new Uint8Array(px.length);
     const pal = DM.BIOMES.split('').map(k => rgb(plain && !'SFI'.includes(k) ? '#d9d2b0' : DM.BIOME_COLOR[k]));
     const wet = DM.BIOMES.split('').map(k => DM.WATER.includes(k)), S = DM.BIOMES.indexOf('S'), iM = DM.BIOMES.indexOf('M'), iA = DM.BIOMES.indexOf('A');
     const sea = new Uint8Array(N), land = new Uint8Array(N), hill = new Uint8Array(N);
@@ -80,6 +82,7 @@
         for (let sy = 0; sy < F; sy++) for (let sx = 0; sx < F; sx++) {
           const fx = (sx + .5) / F - .5, fy = (sy + .5) / F - .5, i1 = at2(x + (fx < 0 ? -1 : 1), y), i2 = at2(x, y + (fy < 0 ? -1 : 1)), u = fx < 0 ? -fx : fx, v = fy < 0 ? -fy : fy, z = 1 - u - v;
           px[at + sy * W1 + sx] = put(k, lift[i] * z + lift[i1] * u + lift[i2] * v, dark[i] * z + dark[i1] * u + dark[i2] * v);
+          if (kinds) kinds.k[at + sy * W1 + sx] = k;
         }
         continue;
       }
@@ -92,7 +95,8 @@
         for (n = 0; n < 25; n++) { const z = C[near[n]]; if (votes[z] > votes[best]) best = z; }
         let l = 0, f = 0, sum = 0;   // la luce: la media di quelle vicine, il mare col mare e la terra con la terra
         for (n = 0; n < 25; n++) { const j = near[n]; if (sea[j] === (best === S ? 1 : 0)) { l += lift[j] * t[n]; f += dark[j] * t[n]; sum += t[n]; } }
-        px[at + ((q / F) | 0) * W1 + q % F] = put(best, l / sum, f / sum);
+        const o = at + ((q / F) | 0) * W1 + q % F;
+        px[o] = put(best, l / sum, f / sum); if (kinds) kinds.k[o] = best;
       }
     }
     g.putImageData(im, 0, 0);
@@ -109,43 +113,44 @@
   DM.mapImage = map => baseImages(map).bio;   // per lo sfondo del menu
 
   // ---- mappe "a matita" e "pergamena" (premi dei trofei del Classico; valgono solo nelle partite Classico) ----
-  function themeImage(src, theme, map, detail) {
-    const w = src.width, h = src.height, c = document.createElement('canvas'); c.width = w; c.height = h;
+  // kinds: il bioma di ogni punto del terreno (coste e confini lisci); senza, src è il foglio dei disegnini (alberi, monti…)
+  function themeImage(src, theme, map, kinds) {
+    const w = src.width, h = src.height, c = document.createElement('canvas'), detail = !kinds; c.width = w; c.height = h;
     const g = c.getContext('2d'); g.drawImage(src, 0, 0);
     const im = g.getImageData(0, 0, w, h), d = im.data;
-    const cw = Math.round((map.W || 60) * DM.MR), water = (x, y) => { const cx = Math.min(cw - 1, Math.floor(x * cw / w)), cy = Math.floor(y * cw / w); const k = map.cells[cy * cw + cx]; return DM.WATER.includes(DM.BIOMES[k]); },
-      isSea = (x, y) => { const cx = Math.min(cw - 1, Math.floor(x * cw / w)), cy = Math.floor(y * cw / w); return DM.BIOMES[map.cells[cy * cw + cx]] === 'S'; };
+    // wet: 0 terra, 1 fiumi e laghi, 2 mare. I tratti si misurano in caselle (u, r), così restano grandi uguali
+    const F = w / ((map.W || 60) * MR), S = DM.BIOMES.indexOf('S'), kind = DM.BIOMES.split('').map((b, i) => (i === S ? 2 : DM.WATER.includes(b) ? 1 : 0));
+    const wet = new Uint8Array(w * h); if (kinds) for (let i = 0; i < wet.length; i++) wet[i] = kind[kinds[i]];
     const rnd = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4; if (d[i + 3] === 0) continue;
-      const L = .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2], n = rnd(x, y) - .5;
+    for (let y = 0, j = 0; y < h; y++) for (let x = 0; x < w; x++, j++) {
+      const i = j * 4; if (d[i + 3] === 0) continue;
+      const L = .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2], n = rnd(x, y) - .5, u = x / F, r = Math.floor(y / F), slash = (x + y) / F % 5 < 1;
       if (theme === 'matita') {
         let v;
         if (detail) v = 70 + L * .55;                                  // tratti dei disegni: grafite
-        else if (isSea(x, y)) v = 196 - ((y % 4 === 0 && (x + y * 3) % 23 > 4) ? 62 : 0);   // mare: grigio con righe a matita
-        else if (water(x, y)) v = 228 - ((x + y) % 5 === 0 ? 70 : 0);   // fiumi e laghi: tratteggio diagonale
+        else if (wet[j] === 2) v = 196 - ((r % 4 === 0 && (u + r * 3) % 23 > 4) ? 62 : 0);   // mare: grigio con righe a matita
+        else if (wet[j]) v = 228 - (slash ? 70 : 0);                   // fiumi e laghi: tratteggio diagonale
         else v = 246 - (255 - L) * .32;                                // terra: carta, appena sfumata
         v += n * 14;
         d[i] = v; d[i + 1] = v; d[i + 2] = v * .98 + 4;
       } else {
         const P0 = [240, 222, 176], P1 = [107, 74, 43];               // carta chiara → inchiostro marrone
-        let t = detail ? .55 + (255 - L) / 255 * .45 : isSea(x, y) ? .4 + ((y % 5 === 0 && (x * 7 + y) % 31 > 6) ? .22 : 0) : water(x, y) ? .14 + ((x + y) % 5 === 0 ? .32 : 0) : (255 - L) / 255 * .5;   // mare scuro a righe orizzontali; fiumi e laghi a righe diagonali
+        let t = detail ? .55 + (255 - L) / 255 * .45 : wet[j] === 2 ? .4 + ((r % 5 === 0 && (u * 7 + r) % 31 > 6) ? .22 : 0) : wet[j] ? .14 + (slash ? .32 : 0) : (255 - L) / 255 * .5;   // mare scuro a righe orizzontali; fiumi e laghi a righe diagonali
         t = Math.max(0, Math.min(1, t + n * .06));
         d[i] = P0[0] + (P1[0] - P0[0]) * t; d[i + 1] = P0[1] + (P1[1] - P0[1]) * t; d[i + 2] = P0[2] + (P1[2] - P0[2]) * t;
       }
     }
+    if (kinds) {   // contorno delle coste: una linea scura, come disegnata a mano
+      const D = Math.max(1, Math.round(F * .8)), k = theme === 'matita' ? [60, 60, 64] : [92, 60, 30];
+      for (let y = 0; y < h - D; y++) for (let x = 0; x < w - D; x++) {
+        const j = y * w + x, a = !wet[j];
+        if (a !== !wet[j + D] || a !== !wet[j + D * w]) { d[j * 4] = k[0]; d[j * 4 + 1] = k[1]; d[j * 4 + 2] = k[2]; }
+      }
+    }
     g.putImageData(im, 0, 0);
-    if (!detail) {   // contorno delle coste: una linea scura, come disegnata a mano
-      const o = g.getImageData(0, 0, w, h), od = o.data;
-      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
-        const a = water(x, y);
-        if (a !== water(x + 1, y) || a !== water(x, y + 1)) { const i = (y * w + x) * 4, k = theme === 'matita' ? [60, 60, 64] : [92, 60, 30]; od[i] = k[0]; od[i + 1] = k[1]; od[i + 2] = k[2]; }
-      }
-      g.putImageData(o, 0, 0);
-      if (theme === 'pergamena') {   // bordi scuriti dal tempo
-        const v = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.max(w, h) * .65);
-        v.addColorStop(0, 'rgba(120,80,30,0)'); v.addColorStop(1, 'rgba(120,80,30,.45)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
-      }
+    if (kinds && theme === 'pergamena') {   // bordi scuriti dal tempo
+      const v = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.max(w, h) * .65);
+      v.addColorStop(0, 'rgba(120,80,30,0)'); v.addColorStop(1, 'rgba(120,80,30,.45)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
     }
     return c;
   }
@@ -156,7 +161,10 @@
   };
   function themedImages(map, theme) {
     const key = theme + ':' + map.seed + ':' + map.version + ':' + (cache.ver);
-    if (themed.key !== key || themed.map !== map) Object.assign(themed, { key, map, bio: themeImage(paintBase(map, false, 1), theme, map, false), det: themeImage(DM.detailLayer(map), theme, map, true) });
+    if (themed.key !== key || themed.map !== map) {
+      const kinds = {}, base = paintBase(map, false, kinds);
+      Object.assign(themed, { key, map, bio: themeImage(base, theme, map, kinds.k), det: themeImage(DM.detailLayer(map), theme, map) });
+    }
     return themed;
   }
 
