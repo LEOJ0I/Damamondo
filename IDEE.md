@@ -1342,6 +1342,19 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
   «Solo le mie», i primi 5 / tutta la lista. **Online:** la posizione la vedono tutti, il numero esatto solo per le
   cose tue e dei tuoi alleati. La prima parte (stati e città: numeri che ci sono già) è piccola e si può fare quando
   si vuole; Religioni, Culture e Re quando arrivano quelle cose.
+  **FATTE il 23 dicembre, tutte e cinque le schede** (`js/classifiche.js`, prove in `tests/classifiche.test.js`; solo in
+  Regni). Scelte di Claude, confermate dal giocatore:
+  - Si aprono dal bottone 📜 in alto: dentro ci sono «📜 La storia» e «🏆 Classifiche» (un bottone in più in alto non ci
+    sta sul telefono). Anche a partita finita, con un bottone suo.
+  - Il lucchetto 🔒 sui numeri degli altri vale sempre, non solo online (così è come le notizie dei regni). Le religioni
+    non sono di nessuno: il numero lo vedono tutti. A partita finita, o guardando solo bot, si vede tutto.
+  - Il nome di un sovrano straniero lo sa solo chi ha i coloni nella sua Capitale (sopra il 20%); gli altri leggono «Un
+    sovrano di …». Restano in classifica anche i sovrani morti, col soprannome.
+  - A pari merito stessa posizione. Se sei fuori dai primi 5, la tua riga si vede lo stesso in fondo.
+  - La freccia confronta con l'inizio del giro prima. L'esercito è la somma del danno delle truppe; i soldi sono solo
+    quelli nelle casse (non i materiali). Nelle altre epoche di Regni ci sono solo Stati e Città.
+  - Mentre la finestra è aperta gli avvisi normali aspettano (coprivano le schede); passano le richieste, la chat e «Tocca
+    a te».
 - **Dopo tutto il resto (idee del giocatore, 17 dicembre):** giocatori nuovi che arrivano durante la partita (i
   giocatori aumentano); gli stati fantoccio; un rivoluzionario che prova a fare la rivoluzione in uno stato che c'è
   già, per fare il suo stato o ricreare quello che c'era. Per questo la rivolta va pensata già in modo che una città

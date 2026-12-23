@@ -45,6 +45,8 @@
   DM.traitName = z => trait(z.t).n[z.f ? 1 : 0];
   DM.dyOf = (G, o) => (on(G) && G.players[o] && G.players[o].dy) || null;
   const title = (G, o, K) => { const k = DM.govOf(G, o).k; return k === 'mon' ? (K.f ? 'la regina' : 're') : k === 'mil' ? (K.f ? 'la generale' : 'il generale') : k === 'mer' ? (K.f ? 'la doge' : 'il doge') : (K.f ? 'la console' : 'il console'); };
+  const cap = t => { t = t.replace(/^(il|la) /, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const OLD = { mon: ['Re', 'Regina'], mil: ['Generale', 'Generale'], rep: ['Console', 'Console'] };   // il titolo di prima, quando il governo è già cambiato
   const nameOf = K => K.n + (K.d ? ' ' + K.d : ROMAN[Math.min(10, K.q || 1)]);
   DM.rulerName = nameOf;
   DM.rulerTitle = (G, o, K) => { const t = title(G, o, K).replace(/^(il|la) /, ''); return t.charAt(0).toUpperCase() + t.slice(1) + ' ' + nameOf(K); };
@@ -79,6 +81,7 @@
   function change(G, o, coup) {
     const S = G.players[o].dy;
     if (!on(G) || !S || (S.t === kind(G, o) && !(coup && S.t === 'mon'))) return '';
+    if (S.K && DM.kingGone) DM.kingGone(G, o, OLD[S.t][S.K.f ? 1 : 0] + ' ' + nameOf(S.K));
     const d = S.d, K = start(G, o), N = G.players[o].dy;
     if (N.t === 'mon') {
       tell(G, o, (d ? 'Cadde la dinastia ' + dei(d) + ': su' : 'Su') + 'l trono di {A} salì ' + title(G, o, K) + ' ' + nameOf(K) + ', della dinastia ' + dei(N.d) + '.');
@@ -94,10 +97,11 @@
   DM.govCoup = function (G, o) { const m = coup0.apply(this, arguments); return m + gov(G, o, true); };
 
   // ---- il soprannome, da quello che è successo ----
+  DM.dyConq = (G, o, K) => G.sites.filter(s => s.o === o && s.ctConq >= K.r0 && !s.par).length;   // le città conquistate da un sovrano (e tenute)
   DM.rulerNick = function (G, o, K, r) {
     const F = K.f ? 1 : 0, len = r - K.r0;
     if (len < DY.min) return 'il Breve|la Breve'.split('|')[F];
-    if (G.sites.filter(s => s.o === o && s.ctConq >= K.r0 && !s.par).length >= DY.conq) return 'il Conquistatore|la Conquistatrice'.split('|')[F];
+    if (DM.dyConq(G, o, K) >= DY.conq) return 'il Conquistatore|la Conquistatrice'.split('|')[F];
     if (K.rv) return 'l’Odiato|l’Odiata'.split('|')[F];
     if (K.nm && K.sm / K.nm >= DY.love) return 'l’Amato|l’Amata'.split('|')[F];
     const t = trait(K.t).n[F];
@@ -106,6 +110,7 @@
   function die(G, o) {
     const S = G.players[o].dy, K = S.K, r = rn(G), len = r - K.r0, t = title(G, o, K), full = t + ' ' + nameOf(K) + ' ' + DM.rulerNick(G, o, K, r);
     const dead = ' è mort' + (K.f ? 'a' : 'o') + ' ' + full + ', dopo ' + giri(len) + (S.t === 'mon' ? ' di regno' : ' al comando') + '.';
+    if (DM.kingGone) DM.kingGone(G, o, cap(full));   // 🏆 le classifiche (js/classifiche.js)
     const morto = 'Morì ' + full + (len < DY.min ? ', ancora giovane' : '') + ', dopo ' + giri(len) + (S.t === 'mon' ? ' di regno' : ' al comando di {A}') + '. ';
     if (S.t !== 'mon') {
       const N = rule(G, o, person([K.n]));

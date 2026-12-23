@@ -3152,3 +3152,46 @@ test('🧪 👑 Regni: nello zoom «🌾 Costruisci» mette un Campo (bordo verd
   assert.deepEqual(errs, []);
   await ctx.close();
 });
+
+test('🧪 👑 Regni: 🏆 le classifiche nella finestra della Storia: schede, voci, filtri, i numeri degli altri col lucchetto', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1 }, 3); DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.p = 0; G.regni = 1; G.round = 12; G.players.forEach((q, i) => { q.cu = { t: 'guer', n: ['Velari', 'Orbani'][i] }; });
+    DM.dipSetup(G); DM.storySetup(G); DM.foodInit(G); DM.ctTurn(G, 0); DM.dyScan(G);
+    G.sites.forEach(s => { if (s.inv) s.inv.mon = 0; }); DM.capitalOf(G, 0).inv.mon = 1000; DM.capitalOf(G, 1).inv.mon = 5000;
+    G.clas = { a: { 'stati.soldi': { 0: 1, 1: 2 } }, b: {} }; DM.playGame(G, null);
+  });
+  await p.evaluate(() => { const x = document.getElementById('cardPop'); if (x) x.hidden = true; });
+  await p.click('.storybtn');
+  assert.ok(await p.locator('#story [data-book=storia][aria-selected=true]').isVisible(), 'si apre la Storia');
+  await p.click('#story [data-book=clas]');
+  const rows = p.locator('#story .clas li');
+  assert.equal(await rows.count(), 2);
+  assert.match(await rows.nth(0).innerText(), /🥇[\s\S]*▲1[\s\S]*🔒/); assert.doesNotMatch(await rows.nth(0).innerText(), /5\.000/);
+  assert.match(await rows.nth(1).innerText(), /🥈[\s\S]*▼1[\s\S]*1\.000 soldi/); assert.ok(await rows.nth(1).evaluate(e => e.classList.contains('me')));
+  await p.click('#story [data-ctab=citta]'); await p.click('#story [data-cvoce=cont]');
+  assert.match(await p.locator('#story .clas ol').innerText(), /su 100/);
+  await p.click('#story [data-cmie="1"]'); assert.equal(await rows.count(), await p.evaluate(() => DM.game.sites.filter(s => s.o === 0 && (s.k === 'cap' || s.k === 'citta')).length));
+  await p.click('#story [data-cmie="0"]'); await p.click('#story [data-ctab=rel]'); assert.match(await p.locator('#story .cno').first().innerText(), /Non è ancora nata nessuna religione/);
+  await p.click('#story [data-ctab=re]'); assert.match(await p.locator('#story .clas ol').innerText(), /regna adesso/); assert.match(await p.locator('#story .clas ol').innerText(), /Un sovrano di /);
+  assert.ok(await p.evaluate(() => { const s = document.querySelector('#story .sheet'); return s.scrollWidth <= s.clientWidth; }), 'niente scorrimento di lato');
+  // gli avvisi normali aspettano che si chiuda la finestra (coprivano le schede); una richiesta coi pulsanti passa lo stesso
+  await p.evaluate(() => { DM.announce.clear(); DM.announce({ icon: '⚔️', text: 'Prima notizia' }); DM.announce({ icon: '🤝', text: 'Una richiesta', btns: [['Accetta', () => {}]] }); });
+  assert.match(await p.locator('#annbox').innerText(), /Una richiesta/); await p.click('#annbox button'); assert.ok(await p.locator('#annbox').isHidden());
+  await p.evaluate(() => DM.announce({ icon: '🔔', now: true, ms: 200, text: 'Tocca a te' })); assert.match(await p.locator('#annbox').innerText(), /Tocca a te/); await p.waitForFunction(() => document.getElementById('annbox').hidden);
+  await p.click('#story [data-storyx]'); await p.waitForSelector('#annbox:not([hidden])'); assert.match(await p.locator('#annbox').innerText(), /Prima notizia/);
+  await p.click('.storybtn'); assert.ok(await p.locator('#annbox').isHidden(), 'aprendo la finestra si fa da parte'); await p.evaluate(() => DM.announce.clear());
+  // chiusa e riaperta: si ricorda che si guardavano le classifiche; poi si torna alla Storia
+  await p.click('#story [data-storyx]'); await p.click('.storybtn'); assert.ok(await p.locator('#story .clas').isVisible());
+  await p.click('#story [data-book=storia]'); assert.equal(await p.locator('#story .clas').count(), 0); await p.click('#story [data-storyx]');
+  // fuori da Regni le classifiche non ci sono
+  await p.evaluate(() => { DM.game.regni = 0; DM.redraw(); }); await p.click('.storybtn'); assert.equal(await p.locator('#story [data-book]').count(), 0); assert.equal(await p.locator('#storyTitle').innerText(), '📜 La storia');
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});

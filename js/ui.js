@@ -257,7 +257,7 @@
     if (online() && G.phase === 'play') who = who.replace('<small>', '<small><span id="netTimer" class="ntimer" hidden></span>');   // ⏱️ online: il tempo per turno (lo scrive DM.Online ogni mezzo secondo)
     // online: la chat (con i messaggi non letti)
     const chat = online() && DM.Chat ? `<button type="button" class="hb chatbtn" data-chat="open" aria-label="Chat">💬<b id="chatBadge" class="badge"${DM.Chat.unread ? '' : ' hidden'}>${DM.Chat.unread > 9 ? '9+' : DM.Chat.unread}</b></button>` : '';
-    const story = G.story ? `<button type="button" class="hb storybtn" data-act="storyopen" aria-label="La storia della partita">📜</button>` : '';   // 🧪 la Storia
+    const story = G.story || clasOn() ? `<button type="button" class="hb storybtn" data-act="storyopen" aria-label="${clasOn() ? 'La storia e le classifiche' : 'La storia della partita'}">${G.story ? '📜' : '🏆'}</button>` : '';   // 🧪 la Storia e le classifiche
     $('hud').innerHTML = menu + `<div class="who">${who}</div>` + chat + story + side + gear;
     if (online() && DM.Online.tmTick) DM.Online.tmTick();   // (il tempo si vede subito, senza aspettare mezzo secondo)
   }
@@ -339,12 +339,12 @@
     if (G.phase === 'over') {   // fine partita
       const W = winners();
       f.innerHTML = W ? `<p class="msg">${ui.msg || ''}</p><div class="win"><b>🤝 🏆 Ha vinto l’alleanza!</b><small>${W.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ')} · ${G.round} giri</small></div>` +
-        row((G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>' :
+        row((G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + (clasOn() ? btn('clasopen', '🏆 Classifiche') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>' :
         `<p class="msg">${ui.msg || ''}</p><div class="win"><b style="color:${pcol(G.winner)}">🏆 ${G.names[G.winner]} ${G.bat && G.bat.hist ? 'hanno' : 'ha'} vinto!</b>` +
         (G.bat ? `<small>${G.round} giri · ${(n => n + (n === 1 ? ' truppa' : ' truppe'))(G.units.filter(u => u.o === G.winner).length)} ancora in campo (${pts(DM.battleValue(G, G.winner, true))})</small></div>` :
         `<small>${G.round} giri · ${(n => n + (n === 1 ? ' edificio' : ' edifici'))(DM.sitesOf(G, G.winner).length)} · ${DM.fmtN(DM.moneyOf(G, G.winner))} soldi</small></div>`) +
         (G.bat && G.bat.hist && DM.histOf(G) ? `<p class="hist"><b>📜 La storia vera</b><br>${DM.histOf(G).real}</p>` : '') +   // 🧪 Battaglie storiche: com'è andata davvero
-        row((G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
+        row((G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + (clasOn() ? btn('clasopen', '🏆 Classifiche') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
       if (!ui.wonShown) { ui.wonShown = true; if (DM.Sfx) DM.Sfx.play('secretBig'); }
       return;
     }
@@ -1450,7 +1450,8 @@
       DM.leaveGame(); DM.showMenu(online() ? 'multi' : 'home'); return true;
     },
     // 📜 la Storia (🧪): si legge in una finestra sopra la partita
-    storyopen: () => { openStory(); return true; },
+    storyopen: () => { if (clasOn() && (clas.show || !G.story)) openClas(); else openStory(); return true; },
+    clasopen: () => { openClas(); return true; },   // 🏆 le classifiche di Regni
     netquit: () => { DM.leaveGame(); DM.showMenu('multi'); return true; },
     netbot: () => { DM.Online.botFor(G.p); return true; },
     fileyes: () => { const t = ui.pendingFile; ui.pendingFile = null; loadText(t, 'Partita aperta dal file.'); return true; },
@@ -1502,7 +1503,7 @@
     if (!b || b.disabled) return;
     const a = b.dataset.act, f = ACT[a];
     if (!f) return;
-    if (waitNet() && !['tomenu', 'netquit', 'netbot', 'cardok', 'goalok', 'deselect', 'done', 'cancel', 'download', 'storyopen'].includes(a)) return;   // online: non è il mio turno
+    if (waitNet() && !['tomenu', 'netquit', 'netbot', 'cardok', 'goalok', 'deselect', 'done', 'cancel', 'download', 'storyopen', 'clasopen'].includes(a)) return;   // online: non è il mio turno
     if (G && FXK[a]) {
       begin(FXK[a]);
       if (a === 'potion') pend.x = { potion: true, at: ui.selB ? [ui.selB.x, ui.selB.y] : null };
@@ -1539,15 +1540,51 @@
     });
     return h ? '<h3>✏️ I nomi</h3><p class="sub">Il nome di una guerra lo decide chi l’ha vinta; finché è in corso (o se finisce con la pace) si vota tra chi la combatte. Le paci e le alleanze: chi le ha firmate. Le battaglie: chi le ha vinte.</p>' + h : '';
   }
+  // 🧪 👑 Regni: 🏆 le classifiche (js/classifiche.js), nella stessa finestra della Storia
+  const clas = { show: false, tab: 'stati', voce: {}, mie: false, tutta: false };
+  function clasOn() { return !!(G && DM.clasTabs && DM.clasTabs(G).length); }
+  const bookTabs = now => G.story && clasOn() ? `<div class="tabs two" role="tablist"><button type="button" role="tab" data-book="storia" aria-selected="${now === 'storia'}">📜 La storia</button><button type="button" role="tab" data-book="clas" aria-selected="${now === 'clas'}">🏆 Classifiche</button></div>` : '';
+  function openClas(keep) {
+    if (!clasOn()) return;
+    clas.show = true;
+    const Ts = DM.clasTabs(G), T = Ts.find(t => t.k === clas.tab) || Ts[0], M = T.L.find(m => m.k === clas.voce[T.k]) || T.L[0], who = allBots() ? -1 : viewer();
+    const A = DM.clasList(G, T.k, M.k, who), F = clas.mie ? A.filter(z => z.mine) : A, L = clas.tutta ? F.slice() : F.slice(0, 5);
+    const best = !clas.tutta && !clas.mie && F.slice(5).find(z => z.mine);   // sei fuori dai primi 5: la tua posizione si vede lo stesso
+    const chip = (at, on, x) => `<button type="button" class="ccp${on ? ' on' : ''}" ${at} aria-pressed="${on}">${x}</button>`;
+    const arrow = z => z.up > 0 ? `<i class="cup" title="Era ${z.pos + z.up}°">▲${z.up}</i>` : z.up < 0 ? `<i class="cdn" title="Era ${z.pos + z.up}°">▼${-z.up}</i>` : '<i></i>';
+    const line = z => `<li class="${z.mine ? 'me' : ''}"><b class="cps">${z.pos < 4 ? ['🥇', '🥈', '🥉'][z.pos - 1] : z.pos + '°'}</b>${arrow(z)}<s style="background:${T.k === 'rel' ? rcol(z.id) : pcol(z.o)}"></s><span>${esc(z.n)}${T.k === 'citta' ? `<small>${esc(G.names[z.o])}${allyMark(z.o)}</small>` : T.k === 're' && (z.v || z.now) ? `<small>${esc(G.names[z.o])}${z.now ? ' · regna adesso' : ''}</small>` : T.k === 'stati' ? allyMark(z.o) : ''}</span><em>${z.v || '<span title="Il numero lo sa solo lui">🔒</span>'}</em></li>`;
+    $('storyTitle').textContent = '🏆 Classifiche'; $('storyTitle').hidden = !!G.story;
+    $('storyBody').innerHTML = bookTabs('clas') + `<div class="clas"><div class="tabs five" role="tablist" style="grid-template-columns:repeat(${Ts.length},1fr)">${Ts.map(t => `<button type="button" role="tab" data-ctab="${t.k}" aria-selected="${t === T}"><b>${t.ico}</b>${t.name}</button>`).join('')}</div>` +
+      `<div class="ccs">${T.L.map(m => chip(`data-cvoce="${m.k}"`, m === M, m.ico + ' ' + m.name)).join('')}</div>` +
+      (L.length ? `<ol>${L.map(line).join('')}${best ? '<li class="dots" aria-hidden="true">⋯</li>' + line(best) : ''}</ol>` : `<p class="cno">${A.length ? 'Qui non c’è ancora niente di tuo.' : M.empty || T.empty || 'Non c’è ancora niente da mettere in classifica.'}</p>`) +
+      `<div class="ccs flt">${who < 0 ? '' : chip('data-cmie="0"', !clas.mie, T.all) + chip('data-cmie="1"', clas.mie, T.all === 'Tutte' ? 'Solo le mie' : 'Solo i miei')}${F.length > 5 ? chip('data-ctutta', clas.tutta, clas.tutta ? 'Solo i primi 5' : 'Tutta la lista (' + F.length + ')') : ''}</div>` +
+      (L.some(z => !z.v) ? '<p class="cno">🔒 La posizione la vedono tutti, il numero solo il padrone e i suoi alleati.</p>' : '') + '</div>';
+    $('story').hidden = false; DM.announce.hush();
+    if (!keep) { $('story').querySelector('.sheet').scrollTop = 0; const x = $('story').querySelector('[data-storyx]'); if (x) x.focus(); }
+  }
+  DM.openClas = openClas;
+  // i tocchi nella finestra; true se era per le classifiche
+  function clasClick(e) {
+    const b = e.target.closest('[data-book],[data-ctab],[data-cvoce],[data-cmie],[data-ctutta]'), d = b && b.dataset;
+    if (!b) return false;
+    if (d.book === 'storia') { clas.show = false; openStory(); return true; }
+    if (d.ctab) clas.tab = d.ctab;
+    if (d.cvoce) clas.voce[clas.tab] = d.cvoce;
+    if (d.cmie) clas.mie = d.cmie === '1';
+    if ('ctutta' in d) clas.tutta = !clas.tutta;
+    openClas(!d.book);
+    return true;
+  }
   function openStory(keep) {
     if (!G || !G.story || !DM.storyText) return;
     if (!keep) { storyEdit = -1; storyMsg = ''; }
     const C = DM.storyText(G);
-    $('storyBody').innerHTML = (C.length && C[0].paras.length ? '' : '<p class="sub">La storia comincia quando comincia la partita.</p>') +
+    $('storyTitle').textContent = '📜 La storia'; $('storyTitle').hidden = clasOn();
+    $('storyBody').innerHTML = bookTabs('storia') + (C.length && C[0].paras.length ? '' : '<p class="sub">La storia comincia quando comincia la partita.</p>') +
       C.map(c => `<h3>${esc(c.title)}</h3>` + c.paras.map(p => `<p>${esc(p)}</p>`).join('')).join('') +
       storyNamesUI() + (storyMsg ? `<p class="msg">${esc(storyMsg)}</p>` : '') +
       '<p class="sub">Dai un nome al tuo stato e alle tue città (nella Capitale, sotto «Altro»): la storia userà i tuoi nomi.</p>';
-    $('story').hidden = false;
+    $('story').hidden = false; DM.announce.hush();
     const inp = $('storyNameIn');
     if (inp) { inp.focus(); inp.select(); return; }
     if (!keep) { const x = $('story').querySelector('[data-storyx]'); if (x) x.focus(); }
@@ -1563,7 +1600,7 @@
   }
   document.addEventListener('click', e => {
     const st = $('story');
-    if (!st || st.hidden) return;
+    if (!st || st.hidden || clasClick(e)) return;
     const ed = e.target.closest('[data-storyname]'), sd = e.target.closest('[data-storysend]');
     if (ed) { storyEdit = +ed.dataset.storyname; storyMsg = ''; openStory(true); return; }
     if (sd) { storySend(sd); return; }
