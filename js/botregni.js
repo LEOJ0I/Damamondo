@@ -319,6 +319,8 @@
     // --- 6. la gente: le leggi, gli edifici che calmano, la Giustizia, i soldati dove servono (js/botpopolo.js) ---
     let goCalm = [];
     function* calm() {
+      DM.botGov(G, o);   // il governo nuovo lo dice già la notizia per tutti (js/governo.js)
+      DM.botColoni(G, o);
       DM.botLaws(G, o);   // le leggi e la Giustizia sono fatti suoi: agli altri non si dicono
       const c = DM.botCalm(G, o), F = k => DM.FIELD[k];
       if (c.did.length) yield say({ msg: who + ' costruisce ' + [...new Set(c.did)].map(k => (F(k).max === 1 ? (/^[aeio]/i.test(F(k).name) ? 'l’' : F(k).fem ? 'la ' : 'il ') : F(k).fem ? 'una ' : 'un ') + F(k).name).join(' e ') + ' in città.' }, 'act', c.at);

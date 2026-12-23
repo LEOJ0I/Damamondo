@@ -87,7 +87,7 @@ test('🌍 Niente coloni in guerra; se scoppia durante il viaggio tornano coi so
 });
 
 test('🌍 I bot: sì in pace fino al 30%, poi no', () => {
-  const { G, a, b } = abroad(); G.bots = [null, 'normale'];
+  const { G, a, b } = abroad(); G.bots = [null, 'normale']; b.cibo = 400;
   b.cu = { 1: 72, 0: 28 }; assert.match(DM.colSend(G, a, b).err, /troppi/);
   b.cu = { 1: 100 }; assert.match(DM.colSend(G, a, b).msg, /accetta/); assert.equal(G.colo.length, 1);
 });

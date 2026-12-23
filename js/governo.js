@@ -67,7 +67,7 @@
     return ' ' + N.ico + ' Il governo ora è: ' + N.name + '.';
   };
   // ---- 🗳️ il Parlamento ----
-  DM.govRep = (G, o) => on(G) && !!G.players[o] && !G.players[o].reb && !!DM.govOf(G, o).rep && !(DM.isBot && DM.isBot(G, o));
+  DM.govRep = (G, o) => on(G) && !!G.players[o] && !G.players[o].reb && !!DM.govOf(G, o).rep;   // anche i bot (js/botpopolo.js)
   DM.govWeak = (G, o) => DM.govRep(G, o) ? Math.max(0, (st(G, o).weak || 0) - rn(G)) : 0;
   DM.govElect = (G, o) => DM.govRep(G, o) ? st(G, o).el || 0 : 0;
   DM.govDecrees = (G, o) => on(G) ? decs(G, o).length : 0;

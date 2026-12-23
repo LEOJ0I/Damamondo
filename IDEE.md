@@ -767,12 +767,13 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   il doppio col mare, minimo 1. Un gruppo ogni 3 giri per città; ne restano almeno 1.500; dove arrivano serve posto.
   Se all'arrivo la città è assediata, in rivolta, piena o ha cambiato padrone, tornano indietro.
   Un gruppo in viaggio non si richiama. Se in città la cultura più diffusa è un'altra, l'arrivo dà +5 di rabbia per 3 giri.
-  Da una città assediata o in rivolta non parte nessuno. I bot non mandano ancora coloni.
+  Da una città assediata o in rivolta non parte nessuno. Dal passo 3 dei bot li mandano anche loro.
 - **Passo 4, i coloni negli altri regni — FATTO il 23 dicembre, `js/coloni.js`:** il padrone risponde **prima** della
   partenza. Se accoglie guadagna abitanti, 10.000 soldi (li paga **chi manda i coloni**, dalla cassa della città di
   partenza; tornano indietro col gruppo) e, sopra il 20%, metà del pro della loro cultura. Non si mandano a chi è in guerra
   con te; se la guerra scoppia durante il viaggio, tornano indietro.
-  - I **bot** accettano solo in pace, se c'è posto e se la cultura del gruppo lì resta al 30% o meno. In Regni
+  - I **bot** accettano solo in pace, se c'è posto e se la cultura del gruppo lì resta al 30% o meno; dal passo 3 dicono di no anche se lì la
+    gente è nervosa o ha fame. In Regni
     i bot cominciano in pace, quindi si può davvero (dal 23 dicembre).
   - 📣 **Chiama la rivolta** (sopra il 30%): 1 Soldato ribelle ogni 500 coloni non integrati, al massimo 20. Non si calma con
     le buone: vanno battuti. Se resistono 3 giri la città passa a chi li ha mandati e i ribelli diventano suoi Soldati. Una
@@ -966,7 +967,7 @@ bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
     🏛️ Repubblica: Contadini e Lavoratori +10, Nobili −10. 💰 Repubblica dei mercanti: Mercanti +10, Lavoratori −10, Banco +15%.
   - Colpo di stato: Monarchia → resta, ma cambia la dinastia; Governo militare → Monarchia; Repubbliche → Governo
     militare, ma solo se la media del regno è sotto 50. Non fa ripartire l'attesa dei 24 giri.
-  - I cambi finiscono nella Storia. I bot restano in Monarchia finché non si allenano, alla fine di Regni.
+  - I cambi finiscono nella Storia. I bot cambiano governo dal 23 dicembre (vedi il passo 3 dei bot).
 - **Passo 2 FATTO: Parlamento, decreto, elezioni**, solo nelle due Repubbliche.
   - Il Parlamento vota le leggi nuove e la guerra **che dichiari tu**. Togliere una legge è sempre libero; se ti attaccano
     ti difendi subito.
@@ -1008,7 +1009,7 @@ bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
 
 **Il rischio**
 - Troppi numeri (governo, leggi, 5 classi, popolazione, cibo, stagioni): per questo solo 3 leggi e una barra con la
-  faccina per classe. I bot dovranno imparare a usare tutto questo (e a scegliere bene le leggi).
+  faccina per classe. I bot hanno imparato a usarlo il 23 dicembre (passi 2 e 3 dei bot).
 
 ### 🛒 Il Carro con il cibo (FATTO il 17 dicembre, nel 🧪 Laboratorio)
 - In Regni un mezzo che porta merci (Carro, Nave Carro…) porta anche il cibo: 1 punto di carico = 2 t, un Carro pieno
@@ -1540,7 +1541,7 @@ fare anche una persona.
 - **Resta da migliorare:** dopo il giro 40 circa metà dei bot ha ancora più di un milione. I motivi visti: finiscono
   rame, piombo o petrolio (niente minerali, niente truppe); hanno già le truppe che si sono dati come tetto (50 Normale,
   80 Difficile); i soldi stanno in città non ancora collegate alla Capitale.
-- **I passi dopo (da decidere):** 3) coloni e governo; 4) le navi nuove; 5) gli assedi; poi i kit.
+- **I passi dopo (da decidere):** 4) le navi nuove; 5) gli assedi; poi i kit.
 
 **🤖 I bot in Regni, passo 2 «contentezza, leggi e rivolte»: FATTO il 23 dicembre (deciso dal giocatore; `js/botpopolo.js`).**
 1. **Contentezza:** il bot guarda la rabbia di ogni città e costruisce quello che manca alla classe che sta peggio. Se non
@@ -1556,6 +1557,20 @@ fare anche una persona.
 - **Prove:** in partite normali le rivolte sono rare (2 in 4 partite coi Normali, 4 coi Facili). Facendo arrabbiare apposta
   tutte le città al giro 24 (12 partite, Normale): da 106 rivolte a 58, città perse da 27 a 18. Le leggi cambiano in media una
   volta ogni 6 giri. Kit (12 partite): Tribù 25, Navigatori 21, Minatori 20, Maghi 18, Mercanti 16.
+
+**🤖 I bot in Regni, passo 3 «coloni e governo»: FATTO il 23 dicembre (deciso dal giocatore; `js/botpopolo.js`).**
+1. **Coloni in casa:** dalle città piene a quelle con poca gente o con un popolo diverso. Mai dove si ha fame, e niente gente
+   nuova in una città conquistata che è già arrabbiata. Un gruppo a turno (Difficile 2).
+2. **Coloni fuori:** solo in pace, entro 5 giri di viaggio e con più di 80.000 soldi; ogni 24 giri Facile, 12 Normale, 8
+   Difficile. A una persona lo **chiede**, e allo stesso regno al massimo una volta ogni 14 giri.
+3. **Le risposte:** un bot dice di no se la cultura di chi arriva lì supererebbe il 30%, o se lì la gente è nervosa o ha
+   fame. In quel caso dice solo «non è il momento»: il perché è un fatto suo.
+4. **Governo:** Difficile dal giro 24, Normale 28, Facile 48. Militare per chi fa tante guerre, Repubblica dei mercanti per chi
+   ha tante Miniere, Repubblica con la gente contenta. Cambia solo se conviene di parecchio e se le città reggono i disordini.
+5. **Parlamento ed elezioni valgono anche per i bot:** in Repubblica una guerra o una legge può essere bocciata.
+- I bot non chiamano ancora la rivolta dei loro coloni (📣) e non usano il decreto d'urgenza.
+- **Prove (Normale, 4 partite, 45 giri):** circa 34 gruppi mandati fuori e 17 dentro; alla fine 7 Repubbliche dei mercanti, 4
+  militari, 3 Repubbliche, 2 Monarchie. Kit (12 partite): Tribù 23, Navigatori 21, Minatori 20, Maghi 19, Mercanti 17.
 
 **🏰 Le Capitali più vicine: FATTO il 22 dicembre (deciso dal giocatore).** Distanza minima **8 cm da 3 giocatori in su e
 12 cm in 2** (prima 10 e 15). Sotto gli 8 no: un Elicottero si muove di 4 e spara a 4, colpirebbe una Capitale alla prima
