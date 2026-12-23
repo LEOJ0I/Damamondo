@@ -11,7 +11,7 @@
 //   stato nella Capitale: via tutte le leggi, 2 giri senza produrre, poi Nobili contenti (nelle altre città: i ribelli).
 //   🙏 Sacerdoti le proteste: +10 di rabbia nelle città vicine (10 cm) dello stesso regno per 4 giri, niente ribelli.
 // - 🛡️ Il Presidio: ogni truppa di terra che combatte, dentro la città, toglie 5 di rabbia (al massimo 20).
-// - Nelle città dei bot per ora non succede (non le sanno calmare).
+// - Succede anche nelle città dei bot (dal 23 dicembre: le sanno calmare, js/botpopolo.js).
 // - 📣 La rivolta dei coloni (js/coloni.js): la chiama chi li ha mandati (s.riv.by). Non finisce con le buone, solo battendo i
 //   ribelli; se resistono 3 giri la città passa a lui, e i ribelli diventano suoi Soldati. C'è anche nelle città dei bot.
 // I ribelli sono uno «stato» in più in fondo a G.players ({ reb: 1, out: true }): non ha turni, non vince e non conta in G.np.
@@ -24,7 +24,6 @@
     strike: 3, gone: 6, goneMul: .5, mut: 1 / 3, mutR: 2, coup: 2, coupJoy: 80, prot: 4, protAnger: 10, protCm: 10 };
   const on = G => !!(G && G.regni && DM.mode === 'normale' && !G.bat && G.phase === 'play');
   const isCity = s => !!s && (s.k === 'cap' || s.k === 'citta') && !s.par;
-  const bot = (G, o) => !!(DM.isBot && DM.isBot(G, o));
   const nm = (G, s) => s.name || (G.story && G.story.nm && G.story.nm[s.id]) || DM.nameOf(s.k);
   const rn = G => G.round || 1;
   const cls = k => DM.classOf(k);
@@ -69,7 +68,7 @@
   // ---- quando può scoppiare ----
   DM.riotTruce = (G, s) => s.ctConq !== undefined && s.ctConq !== null ? Math.max(0, s.ctConq + RV.truce - rn(G)) : 0;
   const restOf = (G, s) => Math.max(0, (s.rivNo || 0) - rn(G));
-  DM.riotSoon = (G, s) => on(G) && !bot(G, s.o) && !DM.riotTruce(G, s) && !restOf(G, s);   // qui la rabbia alta porta i Disordini
+  DM.riotSoon = (G, s) => on(G) && !DM.riotTruce(G, s) && !restOf(G, s);   // qui la rabbia alta porta i Disordini
   const worst = s => DM.classesOf(s).reduce((b, c) => s.ct[c.k] < s.ct[b] ? c.k : b, 'c');
   // la classe che si ribella: la più arrabbiata (coi Privilegi dei Nobili, o in una Repubblica contenta, niente colpi di stato)
   const rebel = (G, s) => { const k = worst(s); return k === 'n' && (DM.lawOn(G, s.o, 'priv') || (DM.govNoCoup && DM.govNoCoup(G, s))) ? ['l', 'm', 'g'].concat(s.ct.p !== undefined ? ['p'] : []).reduce((b, c) => s.ct[c] < s.ct[b] ? c : b, 'c') : k; };
@@ -240,7 +239,7 @@
       const left = RV.hold - s.riv.h;
       msgs.push(left <= 0 ? leave(G, s) : '🔥 A ' + nm(G, s) + ' ci sono ' + nReb(DM.rebUnits(G, s).length) + ' tra i coloni di ' + G.names[s.riv.by] + ': battili entro ' + left + (left === 1 ? ' giro' : ' giri') + ' o la città passa a lui.');
     });
-    if (!bot(G, o)) G.sites.filter(s => isCity(s) && s.o === o && !s.ab && s.ct && !(s.riv && s.riv.by !== undefined)).forEach(s => {
+    G.sites.filter(s => isCity(s) && s.o === o && !s.ab && s.ct && !(s.riv && s.riv.by !== undefined)).forEach(s => {
       const A = DM.ctAnger(G, s);
       if (!A) return;
       if (DM.rivOn(s)) {

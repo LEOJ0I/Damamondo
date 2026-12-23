@@ -64,7 +64,7 @@
     return n;
   }
   const SHOPS = ['cap', 'citta', 'acc'];   // dove si comprano le truppe (le bombe solo in Capitale e Città... e Accampamento per la Bomba)
-  const enemyOf = (G, o) => x => x.o !== o && x.o >= 0 && !(G.players[x.o] && G.players[x.o].out) && !(DM.allied && DM.allied(G, o, x.o)) && !(DM.atPeace && DM.atPeace(G, o, x.o));   // (un bot che gioca al posto di un amico non attacca i suoi alleati)
+  const enemyOf = (G, o, reb) => x => x.o >= 0 && G.players[x.o] && G.players[x.o].reb ? (reb = reb || DM.botRebFoe(G, o))(x) : x.o !== o && x.o >= 0 && !(G.players[x.o] && G.players[x.o].out) && !(DM.allied && DM.allied(G, o, x.o)) && !(DM.atPeace && DM.atPeace(G, o, x.o));   // (un bot che gioca al posto di un amico non attacca i suoi alleati)
 
   // ---------- percorsi: griglia di 0,5 cm, tempo per attraversare ogni casella (Dijkstra) ----------
   const CELL = .5;
@@ -349,6 +349,7 @@
       if (roadsOn) yield* GR.pave(need);   // prima le strade: senza, i minerali restano nelle Miniere
       yield* GR.found();
       yield* GR.dig(need);
+      yield* GR.calm();   // la gente: leggi, edifici che calmano, Giustizia (js/botpopolo.js)
       yield* GR.garrison();
       yield* GR.invest();
       if (GR.saving()) L = Object.assign({}, L, { keep: L.keep + GR.saving() });

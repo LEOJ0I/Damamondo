@@ -891,7 +891,7 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
     indipendente non attacca nessuno: risponde solo a chi l'ha attaccata negli ultimi 6 giri.
   - Mentre la gente si calma, i 3 giri per l'indipendenza si fermano. Non si stacca nemmeno l'ultima città di chi è
     senza Capitale.
-  - Nelle città dei **bot** per ora non succede: non le sanno calmare.
+  - Dal 23 dicembre succede anche nelle città dei **bot**: adesso le sanno calmare (vedi il passo 2 dei bot).
   - **Passo 2 FATTO il 22 dicembre: ogni classe a modo suo** (si ribella la più arrabbiata):
     - ⚒️ **Lavoratori:** 3 giri di sciopero (ferme le Officine e le Miniere vicine), poi i ribelli.
     - 💰 **Mercanti:** se ne vanno. Rendita e Mercato a metà per almeno 6 giri, e comunque fino alla prossima rendita
@@ -953,7 +953,7 @@ bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
   approvata **entra in vigore il giro dopo** (idea del giocatore); una legge tolta si rimette **dopo 6 giri**.
   Contenti **+10**, scontenti **−10** sul livello giusto (le Tasse alte **−15**: danno tanto e non accontentano
   nessuno). Si cambiano dal pannello 💰 col bottone «📜 Leggi» (in 👑 Monarchia le cambi tu da solo, subito).
-  Tolleranza e Cultura unica sono arrivate il 23 dicembre con le culture, Integrazione coi coloni negli altri regni. I bot non usano ancora le leggi.
+  Tolleranza e Cultura unica sono arrivate il 23 dicembre con le culture, Integrazione coi coloni negli altri regni. I bot usano le leggi dal 23 dicembre.
 - **I coloni integrati** (idea del giocatore) non ubbidiscono più allo Stato che li ha mandati: quando quello chiama
   la rivolta, si ribellano solo i non integrati (se sono meno della metà dei coloni, la rivolta fallisce subito). Il
   padrone della città lo vede («🏛️ 3 gruppi di coloni su 5 si sono integrati»); chi li ha mandati no, lo scopre solo
@@ -1540,8 +1540,22 @@ fare anche una persona.
 - **Resta da migliorare:** dopo il giro 40 circa metà dei bot ha ancora più di un milione. I motivi visti: finiscono
   rame, piombo o petrolio (niente minerali, niente truppe); hanno già le truppe che si sono dati come tetto (50 Normale,
   80 Difficile); i soldi stanno in città non ancora collegate alla Capitale.
-- **I passi dopo (da decidere):** 2) contentezza, leggi e rivolte; 3) coloni e governo; 4) le navi nuove; 5) gli
-  assedi; poi i kit.
+- **I passi dopo (da decidere):** 3) coloni e governo; 4) le navi nuove; 5) gli assedi; poi i kit.
+
+**🤖 I bot in Regni, passo 2 «contentezza, leggi e rivolte»: FATTO il 23 dicembre (deciso dal giocatore; `js/botpopolo.js`).**
+1. **Contentezza:** il bot guarda la rabbia di ogni città e costruisce quello che manca alla classe che sta peggio. Se non
+   basta: Carcere, Patibolo con la Giustizia, più guardie in città (e un soldato va dove mancano).
+2. **Quando si muove:** Facile solo oltre 70 di rabbia, cioè coi Disordini già cominciati; Normale oltre 55; Difficile oltre
+   45, e guarda anche dove sta andando la rabbia.
+3. **Leggi:** al massimo 1 Facile, 2 Normale, 3 Difficile. Le riguarda ogni 12, 8 o 6 giri, e prima solo se una città sta per
+   esplodere. Con tante Miniere sceglie Libero commercio, in guerra la Leva, con la fame il Razionamento.
+4. **Rivolte:** scoppiano anche nelle città dei bot, con le stesse regole delle persone. Il bot combatte i ribelli in casa sua
+   e può riprendere le città indipendenti entro 12 cm dalle sue.
+- **Fatti privati:** le leggi, la rabbia e la Giustizia di un bot non compaiono nei messaggi del turno (le notizie si sanno coi
+  coloni, come per le persone). Si vedono gli edifici e, per tutti, le rivolte.
+- **Prove:** in partite normali le rivolte sono rare (2 in 4 partite coi Normali, 4 coi Facili). Facendo arrabbiare apposta
+  tutte le città al giro 24 (12 partite, Normale): da 106 rivolte a 58, città perse da 27 a 18. Le leggi cambiano in media una
+  volta ogni 6 giri. Kit (12 partite): Tribù 25, Navigatori 21, Minatori 20, Maghi 18, Mercanti 16.
 
 **🏰 Le Capitali più vicine: FATTO il 22 dicembre (deciso dal giocatore).** Distanza minima **8 cm da 3 giocatori in su e
 12 cm in 2** (prima 10 e 15). Sotto gli 8 no: un Elicottero si muove di 4 e spara a 4, colpirebbe una Capitale alla prima

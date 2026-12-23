@@ -305,7 +305,9 @@
     }
 
     // --- 5. la guardia: qualche truppa resta sempre in città ---
-    const quota = s => { const n = soldiers().length, g = V.guard[s.k === 'cap' ? 0 : 1]; return n < 5 ? (s.k === 'cap' && n > 2 ? 1 : 0) : n < 10 ? Math.min(1, g) : g; };
+    // (di più dove la gente è arrabbiata: ogni truppa in città toglie 5 di rabbia, js/botpopolo.js)
+    const calmQ = new Map(), extra = s => { if (!calmQ.has(s)) calmQ.set(s, DM.botGuards ? DM.botGuards(G, s) : 0); return calmQ.get(s); };
+    const quota = s => { const n = soldiers().length, g = V.guard[s.k === 'cap' ? 0 : 1]; return Math.max(extra(s), n < 5 ? (s.k === 'cap' && n > 2 ? 1 : 0) : n < 10 ? Math.min(1, g) : g); };
     function guards() {
       const S = new Set();
       for (const s of cities().sort((a, b) => (b.k === 'cap') - (a.k === 'cap'))) {
@@ -313,6 +315,24 @@
         soldiers().filter(u => !u.g && !S.has(u.id) && d2(u, s.x, s.y) <= 1.9).sort((a, b) => T()[a.t].hp - T()[b.t].hp).slice(0, quota(s)).forEach(u => S.add(u.id));
       }
       return S;
+    }
+    // --- 6. la gente: le leggi, gli edifici che calmano, la Giustizia, i soldati dove servono (js/botpopolo.js) ---
+    let goCalm = [];
+    function* calm() {
+      DM.botLaws(G, o);   // le leggi e la Giustizia sono fatti suoi: agli altri non si dicono
+      const c = DM.botCalm(G, o), F = k => DM.FIELD[k];
+      if (c.did.length) yield say({ msg: who + ' costruisce ' + [...new Set(c.did)].map(k => (F(k).max === 1 ? (/^[aeio]/i.test(F(k).name) ? 'l’' : F(k).fem ? 'la ' : 'il ') : F(k).fem ? 'una ' : 'un ') + F(k).name).join(' e ') + ' in città.' }, 'act', c.at);
+      // le guardie si mettono dentro la città: solo lì calmano la gente
+      for (const s of cities().filter(z => extra(z) > 0)) {
+        const R = Math.max(.5, DM.cityR(s, G)) - .06;
+        let n = extra(s) - DM.guardOf(G, s);
+        for (const u of soldiers().filter(v => !v.g && !v.m && d2(v, s.x, s.y) > R && d2(v, s.x, s.y) <= 1.9).sort((a, b) => d2(a, s.x, s.y) - d2(b, s.x, s.y))) {
+          if (n <= 0) break;
+          const f = R * .8 / d2(u, s.x, s.y);
+          if (attempt(G, () => DM.moveUnit(G, u, s.x + (u.x - s.x) * f, s.y + (u.y - s.y) * f)) && d2(u, s.x, s.y) <= R + .06) n--;
+        }
+      }
+      goCalm = DM.botCalmGo(G, o);
     }
     // un esercito minimo che cresce coi giri: qualche fante in Capitale, prima di risparmiare per le Città
     const least = () => V.army[0] + Math.floor((G.round || 1) / V.army[1]);
@@ -369,6 +389,6 @@
     const loadOrder = need => { const v = m => m === 'mon' ? .5 : short(m, need) + Math.min(.4, value(m) / 1000); return ['mon'].concat(DM.MATERIALS).sort((a, b) => v(b) - v(a)); };
     const camps = () => mySites('acc').length < 3 + Math.floor((G.round || 1) / 3);
 
-    return { V, needs, fetch, useful, loadOrder, spare, collect, found, dig, pave, invest, muster, garrison, guards, explorers, wants, saving, camps, mission: () => [goCity, goBridge, goMine].find(m => m && !m.taken) || null };
+    return { V, needs, fetch, useful, loadOrder, spare, collect, found, dig, pave, invest, muster, garrison, guards, explorers, wants, saving, camps, calm, mission: () => [...goCalm, goCity, goBridge, goMine].find(m => m && !m.taken) || null };
   };
 })(globalThis.DM = globalThis.DM || {});
