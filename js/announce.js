@@ -25,11 +25,19 @@
     });
     return el;
   }
+  // mentre si legge la finestra della Storia e delle classifiche gli avvisi normali aspettano (coprivano le schede in alto);
+  // richieste coi pulsanti, chat e avvisi urgenti (now, come «tocca a te») passano lo stesso
+  const waits = a => { const s = document.getElementById('story'); return !!s && !s.hidden && !a.small && !a.now && !(a.btns && a.btns.length); };
   function show() {
     clearTimeout(timer);
     const b = box();
     if (!cur) { b.hidden = true; return; }
     const a = cur;
+    if (waits(a)) {
+      const i = queue.findIndex(z => !waits(z));   // chi non può aspettare passa davanti
+      if (i >= 0) { cur = queue.splice(i, 1)[0]; queue.unshift(a); show(); return; }
+      b.hidden = true; timer = setTimeout(show, 300); return;
+    }
     b.className = 'annbox' + (a.small ? ' small' : '') + (a.btns && a.btns.length ? ' ask' : '');
     b.innerHTML = `<span class="ai">${a.icon || '📣'}</span><div class="at"><p>${a.text}</p>` +
       (a.btns && a.btns.length ? '<div class="ab">' + a.btns.map((z, i) => `<button type="button" data-ann="${i}"${z[2] ? ` class="${z[2]}"` : ''}>${z[0]}</button>`).join('') + '</div>' : '') + '</div>';
@@ -46,10 +54,11 @@
       if (cur && cur.key === a.key) { cur = a; show(); return; }
     }
     // now: subito (prende il posto di un avviso senza pulsanti; una richiesta aperta resta e questo viene subito dopo)
-    if (a.now) { if (!cur || !(cur.btns && cur.btns.length)) { cur = a; show(); } else queue.unshift(a); return; }
+    if (a.now) { if (!cur || !(cur.btns && cur.btns.length)) { if (cur && waits(cur)) queue.unshift(cur); cur = a; show(); } else queue.unshift(a); return; }
     // le richieste (con i pulsanti) passano davanti ai messaggi piccoli; se c'è un messaggio piccolo, lascia il posto subito
     if (!cur) { cur = a; show(); return; }
-    if (cur.small && !a.small) { queue.unshift(a); next(); return; }
+    if (waits(cur) && !waits(a)) { queue.push(a); show(); return; }
+    if (cur.small && !a.small && !waits(a)) { queue.unshift(a); next(); return; }
     if (a.small && queue.filter(z => z.small).length > 3) queue.splice(queue.findIndex(z => z.small), 1);   // chat veloce: non troppi in coda
     queue.push(a);
   };
@@ -58,4 +67,5 @@
     if (cur && (!key || cur.key === key)) next();
   };
   DM.announce.current = () => cur;
+  DM.announce.hush = () => { if (cur && waits(cur)) show(); };   // si è appena aperta la Storia: l'avviso sullo schermo si fa da parte e torna dopo
 })(globalThis.DM = globalThis.DM || {});

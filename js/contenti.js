@@ -2,6 +2,7 @@
 // Ogni città (Capitale o Città) ha 5 barre da 0 a 100: 🌾 Contadini, ⚒️ Lavoratori, 💰 Mercanti, ⚔️ Guerrieri, 👑 Nobili.
 // Ogni classe ha un «livello giusto» (50 più i punti delle cose che la fanno salire o scendere); a ogni turno del
 // padrone la barra si avvicina di 5 punti al livello giusto (con la fame scende di 10). 😀 sopra 60, 😠 sotto 30.
+// La sesta, 🙏 Sacerdoti (s.ct.p), c'è solo dove i credenti superano il 20% (js/religioni.js).
 // Sotto 30 la classe fa danni piccoli, sopra 80 dà un premio del 10%. Nessun DOM qui.
 (function (DM) {
   'use strict';
@@ -16,6 +17,7 @@
     m: { mercato: 10, dep: 5, peace: 10, peaceGiri: 8, war: -15, warGiri: 8, cart: -10, cartGiri: 6, fame: -30 },
     g: { caserma: 10, win: 10, winGiri: 6, conq: 15, conqGiri: 12, lose: -15, loseGiri: 6, fame: -40 },
     n: { cap: 10, big: 10, bigPop: 5000, grow: 10, growGiri: 12, lost: -20, lostGiri: 12, fame: -30 },
+    p: { tempio: 10, state: 10, statePct: 60, other: -10, fame: -30 },
     all: { siege: -10, conq: -20, conqGiri: 12 },
     // sotto 30 (😠): quanto resta; sopra 60 (😀): il premio
     bad: { c: .75, l: .5, m: .75, g: .9, n: .85 }, good: 1.1, unitGiri: 6,
@@ -34,6 +36,11 @@
     { k: 'n', ico: '👑', name: 'Nobili', bad: 'la città dà il 15% di soldi in meno', good: 'la città dà il 10% di soldi in più' }
   ];
   const KEYS = DM.CLASSES.map(c => c.k);
+  const PRIEST = DM.PRIEST = { k: 'p', ico: '🙏', name: 'Sacerdoti', bad: 'la religione più diffusa qui si diffonde a metà velocità', good: 'la religione più diffusa qui si diffonde il doppio più in fretta' };
+  // le classi di questa città (5, o 6 coi Sacerdoti)
+  DM.classesOf = s => s && s.ct && s.ct.p !== undefined ? DM.CLASSES.concat(PRIEST) : DM.CLASSES;
+  DM.classOf = k => DM.CLASSES.concat(PRIEST).find(z => z.k === k) || DM.CLASSES[0];
+  const keysOf = s => DM.classesOf(s).map(z => z.k);
   DM.ctFace = v => v > C.green ? '😀' : v < C.red ? '😠' : '😐';
   DM.ctColor = v => v > C.green ? '#2e9e4f' : v < C.red ? '#c0392b' : '#d4a017';
 
@@ -90,19 +97,20 @@
         if (G.players[s.o]) P(G, s.o).take = r;
         if (G.players[s.ctO]) P(G, s.ctO).lost = r;
         s.ctConq = r; s.ctO = s.o;
-        KEYS.forEach(k => { s.ct[k] = Math.min(s.ct[k], C.conq); });
+        keysOf(s).forEach(k => { s.ct[k] = Math.min(s.ct[k], C.conq); });
       }
     });
   }
 
   // ---- il livello giusto di ogni classe (con le ragioni, per il pannello) ----
   DM.ctTargets = function (G, s) {
+    const KEYS = keysOf(s);
     const o = s.o, p = P(G, o), r = G.round || 1, out = {};
     const need = (s.pop || 0) * DM.FOOD.eat, lim = DM.popLimit ? DM.popLimit(G, s) : 0, fame = !!s.fame;
     const has = k => DM.cityHas(G, s, k), cnt = k => DM.cityCount(G, s, k);
     const nf = (G.fields || []).filter(f => f.o === o && (f.k === 'campo' || f.k === 'all') && fieldCity(G, f) === s).length;
     const hit = recent(s.ctF, G, C.c.fieldGiri) || (G.fields || []).some(f => f.o === o && f.rv && (f.k === 'campo' || f.k === 'all') && fieldCity(G, f) === s);
-    const add = (k, v, why) => { if (!v) return; out[k].t += v; out[k].why.push((v > 0 ? '+' : '−') + Math.abs(v) + ' ' + why); };
+    const add = (k, v, why) => { if (!v || !out[k]) return; out[k].t += v; out[k].why.push((v > 0 ? '+' : '−') + Math.abs(v) + ' ' + why); };
     KEYS.forEach(k => { out[k] = { t: C.base, why: [] }; });
     // 🌾 Contadini
     if (need > 0 && (s.cibo || 0) >= need * C.c.foodGiri) add('c', C.c.food, 'scorta per ' + C.c.foodGiri + ' giri');
@@ -136,8 +144,18 @@
     if (recent(p.take, G, C.n.growGiri)) add('n', C.n.grow, 'il regno si allarga');
     if (recent(p.lost, G, C.n.lostGiri)) add('n', C.n.lost, 'una città persa');
     if (fame) add('n', C.n.fame, 'fame');
+    // 🙏 Sacerdoti
+    if (out.p) {
+      const L = DM.relList(G, s), st = DM.relState(G, o);
+      if (has('tempio')) add('p', C.p.tempio, 'Tempio');
+      if (st && L.some(z => z.id === st.id && z.v > C.p.statePct)) add('p', C.p.state, 'la religione del regno è forte');
+      if (!DM.lawOn(G, o, 'toll') && L.slice(1).some(z => z.v > DM.RE.min)) add('p', C.p.other, 'altre religioni in città');
+      if (fame) add('p', C.p.fame, 'fame');
+    }
     // 📜 le leggi in vigore: contenti +10, scontenti −10 (Tasse alte −15)
     DM.LAWS.forEach(L => { if (!DM.lawOn(G, o, L.k)) return; (L.up || '').split('').forEach(k => add(k, C.law.up, L.name + ' 📜')); (L.down || '').split('').forEach(k => add(k, L.hard || C.law.down, L.name + ' 📜')); });
+    if (DM.govMood) DM.govMood(G, o).forEach(z => add(z[0], z[1], z[2]));   // 🏛️ il governo (js/governo.js)
+    if (DM.cuToll) KEYS.forEach(k => add(k, DM.cuToll(G, s), 'Tolleranza 🤝'));
     // ⚖️ la Giustizia del Patibolo: Mercanti e Nobili contenti, Contadini e Lavoratori no
     if (DM.justiceOn(G, s)) { const J = C.justice; add('m', J.up, 'Giustizia ⚖️'); add('n', J.up, 'Giustizia ⚖️'); add('c', J.down, 'Giustizia ⚖️'); add('l', J.down, 'Giustizia ⚖️'); }
     // per tutti (🍽️ la varietà del cibo: 22 dicembre)
@@ -154,28 +172,30 @@
     scan(G);
     const msgs = [];
     G.sites.filter(s => isCity(s) && s.o === o && !s.ab && s.ct).forEach(s => {
+      if (DM.relPriests) DM.relPriests(G, s);   // 🙏 arrivano o se ne vanno i Sacerdoti
       const T = DM.ctTargets(G, s), went = [], back = [];
-      KEYS.forEach(k => {
+      keysOf(s).forEach(k => {
         const v0 = s.ct[k], t = T[k].t, down = s.fame ? C.hungry : C.step;
         const v = v0 > t ? Math.max(t, v0 - down) : Math.min(t, v0 + C.step);
         s.ct[k] = v;
-        const c = DM.CLASSES.find(z => z.k === k);
+        const c = DM.classOf(k);
         if (v < C.red && v0 >= C.red) went.push(c.ico + ' ' + c.name);
         if (v >= C.red && v0 < C.red) back.push(c.ico + ' ' + c.name);
       });
       const nm = s.name || DM.nameOf(s.k);
-      if (went.length) msgs.push('😠 A ' + nm + ' sono arrabbiati: ' + went.join(', ') + '.');
-      if (back.length) msgs.push('😐 A ' + nm + ' si sono calmati: ' + back.join(', ') + '.');
+      if (went.length) { msgs.push('😠 A ' + nm + ' sono arrabbiati: ' + went.join(', ') + '.'); DM.cityNews(G, s, '😠 Sono arrabbiati: ' + went.join(', ') + '.'); }
+      if (back.length) { msgs.push('😐 A ' + nm + ' si sono calmati: ' + back.join(', ') + '.'); DM.cityNews(G, s, '😐 Si sono calmati: ' + back.join(', ') + '.'); }
       const A = DM.ctAnger && DM.ctAnger(G, s);   // 🔥 la rabbia entra o esce dal rosso
-      if (A && A.red && !s.ctR) { s.ctR = 1; if (!(DM.riotSoon && DM.riotSoon(G, s))) msgs.push('🔥 A ' + nm + ' la rabbia è alta (' + A.v + '): calma la città.'); }
-      else if (A && !A.red && s.ctR) { delete s.ctR; msgs.push('🔥 A ' + nm + ' la rabbia è scesa (' + A.v + ').'); }
+      if (A && A.red && !s.ctR) { s.ctR = 1; DM.cityNews(G, s, '🔥 La rabbia è alta (' + A.v + ').'); if (!(DM.riotSoon && DM.riotSoon(G, s))) msgs.push('🔥 A ' + nm + ' la rabbia è alta (' + A.v + '): calma la città.'); }
+      else if (A && !A.red && s.ctR) { delete s.ctR; msgs.push('🔥 A ' + nm + ' la rabbia è scesa (' + A.v + ').'); DM.cityNews(G, s, '🔥 La rabbia è scesa (' + A.v + ').'); }
     });
     return msgs.length ? ' ' + msgs.join(' ') : '';
   };
   const endTurn0 = DM.endTurn;
   DM.endTurn = function (G) {
     const r = endTurn0.apply(this, arguments);
-    return regni(G) && typeof r === 'string' ? r + DM.ctTurn(G, G.p) : r;
+    if (regni(G)) DM.tellOnly(G, G.p, DM.ctTurn(G, G.p));   // lo legge solo il padrone (js/alliance.js)
+    return r;
   };
 
   // ---- gli effetti: 😠 sotto 30 il danno, 😀 sopra 60 il premio ----
@@ -203,16 +223,16 @@
     try { return sell0.apply(this, arguments); } finally { DM.FOOD.sell = p0; }
   };
   // ⚔️ le truppe che nascono vicino alla città
+  function born(G, n0) {
+    if (!regni(G) || G.units.length <= n0) return;
+    const u = G.units[G.units.length - 1], s = cityNear(G, u.o, u.x, u.y);
+    const m = s && Math.hypot(s.x - u.x, s.y - u.y) <= 2.5 ? DM.ctMul(G, s, 'g') : 1;
+    if (m !== 1) { u.ctg = m; u.ctu = (G.round || 1) + C.unitGiri; }
+  }
   const deploy0 = DM.deploy;
-  DM.deploy = function (G) {
-    const n0 = G.units.length, r = deploy0.apply(this, arguments);
-    if (regni(G) && G.units.length > n0) {
-      const u = G.units[G.units.length - 1], s = cityNear(G, u.o, u.x, u.y);
-      const m = s && Math.hypot(s.x - u.x, s.y - u.y) <= 2.5 ? DM.ctMul(G, s, 'g') : 1;
-      if (m !== 1) { u.ctg = m; u.ctu = (G.round || 1) + C.unitGiri; }
-    }
-    return r;
-  };
+  DM.deploy = function (G) { const n0 = G.units.length, r = deploy0.apply(this, arguments); born(G, n0); return r; };
+  const buy0 = DM.buy;   // le truppe comprate nascono subito, senza passare dalla riserva
+  DM.buy = function (G) { const n0 = G.units.length, r = buy0.apply(this, arguments); born(G, n0); return r; };
   const hit0 = DM.hitMul;
   DM.hitMul = function (G, a) {
     const m = hit0 ? hit0.apply(this, arguments) : 1;
@@ -227,14 +247,14 @@
     if (!regni(G) || !isCity(s) || s.ab) return null;
     if (!s.ct) scan(G);
     const T = DM.ctTargets(G, s);
-    return DM.CLASSES.map(c => ({ k: c.k, ico: c.ico, name: c.name, v: Math.round(s.ct[c.k]), t: T[c.k].t, why: T[c.k].why, face: DM.ctFace(s.ct[c.k]), col: DM.ctColor(s.ct[c.k]),
+    return DM.classesOf(s).map(c => ({ k: c.k, ico: c.ico, name: c.name, v: Math.round(s.ct[c.k]), t: T[c.k].t, why: T[c.k].why, face: DM.ctFace(s.ct[c.k]), col: DM.ctColor(s.ct[c.k]),
       fx: s.ct[c.k] < C.red ? c.bad : s.ct[c.k] > C.bonus ? c.good : '' }));
   };
   DM.ctAverage = function (G, o) {
     if (!regni(G)) return null;
     const cs = G.sites.filter(s => isCity(s) && s.o === o && !s.ab && s.ct);
     if (!cs.length) return null;
-    return DM.CLASSES.map(c => { const v = Math.round(cs.reduce((t, s) => t + s.ct[c.k], 0) / cs.length); return { k: c.k, ico: c.ico, name: c.name, v, face: DM.ctFace(v), col: DM.ctColor(v) }; });
+    return (cs.some(s => s.ct.p !== undefined) ? DM.CLASSES.concat(PRIEST) : DM.CLASSES).map(c => { const L = cs.filter(s => s.ct[c.k] !== undefined), v = Math.round(L.reduce((t, s) => t + s.ct[c.k], 0) / L.length); return { k: c.k, ico: c.ico, name: c.name, v, face: DM.ctFace(v), col: DM.ctColor(v) }; });
   };
 
   // ======== passo 2: 🔥 la rabbia, 🔒 il Carcere, ⚖️ il Patibolo (19 dicembre) ========
@@ -257,12 +277,24 @@
   DM.ctAnger = function (G, s) {
     if (!regni(G) || !isCity(s) || s.ab || !s.ct) return null;
     const A = C.anger, why = [], add = (v, t) => { why.push((v > 0 ? '+' : '−') + Math.abs(v) + ' ' + t); return v; };
-    const avg = KEYS.reduce((t, k) => t + s.ct[k], 0) / KEYS.length;
+    const K = keysOf(s), avg = K.reduce((t, k) => t + s.ct[k], 0) / K.length;
     let v = Math.round(100 - avg);
     why.push(v + ' dalle classi');
     if (recent(s.ctConq, G, C.all.conqGiri)) v += add(A.conq, 'appena conquistata');
     const cu = DM.cuAnger ? DM.cuAnger(G, s) : 0;   // 🎭 un popolo diverso (js/cultura.js)
     if (cu) v += add(cu, 'cultura diversa 🎭');
+    const co = DM.colAnger ? DM.colAnger(G, s) : 0;   // 🧳 coloni appena arrivati (js/coloni.js)
+    if (co) v += add(co, 'coloni appena arrivati 🧳');
+    const re = DM.relAnger ? DM.relAnger(G, s) : 0, rc = DM.relCalm ? DM.relCalm(G, s) : 0;   // 🕯️ le religioni (js/religioni.js)
+    if (re) v += add(re, 'religione diversa da quella del regno 🕯️');
+    if (rc) v += add(rc, 'dono della Pace 🕊️');
+    const pr = DM.rivProtest ? DM.rivProtest(G, s) : 0;   // 🙏 le proteste in una città vicina (js/rivolta.js)
+    if (pr) v += add(pr, 'proteste dei Sacerdoti qui vicino 🙏');
+    const gv = DM.govAnger ? DM.govAnger(G, s) : 0;   // 🏛️ i disordini del cambio di governo
+    if (gv) v += add(gv, 'il governo è cambiato 🏛️');
+    (DM.dyAnger ? DM.dyAnger(G, s) : []).forEach(z => { v += add(z[0], z[1]); });   // 👑 la crisi di successione, il sovrano crudele (js/dinastie.js)
+    const cq = DM.cuForced ? DM.cuForced(G, s) : 0;
+    if (cq) v += add(cq, 'Cultura unica 📜');
     const cap = G.sites.find(z => z.k === 'cap' && z.o === s.o && z !== s);
     if (s.k !== 'cap' && (!cap || Math.hypot(cap.x - s.x, cap.y - s.y) > A.farCm)) v += add(A.far, 'lontana dalla Capitale');
     if (DM.rsOfCity && DM.rsOfCity(G, s)) v += add(A.siege, 'assedio');
@@ -276,14 +308,18 @@
 
   // ======== passo 3: 📜 le leggi (decise il 17 e il 19 dicembre) ========
   // Al massimo 3 in vigore. Una legge nuova entra in vigore il giro dopo; una legge tolta si rimette dopo 6 giri.
-  // up / down: le classi contente e scontente (c l m g n). Tolleranza, Cultura unica e Integrazione arrivano con le culture.
+  // up / down: le classi contente e scontente (c l m g n p).
   DM.LAWS = [
     { k: 'leva', ico: '⚔️', name: 'Leva obbligatoria', give: 'le truppe a piedi costano il 20% in meno', cost: 'le miniere producono il 10% in meno', up: 'g', down: 'lc' },
     { k: 'tasse', ico: '💰', name: 'Tasse alte', give: 'le città danno il 25% di soldi in più', cost: '', up: '', down: 'ml', hard: -15 },
     { k: 'raz', ico: '🍞', name: 'Razionamento', give: 'si mangia il 25% in meno (la scorta dura di più)', cost: 'la gente cresce a metà velocità', up: '', down: 'cg' },
     { k: 'comm', ico: '🛤️', name: 'Libero commercio', give: 'il Mercato e il Banco vendono il 20% più caro', cost: '', up: 'm', down: 'l' },
     { k: 'lavori', ico: '🏗️', name: 'Lavori pubblici', give: 'gli edifici costano il 25% in meno', cost: '500 soldi a giro per ogni città', up: 'l', down: 'n' },
-    { k: 'priv', ico: '👑', name: 'Privilegi dei Nobili', give: 'i Nobili sono contenti (niente colpi di stato)', cost: 'le città danno il 10% di soldi in meno (i Nobili non pagano)', up: 'n', down: 'cl' }
+    { k: 'priv', ico: '👑', name: 'Privilegi dei Nobili', give: 'i Nobili sono contenti (niente colpi di stato)', cost: 'le città danno il 10% di soldi in meno (i Nobili non pagano)', up: 'n', down: 'cl' },
+    // 🎭 le leggi della cultura (23 dicembre; js/cultura.js): una esclude l'altra
+    { k: 'toll', ico: '🤝', name: 'Tolleranza', give: 'la rabbia per la cultura diversa è la metà', cost: 'la tua cultura sale a metà velocità', up: '', down: 'p', not: 'unica', note: 'tutte le classi +3 nelle città con più culture' },
+    { k: 'unica', ico: '📜', name: 'Cultura unica', give: 'la tua cultura sale il doppio più in fretta', cost: 'rabbia +10 nelle città conquistate, finché non sono tutte della tua cultura', up: 'np', down: '', not: 'toll' },
+    { k: 'integ', ico: '🏛️', name: 'Integrazione', give: 'a ogni giro ogni gruppo di coloni stranieri ha il 5% di integrarsi: conta come il tuo popolo e non si ribella', cost: 'i coloni non pagano per entrare e, integrati, non danno più il loro pro', up: 'm', down: 'np' }   // 🧳 js/coloni.js
   ];
   const lawsOf = (G, o) => { const q = G.players[o]; if (!q) return { on: {}, off: {} }; return q.laws || (q.laws = { on: {}, off: {} }); };
   DM.lawsOf = lawsOf;
@@ -296,6 +332,8 @@
     const S = lawsOf(G, o), r = G.round || 1;
     if (S.on[k] !== undefined) { delete S.on[k]; S.off[k] = r; return { msg: '📜 ' + L.ico + ' ' + L.name + ': tolta. Si può rimettere dal giro ' + (r + C.law.wait) + '.' }; }
     if (Object.keys(S.on).length >= C.law.max) return { err: 'Al massimo ' + C.law.max + ' leggi: prima togline una.' };
+    const no = L.not && S.on[L.not] !== undefined && DM.LAWS.find(z => z.k === L.not);
+    if (no) return { err: L.name + ' e ' + no.name + ' sono il contrario: prima togli ' + no.name + '.' };
     const w = DM.lawWait(G, o, k);
     if (w > 0) return { err: L.name + ' si può rimettere dal giro ' + (r + w) + '.' };
     S.on[k] = r + 1;
@@ -304,7 +342,7 @@
   // all'inizio del turno: le leggi che entrano in vigore e i Lavori pubblici da pagare
   function lawTurn(G, o) {
     const S = lawsOf(G, o), r = G.round || 1, msgs = [];
-    DM.LAWS.forEach(L => { if (S.on[L.k] === r) msgs.push('📜 Da oggi è in vigore: ' + L.ico + ' ' + L.name + '.'); });
+    DM.LAWS.forEach(L => { if (S.on[L.k] !== r) return; const m = '📜 Da oggi è in vigore: ' + L.ico + ' ' + L.name + '.'; msgs.push(m); DM.realmNews(G, o, m); });
     if (DM.lawOn(G, o, 'lavori')) {
       let tot = 0;
       G.sites.filter(s => isCity(s) && s.o === o && !s.ab).forEach(s => { const m = Math.min(C.law.lavoriCost, s.inv.mon || 0); s.inv.mon -= m; tot += m; });
@@ -315,7 +353,8 @@
   const endTurn1 = DM.endTurn;
   DM.endTurn = function (G) {
     const r = endTurn1.apply(this, arguments);
-    return regni(G) && typeof r === 'string' ? r + lawTurn(G, G.p) : r;
+    if (regni(G)) DM.tellOnly(G, G.p, lawTurn(G, G.p));   // lo legge solo il padrone (js/alliance.js)
+    return r;
   };
   // gli effetti
   const FOOT = k => k === 'S' || !!(DM.TROOPS[k] && DM.TROOPS[k].foot);

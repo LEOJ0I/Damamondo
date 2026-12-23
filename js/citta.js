@@ -42,7 +42,7 @@
     if (!DM.pay(invsOf(G, s), cost)) return { err: 'Servono ' + cost.map(DM.costText).join(' oppure ') + ' in questa città (o negli edifici collegati).' };
     retire(G, s);   // 🧱 le mura che c'erano restano dove sono (le mura vecchie): si costruisce intorno
     s.amp = (s.amp || 0) + 1;
-    s.mx = DM.maxHp(s) + DM.AMP.hp; s.hp += DM.AMP.hp;
+    s.mx = (DM.maxHp0 || DM.maxHp)(s) + DM.AMP.hp; s.hp += DM.AMP.hp;
     return { msg: '📐 ' + nm(s) + ' si allarga: c’è più posto per costruire (' + Math.round(s.amp * 25) + '% in più) e +' + DM.fmtN(DM.AMP.hp) + ' di vita.' + (s.old && s.old.some(r => r.rg === curRg(s) - 1) ? ' 🧱 Le mura vecchie restano dove sono: il confine nuovo è più in là.' : '') + ' Il prossimo Ampliamento costa ' + DM.fmtN(DM.ampCost(G, s)[0].m) + ' soldi.' };
   };
 
@@ -102,7 +102,7 @@
     if (!q) return 'Qui non c’è il giro delle mura.';
     if (DM.ringWalls(G, s, rg).some(w => w.ci === i)) return 'Qui il muro c’è già.';
     if (slotWet(G, q)) return 'Qui c’è l’acqua: dal mare i nemici a piedi non entrano lo stesso.';
-    const fl = (G.fields || []).find(f => DM.FIELD[f.k] && !DM.FIELD[f.k].sea && DM.segRectDist(Object.assign({ w: DM.FIELD[f.k].w, h: DM.FIELD[f.k].h }, f), q) < (DM.FIELD[f.k].city ? .012 : .03));
+    const fl = (G.fields || []).find(f => DM.FIELD[f.k] && !DM.FIELD[f.k].sea && DM.segNear(Object.assign({ w: DM.FIELD[f.k].w, h: DM.FIELD[f.k].h }, f), q, DM.FIELD[f.k].city ? .012 : .03));
     if (fl) return 'Qui c’è ' + (fl.k === 'campo' ? 'un Campo' : fl.k === 'all' ? 'un Allevamento' : DM.FIELD[fl.k].fem ? 'l’' + DM.FIELD[fl.k].name : 'il ' + DM.FIELD[fl.k].name) + ': spostalo o toglilo prima.';
     if (G.units.some(u => u.o !== G.p && !u.carried && DM.segD(u.x, u.y, { x1: q[0], y1: q[1], x2: q[2], y2: q[3] }) < .05)) return 'C’è un nemico proprio lì.';
     return '';
@@ -312,7 +312,8 @@
   const endTurn0 = DM.endTurn;
   DM.endTurn = function (G) {
     const r = endTurn0.apply(this, arguments);
-    return on(G) ? (r || '') + DM.cityTurn(G, G.p) : r;
+    if (on(G)) DM.tellOnly(G, G.p, DM.cityTurn(G, G.p));   // lo legge solo il padrone (js/alliance.js)
+    return r;
   };
 
   // 🪖 dalla città con la Caserma si schiera fino a 1,5 cm (invece di 1)
@@ -341,7 +342,7 @@
       if (s.k === 'cap' && G.round >= 10 && !DM.cityHas(G, s, 'caserma') && botCity(G, s, 'caserma')) { acts++; return; }
       if (I && I.pop > 5000 && DM.cityCount(G, s, 'granaio') === 1 && botCity(G, s, 'granaio')) { acts++; return; }
       const threat = foes.some(u => Math.hypot(u.x - s.x, u.y - s.y) < 6);
-      if (threat && !DM.cityWalled(G, s) && s.inv.mon >= DM.ringCost(G, s) + 20000 && !DM.buildCityRing(G, s).err) acts++;
+      if (threat && !DM.cityWalled(G, s) && !(DM.rsOfCity && DM.rsOfCity(G, s)) && s.inv.mon >= DM.ringCost(G, s) + 20000 && !DM.buildCityRing(G, s).err) acts++;
     });
   };
 })(globalThis.DM = globalThis.DM || {});

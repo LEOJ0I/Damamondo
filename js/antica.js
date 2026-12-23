@@ -65,10 +65,10 @@
   };
   A.KITS = [
     { name: 'Tribù', money: 250000, S: 3, F: 2, L: 1, N: 1, acc: 5, citta: 0, porto: 12, min: 0, aer: 0, ponte1: 1 },
-    { name: 'Minatori', money: 5000, S: 3, F: 2, N: 1, acc: 0, citta: 0, porto: 7, min: 5, aer: 0, materials: true },
+    { name: 'Minatori', money: 10000, S: 3, F: 2, N: 1, acc: 0, citta: 0, porto: 7, min: 5, aer: 0, materials: true },
     { name: 'Mercanti', money: 650000, S: 0, N: 1, acc: 0, citta: 1, porto: 7, min: 0, aer: 0 },
-    { name: 'Navigatori', money: 20000, S: 10, F: 5, L: 2, K: 2, N: 4, acc: 10, citta: 0, porto: 12, min: 0, aer: 0 },
-    { name: 'Maghi', money: 30000, S: 3, F: 2, N: 1, acc: 1, citta: 0, porto: 2, min: 2, aer: 0, potions: true, diceChoice: 2 }
+    { name: 'Navigatori', money: 20000, S: 4, F: 2, L: 1, K: 1, N: 1, X: 1, acc: 3, citta: 0, porto: 12, min: 0, aer: 0 },
+    { name: 'Maghi', money: 50000, S: 3, F: 2, N: 1, acc: 1, citta: 0, porto: 2, min: 2, aer: 0, potions: true, diceChoice: 2 }
   ];
   const N0 = DM.MODE_TABLES.normale.S;   // negli scenari (Macchina del tempo) mosse e spari a 8 dal primo giro
   DM.MODE_TABLES.antica = { T: A, S: Object.assign({}, N0, { moveLimit: r => DM.scenOn ? Math.max(8, N0.moveLimit(r)) : N0.moveLimit(r), shotLimit: r => DM.scenOn ? Math.max(8, N0.shotLimit(r)) : N0.shotLimit(r) }) };
@@ -157,58 +157,46 @@
 
   // ---- il capitolo delle Regole: le tabelle si leggono con la modalità accesa ----
   DM.anticaRulesHTML = function () {
-    const was = DM.mode, T = DM.TROOPS, n = DM.fmtN;
-    const table = (head, rows) => '<div class="tw"><table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
-      rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
-    const ul = items => '<ul>' + items.map(i => `<li>${i}</li>`).join('') + '</ul>';
-    const cap = s => s.charAt(0).toUpperCase() + s.slice(1), dec = v => String(v).replace('.', ',');
-    const qty = (m, q) => DM.fmtQty(m, q) + ' ' + m;
-    const cost = k => DM.COST[k].map(o => n(o.m) + ' soldi' + Object.keys(o.r).map(m => ' + ' + qty(m, o.r[m])).join('')).join('<br>oppure ');
-    const BIO_LAND = 'PDGLTMAHVZI';
-    let an = 0;
-    const art = (text, title) => `<p class="art"><b>A.${++an}</b> ${title ? `<b>${title}.</b> ` : ''}${text}</p>`;
-    const box = (kind, text) => `<div class="box ${kind}"><b>${kind === 'ex' ? 'Esempio' : 'Importante'}</b>${text}</div>`;
+    const was = DM.mode;
     DM.setMode('antica');
     try {
-      const K = DM.TROOP_KEYS.split(''), B = DM.BOMB, mm = v => dec(Math.floor(v * 10 + 1e-9) / 10);
+      const { art, box, table, ul, n, T, B, dec, cost, ...R } = DM.ruleBook('A');
       const note = { S: 'corpo a corpo', F: 'tira da lontano', L: 'corpo a corpo; lo scudo dimezza i colpi degli Arcieri', K: 'corpo a corpo; veloce in Pianura', T: 'corpo a corpo', P: 'tira da lontano; ' + n(T.P.dmg * T.P.siege) + ' di danno a edifici, ponti e mura', C: 'trasporta', N: 'può colpire i ponti', X: 'trasporta' };
-      const vel = t => t.kind === 'sea' ? dec(t.sea) + ' in mare' + (t.river ? ', ' + dec(t.river) + ' sui fiumi' : '') : dec(t.land.P);
-      const land = K.filter(k => T[k].kind === 'land');
-      return '<section class="rule" id="regA"><h3>🏛️ Modalità Antichità</h3>' + art('L’Antichità si sceglie in «Nuova partita» (o nella stanza online), alla voce «Epoca». Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
-        art('La Giungla qui si chiama <b>Foresta</b>: stesse regole (e la sua bacca è la bacca di foresta).', 'La Foresta') +
-        art('Non ci sono le cose moderne: niente Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine. Al loro posto ci sono le truppe della tabella; sul mare navigano Triremi e Navi da carico e il Carro è tirato dai buoi.', 'Niente cose moderne') +
-        table(['Truppa', 'Gittata (cm)', 'Danno', 'Vita', 'Velocità (cm)', 'Note'], K.map(k => { const t = T[k]; return [t.name, t.range ? dec(t.range) : '–', t.dmg ? n(t.dmg) : '–', n(t.hp), vel(t), note[k]]; })) +
-        '<h4>Costi</h4>' + table(['Truppa', 'Costo'], K.map(k => [T[k].name, cost(k)])) +
-        '<h4>Velocità nei biomi (cm per turno)</h4>' + table(['Bioma', ...land.map(k => T[k].name)], BIO_LAND.split('').map(b => [DM.BIOME_NAME[b], ...land.map(k => T[k].land[b] !== undefined ? dec(T[k].land[b]) : '–')])) +
+      return '<section class="rule" id="regA"><h3>🏛️ Modalità Antichità</h3>' +
+        art('Scegli l’Antichità in «Nuova partita», oppure nella stanza online, alla voce «Epoca». Valgono le regole di Damamondo, tranne dove questo capitolo dice altro.', 'Che cos’è') +
+        art('Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine non esistono ancora. Combatti con Spadaccini, Arcieri, Legionari, Cavalieri, Elefanti e Catapulte; in mare hai Triremi e Navi da carico, e il Carro lo tirano i buoi. Le truppe di terra le compri in Capitale, Città e Accampamenti, le navi nei Porti.', 'Le truppe antiche') +
+        art('Qui la Giungla si chiama <b>Foresta</b>. Funziona allo stesso modo, e la sua bacca è la bacca di foresta.', 'La Foresta') +
+        R.troops(note) +
+        '<h4>Costi</h4>' + table(['Truppa', 'Costo'], DM.TROOP_KEYS.split('').map(k => [T[k].name, cost(k)])) +
+        R.speeds() +
         '<h4>Gittata nei biomi</h4>' +
-        art('Chi tira da lontano (' + DM.TUNDRA_RANGE.split('').map(k => T[k].name + (k === 'F' ? ' e ' : '')).join('').replace(/ e $/, '') + ') ha la gittata <b>doppia in Tundra e in Montagna</b> e <b>×' + dec(DM.RANGE_MULT.A) + ' in Alta montagna</b>, arrotondata per difetto al millimetro. Chi combatte corpo a corpo non ha questo vantaggio, nemmeno con la bacca di Tundra.', 'Dall’alto si tira più lontano') +
-        table(['Truppa', 'Pianura', 'Tundra e Montagna', 'Alta montagna'], DM.TUNDRA_RANGE.split('').map(k => [T[k].name, dec(T[k].range), mm(T[k].range * 2), mm(T[k].range * DM.RANGE_MULT.A)])) +
-        '<h4>Danno nei biomi</h4>' + table(['Bioma', ...Object.keys(DM.BIOME_DMG).map(k => T[k].name)], ['D', 'G'].map(b => [DM.BIOME_NAME[b], ...Object.keys(DM.BIOME_DMG).map(k => n(DM.BIOME_DMG[k][b]))])) +
+        art(R.shooters() + ', che tirano da lontano, hanno la gittata <b>doppia in Tundra e in Montagna</b> e <b>×' + dec(DM.RANGE_MULT.A) + ' in Alta montagna</b>, arrotondata per difetto al millimetro. A chi combatte corpo a corpo il terreno non allunga il braccio, e nemmeno la bacca di Tundra.', 'Tirare più lontano') +
+        R.ranges() + R.damages() + R.points() + R.fire() +
         '<h4>Regole particolari</h4>' +
-        art('Il Legionario si ripara sotto lo scudo (la «testuggine» dei Romani): i colpi degli Arcieri gli fanno metà danno (' + n(T.F.dmg * T.L.shield) + ' invece di ' + n(T.F.dmg) + '). Le Frecce infuocate no: quelle lo colpiscono in pieno.', 'Lo scudo') +
-        art('Il masso della Catapulta fa ' + n(T.P.dmg) + ' di danno alle truppe e ' + n(T.P.dmg * T.P.siege) + ' (×' + dec(T.P.siege) + ') a edifici, mura e ponti. I ponti si possono colpire con Catapulte, Triremi, Frecce infuocate e Fulmini di Giove.', 'Catapulta e assedio') +
-        art('Quando vengono distrutti un Elefante, una Catapulta, un Carro coi buoi o una nave, si salva uno Spadaccino (come l’autista nel gioco normale), se c’è terra vicino. Arcieri, Legionari e Cavalieri non lasciano nessuno.', 'Chi si salva') +
+        art('Il Legionario si ripara sotto lo scudo, come nella testuggine dei Romani: un Arciere gli fa metà danno, ' + n(T.F.dmg * T.L.shield) + ' invece di ' + n(T.F.dmg) + '. Le Frecce infuocate invece lo colpiscono in pieno.', 'Lo scudo') +
+        art('Il masso della Catapulta fa ' + n(T.P.dmg) + ' di danno alle truppe e ' + n(T.P.dmg * T.P.siege) + ' (×' + dec(T.P.siege) + ') a edifici, mura e ponti. I ponti li puoi colpire con Catapulte, Triremi, Frecce infuocate e Fulmini di Giove.', 'Catapulta e assedio') +
+        R.walls() +
+        art('Se ti distruggono un Elefante, una Catapulta, un Carro coi buoi o una nave, uno Spadaccino si salva, purché ci sia terra vicino. Le altre truppe non lasciano nessuno.', 'Chi si salva') +
         '<h4>Frecce infuocate e Fulmine di Giove</h4>' +
         table(['Arma', 'Danno', 'Gittata', 'Effetto', 'Costo'], [
           ['Frecce infuocate (al posto della Bomba)', n(B.bomba.dmg), B.bomba.range + ' cm da Capitale o Città, ' + B.bomba.rangeAcc + ' cm da un Accampamento', 'una pioggia di frecce che colpisce tutto entro ' + dec(B.bomba.area) + ' cm; vale ' + B.bomba.shots + ' spari', cost('bomba')],
           ['Fulmine di Giove (al posto della Superbomba)', n(B.superbomba.dmg), B.superbomba.range + ' cm da Capitale o Città', 'colpisce tutto entro ' + dec(B.superbomba.radius) + ' cm; non lascia l’area radioattiva; vale ' + B.superbomba.shots + ' spari', cost('superbomba')]]) +
         '<h4>Materiali e miniere</h4>' +
-        art('Titanio, uranio, piombo e petrolio non si trovano. Ci sono invece il <b>legno</b> e la <b>pietra</b>. Il minerale della miniera si tira con il dado sulla tabella seguente.', 'Materiali') +
-        table(['Bioma', '1', '2', '3', '4', '5', '6'], Object.keys(DM.MINE_TABLE).map(b => [DM.BIOME_NAME[b], ...DM.MINE_TABLE[b].split(' ').map(cap)])) +
-        table(['Materiale', 'Prodotto da una miniera', 'Al Banco'], ['legno', 'pietra'].map(m => [cap(m), qty(m, DM.QTY[m]), qty(m, DM.BANK[m][0]) + ' = ' + n(DM.BANK[m][1]) + ' soldi'])) +
+        art('Titanio, uranio, piombo e petrolio non li trovi. Le miniere danno invece <b>legno</b> e <b>pietra</b>, e il dado si legge su questa tabella. Gli altri materiali valgono come sempre.', 'Materiali') +
+        R.mines(['legno', 'pietra']) +
         '<h4>Edifici, ponti, mura e strade</h4>' +
-        table(['Cosa', 'Costo'], [['Porto', cost('porto')], [DM.NAMES.ponte1, cost('ponte1')], ['Miglioramento ponte (diventa di pietra)', cost('upg_ponte')], ['Muro di pietra (1 cm)', cost('muro')],
-          ['Strada lastricata (1 cm)', n(DM.ROAD_COST.m) + ' soldi + ' + Object.keys(DM.ROAD_COST.r).map(m => qty(m, DM.ROAD_COST.r[m])).join(' + ')]]) +
-        '<h4>Kit di partenza</h4>' +
-        table(['', ...DM.KITS.map(k => k.name)], [['Soldi', ...DM.KITS.map(k => n(k.money))], ...['S', 'F', 'L', 'K', 'N'].map(t => [T[t].name, ...DM.KITS.map(k => k[t] || '–')]),
-          ['Accampamenti', ...DM.KITS.map(k => k.acc || '–')], ['Città', ...DM.KITS.map(k => k.citta || '–')], ['Porti', ...DM.KITS.map(k => k.porto || '–')], ['Miniere', ...DM.KITS.map(k => k.min || '–')]]) +
-        art('Ogni kit ha anche la Capitale e un Carro coi buoi; non c’è l’Aeroporto gratis.', 'Dotazione comune') +
-        (DM.CARDS_ANTICA ? '<h4>Eventi</h4>' + art('Le carte sono quelle del gioco normale; cinque parlano delle cose antiche:', 'Carte cambiate') +
-          ul(['giri5', 'giri10'].flatMap(d => DM.CARDS_ANTICA[d].filter(c => c !== DM.CARDS_NORMAL[d][DM.CARDS_ANTICA[d].indexOf(c)]).map(c => c.text.replace(/^…/, ''))).map(cap)) : '') +
+        art('Cambiano solo i prezzi qui sotto. Tutto il resto costa come nel gioco normale.', 'Prezzi') + R.prices() +
+        '<h4>Kit di partenza</h4>' + R.kits() +
+        art('In più ogni kit ha la Capitale e un Carro coi buoi. L’Aeroporto gratis non c’è.', 'Uguale per tutti') +
+        R.cards('delle cose antiche') +
         '<h4>Macchina del tempo</h4>' +
-        art('Nella Macchina del tempo ci sono tre scenari antichi: <b>Grecia, primavera 480 a.C.</b> (Serse e la Macedonia contro Atene e Sparta, con Tebe e Argo neutrali; la Persia ha già il suo ponte di barche sull’Ellesponto), <b>Grecia, primavera 431 a.C.</b> (la guerra del Peloponneso: Atene, con la flotta più forte, contro Sparta, Corinto e Tebe, con Argo e la Macedonia neutrali; Atene parte con le sue mura e le Lunghe Mura fino al Pireo già costruite) e <b>Mediterraneo, primavera 218 a.C.</b> (Annibale e Cartagine contro Roma e Siracusa, con i Galli, i Numidi e la Macedonia di Filippo V neutrali; la mappa è quella grande, 90 × 63 cm, dal Portogallo ad Alessandria d’Egitto e dal Sahara alla Manica, con la Grecia e l’Illiria romana). Si giocano sempre con le regole dell’Antichità e con quelle della Macchina del tempo: <b>8 mosse e 8 spari</b> dal primo giro, ogni giro sono 3 mesi, gli obiettivi segreti. Gli anni sono avanti Cristo e quindi scendono (218, 217, 216 a.C.…); arrivano le notizie della storia vera (le Termopili e Salamina, Annibale sulle Alpi, Canne…), ma non cambiano niente. Non ci sono i tesori nascosti e le invenzioni. Sono scenari storici, quindi niente cose di fantasia: <b>non c’è il Fulmine di Giove</b> (le Frecce infuocate sì, si usavano davvero negli assedi).', 'Scenari antichi') +
+        art('Gli scenari antichi sono tre, e si giocano sempre con le regole dell’Antichità:', 'Scenari antichi') +
+        ul(['<b>Grecia, primavera 480 a.C.</b> Serse e la Macedonia attaccano Atene e Sparta, mentre Tebe e Argo stanno a guardare, neutrali. La Persia ha già il suo ponte di barche sull’Ellesponto.',
+          '<b>Grecia, primavera 431 a.C.</b> È la guerra del Peloponneso: Atene, che ha la flotta più forte, contro Sparta, Corinto e Tebe. Argo e la Macedonia sono neutrali. Le mura di Atene e le Lunghe Mura fino al Pireo sono già costruite.',
+          '<b>Mediterraneo, primavera 218 a.C.</b> Annibale e Cartagine contro Roma e Siracusa, con i Galli, i Numidi e la Macedonia di Filippo V neutrali. La mappa è quella grande, 90 × 63 cm: dal Portogallo ad Alessandria d’Egitto e dal Sahara alla Manica, Grecia e Illiria romana comprese.']) +
+        art('Valgono anche le regole della Macchina del tempo: <b>8 mosse e 8 spari</b> dal primo giro, 3 mesi per ogni giro, obiettivi segreti. Gli anni avanti Cristo scendono (218, 217, 216 a.C.…). Ogni tanto arriva una notizia della storia vera, come le Termopili, Salamina o Canne, che però non cambia niente nella partita. Tesori nascosti e invenzioni non ci sono, e nemmeno il <b>Fulmine di Giove</b>, che è fantasia; le Frecce infuocate restano, perché negli assedi si usavano davvero.', 'Come si giocano') +
         (DM.mountainRules ? DM.mountainRules('antica', art) : '') +
-        box('imp', 'Gli stili delle truppe (trofei) nell’Antichità non si vedono: ogni truppa ha il suo disegno.') + '</section>';
+        box('imp', 'Gli stili delle truppe che vinci con i trofei nell’Antichità non si vedono: ogni truppa ha già il suo disegno.') + '</section>';
     } finally { DM.setMode(was); }
   };
 })(globalThis.DM = globalThis.DM || {});

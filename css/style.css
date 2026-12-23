@@ -166,6 +166,29 @@ button.danger { background: #b42318; border-color: #b42318; color: #fff; }
 .storysheet h3 { font-family: Georgia, 'Times New Roman', serif; font-size: 18px; margin: 16px 0 6px; }
 .storysheet p { font-family: Georgia, 'Times New Roman', serif; font-size: 16px; line-height: 1.5; margin: 0 0 10px; }
 .storysheet .sub { font-size: 13px; opacity: .75; }
+/* 🏆 le classifiche di Regni, nella finestra della Storia */
+.tabs.two { grid-template-columns: 1fr 1fr; margin-top: 0; }
+.tabs.five button { min-width: 0; min-height: 50px; padding: 4px 0; font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.tabs.five button b { font-size: 18px; line-height: 1.1; }
+.ccs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.ccp { min-height: 36px; padding: 4px 11px; border-radius: 18px; border: 1px solid var(--bd); background: transparent; font-size: 13.5px; font-weight: 600; }
+.ccp.on { background: var(--ac); border-color: var(--ac); color: #111; }
+.ccs.flt { padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--bd) 50%, transparent); }
+.clas ol { list-style: none; margin: 0 0 12px; padding: 0; }
+.clas li { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 3px 8px; border-radius: 12px; }
+.clas li + li { border-top: 1px solid color-mix(in srgb, var(--bd) 45%, transparent); }
+.clas li.me { background: color-mix(in srgb, var(--ac) 20%, transparent); }
+.clas li.dots { min-height: 22px; justify-content: center; opacity: .6; }
+.clas li .cps { flex: none; width: 28px; text-align: center; font-size: 15px; }
+.clas li i { flex: none; width: 24px; font-style: normal; font-size: 11.5px; font-weight: 700; }
+.clas li i.cup { color: #2e9e4f; }
+.clas li i.cdn { color: #c0392b; }
+.clas li s { flex: none; width: 12px; height: 12px; border-radius: 50%; }
+.clas li span { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; line-height: 1.2; }
+.clas li small { display: block; font-weight: 500; font-size: 12.5px; opacity: .75; }
+.clas li em { flex: none; max-width: 46%; text-align: right; font-style: normal; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+.clas li em span { opacity: .6; }
+.storysheet .cno { font-family: inherit; font-size: 13.5px; line-height: 1.4; opacity: .8; }
 .storyname { border: 1px solid var(--bd); border-radius: 12px; padding: 8px 10px; margin: 0 0 8px; }
 .storyname .r { gap: 8px; margin-top: 6px; }
 .storyname input { flex: 1; min-width: 0; }
@@ -623,6 +646,10 @@ details.mute button { margin: 4px 6px 0 0; min-height: 38px; }
 #cardPop .cult .cun input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 0; background: #f4ead2; color: #22304a; }
 #cardPop .cult .cun button { width: auto; margin: 0; flex: none; }
 #cardPop .cult .cue { color: #ffc9b8; font-size: 14px; }
+.colo { margin-top: 8px; }
+.colo > b { display: block; }
+.colo .cl { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.colo .cl button { flex: none; }
 .laws { margin-top: 6px; }
 .laws .lawb { font: inherit; padding: 6px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: none; color: inherit; }
 .laws .lawb.on { background: color-mix(in srgb, var(--ac) 25%, transparent); }
@@ -631,4 +658,9 @@ details.mute button { margin: 4px 6px 0 0; min-height: 38px; }
 .laws .law.pend { background: color-mix(in srgb, var(--ac) 10%, transparent); }
 .laws .law button { font: inherit; padding: 6px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: none; color: inherit; flex: none; }
 .laws .law button[disabled] { opacity: .4; }
+.laws .gvb { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.vote { white-space: normal; }
+.vote > span { white-space: nowrap; margin-right: 3px; }
+.vote .ok { color: #2e9e4f; }
+.laws.gov .why { margin: 6px 0 2px; }
 .laws .ok { color: #2e9e4f; }

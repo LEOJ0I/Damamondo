@@ -62,12 +62,12 @@ test('cessione di territorio: linea, lato, a un altro giocatore / a nessuno / a 
 });
 
 test('cessione a un nuovo giocatore: Capitale nella zona, rispettando la distanza minima', () => {
-  // zona tutta entro 10 cm dalla Capitale (15,20): con 3 giocatori servono 10 cm
+  // zona tutta entro 8 cm dalla Capitale (15,20): con 3 giocatori servono 8 cm
   const G0 = testGame();
-  for (let x = 5; x <= 22; x += 1) DM.claim(G0, 0, x, 20);
-  const near = DM.cedeCompute(G0, [[20, 17], [20, 23]], 22, 20);
-  assert.ok(near.cells.every(i => Math.hypot(DM.cellCenter(i)[0] - 15, DM.cellCenter(i)[1] - 20) < 10));
-  assert.match(DM.cedeNewPlayer(G0, near.cells, 0, false).err, /almeno 10 cm/);
+  for (let x = 5; x <= 20; x += 1) DM.claim(G0, 0, x, 20);
+  const near = DM.cedeCompute(G0, [[18, 17], [18, 23]], 20, 20);
+  assert.ok(near.cells.every(i => Math.hypot(DM.cellCenter(i)[0] - 15, DM.cellCenter(i)[1] - 20) < 8));
+  assert.match(DM.cedeNewPlayer(G0, near.cells, 0, false).err, /almeno 8 cm/);
   assert.equal(G0.np, 2);
   const G = testGame();
   for (let x = 5; x <= 27; x += 1) DM.claim(G, 0, x, 20);
@@ -76,9 +76,9 @@ test('cessione a un nuovo giocatore: Capitale nella zona, rispettando la distanz
   assert.match(r.msg, /Giocatore 3 \(kit Navigatori\) è entrato in gioco/);
   assert.equal(G.np, 3);
   const cap = DM.capitalOf(G, 2);
-  assert.ok(Math.hypot(cap.x - 15, cap.y - 20) >= 10);
+  assert.ok(Math.hypot(cap.x - 15, cap.y - 20) >= 8);
   assert.equal(cap.inv.mon, 20000);
-  assert.equal(G.players[2].res.S, 15);
+  assert.equal(G.players[2].res.S, 7);
   assert.equal(DM.terrAt(G, 22, 20), 2);
   // il turno passa anche al nuovo giocatore
   DM.endTurn(G); DM.endTurn(G);

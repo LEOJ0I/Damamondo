@@ -315,6 +315,10 @@
     aband: ['{A} distrusse il Municipio di {N}: la città, di {B}, rimase abbandonata.', 'Il Municipio di {N} crollò sotto i colpi di {A}: la città restò vuota e abbandonata.'],
     indip: ['{N} si ribellò a {B} e diventò indipendente.', 'La gente di {N} cacciò i governanti di {B}: la città diventò indipendente.'],
     aband0: ['Il Municipio di {N} crollò: la città di {B} rimase abbandonata.'],
+    gov: ['{A} cambiò governo: {G}.', 'Un governo nuovo per {A}: {G}.'],
+    elezY: ['{A} andò al voto, e il governo vinse le elezioni.', 'Elezioni in {A}: il governo fu confermato.'],
+    elezN: ['{A} andò al voto, e il governo perse le elezioni.', 'Elezioni in {A}: il popolo era scontento e il governo ne uscì debole.'],
+    coup: ['Colpo di stato in {A}! Il nuovo governo: {G}.', 'I Nobili di {A} presero il potere con un colpo di stato. Il nuovo governo: {G}.'],
     reborn: ['{A} costruì un Municipio nuovo a {N}: la città rinacque.', '{N} rinacque: {A} le diede un Municipio nuovo.'],
     lossN: ['{A} vinse {W}: {B} perse {n} truppe.', 'Fu {W}: {B} perse {n} truppe contro {A}.', 'Ci fu {W}, e la vinse {A}: {B} perse {n} truppe.'],
     lossBigN: ['Ci fu {W}, terribile: {A} distrusse ben {n} truppe di {B}.', 'Fu {W}, una strage: {B} perse {n} truppe contro {A}.'],
@@ -440,7 +444,7 @@
     const seen = {}, warOf = {}, placeOf = {}, bseen = {};   // seen: i nomi delle guerre già usati («La seconda guerra di…»); warOf: il nome della guerra in corso tra due stati
     const names = lastNames = [];
     const st0 = S.ev.find(e => e.k === 'start'), capName = q => { const z = st0 && st0.st.find(c => c[0] === q); return z ? z[1] : G.names[q]; };
-    const E = S.ev;
+    const E = S.ev, who = DM.viewer ? DM.viewer(G) : G.p;
     const say = (e, text) => {
       if (!text) return;
       const lead = /^\{[ABNL]\}/;
@@ -462,6 +466,7 @@
     };
     for (let i = 0; i < E.length; i++) {
       const e = E[i];
+      if (e.pv && G.phase === 'play' && !e.pv.includes(who)) continue;   // 🧪 👑 Regni: chi non lo sa lo legge alla fine (js/notizie.js)
       if (e.k === 'start') {
         const L = e.st.map(([o, c]) => G.names[o] + ', con capitale ' + c);
         say(e, pick(e.st.length > 1 ? T.start : T.start1, i, e.r).replace('{L}', and(L)).replace('{n}', e.st.length));
@@ -500,6 +505,9 @@
       else if (e.k === 'indip') say(e, pick(T.indip, i, e.r));   // 🧪 👑 Regni: la rivolta riuscita
       else if (e.k === 'aband') say(e, pick(e.a >= 0 ? T.aband : T.aband0, i, e.r));   // 🧪 👑 Regni: il Municipio distrutto
       else if (e.k === 'reborn') say(e, pick(T.reborn, i, e.r));
+      else if (e.k === 'elez') say(e, pick(e.c ? T.elezY : T.elezN, i, e.r));
+      else if (e.k === 'king') say(e, e.x);   // 👑 le dinastie: il testo è già pronto (js/dinastie.js)
+      else if (e.k === 'gov') say(e, pick(e.c ? T.coup : T.gov, i, e.r).replace(/\{G\}/g, e.g));   // 🏛️ js/governo.js
       else if (e.k === 'loss') {
         // tante battaglie di fila tra gli stessi due stati: una frase sola, con le perdite di tutti e due
         const same = [e], pk = pair(e.a, e.b);

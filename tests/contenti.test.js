@@ -8,11 +8,11 @@ const T = (G, s) => Object.fromEntries(Object.entries(DM.ctTargets(G, s)).map(([
 test('Contentezza: 5 classi a 60, il livello giusto e le barre che si muovono di 5 a giro (10 con la fame)', () => {
   const G = regni(), s = DM.capitalOf(G, 0);
   assert.deepEqual(DM.ctInfo(G, s).map(c => c.v), [60, 60, 60, 60, 60]);
-  assert.deepEqual(T(G, s), { c: 66, l: 60, m: 60, g: 50, n: 70 });
+  assert.deepEqual(T(G, s), { c: 66, l: 60, m: 60, g: 50, n: 80 });   // (i Nobili: +10 la Capitale, +10 la Monarchia)
   DM.ctTurn(G, 0);
   assert.deepEqual(s.ct, { c: 65, l: 60, m: 60, g: 55, n: 65 });
   DM.ctTurn(G, 0); DM.ctTurn(G, 0);
-  assert.deepEqual(s.ct, { c: 66, l: 60, m: 60, g: 50, n: 70 });
+  assert.deepEqual(s.ct, { c: 66, l: 60, m: 60, g: 50, n: 75 });
   s.fame = 1;
   assert.equal(T(G, s).c, 26, 'la fame: −40 ai Contadini (e niente scorta)');
   DM.ctTurn(G, 0);
@@ -36,7 +36,7 @@ test('Contentezza: guerra e pace, vittorie e perdite, città conquistata e persa
   assert.equal(s1.ctConq, 25);
   assert.ok(Object.values(s1.ct).every(v => v <= 35), 'la città conquistata parte bassa');
   assert.equal(G.players[0].ct.take, 25); assert.equal(G.players[1].ct.lost, 25);
-  assert.equal(T(G, s).n, 80, 'il regno si allarga: +10 ai Nobili');
+  assert.equal(T(G, s).n, 90, 'il regno si allarga: +10 ai Nobili');
 });
 
 test('Contentezza: gli effetti (😠 sotto 30, sopra 80 il premio del 10%), e fuori da Regni niente', () => {
@@ -63,6 +63,8 @@ test('Contentezza: gli effetti (😠 sotto 30, sopra 80 il premio del 10%), e fu
   assert.match(DM.deploy(G, 'S', s.x + .5, s.y), /schierat/);
   const u = G.units[G.units.length - 1];
   assert.equal(u.ctg, .9); assert.equal(u.ctu, 31);
+  s.inv.mon = 1e6; ['rame', 'piombo'].forEach(m => { s.inv.mat[m] = 1e5; }); const n0 = G.units.length; DM.buy(G, s, 'S');
+  assert.equal(G.units.length, n0 + 1); assert.equal(G.units[n0].ctg, .9, 'comprata: nasce subito, ma conta lo stesso');
   assert.equal(DM.hitMul(G, u, u), .9);
   G.round = 32; assert.equal(DM.hitMul(G, u, u), 1, 'dopo 6 giri passa');
   G.regni = 0;

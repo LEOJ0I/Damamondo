@@ -30,14 +30,14 @@ test('Disordini: oltre 70 di rabbia l’avviso, poi la rivolta dopo 1, 2 o 3 gir
   assert.equal(s.riv, undefined);
 });
 
-test('Tregua: nei 4 giri dopo la conquista niente Disordini; nelle città dei bot mai', () => {
+test('Tregua: nei 4 giri dopo la conquista niente Disordini; succede anche nelle città dei bot', () => {
   const { G, s } = setup();
   s.ctConq = G.round;
   for (let i = 0; i < 3; i++) { DM.rivTurn(G, 0); assert.equal(s.riv, undefined); assert.match(DM.rivText(G, s), /Tregua/); G.round++; }
   DM.rivTurn(G, 0); assert.equal(s.riv, undefined);
   G.round++; assert.match(DM.rivTurn(G, 0), /Disordini/);
   const b = setup(); DM.setBot(b.G, 0, 'normale'); DM.rivTurn(b.G, 0);
-  assert.equal(b.s.riv, undefined);
+  assert.ok(b.s.riv && b.s.riv.at > b.G.round);
 });
 
 test('Presidio: −5 di rabbia per ogni truppa di terra in città, al massimo −20', () => {

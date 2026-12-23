@@ -209,6 +209,7 @@
       kit: kitIdx, sold: '', out: false, noCap: false, dice: k.diceChoice || 0,
       res: { S: k.S, C: k.C === undefined ? 1 : k.C, N: k.N, E: k.E, acc: k.acc, citta: k.citta, min: k.min, porto: k.porto, aer: k.aer, col: 0, ponte1: k.ponte1 || 0, ponte2: 0 }
     };
+    if (k.X) G.players[o].res.X = k.X;   // la nave da carico dei Navigatori
     if (DM.isOld && DM.isOld()) DM.TROOP_KEYS.split('').forEach(t => { if (k[t] && !G.players[o].res[t]) G.players[o].res[t] = k[t]; });   // Antichità: le altre truppe del kit (Arcieri, Cavalieri…)
     const cap = DM.addSite(G, o, 'cap', x, y);
     cap.inv.mon = k.money;

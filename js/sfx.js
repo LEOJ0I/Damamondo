@@ -1,4 +1,4 @@
-// Damamondo – effetti sonori, fatti dal browser come la musica (niente file). Morbidi, "da gioco da tavolo".
+// Damamondo – effetti sonori, fatti dal browser come la musica (niente file). Morbidi, "da gioco di strategia".
 // DM.Sfx.play('nome', {opzioni}) suona subito; con gli effetti spenti o prima del primo tocco non fa niente.
 // DM.Sfx.buzz('nome') fa vibrare il telefono (solo dove il browser lo permette: Android sì, iPhone/iPad no).
 (function (DM) {

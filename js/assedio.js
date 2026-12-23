@@ -53,8 +53,9 @@
   }
   const fresh = (G, S, o) => G.units.filter(u => u.o === o && !u.sg && !u.carried && land(u) && DM.rsEdge(G, DM.rsCity(G, S), u.x, u.y) <= DM.RS.zone);
 
-  // ---- parte da solo: dopo una mossa di chi gioca (o: il giocatore) ----
-  DM.rsCheck = function (G, o) {
+  // ---- parte da solo: dopo una mossa di chi gioca (o: il giocatore). moved: lo fanno cominciare solo le truppe che si sono
+  // mosse in questo turno: chi sta fermo a casa sua, in una città vicina a quella nemica, non assedia nessuno ----
+  DM.rsCheck = function (G, o, moved) {
     if (!G.regni) return '';
     G.sieges = G.sieges || [];
     let msg = '';
@@ -70,6 +71,7 @@
         if (old.att === o || (old.th || []).includes(o) || (old.def === o && DM.rsInside(G, old, o))) join(G, old, u);
         return;
       }
+      if (moved && !u.m) return;
       const s = G.sites.find(z => isCity(z) && !z.ab && foe(G, o, z) && walled(G, z) && DM.rsEdge(G, z, u.x, u.y) <= DM.RS.zone);
       if (!s) return;
       let S = DM.rsOfCity(G, s);
@@ -293,7 +295,7 @@
       }
     }
     const x0 = u && u.x, y0 = u && u.y, r = move0.apply(this, arguments);
-    if (G.regni && u && G.units.includes(u) && (u.x !== x0 || u.y !== y0)) return r + DM.rsCheck(G, u.o);
+    if (G.regni && u && G.units.includes(u) && (u.x !== x0 || u.y !== y0)) return r + DM.rsCheck(G, u.o, true);
     return r;
   };
   const shootErr0 = DM.shootError;

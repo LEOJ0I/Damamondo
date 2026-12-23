@@ -64,7 +64,7 @@
     return n;
   }
   const SHOPS = ['cap', 'citta', 'acc'];   // dove si comprano le truppe (le bombe solo in Capitale e Città... e Accampamento per la Bomba)
-  const enemyOf = (G, o) => x => x.o !== o && x.o >= 0 && !(G.players[x.o] && G.players[x.o].out) && !(DM.allied && DM.allied(G, o, x.o)) && !(DM.atPeace && DM.atPeace(G, o, x.o));   // (un bot che gioca al posto di un amico non attacca i suoi alleati)
+  const enemyOf = (G, o, reb) => x => x.o >= 0 && G.players[x.o] && G.players[x.o].reb ? (reb = reb || DM.botRebFoe(G, o))(x) : x.o !== o && x.o >= 0 && !(G.players[x.o] && G.players[x.o].out) && !(DM.allied && DM.allied(G, o, x.o)) && !(DM.atPeace && DM.atPeace(G, o, x.o));   // (un bot che gioca al posto di un amico non attacca i suoi alleati)
 
   // ---------- percorsi: griglia di 0,5 cm, tempo per attraversare ogni casella (Dijkstra) ----------
   const CELL = .5;
@@ -82,6 +82,29 @@
     riverCache.set(G.map, R);
     return R;
   }
+  // 🗺️ generatore 7: il mare vero (almeno 40 cm² d'acqua tutta collegata). I Porti dei bot vanno lì, non in un laghetto
+  // o in un fiume, da dove le Navi non escono più. Una volta per mappa.
+  const seaCache = new WeakMap();
+  DM.openSea = function (G, x, y) {
+    const map = G.map, N = map.W * DM.MR, M = map.H * DM.MR;
+    let Z = seaCache.get(map);
+    if (!Z) {
+      Z = new Uint8Array(N * M);
+      const seen = new Uint8Array(N * M), t = map.g7 || map.cells, wet = k => map.g7 ? !t[k] : DM.BIOMES[t[k]] === 'S' || DM.BIOMES[t[k]] === 'I', q = [];
+      for (let k = 0; k < Z.length; k++) {
+        if (seen[k] || !wet(k)) continue;
+        const P = []; q.push(k); seen[k] = 1;
+        while (q.length) {
+          const z = q.pop(), i = z % N; P.push(z);
+          for (const n of [i ? z - 1 : -1, i < N - 1 ? z + 1 : -1, z - N, z + N]) if (n >= 0 && n < Z.length && !seen[n] && wet(n)) { seen[n] = 1; q.push(n); }
+        }
+        if (P.length >= 4000) P.forEach(z => { Z[z] = 1; });
+      }
+      seaCache.set(map, Z);
+    }
+    const i = Math.floor(x * DM.MR), j = Math.floor(y * DM.MR);
+    return i >= 0 && j >= 0 && i < N && j < M && Z[j * N + i] === 1;
+  };
   // dal punto (sx, sy): tempo minimo per arrivare a ogni casella con il tipo di truppa t (Infinity = non si arriva)
   function field(G, t, o, sx, sy) {
     const GW = Math.round(DM.W / CELL), GH = Math.round(DM.H / CELL);   // la griglia: grande quanto la mappa di questa partita
@@ -187,6 +210,19 @@
         if (b === 'P' || b === 'D' || b === 'T') sc += 1; else if (b && !DM.WATER.includes(b) && !'ZI'.includes(b)) sc += .5;
         else if (b === 'S' && r === 4) sc += .15;   // un po' di mare vicino serve per i Porti
       }
+      // 👑 Regni: meglio dove intorno ci sono i minerali per Città e strade (argento o platino, ferro, oro)
+      if (G.regni && DM.COST.citta) {
+        const mt = new Set();
+        if ('AH'.includes(DM.bAt(G, px, py))) sc -= 10;   // sull'Alta montagna e sul ghiaccio non cresce niente
+        for (let a = 0; a < 8; a++) if ('AHZI'.includes(DM.bAt(G, px + Math.cos(a / 8 * 6.283), py + Math.sin(a / 8 * 6.283)) || 'Z')) sc -= .7;
+        for (let a = 0; a < 12; a++) for (const r of [1.5, 3, 4.5]) (DM.MINE_TABLE[DM.bAt(G, px + Math.cos(a / 12 * 6.283) * r, py + Math.sin(a / 12 * 6.283) * r)] || '').split(' ').forEach(m => mt.add(m));
+        const has = ops => ops.some(c => Object.keys(c.r).every(m => mt.has(m)));
+        if (has(DM.COST.citta)) sc += 7;
+        if (has([DM.ROAD_COST])) sc += 5;
+        if (has(DM.COST.S)) sc += 3;
+        // chi comincia senza fanti (i Mercanti) deve avere subito vicino quello che serve per comprarne
+        if (!((DM.KITS[DM.cur(G).kit] || {}).S > 0) && ring(px, py, .4, 1.8, .5, 10).filter(([x, y]) => { const t = (DM.MINE_TABLE[DM.bAt(G, x, y)] || '').split(' '); return Object.keys(DM.COST.S[0].r).every(m => t.includes(m)); }).length >= 6) sc += 9;
+      }
       if (caps.length) sc += Math.min(30, Math.min(...caps.map(c => Math.hypot(c.x - px, c.y - py)))) * .25;
       sc += rnd() * 2;
       if (sc > bs) { bs = sc; best = [px, py]; }
@@ -219,6 +255,7 @@
     // Polvere da sparo: Moschettieri, Granatieri, Ussari, Cannoni, una Mongolfiera (per i tesori e la gittata); il Difficile anche i Vascelli
     if (DM.isPolvere && DM.isPolvere()) L = Object.assign({}, L, { mines: 0, subs: 0, upgMine: false, wants: { 1: ['S', 'R'], 4: ['S', 'R', 'K', 'B', 'P', 'bomba'] }[L.wants.length] || ['B', 'K', 'S', 'R', 'P', 'V', 'bomba', 'superbomba'] });
     if (DM.botWants) L = DM.botWants(G, o, L);   // Regni: le truppe nuove, scelte contro quelle dei nemici (js/truppe.js)
+    if (DM.botRegniLevel) L = DM.botRegniLevel(G, o, L);   // Regni: i bot crescono (js/botregni.js)
     if (G.bat) L = Object.assign({}, L, { armies: false });   // 🧪 Battaglia: niente eserciti
     if (classic) L = Object.assign({}, L, { keep: Math.min(L.keep, 3000), wants: L.wants.includes('T') ? ['S', 'T', 'E', 'bomba', 'superbomba'].filter(k => L.wants.includes(k) || k === 'S') : L.wants });
     const saveR = G.tapR; G.tapR = .6;
@@ -238,12 +275,16 @@
       const got = [];
       for (const m of Object.keys(items)) {
         const n = Math.floor(items[m]);
-        if (n > 0 && attempt(G, () => DM.roadSend(G, a, b, m, n))) got.push(thing(m));
+        if (n > 0 && (GR ? /^Spostati/.test(DM.roadSend(G, a, b, m, n)) : attempt(G, () => DM.roadSend(G, a, b, m, n)))) got.push(thing(m));
       }
       if (!got.length) return null;
       const list = got.length > 4 ? got.slice(0, 3).join(', ') + ' e altro' : got.length > 1 ? got.slice(0, -1).join(', ') + ' e ' + got[got.length - 1] : got[0];
       return { msg: G.names[o] + ' sposta istantaneamente lungo le strade ' + list + ' da ' + DM.nameOf(a.k) + ' a ' + DM.nameOf(b.k) + '.' };
     }
+
+    // 👑 Regni: gli aiuti per crescere (js/botregni.js); nelle altre modalità è null e non cambia niente
+    const GR = DM.botRegni ? DM.botRegni(G, o, L, { attempt, say, roadMove, netOf, foe, ring }) : null;
+    if (GR) L = Object.assign({}, L, { wants: GR.wants(L.wants) });
 
     // 0) senza Capitale: una Città con metà dei soldi diventa Capitale
     if (q.noCap) for (const s of G.sites.filter(s => mine(s) && s.k === 'citta')) if ((r = attempt(G, () => DM.chooseCapital(G, s)))) { yield say(r, 'act', [s.x, s.y]); break; }
@@ -254,7 +295,7 @@
     // edifici nemici che si raggiungono a piedi dalla Capitale; se non ce n'è nessuno, la guerra si fa con Navi ed Elicotteri
     const homeF = myCap && L.armies ? field(G, 'S', o, myCap.x, myCap.y) : null;
     const landFoes = homeF ? G.sites.filter(z => foe(z) && !z.par && homeF.near(z.x, z.y, 1.5)[1] < Infinity) : [];
-    const overseas = !!homeF && !landFoes.length;
+    const overseas = !!homeF && !landFoes.length && (!GR || G.sites.some(foe));   // (Regni: in pace non c'è nessun nemico, neanche oltre il mare)
     if (overseas && L.wants.length > 1) L = Object.assign({}, L, { wants: ['N', 'E'].concat(L.wants.filter(k => k !== 'E' && k !== 'S')) });
     // il fronte: dove si radunano le truppe nuove (verso il nemico più vicino da raggiungere)
     // scenari: gli edifici dell'obiettivo segreto (le città da conquistare, quelle dello stato da eliminare)
@@ -262,7 +303,15 @@
     const aim = !gc ? [] : G.sites.filter(z => foe(z) && !z.par && ((gc.c && gc.ids.includes(z.id)) || (gc.elim !== undefined && z.o === gc.elim)));
     const aimLand = aim.filter(z => landFoes.includes(z));
     const front = myCap ? (aimLand.length ? aimLand : landFoes.length ? landFoes : G.sites.filter(z => foe(z) && !z.par)).sort((a, b) => (homeF && landFoes.length ? homeF.near(a.x, a.y, 1.5)[1] - homeF.near(b.x, b.y, 1.5)[1] : dist(a, myCap) - dist(b, myCap)))[0] : null;
-    const need = needsOf(L);
+    // 👑 Regni: le navi nuove (js/botnavi.js); nelle altre modalità è null
+    const NV = GR && DM.botNavi ? DM.botNavi(G, o, { attempt, say, roadMove, netOf, foe, visible, toward, march, ring, over: () => seaFoes }) : null;
+    const walk = NV && myCap ? homeF || field(G, 'S', o, myCap.x, myCap.y) : null, seaFoes = walk ? G.sites.filter(z => foe(z) && !z.par && !(walk.near(z.x, z.y, 1.5)[1] < Infinity)) : [];
+    if (NV) L = Object.assign({}, L, { wants: NV.wants(L.wants, overseas) });
+    // 👑 Regni: gli assedi (js/botassedio.js); nelle altre modalità è null
+    const AS = GR && DM.botAssedio ? DM.botAssedio(G, o, { attempt, say, roadMove, netOf, foe, visible, wants: () => L.wants }) : null;
+    if (AS) GR.noSg = AS.bad;
+    if (AS && !overseas) L = Object.assign({}, L, { wants: AS.wants(L.wants) });
+    const need = GR ? GR.needs(NV ? NV.needs(needsOf(L)) : needsOf(L)) : needsOf(L);
     // Polvere da sparo: finché non c'è la Mongolfiera, l'argento è la cosa più importante (miniere d'argento, e non si vende)
     const wantSilver = !!(DM.isPolvere && DM.isPolvere() && DM.COST.B && L.wants.includes('B') && !G.units.some(u => u.o === o && u.t === 'B') && !(q.res.B > 0));
     {
@@ -270,21 +319,24 @@
       G.sites.filter(mine).forEach(s => DM.MATERIALS.forEach(m => { have[m] = (have[m] || 0) + (s.inv.mat[m] || 0); }));
       // con tanti soldi i materiali delle truppe non si vendono più (i soldi non servono, le truppe sì)
       const rich0 = DM.moneyOf(G, o) > 300000;
-      const spare = m => (rich0 && need[m]) || (wantSilver && m === 'argento') ? 0 : Math.max(0, (have[m] || 0) - Math.max((need[m] || 0) * 15, roadsOn && ROAD_KEEP[m] || 0));   // abbastanza per tante truppe
+      const spare = m => GR && !(wantSilver && m === 'argento') ? GR.spare(m, have[m] || 0) : (rich0 && need[m]) || (wantSilver && m === 'argento') ? 0 : Math.max(0, (have[m] || 0) - Math.max((need[m] || 0) * 15, roadsOn && ROAD_KEEP[m] || 0));   // abbastanza per tante truppe
       const m = q.sold || DM.MATERIALS.filter(k => Math.floor(spare(k) / DM.BANK[k][0]) > 0).sort((a, b) => spare(b) * value(b) - spare(a) * value(a))[0];
-      let left = m ? spare(m) : 0;
+      let left = m ? spare(m) : 0, sold = 0, from = null, msg = null;
+      const cash = GR ? DM.moneyOf(G, o) : 0;
       // si vende prima dalle miniere (lontane), poi dalle città
       if (m) for (const s of G.sites.filter(z => mine(z) && z.k !== 'grotta').sort((a, b) => (SHOPS.includes(a.k) ? 1 : 0) - (SHOPS.includes(b.k) ? 1 : 0))) {
         const n = Math.floor(Math.min(s.inv.mat[m] || 0, left) / DM.BANK[m][0]);
-        if (n > 0 && (r = attempt(G, () => DM.sell(G, s, m, n)))) { left -= n * DM.BANK[m][0]; yield say(r, 'act', [s.x, s.y]); }
+        if (n > 0 && (r = attempt(G, () => DM.sell(G, s, m, n)))) { left -= n * DM.BANK[m][0]; if (GR) { sold++; from = from || s; msg = r; } else yield say(r, 'act', [s.x, s.y]); }
       }
+      if (sold) yield say(sold === 1 ? msg : { msg: G.names[o] + ' vende ' + DM.nameOf(m).toLowerCase() + ' al Banco da ' + sold + ' edifici: ' + DM.fmtN(DM.moneyOf(G, o) - cash) + ' soldi.' }, 'act', [from.x, from.y]);   // Regni: un messaggio solo
     }
 
     // 1b) strade: quello che c'è nelle miniere (e negli altri edifici che non sono negozi) collegate va subito in Capitale;
     //     poi metà dei soldi e dei materiali delle truppe va nella Città (o nell'Accampamento) collegata più vicina al fronte,
     //     così le truppe nuove nascono più vicino al nemico. Un edificio attaccato per 2 giri non manda e non riceve (ci pensa il Carro).
+    if (GR && roadsOn) yield* GR.collect();
     if (roadsOn && myCap && !DM.roadBlocked(G, myCap)) {
-      for (const s of netOf(myCap).filter(z => !SHOPS.includes(z.k) && z.k !== 'porto' && z.k !== 'grotta' && !z.par)) {   // la Tana del Drago tiene i soldi del Drago
+      if (!GR) for (const s of netOf(myCap).filter(z => !SHOPS.includes(z.k) && z.k !== 'porto' && z.k !== 'grotta' && !z.par)) {   // la Tana del Drago tiene i soldi del Drago
         const items = { mon: s.inv.mon };
         Object.keys(s.inv.mat).forEach(m => { if (s.inv.mat[m] > 0) items[m] = s.inv.mat[m]; });
         if ((r = roadMove(s, myCap, items))) yield say(r, 'act', [s.x, s.y]);
@@ -299,6 +351,21 @@
       }
     }
 
+    // 1c) 👑 Regni: Città nuove, Miniere dove manca un minerale, strade, guardie ed edifici; per la prossima Città si risparmia
+    if (GR) {
+      yield* GR.muster();
+      if (NV) GR.wantPort(NV.wish().length > 0);
+      if (roadsOn) yield* GR.pave(need);   // prima le strade: senza, i minerali restano nelle Miniere
+      yield* GR.found();
+      yield* GR.dig(need);
+      yield* GR.calm();   // la gente: leggi, edifici che calmano, Giustizia (js/botpopolo.js)
+      yield* GR.garrison();
+      yield* GR.invest();
+      if (GR.saving()) L = Object.assign({}, L, { keep: L.keep + GR.saving() });
+    }
+
+    if (AS) yield* AS.rally();   // 👑 Regni: le città assediate prima di tutto (truppe dentro, Torri, Municipio nuovo)
+    if (NV) yield* NV.shop(L.keep);   // 👑 Regni: Corvette, Corazzate, Sottomarini, Portaerei (poche a turno, prima delle truppe)
     // 2) acquisti nei propri edifici (Capitale, Città e Accampamenti), tenendo da parte qualche soldo:
     //    miniere e Accampamenti per crescere, un Carro ogni 4 miniere, poi le truppe e le armi della lista
     {
@@ -322,7 +389,7 @@
       if (L.mines && DM.COST.mina && G.round >= 6 && front && nMinesSet + (q.res.mina || 0) < L.mines) extra.push('mina');
       if (L.subs && DM.COST.U && foeWet && nSubs < L.subs) extra.push('U');
       if (L.upgMine && DM.COST.upg_mina && foeAir && (G.mines || []).some(m => m.o === o && !m.air) && held('upg_mina') < 1) extra.push('upg_mina');
-      const list = (classic && L.armies && nCities + (q.res.citta || 0) < 8 && !(q.res.citta > 0) ? ['citta'] : []).concat(['min', 'acc'], nCarts < Math.min(12, 1 + Math.floor(nMines / L.carts)) ? ['C'] : [], extra, L.wants);
+      const list = (classic && L.armies && nCities + (q.res.citta || 0) < 8 && !(q.res.citta > 0) ? ['citta'] : []).concat(GR ? (GR.camps() ? ['acc'] : []) : ['min', 'acc'], nCarts < Math.min(12, 1 + Math.floor(nMines / L.carts)) ? ['C'] : [], extra, L.wants);
       const shops = G.sites.filter(s => mine(s) && SHOPS.includes(s.k)).sort((a, b) => b.inv.mon - a.inv.mon);
       // Polvere da sparo: un forziere visto e nessuno vicino (più di 8 cm): una truppa nuova nel negozio più vicino al forziere
       for (const t of DM.treasuresSeenBy ? DM.treasuresSeenBy(G, o) : []) {
@@ -332,7 +399,7 @@
         for (const k of ['K', 'S', 'R']) if (DM.COST[k] && DM.SPAWNS[sh.k].includes(k) && (r = attempt(G, () => DM.buy(G, sh, k)))) { n++; yield say(r, 'act', [sh.x, sh.y]); break; }
         break;   // una sola per turno
       }
-      const airports = G.sites.filter(s => mine(s) && s.k === 'aer');
+      const airports = G.sites.filter(s => mine(s) && s.k === 'aer'), bought = GR ? [] : null;
       for (const k of list) for (const s of T[k] && T[k].base ? airports : shops) {   // Regni: Caccia e Bombardiere si comprano nell'Aeroporto
         if (n >= L.buys) break;
         if (DM.invented && !DM.invented(G, k)) continue;   // macchina del tempo: non ancora inventato
@@ -353,8 +420,13 @@
         // le truppe: più volte nello stesso turno, finché ci sono soldi e materiali
         for (let k2 = 0; k2 < (T[k] ? (k === 'S' && L.armies ? 10 : k === 'B' || T[k].heal ? 1 : k === 'U' ? L.subs - G.units.filter(u => u.o === o && u.t === 'U').length : 3) : k === 'muro' ? L.walls : 1) && n < L.buys + (k === 'S' && L.armies ? 8 : 0); k2++) {
           if (!(T[k] && T[k].base) && !DM.COST[k].some(c => DM.purse(G, s).mon - c.m >= (T[k] ? L.keep : 0) && DM.canPay([DM.purse(G, s)], c))) break;
-          if ((r = attempt(G, () => DM.buy(G, s, k)))) { n++; yield say(r, 'act', [s.x, s.y]); } else break;
+          if ((r = attempt(G, () => DM.buy(G, s, k)))) { n++; if (bought) bought.push([k, s]); else yield say(r, 'act', [s.x, s.y]); } else break;
         }
+      }
+      if (bought && bought.length) {   // Regni: tutta la spesa del turno in un messaggio solo (i turni sono più corti)
+        const count = {};
+        bought.forEach(b => { count[b[0]] = (count[b[0]] || 0) + 1; });
+        yield say({ msg: G.names[o] + ' compra: ' + Object.keys(count).map(k => DM.nameOf(k) + (count[k] > 1 ? ' ×' + count[k] : '')).join(', ') + '.' }, 'act', [bought[0][1].x, bought[0][1].y]);
       }
     }
 
@@ -377,7 +449,7 @@
       (need[m] ? (!made(m) ? 300000 : nMade(m) < (L.wave < 10 && (m === 'rame' || m === 'piombo') ? 5 : 2) ? 200000 : stock(m) < need[m] * 20 ? 120000 : 20000) : 0) +
       (roadsOn && ROAD_KEEP[m] && !need[m] && !made(m) ? 150000 : 0) +
       (wantSilver && m === 'argento' ? 500000 : 0);   // per le strade serve anche l'oro: almeno una miniera
-    for (let i = 0; i < 3 && q.res.min > 0; i++) {
+    for (let i = 0; i < 3 && q.res.min > 0 && !GR; i++) {
       // vicino ai propri negozi (Capitale, Città, Accampamenti): così i Carri fanno viaggi corti
       // meglio a 1–2 cm dalla Capitale: un Carro fermo in mezzo carica e scarica senza muoversi
       const free = ([x, y]) => !DM.mineError(G, x, y) && !G.sites.some(s => Math.hypot(s.x - x, s.y - y) < 1);
@@ -398,7 +470,8 @@
     // missione: se in riserva c'è ancora una miniera ma vicino alle truppe non c'è posto, il posto migliore del territorio
     // (a meno di 12 cm dalla Capitale) dove manca solo una truppa: ci si manderà un soldato
     let mission = null;
-    if (q.res.min > 0 && c0) {
+    if (GR) mission = GR.mission();   // un soldato va dove si può fondare una Città, o dove c'è il minerale che manca
+    else if (q.res.min > 0 && c0) {
       let best = -1;
       for (let y = Math.max(1, c0.y - 12); y < Math.min(DM.H - 1, c0.y + 12); y += 1) for (let x = Math.max(1, c0.x - 12); x < Math.min(DM.W - 1, c0.x + 12); x += 1) {
         const px = x + rnd() * .6, py = y + rnd() * .6, e = DM.mineError(G, px, py);
@@ -408,7 +481,7 @@
         if (sc > best) { best = sc; mission = [px, py]; }
       }
     }
-    for (const k of ['citta', 'acc']) for (let i = 0; i < 3 && q.res[k] > 0; i++) {
+    for (const k of GR ? ['acc'] : ['citta', 'acc']) for (let i = 0; i < 3 && q.res[k] > 0; i++) {
       const c = cap();
       const ok = homeSpots(.6, 1.9).filter(([x, y]) => !DM.NO_BUILD.includes(DM.bAt(G, x, y) || 'S') && DM.terrAt(G, x, y) === o &&
         !(k === 'citta' && DM.NO_CITY.includes(DM.bAt(G, x, y))) && !G.sites.some(s => Math.hypot(s.x - x, s.y - y) < (SHOPS.includes(s.k) ? 2 : 1)) && DM.troopNear(G, o, x, y, 2));
@@ -436,7 +509,7 @@
       }
     }
     if (q.res.porto > 0 && (q.res.N > 0 || q.res.X > 0) && !G.sites.some(s => mine(s) && s.k === 'porto')) {
-      const ok = homeSpots(.4, 1.6).filter(([x, y]) => DM.bAt(G, x, y) === 'S' || DM.bAt(G, x, y) === 'F');
+      const ok = homeSpots(.4, 1.6).filter(([x, y]) => G.map.g7 ? DM.openSea(G, x, y) : DM.bAt(G, x, y) === 'S' || DM.bAt(G, x, y) === 'F');
       for (const [x, y] of ok.slice(0, 40)) if ((r = attempt(G, () => DM.buildSite(G, 'porto', x, y)))) { yield say(r, 'act', [x, y]); break; }
     }
 
@@ -446,12 +519,14 @@
     // epoche antiche: qualche nave da guerra anche senza nemici oltre il mare (dal giro 8; una in più ogni 20 giri)
     const navy = G.units.filter(u => u.o === o && T[u.t].kind === 'sea' && T[u.t].dmg > 0).length + (q.res.N || 0) + (q.res.V || 0);
     const wantNavy = !!(DM.isOld && DM.isOld()) && G.round >= 8 && navy < 2 + Math.floor(G.round / 20);
-    if ((overseas || wantNavy) && L.armies && myCap) {
+    const fleet = NV ? NV.wish() : [];   // 👑 Regni: le navi nuove che mancano ancora
+    if ((overseas || wantNavy || fleet.length) && (L.armies || fleet.length) && myCap) {
       const near = s => mine(s) && s.k === 'porto' && dist(s, myCap) <= 1.9;
       yard = G.sites.find(near) || null;
       if (!yard && q.res.porto > 0) {
-        if ((r = attempt(G, () => DM.buildInside(G, myCap, 'porto')))) yield say(r, 'act', [myCap.x, myCap.y]);
-        else for (const [x, y] of ring(myCap.x, myCap.y, .3, 1.8, .3).filter(([x, y]) => DM.WATER.includes(DM.bAt(G, x, y) || 'x'))) {
+        const g7 = G.map.g7, seaIn = !g7 || ring(myCap.x, myCap.y, .1, .2, .1, 12).some(([x, y]) => DM.openSea(G, x, y));   // mappa nuova: solo nel mare vero
+        if (seaIn && (r = attempt(G, () => DM.buildInside(G, myCap, 'porto')))) yield say(r, 'act', [myCap.x, myCap.y]);
+        else for (const [x, y] of ring(myCap.x, myCap.y, .3, 1.8, .3).filter(([x, y]) => g7 ? DM.openSea(G, x, y) : DM.WATER.includes(DM.bAt(G, x, y) || 'x'))) {
           if ((r = attempt(G, () => DM.buildSite(G, 'porto', x, y)))) { yield say(r, 'act', [x, y]); break; }
         }
         yard = G.sites.find(near) || null;
@@ -464,9 +539,10 @@
         const perOf = k => Object.assign({ mon: DM.COST[k][0].m }, DM.COST[k][0].r);
         const can = per => Math.min(...Object.keys(per).map(k => Math.floor((k === 'mon' ? I.mon - L.keep : (I.mat[k] || 0)) / per[k])));
         // nelle epoche antiche: il Vascello se si può pagare, se no la nave da guerra semplice (Trireme, Drakkar, Fregata)
-        const ship = DM.isOld && DM.isOld() ? (DM.COST.V && can(perOf('V')) > 0 ? 'V' : 'N') : 'N';
-        const per = DM.isOld && DM.isOld() ? perOf(ship) : oil ? { mon: 15000, petrolio: 500, rame: 3, piombo: 2 } : { mon: 15000, carbone: 5, rame: 3, piombo: 2 };
-        const n = Math.min(overseas ? 5 : 1, can(per));
+        const nk = fleet.find(k => can(perOf(k)) > 0);
+        const ship = nk || (DM.isOld && DM.isOld() ? (DM.COST.V && can(perOf('V')) > 0 ? 'V' : 'N') : 'N');
+        const per = nk || (DM.isOld && DM.isOld()) ? perOf(ship) : oil ? { mon: 15000, petrolio: 500, rame: 3, piombo: 2 } : { mon: 15000, carbone: 5, rame: 3, piombo: 2 };
+        const n = nk ? 1 : fleet.length && !overseas ? 0 : Math.min(NV ? 8 - G.units.filter(u => u.o === o && u.t === 'N').length : overseas ? 5 : 1, 5, can(per));   // (in Regni al massimo 8 Navi: il resto dei soldi va alla terra)
         if (n > 0) {
           if (byRoad) {   // con la strada: istantaneamente, senza Carro
             const items = {};
@@ -484,7 +560,7 @@
 
     // 3c) una strada nuova per turno (se avanzano soldi, ferro e oro): dalla rete della Capitale all'edificio più utile
     //     e più economico da collegare (prima le miniere, poi Porti, Città e Accampamenti). Niente ponti.
-    if (roadsOn && myCap && G.roads.filter(z => z.o === o).length < L.roads) {
+    if (roadsOn && !GR && myCap && G.roads.filter(z => z.o === o).length < L.roads) {
       const net = [myCap].concat(netOf(myCap)).filter(z => !z.par);
       const val = { min: 3, grotta: 2.5, porto: 2, citta: 1.6, acc: 1.3, col: 1, aer: 1 };
       let best = null;
@@ -543,7 +619,7 @@
       const home = here.find(s => s.k === 'cap') || (!cap() ? here.find(s => SHOPS.includes(s.k)) : null);   // si scarica tutto in Capitale
       for (const s of here.filter(s => !SHOPS.includes(s.k) && goods(s) > 0)) {
         // prima i materiali della lista della spesa, poi i soldi, poi il resto (il più prezioso)
-        for (const m of DM.MATERIALS.filter(m => need[m]).concat(['mon'], DM.MATERIALS.filter(m => !need[m]).sort((a, b) => value(b) - value(a)))) {
+        for (const m of GR ? GR.loadOrder(need) : DM.MATERIALS.filter(m => need[m]).concat(['mon'], DM.MATERIALS.filter(m => !need[m]).sort((a, b) => value(b) - value(a)))) {
           if ((m === 'mon' ? s.inv.mon : (s.inv.mat[m] || 0)) <= 0) continue;
           if ((r = attempt(G, () => DM.loadCargo(G, c, s, m, 0)))) yield say(r, 'act', [s.x, s.y]);
         }
@@ -552,9 +628,11 @@
     }
 
     // 6) eserciti: truppe di terra vicine, ancora ferme, si uniscono
+    if (NV) yield* NV.fleets();
+    const guard = GR ? GR.guards() : null, scouts = GR && !front ? GR.explorers() : null;   // 👑 Regni: chi resta a guardia; in pace chi esplora
     if (L.armies) {
       // i Maghi (chi cura) non fanno eserciti a casa: entrano negli eserciti che combattono (1 ogni 5 truppe), qui sotto
-      const free = own().filter(u => !u.g && !u.m && !DM.frozen(G, u) && !T[u.t].heal && ((T[u.t].kind === 'land' && u.t !== 'C') || (u.t === 'E' && !T[u.t].riders) || u.t === 'N' || u.t === 'V'));   // il Drago del Medioevo va da solo, con i Maghi in groppa
+      const free = own().filter(u => !u.g && !u.m && !u.sg && !(guard && guard.has(u.id)) && !(scouts && scouts.has(u.id)) && !DM.frozen(G, u) && !T[u.t].heal && ((T[u.t].kind === 'land' && u.t !== 'C') || (u.t === 'E' && !T[u.t].riders) || u.t === 'N' || u.t === 'V'));   // il Drago del Medioevo va da solo, con i Maghi in groppa
       const used = new Set();
       // epoche antiche: le macchine d'assedio (Catapulta, Trabucco, Ariete, Cannone) sono lente: fanno un esercito a parte,
       // così gli eserciti veloci arrivano davvero alle città nemiche
@@ -594,8 +672,10 @@
 
     // 7) cure (Medioevo: il Mago), arrembaggi (Polvere da sparo: la Fregata), spari e bombe (prima di muoversi, con chi è già in portata)
     if (G.bat && G.bat.siege && DM.siegeBotActs) for (const z of DM.siegeBotActs(G, o)) yield say({ msg: z.msg }, 'act', [z.x, z.y]);   // 🧪 Assedio: torri, scale, torre d'assedio
+    if (AS) yield* AS.run();   // 👑 Regni: entra nei suoi assedi e combatte nello zoom
     yield* heals();
     yield* boards();
+    if (NV) yield* NV.launch();   // 🛫 gli aerei della Portaerei decollano
     yield* shootAll();
     if (L.bombs) yield* bombs();
 
@@ -603,7 +683,7 @@
     const limit = Math.max(1, Math.round(DM.moveLimit(G.round) * L.moves));
     const movers = () => {
       const seen = new Set(), out = [];
-      own().forEach(u => { const key = u.g ? 'g' + u.g : 'u' + u.id; if (!seen.has(key) && !u.m) { seen.add(key); out.push(u); } });
+      own().forEach(u => { const key = u.g ? 'g' + u.g : 'u' + u.id; if (!seen.has(key) && !u.m && !u.sg) { seen.add(key); out.push(u); } });
       return out;
     };
     // 🧪 Assedi storici: dove distruggere la città non fa vincere, la città non è un bersaglio
@@ -613,7 +693,7 @@
     const SG = G.bat && G.bat.siege;   // 🧪 l'Assedio (js/siege.js)
     const battleGoals = () => SG ? [{ x: SG.cx, y: SG.cy }] : G.players.map((q2, o2) => o2).filter(o2 => o2 !== o && !G.players[o2].out && !(DM.allied && DM.allied(G, o, o2)))
       .map(o2 => DM.battleZone(G, o2)).map(r2 => ({ x: (r2.x0 + r2.x1) / 2, y: (r2.y0 + r2.y1) / 2 }));
-    const skip = new Set();   // chi non è riuscito a muoversi: non si riprova in questo turno
+    const skip = new Set(guard || []);   // chi non è riuscito a muoversi: non si riprova in questo turno (e chi è di guardia)
     // Polvere da sparo: per ogni forziere che si vede, chi ci va (la truppa di terra o l'esercito di terra più vicino, ancora fermo)
     // il Mago da solo: l'esercito più vicino (entro 10 cm) che ha bisogno di un curatore; se è già lì, resta (entra al prossimo turno)
     const healTarget = u => {
@@ -648,8 +728,14 @@
         // Polvere da sparo: i tesori. Un forziere che si vede (la Mongolfiera l'ha trovato): ci va la truppa di terra libera più vicina
         const gold = goldFor(u);
         const onlyCarts = !own().some(v => T[v.t].kind === 'land' && v.t !== 'C');
+        const nv = NV ? NV.goal(u, A) : null, as = AS && !nv ? AS.goal(u, A) : null;
         const lone = T[u.t].heal && A.length === 1 && healTarget(u), toDragon = A.length === 1 ? riderOf.get(u) : null;
-        if (toDragon && dist(u, toDragon) > .8) {
+        if (nv) {
+          if (!nv.stay) { goal = nv.goal; score = nv.score; }   // 👑 Regni: le navi nuove e gli aerei della Portaerei
+        } else if (as && dist(u, as.at) > as.keep) {   // 👑 Regni: in aiuto a una città assediata, o a casa dopo la ritirata
+          const F = field(G, 'S', o, u.x, u.y), [c1, d1] = F.near(as.at.x, as.at.y, 1);
+          goal = c1 >= 0 && d1 < Infinity && c1 !== F.cellOf(u.x, u.y) ? F.step(c1, 2.5) : toward(u, as.at, as.keep); score = as.score;
+        } else if (toDragon && dist(u, toDragon) > .8) {
           goal = [toDragon.x, toDragon.y]; score = 34;   // il Mago del Drago va dal suo Drago (nella Tana lo sveglia)
         } else if (lone) {
           goal = [lone.x, lone.y]; score = 29;   // il Mago raggiunge l'esercito (il prossimo turno ci entra)
@@ -663,9 +749,9 @@
           const big = own().filter(v => v.g).sort((a, b) => DM.armyOf(G, b).length - DM.armyOf(G, a).length)[0];
           if (t) { goal = [t.cx, t.cy]; score = 24; }
           else if (big && dist(big, u) > 1) { goal = [big.x, big.y]; score = 15; }
-        } else if (u.t === 'C' && A.length === 1 && onlyCarts && mission && !mission.taken && Math.hypot(u.x - mission[0], u.y - mission[1]) > 1.2 && !(u.cg && DM.cargoPts(u.cg) > 0)) {
+        } else if (u.t === 'C' && A.length === 1 && onlyCarts && mission && !mission.taken && !(GR && GR.fetch(need)) && Math.hypot(u.x - mission[0], u.y - mission[1]) > 1.2 && !(u.cg && DM.cargoPts(u.cg) > 0)) {
           goal = mission; score = 25;   // senza soldati, è il Carro ad aprire la strada alle miniere
-        } else if (u.t === 'C' && A.length === 1 && yard && c && !own().some(v => v !== u && v.t === 'C' && dist(v, c) <= 1 && dist(v, yard) <= 1) &&
+        } else if (u.t === 'C' && A.length === 1 && yard && c && !(GR && carts().length < 2) && !own().some(v => v !== u && v.t === 'C' && dist(v, c) <= 1 && dist(v, yard) <= 1) &&
           !(dist(u, c) <= 1 && dist(u, yard) <= 1) && !(u.cg && DM.cargoPts(u.cg) > 0)) {
           // il Carro del cantiere: un punto entro 1 cm dalla Capitale e dal Porto
           const m0 = [(yard.x + c.x) / 2, (yard.y + c.y) / 2];
@@ -679,7 +765,7 @@
           } else {
             // ricchi: i materiali delle truppe valgono molto più dei soldi
             const rich2 = DM.moneyOf(G, o) > 500000;
-            const useful = z => goods(z) * (rich2 ? .05 : 1) + DM.MATERIALS.reduce((t, m) => t + (need[m] ? (z.inv.mat[m] || 0) * Math.max(value(m), 1000) * (rich2 ? 60 : 3) : 0), 0);
+            const useful = GR ? z => GR.useful(z, need) : z => goods(z) * (rich2 ? .05 : 1) + DM.MATERIALS.reduce((t, m) => t + (need[m] ? (z.inv.mat[m] || 0) * Math.max(value(m), 1000) * (rich2 ? 60 : 3) : 0), 0);
             const s = G.sites.filter(z => mine(z) && !SHOPS.includes(z.k) && (goods(z) > 15000 || useful(z) > 50000) && !G.units.some(v => v !== u && v.t === 'C' && v.o === o && dist(v, z) < 1.5))
               .sort((a, b) => useful(b) / (3 + dist(b, u)) - useful(a) / (3 + dist(a, u)))[0];
             if (s && c && dist(s, c) <= 1.95) {   // miniera vicina alla Capitale: il Carro si ferma in mezzo (entro 1 cm da tutte e due)
@@ -749,7 +835,7 @@
           score = 28 + (u.g ? 2 : 0) + Math.min(3, A.length / 25); isMarch = true;   // all'attacco lungo la strada vera (prima i più grandi)
         } else {
           // missione di costruzione: il soldato più vicino va dove si può aprire una miniera
-          if (mission && !mission.taken && kind === 'land' && A.length === 1 && (u.t !== 'C' || !own().some(v => T[v.t].kind === 'land' && v.t !== 'C'))) {
+          if (mission && !mission.taken && kind === 'land' && A.length === 1 && (u.t !== 'C' || !GR && !own().some(v => T[v.t].kind === 'land' && v.t !== 'C'))) {
             const d = Math.hypot(u.x - mission[0], u.y - mission[1]);
             if (d > 1.2) { goal = mission; score = 19 - d * .3; }
           }
@@ -795,10 +881,11 @@
             if (e) { goal = toward(u, e, st[1] * .8); score = 6; }
           }
         }
+        if (AS && Array.isArray(goal) && AS.bad(A, goal[0], goal[1])) goal = null;   // non si comincia un assedio che non conviene
         if (goal && (!best || score + rnd() > best.score)) best = { u, goal, score: score + rnd(), march: isMarch };
       }
       if (!best) break;
-      const { u } = best;
+      const { u } = best, noSg = g => { if (!AS) return false; const A = DM.armyOf(G, u); return [1, .75, .5, .25].some(f => AS.bad(A, u.x + (g[0] - u.x) * f, u.y + (g[1] - u.y) * f)); };   // (Regni) finire lì, o fermarsi a metà strada, farebbe cominciare un assedio che non conviene
       let goal = typeof best.goal === 'function' ? best.goal() : best.goal;   // 🧪 Battaglia: la strada si cerca solo per chi si muove davvero
       // 🧪 Battaglia: se dove va c'è già qualcuno, il posto libero più vicino lì intorno (così non si spreca la mossa fermandosi prima)
       if (G.bat && Array.isArray(goal) && DM.battleCrowd(G, u.t, o, goal[0], goal[1], u)) {
@@ -821,12 +908,12 @@
           if ((r = attempt(G, () => DM.groupMove(G, mates, goal[0] + cx - u.x, goal[1] + cy - u.y)))) { step++; yield say(r, 'act', goal); continue; }
         }
       }
-      if (goal === mission) mission.taken = true;   // un soldato solo per missione
+      if (goal === mission) { mission.taken = true; if (GR) mission = GR.mission() || mission; }   // un soldato solo per missione (in Regni poi c'è quella dopo)
       // all'attacco: il punto del percorso è un punto della mappa (non l'edificio vicino), e non si torna indietro
       if (best.march) {
         G.tapR = .05;
         let ok = false;
-        for (const g of [goal, [u.x + (goal[0] - u.x) * .5, u.y + (goal[1] - u.y) * .5]]) if ((r = attempt(G, () => DM.moveUnit(G, u, g[0], g[1])))) { step++; marches++; ok = true; yield say(r, 'act', g); break; }
+        for (const g of [goal, [u.x + (goal[0] - u.x) * .5, u.y + (goal[1] - u.y) * .5]]) if (!noSg(g) && (r = attempt(G, () => DM.moveUnit(G, u, g[0], g[1])))) { step++; marches++; ok = true; yield say(r, 'act', g); break; }
         G.tapR = .6;
         if (!ok) DM.armyOf(G, u).forEach(v => skip.add(v.id));
         continue;
@@ -837,7 +924,7 @@
         .filter(p => !G.bat || gd(p) < d0 - .3).slice(0, 4));   // 🧪 Battaglia: a lato sì, ma mai all'indietro
       let moved = false;
       const x0 = u.x, y0 = u.y;
-      for (const g of alt) if ((r = attempt(G, () => DM.moveUnit(G, u, g[0], g[1])))) {
+      for (const g of alt) if (!noSg(g) && (r = attempt(G, () => DM.moveUnit(G, u, g[0], g[1])))) {
         if (G.bat && Math.hypot(u.x - x0, u.y - y0) < Math.min(.5, DM.baseSpeed(G, u.t, x0, y0, u.o) * .6, DM.baseSpeed(G, u.t, u.x, u.y, u.o) * .6) && G.units.includes(u) && !(DM.siegeTowerTouch && DM.siegeTowerTouch(G, u)) && /annullata/.test(DM.undoMove(G, u))) continue;   // 🧪 Battaglia: un passo di pochi millimetri non vale una mossa (le mosse vanno a chi avanza davvero; nei boschi e nelle paludi il passo è più corto). Ma la torre d'assedio che arriva a toccare le mura sì
         step++; moved = true; if (u.t === 'C') cartMoves++; yield say(r, 'act', g); break;
       }
@@ -849,6 +936,8 @@
     yield* heals();
     yield* boards();
     yield* shootAll();
+    if (NV) yield* NV.land();
+    if (AS) yield* AS.run();   // gli assedi cominciati in questo turno, se resta una mossa
 
     G.tapR = saveR;
 
@@ -948,13 +1037,13 @@
       const sea = A.every(v => T[v.t].kind === 'sea'), air = A.every(v => T[v.t].kind === 'air');
       if (air) return null;   // gli Elicotteri vanno dritti (ci pensa l'attacco normale)
       const t = sea ? 'N' : A.some(v => v.t === 'T') ? 'T' : 'S';
-      const F = field(G, t, o, u.x, u.y), R = Math.min(...A.map(v => DM.stat(G, v)[1]).filter(g => g > 0));
+      const g7 = sea && G.map.g7 && !G.bat, F = g7 ? seaFrom(u, t) : field(G, t, o, u.x, u.y), R = NV && A.some(v => v.t === 'q') ? T.q.range : Math.min(...A.map(v => DM.stat(G, v)[1]).filter(g => g > 0));   // (la Corazzata tira da più lontano della sua scorta)
       let best = null, bs = Infinity;
       // scenari: si marcia verso le città della carta obiettivo (lungo la strada vera); le altre città nemiche
       // contano solo se sono sulla strada (tappe), non se sono fuori mano
       const aims = aim.filter(z => G.sites.includes(z) && foe(z) && !z.par);
       for (const z of G.sites) {
-        if (!foe(z) || z.par) continue;
+        if (!foe(z) || z.par || (AS && !sea && AS.bad(A, z.x, z.y))) continue;
         // una casella da cui si spara (entro la portata); se non c'è (edificio in acqua), una vicina
         let [c, d] = F.near(z.x, z.y, sea ? Math.max(1, R - .2) : Math.max(.6, R * .8));
         if (c < 0 || d === Infinity) [c, d] = F.near(z.x, z.y, sea ? R + .5 : 1.5);
@@ -967,6 +1056,7 @@
       if (!best) return null;
       if (dist(u, best.z) <= R * .9) return null;   // già a tiro: si spara
       if (best.c === F.cellOf(u.x, u.y)) return toward(u, best.z, R * .8);   // il percorso è finito: gli ultimi passi dritti
+      if (g7) return seaStep(u, best.c, t) || toward(u, best.z, R * .8);
       return F.step(best.c, sea ? 3 : 2.5);
     }
     // 🧪 Battaglia: verso e lungo la strada vera (i ponti, intorno a paludi e colline), fermandosi a "keep" cm
@@ -1124,9 +1214,32 @@
       const an = Math.atan2(w.y - SG.cy, w.x - SG.cx), off = ram ? .5 : R * .8, q = { x: w.x + Math.cos(an) * off, y: w.y + Math.sin(an) * off };
       return { goal: () => pathTo(u, q, .2), score: 22 - DM.segD(u.x, u.y, w) * .1 };
     }
+    // 🗺️ mappa nuova (coste seghettate, insenature, stretti): le Navi seguono una rotta vera sull'acqua
+    function wet(x, y) { return DM.WATER.includes(DM.bAt(G, x, y) || 'x'); }
+    function clearSea(u, x, y) { const n = Math.ceil(Math.hypot(x - u.x, y - u.y) / .1); for (let i = 1; i <= n; i++) if (!wet(u.x + (x - u.x) * i / n, u.y + (y - u.y) * i / n)) return false; return true; }
+    function wide(F) { if (F.n === undefined) { F.n = 0; for (let k = 0; k < F.dist.length; k++) if (F.dist[k] < Infinity) F.n++; } return F.n >= 150; }
+    // la rotta parte dalla Nave; se è in un'insenatura più stretta della griglia, dal primo punto di mare aperto che vede
+    function seaFrom(u, t) {
+      const F = field(G, t, o, u.x, u.y); if (wide(F)) return F;
+      for (const [x, y] of ring(u.x, u.y, .3, 2.1, .3)) if (F.sp[F.cellOf(x, y)] > 0 && clearSea(u, x, y)) { const Q = field(G, t, o, x, y); if (wide(Q)) return Q; }
+      return F;
+    }
+    // il punto che si raggiunge in linea retta sull'acqua e che lascia meno strada fino alla casella c
+    function seaStep(u, c, t) {
+      const GW = Math.round(DM.W / CELL), F = field(G, t, o, (c % GW + .5) * CELL, (Math.floor(c / GW) + .5) * CELL), v = Math.max(1, DM.baseSpeed(G, t, u.x, u.y, o) || 3);
+      const open = DM.openSea(G, u.x, u.y);   // chi è nel mare vero non si infila nei fiumi
+      let best = null, bd = F.dist[F.cellOf(u.x, u.y)] - .05;
+      for (const [x, y] of ring(u.x, u.y, v / 8, v, v / 8, 32)) { const k = F.cellOf(x, y), d = F.dist[k]; if (d < bd && (!open || DM.openSea(G, x, y)) && F.sp[k] > 0 && clearSea(u, x, y)) { bd = d; best = [x, y]; } }
+      return best;
+    }
+    function seaWay(u, e, keep) {
+      const F = seaFrom(u, u.t), [c, d] = F.near(e.x, e.y, Math.max(1, keep));
+      return c < 0 || d === Infinity ? null : seaStep(u, c, u.t);
+    }
     function toward(u, e, keep) {   // punto verso e, fermandosi a "keep" cm (la portata)
       const d = dist(u, e);
       if (d <= keep) return [u.x, u.y];
+      if (G.map.g7 && !G.bat && u.t && T[u.t].kind === 'sea') { const w = seaWay(u, e, keep); if (w) return w; }
       const f = (d - keep) / d;
       return [u.x + (e.x - u.x) * f, u.y + (e.y - u.y) * f];
     }
@@ -1146,6 +1259,7 @@
         const A = DM.armyOf(G, u), R = Math.max(...A.map(v => DM.stat(G, v)[1])), dmg = A.reduce((t, v) => t + DM.stat(G, v)[0], 0);
         const E = G.units.filter(e => foe(e) && !e.carried && visible(e) && dist(e, u) <= R + (G.bat ? (DM.footprint(u.t) + DM.footprint(e.t)) / 2 : 0)).sort((a, b) => ((a.hp <= dmg ? 0 : 1) - (b.hp <= dmg ? 0 : 1)) || a.hp - b.hp)
           .concat(G.sites.filter(s => foe(s) && !s.par && razeOk(s) && dist(s, u) <= R).sort((a, b) => a.hp - b.hp));
+        if (NV) NV.aim(A, E);
         // le mura: chi combatte corpo a corpo e le macchine da assedio prima aprono un varco nel muro tra loro e la città nemica più vicina
         const breach = wallToBreach(u, A, R);
         if (breach && !(G.bat && G.bat.hist && E.some(e => e.t) && !(G.bat.siege && G.bat.siege.guns && T[u.t].siege))) E.unshift(breach);   // (🧪 Battaglie storiche: prima i nemici a tiro, poi il muro; a Costantinopoli i cannoni tirano prima alle mura)

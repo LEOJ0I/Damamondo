@@ -28,7 +28,7 @@
   let lastHuman = -1;
   DM.viewer = H => {
     if (DM.Online && DM.Online.inGame && H === DM.game && DM.Online.seat >= 0) return DM.Online.seat;
-    if (!H || !H.bat || !DM.isBot) return H.p;
+    if (!H || !(H.bat || H.regni) || !DM.isBot) return H.p;   // (Regni: nel turno di un bot non si guarda coi suoi occhi)
     if (!DM.isBot(H, H.p)) { lastHuman = H.p; return H.p; }
     const hs = H.players.map((q, i) => i).filter(i => !DM.isBot(H, i));
     return hs.length ? (hs.includes(lastHuman) ? lastHuman : hs[0]) : H.p;
@@ -42,6 +42,9 @@
   function resetModes() {
     ui.mode = ''; ui.pick = []; ui.cede = null; ui.pz = null; ui.cedeBTo = false; ui.naming = null; ui.mineAt = null; ui.spawn = ''; ui.choice = null; ui.bridgeA = null;
   }
+
+  // 🧪 👑 Regni: le notizie di inizio turno solo per chi gioca adesso su questo telefono (dinastie, personaggi)
+  const turnNote = () => G.phase === 'play' && localHumans().includes(G.p) ? esc(DM.turnNote(G, G.p)) : '';
 
   // ---------- Disegno e pannelli ----------
   // Prima di un'azione: begin(tipo, dettagli) fa la "foto" della partita; il draw() che segue passa dalle animazioni
@@ -64,7 +67,7 @@
     DM.draw($('c'), G, ui, view(), ui.Z);
     if (DM.trophyCheck) DM.trophyCheck(G);   // trofei: controlla lo stato (prima del salvataggio, che tiene i conteggi della partita)
     hud(); info(); eco(); reserveMenu(); legend(); buttons();
-    if (online()) DM.Online.afterRender(G, ui.msg);   // online: la mia mossa va agli altri
+    if (online()) DM.Online.afterRender(G, ui.msg && ui.msg === ui.priv ? '' : ui.msg);   // online: la mia mossa va agli altri
     // online, capo: tocca a chi si è scollegato → richiesta sullo schermo (aspettare o far giocare un bot)
     if (online() && DM.Online.role === 'host' && waitNet() && / scollegato$/.test(DM.Online.seatNote(G.p))) {
       const k = G.round + ':' + G.p;
@@ -143,15 +146,63 @@
   // nel fumetto solo se la città è mista
   const cuPc = v => v > 99 && v < 100 ? 99 : Math.max(1, Math.round(v));
   const cuHas = s => G.regni && DM.cuMix && DM.mode === 'normale' && G.phase === 'play' && s.par === undefined && (s.k === 'cap' || s.k === 'citta');
-  const cuBubble = s => { const L = cuHas(s) ? DM.cuList(G, s) : []; return L.length > 1 ? `<div class="bi"><small>🎭 ${L.slice(0, 3).map(c => cuPc(c.v) + '% ' + esc(DM.cuName(G, c.o))).join(' · ')}</small></div>` : ''; };
+  const cuBubble = s => { const L = cuHas(s) ? DM.cuSeen(G, s, viewer()) : []; return L.length > 1 ? `<div class="bi"><small>🎭 ${L.slice(0, 3).map(c => cuPc(c.v) + '% ' + esc(DM.cuName(G, c.o))).join(' · ')}</small></div>` : ''; };
   // 🎭 nel pannello della città: le percentuali e i bonus (la vedono tutti)
   function cuPanel(s) {
     if (!cuHas(s)) return '';
-    const L = DM.cuMix(G, s), fx = DM.cuFxText(G, s);
+    const L = DM.cuMix(G, s, viewer()), fx = DM.cuFxText(G, s, viewer());
     return `<div class="ctp cup"><b>🎭 Cultura</b><div class="cub">${L.map(c => `<s style="width:${c.v}%;background:${pcol(c.o)}"></s>`).join('')}</div>` +
       L.map(c => `<div class="ctr"><i style="background:${pcol(c.o)}"></i> ${esc(DM.cuName(G, c.o))} <b>${cuPc(c.v)}%</b>${c.t ? ` <small>${c.t.ico} ${c.t.name}${c.role === 'main' ? ' · la più diffusa: pro e contro' : c.role === 'half' ? ' · metà del pro' : c.twin ? ' · come un’altra: non si somma' : ' · sotto il 20%: nessun bonus'}</small>` : ''}</div>`).join('') +
-      (fx ? `<small class="why">In questa città: ${fx}</small>` : '') + '</div>';
+      (fx ? `<small class="why">In questa città: ${fx}</small>` : '') +
+      (s.o === viewer() && s.cu && (s.cu[s.o] || 0) < 100 ? `<small class="why">La tua cultura sale di ${DM.cuSpeed(G, s) >= 1 ? DM.cuSpeed(G, s) + (DM.cuSpeed(G, s) === 1 ? ' punto' : ' punti') + ' a giro' : '1 punto ogni ' + Math.round(1 / DM.cuSpeed(G, s)) + ' giri'}</small>` : '') + colGroupLines(s) + '</div>';
   }
+  // 🕯️ le religioni nella città (js/religioni.js): le percentuali e i doni (le vedono tutti)
+  const RCOL = ['#d9a441', '#7a5cc0', '#2f9e8f', '#c4577d', '#5a8f3d', '#4a78b8', '#a8683a', '#8a8f2f'];
+  const rcol = id => RCOL[(id - 1) % RCOL.length];
+  const relBubble = s => { const L = cuHas(s) && DM.relList ? DM.relList(G, s) : []; return L.length ? `<div class="bi"><small>🕯️ ${L.slice(0, 2).map(z => cuPc(z.v) + '% ' + esc(z.R.n)).join(' · ')}</small></div>` : ''; };
+  function relPanel(s) {
+    if (!cuHas(s) || !DM.relList || !(G.rel || []).length) return '';
+    const L = DM.relList(G, s), no = DM.relNone(s), st = DM.relState(G, s.o);
+    return `<div class="ctp cup"><b>🕯️ Religioni</b><div class="cub">${L.map(z => `<s style="width:${z.v}%;background:${rcol(z.id)}"></s>`).join('')}<s style="width:${no}%;background:#9994"></s></div>` +
+      L.map((z, i) => `<div class="ctr"><i style="background:${rcol(z.id)}"></i> ${esc(z.R.n)} <b>${cuPc(z.v)}%</b> <small>${z.v <= DM.RE.min ? 'sotto il ' + DM.RE.min + '%: ancora niente doni' : i ? 'metà dei doni' : 'doni interi'}<br>${DM.relGiftText(z.R)}</small></div>` +
+        (z.R.c === s.id && s.o === G.p && s.o === viewer() && !botNow() ? row(btn('namerel', '✏️ Cambia nome alla religione', z.id)) : '')).join('') +
+      (no >= 1 ? `<small class="why">${L.length ? 'Non crede a niente il ' + cuPc(no) + '%' : 'Qui non c’è ancora una religione'}</small>` : '') +
+      (st ? `<small class="why">La religione del regno: ${esc(st.R.n)} (${cuPc(st.v)}%)</small>` : '') + '</div>';
+  }
+  // 👀 chi legge le notizie di questa città (js/notizie.js): lo vede il padrone
+  const spyLine = s => { const L = DM.spies(G, s).map(o => esc(G.names[o])); return L.length ? `<small class="why warn">👀 ${L.join(', ')} ${L.length === 1 ? 'sa' : 'sanno'} cosa succede qui${s.k === 'cap' ? ' e in tutto il regno' : ''}: ${L.length === 1 ? 'i suoi coloni sono' : 'i loro coloni sono'} più del ${DM.NW.pct}%.</small>` : ''; };
+  // 🏛️ i gruppi di coloni stranieri: il padrone vede quanti si sono integrati, chi li ha mandati no
+  function colGroupLines(s) {
+    const me = viewer(), n = k => k + (k === 1 ? ' gruppo' : ' gruppi');
+    return Object.keys(s.colG || {}).map(Number).filter(o => o !== s.o && (s.o === me || o === me)).map(o => {
+      const g = s.colG[o];
+      return `<small class="why">🧳 ${o === me ? n(g.n) + ' di tuoi coloni' : n(g.n) + ' di coloni di ' + esc(G.names[o]) + (g.i || DM.lawOn(G, me, 'integ') ? ' · 🏛️ integrati: ' + g.i + ' su ' + g.n : '')}</small>` +
+        (o === me ? `<small class="why">👀 Sopra il ${DM.NW.pct}% i coloni ti raccontano cosa succede qui${s.k === 'cap' ? ' e in tutto il regno' : ''} (quelli integrati no).</small>` : '');
+    }).join('') + (s.o === me ? spyLine(s) : '');
+  }
+  // 📣 nella città di un altro regno: chi ha mandato i coloni può chiamare la rivolta
+  function colCallUI(s) {
+    if (!DM.colGroups || !DM.colGroups(G, s, G.p) || waitNet()) return '';
+    const e = DM.colCallError(G, s);
+    return e ? `<p class="req">📣 Chiama la rivolta: ${esc(e)}</p>` : row(btn('colcall', '📣 Chiama la rivolta', s.id, 'warn'));
+  }
+  // 🧳 i coloni: dove mandare il gruppo (quanti giri, e quanto cambia la cultura lì)
+  function coloUI(s) {
+    const e = DM.colError(G, s), o = DM.colCulture(G, s), T = DM.colTargets(G, s);
+    let h = `<div class="colo"><b>🧳 Manda coloni</b><small>Partono ${DM.CO.n} abitanti: <b>${esc(DM.cuName(G, o))}</b>, la cultura più diffusa qui${DM.relTop && DM.relTop(G, s) ? ', e portano la religione <b>' + esc(DM.relOf(G, DM.relTop(G, s)).n) + '</b>' : ''}. Camminano da soli e non si possono richiamare.</small>`;
+    if (e) return h + `<p class="req">${esc(e)}</p></div>`;
+    const F = DM.colForeign(G, s), war = G.players.some((q, i) => i !== s.o && !q.out && !q.reb && DM.dipWar && DM.dipWar(G, s.o, i));
+    const line = t => {
+      const was = Math.round(((t.s.cu || { [t.s.o]: 100 })[o]) || 0), now = Math.round(DM.colAfter(t.s, o, DM.CO.n));
+      return `<div class="cl"><span><b>${esc(t.s.name || DM.nameOf(t.s.k))}</b> · ${t.giri} ${t.giri === 1 ? 'giro' : 'giri'}${t.road ? ' 🛣️' : t.sea ? ' 🌊' : ''}<br><small>${t.s.o !== s.o ? `<b style="color:${pcol(t.s.o)}">${esc(G.names[t.s.o])}</b> · ` : ''}${t.wait ? '⏳ aspetti la risposta' : t.err ? '❌ ' + esc(t.err) : '👥 ' + DM.fmtN(t.s.pop) + ' · ' + esc(DM.cuName(G, o)) + ' ' + was + '% → ' + now + '%'}</small></span>` +
+        `<button type="button" data-act="colgo" data-arg="${t.s.id}"${t.err || t.wait ? ' disabled' : ''}>${t.s.o !== s.o ? 'Chiedi' : 'Manda'}</button></div>`;
+    };
+    h += T.length ? T.map(line).join('') : '<p class="req">Non hai un’altra città dove mandarli.</p>';
+    if (F.length) h += `<b>🌍 Negli altri regni</b><small>Il padrone deve accettare. Entrare costa ${DM.fmtN(DM.CO.fee)} soldi (niente se ha la legge Integrazione). ${o === s.o ? `Sopra il ${DM.NW.pct}% ti raccontano cosa succede lì (dalla Capitale, in tutto il regno); sopra il ${DM.CO.call}% puoi chiamare la rivolta.` : 'Non sono del tuo popolo: non potrai chiamarli alla rivolta.'}</small>` + F.map(line).join('');
+    if (war) h += '<small>⚔️ Dove sei in guerra non puoi mandare coloni.</small>';
+    return h + '</div>';
+  }
+  const coloLines = s => (DM.colOf && (s.o === viewer() || (DM.allied && DM.allied(G, s.o, viewer()))) ? DM.colOf(G, s) : []).map(c => `<div class="bi"><small>${esc(DM.colText(G, c))}</small></div>`).join('');
   // scenari: la carta dell'obiettivo segreto, all'inizio, solo a chi la possiede (su questo telefono)
   const goalSeen = new Set();
   const goalKey = o => (G.nid || G.seed) + ':' + o + ':' + G.goals[o].i;
@@ -206,7 +257,7 @@
     if (online() && G.phase === 'play') who = who.replace('<small>', '<small><span id="netTimer" class="ntimer" hidden></span>');   // ⏱️ online: il tempo per turno (lo scrive DM.Online ogni mezzo secondo)
     // online: la chat (con i messaggi non letti)
     const chat = online() && DM.Chat ? `<button type="button" class="hb chatbtn" data-chat="open" aria-label="Chat">💬<b id="chatBadge" class="badge"${DM.Chat.unread ? '' : ' hidden'}>${DM.Chat.unread > 9 ? '9+' : DM.Chat.unread}</b></button>` : '';
-    const story = G.story ? `<button type="button" class="hb storybtn" data-act="storyopen" aria-label="La storia della partita">📜</button>` : '';   // 🧪 la Storia
+    const story = G.story || clasOn() ? `<button type="button" class="hb storybtn" data-act="storyopen" aria-label="${clasOn() ? 'La storia e le classifiche' : 'La storia della partita'}">${G.story ? '📜' : '🏆'}</button>` : '';   // 🧪 la Storia e le classifiche
     $('hud').innerHTML = menu + `<div class="who">${who}</div>` + chat + story + side + gear;
     if (online() && DM.Online.tmTick) DM.Online.tmTick();   // (il tempo si vede subito, senza aspettare mezzo secondo)
   }
@@ -288,12 +339,12 @@
     if (G.phase === 'over') {   // fine partita
       const W = winners();
       f.innerHTML = W ? `<p class="msg">${ui.msg || ''}</p><div class="win"><b>🤝 🏆 Ha vinto l’alleanza!</b><small>${W.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ')} · ${G.round} giri</small></div>` +
-        row((G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>' :
+        row((G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + (clasOn() ? btn('clasopen', '🏆 Classifiche') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>' :
         `<p class="msg">${ui.msg || ''}</p><div class="win"><b style="color:${pcol(G.winner)}">🏆 ${G.names[G.winner]} ${G.bat && G.bat.hist ? 'hanno' : 'ha'} vinto!</b>` +
         (G.bat ? `<small>${G.round} giri · ${(n => n + (n === 1 ? ' truppa' : ' truppe'))(G.units.filter(u => u.o === G.winner).length)} ancora in campo (${pts(DM.battleValue(G, G.winner, true))})</small></div>` :
         `<small>${G.round} giri · ${(n => n + (n === 1 ? ' edificio' : ' edifici'))(DM.sitesOf(G, G.winner).length)} · ${DM.fmtN(DM.moneyOf(G, G.winner))} soldi</small></div>`) +
         (G.bat && G.bat.hist && DM.histOf(G) ? `<p class="hist"><b>📜 La storia vera</b><br>${DM.histOf(G).real}</p>` : '') +   // 🧪 Battaglie storiche: com'è andata davvero
-        row((G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
+        row((G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + (clasOn() ? btn('clasopen', '🏆 Classifiche') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
       if (!ui.wonShown) { ui.wonShown = true; if (DM.Sfx) DM.Sfx.play('secretBig'); }
       return;
     }
@@ -378,11 +429,11 @@
   }
   // dare un nome al proprio edificio o al proprio stato
   function nameUI() {
-    const st = ui.naming.k === 'state', s = ui.selB;
-    return `<b>✏️ ${st ? 'Il nome del tuo stato' : 'Il nome di questo edificio (' + DM.nameOf(s.k) + ')'}</b>` +
-      row(`<input type="text" id="nameIn" class="namein" maxlength="${DM.NAME_MAX}" autocomplete="off" spellcheck="false" value="${esc(ui.nameVal || '')}" placeholder="${st ? 'Es. Regno del Nord' : 'Es. Fortezza del Lago'}" aria-label="Nome">` +
+    const st = ui.naming.k === 'state', re = ui.naming.re, dy = ui.naming.dy, s = ui.selB;
+    return `<b>✏️ ${dy ? 'Il nome della dinastia (dinastia dei…)' : re ? 'Il nome della religione' : st ? 'Il nome del tuo stato' : 'Il nome di questo edificio (' + DM.nameOf(s.k) + ')'}</b>` +
+      row(`<input type="text" id="nameIn" class="namein" maxlength="${DM.NAME_MAX}" autocomplete="off" spellcheck="false" value="${esc(ui.nameVal || '')}" placeholder="${dy ? 'Es. Montebruno' : re ? 'Es. Culto di Velaro' : st ? 'Es. Regno del Nord' : 'Es. Fortezza del Lago'}" aria-label="Nome">` +
         btn('nameok', 'OK', '', 'go') + btn('namecancel', 'Annulla')) +
-      `<small>Al massimo ${DM.NAME_MAX} lettere.${st ? ' Lo vedranno tutti.' : ' Lascia vuoto per togliere il nome.'}</small>`;
+      `<small>Al massimo ${DM.NAME_MAX} lettere.${st || re ? ' Lo vedranno tutti.' : ' Lascia vuoto per togliere il nome.'}</small>`;
   }
 
   const kitAll = () => DM.isOld && DM.isOld() ? 'Tutti: ' + DM.nameOf('cap') + ' e 1 ' + DM.trName('C') + '.' : 'Tutti: Capitale con Aeroporto gratis e 1 Carro.';
@@ -465,7 +516,7 @@
     let h = `<b style="color:${pcol(s.o)}">${s.name ? '«' + esc(s.name) + '» · ' : ''}${DM.nameOf(s.k)}${s.par ? ' (dentro una città)' : ''}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}` +
       (s.k === 'min' ? ' · ' + s.mt : '') + (s.ign ? ' · ignifuga' : '') + (s.up ? ' · migliorata' : '') +
       (G.regni && DM.foodInfo && DM.foodInfo(G, s) ? foodLine(DM.foodInfo(G, s), s.o === G.p || s.o === (DM.viewer ? DM.viewer(G) : G.p)) : '') +
-      (!mine ? `<br>Contiene: ${DM.fmtInv(I)}` + (inside.length ? '<br>Truppe dentro: ' + DM.composition(inside) : '') : '') + ctPanel(s) + cuPanel(s);
+      (!mine ? `<br>Contiene: ${DM.fmtInv(I)}` + (inside.length ? '<br>Truppe dentro: ' + DM.composition(inside) : '') : '') + ctPanel(s) + cuPanel(s) + relPanel(s);
     if (s.siege) return `<b style="color:${pcol(s.o)}">🏰 La città di ${G.names[s.o]}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}<br><small>Se la distruggono, vince chi attacca. Il cerchio giallo è la piazza: chi attacca vince anche se la tiene per ${DM.SIEGE_HOLD} turni di fila.<br>${DM.siegeGroundText(G)}</small>`;   // 🧪 Assedio
     if (s.k === 'dep' && G.regni) h += depUI(s);   // 🧪 👑 il Deposito: gli scambi
     const inner = G.sites.filter(z => z.par === s.id);
@@ -473,7 +524,7 @@
     if (s.par && DM.siteById(G, s.par)) h += row(btn('opensite', '← Torna a ' + DM.nameOf(DM.siteById(G, s.par).k), s.par));
     if (s.k === 'citta' && I.mon < DM.CITY_MIN_MONEY) h += '<br><small>Con meno di 5.000 soldi dentro conta come Accampamento (niente rendita).</small>';
     if (s.k === 'col') { const k = DM.BERRY_OF_BIOME[DM.bAt(G, s.x, s.y)]; h += '<br><small>Bacche ' + k + ': prossima al giro ' + (G.round + 5 - ((G.round - s.r0) % 5 + 5) % 5) + '.</small>'; }
-    if (!mine) return h + '<br><small>' + (G.players[s.o] && G.players[s.o].reb ? '🏴 Città indipendente, tenuta dai ribelli' : 'Edificio di ' + G.names[s.o] + allyMark(s.o)) + '.</small>' + (look || botNow() ? '' : useUI(s) + cargoUI(s));   // un tuo Carro vicino può consegnargli qualcosa
+    if (!mine) return h + '<br><small>' + (G.players[s.o] && G.players[s.o].reb ? '🏴 Città indipendente, tenuta dai ribelli' : 'Edificio di ' + G.names[s.o] + allyMark(s.o)) + '.</small>' + (look || botNow() ? '' : colCallUI(s) + useUI(s) + cargoUI(s));   // un tuo Carro vicino può consegnargli qualcosa
     const b = [];
     (DM.SPAWNS[s.k] || '').split('').filter(t => q.res[t] > 0).forEach(t => b.push(btn('deployhere', 'Schiera ' + DM.trName(t) + ' (' + q.res[t] + ')', t)));
     if (s.k === 'acc' && DM.COST.citta) b.push(btn('upgrade', 'Trasforma in Città'));   // (con gli zombi le Città non ci sono)
@@ -488,13 +539,16 @@
     Object.keys(DM.UPGRADES).filter(k => I.mat[k] > 0).forEach(k => b.push(btn('upg', 'Usa ' + DM.UPGRADES[k] + ' (' + I.mat[k] + ')', k)));
     if (s.k !== 'cap') b.push(btn('cedeb', 'Cedi edificio'));
     if (G.regni && DM.demolish && s.k !== 'cap' && s.k !== 'citta') b.push(btn('demo', '🗑️ Demolisci', s.id, 'warn'));   // 🧪 👑
+    if (G.regni && DM.colError && DM.mode === 'normale' && !s.ab && (s.k === 'cap' || s.k === 'citta') && s.par === undefined) b.push(btn('colo', '🧳 Manda coloni', s.id, ui.colo === s.id ? 'on' : ''));   // 🧪 👑
     b.push(btn('namesite', s.name ? '✏️ Cambia nome' : '✏️ Dai un nome'));
     if (s.k === 'cap') b.push(btn('namestate', '✏️ Nome dello stato'));
+    if (s.k === 'cap' && DM.dyOf && (DM.dyOf(G, G.p) || {}).d) b.push(btn('namedyn', '✏️ Nome della dinastia'));
     if (ui.demo === s.id && G.regni) {   // la conferma, al posto dei pulsanti
       const full = DM.purseSite(G, s) === s && DM.fmtInv(I) !== 'vuoto', fb = (G.fields || []).filter(f => f.c === s.id).map(f => DM.FIELD[f.k].name);
       h += '<p class="req">Demolisci? È gratis, ma non ricevi niente indietro' + (full ? ' e quello che c’è dentro va perso (' + DM.fmtInv(I) + ')' : '') + (fb.length ? '. Spariscono anche: ' + fb.join(', ') : '') + (G.roads.some(r => r.a === s.id || r.b === s.id) ? '. Spariscono anche le strade che arrivano qui' : '') + '.</p>' +
         row(btn('demoyes', 'Sì, demolisci', s.id, 'warn') + btn('demono', 'No'));
     } else h += row(b.join(''));
+    if (ui.colo === s.id) h += coloUI(s);
     // Classico: i soldi si teletrasportano tra la Capitale e le altre città (la Capitale tiene la maggioranza)
     if (DM.isClassic() && s.k !== 'cap' && DM.isCityLike(s) && DM.capitalOf(G, G.p)) h += row('<small>Soldi:</small>' +
       `<input type="number" id="mq" value="${ui.moneyQty || 1000}" min="1000" step="1000" inputmode="numeric" aria-label="Soldi da spostare">` +
@@ -599,7 +653,7 @@
     else h += '<br><small>Con un alleato non vi conquistate, non vi sparate e usate gli edifici l’uno dell’altro. Mettetevi d’accordo anche in chat!</small>';
     DM.reqsFor(G, me).forEach(r => { h += '<p class="req">' + DM.reqText(G, r) + '</p>' + row(btn('reqans', 'Rifiuta', r.id + ':' + me + ':0') + btn('reqans', 'Accetta', r.id + ':' + me + ':1', 'go')); });
     const wait = (G.reqs || []).filter(r => r.from === me && r.k !== 'peace');
-    if (wait.length) h += '<br><small>⏳ Aspetti la risposta: ' + wait.map(r => (r.k === 'ally' ? 'alleanza con ' + G.names[r.b] : r.k === 'use' ? 'permesso da ' + G.names[r.to[0]] : 'vittoria insieme')).join(', ') + '.</small>';
+    if (wait.length) h += '<br><small>⏳ Aspetti la risposta: ' + wait.map(r => (r.k === 'ally' ? 'alleanza con ' + G.names[r.b] : r.k === 'use' ? 'permesso da ' + G.names[r.to[0]] : r.k === 'colo' ? 'coloni da ' + G.names[r.b] : 'vittoria insieme')).join(', ') + '.</small>';
     const b = others.map(o => btn('askally', 'Chiedi alleanza a ' + G.names[o], o));
     if (al.length && DM.onlyAllies(G)) b.unshift(btn('askwin', '🏆 Proponi di vincere insieme', '', 'go'));
     if (al.length) b.push(btn('allyleave', '💔 Esci dall’alleanza', '', 'warn'));
@@ -618,12 +672,14 @@
       (war.length ? 'In guerra con ' + war.map(nm).join(', ') + '. ' : 'Non sei in guerra con nessuno. ') +
       (calm.length ? 'In pace con ' + calm.map(nm).join(', ') + ': non vi sparate e non vi conquistate finché qualcuno non dichiara guerra.' : '') + '</small>';
     const wait = (G.reqs || []).filter(r => r.from === me && r.k === 'peace');
+    if (ui.dipSay && ui.dipSay[0] === me && ui.dipSay[1] === G.round && !wait.length) h += '<p class="req">' + esc(ui.dipSay[2]) + '</p>';   // la risposta del bot, qui vicino al bottone
     if (wait.length) h += '<br><small>⏳ Aspetti la risposta: la pace con ' + wait.map(r => esc(G.names[r.b])).join(', ') + '.</small>';
     if (ui.dipWar !== undefined && calm.includes(ui.dipWar)) {
-      return h + '<p class="req">Dichiari guerra a ' + nm(ui.dipWar) + '? Vale subito e lo sapranno tutti.</p>' + row(btn('dipwaryes', 'Sì, guerra', ui.dipWar, 'warn') + btn('dipwarno', 'No')) + '</div>';
+      const V = DM.govVote ? DM.govVote(G, me, 'war') : null, no = V && !V.ok;   // 🗳️ in Repubblica vota il Parlamento
+      return h + '<p class="req">Dichiari guerra a ' + nm(ui.dipWar) + '? Vale subito e lo sapranno tutti.' + (V ? '<br>' + voteLine(V) + (no ? '<br>' + decText() : '') : '') + '</p>' + row(btn('dipwaryes', no ? '⚡ Guerra col decreto' : 'Sì, guerra', ui.dipWar, 'warn') + btn('dipwarno', 'No')) + '</div>';
     }
     const b = calm.map(o => btn('dipwar', '⚔️ Dichiara guerra a ' + esc(G.names[o]), o, 'warn'))
-      .concat(war.filter(o => !DM.isBot(G, o)).map(o => btn('dippeace', '🕊️ Proponi la pace a ' + esc(G.names[o]), o)));
+      .concat(war.filter(o => G.regni || !DM.isBot(G, o)).map(o => btn('dippeace', '🕊️ Proponi la pace a ' + esc(G.names[o]), o)));
     return h + (b.length ? row(b.join('')) : '') + '</div>';
   }
   // le richieste per chi gioca su questo telefono (Accetta / Rifiuta sullo schermo) e gli avvisi per tutti
@@ -643,7 +699,7 @@
       if (asked.has(k)) return;
       asked.add(k);
       const who = me.length > 1 ? `<small>Per <b style="color:${pcol(o)}">${G.names[o]}</b>:</small> ` : '';
-      DM.announce({ key: 'req' + r.id + ':' + o, icon: r.k === 'ally' ? '🤝' : r.k === 'use' ? '🙏' : r.k === 'peace' ? '🕊️' : r.k === 'name' ? '📜' : '🏆', text: who + DM.reqText(G, r),
+      DM.announce({ key: 'req' + r.id + ':' + o, icon: r.k === 'ally' ? '🤝' : r.k === 'use' ? '🙏' : r.k === 'peace' ? '🕊️' : r.k === 'name' ? '📜' : r.k === 'colo' ? '🧳' : '🏆', text: who + DM.reqText(G, r),
         btns: [['Rifiuta', () => answer(r.id, o, false)], ['Accetta', () => answer(r.id, o, true), 'go']] });
     }));
   }
@@ -684,7 +740,7 @@
     $('ecoT').innerHTML = (s ? `<div class="ecoHead">Edificio scelto: <b style="color:${pcol(s.o)}">${s.name ? esc(s.name) + ' · ' : ''}${DM.nameOf(s.k)}</b> <small>· vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}</small></div><div class="chips">${invChips(s.inv).join('') || chip('vuoto', 'empty')}</div>` : '<small>Prima tocca un tuo edificio sulla mappa: ' + (cl ? 'si compra lì, con i soldi di tutte le tue città.' : 'si vende e si compra con quello che c’è dentro.') + '</small>') +
       (G.phase === 'play' ? (cl ? `<small>Soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}${zm ? '' : ' (la Capitale ne tiene più della metà)'}</small>` :
         `<small>Miniere: ${G.sites.filter(z => z.k === 'min' && z.o === viewer()).length} · soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}</small>`) : '') +
-      (G.phase === 'play' && DM.ctAverage && DM.ctAverage(G, viewer()) ? `<div class="ctb">😀 Contentezza media del regno: ${ctBars(DM.ctAverage(G, viewer()))}</div>` + lawsUI() : '');
+      (G.phase === 'play' && DM.ctAverage && DM.ctAverage(G, viewer()) ? `<div class="ctb">😀 Contentezza media del regno: ${ctBars(DM.ctAverage(G, viewer()))}</div>` + govUI() + dynUI() + lawsUI() : '');
     if (!cl) banco(s);
     shop(s);
   }
@@ -803,20 +859,59 @@
     const A = DM.ctAnger && DM.ctAnger(G, s);
     return `<div class="bi ctb">${ctBars(L)}${A ? `<span class="ctc" title="Rabbia: ${A.v}"><i>🔥</i><b><s style="width:${A.v}%;background:${A.col}"></s></b><small>${A.v}</small></span>` : ''}</div>` + rivLine(s, 'div class="bi rivl"') + (fx.length && !s.riv ? `<div class="bi"><small>${fx.join(' · ')}</small></div>` : '');
   }
+  // 🗳️ come voterebbe il Parlamento (js/governo.js)
+  const voteLine = V => V ? `<span class="vote">🗳️ ${V.L.map(c => `<span title="${c.name}">${c.ico}${c.w > 1 ? '×' + c.w : ''}${c.yes ? '✅' : '❌'}</span>`).join(' ')} <b class="${V.ok ? 'ok' : 'warn'}">${V.ok ? 'passa' : 'non passa'} ${V.y} a ${V.n}</b></span>` : '';
+  const decText = () => `Il Parlamento dice di no. Col decreto d’urgenza lo fai lo stesso, ma tutte le classi −${Math.abs(DM.GV.dec)} per ${DM.GV.decGiri} giri.`;
   // 🧪 👑 Regni: 📜 le leggi (al massimo 3; entrano in vigore il giro dopo)
   function lawsUI() {
     if (!DM.LAWS || !DM.lawsOf) return '';
     const me = viewer(), on = DM.LAWS.filter(L => DM.lawOn(G, me, L.k) || DM.lawPending(G, me, L.k));
-    const mine = me === G.p && !botNow() && !waitNet(), CN = { c: 'Contadini', l: 'Lavoratori', m: 'Mercanti', g: 'Guerrieri', n: 'Nobili' };
+    const mine = me === G.p && !botNow() && !waitNet(), CN = { c: 'Contadini', l: 'Lavoratori', m: 'Mercanti', g: 'Guerrieri', n: 'Nobili', p: 'Sacerdoti' };
     const who = (s, sg) => s ? s.split('').map(k => CN[k]).join(', ') + ' ' + sg : '';
     const cu = G.players[me] && G.players[me].cu, ct = cu && DM.CULTURES.find(c => c.k === cu.t);
     let h = (ct ? `<div class="laws"><small>🎭 Il tuo popolo: <b>${esc(cu.n)}</b> · ${ct.ico} ${ct.name} (✅ ${ct.give} · ❌ ${ct.cost})</small></div>` : '') + `<div class="laws"><button type="button" class="lawb${ui.lawsOpen ? ' on' : ''}" data-act="laws">📜 Leggi ${on.length}/${DM.CT.law.max}${on.length ? ': ' + on.map(L => L.ico).join(' ') : ''}</button>`;
     if (ui.lawsOpen) h += DM.LAWS.map(L => {
       const act = DM.lawOn(G, me, L.k), pend = DM.lawPending(G, me, L.k), w = DM.lawWait(G, me, L.k);
       const st = act ? '<b class="ok">in vigore</b>' : pend ? '<b>dal giro ' + DM.lawsOf(G, me).on[L.k] + '</b>' : w ? 'si rimette dal giro ' + (G.round + w) : '';
-      const bt = mine ? `<button type="button" data-act="lawt" data-arg="${L.k}"${!act && !pend && (w || on.length >= DM.CT.law.max) ? ' disabled' : ''}>${act || pend ? 'Togli' : 'Approva'}</button>` : '';
-      return `<div class="law${act ? ' act' : pend ? ' pend' : ''}"><div><b>${L.ico} ${L.name}</b> ${st}<br><small>✅ ${L.give}${L.cost ? ' · ❌ ' + L.cost : ''}<br>${[who(L.up, '+10'), who(L.down, L.hard ? String(L.hard).replace('-', '−') : '−10')].filter(Boolean).join(' · ')}</small></div>${bt}</div>`;
+      const block = !act && !pend && (w || on.length >= DM.CT.law.max || (L.not && on.some(z => z.k === L.not)));
+      const wk = !act && !pend && DM.govWeak && DM.govWeak(G, me), V = mine && !act && !pend && !block && !wk && DM.govVote ? DM.govVote(G, me, L.k) : null;
+      const bt = !mine ? '' : V && !V.ok ? (ui.lawAsk === L.k ? `<span class="gvb"><button type="button" data-act="lawdec" data-arg="${L.k}">Sì, decreto</button><button type="button" data-act="lawask" data-arg="">No</button></span>` : `<button type="button" data-act="lawask" data-arg="${L.k}">⚡ Decreto</button>`) : `<button type="button" data-act="lawt" data-arg="${L.k}"${block || wk ? ' disabled' : ''}>${act || pend ? 'Togli' : 'Approva'}</button>`;
+      return `<div class="law${act ? ' act' : pend ? ' pend' : ''}"><div><b>${L.ico} ${L.name}</b> ${st}<br><small>✅ ${L.give}${L.cost ? ' · ❌ ' + L.cost : ''}<br>${[who(L.up, '+10'), who(L.down, L.hard ? String(L.hard).replace('-', '−') : '−10'), L.note, L.not ? 'non insieme a ' + DM.LAWS.find(z => z.k === L.not).name : ''].filter(Boolean).join(' · ')}${V ? '<br>' + voteLine(V) + (ui.lawAsk === L.k && !V.ok ? '<br>' + decText() : '') : ''}</small></div>${bt}</div>`;
     }).join('');
+    return h + '</div>';
+  }
+  // 🧪 👑 Regni: 🏛️ il governo (dal giro 24, poi ogni 24; chiede conferma)
+  function govUI() {
+    if (!DM.GOVS) return '';
+    const me = viewer(), V = DM.govOf(G, me), w = DM.govWait(G, me), dis = DM.govRiot(G, me), mine = me === G.p && !botNow() && !waitNet();
+    const CN = { c: 'Contadini', l: 'Lavoratori', m: 'Mercanti', g: 'Guerrieri', n: 'Nobili' }, who = (s, sg) => s ? s.split('').map(k => CN[k]).join(', ') + ' ' + sg : '';
+    const n = x => x + (x === 1 ? ' giro' : ' giri');
+    let h = `<div class="laws gov"><button type="button" class="lawb${ui.govOpen ? ' on' : ''}" data-act="gov">🏛️ Governo: ${V.ico} ${V.name}</button>` + (dis ? ` <small class="warn">disordini ancora per ${n(dis)}: rabbia +${DM.GV.anger}</small>` : '');
+    const el = DM.govElect(G, me), wk = DM.govWeak(G, me), nd = DM.govDecrees(G, me), av = Math.round(DM.govMean(G, me));
+    if (el) h += `<p class="why">🗳️ Elezioni al giro ${el}: media del regno <b class="${DM.govMean(G, me) >= DM.GV.calm ? 'ok' : 'warn'}">${av}</b>, per vincere serve ${DM.GV.calm}.${wk ? ` <b class="warn">Governo debole ancora per ${n(wk)}: niente leggi nuove.</b>` : ''}</p>`;
+    if (nd) h += `<p class="why">⚡ ${nd === 1 ? 'Un decreto pesa' : nd + ' decreti pesano'} ancora: tutte le classi −${nd * Math.abs(DM.GV.dec)}.</p>`;
+    if (ui.govOpen) h += `<p class="why">${w ? 'Si può cambiare dal giro ' + (G.round + w) + '.' : 'Puoi cambiare governo: per ' + n(DM.GV.dis) + ' la rabbia sale di ' + DM.GV.anger + ' in tutte le città, e poi non si cambia per ' + n(DM.GV.wait) + '.'}</p>` + DM.GOVS.map(z => {
+      const act = z === V, ask = ui.govAsk === z.k && !w && !act;
+      const bt = act || !mine ? '' : ask ? `<span class="gvb"><button type="button" data-act="govyes" data-arg="${z.k}">Sì, cambia</button><button type="button" data-act="govask" data-arg="">No</button></span>` : `<button type="button" data-act="govask" data-arg="${z.k}"${w ? ' disabled' : ''}>Scegli</button>`;
+      return `<div class="law${act ? ' act' : ''}"><div><b>${z.ico} ${z.name}</b> ${act ? '<b class="ok">adesso</b>' : ''}<br><small>✅ ${z.give} · ❌ ${z.cost}<br>${[who(z.up, '+' + DM.GV.up), who(z.down, '−' + Math.abs(DM.GV.down))].filter(Boolean).join(' · ')}</small></div>${bt}</div>`;
+    }).join('');
+    return h + '</div>';
+  }
+  // 🧪 👑 Regni: 👑 la famiglia reale (o chi comanda), con l'erede da scegliere (js/dinastie.js)
+  function dynUI() {
+    const me = viewer(), S = DM.dyOf ? DM.dyOf(G, me) : null;
+    if (!S) return '';
+    const mon = S.t === 'mon', r = G.round, mine = me === G.p && !botNow() && !waitNet(), n = x => x + (x === 1 ? ' giro' : ' giri'), K = S.K;
+    let h = `<div class="laws dyn"><button type="button" class="lawb${ui.dynOpen ? ' on' : ''}" data-act="dyn">${mon ? '👑 Famiglia reale' : '🎖️ Chi comanda'}: ${K ? esc(DM.rulerTitle(G, me, K)) : 'nessuno'}</button>`;
+    if (S.cr) h += ` <small class="warn">crisi di successione fino al giro ${S.cr}: rabbia +${DM.DY.crisis}</small>`;
+    if (!ui.dynOpen) return h + '</div>';
+    if (mon) h += `<p class="why">Dinastia ${esc(DM.dyDei(S.d))}</p>`;
+    if (K) { const T = DM.traitOf(K.t); h += `<div class="law${S.reg ? ' pend' : ' act'}"><div><b>${T.ico} ${esc(DM.rulerName(K))}, ${DM.traitName(K)}</b><br><small>${T.text}<br>${mon ? (K.f ? 'Regina' : 'Re') + ' da ' : 'Comanda da '}${n(Math.max(0, r - K.r0))}${S.reg ? ` · <b class="warn">reggenza fino al giro ${S.reg}: la caratteristica non vale, Nobili −${Math.abs(DM.DY.reg)}</b>` : ''}</small></div></div>`; }
+    if (mon && K) h += (S.kids || []).map((z, i) => {
+      const T = DM.traitOf(z.t), a = z.b + DM.DY.adult - r, heir = (S.h || 0) === i;
+      return `<div class="law"><div><b>${T.ico} ${esc(z.n)}, ${DM.traitName(z)}</b> ${heir ? '<b class="ok">erede</b>' : ''}<br><small>${T.text}<br>${z.f ? 'Principessa' : 'Principe'} · ${a > 0 ? (z.f ? 'bambina, adulta' : 'bambino, adulto') + ' tra ' + n(a) : z.f ? 'adulta' : 'adulto'}${!heir && i ? ' · se è l’erede: Nobili −' + Math.abs(DM.DY.pick) + ' per ' + n(DM.DY.pickGiri) : ''}</small></div>${!heir && mine ? `<button type="button" data-act="heir" data-arg="${i}">Erede</button>` : ''}</div>`;
+    }).join('') || '';
+    if (mon && K && !S.reg && !(S.kids || []).length) h += `<p class="why">Ancora nessun figlio. Senza un erede, alla morte ${K.f ? 'della regina' : 'del re'} c’è la crisi: rabbia +${DM.DY.crisis} per ${n(DM.DY.crisisGiri)}.</p>`;
     return h + '</div>';
   }
   function ctPanel(s) {
@@ -835,7 +930,7 @@
       `<div class="bc">${out.join('') || chip('vuoto', 'empty')}</div>` +
       (main !== s ? `<div class="bi">💰 Cassa ${main.name ? "di " + esc(main.name) : "della " + DM.nameOf(main.k)}</div>` : '') +
       (inside.length ? `<div class="bi">🪖 ${DM.composition([...new Set(inside.flatMap(u => DM.armyOf(G, u)))])}</div>` : '') +
-      (inner.length ? `<div class="bi">🏠 Dentro: ${inner.map(z => DM.nameOf(z.k)).join(', ')}</div>` : '') + foodBubble(s) + ctBubble(s) + cuBubble(s) + bubbleActs(s);
+      (inner.length ? `<div class="bi">🏠 Dentro: ${inner.map(z => DM.nameOf(z.k)).join(', ')}</div>` : '') + foodBubble(s) + ctBubble(s) + cuBubble(s) + relBubble(s) + coloLines(s) + bubbleActs(s);
   }
   // le azioni dell'edificio, a icone, dentro il fumetto (il resto in "Altro", nel riquadro in basso)
   function bubbleActs(s) {
@@ -1238,12 +1333,17 @@
     // 🧪 👑 demolire un edificio (chiede conferma)
     demo: id => { const e = DM.demolishError(G, DM.siteById(G, id)); if (e) ui.msg = e; else ui.demo = +id; },
     demono: () => { delete ui.demo; },
+    colo: id => { ui.colo = ui.colo === +id ? 0 : +id; if (ui.colo) setTimeout(() => { const e = document.querySelector('.colo'); if (e) e.scrollIntoView({ block: 'nearest' }); }, 0); },   // 🧳 i coloni
+    colcall: id => { const s = DM.siteById(G, id); ui.msg = `<p class="req">📣 Chiami alla rivolta i tuoi coloni a ${esc(s.name || DM.nameOf(s.k))}? Lo sapranno tutti. Se resistono ${DM.RIV.hold} giri la città passa a te; se perdono, quei coloni non si ribellano più.</p>` + row(btn('colcallyes', 'Sì, rivolta', id, 'warn') + btn('colcallno', 'No')); },
+    colcallyes: id => { const r = DM.colCall(G, DM.siteById(G, id)); ui.msg = esc(r.err || r.msg); seenNews(); },
+    colcallno: () => { ui.msg = ''; },
+    colgo: id => { const r = DM.colSend(G, ui.selB, DM.siteById(G, id)); ui.msg = ui.priv = esc(r.err || r.msg); if (!r.err) { ui.colo = 0; ui.more = false; } },
     demoyes: id => { delete ui.demo; const s = DM.siteById(G, id); ui.msg = DM.demolish(G, s); if (!G.sites.includes(s)) { ui.selB = null; ui.more = false; } },
     // 🧪 guerra e pace
     dipwar: o => { ui.dipWar = +o; },
     dipwarno: () => { delete ui.dipWar; },
-    dipwaryes: o => { delete ui.dipWar; ui.msg = DM.declareWar(G, G.p, +o); seenNews(); },
-    dippeace: o => { ui.msg = DM.askPeace(G, G.p, +o); },
+    dipwaryes: o => { delete ui.dipWar; delete ui.dipSay; ui.msg = DM.declareWar(G, G.p, +o, true); seenNews(); },
+    dippeace: o => { ui.msg = DM.askPeace(G, G.p, +o); ui.dipSay = [G.p, G.round, ui.msg]; if (!DM.dipWar(G, G.p, +o)) seenNews(); },
     revoke: a => { const [id, o] = a.split(':'); const s = DM.siteById(G, id); if (s && s.o === G.p) { ui.msg = DM.revokePerm(G, s, +o); seenNews(); } },
     reqans: a => { const [id, o, y] = a.split(':').map(Number); answer(id, o, !!y); return true; },
     bombmode: k => {
@@ -1264,12 +1364,17 @@
     },
     cedeb: () => { ui.cedeBTo = !ui.cedeBTo; },
     namesite: () => { if (ui.selB) { ui.naming = { k: 'site', id: ui.selB.id }; ui.nameVal = ui.selB.name || ''; ui.nameFocus = true; ui.msg = ''; } },
+    namerel: id => { if (ui.selB) { ui.naming = { k: 'site', id: ui.selB.id, re: +id }; ui.nameVal = DM.relOf(G, id).n; ui.nameFocus = true; ui.msg = ''; } },
     namestate: () => { ui.naming = { k: 'state' }; ui.nameVal = G.names[G.p]; ui.nameFocus = true; ui.msg = ''; },
+    namedyn: () => { const S = DM.dyOf(G, G.p); if (!S || !S.d) return; ui.naming = { k: 'state', dy: 1 }; ui.nameVal = S.d; ui.nameFocus = true; ui.msg = ''; },
+    dyn: () => { ui.dynOpen = !ui.dynOpen; },
+    heir: i => { const r = DM.dyHeir(G, +i); ui.msg = ui.priv = r.err || r.msg; },   // ui.priv: online non va agli altri telefoni
     namecancel: () => { ui.naming = null; },
     nameok: () => {
       const n = ui.naming, v = $('nameIn') ? $('nameIn').value : ui.nameVal || '';
       if (!n) return;
-      ui.msg = n.k === 'state' ? DM.nameState(G, G.p, v) : DM.nameSite(G, DM.siteById(G, n.id), v);
+      ui.msg = n.dy ? DM.dyRename(G, v) : n.re ? DM.relRename(G, n.re, v) : n.k === 'state' ? DM.nameState(G, G.p, v) : DM.nameSite(G, DM.siteById(G, n.id), v);
+      if (n.dy || n.re) ui.priv = ui.msg;
       seenNews();
       if (/non va bene|C’è già/.test(ui.msg)) { ui.nameVal = v; ui.nameFocus = true; } else ui.naming = null;
     },
@@ -1345,7 +1450,8 @@
       DM.leaveGame(); DM.showMenu(online() ? 'multi' : 'home'); return true;
     },
     // 📜 la Storia (🧪): si legge in una finestra sopra la partita
-    storyopen: () => { openStory(); return true; },
+    storyopen: () => { if (clasOn() && (clas.show || !G.story)) openClas(); else openStory(); return true; },
+    clasopen: () => { openClas(); return true; },   // 🏆 le classifiche di Regni
     netquit: () => { DM.leaveGame(); DM.showMenu('multi'); return true; },
     netbot: () => { DM.Online.botFor(G.p); return true; },
     fileyes: () => { const t = ui.pendingFile; ui.pendingFile = null; loadText(t, 'Partita aperta dal file.'); return true; },
@@ -1354,13 +1460,18 @@
     board: a => { const [v, u] = a.split(':'); ui.msg = DM.board(G, DM.unitById(G, v), DM.unitById(G, u)); },
     unboard: a => { const [v, u] = a.split(':'); ui.msg = DM.unboard(G, DM.unitById(G, v), DM.unitById(G, u)); },
     done: () => { resetModes(); ui.msg = ''; },
+    gov: () => { ui.govOpen = !ui.govOpen; ui.govAsk = ''; },
+    govask: k => { ui.govAsk = k; },
+    govyes: k => { ui.govAsk = ''; const r = DM.govSet(G, k); ui.msg = ui.priv = r.err || r.msg; },
     laws: () => { ui.lawsOpen = !ui.lawsOpen; },
     // 🎭 la scelta della cultura
     cupick: k => { ui.cuN = $('cuName').value.trim(); ui.cuT = k; ui.cuErr = ''; },
     curnd: () => { ui.cuT = DM.CULTURES[Math.floor(Math.random() * DM.CULTURES.length)].k; let n = ui.cuN; for (let i = 0; i < 20 && n === ui.cuN; i++) n = DM.cuFreeName(G, G.p); ui.cuN = n; ui.cuErr = ''; },
     cuok: () => { const r = DM.cuChoose(G, G.p, ui.cuT, $('cuName').value); if (r.err) { ui.cuN = $('cuName').value.trim(); ui.cuErr = r.err; } else { ui.cuErr = ''; ui.msg = r.msg; } },
-    lawt: k => { const r = DM.lawToggle(G, k); ui.msg = r.err || r.msg; },
-    justice: () => { const r = DM.justice(G, ui.selB); ui.msg = r.err || r.msg; },
+    lawask: k => { ui.lawAsk = k; },
+    lawdec: k => { ui.lawAsk = ''; const r = DM.lawToggle(G, k, true); ui.msg = ui.priv = r.err || r.msg; },
+    lawt: k => { const r = DM.lawToggle(G, k); ui.msg = ui.priv = r.err || r.msg; },
+    justice: () => { const r = DM.justice(G, ui.selB); ui.msg = ui.priv = r.err || r.msg; },
     bank: () => { if (ui.selB) ui.bubbleOff = 's' + ui.selB.id; openSide('ecoP'); const e = $('bancoBox'); if (e && !e.hidden) setTimeout(() => e.scrollIntoView({ block: 'start' }), 0); },
     shopopen: () => { if (ui.selB) ui.bubbleOff = 's' + ui.selB.id; openSide('ecoP'); setTimeout(() => { const e = $('shop'); if (e) e.previousElementSibling.scrollIntoView({ block: 'start' }); }, 0); },
     resopen: () => { openRes(true); return true; },
@@ -1392,7 +1503,7 @@
     if (!b || b.disabled) return;
     const a = b.dataset.act, f = ACT[a];
     if (!f) return;
-    if (waitNet() && !['tomenu', 'netquit', 'netbot', 'cardok', 'goalok', 'deselect', 'done', 'cancel', 'download', 'storyopen'].includes(a)) return;   // online: non è il mio turno
+    if (waitNet() && !['tomenu', 'netquit', 'netbot', 'cardok', 'goalok', 'deselect', 'done', 'cancel', 'download', 'storyopen', 'clasopen'].includes(a)) return;   // online: non è il mio turno
     if (G && FXK[a]) {
       begin(FXK[a]);
       if (a === 'potion') pend.x = { potion: true, at: ui.selB ? [ui.selB.x, ui.selB.y] : null };
@@ -1429,15 +1540,51 @@
     });
     return h ? '<h3>✏️ I nomi</h3><p class="sub">Il nome di una guerra lo decide chi l’ha vinta; finché è in corso (o se finisce con la pace) si vota tra chi la combatte. Le paci e le alleanze: chi le ha firmate. Le battaglie: chi le ha vinte.</p>' + h : '';
   }
+  // 🧪 👑 Regni: 🏆 le classifiche (js/classifiche.js), nella stessa finestra della Storia
+  const clas = { show: false, tab: 'stati', voce: {}, mie: false, tutta: false };
+  function clasOn() { return !!(G && DM.clasTabs && DM.clasTabs(G).length); }
+  const bookTabs = now => G.story && clasOn() ? `<div class="tabs two" role="tablist"><button type="button" role="tab" data-book="storia" aria-selected="${now === 'storia'}">📜 La storia</button><button type="button" role="tab" data-book="clas" aria-selected="${now === 'clas'}">🏆 Classifiche</button></div>` : '';
+  function openClas(keep) {
+    if (!clasOn()) return;
+    clas.show = true;
+    const Ts = DM.clasTabs(G), T = Ts.find(t => t.k === clas.tab) || Ts[0], M = T.L.find(m => m.k === clas.voce[T.k]) || T.L[0], who = allBots() ? -1 : viewer();
+    const A = DM.clasList(G, T.k, M.k, who), F = clas.mie ? A.filter(z => z.mine) : A, L = clas.tutta ? F.slice() : F.slice(0, 5);
+    const best = !clas.tutta && !clas.mie && F.slice(5).find(z => z.mine);   // sei fuori dai primi 5: la tua posizione si vede lo stesso
+    const chip = (at, on, x) => `<button type="button" class="ccp${on ? ' on' : ''}" ${at} aria-pressed="${on}">${x}</button>`;
+    const arrow = z => z.up > 0 ? `<i class="cup" title="Era ${z.pos + z.up}°">▲${z.up}</i>` : z.up < 0 ? `<i class="cdn" title="Era ${z.pos + z.up}°">▼${-z.up}</i>` : '<i></i>';
+    const line = z => `<li class="${z.mine ? 'me' : ''}"><b class="cps">${z.pos < 4 ? ['🥇', '🥈', '🥉'][z.pos - 1] : z.pos + '°'}</b>${arrow(z)}<s style="background:${T.k === 'rel' ? rcol(z.id) : pcol(z.o)}"></s><span>${esc(z.n)}${T.k === 'citta' ? `<small>${esc(G.names[z.o])}${allyMark(z.o)}</small>` : T.k === 're' && (z.v || z.now) ? `<small>${esc(G.names[z.o])}${z.now ? ' · regna adesso' : ''}</small>` : T.k === 'stati' ? allyMark(z.o) : ''}</span><em>${z.v || '<span title="Il numero lo sa solo lui">🔒</span>'}</em></li>`;
+    $('storyTitle').textContent = '🏆 Classifiche'; $('storyTitle').hidden = !!G.story;
+    $('storyBody').innerHTML = bookTabs('clas') + `<div class="clas"><div class="tabs five" role="tablist" style="grid-template-columns:repeat(${Ts.length},1fr)">${Ts.map(t => `<button type="button" role="tab" data-ctab="${t.k}" aria-selected="${t === T}"><b>${t.ico}</b>${t.name}</button>`).join('')}</div>` +
+      `<div class="ccs">${T.L.map(m => chip(`data-cvoce="${m.k}"`, m === M, m.ico + ' ' + m.name)).join('')}</div>` +
+      (L.length ? `<ol>${L.map(line).join('')}${best ? '<li class="dots" aria-hidden="true">⋯</li>' + line(best) : ''}</ol>` : `<p class="cno">${A.length ? 'Qui non c’è ancora niente di tuo.' : M.empty || T.empty || 'Non c’è ancora niente da mettere in classifica.'}</p>`) +
+      `<div class="ccs flt">${who < 0 ? '' : chip('data-cmie="0"', !clas.mie, T.all) + chip('data-cmie="1"', clas.mie, T.all === 'Tutte' ? 'Solo le mie' : 'Solo i miei')}${F.length > 5 ? chip('data-ctutta', clas.tutta, clas.tutta ? 'Solo i primi 5' : 'Tutta la lista (' + F.length + ')') : ''}</div>` +
+      (L.some(z => !z.v) ? '<p class="cno">🔒 La posizione la vedono tutti, il numero solo il padrone e i suoi alleati.</p>' : '') + '</div>';
+    $('story').hidden = false; DM.announce.hush();
+    if (!keep) { $('story').querySelector('.sheet').scrollTop = 0; const x = $('story').querySelector('[data-storyx]'); if (x) x.focus(); }
+  }
+  DM.openClas = openClas;
+  // i tocchi nella finestra; true se era per le classifiche
+  function clasClick(e) {
+    const b = e.target.closest('[data-book],[data-ctab],[data-cvoce],[data-cmie],[data-ctutta]'), d = b && b.dataset;
+    if (!b) return false;
+    if (d.book === 'storia') { clas.show = false; openStory(); return true; }
+    if (d.ctab) clas.tab = d.ctab;
+    if (d.cvoce) clas.voce[clas.tab] = d.cvoce;
+    if (d.cmie) clas.mie = d.cmie === '1';
+    if ('ctutta' in d) clas.tutta = !clas.tutta;
+    openClas(!d.book);
+    return true;
+  }
   function openStory(keep) {
     if (!G || !G.story || !DM.storyText) return;
     if (!keep) { storyEdit = -1; storyMsg = ''; }
     const C = DM.storyText(G);
-    $('storyBody').innerHTML = (C.length && C[0].paras.length ? '' : '<p class="sub">La storia comincia quando comincia la partita.</p>') +
+    $('storyTitle').textContent = '📜 La storia'; $('storyTitle').hidden = clasOn();
+    $('storyBody').innerHTML = bookTabs('storia') + (C.length && C[0].paras.length ? '' : '<p class="sub">La storia comincia quando comincia la partita.</p>') +
       C.map(c => `<h3>${esc(c.title)}</h3>` + c.paras.map(p => `<p>${esc(p)}</p>`).join('')).join('') +
       storyNamesUI() + (storyMsg ? `<p class="msg">${esc(storyMsg)}</p>` : '') +
       '<p class="sub">Dai un nome al tuo stato e alle tue città (nella Capitale, sotto «Altro»): la storia userà i tuoi nomi.</p>';
-    $('story').hidden = false;
+    $('story').hidden = false; DM.announce.hush();
     const inp = $('storyNameIn');
     if (inp) { inp.focus(); inp.select(); return; }
     if (!keep) { const x = $('story').querySelector('[data-storyx]'); if (x) x.focus(); }
@@ -1453,7 +1600,7 @@
   }
   document.addEventListener('click', e => {
     const st = $('story');
-    if (!st || st.hidden) return;
+    if (!st || st.hidden || clasClick(e)) return;
     const ed = e.target.closest('[data-storyname]'), sd = e.target.closest('[data-storysend]');
     if (ed) { storyEdit = +ed.dataset.storyname; storyMsg = ''; openStory(true); return; }
     if (sd) { storySend(sd); return; }
@@ -1468,7 +1615,7 @@
     resetModes();
     ui.sel = null; ui.selB = null; ui.group = null; ui.gshoot = false; ui.gLast = null;
     begin('turn');
-    ui.msg = DM.endTurn(G);
+    ui.msg = (DM.endTurn(G) || '') + turnNote();
     DM.FX.quick = false;
     if (DM.isBot(G, G.p)) focusBotHome(); else focus();
     return draw();
@@ -1511,6 +1658,20 @@
     const v = $('vp').getBoundingClientRect(), c = $('c').getBoundingClientRect(), px = c.left + x * ui.Z, py = c.top + y * ui.Z;
     if (px < v.left + 30 || px > v.right - 70 || py < v.top + 90 || py > v.top + v.height * .55) focus(x, y);
   }
+  // 👑 Regni: un bot assedia una persona (o si difende da lei): lo zoom si apre da solo sulla città, e alla fine si richiude.
+  // Chi lo chiude col dito non se lo vede riaprire in quel turno; con «Più veloce» si resta sulla mappa
+  let watch = null;
+  function siegeWatch(a) {
+    const X = a && a.x && a.x.siege !== undefined ? a.x : null;
+    if (!DM.zoomWatch || !DM.zoomState) return false;
+    if (watch && watch.mine && !DM.zoomState().on) watch = { off: true };   // l'ha chiuso chi gioca
+    if (!X || ui.botFast || !a.at || !localHumans().some(i => X.side.includes(i)) || (watch && watch.off)) { siegeWatchEnd(); return false; }
+    if (watch && watch.mine && watch.c !== X.siege) { DM.zoomClose(true); watch = null; }
+    const mine = DM.zoomWatch(a.at[0], a.at[1], a.msg);
+    watch = { mine: mine || !!(watch && watch.mine), c: X.siege };
+    return true;
+  }
+  function siegeWatchEnd() { if (watch && watch.mine) { if (DM.zoomState().on) DM.zoomClose(true); watch = null; } }
   function maybeBot() {
     if (!botNow() || botBusy || $('game').hidden) return;
     botBusy = true;
@@ -1537,10 +1698,12 @@
             if (r.done) break;
             const a = r.value;
             ui.msg = a.msg; ui.sel = null; ui.selB = null;
-            if (a.at && !ui.botFast && seenSpot(a.at)) showSpot(a.at);   // 🧪 Battaglia: la mappa non va dove chi guarda non vede
+            const sg = siegeWatch(a);
+            if (a.at && !ui.botFast && !sg && seenSpot(a.at)) showSpot(a.at);   // 🧪 Battaglia: la mappa non va dove chi guarda non vede
             await DM.FX.react(G, a.kind, before, a.x, render, a.msg);
-            await sleep(pause());
+            await sleep(sg ? pause() * 2 + 300 : pause());   // (l'assedio si guarda con calma)
           }
+          siegeWatchEnd(); watch = null;
           await whilePaused(live);
           if (live() && botNow()) { await endTurn(true); await sleep(pause()); }
         }
@@ -1548,6 +1711,7 @@
         ui.msg = 'Il bot si è bloccato: ' + e.message;
         if (live() && G.phase === 'play') await endTurn(true);   // per non fermare la partita
       } finally {
+        siegeWatchEnd(); watch = null;
         if (my === botSeq) { botBusy = false; DM.FX.quick = false; }
       }
       if (live()) { render(); maybeBot(); }
@@ -1762,7 +1926,7 @@
     G.cardsShown = shown;
     DM.applyLook(G);
     if (turn) { resetModes(); ui.sel = null; ui.selB = null; } else { ui.sel = sel ? DM.unitById(G, sel) || null : null; ui.selB = selB ? DM.siteById(G, selB) || null : null; }
-    ui.msg = msg || '';
+    ui.msg = (msg || '') + (turn ? turnNote() : '');
     if (turn && netMine(G.p) && !DM.isBot(G, G.p) && ['kit', 'cap', 'play'].includes(G.phase)) {   // tocca a me!
       DM.announce({ key: 'turno', now: true, icon: '🔔', ms: 2600, text: '<b>Tocca a te!</b>' + (G.phase === 'kit' ? ' Scegli il kit.' : G.phase === 'cap' ? ' Metti la tua Capitale.' : '') });
       if (DM.Sfx) DM.Sfx.play('secret');

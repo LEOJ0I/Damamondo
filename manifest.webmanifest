@@ -1,7 +1,7 @@
 {
   "name": "Damamondo",
   "short_name": "Damamondo",
-  "description": "Gioco di strategia da tavolo: costruisci città, porti e miniere, commercia, addestra truppe e conquista il mondo.",
+  "description": "Gioco di strategia: costruisci città, porti e miniere, commercia, addestra truppe e conquista il mondo.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",

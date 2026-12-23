@@ -43,7 +43,7 @@ test('Polvere da sparo: tabelle, nomi e materiali; tornando al normale tutto tor
 
 test('kit senza Aeroporto, Razzi creati nella Reggia, 5 tesori lontani dalle Reggie; salvata resta Polvere da sparo', () => {
   const G = pgame(2, 3);   // Navigatori
-  assert.deepEqual([G.players[0].res.S, G.players[0].res.R, G.players[0].res.K, G.players[0].res.N], [10, 5, 2, 4]);
+  assert.deepEqual([G.players[0].res.S, G.players[0].res.R, G.players[0].res.K, G.players[0].res.N, G.players[0].res.X], [5, 2, 1, 1, 1]);
   assert.ok(!G.sites.some(s => s.k === 'aer'));
   const cap = DM.capitalOf(G, 0); rich(cap);
   for (const k of ['S', 'R', 'K', 'P', 'B', 'C']) assert.match(DM.buy(G, cap, k), /creat/, k);
@@ -244,7 +244,7 @@ test('bot nella Polvere da sparo: con un Porto vicino alla Reggia compra il Vasc
 test('Macchina del tempo nella Polvere da sparo: 1812, 1860 e 1861 con Ussari e Cannoni, 8 mosse e spari, niente tesori, sempre', () => {
   assert.deepEqual(DM.SCENARIOS.filter(z => z.era === 'polvere').map(z => z.id), ['europa1756', 'europa1812', 'italia1860', 'secessione1861']);
   const rules = DM.polvereRulesHTML();
-  DM.SCENARIOS.filter(z => z.era === 'polvere').forEach(z => assert.ok(rules.includes('<b>' + z.short + '</b>'), 'le regole nominano ' + z.short));
+  DM.SCENARIOS.filter(z => z.era === 'polvere').forEach(z => assert.ok(rules.includes('<b>' + z.short + '.</b>'), 'le regole nominano ' + z.short));
   const G = DM.newScenario('europa1812', 0, 'normale', { era: true });
   assert.equal(DM.mode, 'polvere');
   assert.equal(DM.moveLimit(1), 8); assert.equal(DM.shotLimit(1), 8);

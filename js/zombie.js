@@ -336,26 +336,27 @@
 
   // ---- il capitolo delle regole (menu Regole) ----
   DM.zombieRulesHTML = function () {
-    const n = DM.fmtN, K = Zm.KITS[0], sp = v => String(v).replace('.', ',');
-    const table = (head, rows) => '<div class="tw"><table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
-      rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
-    let an = 0;
-    const art = (text, title) => `<p class="art"><b>Z.${++an}</b> ${title ? `<b>${title}.</b> ` : ''}${text}</p>`;
+    const { art, box, table, n, dec } = DM.ruleBook('Z'), K = Zm.KITS[0], Z = ZOMBIES, NE = DM.ZOMBIE_NEST, L = DM.ZOMBIE_LEVELS;
+    const W = lvl => { const w = DM.zombieWave(8, lvl), q = (v, one, many) => v + ' ' + (v === 1 ? one : many); return q(w.Z, 'Zombi', 'Zombi') + ', ' + q(w.R, 'Corridore', 'Corridori') + ' e ' + q(w.G, 'Gigante', 'Giganti'); };
     return '<section class="rule" id="regZ"><h3>🧟 Modalità Zombie</h3>' +
-      art('Si gioca da soli contro gli zombi, su una mappa generata (senza mappe segrete). Valgono le regole di Damamondo, con le differenze di questo capitolo. Vince chi resiste più ondate: il gioco ricorda il record per ogni livello (Facile, Normale, Difficile).', 'Che cos’è') +
-      art(`Un solo kit, "Sopravvissuto": la Capitale, ${n(K.money)} soldi, ${K.S} Soldati e ${K.T} Carrarmato.`, 'Kit') +
-      art(`Le tane degli zombi (vita ${n(DM.ZOMBIE_NEST.hp)}) nascono lontano dalla Capitale, dove gli zombi possono arrivare a piedi: 3 all'inizio, 4 dall'ondata 10, 5 dall'ondata 20. Chi distrugge una tana riceve ${n(DM.ZOMBIE_NEST.bounty)} soldi; dopo ${DM.ZOMBIE_NEST.regrow} giri ne nasce un'altra.`, 'Tane') +
-      art('A ogni giro, dopo il turno del giocatore, dalle tane esce un\'ondata: Zombi (1 + metà del numero dell\'ondata), Corridori dall\'ondata 4, Giganti dall\'ondata 6 e, ogni 10 ondate, il Boss (15.000 di vita all\'ondata 10, 30.000 alla 20…). Con il livello Facile gli zombi sono il 70%, con Difficile il 140%. Quando il Boss cade, le tane si fermano per un giro.', 'Ondate') +
-      art('Ogni zombi va verso la truppa o l\'edificio del giocatore più vicino e lo colpisce quando ci arriva. Gli zombi camminano solo sulla terra; fiumi e laghi li attraversano a guado, a metà velocità. Le mura li fermano (e le colpiscono), le mine scoppiano.', 'Movimento') +
-      art('Zombi e Corridori colpiscono gli Elicotteri quando li raggiungono (gli Elicotteri volano bassi per sparare). Giganti e Boss lanciano sassi agli Elicotteri fino a ' + DM.ZOMBIE_ROCK + ' cm, invece di camminare. Un Elicottero abbattuto non diventa zombi.', 'Elicotteri') +
-      art('Un Soldato ucciso da uno zombi si rialza come Zombi; un Carrarmato distrutto da uno zombi si rialza come Gigante.', 'Contagio') +
-      table(['Zombi', 'Vita', 'Danno', 'Portata (cm)', 'Velocità (cm)', 'Soldi se lo uccidi'], 'ZRGB'.split('').map(k => { const t = ZOMBIES[k]; return [t.name, n(t.hp), n(t.dmg) + (t.siege ? ' (doppio sugli edifici)' : ''), sp(t.range), sp(t.land.P), n(t.bounty)]; })) +
-      art(`Si compra solo con i soldi, che si spostano all'istante tra le città del giocatore. La Capitale rende ${n(DM.ZOMBIE_INCOME.cap)} soldi a ogni giro; ogni zombi ucciso ne vale un po'. Non ci sono Banco, miniere e materiali.`, 'Soldi') +
-      art('Non si possono comprare Città, solo Accampamenti (per schierare le truppe più lontano), che non diventano Città: la Capitale è unica. Quando la Capitale cade, la partita è finita.', 'Capitale unica') +
+      art('Sei da solo contro gli zombi, su una mappa generata (senza mappe segrete). Conta quante ondate resisti: il gioco si ricorda il tuo record per ogni livello, Facile, Normale e Difficile. Valgono le regole di Damamondo, tranne dove questo capitolo dice altro.', 'Che cos’è') +
+      art(`Il kit è uno solo, «Sopravvissuto»: la Capitale, ${n(K.money)} soldi, ${K.S} Soldati e ${K.T} Carrarmato.`, 'Kit') +
+      art(`Cominci con ${moveLimit(1)} mosse e ${shotLimit(1)} spari a turno. Guadagni una mossa ogni 10 ondate e uno sparo ogni 5.`, 'Mosse e spari') +
+      art('Se cade la Capitale la partita è finita. Città nuove non ne puoi fare: compri solo Accampamenti, per schierare le truppe più lontano, e non si trasformano in Città.', 'Una sola Capitale') +
+      '<h4>Gli zombi</h4>' +
+      art(`Escono dalle tane, che nascono lontano dalla Capitale, dove possono arrivare da te a piedi. Sono 3 all’inizio, 4 dall’ondata 10 e 5 dall’ondata 20, con ${n(NE.hp)} di vita ciascuna. Se ne distruggi una prendi ${n(NE.bounty)} soldi, però dopo ${NE.regrow} giri ne nasce un’altra.`, 'Le tane') +
+      art(`A ogni giro, finito il tuo turno, arriva un’ondata. Gli Zombi sono 1 più la metà del numero dell’ondata; dalla 4 si aggiungono i Corridori, dalla 6 i Giganti. Ogni 10 ondate c’è il Boss, con ${n(Z.B.hp)} di vita all’ondata 10, ${n(Z.B.hp * 2)} alla 20 e così via; quando lo abbatti, le tane si fermano per un giro. Al livello Facile gli zombi sono il ${Math.round(L.facile * 100)}% del Normale, al Difficile il ${Math.round(L.difficile * 100)}%.`, 'Le ondate') +
+      box('ex', `All’ondata 8, a livello Normale, escono ${W('normale')}. A livello Difficile sono ${W('difficile')}.`) +
+      table(['Zombi', 'Vita', 'Danno', 'Portata (cm)', 'Velocità (cm)', 'Soldi se lo uccidi'], 'ZRGB'.split('').map(k => { const t = Z[k]; return [t.name, n(t.hp), n(t.dmg) + (t.siege ? ' (doppio sugli edifici)' : ''), dec(t.range), dec(t.land.P), n(t.bounty)]; })) +
+      art(`Ogni zombi va verso la tua truppa o il tuo edificio più vicino e lo colpisce appena ci arriva. Cammina solo sulla terra, ma fiumi e laghi li attraversa a guado, a metà velocità. I terreni difficili lo rallentano poco: uno Zombi fa ${dec(Z.Z.land.P)} cm in Pianura, ${dec(Z.Z.land.M)} in Montagna e ${dec(Z.Z.land.A)} in Alta montagna. Le tue mura lo fermano finché non le butta giù, e le mine gli scoppiano sotto i piedi.`, 'Come si muovono') +
+      art('Un Soldato ucciso da uno zombi si rialza come Zombi, un Carrarmato come Gigante.', 'Contagio') +
+      art(`Zombi e Corridori arrivano anche agli Elicotteri, che per sparare volano bassi. Giganti e Boss, se ne hanno uno entro ${DM.ZOMBIE_ROCK} cm, invece di camminare gli tirano un sasso. Un Elicottero abbattuto non diventa zombi.`, 'Elicotteri') +
+      '<h4>Soldi e difese</h4>' +
+      art(`Paghi tutto in soldi: Banco, miniere e materiali non ci sono. La Capitale ne rende ${n(DM.ZOMBIE_INCOME.cap)} a ogni giro, il resto lo guadagni uccidendo zombi e distruggendo tane. I soldi passano istantaneamente dalla Capitale agli Accampamenti e viceversa.`, 'I soldi') +
       table(['Cosa', 'Prezzo'], Object.keys(Zm.COST).map(k => [k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k), n(Zm.COST[k][0].m)])) +
-      art(`Mosse e spari: ${moveLimit(1)} mosse (una in più ogni 10 ondate) e ${shotLimit(1)} spari (uno in più ogni 5 ondate). La Bomba colpisce tutto entro ${sp(Zm.BOMB.bomba.area)} cm dal punto toccato, senza radioattività.`, 'Mosse e spari') +
-      art(`Si possono avere al massimo ${DM.ZOMBIE_MINES} mine posate insieme. Il congelamento ferma Zombi e Corridori per 2 giri, ma Giganti e Boss (troppo grossi) solo per 1.`, 'Mine e congelamento') +
-      art('Trofeo Ultimo umano: superare 100 ondate con il livello Normale o Difficile.', 'Trofeo') +
+      art(`Contro le orde la Bomba è diversa: colpisce tutto entro ${dec(Zm.BOMB.bomba.area)} cm dal punto che tocchi, senza lasciare radioattività.`, 'Bomba') +
+      art(`Sulla mappa puoi avere al massimo ${DM.ZOMBIE_MINES} mine insieme. Il Congelamento ferma Zombi e Corridori per 2 giri, ma Giganti e Boss sono troppo grossi e restano fermi per 1 solo.`, 'Mine e Congelamento') +
+      art('Se superi 100 ondate a livello Normale o Difficile vinci il trofeo «Ultimo umano».', 'Trofeo') +
       '</section>';
   };
 

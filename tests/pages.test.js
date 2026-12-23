@@ -13,12 +13,43 @@ test('regole.html e i file per le AI sono aggiornati con le regole del gioco', (
 
 test('le pagine dicono chiaramente cos’è Damamondo e contengono le regole', () => {
   const out = build();
-  assert.match(out['llms.txt'], /^# Damamondo\n\n> Damamondo è un gioco di strategia da tavolo/);
+  assert.match(out['llms.txt'], /^# Damamondo\n\n> Damamondo è un gioco di strategia per 2 o più giocatori/);
   assert.match(out['llms.txt'], /non è il gioco della campana/);
   assert.match(out['llms.txt'], /\(https:\/\/leoj0i\.github\.io\/Damamondo\/regole\.html\)/);
   assert.match(out['llms-full.txt'], /## 5\. Eserciti e flotte/);
-  assert.match(out['llms-full.txt'], /Soldato \| 1\.5 \| 70 \| 100 \| 1\.5/);
+  assert.match(out['llms-full.txt'], /Soldato \| 1,5 \| 70 \| 100 \| 1,5/);
   assert.doesNotMatch(out['llms-full.txt'], /<[a-z]|undefined|NaN/);
   assert.match(out['regole.html'], /<title>Regole di Damamondo/);
   assert.equal((out["regole.html"].match(/<section class="rule"/g) || []).length, 17);
+});
+
+test('nel sito ci sono solo le regole digitali: niente carta, righello, perline o PDF', () => {
+  const out = build();
+  const PAPER = /da tavolo|sul tavolo|(?<!scritti )sulla carta|su carta|righell|perlin|fogliett|fogli A4|cartone|Patafix|Hama|segnalin|\.pdf/i;
+  const files = { ...Object.fromEntries(['regole.html', 'llms.txt', 'llms-full.txt'].map(f => [f, out[f]])),
+    ...Object.fromEntries(['index.html', 'manifest.webmanifest', 'README.md'].map(f => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')])) };
+  for (const [name, text] of Object.entries(files)) assert.doesNotMatch(text, PAPER, name);
+  assert.deepEqual(fs.readdirSync(ROOT).filter(f => f.endsWith('.pdf')), []);
+});
+
+test('il regolamento normale: rimandi giusti e solo le truppe della modalità normale', () => {
+  build();   // carica le regole
+  const DM = globalThis.DM, html = DM.rulesHTML();
+  // ogni «art. 7.5» e «cap. 8, «Strade»» esiste davvero
+  const arts = {}; for (const m of html.matchAll(/<b>(\d+\.\d+)<\/b> <b>(.*?)\.<\/b>/g)) arts[m[1]] = m[2];
+  const refs = Object.fromEntries([...html.matchAll(/art\. (\d+\.\d+)/g)].map(m => [m[1], arts[m[1]]]));
+  assert.deepEqual(refs, { '7.5': 'Capitale distrutta', '11.4': 'Cessione', '2.5': 'Riserva e schieramento', '3.2': 'Cosa puoi fare', '2.2': 'Scelta del kit', '13.7': 'Area radioattiva' });
+  assert.match(html, /cap\. 8, «Strade»/); assert.match(html, /<h3>8\. Edifici e armi<\/h3>[\s\S]*<h4>Strade<\/h4>/);
+  // le truppe di altre epoche e quelle ancora in prova non ci sono
+  DM.setMode('normale');
+  const mine = new Set(DM.TROOP_KEYS.split('').map(k => DM.TROOPS[k].name));
+  const other = new Set(Object.values(DM.TROOPS).map(t => t.name));
+  for (const m of ['antica', 'medioevo', 'polvere']) { DM.setMode(m); DM.TROOP_KEYS.split('').forEach(k => other.add(DM.TROOPS[k].name)); }
+  DM.setMode('normale');
+  const text = html.replace(/<[^>]+>/g, ' ');
+  for (const name of other) if (!mine.has(name)) assert.ok(!new RegExp('(^|[^A-Za-zÀ-ù])' + name + '([^A-Za-zÀ-ù]|$)').test(text), 'nel regolamento normale c’è ' + name);
+  // nelle epoche il capitolo dice chi non arriva oltre le mura
+  assert.match(DM.anticaRulesHTML(), /Dietro le mura\.<\/b> Chi combatte <b>corpo a corpo<\/b> \(Spadaccino, Legionario, Cavaliere ed Elefante\)[\s\S]*Catapulta/);
+  assert.match(DM.medioevoRulesHTML(), /corpo a corpo<\/b> \(Fante e Cavaliere in armatura\)[\s\S]*\(Trabucco e Ariete\)/);
+  assert.match(DM.polvereRulesHTML(), /corpo a corpo<\/b> \(Ussaro\)[\s\S]*\(Cannone\)/);
 });

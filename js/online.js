@@ -20,10 +20,10 @@
   const QUICK = DM.QUICK_CHAT = ['Ciao! 👋', 'Pronto! 👍', 'Dai, inizia! ▶️', 'Aspetta un attimo ⏳', 'Buona fortuna! 🍀', 'Ok!', 'Bella mossa! 👏', 'Ops! 😅', '😀', '😂', '😎', '🤖', '🔥', '🏆'];
   const labOn = () => !!(DM.Prefs && DM.Prefs.get('lab'));   // 🧪 il Laboratorio (Impostazioni) acceso
   const cleanSeed = v => String(v == null ? '' : v).replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 15);
-  const OPTS = { isl: [0, 2], hum: [0, 4], temp: [0, 4], comp: [0, 4], evt: [0, 1], tmr: [0, 3], dip: [0, 1], sto: [0, 1] };   // opzioni della mappa (min, max)
+  const OPTS = { isl: [0, 2], hum: [0, 4], temp: [0, 4], comp: [0, 4], evt: [0, 1], tmr: [0, 3], dip: [0, 1], sto: [0, 1], g7: [0, 1] };   // opzioni della mappa (min, max)
   const OPT_NAMES = { isl: ['Isole', ['Poche', 'Medie', 'Tante']], hum: ['Umidità', ['Bassa', 'Medio bassa', 'Media', 'Medio alta', 'Alta']], temp: ['Temperatura', ['Calda', 'Medio calda', 'Media', 'Medio fredda', 'Fredda']],
     comp: ['Varietà dei biomi', ['Semplicissima', 'Semplice', 'Media', 'Estrema', 'Estremissima']], evt: ['Eventi', ['No', 'Sì']],
-    tmr: ['⏱️ Tempo per turno', ['Nessuno', '1 minuto', '2 minuti', '5 minuti']], dip: ['🧪 Guerra e pace', ['No', 'Sì']], sto: ['🧪 📜 Scrivi la storia', ['No', 'Sì']] };
+    tmr: ['⏱️ Tempo per turno', ['Nessuno', '1 minuto', '2 minuti', '5 minuti']], dip: ['🧪 Guerra e pace', ['No', 'Sì']], sto: ['🧪 📜 Scrivi la storia', ['No', 'Sì']], g7: ['🧪 Mappa', ['Quella di prima', 'Nuova']] };
   const TIMER_MIN = DM.NET_TIMER_MIN = [0, 1, 2, 5];   // il tempo per turno (minuti); nello schieramento di Battaglia e Assedio il doppio
   const TIMER_WARN = 30000;         // negli ultimi 30 secondi il tempo diventa rosso (e suona una volta)
   DM.NET_OPTS = OPT_NAMES;
@@ -419,7 +419,7 @@
         const code = newCode();
         try {
           await net().host(PREFIX + code, c => this.welcome(c));
-          this.room = { code, mode: 'normale', np: 2, opts: { isl: 1, hum: 2, temp: 2, comp: 2, evt: 1, tmr: 2 }, seats: [{ kind: 'host', name: me.code ? me.name : 'Giocatore 1', title: this.whoFrom(me).title, look: me.code ? me.look : null }, { kind: 'open' }] };
+          this.room = { code, mode: 'normale', np: 2, opts: { isl: 1, hum: 2, temp: 2, comp: 2, evt: 1, tmr: 2, g7: 1 }, seats: [{ kind: 'host', name: me.code ? me.name : 'Giocatore 1', title: this.whoFrom(me).title, look: me.code ? me.look : null }, { kind: 'open' }] };
           this.tips = [];
           this.seat = 0; this.status = ''; this.changed();
           return code;
@@ -465,6 +465,7 @@
       if (m.t === 'side' && !this.inGame) this.pickSide(k.seat, +m.v);
       if (m.t === 'say') this.post(k.seat, m, m.to);
       if (m.t === 'st' && this.inGame && this.lastP === k.seat) this.gotState(m, c.peer);   // solo chi era di turno può mandare la partita
+      if (m.t === 'tmx' && this.inGame && (m.key === this.tmKey || m.key === this.tmPrev) && typeof m.key === 'string' && +m.key.split(':')[1] === k.seat) this.tmTell(m.key);
       if (m.t === 'ans' && this.inGame) this.gotAnswer(+m.id, k.seat, !!m.yes);
     },
     gone(c, quit) {
@@ -650,7 +651,7 @@
       if (k === 'mode' && v === 'classico' && !(DM.Secrets && DM.Secrets.hasOrig())) return;
       if (k === 'scen' && scenById(v) && scenById(v).lab && !labOn()) return;
       if (k === 'mode' && v === 'regni' && !labOn()) return;
-      if (/^bat:/.test(k) && !labOn()) return;   // 🧪 Battaglia e Assedio solo col Laboratorio del capo
+      if (/^(bat:|opt:g7)/.test(k) && !labOn()) return;   // 🧪 Battaglia e Assedio solo col Laboratorio del capo
       this.tips = this.tips.filter(t => !(t.from === from && t.k === k)).concat([{ id: ++this.tipId, from, k, v }]).slice(-6);
       if (DM.Sfx) DM.Sfx.play('select');
       const t = this.tips[this.tips.length - 1], who = this.room.seats[from] ? this.room.seats[from].name : 'Un amico';
@@ -730,6 +731,7 @@
       const o = R.opts, cl = R.mode === 'classico';
       const opts = cl ? { isl: o.isl, mode: 'classico' } : { isl: o.isl, hum: o.hum, temp: o.temp, comp: o.comp };
       if (!cl && o.evt) opts.events = 1;
+      if (R.lab && o.g7) opts.gen = 7;   // 🧪 la mappa nuova (js/mappa7.js), col Laboratorio del capo
       if (R.mode === 'antica' || R.mode === 'medioevo' || R.mode === 'polvere') opts.mode = R.mode;   // le epoche (Antichità, Medioevo, Polvere da sparo)
       let G = null, special = false;
       // il numero scelto nella stanza; le mappe segrete (e quella del simbolo) però si trovano da soli, in Locale:
@@ -748,8 +750,8 @@
         if (s.kind === 'bot') { DM.setBot(G, i, s.lvl); G.looks.push(null); return; }
         G.names[i] = s.name; G.looks.push(s.look || null);
       });
+      if (R.lab && o.regni) G.regni = 1;   // 🧪 👑 Regni (prima della pace: lì i bot cominciano in pace)
       if (R.lab) { DM.dipSetup(G); DM.storySetup(G); }   // 🧪 col Laboratorio del capo: guerra e pace e la Storia ci sono sempre
-      if (R.lab && o.regni) G.regni = 1;   // 🧪 👑 Regni
       this.launch(G, special);
     },
     // 🧪 Battaglia e Assedio: il campo viene dalla grandezza e dal numero (niente mappe segrete: lì non ci sono)
@@ -897,6 +899,7 @@
       this.lastNet = s; this.lastP = G.p;
       const cards = (G.cardsShown || []).filter(c => !c.net);
       cards.forEach(c => { c.net = 1; });
+      if (G.pm && G.pm.x) msg = String(msg || '').split(G.pm.x).join('');   // 👑 le notizie di inizio turno le legge solo il padrone
       const m = { t: 'st', s, msg: String(msg || ''), cards: cards.map(c => ({ deck: c.deck, title: c.title, text: c.text, result: c.result || '' })) };
       this.sendGame(m, '');
     },
@@ -1012,7 +1015,7 @@
       const key = this.tmKeyOf(G), ms = this.tmMs(G), s = this.room.seats[G.p];
       const timed = !!(key && ms && s && (s.kind === 'peer' || s.kind === 'host'));   // i bot non hanno il tempo
       if (key === this.tmKey && timed === !!this.tmEnd) return;
-      this.tmKey = key; this.tmEnd = timed ? Date.now() + ms : 0; this.tmWarned = false; this.tmSent = 0;
+      this.tmPrev = this.tmKey; this.tmKey = key; this.tmEnd = timed ? Date.now() + ms : 0; this.tmWarned = false; this.tmSent = 0;
       this.tmSend();
       this.tmTick();
     },
@@ -1039,15 +1042,23 @@
       else if (this.role === 'host') {   // tocca a un amico: gli si dice di finire il turno
         const k = Object.values(this.conns).find(z => z.seat === G.p);
         if (k) k.c.send({ t: 'tmout', key: this.tmKey });
-        if (k && this.tmTold !== this.tmKey) { this.tmTold = this.tmKey; this.tell('⏱️', '<b>' + esc(G.names[G.p]) + '</b>: tempo scaduto, il turno passa.'); }
+        if (k) this.tmTell(this.tmKey);
       }
+    },
+    // capo: l'avviso per tutti che il tempo di un amico è scaduto (una volta per turno)
+    tmTell(key) {
+      if (this.tmTold === key) return;
+      this.tmTold = key;
+      this.tell('⏱️', '<b>' + esc(DM.game.names[+key.split(':')[1]]) + '</b>: tempo scaduto, il turno passa.');
     },
     // il mio tempo è finito: le mosse fatte restano, il turno passa
     tmExpire() {
       const G = DM.game;
       if (!G || G.p !== this.seat || this.tmKeyOf(G) !== this.tmKey || !DM.netEndTurn) return;
-      const name = G.names[G.p];
-      if (DM.netEndTurn() && this.role === 'host') this.tell('⏱️', '<b>' + esc(name) + '</b>: tempo scaduto, il turno passa.');   // (per un amico l'avviso lo manda il capo)
+      const name = G.names[G.p], key = this.tmKey;
+      if (!DM.netEndTurn()) return;
+      if (this.role === 'host') this.tell('⏱️', '<b>' + esc(name) + '</b>: tempo scaduto, il turno passa.');
+      else if (this.hostConn) this.hostConn.send({ t: 'tmx', key });   // l'avviso per tutti lo manda il capo (che magari non se n'è ancora accorto)
     },
 
     // ---- uscire (capo: la stanza si chiude) ----

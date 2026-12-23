@@ -329,7 +329,8 @@
   const endTurn0 = DM.endTurn;
   DM.endTurn = function (G) {
     const r = endTurn0.apply(this, arguments);
-    return G && G.regni && G.phase === 'play' ? r + DM.seaTurn(G, G.p) : r;
+    if (G && G.regni && G.phase === 'play') DM.tellOnly(G, G.p, DM.seaTurn(G, G.p));   // lo legge solo il padrone (js/alliance.js)
+    return r;
   };
   // per lo schermo: che mare c'è qui
   DM.seaText = function (G, x, y) {

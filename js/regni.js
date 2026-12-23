@@ -65,8 +65,12 @@
     pts(f.x, f.y, f.w, f.h, f.a, 6).forEach(p => { d = Math.min(d, segDist(p[0], p[1], q)); });
     return d;
   }
+  // il segmento passa a meno di t dal rettangolo? (prima un conto veloce, per non provare punto per punto le strade lontane)
+  const segNear = (f, q, t) => segDist(f.x, f.y, q) < t + Math.hypot(f.w, f.h) / 2 + 1e-6 && segRectDist(f, q) < t;
+  DM.segNear = segNear;
   // due rettangoli girati si toccano? (assi separatori)
   function overlap(A, B, gap) {
+    if (Math.hypot(A.x - B.x, A.y - B.y) > (Math.hypot(A.w + gap, A.h + gap) + Math.hypot(B.w + gap, B.h + gap)) / 2 + 1e-6) return false;   // lontani
     const corners = R => pts(R.x, R.y, R.w + gap, R.h + gap, R.a, 1);
     const ca = corners(A), cb = corners(B);
     for (const R of [A, B]) for (const ang of [R.a, R.a + Math.PI / 2]) {
@@ -119,7 +123,7 @@
   DM.fieldLinked = function (G, f) {
     if (!f.w) f = DM.fieldRect(f);
     const o = f.o, L = DM.FIELD_LINK;
-    if (roadSegs(G, o).some(q => segRectDist(f, q) <= L)) return true;
+    if (roadSegs(G, o).some(q => segNear(f, q, L + 1e-9))) return true;
     return G.sites.some(s => s.o === o && rectDist(f, s.x, s.y) - siteR(s) <= L);
   };
   // si può mettere qui? → { err } oppure { linked, food }
@@ -152,8 +156,8 @@
     }
     const s = G.sites.find(z => !(CITY_IN[z.k] && !F.sea) && rectDist(f, z.x, z.y) < siteR(z) + .02);
     if (s) return { err: 'Troppo vicino a ' + (s.o === G.p ? 'un tuo edificio' : 'un edificio') + ' (' + DM.nameOf(s.k) + ').' };
-    if (roadSegs(G).some(q => segRectDist(f, q) < .045)) return { err: 'Così copri la strada: spostalo un po’.' };
-    if ((G.bridges || []).concat(G.walls || []).some(r => segRectDist(f, [r.x1, r.y1, r.x2, r.y2]) < .05)) return { err: 'Così copri un ponte o un muro: spostalo un po’.' };
+    if (roadSegs(G).some(q => segNear(f, q, .045))) return { err: 'Così copri la strada: spostalo un po’.' };
+    if ((G.bridges || []).concat(G.walls || []).some(r => segNear(f, [r.x1, r.y1, r.x2, r.y2], .05))) return { err: 'Così copri un ponte o un muro: spostalo un po’.' };
     const other = (G.fields || []).find(z => z !== skip && overlap(f, Object.assign({ w: DM.FIELD[z.k].w, h: DM.FIELD[z.k].h }, z), .01));
     if (other) return { err: 'C’è già ' + (other.k === 'campo' ? 'un Campo' : other.k === 'reti' ? 'una Rete' : 'un Allevamento') + ': spostalo un po’.' };
     const food = DM.fieldFood(G, k, x, y, G.p);
@@ -196,10 +200,10 @@
     const s = cityAt(G, f.x, f.y, G.p) || {};
     const mx = DM.FIELD[k].max, nk = (G.fields || []).filter(z => z.k === k && z.c === s.id && z !== skip).length;
     if (mx && nk >= mx) { const F = DM.FIELD[k]; return { err: mx === 1 ? 'Questa città ha già ' + (F.fem ? 'la sua ' : 'il suo ') + F.name + (F.fem ? ' (una per città).' : ' (uno per città).') : 'Questa città ha già ' + mx + ' ' + (F.pl || F.name) + ' (il massimo).' }; }
-    if (roadSegs(G).some(q => segRectDist(f, q) < .04)) return { err: 'Così copri la strada: spostalo un po’.' };
+    if (roadSegs(G).some(q => segNear(f, q, .04))) return { err: 'Così copri la strada: spostalo un po’.' };
     const other = (G.fields || []).find(z => z !== skip && overlap(f, DM.fieldRect(z), .008));
     if (other) return { err: 'C’è già ' + (isCityB(other.k) ? (DM.FIELD[other.k].fem ? 'la ' : 'il ') + DM.FIELD[other.k].name : other.k === 'campo' ? 'un Campo' : 'un Allevamento') + ': spostalo un po’.' };
-    if ((G.walls || []).some(w => segRectDist(f, [w.x1, w.y1, w.x2, w.y2]) < .02)) return { err: 'Così copri le mura: spostalo un po’.' };
+    if ((G.walls || []).some(w => segNear(f, [w.x1, w.y1, w.x2, w.y2], .02))) return { err: 'Così copri le mura: spostalo un po’.' };
     return null;
   }
   // ======== 🏛️ il Municipio (17 dicembre): arriva gratis con la città; dove lo sposti, la piazza lo segue ========
@@ -416,6 +420,13 @@
       for (let x = -w / 2 + .014; x < w / 2 - .008; x += .008) { g.beginPath(); g.moveTo(x, -h / 2 + .008); g.lineTo(x, -h / 2 + .022); g.stroke(); }   // le sbarre
       g.fillStyle = col; g.fillRect(w / 2 - .016, -h / 2, .016, .016);   // la torretta
       g.strokeStyle = '#2f3134'; g.lineWidth = .003; g.strokeRect(-w / 2, -h / 2, w, h);
+    } else if (k === 'tempio') {   // 🕯️ la scalinata, le colonne bianche e il tetto col colore del giocatore
+      g.fillStyle = '#cfc7b4'; g.fillRect(-w / 2, -h / 2, w, h);
+      g.fillStyle = '#e9e3d3'; g.fillRect(-w / 2 + .006, -h / 2 + .012, w - .012, h - .022);
+      g.fillStyle = '#8d8574'; for (let i = 0; i < 5; i++) g.fillRect(-w / 2 + .01 + i * (w - .025) / 4, -h / 2 + .02, .005, h - .034);   // le colonne
+      g.fillStyle = col; g.beginPath(); g.moveTo(-w / 2, -h / 2 + .018); g.lineTo(0, -h / 2 - .004); g.lineTo(w / 2, -h / 2 + .018); g.closePath(); g.fill();   // il tetto
+      g.fillStyle = '#ffd76a'; g.beginPath(); g.arc(0, -h / 2 + .01, .004, 0, 7); g.fill();   // la luce
+      g.strokeStyle = '#5a5344'; g.lineWidth = .0025; g.strokeRect(-w / 2, -h / 2, w, h);
     } else if (k === 'patibolo') {   // ⚖️ un palco di legno con la scaletta e il drappo del giocatore
       g.fillStyle = '#8a5a3a'; g.fillRect(-w / 2, -h / 2, w, h);
       g.strokeStyle = '#5a3a22'; g.lineWidth = .002;
@@ -658,7 +669,7 @@
           const before = s.pop;
           s.pop = Math.max(Math.round(POP(s.k) * FD.minPop), Math.round(s.pop * (1 - FD.lose)));
           s.fame = 1; delete s.grew;
-          if (before > s.pop) msgs.push('🍞 Fame a ' + (s.name || DM.nameOf(s.k)) + ': ' + DM.fmtN(before - s.pop) + ' abitanti in meno.');
+          if (before > s.pop) { msgs.push('🍞 Fame a ' + (s.name || DM.nameOf(s.k)) + ': ' + DM.fmtN(before - s.pop) + ' abitanti in meno.'); DM.cityNews(G, s, '🍞 C’è fame: ' + DM.fmtN(before - s.pop) + ' abitanti in meno.'); }
         } else {
           delete s.fame;
           const lim = DM.popLimit(G, s);   // 🏘️ il limite degli abitanti (i Quartieri); chi è già sopra non perde nessuno
@@ -690,7 +701,7 @@
       const g = need > 0 ? Math.floor(have / need) : 99, main = n.sites.find(s => s.k === 'cap') || n.sites[0];
       if (g < 6 + w) msgs.push('❄️ Mancano ' + w + (w === 1 ? ' giro' : ' giri') + ' all’inverno: la scorta di ' + (main.name || DM.nameOf(main.k)) + ' basta per ' + g + (g === 1 ? ' giro' : ' giri') + '.');
     });
-    if (seasonOf(G) !== seasonOf(G, (G.round || 1) - 1) && G.p === o && o === G.players.findIndex(q => !q.out)) msgs.unshift(DM.regniDate(G).icon + ' Comincia l’' + (seasonOf(G) === 'est' ? 'estate' : seasonOf(G) === 'aut' ? 'autunno' : seasonOf(G) === 'inv' ? 'inverno' : 'primavera') + '.');
+    if (seasonOf(G) !== seasonOf(G, (G.round || 1) - 1) && G.p === o) msgs.unshift(DM.regniDate(G).icon + ' Comincia l’' + (seasonOf(G) === 'est' ? 'estate' : seasonOf(G) === 'aut' ? 'autunno' : seasonOf(G) === 'inv' ? 'inverno' : 'primavera') + '.');
     if (DM.isBot && DM.isBot(G, o)) botFarm(G, o);
     return msgs.length ? ' ' + msgs.join(' ') : '';
   };
@@ -812,31 +823,53 @@
     return k ? Math.max(.05, Math.round(v * k * 100) / 100) : v;
   };
 
-  // i bot mettono campi vicino alle loro città, finché non bastano (2 a turno al massimo)
+  // i bot mettono campi vicino alle loro città, finché non bastano (2 a turno, di più con più città o se manca il cibo).
+  // Quanti: quelli di base (8 la Capitale, 4 una Città) e poi quelli che servono a tutta la gente e alle truppe
   // un bot mette un edificio nella sua città (se ha i soldi e trova il posto)
   function botCity(G, s, k) {
+    if (s.nb && s.nb[k] > G.round) return false;   // poco fa non c'era posto: si riprova tra qualche giro
     for (let r = PLAZA[s.k] + .07; r < DM.cityR(s, G) - .05; r += .03) for (let i = 0; i < 16; i++) {
       const a = i / 16 * Math.PI * 2 + r * 7, x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r;
       if (DM.fieldCheck(G, k, x, y, 0).err) continue;
       return !DM.placeField(G, k, x, y, 0).err;
     }
+    s.nb = Object.assign({}, s.nb, { [k]: G.round + 4 });
     return false;
   }
+  DM.botCityPut = botCity;   // lo usa anche js/botregni.js
   function botFarm(G, o) {
     const target = { cap: 8, citta: 4 };
-    let placed = 0;
-    G.sites.filter(s => s.o === o && target[s.k]).forEach(s => {
+    let placed = 0, tries = 500;   // al massimo 500 prove a turno: sul telefono il turno deve restare veloce
+    const list = G.sites.filter(s => s.o === o && target[s.k]);
+    // un Campo dà in media 14 t a giro (nell'anno intero)
+    const eat = G.sites.reduce((t, s) => t + (s.o === o && s.pop ? needOf(s) : 0), 0) + G.units.filter(u => u.o === o).length * FD.troop;
+    const lack = Math.max(0, Math.ceil(eat / 14) - (G.fields || []).filter(f => f.o === o && !isCityB(f.k)).length);
+    const most = 2 + Math.floor(list.length / 3) + Math.min(3, Math.floor(lack / 4));
+    for (let i = G.round % Math.max(1, list.length); i > 0; i--) list.push(list.shift());   // ogni giro comincia da una città diversa
+    list.forEach(s => {
+      if (placed >= most || s.nf > G.round) return;   // qui non c'era posto: si riprova tra qualche giro
       const have = (G.fields || []).filter(f => f.o === o && !isCityB(f.k) && Math.hypot(f.x - s.x, f.y - s.y) < siteR(s) + 1).length;
-      if (have >= target[s.k]) { if (!placed && !DM.cityHas(G, s, 'granaio') && botCity(G, s, 'granaio')) placed++; return; }   // poi la Dispensa
+      const want = target[s.k] + Math.min(8, lack);
+      if (have >= want) { if (placed < most && !DM.cityHas(G, s, 'granaio') && botCity(G, s, 'granaio')) placed++; return; }   // poi la Dispensa
       const R = siteR(s), k = have % 4 === 3 ? 'reti' : have % 3 === 2 ? 'all' : 'campo';
-      for (let r = R + .15; r < R + .9 && placed < 2; r += .06) for (let i = 0; i < 20 && placed < 2; i++) {
-        const a = i / 20 * Math.PI * 2 + r * 5, x = s.x + Math.cos(a) * r, y = s.y + Math.sin(a) * r, ang = DM.fieldAngle(G, x, y);
+      let poor = 0;
+      const spots = [];
+      for (let r = R + .15; r < R + .9; r += .06) for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2 + r * 5; spots.push([s.x + Math.cos(a) * r, s.y + Math.sin(a) * r]); }
+      // manca cibo: anche intorno alle Miniere e agli Accampamenti collegati, lungo le strade
+      if (lack) DM.roadLinked(G, s).filter(z => z.par === undefined && !target[z.k]).sort((p, q) => Math.hypot(p.x - s.x, p.y - s.y) - Math.hypot(q.x - s.x, q.y - s.y)).slice(0, 6)
+        .forEach(z => { for (let r = .22; r < .45; r += .07) for (let i = 0; i < 8; i++) spots.push([z.x + Math.cos(i * .785 + r * 9) * r, z.y + Math.sin(i * .785 + r * 9) * r]); });
+      for (const [x, y] of spots) {
+        if ((k !== 'reti' && DM.terrAt(G, x, y) !== o) || (G.fields || []).some(f => rectDist(DM.fieldRect(f), x, y) === 0)) continue;   // si vede subito che non va
+        if (tries-- <= 0) return;
+        const ang = DM.fieldAngle(G, x, y);
         let k2 = k, c = DM.fieldCheck(G, k, x, y, ang);
         if (c.err && k === 'reti') c = DM.fieldCheck(G, k2 = 'campo', x, y, ang);
         if (c.err && k2 === 'campo') c = DM.fieldCheck(G, k2 = 'all', x, y, ang);
         if (c.err || !c.linked) continue;
         if (!DM.placeField(G, k2, x, y, ang).err) { placed++; return; }
+        if (++poor > 2) return;   // il posto c'è ma mancano i soldi: un altro giro
       }
+      s.nf = G.round + 4;
     });
     if (DM.botCityMore) DM.botCityMore(G, o, botCity);   // 🏗️ la seconda ondata (js/citta.js)
   }
@@ -1099,7 +1132,8 @@
   const endTurn0 = DM.endTurn;
   DM.endTurn = function (G) {
     const r = endTurn0.apply(this, arguments);
-    return G.regni && G.phase === 'play' ? r + DM.foodTurn(G, G.p) + DM.tradeTurn(G, G.p) : r;
+    if (G.regni && G.phase === 'play') DM.tellOnly(G, G.p, DM.foodTurn(G, G.p) + DM.tradeTurn(G, G.p));   // lo legge solo il padrone (js/alliance.js)
+    return r;
   };
   // da lontano, sulle proprie città: la scorta in giri (verde, gialla, rossa)
   DM.drawFoodBadges = function (cx, G, Z) {

@@ -5,7 +5,6 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 ## Regole fisse
 - Provare con `npm test` e `npm run test:browser`.
 - Dopo modifiche al JS: `npm run pagine`.
-- Se cambiano le regole delle epoche: `npm run pdf` (Battaglia e Assedio sono solo nel Laboratorio, non nel PDF).
 - Mostrare un'anteprima delle cose nuove e aspettare l'ok.
 - Spiegare bene ogni modifica prima di farla; dire sempre la propria opinione.
 - "Dimmi solo" / "non fare niente" = solo rispondere, nessuna modifica.
@@ -70,7 +69,7 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
   Provato (solo nelle prove, il gioco non cambia) il Fante più veloce: a 1,5 i 50 Fanti battono 25 Balestrieri 9-3,
   ma a parità di numero vincono ancora i Balestrieri (50-50: 2-10; 30-30: 0-12); a 1,8 come a 1,5.
   DECISO: il Fante del Medioevo va a 1,5 dappertutto (come il Balestriere, anche negli altri biomi);
-  il Balestriere costa 2 punti solo in Battaglia e Assedio. La carica: entro 1 cm (non 2). Regole e PDF rifatti.
+  il Balestriere costa 2 punti solo in Battaglia e Assedio. La carica: entro 1 cm (non 2). Regole rifatte.
 
 ## Prossimi passi, in ordine
 1. Finire la Battaglia: FATTO numero di giri (Pochi, Normali, Tanti, Senza limite) e «📍 Schiera da solo».
@@ -304,13 +303,20 @@ Le guerre (deciso il 16 dicembre, prima nel 🧪 Laboratorio, nel normale e nel 
   stati non possono spararsi, conquistarsi o entrare negli edifici l'uno dell'altro. Attaccare un alleato o rompere la
   pace senza dichiarare guerra non si può.
 - La pace (un trattato) si fa solo se tutti e due accettano. Anche le alleanze sono trattati.
-- I bot dichiarano guerra a tutti al primo giro e non accettano la pace (come già non accettano le alleanze); più avanti,
-  magari in Regni, un bot potrebbe accettare la pace quando sta perdendo.
+- I bot dichiarano guerra a tutti al primo giro e non accettano la pace (come già non accettano le alleanze).
+- **In 👑 Regni no (FATTO il 23 dicembre, js/pace.js):** i bot cominciano in pace con tutti.
+  - Dal giro 12 (Facile 18, Difficile 8) un bot può dichiarare guerra a **un vicino alla volta** (città entro 25 cm; più
+    lontano solo se vicino non c'è nessuno), 20% a giro. Sceglie chi è vicino e debole: all'inizio vuole 1,4 volte la sua
+    forza, poi si accontenta sempre di meno (mai sotto 0,7). La forza = truppe che combattono, città e un quarto dei soldi.
+  - Accetta la pace dopo almeno 4 giri di guerra se sta perdendo (forza sotto 0,8), se combatte con più stati (sotto 1,1)
+    o se la guerra dura da 12 giri e non è molto più forte (sotto 1,5). Se dice di no spiega il perché.
+  - Quando perde di brutto (sotto la metà) la pace la propone lui. Dopo la pace non ti attacca per 10 giri.
+  - Alleanze coi bot ancora no.
 - Una guerra comincia con la dichiarazione e finisce quando uno viene eliminato o con la pace (o un'alleanza).
 - I nomi: il gioco mette subito un nome (alla guerra, alla pace, all'alleanza, per esempio con le città: «La guerra di
   Porto Ventoso», «La pace di Altavalle», «Il patto di Altavalle»); chi ha vinto (o chi ha firmato) può cambiarlo quando
   vuole dalla Storia. Online la partita non aspetta nessuno. Il nome della guerra diventa il titolo del capitolo.
-- Cambia le regole: quando esce dal Laboratorio va nel regolamento e si rifà il PDF.
+- Cambia le regole: quando esce dal Laboratorio va nel regolamento.
 - FATTO (16 dicembre, 🧪 Laboratorio): in Nuova partita «🧪 Guerra e pace» (Sì/No, anche online col Laboratorio del capo;
   non nello Zombie, nella Macchina del tempo, in Battaglia e Assedio). Nella Capitale, sotto «Altro», il riquadro «⚔️ Guerra
   e pace»: con chi sei in guerra e in pace, «Dichiara guerra» (chiede conferma) e «Proponi la pace». Senza guerra non si
@@ -466,6 +472,22 @@ Proposte (da decidere):
   con l'Epoca da scegliere. Il 🔍 c'è solo in Regni. In Regni niente Battaglia e Assedio come tipo di partita.
 - Campo 0,15 × 0,10 cm, allevamento 0,20 × 0,15 cm (cm della mappa normale). Distanza dalla strada: 0,3 o 0,5 cm,
   da decidere con la foto di prova.
+
+## Le regole (deciso il 22 dicembre)
+- Nel sito e nel gioco ci sono **solo le regole digitali**. Via tutto quello che serviva per giocare sulla carta: fogli A4,
+  righello, segnalini, foglietti per i Sottomarini e le mine, colpi estratti a mano. Il dado lo tira il gioco.
+- Damamondo è un «gioco di strategia», non più «da tavolo» (titoli, descrizioni, immagine di anteprima).
+- Il regolamento da tavolo lo tiene l'utente: non va né nel repository né nel sito.
+- Tolti il PDF del regolamento e `npm run pdf`: restano la pagina regole.html e il menu Regole.
+- **Tono:** si dà del tu, frasi normali, niente burocratese (skill anti AI slop). Le tabelle e i numeri degli articoli restano.
+- Le regole delle epoche stanno nei loro capitoli: per esempio il corpo a corpo e le macchine da assedio contro le mura
+  non sono più nel regolamento normale, dove quelle truppe non esistono.
+- Fatto: Damamondo normale, Classico, Antichità, Medioevo, Polvere da sparo e Zombie. I capitoli del 🧪 Laboratorio (Battaglia,
+  Assedio, Battaglie storiche, guerra e pace, Storia) si riscrivono quando escono dal Laboratorio.
+- Le tabelle delle epoche escono da un posto solo, `DM.ruleBook` in js/rules.js, e mostrano solo le truppe di quell'epoca: quelle
+  del Laboratorio (Grande Bombarda e simili) restano segrete. Ogni epoca dice anche quanto vale una truppa in un esercito,
+  quanto porta, quanto brucia e che cosa le fanno le bacche.
+- Il Classico ha i suoi limiti di movimenti e spari, scritti nel suo capitolo; lì la Superbomba vale 5 spari.
 
 ## Il menu (deciso il 16 dicembre)
 - Le epoche non sono più nella «Modalità»: si scelgono nella card «Epoca» (Moderna, Antichità, Medioevo, Polvere da
@@ -683,6 +705,24 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
   una, una religione nuova nasce **difficilmente** (proposta: un quarto della probabilità, ancora meno se quella che
   c'è supera l'80%): possibile, ma raro. I 🙏 Sacerdoti sono quelli della religione più grande della città; con tante
   religioni si arrabbiano un po', ma non con la legge Tolleranza.
+- **Passo 1 FATTO il 23 dicembre, `js/religioni.js`** (solo nell'epoca di oggi di Regni):
+  - Dal giro 10 ogni città ha l'1% a giro di far nascere una religione (3% col Tempio); un quarto dove ce n'è già una, un
+    decimo se quella supera l'80%. **Nessun limite** a quante ce ne sono (deciso dal giocatore: basta la probabilità bassa).
+    Il nome è inventato; lo può cambiare chi ha la città dove è nata.
+  - **2 doni a caso** (deciso dal giocatore: non si scelgono): Raccolto campi +5%, Mare pesca +10%, Coraggio danno +5%,
+    Protezione vita della città +10%, Offerte soldi +5%, Famiglia crescita +25%, Pace rabbia −5, Pellegrini coloni in metà
+    tempo. La più diffusa dà i doni interi, le altre metà; sotto il 20% niente; lo stesso dono conta una volta sola.
+  - Parte dal 10%. La più diffusa sale di 1 a giro (2 col Tempio) tra chi non crede a niente, e di un quarto tra chi crede in
+    altro. Entro 10 cm arriva nelle città vicine, anche straniere: mezzo punto a giro, 1 con la strada. I coloni la portano.
+  - Una religione straniera **non si può fermare** (deciso dal giocatore). La religione non chiama la rivolta.
+  - La religione del regno è quella con più seguaci; dove la più diffusa è un'altra, rabbia fino a +10.
+  - 🕯️ Tempio: 15.000 soldi, massimo 1 per città. Il simbolo è la candela, che non è di nessuna religione vera.
+  - **Passo 2 FATTO il 23 dicembre: i 🙏 Sacerdoti**, la sesta classe, solo nelle città dove i credenti superano il 20%
+    (partono da 60). Contenti: Tempio +10, religione del regno sopra il 60% in quella città +10, Cultura unica +10. Scontenti:
+    Tolleranza −10, Integrazione −10, un'altra religione sopra il 20% −10 (non con la Tolleranza), fame −30.
+    - Sopra 80 la religione più diffusa lì va al doppio, sotto 30 a metà (in città e verso le città vicine).
+    - Se si ribellano loro: **proteste**, +10 di rabbia nelle città dello stesso regno entro 10 cm per 4 giri, senza ribelli.
+      Finiscono prima se la rabbia della città esce dal rosso. Più proteste vicine non si sommano.
 - (Prima proposta, sostituita: religioni legate ai biomi, scelte dal menu: Culto del Mare, della Terra, della
   Montagna, del Cielo.)
 
@@ -715,16 +755,34 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
     metà del pro e nessun contro; lo stesso tipo conta una volta sola. Per le truppe conta la città dove nascono.
   - Una città conquistata tiene la sua cultura: la tua sale di 1 punto a giro; nelle tue città di 1 punto ogni 4 giri.
   - Più il popolo è diverso, più la rabbia sale (fino a +15). Con due culture sopra il 20% i Mercanti +5.
-- **Passo 2, le leggi (da fare):** Tolleranza (rabbia per la cultura a metà, la tua sale di mezzo punto a giro), Cultura
-  unica (2 punti a giro, più rabbia nelle città conquistate), Integrazione (coi coloni stranieri).
-- **Passo 3, i coloni nel proprio regno (da fare; idea del giocatore):** coloni e immigrati sono **lo stesso gruppo**, cambia
+- **Passo 2, le leggi: FATTO** (23 dicembre). Non si possono avere insieme.
+  - 🤝 Tolleranza: rabbia per la cultura a metà; la tua cultura sale a metà velocità; tutte le classi +3, ma solo nelle
+    città con più culture (se no sarebbe un premio gratis per chi ne ha una sola).
+  - 📜 Cultura unica: la tua sale il doppio più in fretta, Nobili +10; rabbia +10 nelle città conquistate finché non sono
+    tutte della tua cultura.
+  - Integrazione: vedi il passo 4. I Sacerdoti: vedi le religioni.
+- **Passo 3, i coloni nel proprio regno — FATTO il 23 dicembre, `js/coloni.js`; idea del giocatore:** coloni e immigrati sono **lo stesso gruppo**, cambia
   solo il nome. Un gruppo = 500 abitanti veri; portano la cultura (e più avanti la religione) più diffusa nella città da
   cui partono. Camminano **da soli**, senza Carri, e non si possono attaccare: 1 giro ogni 5 cm, la metà con la strada,
   il doppio col mare, minimo 1. Un gruppo ogni 3 giri per città; ne restano almeno 1.500; dove arrivano serve posto.
-  Se all'arrivo la città è assediata, piena o ha cambiato padrone, tornano indietro.
-- **Passo 4, i coloni negli altri regni (da fare):** il padrone risponde **prima** della partenza. Se accoglie guadagna
-  abitanti, 10.000 soldi e, sopra il 20%, metà del pro della loro cultura; sopra il 30% chi li ha mandati può chiamare la
-  rivolta.
+  Se all'arrivo la città è assediata, in rivolta, piena o ha cambiato padrone, tornano indietro.
+  Un gruppo in viaggio non si richiama. Se in città la cultura più diffusa è un'altra, l'arrivo dà +5 di rabbia per 3 giri.
+  Da una città assediata o in rivolta non parte nessuno. Dal passo 3 dei bot li mandano anche loro.
+- **Passo 4, i coloni negli altri regni — FATTO il 23 dicembre, `js/coloni.js`:** il padrone risponde **prima** della
+  partenza. Se accoglie guadagna abitanti, 10.000 soldi (li paga **chi manda i coloni**, dalla cassa della città di
+  partenza; tornano indietro col gruppo) e, sopra il 20%, metà del pro della loro cultura. Non si mandano a chi è in guerra
+  con te; se la guerra scoppia durante il viaggio, tornano indietro.
+  - I **bot** accettano solo in pace, se c'è posto e se la cultura del gruppo lì resta al 30% o meno; dal passo 3 dicono di no anche se lì la
+    gente è nervosa o ha fame. In Regni
+    i bot cominciano in pace, quindi si può davvero (dal 23 dicembre).
+  - 📣 **Chiama la rivolta** (sopra il 30%): 1 Soldato ribelle ogni 500 coloni non integrati, al massimo 20. Non si calma con
+    le buone: vanno battuti. Se resistono 3 giri la città passa a chi li ha mandati e i ribelli diventano suoi Soldati. Una
+    volta battuti non si ribellano più: servono gruppi nuovi. Mai nella Capitale, nella Tregua, nei 6 giri di calma, contro
+    un alleato o contro chi è senza Capitale. Vale solo per i coloni del popolo di chi li manda.
+  - 🏛️ **Integrazione:** a ogni giro **ogni gruppo** ha il 5% di integrarsi: da lì conta come il popolo del padrone (meno
+    rabbia, niente pro). Chi li ha mandati non lo vede. Mercanti +10, Nobili −10. Se i non integrati sono meno della metà,
+    la rivolta fallisce subito.
+  - Il padrone per ora non può espellere i coloni.
 - Le religioni useranno lo stesso sistema.
 
 **Classi sociali** (la contentezza cambia per classe; **decise il 17 dicembre: 5 classi**)
@@ -834,7 +892,7 @@ cibo e stagioni, perché si appoggiano su contentezza e rivolte.
     indipendente non attacca nessuno: risponde solo a chi l'ha attaccata negli ultimi 6 giri.
   - Mentre la gente si calma, i 3 giri per l'indipendenza si fermano. Non si stacca nemmeno l'ultima città di chi è
     senza Capitale.
-  - Nelle città dei **bot** per ora non succede: non le sanno calmare.
+  - Dal 23 dicembre succede anche nelle città dei **bot**: adesso le sanno calmare (vedi il passo 2 dei bot).
   - **Passo 2 FATTO il 22 dicembre: ogni classe a modo suo** (si ribella la più arrabbiata):
     - ⚒️ **Lavoratori:** 3 giri di sciopero (ferme le Officine e le Miniere vicine), poi i ribelli.
     - 💰 **Mercanti:** se ne vanno. Rendita e Mercato a metà per almeno 6 giri, e comunque fino alla prossima rendita
@@ -896,11 +954,29 @@ bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
   approvata **entra in vigore il giro dopo** (idea del giocatore); una legge tolta si rimette **dopo 6 giri**.
   Contenti **+10**, scontenti **−10** sul livello giusto (le Tasse alte **−15**: danno tanto e non accontentano
   nessuno). Si cambiano dal pannello 💰 col bottone «📜 Leggi» (in 👑 Monarchia le cambi tu da solo, subito).
-  Tolleranza, Cultura unica e Integrazione arrivano con le culture e i coloni. I bot non usano ancora le leggi.
+  Tolleranza e Cultura unica sono arrivate il 23 dicembre con le culture, Integrazione coi coloni negli altri regni. I bot usano le leggi dal 23 dicembre.
 - **I coloni integrati** (idea del giocatore) non ubbidiscono più allo Stato che li ha mandati: quando quello chiama
   la rivolta, si ribellano solo i non integrati (se sono meno della metà dei coloni, la rivolta fallisce subito). Il
   padrone della città lo vede («🏛️ 3 gruppi di coloni su 5 si sono integrati»); chi li ha mandati no, lo scopre solo
   quando chiama la rivolta: conviene chiamarla presto. Integrati, diventano abitanti normali.
+
+*🏛️ Il governo: deciso il 23 dicembre, in due passi (vale questo; più sotto le idee di partenza)*
+- **Passo 1 FATTO (js/governo.js): i quattro governi e il cambio.** Si parte in Monarchia. Si cambia **dal giro 24**, poi
+  ogni 24 giri. Vale subito, ma per 3 giri ci sono disordini: rabbia +15 in tutte le città.
+  - 👑 Monarchia: Nobili +10. ⚔️ Governo militare: Guerrieri +10, Contadini e Mercanti −10, truppe −10% di soldi.
+    🏛️ Repubblica: Contadini e Lavoratori +10, Nobili −10. 💰 Repubblica dei mercanti: Mercanti +10, Lavoratori −10, Banco +15%.
+  - Colpo di stato: Monarchia → resta, ma cambia la dinastia; Governo militare → Monarchia; Repubbliche → Governo
+    militare, ma solo se la media del regno è sotto 50. Non fa ripartire l'attesa dei 24 giri.
+  - I cambi finiscono nella Storia. I bot cambiano governo dal 23 dicembre (vedi il passo 3 dei bot).
+- **Passo 2 FATTO: Parlamento, decreto, elezioni**, solo nelle due Repubbliche.
+  - Il Parlamento vota le leggi nuove e la guerra **che dichiari tu**. Togliere una legge è sempre libero; se ti attaccano
+    ti difendi subito.
+  - Un voto per classe, con la media del regno: sopra 60 sì, sotto 30 no, in mezzo sì solo se la proposta le piace (la guerra
+    piace a Guerrieri e Nobili). I Sacerdoti votano se sono in almeno una città. I Mercanti contano doppio nella loro
+    Repubblica. A pari voti passa. Il voto si vede prima di proporre.
+  - ⚡ Decreto d'urgenza: si fa lo stesso, ma tutte le classi −10 per 6 giri; più decreti si sommano.
+  - Elezioni ogni 24 giri dal cambio di governo (avviso 3 giri prima): con la media sotto 50 si perdono, e per 6 giri niente
+    leggi nuove, nemmeno col decreto (la guerra sì, col voto).
 
 *Chi può cambiare le leggi (dipende dal governo)*
 - Le ideologie di oggi (tipo comunismo o fascismo) no, perché fanno sembrare il gioco di parte. Ci sono le forme di
@@ -933,7 +1009,7 @@ bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
 
 **Il rischio**
 - Troppi numeri (governo, leggi, 5 classi, popolazione, cibo, stagioni): per questo solo 3 leggi e una barra con la
-  faccina per classe. I bot dovranno imparare a usare tutto questo (e a scegliere bene le leggi).
+  faccina per classe. I bot hanno imparato a usarlo il 23 dicembre (passi 2 e 3 dei bot).
 
 ### 🛒 Il Carro con il cibo (FATTO il 17 dicembre, nel 🧪 Laboratorio)
 - In Regni un mezzo che porta merci (Carro, Nave Carro…) porta anche il cibo: 1 punto di carico = 2 t, un Carro pieno
@@ -968,7 +1044,7 @@ bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
   scarichi tu. Se una truppa sparisce o scoppia la guerra lo scambio salta e la merce torna a chi l'aveva portata;
   se il Deposito è conquistato o distrutto la merce dentro è persa. Se una truppa non trova la strada per 3 giri,
   lo scambio salta.
-- Attenzione: in Regni i bot dichiarano guerra a tutti al primo giro, quindi con loro si scambia solo dopo la pace.
+- In Regni i bot cominciano in pace (dal 23 dicembre), quindi si scambia con loro finché non scoppia una guerra.
 - Le idee del 15 dicembre (qui sotto) restano: le rotte commerciali, il filtro parolacce.
 
 #### Le idee della chat del 15 dicembre (tutto da decidere)
@@ -1186,7 +1262,7 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
     Tutto solo in Regni: nel Damamondo normale i punti e il Sottomarino da solo restano come prima.
   - **Il sonar (deciso il 18 dicembre):** in Regni solo la Corvetta ha il sonar, di **2 cm** (prima era 1,5); la ⚓ Nave
     non lo ha più (nel Damamondo normale la Nave tiene il suo sonar di 2 cm).
-  - I bot non comprano e non usano ancora le navi nuove: si allenano alla fine di Regni.
+  - Dal 23 dicembre le comprano e le usano anche i bot (vedi il passo 4 dei bot).
 
 ### 🗺️ Il piano di Regni (deciso il 17 dicembre)
 1. Le truppe nuove (FATTO).
@@ -1266,6 +1342,19 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
   «Solo le mie», i primi 5 / tutta la lista. **Online:** la posizione la vedono tutti, il numero esatto solo per le
   cose tue e dei tuoi alleati. La prima parte (stati e città: numeri che ci sono già) è piccola e si può fare quando
   si vuole; Religioni, Culture e Re quando arrivano quelle cose.
+  **FATTE il 23 dicembre, tutte e cinque le schede** (`js/classifiche.js`, prove in `tests/classifiche.test.js`; solo in
+  Regni). Scelte di Claude, confermate dal giocatore:
+  - Si aprono dal bottone 📜 in alto: dentro ci sono «📜 La storia» e «🏆 Classifiche» (un bottone in più in alto non ci
+    sta sul telefono). Anche a partita finita, con un bottone suo.
+  - Il lucchetto 🔒 sui numeri degli altri vale sempre, non solo online (così è come le notizie dei regni). Le religioni
+    non sono di nessuno: il numero lo vedono tutti. A partita finita, o guardando solo bot, si vede tutto.
+  - Il nome di un sovrano straniero lo sa solo chi ha i coloni nella sua Capitale (sopra il 20%); gli altri leggono «Un
+    sovrano di …». Restano in classifica anche i sovrani morti, col soprannome.
+  - A pari merito stessa posizione. Se sei fuori dai primi 5, la tua riga si vede lo stesso in fondo.
+  - La freccia confronta con l'inizio del giro prima. L'esercito è la somma del danno delle truppe; i soldi sono solo
+    quelli nelle casse (non i materiali). Nelle altre epoche di Regni ci sono solo Stati e Città.
+  - Mentre la finestra è aperta gli avvisi normali aspettano (coprivano le schede); passano le richieste, la chat e «Tocca
+    a te».
 - **Dopo tutto il resto (idee del giocatore, 17 dicembre):** giocatori nuovi che arrivano durante la partita (i
   giocatori aumentano); gli stati fantoccio; un rivoluzionario che prova a fare la rivoluzione in uno stato che c'è
   già, per fare il suo stato o ricreare quello che c'era. Per questo la rivolta va pensata già in modo che una città
@@ -1327,7 +1416,9 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
   vita sotto i feriti. Il bordo della zona è un cerchio rosso tratteggiato. Sulla mappa grande le truppe dell'assedio
   sono un unico esercito col numero e non si muovono né sparano; la mossa che fa partire l'assedio non si annulla.
   Per ora: un assedio finisce solo se chi attacca non ha più truppe dentro (il resto con la seconda e la terza
-  parte); i bot non entrano negli assedi (passo 3).
+  parte). Dal 23 dicembre negli assedi entrano anche i bot (vedi il passo 5 dei bot).
+- **Corretto il 23 dicembre:** l'assedio partiva anche per truppe ferme (due città nemiche a meno di 3 cm: bastava muovere un
+  Carro lontano). Adesso lo fa partire solo una truppa che si è mossa in quel turno, come dice la regola.
 - **🏛️ Il Municipio, le rovine e le città abbandonate (deciso il 18 dicembre, da fare col passo 2; solo in Regni):**
   - **La vita della città è la vita del Municipio** (10.000; il Palazzo della Capitale 20.000; +5.000 per ogni
     Ampliamento, come oggi). Truppe e bombe sulla mappa grande colpiscono il Municipio.
@@ -1395,7 +1486,7 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
 - **Il passo 3 (i bot negli assedi) si fa alla fine di Regni** (deciso il 18 dicembre): insieme a tutto il resto dei
   bot di Regni, così si allenano una volta sola con tutte le regole ferme. Dal bot della modalità Assedio si prendono
   le idee (corpo a corpo alle porte e alle mura, chi tira resta dietro, i difensori dal lato del nemico), non il
-  codice. Fino ad allora i bot non entrano negli assedi e non difendono nello zoom (va bene: è il Laboratorio).
+  codice. **FATTO il 23 dicembre:** vedi il passo 5 dei bot (`js/botassedio.js`).
 - **I passi:** 1) gli eserciti visti da vicino nello zoom; 2) l'assedio completo (zona, mosse e spari, come finisce,
   rinforzi, terzi giocatori, più assedi insieme), con anteprime a metà; 3) il bot che sa assediare e difendere.
 - **La Battaglia in Regni:** per ora no (deciso il 17 dicembre). Gli eserciti che si incontrano combattono sulla mappa
@@ -1409,17 +1500,134 @@ contentezza, leggi, rivolta, culture) lavorano su città e regioni, non sulla fo
 si calcolano da soli su ogni mappa: col generatore 7 basta ricontrollare qualche partita. Conta solo che i bot
 imparino sulle mappe definitive e che i kit si bilancino con quei bot.
 1. 🗺️ **Il generatore 7** (la mappa nuova).
-2. ⚖️ **I kit:** prima i ⛵ Navigatori (proposta qui sotto), poi gli altri con le partite tra bot.
-3. 🤖 **I bot** che sanno fare tutto.
+2. ⚖️ **I kit:** i ⛵ Navigatori FATTI (qui sotto); gli altri con le partite tra bot, quando i bot sanno spendere.
+3. 🤖 **I bot** che sanno fare tutto: il passo 1 («far crescere i bot») è FATTO, vedi qui sotto.
 
-**⛵ I Navigatori (il kit più forte, visto giocando):** partono con 15 Soldati, 4 Navi, 1 Elicottero,
-10 Accampamenti e 2 Aeroporti: un esercito pronto dal primo giro che si muove ovunque e schiaccia gli altri prima
-che facciano miniere ed esercito. Il giocatore l'aveva pensato come **kit esploratore** (navi ed Elicottero per
-andare in altri continenti e portare gli esploratori). Proposta di Claude, **i numeri si decidono insieme**:
-4 Navi → 1 Nave + 1 Nave Carro (porta tanto ma spara 100: nave da esplorazione); 15 Soldati → 6-8;
-10 Accampamenti → 3; 2 Aeroporti → 1; l'Elicottero resta. Vale ovunque (i kit si scelgono in tutte le modalità).
-Gli altri kit (Tribù, Minatori, Mercanti, Maghi) si controllano poi con tante partite tra bot (un bot però non
-sfrutta i Navigatori come una persona: per loro conta quello che ha visto il giocatore).
+**⛵ I Navigatori: FATTO il 22 dicembre (deciso dal giocatore).** Erano il kit più forte: un esercito pronto dal primo
+giro. Ora sono il **kit esploratore**, in tutte le modalità con i kit:
+| | Prima | Adesso |
+|---|---|---|
+| Moderna | 15 Soldati, 4 Navi, 1 Elicottero, 10 Accampamenti, 2 Aeroporti | 7 Soldati, 1 Nave, **1 Nave Carro**, 1 Elicottero, 3 Accampamenti, 1 Aeroporto |
+| Antichità | 10 Spadaccini, 5 Arcieri, 2 Legionari, 2 Cavalieri, 4 Triremi, 10 Accampamenti | 4 Spadaccini, 2 Arcieri, 1 Legionario, 1 Cavaliere, 1 Trireme, **1 Nave da carico**, 3 Accampamenti |
+| Medioevo | 10 Fanti, 5 Balestrieri, 2 Cavalieri in armatura, 4 Drakkar, 10 Accampamenti | 5 Fanti, 2 Balestrieri, 1 Cavaliere in armatura, 1 Drakkar, **1 Cocca**, 3 Accampamenti |
+| Polvere da sparo | 10 Moschettieri, 5 Granatieri, 2 Ussari, 4 Fregate, 10 Accampamenti | 5 Moschettieri, 2 Granatieri, 1 Ussaro, 1 Fregata, **1 Galeone da carico**, 3 Accampamenti |
+Soldi (20.000) e Porti (12) uguali.
+- **Prove (partite tra bot, 5 kit insieme, stesso peso a territorio, esercito, città e soldi; giusto = 20%):** prima
+  Navigatori 26, Mercanti 21, Tribù 20, Minatori 19, Maghi 14; dopo Minatori 23, Tribù 21, Mercanti 20, Navigatori 20,
+  Maghi 16. Attenzione a come si conta: dando tanti punti a ogni città i Mercanti sembravano troppo forti solo perché
+  ne hanno una in più in partenza.
+- **I 💰 Mercanti restano così per adesso (deciso il 22 dicembre).** Si ricontrollano con Minatori e Maghi quando i bot
+  sapranno spendere (oggi tengono fermo più di un milione). Dubbio: una persona con 650.000 soldi può comprare 130
+  Miniere al primo giro; se sono troppi, l'idea è 500.000 soldi tenendo la Città.
+- **Ricontrollati coi bot che sanno spendere (22 dicembre, 12 partite, 40 giri):** Tribù 23, Navigatori 21, Minatori 20,
+  Mercanti 20, Maghi 16. I Mercanti non sono troppo forti; i più deboli sono i 🧙 Maghi (forse perché i bot usano poco
+  le pozioni: da guardare nel passo dei kit).
+- **💰 Soldi di partenza di Maghi e Minatori: FATTO il 23 dicembre (deciso dal giocatore).** Maghi da 30.000 a 50.000,
+  Minatori da 5.000 a 10.000, in tutte le epoche e anche in Regni. In Regni
+  (stesse 12 partite di sopra): Tribù 24, Navigatori 21, Minatori 19, Maghi 18, Mercanti 17. I Maghi hanno più città
+  (da 4,1 a 5,7) e un esercito più grande di quasi metà. In Damamondo normale (24 partite, 30 giri) i Maghi passano da
+  15 a 18, i Minatori da 23 a 21.
+
+**🤖 I bot in Regni, passo 1 «far crescere i bot»: FATTO il 22 dicembre (deciso dal giocatore; `js/botregni.js`).**
+Solo in Regni; nelle altre modalità i bot sono identici a prima. Non hanno regole speciali: fanno solo quello che può
+fare anche una persona.
+1. **Tengono i minerali che servono** (argento, platino e ferro per le Città, ferro e oro per le strade, rame e piombo
+   per i fanti). Quanti, dipende dai soldi: un bot povero vende di più.
+2. **Miniere dove può uscire il minerale che manca.** Prima ferro e oro, perché senza strade i minerali restano nelle
+   Miniere. Se il minerale è lontano, un soldato va a prendere quella terra. Una Miniera sta dentro il confine della
+   città, così è già collegata. Se un fiume taglia la strada, il bot fa un ponte.
+3. **Città nuove**, ad almeno 2,6 cm dalle altre e con la terra per i campi. Al massimo (Capitale compresa): Facile 3,
+   Normale 7, Difficile 10; Normale e Difficile fino a 3 in più se hanno milioni fermi.
+4. **Non tengono soldi fermi:** altre truppe, Quartieri, edifici, Ampliamento, mura. Contano anche quanti campi servono
+   alla gente e alle truppe, e li mettono pure intorno alle Miniere collegate.
+5. **Guardie:** Normale 2 in Capitale e 1 per Città, Difficile 3 e 2, Facile 1 in Capitale. Se arriva un nemico
+   combattono anche loro.
+- **I turni non si allungano troppo:** vendite, acquisti, strade e lavori in città si vedono con un messaggio solo.
+- **Un errore vecchio corretto:** in pace il bot credeva che i nemici fossero oltre il mare e teneva il suo unico Carro
+  fermo al porto.
+- **Prima e dopo (8 partite, 32 bot Normale, 45 giri):**
+  | | Prima | Adesso |
+  |---|---|---|
+  | Città (in media) | 1,2 | 6,0 |
+  | Bot con una città sola | 81% | 3% |
+  | Truppe | 9 | 40 |
+  | Campi | 20 | 87 |
+  | Soldi fermi | 1.789.000 | 1.266.000 |
+- **Resta da migliorare:** dopo il giro 40 circa metà dei bot ha ancora più di un milione. I motivi visti: finiscono
+  rame, piombo o petrolio (niente minerali, niente truppe); hanno già le truppe che si sono dati come tetto (50 Normale,
+  80 Difficile); i soldi stanno in città non ancora collegate alla Capitale.
+- **I passi dopo (da decidere):** i passi 2, 3, 4 e 5 sono fatti (qui sotto); resta da ricontrollare i kit.
+
+**🤖 I bot in Regni, passo 2 «contentezza, leggi e rivolte»: FATTO il 23 dicembre (deciso dal giocatore; `js/botpopolo.js`).**
+1. **Contentezza:** il bot guarda la rabbia di ogni città e costruisce quello che manca alla classe che sta peggio. Se non
+   basta: Carcere, Patibolo con la Giustizia, più guardie in città (e un soldato va dove mancano).
+2. **Quando si muove:** Facile solo oltre 70 di rabbia, cioè coi Disordini già cominciati; Normale oltre 55; Difficile oltre
+   45, e guarda anche dove sta andando la rabbia.
+3. **Leggi:** al massimo 1 Facile, 2 Normale, 3 Difficile. Le riguarda ogni 12, 8 o 6 giri, e prima solo se una città sta per
+   esplodere. Con tante Miniere sceglie Libero commercio, in guerra la Leva, con la fame il Razionamento.
+4. **Rivolte:** scoppiano anche nelle città dei bot, con le stesse regole delle persone. Il bot combatte i ribelli in casa sua
+   e può riprendere le città indipendenti entro 12 cm dalle sue.
+- **Fatti privati:** le leggi, la rabbia e la Giustizia di un bot non compaiono nei messaggi del turno (le notizie si sanno coi
+  coloni, come per le persone). Si vedono gli edifici e, per tutti, le rivolte.
+- **Prove:** in partite normali le rivolte sono rare (2 in 4 partite coi Normali, 4 coi Facili). Facendo arrabbiare apposta
+  tutte le città al giro 24 (12 partite, Normale): da 106 rivolte a 58, città perse da 27 a 18. Le leggi cambiano in media una
+  volta ogni 6 giri. Kit (12 partite): Tribù 25, Navigatori 21, Minatori 20, Maghi 18, Mercanti 16.
+
+**🤖 I bot in Regni, passo 3 «coloni e governo»: FATTO il 23 dicembre (deciso dal giocatore; `js/botpopolo.js`).**
+1. **Coloni in casa:** dalle città piene a quelle con poca gente o con un popolo diverso. Mai dove si ha fame, e niente gente
+   nuova in una città conquistata che è già arrabbiata. Un gruppo a turno (Difficile 2).
+2. **Coloni fuori:** solo in pace, entro 5 giri di viaggio e con più di 80.000 soldi; ogni 24 giri Facile, 12 Normale, 8
+   Difficile. A una persona lo **chiede**, e allo stesso regno al massimo una volta ogni 14 giri.
+3. **Le risposte:** un bot dice di no se la cultura di chi arriva lì supererebbe il 30%, o se lì la gente è nervosa o ha
+   fame. In quel caso dice solo «non è il momento»: il perché è un fatto suo.
+4. **Governo:** Difficile dal giro 24, Normale 28, Facile 48. Militare per chi fa tante guerre, Repubblica dei mercanti per chi
+   ha tante Miniere, Repubblica con la gente contenta. Cambia solo se conviene di parecchio e se le città reggono i disordini.
+5. **Parlamento ed elezioni valgono anche per i bot:** in Repubblica una guerra o una legge può essere bocciata.
+- I bot non chiamano ancora la rivolta dei loro coloni (📣) e non usano il decreto d'urgenza.
+- **Prove (Normale, 4 partite, 45 giri):** circa 34 gruppi mandati fuori e 17 dentro; alla fine 7 Repubbliche dei mercanti, 4
+  militari, 3 Repubbliche, 2 Monarchie. Kit (12 partite): Tribù 23, Navigatori 21, Minatori 20, Maghi 19, Mercanti 17.
+
+**🤖 I bot in Regni, passo 4 «le navi nuove»: FATTO il 23 dicembre (deciso dal giocatore; `js/botnavi.js`).**
+1. **Corvetta:** se negli ultimi 12 giri si è visto un Sottomarino nemico (Facile 1, Normale 2, Difficile 3). Gli dà la caccia;
+   se non ce ne sono fa la scorta alla Corazzata.
+2. **Corazzata:** Normale con più di 350.000 soldi, Difficile 250.000, solo coi nemici oltre il mare. Colpisce prima le città.
+   Scappa dai Bombardieri, e dai Sottomarini se è senza Corvetta.
+3. **Sottomarini:** solo contro chi ha navi; in branco fino a 6, prima le navi grandi.
+4. **Portaerei:** solo Difficile con più di 1.600.000 soldi. Sta al largo; gli aerei decollano, colpiscono e tornano.
+5. **Porto:** lo fanno dentro una città sul mare, o collegano con una strada quello che hanno: se no i soldi non ci arrivano.
+6. Le navi molto rovinate tornano nel Porto a ripararsi. Chi risparmia per una nave grande, coi nemici solo oltre il mare, non
+   compra Carrarmati. Al massimo 8 Navi normali a testa. Facile usa solo la Corvetta.
+- I bot contano solo i Sottomarini che hanno visto: quelli nascosti non li sanno, come una persona.
+- **Prove (Normale, 8 partite, 45 giri):** comprate 54 Navi, 23 Sottomarini, 12 Corvette e 3 Corazzate (prima 13 Navi e 2
+  Sottomarini). Danni delle navi agli edifici: da 64.000 a 193.000. Le Corazzate sono rare perché vogliono 2.000 l di petrolio
+  e pochi bot ne hanno tanto; la Portaerei nelle partite normali non si è vista. Con soldi e materiali regalati (Difficile,
+  4 partite): 8 Corazzate e 2 Portaerei. Kit (12 partite): Tribù 22, Maghi 21, Minatori 20, Navigatori 19, Mercanti 17.
+
+**🤖 I bot in Regni, passo 5 «gli assedi»: FATTO il 23 dicembre (deciso dal giocatore; `js/botassedio.js`).**
+1. **Quando attaccano:** solo se hanno abbastanza forza (Normale il doppio dei difensori entro 3 cm, Difficile 1,3 volte) e
+   qualcosa che apra il varco più in fretta di quanto l'Officina ripari. Facile non attacca mai le città murate. Insieme al
+   massimo 1 assedio Normale, 2 Difficile. Un soldato solo non comincia un assedio.
+2. **Come attaccano:** tutti sullo stesso pezzo di mura; se non ci arrivano ne scelgono un altro. Aperto il varco entrano, i
+   più robusti davanti, e tengono la piazza; se non riescono tirano al Municipio.
+3. **Quando si ritirano:** con meno di un terzo della forza di chi difende (Difficile 6 decimi), dopo 25 giri, se non riescono
+   ad aprire il varco o se arriva la pace. Poi per 10 giri non ci riprovano.
+4. **Come difendono:** dal lato del nemico, uno sempre in piazza quando c'è un varco, truppe comprate dentro la città, Torri
+   (Facile 0, Normale 2, Difficile 4) con chi tira sopra, aiuti dagli eserciti vicini (Normale 6 cm, Difficile 14).
+5. **Dopo:** ricomprano il Municipio e, se sono ricchi, le rovine. Le mura non si rifanno finché dura l'assedio.
+6. **Cosa si vede:** tra bot un messaggio solo per turno. Se c'è di mezzo una persona lo zoom si apre da solo sulla città,
+   largo abbastanza da vedere tutti, e alla fine si richiude. Chi lo chiude col dito non se lo vede riaprire in quel turno; con
+   «Più veloce» si resta sulla mappa. Online lo zoom da solo si apre solo sul telefono che fa giocare i bot.
+- Nessun edificio nuovo, nessun prezzo cambiato, stesse mosse e stessi spari delle persone.
+- **Prove (6 partite, 50 giri):** Normale 5 assedi voluti (prima 23, quasi tutti partiti per sbaglio e lasciati lì), Torri da 0
+  a 29. Difficile 5 assedi e 100 Torri. In queste partite nessuna città è caduta in un assedio: chi difende si rinforza, o
+  arriva la pace. Negli assedi preparati apposta (2 Carrarmati e 6 Soldati contro 3 Soldati) la città cade in 11-13 giri.
+  Tempo per turno uguale a prima. Kit (12 partite): Tribù 22, Minatori 21, Navigatori 20, Mercanti 19, Maghi 18.
+
+**🏰 Le Capitali più vicine: FATTO il 22 dicembre (deciso dal giocatore).** Distanza minima **8 cm da 3 giocatori in su e
+12 cm in 2** (prima 10 e 15). Sotto gli 8 no: un Elicottero si muove di 4 e spara a 4, colpirebbe una Capitale alla prima
+mossa. A 8 cm ci stanno di solito 15-17 Capitali (nel caso peggiore 10).
+- **Più avanti (idea del giocatore):** più giocatori nella stessa partita (Claude propone fino a 8, i colori ci sono già)
+  e giocatori che entrano a metà partita; un pezzo c'è già: cedere un territorio a un giocatore nuovo.
 
 **🗺️ Il generatore 7 (per tutte le partite nuove, provato prima nel 🧪 Laboratorio; le partite salvate e gli
 scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come adesso):**
@@ -1445,6 +1653,27 @@ scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come 
 - **Come si prova:** un foglio con 12 mappe una accanto all'altra, per vedere subito se qualcosa viene troppo grande,
   troppo strano o tutto uguale.
 
+**🗺️ A che punto siamo col generatore 7 (cominciato il 22 dicembre, `js/mappa7.js`): nel 🧪 LABORATORIO, da provare giocando**
+- I passi: (1) il foglio con 12 mappe per scegliere il seghettato (4 mappe, ognuna con coste poco, medio e tanto
+  seghettate); (2) si sistemano fiumi, laghi e isole e si fa un altro foglio; (3) nel 🧪 Laboratorio, e il giocatore la
+  prova giocando; (4) solo dopo il suo ok diventa la mappa di tutte le partite nuove.
+- C'è già dentro tutto (masse di terra, forme nuove, montagne a catena, laghi, fiumi), ma senza Laboratorio le partite
+  nuove usano ancora il generatore 6: il 7 parte solo se una mappa ha `gen: 7`. Il seghettato è `opts.jag` (0 poco, 1 medio, 2 tanto).
+- Terra: poche isole ~40%, medie ~28%, tante ~22% (come prima). Laghi: nessuno a meno di 1 cm dal mare.
+- **I laghi in piano (idea del giocatore, 22 dicembre, guardando una mappa in 3D):** un lago non sta mai metà in montagna e
+  metà in pianura. O è tutto in basso, o è un laghetto di montagna piccolo dentro una conca, con le Montagne tutto
+  intorno. I fiumi non vanno mai in salita. Le montagne sono catene lunghe e strette, non macchie tonde.
+- **Seghettato: MEDIO (deciso dal giocatore il 22 dicembre).** Fatti i passi 1, 2 e 3.
+- **Nel Laboratorio:** in «Nuova partita» c'è la scelta «🧪 Mappa» (Nuova / Quella di prima), che parte su Nuova; vale in
+  Damamondo, epoche, Regni, Zombie e Classico (generata), e anche nel Multiplayer col Laboratorio del capo. Senza
+  Laboratorio non cambia niente. Finché è in prova, se il generatore viene ritoccato le partite salvate con la mappa
+  nuova possono non corrispondere più: per una partita lunga conviene aspettare.
+- **I bot sulla mappa nuova:** mettono il Porto solo nel mare vero (almeno 40 cm² d'acqua collegata, mai in un lago) e le
+  Navi seguono una rotta che gira intorno a penisole e isole. Sulle mappe vecchie e negli scenari i bot restano uguali.
+- **Resta il passo 4:** dopo l'ok del giocatore, accenderla per tutte le partite nuove.
+- Quando si accende: lo stesso numero di mappa darà una mappa diversa da prima. Restano uguali le partite salvate, gli
+  scenari, le mappe segrete, la mappa originale e quella del simbolo.
+
 ### 👑 Dinastie, re e personaggi (chat del 15 dicembre; da fare)
 **Deciso:**
 - Le dinastie si tengono. Il dubbio del giocatore («per avere una dinastia il re, cioè io, deve morire: è strano»)
@@ -1452,6 +1681,43 @@ scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come 
   succedono, e vengono scritti nella Storia.
 - I personaggi si tengono, e non tutti devono avere effetti: possono essere piccoli easter egg per capire come sta il
   popolo e cosa fa, per rendere tutto più immersivo. Stessa cosa per re e dinastie. Gli effetti solo dove servono davvero.
+
+**👑 Le dinastie: decise e FATTE il 23 dicembre (js/dinastie.js; vale questo, sotto restano le idee di partenza)**
+- In Monarchia regna un re o una regina (metà e metà) di una **dinastia** (la parola «casata» non piace al giocatore; nel
+  pannello c'è la «Famiglia reale»). Il nome della dinastia esce a caso e si può cambiare. I nomi dei sovrani sono nobili,
+  diversi da quelli dei soldati, coi numeri (Ottone II).
+- Regna **da 40 a 100 giri**, senza sapere quanto; il primo regna già da 0-30 giri a inizio partita. Prima dei 40 giri può
+  morire giovane: **0,2% a giro** (circa 1 su 13), apposta raro. Niente avvisi speciali e niente avvisi agli altri: solo la
+  riga normale del turno, e la Storia.
+- 8 caratteristiche: Saggio (tutte +3), Generoso (Contadini e Lavoratori +5), Costruttore (edifici −10% di soldi), Diplomatico
+  (Mercanti e Nobili +5), Guerriero (danno +5%, Mercanti −5), Avaro (soldi delle città +10%, Contadini −5), Crudele (rabbia
+  −10, tutte −3), Festaiolo (tutte +5, soldi delle città −10%).
+- Figli: 5% a giro, al massimo 2, adulti dopo 12 giri. L'erede è il primo; col secondo Nobili −10 per 6 giri. Erede bambino:
+  reggenza, la caratteristica non vale e Nobili −5. Nessun erede: crisi, rabbia +15 per 3 giri, poi una dinastia nuova.
+- Governo militare: un generale. Repubblica: un Console. Repubblica dei mercanti: un Doge. Quando muoiono ne arriva un altro,
+  senza crisi; con le elezioni perse cambia il capo. Il colpo di stato in Monarchia cambia la dinastia.
+- Soprannomi alla morte: il Breve (prima dei 40 giri), il Conquistatore (2 o più città prese), l'Odiato (una rivolta),
+  l'Amato (media del regno 65 o più), se no la caratteristica («il Saggio»). Sovrani e dinastie finiscono nella Storia.
+
+**🎨 I personaggi del popolo: decisi e FATTI il 23 dicembre (js/personaggi.js)**
+- **Nessun effetto:** raccontano e avvisano. Una riga all'inizio del turno, al massimo una a giro, tono semplice e spiritoso.
+- ⚠️ Gli avvisi vengono prima di tutto: una classe tra 30 e 40 che sta scendendo; uno ogni 6 giri per classe.
+- 🎉 Se no, 15% a giro, una frase che nasce da quello che succede (pane, vittorie, guerra, pace, principi, stagioni, leggi,
+  governo, porto…). Mai la stessa due volte di fila; con la fame o la rivolta in città niente scherzi.
+- 🌟 Chi ha un mestiere (forno, arte, bottega, invenzioni, mare, feste) può tornare dopo almeno 15 giri, e allora entra nella
+  Storia (al massimo uno ogni 24 giri). Se la città è persa, il personaggio resta là.
+- Personaggi e notizie della dinastia li legge **solo il padrone**, anche online (DM.tellOnly). I bot non hanno personaggi.
+- Generali e inventori con un bonus: per ora no, il sovrano fa già quella parte.
+
+**👀 Chi sa cosa succede negli altri regni: deciso (idea del giocatore) e FATTO il 23 dicembre (js/notizie.js)**
+- Le notizie di una **città** (classi arrabbiate, disordini, scioperi, proteste, fame, religioni) le legge il padrone e chi
+  lì ha **coloni non integrati sopra il 20%** della gente. Quelle del **regno** (morte del re, eredi, elezioni, leggi) chi li
+  ha nella **Capitale**. Scala: **20% sai, 30% puoi chiamare la rivolta**.
+- Restano per tutti: guerre, rivolte scoppiate, colpi di stato, cambi di governo, città che cambiano padrone.
+- I personaggi li legge solo il padrone. La Storia segue la stessa regola; a fine partita si svela tutto a tutti.
+- Il padrone vede nella città «👀 … sa cosa succede qui». Si difende rifiutando i coloni o con Integrazione.
+- Si leggono all'inizio del proprio turno («👀 I tuoi coloni a … raccontano: …»), al massimo 12 notizie.
+- Il nome per ora resta **coloni** (il giocatore pensava anche a «immigrati» o «migranti»: si può ancora cambiare).
 
 **Come (proposte di Claude, da decidere):**
 - Ogni sovrano ha una caratteristica (per esempio «saggio»: popolo più contento; «guerriero»: truppe più forti). Quando

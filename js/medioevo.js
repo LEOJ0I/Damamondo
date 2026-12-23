@@ -83,10 +83,10 @@
   };
   M.KITS = [
     { name: 'Tribù', money: 250000, S: 3, F: 2, K: 1, N: 1, acc: 5, citta: 0, porto: 12, min: 0, aer: 0, ponte1: 1 },
-    { name: 'Minatori', money: 5000, S: 3, F: 2, N: 1, acc: 0, citta: 0, porto: 7, min: 5, aer: 0, materials: true },
+    { name: 'Minatori', money: 10000, S: 3, F: 2, N: 1, acc: 0, citta: 0, porto: 7, min: 5, aer: 0, materials: true },
     { name: 'Mercanti', money: 650000, S: 0, N: 1, acc: 0, citta: 1, porto: 7, min: 0, aer: 0 },
-    { name: 'Navigatori', money: 20000, S: 10, F: 5, K: 2, N: 4, acc: 10, citta: 0, porto: 12, min: 0, aer: 0 },
-    { name: 'Maghi', money: 30000, S: 3, F: 2, M: 2, N: 1, acc: 1, citta: 0, porto: 2, min: 2, aer: 0, potions: true, diceChoice: 2 }
+    { name: 'Navigatori', money: 20000, S: 5, F: 2, K: 1, N: 1, X: 1, acc: 3, citta: 0, porto: 12, min: 0, aer: 0 },
+    { name: 'Maghi', money: 50000, S: 3, F: 2, M: 2, N: 1, acc: 1, citta: 0, porto: 2, min: 2, aer: 0, potions: true, diceChoice: 2 }
   ];
   const N0 = DM.MODE_TABLES.normale.S;   // negli scenari (Macchina del tempo) mosse e spari a 8 dal primo giro
   DM.MODE_TABLES.medioevo = { T: M, S: Object.assign({}, N0, { moveLimit: r => DM.scenOn ? Math.max(8, N0.moveLimit(r)) : N0.moveLimit(r), shotLimit: r => DM.scenOn ? Math.max(8, N0.shotLimit(r)) : N0.shotLimit(r) }) };
@@ -209,74 +209,64 @@
 
   // ---- il capitolo delle Regole: le tabelle si leggono con la modalità accesa ----
   DM.medioevoRulesHTML = function () {
-    const was = DM.mode, T = DM.TROOPS, n = DM.fmtN;
-    const table = (head, rows) => '<div class="tw"><table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
-      rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
-    const cap = s => s.charAt(0).toUpperCase() + s.slice(1), dec = v => String(v).replace('.', ',');
-    const qty = (m, q) => DM.fmtQty(m, q) + ' ' + m;
-    const cost = k => DM.COST[k].map(o => n(o.m) + ' soldi' + Object.keys(o.r).map(m => ' + ' + qty(m, o.r[m])).join('')).join('<br>oppure ');
-    const BIO_LAND = 'PDGLTMAHVZI';
-    let an = 0;
-    const art = (text, title) => `<p class="art"><b>M.${++an}</b> ${title ? `<b>${title}.</b> ` : ''}${text}</p>`;
-    const box = (kind, text) => `<div class="box ${kind}"><b>${kind === 'ex' ? 'Esempio' : 'Importante'}</b>${text}</div>`;
+    const was = DM.mode;
     DM.setMode('medioevo');
     try {
-      const K = DM.TROOP_KEYS.split(''), B = DM.BOMB, mm = v => dec(Math.floor(v * 10 + 1e-9) / 10);
-      const sd = k => n(Math.round(T[k].dmg * T[k].siege));
+      const { art, box, table, ul, n, T, B, dec, cost, ...R } = DM.ruleBook('M');
+      const sd = k => n(Math.round(T[k].dmg * T[k].siege)), tana = DM.nameOf('grotta');
       const note = { S: 'corpo a corpo', F: 'tira da lontano; danno doppio al Drago; passa l’armatura', K: 'corpo a corpo; armatura', P: 'tira da lontano; ' + sd('P') + ' di danno a edifici, ponti e mura',
         Q: 'colpisce solo edifici, ponti e mura', M: 'non combatte: cura e comanda il Drago', O: 'solo cura; solo negli scenari storici', E: 'vola; incendia; uno per giocatore; porta 3 Maghi in groppa', C: 'trasporta', N: 'va anche nei fiumi; può colpire i ponti', X: 'trasporta' };
-      const vel = t => t.kind === 'sea' ? dec(t.sea) + ' in mare' + (t.river ? ', ' + dec(t.river) + ' sui fiumi' : '') : t.kind === 'air' ? dec(t.air) + ' dappertutto' : dec(t.land.P);
-      const landK = K.filter(k => T[k].kind === 'land');
       const where = k => T[k].lair ? 'solo ' + DM.nameOf(T[k].lair) : T[k].kind === 'sea' ? 'Porto' : ['cap', 'citta', 'acc'].filter(s => DM.SPAWNS[s].includes(k)).map(s => ({ cap: 'Castello', citta: 'Città', acc: 'Accampamento' })[s]).join(', ');
-      return '<section class="rule" id="regM"><h3>🏰 Modalità Medioevo</h3>' + art('Il Medioevo si sceglie in «Nuova partita» (o nella stanza online), alla voce «Epoca». Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
-        art('La Giungla qui si chiama <b>Foresta</b>: stesse regole (e la sua bacca è la bacca di foresta).', 'La Foresta') +
-        art('Non ci sono le cose moderne: niente Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine. Al loro posto ci sono le truppe della tabella, con la magia del Mago e il Drago; sul mare navigano Drakkar e Cocche e il Carro è tirato dai cavalli.', 'Niente cose moderne') +
-        table(['Truppa', 'Gittata (cm)', 'Danno', 'Vita', 'Velocità (cm)', 'Note'], K.map(k => { const t = T[k]; return [t.name, t.range ? dec(t.range) : '–', t.dmg ? n(t.dmg) : '–', n(t.hp), vel(t), note[k]]; })) +
-        '<h4>Costi</h4>' + table(['Truppa', 'Costo', 'Dove si compra'], K.map(k => [T[k].name, cost(k), where(k)])) +
-        '<h4>Velocità nei biomi (cm per turno)</h4>' + table(['Bioma', ...landK.map(k => T[k].name)], BIO_LAND.split('').map(b => [DM.BIOME_NAME[b], ...landK.map(k => T[k].land[b] !== undefined ? dec(T[k].land[b]) : '–')])) +
-        art('Il Drago vola a ' + dec(T.E.air) + ' cm per turno dappertutto, anche sopra mare e montagne (ma non atterra su Lavico e Banchisa). Il Drakkar va ' + dec(T.N.sea) + ' cm in mare e anche nei fiumi e nei laghi; la Cocca ' + dec(T.X.sea) + ' cm in mare, nei fiumi non entra.', 'Chi vola e chi naviga') +
+      return '<section class="rule" id="regM"><h3>🏰 Modalità Medioevo</h3>' +
+        art('Scegli il Medioevo in «Nuova partita», oppure nella stanza online, alla voce «Epoca». Valgono le regole di Damamondo, tranne dove questo capitolo dice altro.', 'Che cos’è') +
+        art('Hai fanti, cavalieri e macchine da assedio, ma anche la magia dei Maghi e un Drago. Di moderno non c’è niente: Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine restano fuori. In mare navigano Drakkar e Cocche, e il Carro lo tirano i cavalli.', 'Le truppe del Medioevo') +
+        art('La Capitale si chiama <b>Castello del Re</b> e la Giungla si chiama <b>Foresta</b> (con la sua bacca di foresta). Cambia solo il nome, le regole sono quelle di sempre.', 'Nomi diversi') +
+        R.troops(note) +
+        '<h4>Costi</h4>' + table(['Truppa', 'Costo', 'Dove si compra'], DM.TROOP_KEYS.split('').map(k => [T[k].name, cost(k), where(k)])) +
+        R.speeds() +
+        art('Il Drago fa ' + dec(T.E.air) + ' cm per turno dappertutto, anche sopra mare e montagne, ma su Lavico e Banchisa non atterra. Il Drakkar fa ' + dec(T.N.sea) + ' cm in mare e ' + dec(T.N.river) + ' su fiumi e laghi; la Cocca ' + dec(T.X.sea) + ', solo in mare.', 'Chi vola e chi naviga') +
         '<h4>Gittata nei biomi</h4>' +
-        art('Chi tira da lontano (Balestriere e Trabucco) ha la gittata <b>doppia in Tundra e in Montagna</b> e <b>×' + dec(DM.RANGE_MULT.A) + ' in Alta montagna</b>, arrotondata per difetto al millimetro. Il Mago e chi combatte corpo a corpo no.', 'Dall’alto si tira più lontano') +
-        table(['Truppa', 'Pianura', 'Tundra e Montagna', 'Alta montagna'], DM.TUNDRA_RANGE.split('').map(k => [T[k].name, dec(T[k].range), mm(T[k].range * 2), mm(T[k].range * DM.RANGE_MULT.A)])) +
-        '<h4>Danno nei biomi</h4>' + table(['Bioma', ...Object.keys(DM.BIOME_DMG).map(k => T[k].name)], ['D', 'G'].map(b => [DM.BIOME_NAME[b], ...Object.keys(DM.BIOME_DMG).map(k => n(DM.BIOME_DMG[k][b]))])) +
+        art(R.shooters() + ', che tirano da lontano, hanno la gittata <b>doppia in Tundra e in Montagna</b> e <b>×' + dec(DM.RANGE_MULT.A) + ' in Alta montagna</b>, arrotondata per difetto al millimetro. Per tutti gli altri, Drago compreso, resta uguale.', 'Tirare più lontano') +
+        R.ranges() + R.damages() + R.points() + R.fire() +
         '<h4>✨ La magia: il Mago</h4>' +
-        art('Il Mago <b>non combatte</b>: non fa danno e non ha gittata. Fa due cose: ✨ <b>cura</b> i feriti e <b>comanda il Drago</b> (vedi più avanti). Curare conta come lo sparo del turno.', 'Il Mago non combatte') +
-        art('La Cura dà <b>+' + n(T.M.heal) + '</b> di vita a ogni truppa entro <b>' + dec(DM.HEAL_R) + ' cm</b> dal Mago (lui compreso), tua o di un alleato, senza superare la vita massima. Nella <b>' + DM.BIOME_NAME.G + '</b> la cura è doppia (+' + n(T.M.heal * 2) + '). Il Mago cura persone e animali, non le macchine: Trabucchi, Arieti, Carri e navi si curano solo con la pozione Curatruppe. Un Mago a bordo di un Carro o di una nave non cura.', 'La Cura') +
-        art('I Maghi <b>non sparano mai</b>. Un esercito con dei Maghi, nel turno, sceglie una cosa sola per tutto l’esercito: 🎯 <b>Spara</b>, e sparano solo le altre truppe; oppure ✨ <b>Cura</b>, e nessuno spara ma cura ogni Mago (fino a 2 × il limite degli spari). <b>Le cure di più Maghi si sommano</b>: con 2 Maghi ogni truppa prende +' + n(T.M.heal * 2) + '.', 'Il Mago nell’esercito') +
-        box('ex', 'Un esercito di 4 Fanti feriti (vita 50 su ' + n(T.S.hp) + ') e 1 Mago sceglie ✨ Cura: ogni Fante torna a ' + n(T.S.hp) + '. Se sceglie 🎯 Spara, sparano i 4 Fanti e nessuno guarisce.') +
-        art('Negli scenari storici della Macchina del tempo non ci sono le cose di fantasia: niente Mago, Drago e Pioggia di meteore. Al posto del Mago c’è il <b>Frate</b> (nel Medioevo i feriti li curavano frati e monaci): costa ' + cost('O') + ', ha ' + n(T.O.hp) + ' di vita, <b>non combatte</b> ma cura come il Mago (+' + n(T.O.heal) + ' di vita a chi è entro ' + dec(DM.HEAL_R) + ' cm). Si crea nel Castello del Re e nelle Città. Fuori dagli scenari storici il Frate non c’è.', 'Il Frate') +
-        '<h4>Regole particolari</h4>' +
-        art('Il Cavaliere in armatura prende il 30% di danno in meno dai colpi delle truppe (' + n(Math.round(T.S.dmg * T.K.armor)) + ' invece di ' + n(T.S.dmg) + ' da un Fante), <b>tranne dal Balestriere e dal Trabucco</b>: i dardi della balestra e i massi passano l’armatura. Pioggia di fuoco e Pioggia di meteore lo colpiscono in pieno.', 'L’armatura') +
+        art('Il Mago <b>non combatte</b>, perché non ha né danno né gittata. Ti serve a ✨ <b>curare</b> i feriti e a <b>comandare il Drago</b>.', 'A che cosa serve') +
+        art('La Cura ridà <b>+' + n(T.M.heal) + '</b> di vita a ogni truppa tua o di un alleato che sta entro <b>' + dec(DM.HEAL_R) + ' cm</b> dal Mago, lui compreso, senza superare la vita massima. In <b>' + DM.BIOME_NAME.G + '</b> vale il doppio (+' + n(T.M.heal * 2) + '). Guarisce persone e animali; per Trabucchi, Arieti, Carri e navi ci vuole la pozione Curatruppe. Da bordo di un Carro o di una nave il Mago non può curare.', 'La Cura') +
+        art('A ogni turno un esercito con dei Maghi sceglie una cosa sola: 🎯 <b>Spara</b>, e tirano soltanto le altre truppe, oppure ✨ <b>Cura</b>, e allora nessuno spara. Curare conta come lo sparo del turno. <b>Le cure si sommano</b>, quindi con 2 Maghi vicini ogni truppa prende +' + n(T.M.heal * 2) + '; insieme possono curare al massimo tanti Maghi quanto il doppio del limite degli spari.', 'Il Mago nell’esercito') +
+        box('ex', 'Hai un esercito con 4 Fanti feriti (50 di vita su ' + n(T.S.hp) + ') e 1 Mago. Con ✨ Cura ogni Fante torna a ' + n(T.S.hp) + '. Con 🎯 Spara attaccano i 4 Fanti e non guarisce nessuno.') +
+        art('Negli scenari storici la fantasia resta fuori: niente Mago, Drago e Pioggia di meteore. I feriti li cura il <b>Frate</b>, perché nel Medioevo lo facevano davvero frati e monaci. Costa ' + cost('O') + ', ha ' + n(T.O.hp) + ' di vita, <b>non combatte</b> e guarisce come il Mago (+' + n(T.O.heal) + ' entro ' + dec(DM.HEAL_R) + ' cm). Lo crei nel Castello del Re e nelle Città; nelle altre partite non c’è.', 'Il Frate') +
         '<h4>🐉 Il Drago e la sua Tana</h4>' +
-        art('Il Balestriere fa <b>danno doppio al Drago</b> (' + n(T.F.dmg * T.F.vsAir) + '). Quello che il Drago colpisce prende fuoco e brucia per 2 turni, come sul Lavico. <b>Se ne può avere uno solo</b> e si compra solo nella sua Tana.', 'Il Drago') +
-        art('La <b>' + DM.nameOf('grotta') + '</b> è una grotta: costa ' + cost('grotta') + ', ha ' + n(DM.BUILDING_HP.grotta) + ' di vita e se ne può avere <b>una sola</b>. Si compra in un negozio (va nella riserva, come gli altri edifici) e si costruisce sul tuo territorio <b>solo in Montagna, Alta montagna o nel Vulcanico</b>. È l’unico posto dove si compra il Drago: soldi, oro e ossidiana devono essere dentro la Tana (portali con un Carro o lungo una strada). Il Drago appena comprato <b>dorme</b> nella Tana. Il Drago che sta nella Tana <b>guarisce di ' + n(DM.LAIR_HEAL) + '</b> di vita all’inizio di ogni tuo turno.', 'La Tana del Drago') +
-        art('Il Drago ubbidisce solo ai Maghi: è <b>sotto controllo</b> se ha almeno 1 Mago <b>in groppa</b>, oppure un tuo Mago <b>entro ' + dec(DM.TAME_R) + ' cm</b>. Si guarda <b>alla fine del tuo turno</b>: se il nemico ti uccide il Mago, nel tuo turno hai ancora tempo di portarne un altro vicino. Se alla fine del turno il Drago è senza Mago, <b>torna istantaneamente nella Tana e si addormenta</b>, e dorme <b>per tutto il tuo turno dopo</b>.', 'Il Drago e i Maghi') +
-        art('Il Drago che dorme non si muove e non attacca. <b>Si sveglia</b> quando un tuo Mago entra nella Tana (o gli sale in groppa). Ma se si è addormentato perché era rimasto senza Mago, dorme <b>un turno intero</b>: nel tuo turno dopo non si sveglia, nemmeno con un Mago nella Tana; dal turno successivo sì. Il Drago appena comprato invece si sveglia subito. Se il nemico <b>distrugge la Tana</b> mentre il Drago dorme, il Drago <b>scompare</b>. Se il Drago è sveglio resta con te, ma la prossima volta che resta senza Mago <b>vola via per sempre</b>, perché non ha più dove tornare. Una Tana nuova si può sempre costruire.', 'Il sonno del Drago') +
-        art('Il Drago porta <b>in groppa fino a ' + DM.TROOP_CAP.E + ' Maghi</b>, e solo Maghi: salgono e scendono come sugli altri veicoli (entro 1 cm), e volano con lui alla sua velocità, anche sopra mare e montagne. I Maghi in groppa <b>si vedono e si possono colpire</b> uno per uno. In groppa <b>curano solo il Drago</b>: selezioni il Drago e premi ✨ Cura, e ogni Mago in groppa gli dà +' + n(T.M.heal) + ' di vita (doppio in ' + DM.BIOME_NAME.G + '). Conta come lo sparo del Drago: in quel turno il Drago non attacca. <b>Se il Drago muore, i Maghi in groppa cadono e muoiono con lui.</b>', 'In groppa al Drago') +
-        box('ex', 'Il tuo Drago con 1 Mago in groppa attacca un castello. I Balestrieri nemici colpiscono il Mago, che muore. Nel tuo turno porti un altro Mago entro ' + dec(DM.TAME_R) + ' cm dal Drago: il Drago resta. Se non ci riesci, alla fine del turno il Drago torna istantaneamente nella Tana e dorme: per tutto il tuo turno dopo resta lì (e guarisce di ' + n(DM.LAIR_HEAL) + '), poi lo sveglia un tuo Mago nella Tana.') +
-        art('Il masso del Trabucco fa ' + n(T.P.dmg) + ' di danno alle truppe e ' + sd('P') + ' a edifici, mura e ponti. L’Ariete alle truppe non fa niente, ma colpisce edifici, mura e ponti con ' + n(T.Q.dmg) + ' di danno. I ponti si possono colpire con Trabucchi, Arieti, Drakkar, Piogge di fuoco e Piogge di meteore.', 'Trabucco, Ariete e assedio') +
-        art('Quando vengono distrutti un Trabucco, un Ariete, un Carro coi cavalli o una nave, si salva un Fante (come l’autista nel gioco normale), se c’è terra vicino. Balestrieri, Cavalieri, Maghi e Draghi non lasciano nessuno (e i Maghi in groppa al Drago muoiono con lui).', 'Chi si salva') +
+        art('Puoi averne <b>uno solo</b>, e lo compri soltanto nella sua Tana. Quello che colpisce prende fuoco e brucia per 2 turni, come sul Lavico. Occhio ai Balestrieri, che gli fanno <b>danno doppio</b> (' + n(T.F.dmg * T.F.vsAir) + ').', 'Il Drago') +
+        art('La <b>' + tana + '</b> costa ' + cost('grotta') + ', ha ' + n(DM.BUILDING_HP.grotta) + ' di vita e anche di questa puoi averne <b>una sola</b>. La compri come gli altri edifici e la costruisci nel tuo territorio, <b>solo in Montagna, Alta montagna o nel Vulcanico</b>. Per comprare il Drago devi portare dentro la Tana i soldi, l’oro e l’ossidiana, con un Carro o lungo una strada. Appena arrivato il Drago <b>dorme</b>, e finché sta nella Tana <b>guarisce di ' + n(DM.LAIR_HEAL) + '</b> all’inizio di ogni tuo turno.', 'La Tana del Drago') +
+        art('Il Drago ubbidisce soltanto ai Maghi. È <b>sotto controllo</b> se ne ha almeno uno <b>in groppa</b>, oppure se un tuo Mago sta <b>entro ' + dec(DM.TAME_R) + ' cm</b>. Il controllo si fa <b>alla fine del tuo turno</b>: se un nemico ti uccide il Mago, hai ancora il tempo di portarne vicino un altro. Se resta senza, il Drago <b>torna istantaneamente nella Tana</b> e dorme <b>per tutto il tuo turno dopo</b>.', 'Il Drago e i Maghi') +
+        art('Mentre dorme il Drago non si muove e non attacca. <b>Si sveglia</b> quando un tuo Mago entra nella Tana o gli sale in groppa: subito, se lo hai appena comprato; se invece era tornato a casa perché senza Mago, solo dopo aver dormito <b>un turno intero</b>.', 'Il sonno del Drago') +
+        art('Se il nemico <b>distrugge la Tana</b> mentre il Drago dorme, il Drago <b>scompare</b>. Se è sveglio resta con te, ma la prossima volta che rimane senza Mago <b>vola via per sempre</b>, a meno che nel frattempo tu abbia costruito una Tana nuova.', 'Senza la Tana') +
+        art('Il Drago porta <b>in groppa fino a ' + DM.TROOP_CAP.E + ' Maghi</b>, e soltanto Maghi. Salgono e scendono come sugli altri mezzi (entro 1 cm) e volano con lui anche sopra mare e montagne. I nemici <b>li vedono e possono colpirli</b> uno per uno. Da lassù <b>curano solo il Drago</b>: lo selezioni, premi ✨ Cura e ogni Mago gli dà +' + n(T.M.heal) + ' di vita (il doppio in ' + DM.BIOME_NAME.G + '), ma in quel turno il Drago non attacca. <b>Se il Drago muore, i Maghi in groppa cadono e muoiono con lui.</b>', 'In groppa al Drago') +
+        box('ex', 'Il tuo Drago attacca un castello con 1 Mago in groppa, e i Balestrieri nemici ti uccidono il Mago. Nel tuo turno ne porti un altro entro ' + dec(DM.TAME_R) + ' cm e il Drago resta dov’è. Se non ci riesci, a fine turno torna istantaneamente nella Tana, dove dorme per tutto il tuo turno dopo e guarisce di ' + n(DM.LAIR_HEAL) + '; poi lo sveglia un tuo Mago.') +
+        '<h4>Regole particolari</h4>' +
+        art('I colpi delle truppe tolgono al Cavaliere in armatura il ' + Math.round((1 - T.K.armor) * 100) + '% in meno: un Fante gli fa ' + n(Math.round(T.S.dmg * T.K.armor)) + ' di danno invece di ' + n(T.S.dmg) + '. Fanno eccezione <b>Balestriere e Trabucco</b>, perché dardi e massi passano l’armatura. Anche Pioggia di fuoco e Pioggia di meteore lo colpiscono in pieno.', 'L’armatura') +
+        art('Il masso del Trabucco fa ' + n(T.P.dmg) + ' di danno alle truppe e ' + sd('P') + ' a edifici, mura e ponti. L’Ariete contro le truppe non serve a niente, ma a edifici, mura e ponti toglie ' + n(T.Q.dmg) + '. I ponti li puoi colpire con Trabucchi, Arieti, Drakkar, Piogge di fuoco e Piogge di meteore.', 'Trabucco, Ariete e assedio') +
+        R.walls() +
+        art('Se ti distruggono un Trabucco, un Ariete, un Carro coi cavalli o una nave, un Fante si salva, purché ci sia terra vicino. Le altre truppe non lasciano nessuno.', 'Chi si salva') +
         '<h4>Pioggia di fuoco e Pioggia di meteore</h4>' +
         table(['Arma', 'Danno', 'Gittata', 'Effetto', 'Costo'], [
           ['Pioggia di fuoco (al posto della Bomba)', n(B.bomba.dmg), B.bomba.range + ' cm da Castello o Città, ' + B.bomba.rangeAcc + ' cm da un Accampamento', 'un incantesimo che colpisce tutto entro ' + dec(B.bomba.area) + ' cm; vale ' + B.bomba.shots + ' spari', cost('bomba')],
           ['Pioggia di meteore (al posto della Superbomba)', n(B.superbomba.dmg), B.superbomba.range + ' cm da Castello o Città', 'colpisce tutto entro ' + dec(B.superbomba.radius) + ' cm; non lascia l’area radioattiva; vale ' + B.superbomba.shots + ' spari', cost('superbomba')]]) +
         '<h4>Materiali e miniere</h4>' +
-        art('Come nell’Antichità: titanio, uranio, piombo e petrolio non si trovano; ci sono invece il <b>legno</b> e la <b>pietra</b>. L’ossidiana, che serve per il Drago, si trova solo nel Vulcanico.', 'Materiali') +
-        table(['Bioma', '1', '2', '3', '4', '5', '6'], Object.keys(DM.MINE_TABLE).map(b => [DM.BIOME_NAME[b], ...DM.MINE_TABLE[b].split(' ').map(cap)])) +
+        art('Come nell’Antichità non trovi titanio, uranio, piombo e petrolio, ma le miniere danno <b>legno</b> e <b>pietra</b>. L’ossidiana, che ti serve per il Drago, sta solo nel Vulcanico.', 'Materiali') +
+        R.mines(['legno', 'pietra']) +
         '<h4>Edifici, ponti, mura e strade</h4>' +
-        art('La Capitale si chiama <b>Castello del Re</b>; le regole degli edifici sono quelle di sempre.', 'Il Castello') +
-        table(['Cosa', 'Costo'], [['Porto', cost('porto')], [DM.nameOf('grotta') + ' (vita ' + n(DM.BUILDING_HP.grotta) + ', una sola; in Montagna, Alta montagna o Vulcanico)', cost('grotta')], [DM.NAMES.ponte1, cost('ponte1')], ['Miglioramento ponte (diventa di pietra)', cost('upg_ponte')], ['Mura di pietra (1 cm)', cost('muro')],
-          ['Strada lastricata (1 cm)', n(DM.ROAD_COST.m) + ' soldi + ' + Object.keys(DM.ROAD_COST.r).map(m => qty(m, DM.ROAD_COST.r[m])).join(' + ')]]) +
-        '<h4>Kit di partenza</h4>' +
-        table(['', ...DM.KITS.map(k => k.name)], [['Soldi', ...DM.KITS.map(k => n(k.money))], ...['S', 'F', 'K', 'M', 'N'].map(t => [T[t].name, ...DM.KITS.map(k => k[t] || '–')]),
-          ['Accampamenti', ...DM.KITS.map(k => k.acc || '–')], ['Città', ...DM.KITS.map(k => k.citta || '–')], ['Porti', ...DM.KITS.map(k => k.porto || '–')], ['Miniere', ...DM.KITS.map(k => k.min || '–')]]) +
-        art('Ogni kit ha anche il Castello del Re e un Carro coi cavalli; non c’è l’Aeroporto gratis.', 'Dotazione comune') +
-        '<h4>Eventi</h4>' + art('Le carte sono quelle del gioco normale; cinque parlano delle cose del Medioevo:', 'Carte cambiate') +
-        '<ul>' + ['giri5', 'giri10'].flatMap(d => DM.CARDS_MEDIOEVO[d].filter((c, i) => c !== DM.CARDS_NORMAL[d][i]).map(c => c.text.replace(/^…/, ''))).map(t => `<li>${cap(t)}</li>`).join('') + '</ul>' +
+        art('Cambiano solo i prezzi qui sotto, più la Tana del Drago che nel gioco normale non c’è. Tutto il resto costa come sempre.', 'Prezzi') +
+        R.prices([[tana + ' (vita ' + n(DM.BUILDING_HP.grotta) + ', una sola)', cost('grotta')]]) +
+        '<h4>Kit di partenza</h4>' + R.kits() +
+        art('In più ogni kit ha il Castello del Re e un Carro coi cavalli. L’Aeroporto gratis non c’è.', 'Uguale per tutti') +
+        R.cards('delle cose del Medioevo') +
         '<h4>Macchina del tempo</h4>' +
-        art('Nella Macchina del tempo ci sono due scenari medievali: <b>Lombardia, primavera 1176</b> (l’imperatore Federico Barbarossa e il Monferrato contro la Lega Lombarda e la Lega Veronese, con Venezia e Cremona neutrali; Milano, Alessandria e Pavia partono con le loro mura e i fiumi con i loro ponti) e <b>Francia, primavera 1429</b> (la guerra dei Cent’anni: l’Inghilterra e la Borgogna contro il re di Francia e l’Angiò, con la Bretagna e la Lorena neutrali; gli Inglesi assediano Orléans, che parte con le sue mura; la mappa è quella grande, 90 × 63 cm, con il Sud: la Guienna inglese con Bordeaux e Bayonne, Tolosa e la Linguadoca del re, la Provenza degli Angiò, la Franca Contea borgognona con Besançon). Si giocano con le regole del Medioevo e con quelle della Macchina del tempo: <b>8 mosse e 8 spari</b> dal primo giro, ogni giro sono 3 mesi, gli obiettivi segreti, le notizie della storia vera (la battaglia di Legnano, Giovanna d’Arco a Orléans…) che non cambiano niente. Sono scenari storici: niente Mago, Drago e Pioggia di meteore, ma ci sono i Frati.', 'Scenario medievale') +
+        art('Gli scenari medievali sono due:', 'Scenari medievali') +
+        ul(['<b>Lombardia, primavera 1176.</b> L’imperatore Federico Barbarossa e il Monferrato contro la Lega Lombarda e la Lega Veronese, con Venezia e Cremona neutrali. Milano, Alessandria e Pavia hanno già le loro mura e i fiumi i loro ponti.',
+          '<b>Francia, primavera 1429.</b> Siamo nella guerra dei Cent’anni: l’Inghilterra e la Borgogna contro il re di Francia e l’Angiò, mentre Bretagna e Lorena sono neutrali. Gli Inglesi assediano Orléans, che parte con le sue mura. La mappa è quella grande, 90 × 63 cm, e arriva fino al Sud: la Guienna inglese con Bordeaux e Bayonne, Tolosa e la Linguadoca del re, la Provenza degli Angiò. A est c’è la Franca Contea borgognona, con Besançon.']) +
+        art('Valgono anche le regole della Macchina del tempo: <b>8 mosse e 8 spari</b> dal primo giro, 3 mesi per ogni giro, obiettivi segreti. Le notizie della storia vera (la battaglia di Legnano, Giovanna d’Arco a Orléans) arrivano ma non cambiano niente nella partita. Mago, Drago e Pioggia di meteore non ci sono; al loro posto hai i Frati.', 'Come si giocano') +
         (DM.mountainRules ? DM.mountainRules('medioevo', art) : '') +
-        box('imp', 'Gli stili delle truppe (trofei) nel Medioevo non si vedono: ogni truppa ha il suo disegno.') + '</section>';
+        box('imp', 'Gli stili delle truppe che vinci con i trofei nel Medioevo non si vedono: ogni truppa ha già il suo disegno.') + '</section>';
     } finally { DM.setMode(was); }
   };
 })(globalThis.DM = globalThis.DM || {});
