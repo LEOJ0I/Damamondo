@@ -49,9 +49,9 @@
       { fx: 'mercanti', need: G => DM.eventOn && !DM.eventOn(G, 'mercanti'), text: '…è arrivata la fiera dei mercanti: per 3 giri il cibo si vende al doppio, e i Mercanti sono più contenti (+' + EV.party + ').',
         play: G => { cities(G).forEach(s => { if (s.ct) s.ct.m = Math.min(100, s.ct.m + EV.party); }); return last(G, 'mercanti', 3, 'Il cibo si vende al doppio'); } },
       { fx: 'profughi', need: G => cities(G).some(s => room(G, s)), text: '…arrivano dei profughi in cerca di una casa: una città a caso accoglie ' + EV.refugees + ' abitanti. Più gente, ma anche più bocche da sfamare.',
-        play: G => { const s = pick(cities(G).filter(z => room(G, z))); s.pop += EV.refugees; return nm(G, s) + ': +' + EV.refugees + ' abitanti.'; } },
+        play: G => { const s = pick(cities(G).filter(z => room(G, z))); s.pop += EV.refugees; G.cardAt = [s.x, s.y]; return nm(G, s) + ': +' + EV.refugees + ' abitanti.'; } },
       { fx: 'predicatore', need: G => mood(G) && preachTo(G).length > 0, text: '…un predicatore parla contro il re nelle piazze: in una città a caso la rabbia sale di ' + EV.preach + ' per ' + EV.preachGiri + ' giri.',
-        play: G => { const s = pick(preachTo(G)); s.pred = rn(G) + EV.preachGiri; return nm(G, s) + ': rabbia +' + EV.preach + ' fino al giro ' + (s.pred - 1) + '.'; } }
+        play: G => { const s = pick(preachTo(G)); s.pred = rn(G) + EV.preachGiri; G.cardAt = [s.x, s.y]; return nm(G, s) + ': rabbia +' + EV.preach + ' fino al giro ' + (s.pred - 1) + '.'; } }
     ],
     giri10: [
       { fx: 'meteoriti', only: 'normale', text: '…c’è una pioggia di meteoriti, ricchi di metalli: per 3 giri tutti i mezzi di terra, di mare e d’aria costano metà soldi e metà minerali, ma il Banco paga la metà i metalli.', play: G => last(G, 'meteoriti', 3, 'Mezzi a metà prezzo, metalli pagati la metà') },

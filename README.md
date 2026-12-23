@@ -26,6 +26,8 @@ Si apre `index.html` nel browser: non serve installare niente.
 | `js/render.js` | disegno della mappa |
 | `js/decor.js` | dettagli quando si ingrandisce (opzione): alberi, montagne, onde, minerali, case, disegni delle truppe |
 | `js/minimap.js` | il ritratto della mappa nelle partite salvate (tenuto a parte dalla partita, solo in questo telefono) |
+| `js/film.js` | il film della partita: di chi era la terra, turno per turno (tenuto a parte dalla partita, solo in questo telefono) |
+| `js/finale.js` | la schermata di fine partita: la festa, il film, la classifica e la foto da mandare |
 | `js/ui.js` | schermata di gioco: tocchi, pannelli, pulsanti |
 | `js/menu.js` | menu iniziale (Gioca → Locale / Multiplayer, Regole) e le 3 partite salvate |
 | `js/rules.js` | il regolamento completo, con le tabelle prese dai dati del gioco |

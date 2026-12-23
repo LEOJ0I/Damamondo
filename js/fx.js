@@ -41,9 +41,14 @@
     const Z = DM.ui.Z;
     return { Z, d, ox: m.left - r.left, oy: m.top - r.top, w: r.width, h: r.height, world: () => cx.setTransform(d * Z, 0, 0, d * Z, d * (m.left - r.left), d * (m.top - r.top)), screen: () => cx.setTransform(d, 0, 0, d, 0, 0) };
   }
+  // quando si muove solo il tempo (pioggia, onde, sabbia) bastano 30 disegni al secondo: la batteria dura di più
+  let calm = false, last = 0, seen = '';
   function loop() {
     raf = 0;
-    const t = now(), F = frame();
+    const t = now(), vp = $('vp'), pos = vp ? vp.scrollLeft + ',' + vp.scrollTop + ',' + DM.ui.Z : '';
+    if (calm && !anims.length && !trails.length && shakeA <= 0 && t - last < 30 && t >= last && pos === seen) { raf = requestAnimationFrame(loop); return; }
+    last = t; seen = pos;
+    const F = frame();
     // scossa dello schermo
     const box = $('vpw');
     if (box) {
@@ -75,6 +80,7 @@
       if (p >= 0 && F && a.draw) { F.world(); cx.save(); try { a.draw(cx, Math.max(0, p), F); } catch (e) { if (!FX.err) { FX.err = e; console.warn('animazione:', e); } } cx.restore(); }
       return true;
     });
+    calm = !!amb && !sg && !(ov && ov.length);
     if (anims.length || shakeA > 0 || amb || sg || trails.length || (ov && ov.length)) raf = requestAnimationFrame(loop);
     else if (F) cx.setTransform(1, 0, 0, 1, 0, 0);
   }

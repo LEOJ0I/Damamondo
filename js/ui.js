@@ -79,6 +79,7 @@
       }
     }
     alliancePrompts();
+    if (DM.Film) DM.Film.note(G, filmSlot());   // il film della partita: di chi è la terra in questo turno
     autosave(); savesPanel(); bubble(); cardPop();
     if (DM.FX.ambient) DM.FX.ambient();   // Classico: pioggia, nebbia e vento che si muovono
     if (G.tut && DM.Tutorial) DM.Tutorial.paint();   // il Generale, la freccia e il cerchio
@@ -325,28 +326,29 @@
     }
     if (G.phase === 'over' && G.zb) {   // modalità Zombie: quante ondate hai superato (e il record)
       const n = DM.wavesSurvived(G), lv = G.zb.lvl, L = { facile: 'Facile', normale: 'Normale', difficile: 'Difficile' }[lv] || lv;
-      if (!ui.wonShown) { ui.wonShown = true; ui.newRecord = !G.zb.cheat && DM.ZombieRecord.put(lv, n); if (DM.Sfx) DM.Sfx.play('capLost'); }
+      if (!ui.wonShown) { ui.wonShown = true; ui.newRecord = !G.zb.cheat && DM.ZombieRecord.put(lv, n); party('capLost'); }
       f.innerHTML = `<p class="msg">${ui.msg || ''}</p><div class="win"><b>🧟 Gli zombi hanno vinto.</b>` +
         `<small>Hai superato <b>${n}</b> ${n === 1 ? 'ondata' : 'ondate'} (livello ${L}) · zombi uccisi: ${G.zb.kills || 0}</small>` +
         `<small>${G.zb.cheat ? '🏝️ Partita sull’isola: non vale per il record.' : ui.newRecord ? '🏅 Nuovo record!' : 'Record: ' + DM.ZombieRecord.get(lv) + ' ondate'}</small></div>` +
-        row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
+        row(btn('finale', '🎬 Schermata finale') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
       return;
     }
     if (G.phase === 'over' && G.bat && G.bat.draw) {   // 🧪 Battaglia: pareggio allo scadere dei giri
       f.innerHTML = `<p class="msg">${ui.msg || ''}</p><div class="win"><b>🤝 Pareggio!</b><small>${G.bat.draw.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(' e ')} · ${G.round} giri · ${pts(DM.battleValue(G, G.bat.draw[0], true))} in campo a testa</small></div>` +
-        row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
+        row(btn('finale', '🎬 Schermata finale') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
+      if (!ui.wonShown) { ui.wonShown = true; party('secretBig'); }
       return;
     }
     if (G.phase === 'over') {   // fine partita
       const W = winners();
       f.innerHTML = W ? `<p class="msg">${ui.msg || ''}</p><div class="win"><b>🤝 🏆 Ha vinto l’alleanza!</b><small>${W.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ')} · ${G.round} giri</small></div>` +
-        row((G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + (clasOn() ? btn('clasopen', '🏆 Classifiche') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>' :
+        row((G.tut ? '' : btn('finale', '🎬 Schermata finale')) + (G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + (clasOn() ? btn('clasopen', '🏆 Classifiche') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>' :
         `<p class="msg">${ui.msg || ''}</p><div class="win"><b style="color:${pcol(G.winner)}">🏆 ${G.names[G.winner]} ${G.bat && G.bat.hist ? 'hanno' : 'ha'} vinto!</b>` +
         (G.bat ? `<small>${G.round} giri · ${(n => n + (n === 1 ? ' truppa' : ' truppe'))(G.units.filter(u => u.o === G.winner).length)} ancora in campo (${pts(DM.battleValue(G, G.winner, true))})</small></div>` :
         `<small>${G.round} giri · ${(n => n + (n === 1 ? ' edificio' : ' edifici'))(DM.sitesOf(G, G.winner).length)} · ${DM.fmtN(DM.moneyOf(G, G.winner))} soldi</small></div>`) +
         (G.bat && G.bat.hist && DM.histOf(G) ? `<p class="hist"><b>📜 La storia vera</b><br>${DM.histOf(G).real}</p>` : '') +   // 🧪 Battaglie storiche: com'è andata davvero
-        row((G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + (clasOn() ? btn('clasopen', '🏆 Classifiche') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
-      if (!ui.wonShown) { ui.wonShown = true; if (DM.Sfx) DM.Sfx.play('secretBig'); }
+        row((G.tut ? '' : btn('finale', '🎬 Schermata finale')) + (G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + (clasOn() ? btn('clasopen', '🏆 Classifiche') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
+      if (!ui.wonShown) { ui.wonShown = true; party('secretBig'); }
       return;
     }
     if (G.phase === 'num') { f.innerHTML = '<b>Quanti giocatori?</b>' + row([2, 3, 4, 5, 6].map(n => btn('players', n, n)).join('')); return; }
@@ -1479,6 +1481,7 @@
     },
     // 📜 la Storia (🧪): si legge in una finestra sopra la partita
     storyopen: () => { if (clasOn() && (clas.show || !G.story)) openClas(); else openStory(); return true; },
+    finale: () => { openFinale(); return true; },   // 🎬 la schermata finale, di nuovo (js/finale.js)
     clasopen: () => { openClas(); return true; },   // 🏆 le classifiche di Regni
     netquit: () => { DM.leaveGame(); DM.showMenu('multi'); return true; },
     netbot: () => { DM.Online.botFor(G.p); return true; },
@@ -1566,7 +1569,7 @@
         (storyEdit === z.i ? `<div class="r"><input id="storyNameIn" maxlength="${DM.STORY_NAME_MAX}" value="${esc(z.name)}" aria-label="Il nuovo nome"><button type="button" class="go" data-storysend="${z.i}:${o}">${R.alone ? 'Cambia' : 'Proponi'}</button></div>`
           : `<div class="r"><button type="button" data-storyname="${z.i}">✏️ Cambia il nome</button></div>`) + '</div>';
     });
-    return h ? '<h3>✏️ I nomi</h3><p class="sub">Il nome di una guerra lo decide chi l’ha vinta; finché è in corso (o se finisce con la pace) si vota tra chi la combatte. Le paci e le alleanze: chi le ha firmate. Le battaglie: chi le ha vinte.</p>' + h : '';
+    return h ? `<details class="anno nomi"${storyEdit >= 0 || storyMsg ? ' open' : ''}><summary><b>✏️ I nomi</b><small>${(h.match(/class="storyname"/g) || []).length} da cambiare, se vuoi</small></summary><p class="sub">Il nome di una guerra lo decide chi l’ha vinta; finché è in corso (o se finisce con la pace) si vota tra chi la combatte. Le paci e le alleanze: chi le ha firmate. Le battaglie: chi le ha vinte.</p>${h}</details>` : '';
   }
   // 🧪 👑 Regni: 🏆 le classifiche (js/classifiche.js), nella stessa finestra della Storia
   const clas = { show: false, tab: 'stati', voce: {}, mie: false, tutta: false };
@@ -1603,14 +1606,48 @@
     openClas(!d.book);
     return true;
   }
+  // i filtri della Storia e le tendine degli anni: valgono finché si guarda la stessa partita
+  const book = { id: '', cats: new Set(), who: -1, open: new Map() };
+  // un anno è aperto? Se non l'hai toccato: coi filtri accesi sono aperti tutti, se no solo l'ultimo
+  const yearOpen = (y, Y) => book.open.has(y) ? book.open.get(y) : book.cats.size > 0 || book.who >= 0 || y === Y[Y.length - 1].y;
+  // i nomi degli stati col loro colore
+  function storyHi(text) {
+    const L = G.names.map((n, o) => [esc(n), o]).filter(z => z[0]).sort((a, b) => b[0].length - a[0].length);
+    const re = new RegExp('(^|[^\\p{L}\\d])(' + L.map(z => z[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{L}\\d])', 'gu');
+    return esc(text).replace(re, (m, a, n) => `${a}<b style="color:${pcol(L.find(z => z[0] === n)[1])}">${n}</b>`);
+  }
+  function storyBookHTML() {
+    const id = [G.seed, G.np, G.nid || 0].join(':');
+    if (book.id !== id) { book.id = id; book.cats.clear(); book.who = -1; book.open.clear(); }
+    const B = DM.storyBook(G), on = B.cats.filter(c => book.cats.has(c.k)).map(c => c.k), who = B.states.includes(book.who) ? book.who : -1, Y = DM.storyFilter(B.years, on, who);
+    if (!B.years.length) return '<p class="sub">La storia comincia quando comincia la partita.</p>';
+    const chip = (at, sel, x) => `<button type="button" class="ccp${sel ? ' on' : ''}" ${at} aria-pressed="${sel}">${x}</button>`, all = Y.length > 0 && Y.every(y => yearOpen(y.y, Y));
+    return (B.cats.length > 1 || B.states.length > 1 ? `<div class="bookbar"><div class="ccs">${chip('data-bcat=""', !on.length, 'Tutto')}${B.cats.map(c => chip(`data-bcat="${c.k}"`, on.includes(c.k), `${c.ico} ${c.name} <small>${c.n}</small>`)).join('')}</div></div><div class="bookrow">` +
+      `${B.states.length > 1 ? `<select id="bookWho" aria-label="Di quale stato"><option value="-1">Tutti gli stati</option>${B.states.map(o => `<option value="${o}"${o === who ? ' selected' : ''}>Solo ${esc(G.names[o])}</option>`).join('')}</select>` : ''}` +
+      `${Y.length > 1 ? `<button type="button" data-ball="${all ? 0 : 1}">${all ? 'Chiudi tutti' : 'Apri tutti'}</button>` : ''}</div>` : '') +
+      (Y.length ? Y.map(y => `<details class="anno" data-y="${y.y}"${yearOpen(y.y, Y) ? ' open' : ''}><summary><b>Anno ${y.y}</b><small>${y.to > y.from ? 'giri ' + y.from + '-' + y.to : 'giro ' + y.from} · ${y.n === 1 ? '1 fatto' : y.n + ' fatti'}</small></summary>` +
+        y.days.map(d => (d.gap ? `<p class="gap">${esc(d.gap)}</p>` : '') + `<h4>${d.date}<small>giro ${d.r}</small></h4><ul>${d.items.map(z => `<li><i aria-hidden="true">${z.ico}</i><p>${storyHi(z.text)}</p></li>`).join('')}</ul>`).join('') + '</details>').join('')
+        : '<p class="cno">Con questi filtri non c’è ancora niente da raccontare.</p>');
+  }
+  // i tocchi sui filtri e sulle tendine; true se era per loro
+  function bookClick(e) {
+    const s = e.target.closest('details.anno[data-y] > summary');
+    if (s) { book.open.set(+s.parentNode.dataset.y, !s.parentNode.open); const a = $('storyBody').querySelector('[data-ball]'); if (a) setTimeout(() => { const D = [...$('storyBody').querySelectorAll('.anno[data-y]')], all = D.every(d => d.open); a.dataset.ball = all ? 0 : 1; a.textContent = all ? 'Chiudi tutti' : 'Apri tutti'; }, 0); return true; }
+    const b = e.target.closest('[data-bcat],[data-ball]');
+    if (!b) return false;
+    const d = b.dataset;
+    if ('ball' in d) $('storyBody').querySelectorAll('.anno[data-y]').forEach(x => book.open.set(+x.dataset.y, d.ball === '1'));
+    else { book.open.clear(); if (!d.bcat) book.cats.clear(); else if (!book.cats.delete(d.bcat)) book.cats.add(d.bcat); }
+    openStory(true);
+    const f = $('storyBody').querySelector('ball' in d ? '[data-ball]' : `[data-bcat="${d.bcat}"]`); if (f) f.focus({ preventScroll: true });
+    return true;
+  }
+  document.addEventListener('change', e => { if (e.target.id !== 'bookWho') return; book.who = +e.target.value; book.open.clear(); openStory(true); $('bookWho').focus({ preventScroll: true }); });
   function openStory(keep) {
     if (!G || !G.story || !DM.storyText) return;
     if (!keep) { storyEdit = -1; storyMsg = ''; }
-    const C = DM.storyText(G);
     $('storyTitle').textContent = '📜 La storia'; $('storyTitle').hidden = clasOn();
-    $('storyBody').innerHTML = bookTabs('storia') + (C.length && C[0].paras.length ? '' : '<p class="sub">La storia comincia quando comincia la partita.</p>') +
-      C.map(c => `<h3>${esc(c.title)}</h3>` + c.paras.map(p => `<p>${esc(p)}</p>`).join('')).join('') +
-      storyNamesUI() + (storyMsg ? `<p class="msg">${esc(storyMsg)}</p>` : '') +
+    $('storyBody').innerHTML = bookTabs('storia') + storyBookHTML() + storyNamesUI() + (storyMsg ? `<p class="msg">${esc(storyMsg)}</p>` : '') +
       '<p class="sub">Dai un nome al tuo stato e alle tue città (nella Capitale, sotto «Altro»): la storia userà i tuoi nomi.</p>';
     $('story').hidden = false; DM.announce.hush();
     const inp = $('storyNameIn');
@@ -1628,7 +1665,7 @@
   }
   document.addEventListener('click', e => {
     const st = $('story');
-    if (!st || st.hidden || clasClick(e)) return;
+    if (!st || st.hidden || clasClick(e) || bookClick(e)) return;
     const ed = e.target.closest('[data-storyname]'), sd = e.target.closest('[data-storysend]');
     if (ed) { storyEdit = +ed.dataset.storyname; storyMsg = ''; openStory(true); return; }
     if (sd) { storySend(sd); return; }
@@ -1903,7 +1940,23 @@
     if (text === lastAuto) return;
     lastAuto = text;
     ui.autoOk = DM.Slots.put(ui.slot, text);
+    if (!ui.autoOk && DM.Film) { DM.Film.clear(); ui.autoOk = DM.Slots.put(ui.slot, text); }   // telefono pieno: prima la partita, poi il film
     DM.MiniMap.shot(G, ui.slot);
+  }
+  // ---------- la schermata finale (js/finale.js) ----------
+  const filmSlot = () => online() ? 'online' : ui.slot;
+  function openFinale(sound) {
+    if (!DM.Finale || !G || G.phase !== 'over') return;
+    const n = G.zb ? DM.wavesSurvived(G) : 0, H = G.bat && G.bat.hist && DM.histOf(G);
+    DM.Finale.open(G, { slot: filmSlot(), sound, menu: ACT.tomenu, storia: G.story ? () => openStory() : null, classifiche: clasOn() ? () => openClas() : null, real: H ? H.real : '',
+      extra: G.zb ? `Hai superato ${n} ${n === 1 ? 'ondata' : 'ondate'}` + (ui.newRecord ? ' · 🏅 nuovo record!' : '') : '' });
+  }
+  // la partita è appena finita: si aspetta la fine delle animazioni (la Capitale che esplode), poi si fa festa. Nel tutorial parla il Generale
+  function party(sound) {
+    const H = G;
+    if (!DM.Finale || H.tut) { if (DM.Sfx) DM.Sfx.play(sound); return; }
+    const go = () => { if (G !== H || $('game').hidden || DM.Finale.shown) return; if (DM.FX.busy) setTimeout(go, 200); else openFinale(sound); };
+    setTimeout(go, 1100);
   }
   function savesPanel() {
     if (online()) { $('saveT').innerHTML = goalBox() + '<small>Partita online: per ora non si salva nel telefono.</small>' + row(btn('download', 'Scarica file')); return; }
@@ -1921,7 +1974,7 @@
   // Mostra la schermata di gioco con la partita H, salvata nel posto "slot"
   DM.playGame = function (H, slot) {
     botSeq++; botBusy = false; DM.FX.quick = false;
-    DM.FX.stopAll();
+    DM.FX.stopAll(); if (DM.Finale) DM.Finale.close();
     G = DM.game = H;
     DM.useSize(G.map);   // la misura della mappa di questa partita
     if (DM.announce) DM.announce.clear();   // gli avvisi della partita di prima non servono più
@@ -1937,7 +1990,7 @@
     draw(); focus();
   };
   DM.leaveGame = function () {
-    if (DM.Tutorial) DM.Tutorial.stop(); botSeq++; botBusy = false; DM.FX.quick = false; DM.FX.stopAll(); if (G) { autosave(); DM.MiniMap.shot(G, ui.slot, true); }
+    if (DM.Tutorial) DM.Tutorial.stop(); botSeq++; botBusy = false; DM.FX.quick = false; DM.FX.stopAll(); if (DM.Finale) DM.Finale.close(); if (G) { autosave(); DM.MiniMap.shot(G, ui.slot, true); }
     if (online()) { DM.Online.leave(true); DM.Online.status = ''; }
   };
   // online: arriva la partita dopo la mossa di un altro telefono. Le animazioni nascono dal confronto con la partita di prima.

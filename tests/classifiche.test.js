@@ -60,7 +60,7 @@ test('🏆 Re: chi regna e chi ha regnato; il nome di un sovrano straniero solo 
 });
 
 test('🏆 Le frecce: rispetto all’inizio del giro prima; si salvano con la partita', () => {
-  const { G, a, b, c, d } = setup(); a.inv.mon = 3000; c.inv.mon = 2000; d.inv.mon = 1000;
+  const { G, a, b, c, d } = calm(setup); a.inv.mon = 3000; c.inv.mon = 2000; d.inv.mon = 1000;   // dadi fermi anche qui: sennò a volte le rendite del giro scambiano due stati
   const up = () => list(G, 'stati', 'soldi').map(z => z.o + ':' + z.up).join(' '); assert.equal(up(), '0:0 1:0 2:0', 'niente da confrontare');
   const turn = () => calm(() => { G.sites.forEach(s => { s.k0 = s.inv && s.inv.mon; }); DM.endTurn(G); G.sites.forEach(s => { if (s.inv) s.inv.mon = s.k0; }); });
   turn(); assert.ok(G.clas); assert.equal(up(), '0:0 1:0 2:0'); d.inv.mon = 9000; assert.equal(up(), '2:2 0:-1 1:-1');

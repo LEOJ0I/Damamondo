@@ -107,7 +107,7 @@
     giri5: [
       { title: T5, text: '…c’è una grande pioggia: per i prossimi 3 giri la gittata di tutte le truppe diminuisce del 50%.', play: ev('pioggia', 'Gittata dimezzata') },
       { title: T5, text: '…c’è un vento fortissimo: per 3 giri gli Elicotteri vanno a metà velocità.', play: ev('vento', 'Elicotteri a metà velocità') },
-      { title: T5, text: '…il mare è in tempesta: per 3 giri Navi e Sottomarini vanno a metà velocità.', play: ev('tempesta', 'Navi e Sottomarini a metà velocità') },
+      { title: T5, text: '…il mare è in tempesta: per 3 giri tutte le navi, anche i Sottomarini, vanno a metà velocità.', play: ev('tempesta', 'Tutte le navi a metà velocità') },
       { title: T5, text: '…è festa nazionale: ogni Capitale riceve 5.000 soldi.', play: G => { alive(G).forEach(o => gain(G, o, 5000)); return 'Ogni Capitale riceve 5.000 soldi.'; } },
       { title: T5, text: '…c’è una nebbia fitta: per 3 giri nessuno può lanciare Bombe e Superbombe.', play: ev('nebbia', 'Niente Bombe e Superbombe') },
       { title: T5, text: '…è una notte senza luna, buio pesto: per 3 giri nessuno può sparare oltre 1 cm.', play: ev('notte', 'Gittata al massimo 1 cm') }
@@ -187,7 +187,7 @@
     giri5: [
       { fx: 'pioggia', title: T5, text: '…c’è una grande pioggia: per i prossimi 3 giri la gittata di tutte le truppe diminuisce del 50%.', play: ev('pioggia', 'Gittata dimezzata') },
       { fx: 'vento', title: T5, text: '…c’è un vento fortissimo: per 3 giri Elicotteri e Aerei Carro vanno a metà velocità.', play: ev('vento', 'Elicotteri e Aerei Carro a metà velocità') },
-      { fx: 'tempesta', title: T5, text: '…il mare è in tempesta: per 3 giri Navi e Navi Carro vanno a metà velocità.', play: ev('tempesta', 'Navi e Navi Carro a metà velocità') },
+      { fx: 'tempesta', title: T5, text: '…il mare è in tempesta: per 3 giri tutte le navi, anche i Sottomarini, vanno a metà velocità.', play: ev('tempesta', 'Tutte le navi a metà velocità') },
       { fx: 'festa', title: T5, text: '…è festa nazionale: ogni Capitale riceve 20.000 soldi.', play: G => { alive(G).forEach(o => gain(G, o, 20000)); return 'Ogni Capitale riceve 20.000 soldi.'; } },
       { fx: 'nebbia', title: T5, text: '…c’è una nebbia fitta: per 3 giri nessuno può lanciare Bombe, Superbombe e bacche.', play: ev('nebbia', 'Niente Bombe, Superbombe e bacche') },
       { fx: 'notte', title: T5, text: '…è una notte senza luna, buio pesto: per 3 giri nessuno può sparare oltre 1 cm.', play: ev('notte', 'Gittata al massimo 1 cm') },

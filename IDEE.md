@@ -289,6 +289,18 @@ e poche righe chiare); poi il negozio con lo stesso stile, poi le altre schermat
   - **Il negozio:** il disegno di ogni truppa, poi vita, danno, gittata e velocità, poi i costi.
   - **Il fumetto** di truppe ed edifici ha la barra della vita.
   - **Le partite salvate** hanno il ritratto della mappa (js/minimap.js): sta solo nel telefono, al massimo uno ogni 20 secondi.
+  - **La fine della partita** (deciso e fatto il 23 dicembre, js/finale.js) ha una schermata sua, in tutte le modalità tranne
+    il tutorial (lì parla il Generale):
+    - la festa: la mappa si allontana dalla Capitale di chi ha vinto, coriandoli del suo colore, il nome in grande.
+      Se vincono gli zombi: niente coriandoli, sfondo verde e le ondate superate;
+    - il film (js/film.js): i territori che crescono e si restringono, turno per turno, e le Capitali che cadono. Dura tra i 5
+      e i 13 secondi e si può rivedere. È registrato a parte, in questo telefono: nei salvataggi, nei file e online non c'è.
+      Una partita cominciata prima del 23 dicembre, o aperta da un file, ha solo i turni giocati da lì in poi.
+      In Battaglia non c'è (non ci sono territori): al suo posto le truppe rimaste sulla mappa;
+    - la classifica: prima chi ha vinto, poi chi ha più terra (in Battaglia chi ha più punti in campo), in fondo gli eliminati;
+    - la foto da mandare: col menu di condivisione del telefono, o scaricata.
+    «Mappa» la chiude e si guarda la mappa come prima; «Schermata finale» nel riquadro la riapre. Con le animazioni spente
+    è tutto fermo e il film parte solo se lo tocchi.
   - **Nuova partita:** «Inizia» resta sempre in vista in basso. Nelle Regole c'è «↑ Indice» per tornare su.
   - **Il kit:** sugli schermi bassi i cinque riquadri stanno su una riga e il riquadro non copre più la barra col ☰.
   - **Telefono in orizzontale:** titolo a sinistra e pulsanti a destra, tutto in uno schermo.
@@ -389,7 +401,13 @@ non diventano eroi; le truppe saltate su una mina non sono una battaglia. Se un 
 nebbia vera (forse Regni), lì si farà la storia di ognuno.
 
 Dove si legge: bottone «📜 La storia» nel menu della partita; alla fine nel riassunto; si salva con la partita; più avanti
-un «Libro delle storie» nel profilo. Forse un filtro «solo le guerre» se diventa troppo lunga.
+un «Libro delle storie» nel profilo.
+La finestra in ordine (chiesta dall'utente il 23 dicembre): ogni anno è una tendina («Anno 1 · giri 1-20 · 17 fatti»; all'inizio è
+aperto solo l'ultimo, «Apri tutti» li apre tutti); dentro, la data e un fatto per riga con la sua icona e gli stati col loro
+colore. In alto i filtri, che restano fissi mentre si scorre: ⚔️ Guerre, 💥 Battaglie, 🏙️ Città, 🤝 Alleanze e paci,
+🎖️ Eroi, 👑 Il regno (se ne accendono più di uno; si vedono solo quelli che hanno qualcosa) e i fatti di uno stato solo. Coi
+filtri accesi gli anni sono tutti aperti e quelli vuoti spariscono. Le frasi sono le stesse di prima: cambia solo come si leggono.
+«✏️ I nomi» sta in una tendina in fondo. Una città presa vale sia per le guerre sia per le città, un assedio per battaglie e città.
 Online (deciso il 16 dicembre): durante la partita ognuno legge solo la storia di quello che ha visto (niente segreti
 svelati: eserciti nascosti, tesori, nebbia); alla fine tutti leggono la storia intera.
 Le lingue: prima solo in italiano; nelle altre lingue arriva un po' alla volta (tante frasi da tradurre).
@@ -1343,6 +1361,21 @@ normale le navi restano come sono).** Come i carrarmati (leggero, normale, pesan
      fiume torna a riva).
    - La lava non cancella più una città di Regni: la lascia abbandonata, come l'Assedio.
    - Nelle altre epoche di Regni restano le carte dell'epoca; Festa e Predicatore come sopra solo nell'epoca di oggi.
+   **🌦️ Gli effetti delle carte, rifatti il 23 dicembre** (`js/cardfx.js`; valgono per tutte le modalità). All'utente
+   piacevano poco soprattutto quelli che restano mentre si gioca (sabbia, mare mosso e altri). Decisioni:
+   - **Il terreno cambia davvero, sotto le truppe.** Col gelo i fiumi si disegnano come Banchisa, col caldo la Banchisa
+     diventa mare con le lastre alla deriva, col mare in tempesta il mare è più scuro (anche fuori dalla mappa, così non si
+     vede il taglio), con la sabbia il Deserto è più scuro e pieno di dune. Cambia solo il disegno (`DM.weatherMap`): le
+     regole guardano sempre la mappa vera. Prima ghiaccio e caldo coprivano truppe ed edifici: era un errore.
+   - **Sopra si muove solo il leggero:** onde che si rompono e schiuma sulla costa, nuvole di sabbia e mulinelli, tende
+     dell'aurora, banchi di nebbia, foglie nel vento, luci che tremolano di notte, cerchi d'acqua sulle strade allagate.
+   - **Le truppe si leggono sempre:** nebbia, sabbia e ombre si diradano attorno a truppe ed edifici. Mai attorno a quello
+     che chi guarda non può vedere (sottomarini nascosti), se no la nebbia direbbe dove sono.
+   - Con le animazioni spente resta solo il terreno cambiato. Quando si muove solo il tempo bastano 30 disegni al secondo.
+   - Rifatte anche tutte le animazioni brevi delle carte: figure grandi uguali a ogni ingrandimento, e quella dei Profughi
+     e del Predicatore guarda la città giusta.
+   - **La tempesta** rallenta a metà **tutte** le navi, anche i Sottomarini. La regola era già così: la carta nominava solo
+     Navi e Navi Carro, adesso il testo è giusto.
 4. Contentezza e classi sociali, leggi e rivolta: **ideate tutte a parole il 17 dicembre** (sono tre pezzi dello
    stesso meccanismo: ogni legge fa arrabbiare qualche classe, e le classi arrabbiate fanno le rivolte). Si
    costruiscono dopo l'Assedio: prima contentezza e leggi insieme, poi la rivolta. (Il 17 dicembre per un momento

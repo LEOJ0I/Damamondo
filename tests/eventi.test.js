@@ -94,3 +94,18 @@ test('Regni nelle epoche: le carte dell’epoca restano, senza Primavera e alchi
     } finally { DM.setMode('normale'); }
   }
 });
+
+test('mare in tempesta: tutte le truppe di mare a metà velocità, in ogni modalità; la carta lo dice', () => {
+  for (const mode of ['normale', 'classico', 'antica', 'medioevo', 'polvere']) {
+    DM.setMode(mode);
+    try {
+      const G = testGame({ np: 2 }), sea = Object.keys(DM.TROOPS).filter(t => DM.TROOPS[t].kind === 'sea'), P = [];
+      for (let y = 1; y < DM.H && !P.length; y++) for (let x = 1; x < DM.W; x++) if (DM.bAt(G, x, y) === 'S') { P.push(x, y); break; }
+      assert.ok(P.length && sea.length > 1); if (mode === 'normale') assert.ok(['N', 'U', 'X', 'v', 'q', 'p'].every(t => sea.includes(t)), sea.join());
+      sea.forEach(t => { const u = { t, o: 0, x: P[0], y: P[1] }, go = E => { G.events = E; return DM.speedAt(G, u, P[0], P[1]); }, v = go([]);
+        assert.ok(v > 0, mode + ' ' + t); assert.equal(go([{ k: 'tempesta', until: G.round + 1 }]), v / 2, mode + ' ' + DM.TROOPS[t].name); });
+    } finally { DM.setMode('normale'); }
+  }
+  assert.match(DM.CARDS_NORMAL.giri5.find(c => c.fx === 'tempesta').text, /per 3 giri tutte le navi, anche i Sottomarini, vanno a metà velocità/);
+  const R = DM.regniCards('giri5').find(c => c.fx === 'tempesta'); assert.match(R.text, /per 1 giro tutte le navi, anche i Sottomarini/);
+});

@@ -74,7 +74,7 @@ dal 21° in poi | 8 | 8
 Mazzo | Carta
 5 giri | c’è una grande pioggia: per i prossimi 3 giri la gittata di tutte le truppe diminuisce del 50%.
 5 giri | c’è un vento fortissimo: per 3 giri Elicotteri e Aerei Carro vanno a metà velocità.
-5 giri | il mare è in tempesta: per 3 giri Navi e Navi Carro vanno a metà velocità.
+5 giri | il mare è in tempesta: per 3 giri tutte le navi, anche i Sottomarini, vanno a metà velocità.
 5 giri | è festa nazionale: ogni Capitale riceve 20.000 soldi.
 5 giri | c’è una nebbia fitta: per 3 giri nessuno può lanciare Bombe, Superbombe e bacche.
 5 giri | è una notte senza luna, buio pesto: per 3 giri nessuno può sparare oltre 1 cm.
@@ -1305,7 +1305,7 @@ C.19 Mazzi e percentuali. Ogni carta torna nel suo mazzo, quindi può uscire di 
 Mazzo | Carta
 5 giri | c’è una grande pioggia: per i prossimi 3 giri la gittata di tutte le truppe diminuisce del 50%.
 5 giri | c’è un vento fortissimo: per 3 giri gli Elicotteri vanno a metà velocità.
-5 giri | il mare è in tempesta: per 3 giri Navi e Sottomarini vanno a metà velocità.
+5 giri | il mare è in tempesta: per 3 giri tutte le navi, anche i Sottomarini, vanno a metà velocità.
 5 giri | è festa nazionale: ogni Capitale riceve 5.000 soldi.
 5 giri | c’è una nebbia fitta: per 3 giri nessuno può lanciare Bombe e Superbombe.
 5 giri | è una notte senza luna, buio pesto: per 3 giri nessuno può sparare oltre 1 cm.
