@@ -299,7 +299,7 @@
         }
         const b = ['mercato', 'granaio', 'caserma', 'pozzo', 'officina'].find(k => !DM.cityHas(G, s, k) && put(G, s, k));
         if (b) { tell((/^[aeio]/i.test(DM.FIELD[b].name) ? 'l’' : DM.FIELD[b].fem ? 'la ' : 'il ') + DM.FIELD[b].name); continue; }
-        if (DM.buildCityRing && !DM.cityWalled(G, s) && near(s) < 16 && (r = attempt(G, () => { const x = DM.buildCityRing(G, s); return x.err ? '' : x.msg; }))) tell('le mura');
+        if (DM.buildCityRing && !DM.cityWalled(G, s) && !(DM.rsOfCity && DM.rsOfCity(G, s)) && near(s) < 16 && (r = attempt(G, () => { const x = DM.buildCityRing(G, s); return x.err ? '' : x.msg; }))) tell('le mura');
       }
       // un messaggio solo per tutti i lavori del turno
       if (did.length) yield say({ msg: who + ' costruisce ' + [...new Set(did)].join(', ').replace(/, ([^,]*)$/, ' e $1') + ' in città.' }, 'act', at);
@@ -332,6 +332,7 @@
         for (const u of soldiers().filter(v => !v.g && !v.m && d2(v, s.x, s.y) > R && d2(v, s.x, s.y) <= 1.9).sort((a, b) => d2(a, s.x, s.y) - d2(b, s.x, s.y))) {
           if (n <= 0) break;
           const f = R * .8 / d2(u, s.x, s.y);
+          if (me.noSg && me.noSg([u], s.x + (u.x - s.x) * f, s.y + (u.y - s.y) * f)) continue;   // (così vicino a una città nemica partirebbe un assedio)
           if (attempt(G, () => DM.moveUnit(G, u, s.x + (u.x - s.x) * f, s.y + (u.y - s.y) * f)) && d2(u, s.x, s.y) <= R + .06) n--;
         }
       }
@@ -379,6 +380,7 @@
       army = Object.assign({}, need);
       const up = (m, n) => { need[m] = Math.max(need[m] || 0, n); };
       Object.keys(DM.ROAD_COST.r).forEach(m => up(m, DM.ROAD_COST.r[m]));
+      if (DM.hallNewCost && G.sites.some(s => s.o === o && s.ab)) Object.entries(DM.hallNewCost()[0].r).forEach(([m, n]) => up(m, n));   // il Municipio nuovo di una città abbandonata
       if (cities().length < V.cities || moreCities()) cityOps.forEach(c => Object.keys(c.r).forEach(m => up(m, c.r[m])));
       return need;
     }
@@ -392,6 +394,7 @@
     const loadOrder = need => { const v = m => m === 'mon' ? .5 : short(m, need) + Math.min(.4, value(m) / 1000); return ['mon'].concat(DM.MATERIALS).sort((a, b) => v(b) - v(a)); };
     const camps = () => mySites('acc').length < 3 + Math.floor((G.round || 1) / 3);
 
-    return { V, wantPort: v => { port = v; }, needs, fetch, useful, loadOrder, spare, collect, found, dig, pave, invest, muster, garrison, guards, explorers, wants, saving, camps, calm, mission: () => [...goCalm, goCity, goBridge, goMine].find(m => m && !m.taken) || null };
+    const me = { V, wantPort: v => { port = v; }, needs, fetch, useful, loadOrder, spare, collect, found, dig, pave, invest, muster, garrison, guards, explorers, wants, saving, camps, calm, mission: () => [...goCalm, goCity, goBridge, goMine].find(m => m && !m.taken) || null };
+    return me;
   };
 })(globalThis.DM = globalThis.DM || {});

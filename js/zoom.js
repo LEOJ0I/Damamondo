@@ -899,11 +899,11 @@
     return [(v.scrollLeft + v.clientWidth / 2 - cv.offsetLeft) / ui.Z, (v.scrollTop + v.clientHeight / 2 - cv.offsetTop) / ui.Z];
   }
   const clamp = () => { V.x = Math.max(0, Math.min(DM.W, V.x)); V.y = Math.max(0, Math.min(DM.H, V.y)); };
-  DM.zoomOpen = function (x, y) {
+  DM.zoomOpen = function (x, y, s) {
     if (!DM.game) return;
     const c = x === undefined ? viewCenter() : [x, y];
     fade(() => {
-      V.x = c[0]; V.y = c[1]; V.s = DM.ZOOM_K * DM.ZOOM_CM; V.mode = ''; V.selF = null; V.selU = null; V.grp = null; V.gshoot = false; V.zshoot = false; V.msg = ''; clamp();
+      V.x = c[0]; V.y = c[1]; V.s = s || DM.ZOOM_K * DM.ZOOM_CM; V.mode = ''; V.selF = null; V.selU = null; V.grp = null; V.gshoot = false; V.zshoot = false; V.msg = ''; clamp();
       V.on = true; $('zv').hidden = false; draw();
       clearInterval(V.timer); V.timer = setInterval(() => { if (!DM.game || $('game').hidden) DM.zoomClose(true); else draw(); }, 700);   // i bot e gli altri giocano intanto
     });
@@ -915,6 +915,14 @@
       if (!now && DM.focusMap) DM.focusMap(V.x, V.y);   // si torna alla mappa nello stesso punto
     };
     if (now) end(); else fade(end);
+  };
+  // 👑 l'assedio di un bot: lo zoom si apre da solo sulla città, con il messaggio sotto (js/ui.js). Se è già aperto non si sposta
+  DM.zoomWatch = function (x, y, msg) {
+    if (!V.on) {
+      // quanto basta per vedere la città e chi la assedia, tutti insieme
+      const G = DM.game, r = (G.units || []).reduce((m, u) => { const d = u.sg ? Math.hypot(u.x - x, u.y - y) : 9; return d < 1.2 ? Math.max(m, d) : m; }, .5) + .08, v = $('vp');
+      V.want = msg; DM.zoomOpen(x, y, Math.min(DM.ZOOM_K * DM.ZOOM_CM, Math.max(SMIN, Math.min(v ? v.clientWidth : 390, v ? v.clientHeight * .7 : 390) / 2 / r))); setTimeout(() => { if (V.on && V.want) { V.msg = V.want; V.want = ''; draw(); } }, 260); return true; }
+    V.want = ''; V.msg = msg; draw(); return false;
   };
   // 🗓️ 👑 Regni: sulla mappa normale una velatura leggera della stagione (bianca d'inverno, dorata d'autunno)
   const SL = { key: '', c: null };

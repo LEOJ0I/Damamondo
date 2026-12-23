@@ -342,7 +342,7 @@
       if (s.k === 'cap' && G.round >= 10 && !DM.cityHas(G, s, 'caserma') && botCity(G, s, 'caserma')) { acts++; return; }
       if (I && I.pop > 5000 && DM.cityCount(G, s, 'granaio') === 1 && botCity(G, s, 'granaio')) { acts++; return; }
       const threat = foes.some(u => Math.hypot(u.x - s.x, u.y - s.y) < 6);
-      if (threat && !DM.cityWalled(G, s) && s.inv.mon >= DM.ringCost(G, s) + 20000 && !DM.buildCityRing(G, s).err) acts++;
+      if (threat && !DM.cityWalled(G, s) && !(DM.rsOfCity && DM.rsOfCity(G, s)) && s.inv.mon >= DM.ringCost(G, s) + 20000 && !DM.buildCityRing(G, s).err) acts++;
     });
   };
 })(globalThis.DM = globalThis.DM || {});

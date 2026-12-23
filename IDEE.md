@@ -1403,7 +1403,9 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
   vita sotto i feriti. Il bordo della zona è un cerchio rosso tratteggiato. Sulla mappa grande le truppe dell'assedio
   sono un unico esercito col numero e non si muovono né sparano; la mossa che fa partire l'assedio non si annulla.
   Per ora: un assedio finisce solo se chi attacca non ha più truppe dentro (il resto con la seconda e la terza
-  parte); i bot non entrano negli assedi (passo 3).
+  parte). Dal 23 dicembre negli assedi entrano anche i bot (vedi il passo 5 dei bot).
+- **Corretto il 23 dicembre:** l'assedio partiva anche per truppe ferme (due città nemiche a meno di 3 cm: bastava muovere un
+  Carro lontano). Adesso lo fa partire solo una truppa che si è mossa in quel turno, come dice la regola.
 - **🏛️ Il Municipio, le rovine e le città abbandonate (deciso il 18 dicembre, da fare col passo 2; solo in Regni):**
   - **La vita della città è la vita del Municipio** (10.000; il Palazzo della Capitale 20.000; +5.000 per ogni
     Ampliamento, come oggi). Truppe e bombe sulla mappa grande colpiscono il Municipio.
@@ -1471,7 +1473,7 @@ come adesso. Va un po' adattato rispetto alla modalità Assedio.
 - **Il passo 3 (i bot negli assedi) si fa alla fine di Regni** (deciso il 18 dicembre): insieme a tutto il resto dei
   bot di Regni, così si allenano una volta sola con tutte le regole ferme. Dal bot della modalità Assedio si prendono
   le idee (corpo a corpo alle porte e alle mura, chi tira resta dietro, i difensori dal lato del nemico), non il
-  codice. Fino ad allora i bot non entrano negli assedi e non difendono nello zoom (va bene: è il Laboratorio).
+  codice. **FATTO il 23 dicembre:** vedi il passo 5 dei bot (`js/botassedio.js`).
 - **I passi:** 1) gli eserciti visti da vicino nello zoom; 2) l'assedio completo (zona, mosse e spari, come finisce,
   rinforzi, terzi giocatori, più assedi insieme), con anteprime a metà; 3) il bot che sa assediare e difendere.
 - **La Battaglia in Regni:** per ora no (deciso il 17 dicembre). Gli eserciti che si incontrano combattono sulla mappa
@@ -1541,7 +1543,7 @@ fare anche una persona.
 - **Resta da migliorare:** dopo il giro 40 circa metà dei bot ha ancora più di un milione. I motivi visti: finiscono
   rame, piombo o petrolio (niente minerali, niente truppe); hanno già le truppe che si sono dati come tetto (50 Normale,
   80 Difficile); i soldi stanno in città non ancora collegate alla Capitale.
-- **I passi dopo (da decidere):** 5) gli assedi; poi i kit.
+- **I passi dopo (da decidere):** i passi 2, 3, 4 e 5 sono fatti (qui sotto); resta da ricontrollare i kit.
 
 **🤖 I bot in Regni, passo 2 «contentezza, leggi e rivolte»: FATTO il 23 dicembre (deciso dal giocatore; `js/botpopolo.js`).**
 1. **Contentezza:** il bot guarda la rabbia di ogni città e costruisce quello che manca alla classe che sta peggio. Se non
@@ -1587,6 +1589,26 @@ fare anche una persona.
   Sottomarini). Danni delle navi agli edifici: da 64.000 a 193.000. Le Corazzate sono rare perché vogliono 2.000 l di petrolio
   e pochi bot ne hanno tanto; la Portaerei nelle partite normali non si è vista. Con soldi e materiali regalati (Difficile,
   4 partite): 8 Corazzate e 2 Portaerei. Kit (12 partite): Tribù 22, Maghi 21, Minatori 20, Navigatori 19, Mercanti 17.
+
+**🤖 I bot in Regni, passo 5 «gli assedi»: FATTO il 23 dicembre (deciso dal giocatore; `js/botassedio.js`).**
+1. **Quando attaccano:** solo se hanno abbastanza forza (Normale il doppio dei difensori entro 3 cm, Difficile 1,3 volte) e
+   qualcosa che apra il varco più in fretta di quanto l'Officina ripari. Facile non attacca mai le città murate. Insieme al
+   massimo 1 assedio Normale, 2 Difficile. Un soldato solo non comincia un assedio.
+2. **Come attaccano:** tutti sullo stesso pezzo di mura; se non ci arrivano ne scelgono un altro. Aperto il varco entrano, i
+   più robusti davanti, e tengono la piazza; se non riescono tirano al Municipio.
+3. **Quando si ritirano:** con meno di un terzo della forza di chi difende (Difficile 6 decimi), dopo 25 giri, se non riescono
+   ad aprire il varco o se arriva la pace. Poi per 10 giri non ci riprovano.
+4. **Come difendono:** dal lato del nemico, uno sempre in piazza quando c'è un varco, truppe comprate dentro la città, Torri
+   (Facile 0, Normale 2, Difficile 4) con chi tira sopra, aiuti dagli eserciti vicini (Normale 6 cm, Difficile 14).
+5. **Dopo:** ricomprano il Municipio e, se sono ricchi, le rovine. Le mura non si rifanno finché dura l'assedio.
+6. **Cosa si vede:** tra bot un messaggio solo per turno. Se c'è di mezzo una persona lo zoom si apre da solo sulla città,
+   largo abbastanza da vedere tutti, e alla fine si richiude. Chi lo chiude col dito non se lo vede riaprire in quel turno; con
+   «Più veloce» si resta sulla mappa. Online lo zoom da solo si apre solo sul telefono che fa giocare i bot.
+- Nessun edificio nuovo, nessun prezzo cambiato, stesse mosse e stessi spari delle persone.
+- **Prove (6 partite, 50 giri):** Normale 5 assedi voluti (prima 23, quasi tutti partiti per sbaglio e lasciati lì), Torri da 0
+  a 29. Difficile 5 assedi e 100 Torri. In queste partite nessuna città è caduta in un assedio: chi difende si rinforza, o
+  arriva la pace. Negli assedi preparati apposta (2 Carrarmati e 6 Soldati contro 3 Soldati) la città cade in 11-13 giri.
+  Tempo per turno uguale a prima. Kit (12 partite): Tribù 22, Minatori 21, Navigatori 20, Mercanti 19, Maghi 18.
 
 **🏰 Le Capitali più vicine: FATTO il 22 dicembre (deciso dal giocatore).** Distanza minima **8 cm da 3 giocatori in su e
 12 cm in 2** (prima 10 e 15). Sotto gli 8 no: un Elicottero si muove di 4 e spara a 4, colpirebbe una Capitale alla prima

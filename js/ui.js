@@ -1621,6 +1621,20 @@
     const v = $('vp').getBoundingClientRect(), c = $('c').getBoundingClientRect(), px = c.left + x * ui.Z, py = c.top + y * ui.Z;
     if (px < v.left + 30 || px > v.right - 70 || py < v.top + 90 || py > v.top + v.height * .55) focus(x, y);
   }
+  // 👑 Regni: un bot assedia una persona (o si difende da lei): lo zoom si apre da solo sulla città, e alla fine si richiude.
+  // Chi lo chiude col dito non se lo vede riaprire in quel turno; con «Più veloce» si resta sulla mappa
+  let watch = null;
+  function siegeWatch(a) {
+    const X = a && a.x && a.x.siege !== undefined ? a.x : null;
+    if (!DM.zoomWatch || !DM.zoomState) return false;
+    if (watch && watch.mine && !DM.zoomState().on) watch = { off: true };   // l'ha chiuso chi gioca
+    if (!X || ui.botFast || !a.at || !localHumans().some(i => X.side.includes(i)) || (watch && watch.off)) { siegeWatchEnd(); return false; }
+    if (watch && watch.mine && watch.c !== X.siege) { DM.zoomClose(true); watch = null; }
+    const mine = DM.zoomWatch(a.at[0], a.at[1], a.msg);
+    watch = { mine: mine || !!(watch && watch.mine), c: X.siege };
+    return true;
+  }
+  function siegeWatchEnd() { if (watch && watch.mine) { if (DM.zoomState().on) DM.zoomClose(true); watch = null; } }
   function maybeBot() {
     if (!botNow() || botBusy || $('game').hidden) return;
     botBusy = true;
@@ -1647,10 +1661,12 @@
             if (r.done) break;
             const a = r.value;
             ui.msg = a.msg; ui.sel = null; ui.selB = null;
-            if (a.at && !ui.botFast && seenSpot(a.at)) showSpot(a.at);   // 🧪 Battaglia: la mappa non va dove chi guarda non vede
+            const sg = siegeWatch(a);
+            if (a.at && !ui.botFast && !sg && seenSpot(a.at)) showSpot(a.at);   // 🧪 Battaglia: la mappa non va dove chi guarda non vede
             await DM.FX.react(G, a.kind, before, a.x, render, a.msg);
-            await sleep(pause());
+            await sleep(sg ? pause() * 2 + 300 : pause());   // (l'assedio si guarda con calma)
           }
+          siegeWatchEnd(); watch = null;
           await whilePaused(live);
           if (live() && botNow()) { await endTurn(true); await sleep(pause()); }
         }
@@ -1658,6 +1674,7 @@
         ui.msg = 'Il bot si è bloccato: ' + e.message;
         if (live() && G.phase === 'play') await endTurn(true);   // per non fermare la partita
       } finally {
+        siegeWatchEnd(); watch = null;
         if (my === botSeq) { botBusy = false; DM.FX.quick = false; }
       }
       if (live()) { render(); maybeBot(); }

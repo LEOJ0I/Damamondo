@@ -2859,6 +2859,42 @@ test('🧪 👑 Regni: 🕯️ le religioni nel pannello della città, si cambia
   await ctx.close();
 });
 
+test('🧪 👑 Regni: ⚔️ se un bot assedia la tua città lo zoom si apre da solo, fa vedere tutti e poi si richiude', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.p = 0; G.regni = 1; G.round = 30; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.dipSetup(G); DM.foodInit(G); DM.declareWar(G, 1, 0);
+    const c = DM.capitalOf(G, 0), R = DM.cityR(c, G); c.name = 'Tolosa'; c.inv.mon = 1e6; DM.buildCityRing(G, c);
+    let an = 0; for (let k = 0; k < 63; k++) if ([.2, .6, 1.2].every(d => DM.canStand(G, 'S', c.x + Math.cos(k / 10) * (R + d), c.y + Math.sin(k / 10) * (R + d), 1))) { an = k / 10; break; }
+    [...'TTYSSSSSSSS'].forEach((t, i) => DM.addUnit(G, t, 1, c.x + Math.cos(an + (i % 4 - 1.5) * .1) * (R + 1), c.y + Math.sin(an + (i % 4 - 1.5) * .1) * (R + 1)));
+    [...'SSS'].forEach((t, i) => DM.addUnit(G, t, 0, c.x + Math.cos(i) * R * .5, c.y + Math.sin(i) * R * .5));
+    DM.rsCheck(G, 1); DM.playGame(G, null);
+  });
+  assert.equal(await p.evaluate(() => DM.game.sieges.length), 1);
+  assert.equal(await p.evaluate(() => DM.zoomState().on), false);
+  await p.evaluate(() => document.getElementById('end').click());   // (una carta può stare davanti al pulsante)
+  await p.waitForFunction(() => DM.zoomState().on && /assedia Tolosa|Assedio di Tolosa/.test(document.getElementById('zvm').textContent), null, { timeout: 30000 });
+  // la città e tutti gli assedianti stanno nello schermo
+  assert.ok(await p.evaluate(() => { const G = DM.game, V = DM.zoomState(), c = document.getElementById('zc'); return G.units.filter(u => u.sg).every(u => Math.abs(u.x - V.x) * V.s < c.clientWidth / 2 && Math.abs(u.y - V.y) * V.s < c.clientHeight / 2); }));
+  await shot('regni-assedio-bot', p);
+  await p.waitForFunction(() => DM.game.p === 0 && !DM.botRunning(), null, { timeout: 60000 });
+  assert.equal(await p.evaluate(() => DM.zoomState().on), false, 'alla fine si richiude');
+  assert.equal(await p.evaluate(() => document.getElementById('zv').hidden), true);
+  // chi chiude lo zoom col dito non se lo vede riaprire in quel turno
+  await p.evaluate(() => document.getElementById('end').click());  await p.waitForFunction(() => DM.zoomState().on, null, { timeout: 30000 });
+  await p.evaluate(() => { window.again = 0; DM.zoomClose(true); const o = DM.zoomOpen; DM.zoomOpen = function () { window.again++; return o.apply(this, arguments); }; });
+  await p.waitForFunction(() => DM.game.p === 0 && !DM.botRunning(), null, { timeout: 60000 });
+  assert.equal(await p.evaluate(() => window.again), 0);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
 test('🧪 👑 Regni: 🕊️ i bot cominciano in pace; si chiede la pace, dicono di no col motivo e poi di sì', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);

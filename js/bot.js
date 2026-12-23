@@ -307,6 +307,10 @@
     const NV = GR && DM.botNavi ? DM.botNavi(G, o, { attempt, say, roadMove, netOf, foe, visible, toward, march, ring, over: () => seaFoes }) : null;
     const walk = NV && myCap ? homeF || field(G, 'S', o, myCap.x, myCap.y) : null, seaFoes = walk ? G.sites.filter(z => foe(z) && !z.par && !(walk.near(z.x, z.y, 1.5)[1] < Infinity)) : [];
     if (NV) L = Object.assign({}, L, { wants: NV.wants(L.wants, overseas) });
+    // 👑 Regni: gli assedi (js/botassedio.js); nelle altre modalità è null
+    const AS = GR && DM.botAssedio ? DM.botAssedio(G, o, { attempt, say, roadMove, netOf, foe, visible, wants: () => L.wants }) : null;
+    if (AS) GR.noSg = AS.bad;
+    if (AS && !overseas) L = Object.assign({}, L, { wants: AS.wants(L.wants) });
     const need = GR ? GR.needs(NV ? NV.needs(needsOf(L)) : needsOf(L)) : needsOf(L);
     // Polvere da sparo: finché non c'è la Mongolfiera, l'argento è la cosa più importante (miniere d'argento, e non si vende)
     const wantSilver = !!(DM.isPolvere && DM.isPolvere() && DM.COST.B && L.wants.includes('B') && !G.units.some(u => u.o === o && u.t === 'B') && !(q.res.B > 0));
@@ -360,6 +364,7 @@
       if (GR.saving()) L = Object.assign({}, L, { keep: L.keep + GR.saving() });
     }
 
+    if (AS) yield* AS.rally();   // 👑 Regni: le città assediate prima di tutto (truppe dentro, Torri, Municipio nuovo)
     if (NV) yield* NV.shop(L.keep);   // 👑 Regni: Corvette, Corazzate, Sottomarini, Portaerei (poche a turno, prima delle truppe)
     // 2) acquisti nei propri edifici (Capitale, Città e Accampamenti), tenendo da parte qualche soldo:
     //    miniere e Accampamenti per crescere, un Carro ogni 4 miniere, poi le truppe e le armi della lista
@@ -627,7 +632,7 @@
     const guard = GR ? GR.guards() : null, scouts = GR && !front ? GR.explorers() : null;   // 👑 Regni: chi resta a guardia; in pace chi esplora
     if (L.armies) {
       // i Maghi (chi cura) non fanno eserciti a casa: entrano negli eserciti che combattono (1 ogni 5 truppe), qui sotto
-      const free = own().filter(u => !u.g && !u.m && !(guard && guard.has(u.id)) && !(scouts && scouts.has(u.id)) && !DM.frozen(G, u) && !T[u.t].heal && ((T[u.t].kind === 'land' && u.t !== 'C') || (u.t === 'E' && !T[u.t].riders) || u.t === 'N' || u.t === 'V'));   // il Drago del Medioevo va da solo, con i Maghi in groppa
+      const free = own().filter(u => !u.g && !u.m && !u.sg && !(guard && guard.has(u.id)) && !(scouts && scouts.has(u.id)) && !DM.frozen(G, u) && !T[u.t].heal && ((T[u.t].kind === 'land' && u.t !== 'C') || (u.t === 'E' && !T[u.t].riders) || u.t === 'N' || u.t === 'V'));   // il Drago del Medioevo va da solo, con i Maghi in groppa
       const used = new Set();
       // epoche antiche: le macchine d'assedio (Catapulta, Trabucco, Ariete, Cannone) sono lente: fanno un esercito a parte,
       // così gli eserciti veloci arrivano davvero alle città nemiche
@@ -667,6 +672,7 @@
 
     // 7) cure (Medioevo: il Mago), arrembaggi (Polvere da sparo: la Fregata), spari e bombe (prima di muoversi, con chi è già in portata)
     if (G.bat && G.bat.siege && DM.siegeBotActs) for (const z of DM.siegeBotActs(G, o)) yield say({ msg: z.msg }, 'act', [z.x, z.y]);   // 🧪 Assedio: torri, scale, torre d'assedio
+    if (AS) yield* AS.run();   // 👑 Regni: entra nei suoi assedi e combatte nello zoom
     yield* heals();
     yield* boards();
     if (NV) yield* NV.launch();   // 🛫 gli aerei della Portaerei decollano
@@ -677,7 +683,7 @@
     const limit = Math.max(1, Math.round(DM.moveLimit(G.round) * L.moves));
     const movers = () => {
       const seen = new Set(), out = [];
-      own().forEach(u => { const key = u.g ? 'g' + u.g : 'u' + u.id; if (!seen.has(key) && !u.m) { seen.add(key); out.push(u); } });
+      own().forEach(u => { const key = u.g ? 'g' + u.g : 'u' + u.id; if (!seen.has(key) && !u.m && !u.sg) { seen.add(key); out.push(u); } });
       return out;
     };
     // 🧪 Assedi storici: dove distruggere la città non fa vincere, la città non è un bersaglio
@@ -722,10 +728,13 @@
         // Polvere da sparo: i tesori. Un forziere che si vede (la Mongolfiera l'ha trovato): ci va la truppa di terra libera più vicina
         const gold = goldFor(u);
         const onlyCarts = !own().some(v => T[v.t].kind === 'land' && v.t !== 'C');
-        const nv = NV ? NV.goal(u, A) : null;
+        const nv = NV ? NV.goal(u, A) : null, as = AS && !nv ? AS.goal(u, A) : null;
         const lone = T[u.t].heal && A.length === 1 && healTarget(u), toDragon = A.length === 1 ? riderOf.get(u) : null;
         if (nv) {
           if (!nv.stay) { goal = nv.goal; score = nv.score; }   // 👑 Regni: le navi nuove e gli aerei della Portaerei
+        } else if (as && dist(u, as.at) > as.keep) {   // 👑 Regni: in aiuto a una città assediata, o a casa dopo la ritirata
+          const F = field(G, 'S', o, u.x, u.y), [c1, d1] = F.near(as.at.x, as.at.y, 1);
+          goal = c1 >= 0 && d1 < Infinity && c1 !== F.cellOf(u.x, u.y) ? F.step(c1, 2.5) : toward(u, as.at, as.keep); score = as.score;
         } else if (toDragon && dist(u, toDragon) > .8) {
           goal = [toDragon.x, toDragon.y]; score = 34;   // il Mago del Drago va dal suo Drago (nella Tana lo sveglia)
         } else if (lone) {
@@ -872,10 +881,11 @@
             if (e) { goal = toward(u, e, st[1] * .8); score = 6; }
           }
         }
+        if (AS && Array.isArray(goal) && AS.bad(A, goal[0], goal[1])) goal = null;   // non si comincia un assedio che non conviene
         if (goal && (!best || score + rnd() > best.score)) best = { u, goal, score: score + rnd(), march: isMarch };
       }
       if (!best) break;
-      const { u } = best;
+      const { u } = best, noSg = g => { if (!AS) return false; const A = DM.armyOf(G, u); return [1, .75, .5, .25].some(f => AS.bad(A, u.x + (g[0] - u.x) * f, u.y + (g[1] - u.y) * f)); };   // (Regni) finire lì, o fermarsi a metà strada, farebbe cominciare un assedio che non conviene
       let goal = typeof best.goal === 'function' ? best.goal() : best.goal;   // 🧪 Battaglia: la strada si cerca solo per chi si muove davvero
       // 🧪 Battaglia: se dove va c'è già qualcuno, il posto libero più vicino lì intorno (così non si spreca la mossa fermandosi prima)
       if (G.bat && Array.isArray(goal) && DM.battleCrowd(G, u.t, o, goal[0], goal[1], u)) {
@@ -903,7 +913,7 @@
       if (best.march) {
         G.tapR = .05;
         let ok = false;
-        for (const g of [goal, [u.x + (goal[0] - u.x) * .5, u.y + (goal[1] - u.y) * .5]]) if ((r = attempt(G, () => DM.moveUnit(G, u, g[0], g[1])))) { step++; marches++; ok = true; yield say(r, 'act', g); break; }
+        for (const g of [goal, [u.x + (goal[0] - u.x) * .5, u.y + (goal[1] - u.y) * .5]]) if (!noSg(g) && (r = attempt(G, () => DM.moveUnit(G, u, g[0], g[1])))) { step++; marches++; ok = true; yield say(r, 'act', g); break; }
         G.tapR = .6;
         if (!ok) DM.armyOf(G, u).forEach(v => skip.add(v.id));
         continue;
@@ -914,7 +924,7 @@
         .filter(p => !G.bat || gd(p) < d0 - .3).slice(0, 4));   // 🧪 Battaglia: a lato sì, ma mai all'indietro
       let moved = false;
       const x0 = u.x, y0 = u.y;
-      for (const g of alt) if ((r = attempt(G, () => DM.moveUnit(G, u, g[0], g[1])))) {
+      for (const g of alt) if (!noSg(g) && (r = attempt(G, () => DM.moveUnit(G, u, g[0], g[1])))) {
         if (G.bat && Math.hypot(u.x - x0, u.y - y0) < Math.min(.5, DM.baseSpeed(G, u.t, x0, y0, u.o) * .6, DM.baseSpeed(G, u.t, u.x, u.y, u.o) * .6) && G.units.includes(u) && !(DM.siegeTowerTouch && DM.siegeTowerTouch(G, u)) && /annullata/.test(DM.undoMove(G, u))) continue;   // 🧪 Battaglia: un passo di pochi millimetri non vale una mossa (le mosse vanno a chi avanza davvero; nei boschi e nelle paludi il passo è più corto). Ma la torre d'assedio che arriva a toccare le mura sì
         step++; moved = true; if (u.t === 'C') cartMoves++; yield say(r, 'act', g); break;
       }
@@ -927,6 +937,7 @@
     yield* boards();
     yield* shootAll();
     if (NV) yield* NV.land();
+    if (AS) yield* AS.run();   // gli assedi cominciati in questo turno, se resta una mossa
 
     G.tapR = saveR;
 
@@ -1032,7 +1043,7 @@
       // contano solo se sono sulla strada (tappe), non se sono fuori mano
       const aims = aim.filter(z => G.sites.includes(z) && foe(z) && !z.par);
       for (const z of G.sites) {
-        if (!foe(z) || z.par) continue;
+        if (!foe(z) || z.par || (AS && !sea && AS.bad(A, z.x, z.y))) continue;
         // una casella da cui si spara (entro la portata); se non c'è (edificio in acqua), una vicina
         let [c, d] = F.near(z.x, z.y, sea ? Math.max(1, R - .2) : Math.max(.6, R * .8));
         if (c < 0 || d === Infinity) [c, d] = F.near(z.x, z.y, sea ? R + .5 : 1.5);
