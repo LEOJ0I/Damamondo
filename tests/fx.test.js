@@ -316,6 +316,54 @@ test('Classico: ogni carta ha la sua animazione (si vede qualcosa, un tocco la s
   assert.deepEqual(errors, []);
 });
 
+test('il tempo che resta sulla mappa: cambia il terreno sotto le truppe, non le regole, e finisce senza lasciare tracce', async () => {
+  // una mappa con le isole (c'è la Banchisa): una Nave su un fiume e un Fante sulla Banchisa
+  const at = await ev(() => {
+    const G = DM.newGame({ isl: 1, events: 1 }, 12); DM.setPlayers(G, 2);
+    for (let i = 0; i < 2; i++) { DM.chooseKit(G, 0); let ok = false; for (let y = 5; y < 38 && !ok; y += .5) for (let x = 5 + i * 25; x < 56 && !ok; x += .5) if (!DM.capitalSpotError(G, x, y, 2)) { DM.placeCapital(G, x, y); ok = true; } }
+    const find = b => { for (let y = 3; y < DM.H - 3; y += .5) for (let x = 3; x < DM.W - 3; x += .5) if ([[0, 0], [-1.6, 0], [1.6, 0], [0, -1.6], [0, 1.6], [1.1, 1.1], [1.1, -1.1], [-1.1, 1.1], [-1.1, -1.1]].every(([a, q]) => DM.bAt(G, x + a, y + q) === b)) return [x, y]; };
+    const F = find('F'), I = find('I'); DM.addUnit(G, 'N', 0, ...F); DM.addUnit(G, 'S', 0, ...I); DM.playGame(G, null); return { F, I };
+  });
+  assert.ok(at.F && at.I, 'nella mappa ci sono un fiume e la Banchisa');
+  const look = (k, [x, y]) => ev(([k, x, y]) => {
+    const G = DM.game; G.events = k ? [{ k, until: G.round + 3 }] : []; DM.camera.at(x, y, 40); DM.redraw();
+    const c = document.getElementById('c'), v = document.getElementById('vp'), q = c.width / c.getBoundingClientRect().width * DM.ui.Z;
+    const px = (X, Y) => Array.from(c.getContext('2d').getImageData(Math.round(X * q), Math.round(Y * q), 1, 1).data).slice(0, 3);
+    return { unit: [px(x - .3, y), px(x, y - .3), px(x + .3, y)], ground: px(x + .75, y), wx: DM.weatherMap(G) !== G.map, cells: Array.from(G.map.cells).reduce((s, b, i) => (s * 31 + b * (i % 97 + 1)) | 0, 7), b: DM.bAt(G, x, y), sea: v.style.background };
+  }, [k, x, y]);
+  for (const [k, p, b] of [['gelo', at.F, 'F'], ['caldo', at.I, 'I']]) {
+    const before = await look('', p), during = await look(k, p), after = await look('', p);
+    assert.deepEqual(during.unit, before.unit, k + ': la truppa si vede come prima (il ghiaccio e il mare stanno sotto)');
+    assert.notDeepEqual(during.ground, before.ground, k + ': il terreno cambia aspetto');
+    assert.equal(during.b, b, k + ': per le regole il bioma è quello di sempre'); assert.equal(during.cells, before.cells, k + ': la mappa vera non si tocca');
+    assert.ok(during.wx && !before.wx && !after.wx); assert.deepEqual(after.ground, before.ground, k + ': alla fine torna tutto come prima');
+  }
+  // il mare fuori dalla mappa ha lo stesso colore di quello dentro, e poi torna com'era
+  assert.equal((await look('', at.I)).sea, ''); assert.ok((await look('tempesta', at.I)).sea, 'tempesta: anche il mare fuori è scuro'); assert.equal((await look('', at.I)).sea, '');
+  // ogni effetto si disegna davvero (nel gioco gli errori di disegno non si vedono)
+  const kinds = ['pioggia', 'nevicata', 'nebbia', 'vento', 'tempesta', 'sabbia', 'aurora', 'gelo', 'caldo', 'notte', 'strade'];
+  const ink = await ev(kinds => {
+    const G = DM.game, C = DM.capitalOf(G, 0); G.roads = [{ id: 1, o: 0, x1: C.x, y1: C.y, x2: C.x + 1.5, y2: C.y }]; const out = {};
+    const c = document.createElement('canvas'); c.width = 390; c.height = 664; const g = c.getContext('2d');
+    kinds.forEach(k => {
+      G.events = [{ k, until: G.round + 3 }]; DM.camera.at(C.x, C.y, 9); DM.redraw(); const Z = 6, F = { Z, d: 1, ox: 0, oy: 0, w: 390, h: 664, world() { g.setTransform(Z, 0, 0, Z, 0, 0); }, screen() { g.setTransform(1, 0, 0, 1, 0, 0); } };
+      const draw = DM.FX.ambientDraw(); if (!draw) { out[k] = -1; return; }
+      let n = 0; for (let i = 0; i < 8; i++) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 390, 664); draw(g, 10 + i * .4, F); const d = g.getImageData(0, 0, 390, 664).data; for (let q = 3; q < d.length; q += 4) if (d[q]) n++; } out[k] = n;
+    }); G.events = []; G.roads = []; DM.redraw(); return out;
+  }, kinds);
+  for (const k of kinds) assert.ok(ink[k] > 0, k + ': si muove qualcosa sulla mappa (' + ink[k] + ')');
+  assert.equal(await ev(() => DM.FX.ambientDraw()), null, 'senza eventi non si disegna niente');
+  // la nebbia si dirada attorno a quello che si vede, mai attorno a un sottomarino nascosto: se no direbbe dov'è
+  const sub = await ev(() => {
+    const G = DM.game; let s = null; for (let y = 3; y < DM.H - 3 && !s; y += .5) for (let x = 3; x < DM.W - 3; x += .5) if (DM.bAt(G, x, y) === 'S' && G.units.every(u => Math.hypot(u.x - x, u.y - y) > 8)) { s = [x, y]; break; }
+    DM.addUnit(G, 'U', 1, ...s); const has = () => DM.weatherClear(G).some(q => Math.hypot(q[0] - s[0], q[1] - s[1]) < .1), me = DM.viewer ? DM.viewer(G) : G.p, U = G.units[G.units.length - 1];
+    U.o = 1 - me; const enemy = [DM.hiddenFrom(G, U, me), has()]; U.o = me; return { enemy, mine: has(), n: DM.weatherClear(G).length };
+  });
+  assert.deepEqual(sub.enemy, [true, false], 'sottomarino nemico nascosto: la nebbia non lo svela'); assert.ok(sub.mine, 'il proprio si vede'); assert.ok(sub.n >= 4);
+  await ev(() => { DM.newGame({}, 3); });
+  assert.deepEqual(errors, []);
+});
+
 test('muri, ponti e strade: una partita arrivata come copia (online, «Annulla») non rifà le animazioni di tutti', async () => {
   const r = await ev(() => {
     const G = DM.newGame({}, 3);

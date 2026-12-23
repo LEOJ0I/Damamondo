@@ -272,3 +272,24 @@ test('storia e guerra e pace: i capitoli delle Regole (solo nel Laboratorio, mai
     assert.doesNotMatch(t, /Laboratorio|Scrivi la storia|regT|regG/, f + ': il Laboratorio resta segreto');
   }
 });
+
+test('📜 il racconto in ordine: anni coi giri, un tipo per ogni frase, i filtri per tipo e per stato', () => {
+  const G = testGame({ np: 3 }); G.names = ['Aldo', 'Bea', 'Ciro']; G.round = 50; G.phase = 'over';
+  const ev = [{ k: 'start', r: 1, st: [[0, 'Altavalle'], [1, 'Roccasole'], [2, 'Milano']] }, { k: 'found', r: 2, a: 0, n: 'Porto Lungo' }, { k: 'war', r: 2, a: 1, b: 2 }, { k: 'loss', r: 2, a: 1, b: 2, n: 4, pl: 'del fiume' },
+    { k: 'hero', r: 2, a: 1, h: 'il soldato Marco Bellini', w: 'kills', n: 5 }, { k: 'fall', r: 2, a: 1, h: 'il soldato Marco Bellini', c: '', f: 0 }, { k: 'ally', r: 21, os: [0, 1] }, { k: 'win', r: 50, a: 0, ws: [0, 1] }];
+  G.story = { ev, nm: {} };
+  const B = DM.storyBook(G), all = DM.storyFilter(B.years, [], -1), flat = Y => Y.flatMap(y => y.days.flatMap(d => d.items.map(z => z.text)));
+  assert.deepEqual(B.years.map(y => [y.y, y.from, y.to]), [[1, 1, 20], [2, 21, 44], [3, 45, 50]]);
+  B.years.forEach(y => [y.from, y.to].forEach(r => assert.equal(DM.storyDate(r).y, y.y)));
+  assert.deepEqual(all.map(y => y.n), [5, 1, 1]); assert.equal(all[0].days[0].date, 'Prima metà di marzo'); assert.equal(all[2].days[0].gap, 'Passò più di un anno senza grandi fatti.');
+  assert.deepEqual(B.cats.map(c => c.k + c.n), ['guerre2', 'batt1', 'citta1', 'patti1', 'eroi1']); assert.deepEqual(B.states, [0, 1, 2]);
+  // la frase dell'eroe che cade subito dopo resta attaccata alla sua
+  const hero = flat(DM.storyFilter(B.years, ['eroi'], -1)); assert.equal(hero.length, 1); assert.match(hero[0], /^(Tra|Il) .*Marco Bellini.* Ma .*(cadde|sopravvisse)/);
+  // coi filtri: niente «Intanto…» se manca la frase prima, niente anni vuoti, più tipi insieme
+  assert.deepEqual(DM.storyFilter(B.years, ['patti'], -1).map(y => y.y), [2]); assert.doesNotMatch(flat(DM.storyFilter(B.years, ['batt'], -1))[0], /^(Intanto|Nello stesso|Poco dopo)/);
+  assert.equal(flat(DM.storyFilter(B.years, ['batt', 'eroi'], -1)).length, 2);
+  const ciro = flat(DM.storyFilter(B.years, [], 2)); assert.equal(ciro.length, 3); assert.ok(ciro.every(t => /Ciro/.test(t)));
+  assert.deepEqual(DM.storyFilter(B.years, ['patti'], 2), []);
+  // ogni tipo di fatto ha la sua icona, e i filtri non perdono niente: tutto sta sotto almeno un filtro, tranne l'inizio
+  assert.ok(B.years.every(y => y.days.every(d => d.items.every(z => z.ico !== '📜' && (z.cats.length || z.ico === '🏁')))));
+});

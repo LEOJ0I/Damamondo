@@ -3296,3 +3296,50 @@ test('🎬 fine partita online: la schermata finale arriva su tutti e due i tele
   assert.deepEqual(errs, []);
   await ctx2.close();
 });
+
+test('📜 la Storia in ordine: gli anni a tendina, i filtri (anche più di uno), uno stato solo, i nomi', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { localStorage.setItem('damamondo-impostazioni', '{"anim":false,"music":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [], years = () => p.locator('#story .anno[data-y]').evaluateAll(D => D.map(d => d.dataset.y + (d.open ? '+' : '-')).join(' '));
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1 }, 3); DM.setPlayers(G, 3); [0, 1, 2].forEach(o => DM.setBot(G, o, 'normale'));
+    for (let i = 0; G.phase !== 'play' && i < 20; i++) DM.botSetup(G);
+    G.bots = [null, null, null]; G.names = ['Aldo', 'Bea <3', 'Ciro']; G.p = 0; DM.storySetup(G); DM.storyCheck(G, -1); G.round = 50;
+    G.story.ev = [{ k: 'start', r: 1, st: [[0, 'Altavalle'], [1, 'Roccasole'], [2, 'Milano']] }, { k: 'found', r: 2, a: 0, n: 'Porto Lungo' }, { k: 'war', r: 2, a: 0, b: 2 }, { k: 'loss', r: 3, a: 0, b: 2, n: 4, pl: 'del fiume' },
+      { k: 'found', r: 25, a: 1, n: 'Fonteverde' }, { k: 'take', r: 50, a: 0, b: 2, n: 'Milano' }];
+    DM.playGame(G, null); DM.redraw();
+  });
+  await p.evaluate(() => { const x = document.getElementById('cardPop'); if (x) x.hidden = true; });
+  await p.click('.storybtn');
+  assert.equal(await years(), '1- 2- 3+', 'aperto solo l’ultimo anno');
+  assert.match(await p.locator('#story .anno').first().locator('summary').innerText(), /Anno 1\s+giri 1-20 · 4 fatti/);
+  // una tendina si apre e si chiude; «Apri tutti» le apre tutte
+  await p.click('#story .anno[data-y="1"] summary'); assert.equal(await years(), '1+ 2- 3+');
+  assert.match(await p.locator('#story .anno[data-y="1"]').innerText(), /Prima metà di marzo\s+giro 1[\s\S]*Aldo, con capitale Altavalle[\s\S]*Seconda metà di marzo\s+giro 2[\s\S]*Porto Lungo/);
+  assert.equal(await p.locator('#story .anno[data-y="1"] li b').filter({ hasText: 'Bea <3' }).count(), 1, 'il nome dello stato è scritto bene e col suo colore');
+  await p.click('#story [data-ball]'); assert.equal(await years(), '1+ 2+ 3+'); assert.equal(await p.locator('#story [data-ball]').innerText(), 'Chiudi tutti');
+  await p.click('#story [data-ball]'); assert.equal(await years(), '1- 2- 3-');
+  await p.click('#story .anno[data-y="1"] summary'); await p.click('#story .anno[data-y="2"] summary'); await p.click('#story .anno[data-y="3"] summary'); await p.waitForFunction(() => document.querySelector('#story [data-ball]').textContent === 'Chiudi tutti');
+  // i filtri: solo i tipi che ci sono; si aprono da soli gli anni con qualcosa; due insieme; «Tutto» li spegne
+  assert.deepEqual(await p.locator('#story [data-bcat]').evaluateAll(b => b.map(x => x.dataset.bcat)), ['', 'guerre', 'batt', 'citta']);
+  const lines = () => p.locator('#story .anno[data-y] li').count();
+  await p.click('#story [data-bcat=batt]'); assert.equal(await years(), '1+'); assert.equal(await lines(), 1);
+  await p.click('#story [data-bcat=guerre]'); assert.equal(await years(), '1+ 3+'); assert.equal(await lines(), 3);
+  assert.equal(await p.locator('#story [data-bcat].on').count(), 2);
+  await p.click('#story [data-bcat=""]'); assert.equal(await years(), '1- 2- 3+');
+  await p.selectOption('#bookWho', { label: 'Solo Bea <3' }); assert.equal(await years(), '1+ 2+'); assert.equal(await lines(), 2);
+  await p.click('#story [data-bcat=batt]'); assert.match(await p.locator('#storyBody').innerText(), /non c’è ancora niente da raccontare/);
+  await p.click('#story [data-bcat=""]'); await p.selectOption('#bookWho', '-1');
+  assert.ok(await p.evaluate(() => { const s = document.querySelector('#story .sheet'); return s.scrollWidth <= s.clientWidth; }), 'niente scorrimento di lato');
+  // i nomi: in fondo, in una tendina; cambiato il nome, si legge subito nel racconto
+  await p.click('#story .nomi summary'); await p.locator('#story .storyname').filter({ hasText: 'battaglia del fiume' }).locator('[data-storyname]').click();   // (chi l'ha vinta decide da solo: niente voto)
+   await p.fill('#storyNameIn', 'La grande battaglia'); await p.locator('#story [data-storysend]').click();
+  await p.click('#story [data-ball]'); assert.match(await p.locator('#storyBody').innerText(), /[Ll]a grande battaglia/);
+  await shot('storia-ordinata', p);
+  // chiusa e riaperta i filtri restano; un'altra partita ricomincia da capo
+  await p.click('#story [data-bcat=citta]'); await p.click('#story [data-storyx]'); await p.click('.storybtn'); assert.equal(await p.locator('#story [data-bcat=citta].on').count(), 1);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});

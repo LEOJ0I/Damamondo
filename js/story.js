@@ -7,7 +7,8 @@
 // Gli eroi: una truppa che abbatte tante truppe nemiche, che prende una capitale o che difende da sola una città assediata
 // riceve un nome (secondo l'epoca: «il soldato Marco Bellini», «il legionario Gaio Valerio»; i mezzi un nome di battaglia,
 // «il carrarmato «Tuono»») e entra nella Storia; se poi cade, la Storia lo dice. u.hn = il nome dell'eroe.
-// Il racconto: in ordine di tempo, a capitoli (uno per anno). Il tempo: 1 giro = mezzo mese, si comincia a marzo dell'anno 1.
+// Il racconto: in ordine di tempo, a capitoli (uno per anno). Ogni frase ha il suo tipo (guerre, battaglie, città…) e gli stati
+// di cui parla: servono ai filtri della finestra 📜 (DM.storyBook). Il tempo: 1 giro = mezzo mese, si comincia a marzo dell'anno 1.
 // Nella partita: G.story = { ev: eventi, nm: nomi delle città, sn: com'era alla fine dell'ultimo controllo, hot: guerre senza dichiarazione,
 //   own: chi ha avuto ogni città, sg: gli assedi in corso, rt: le battaglie appena perse (per le ritirate) }.
 // Nessun DOM qui.
@@ -369,8 +370,8 @@
     return '<section class="rule" id="regT"><h3>📜 La Storia 🧪</h3>' +
       art('C’è sempre quando il 🧪 Laboratorio è acceso, anche nel Multiplayer (col Laboratorio di chi crea la stanza), in Damamondo, nelle epoche e nel Classico. Non cambia le regole: racconta soltanto. Non c’è nello Zombie, nella Macchina del tempo, nella Battaglia e nell’Assedio (lì c’è già il loro racconto).', 'Che cos’è') +
       art('Il gioco scrive la partita come un libro di storia, solo con cose successe davvero: gli stati e le loro capitali, le città fondate, prese e distrutte, le guerre, le battaglie (da ' + DM.STORY_LOSS + ' truppe perse in un turno; tante di fila diventano «una lunga serie di battaglie»), gli assedi (truppe nemiche intorno a una città per almeno 2 mesi), le città che resistono, le riconquiste, le ritirate dopo una battaglia persa, le alleanze, le paci, chi viene sconfitto e chi vince. Racconta solo quello che tutti possono vedere sulla mappa: i Sottomarini nascosti e le mine non ci finiscono, così la storia non svela segreti (anche online, dove la leggono tutti).', 'Cosa racconta') +
-      art('Un giro è mezzo mese: la partita comincia nella prima metà di marzo del primo anno, 6 giri sono una stagione e 24 un anno. Il racconto ha un capitolo per ogni anno.', 'Il tempo') +
-      art('Si legge col bottone <b>📜</b> in alto, durante la partita, e alla fine con «📜 Leggi la storia della partita». Si salva insieme alla partita.', 'Dove si legge') +
+      art('Un giro è mezzo mese: la partita comincia nella prima metà di marzo del primo anno, 6 giri sono una stagione e 24 un anno. Ogni anno è una tendina: toccala per aprirla o chiuderla (all’inizio è aperto l’ultimo).', 'Il tempo') +
+      art('Si legge col bottone <b>📜</b> in alto, durante la partita, e alla fine con «📜 Leggi la storia della partita». Si salva insieme alla partita. In alto ci sono i filtri: guerre, battaglie, città, alleanze e paci, eroi (se ne possono accendere più di uno), e i fatti di uno stato solo.', 'Dove si legge') +
       art('La storia usa i nomi che dai al tuo stato e alle tue città (nella Capitale, sotto «Altro»). Le città senza nome ne ricevono uno inventato.', 'I nomi delle città') +
       art('Guerre, paci, alleanze e battaglie hanno un nome dato dal gioco («La guerra di Altavalle», «La pace di Roccasole», «Il patto di Fonteverde», «La battaglia del fiume»). Si cambia nella finestra 📜, riquadro «✏️ I nomi», nel proprio turno. Una guerra finita con uno stato eliminato la rinomina da solo chi l’ha vinta; una guerra in corso o finita con la pace si vota tra chi la combatte (i due stati e i loro alleati): chi propone conta come sì e il nome cambia se dice di sì più della metà (in due, tutti e due). Le paci e le alleanze le votano chi le ha firmate; una battaglia la rinomina da solo chi l’ha vinta. I bot e gli stati sconfitti non votano. Un nome nuovo lo sanno tutti.', 'I nomi di guerre, paci, alleanze e battaglie') +
       art('Una truppa che fa qualcosa di speciale diventa un eroe ed entra nella Storia: se abbatte almeno ' + DM.STORY_HERO + ' truppe nemiche, se è l’unica a difendere una città assediata che resiste, o se è la più vicina quando il suo stato prende una capitale. Riceve un nome a caso, secondo l’epoca: le persone un nome e un cognome («il soldato Marco Bellini», «il fante Corrado da Roccanera»), i mezzi un nome di battaglia («il carrarmato «Tuono»»). Il nome si vede toccando la truppa (⭐). Se l’eroe viene abbattuto, la Storia racconta che è caduto. Non cambia niente nel gioco.', 'Gli eroi') +
@@ -435,8 +436,14 @@
     G.reqs = (G.reqs || []).filter(r => !(r.k === 'name' && r.ev === i));   // una proposta alla volta: la vecchia decade
     return DM.makeReq(G, { k: 'name', from: o, ev: i, nm: n, to: R.to, need: R.need, no: [] });
   };
-  // [{ title, paras: [testo…] }]
-  DM.storyText = function (G) {
+  // ---- i tipi delle frasi, per i filtri: [icona, tipi] ----
+  DM.STORY_CATS = [['guerre', '⚔️', 'Guerre'], ['batt', '💥', 'Battaglie'], ['citta', '🏙️', 'Città'], ['patti', '🤝', 'Alleanze e paci'], ['eroi', '🎖️', 'Eroi'], ['regno', '👑', 'Il regno']];
+  const KIND = { start: ['🏁', []], win: ['🏆', ['guerre']], war: ['⚔️', ['guerre']], out: ['🏳️', ['guerre']], peace: ['🕊️', ['guerre', 'patti']],
+    ally: ['🤝', ['patti']], leave: ['💔', ['patti']], loss: ['💥', ['batt']], retreat: ['🏃', ['batt']], siege: ['🏰', ['batt', 'citta']], held: ['🛡️', ['batt', 'citta']],
+    take: ['🚩', ['citta', 'guerre']], raze: ['🔥', ['citta', 'guerre']], found: ['🏙️', ['citta']], newcap: ['⭐', ['citta']], indip: ['✊', ['citta']], aband: ['🏚️', ['citta']], reborn: ['🏗️', ['citta']],
+    hero: ['🎖️', ['eroi']], fall: ['🕯️', ['eroi']], king: ['👑', ['regno']], gov: ['🏛️', ['regno']], elez: ['🗳️', ['regno']] };
+  // il racconto a capitoli: [{ title, y: anno, paras: [{ r: giro, gap, s: le frasi di seguito, items: le stesse, una per una }] }]
+  function tell(G) {
     const S = G.story;
     if (!S) return [];
     const ch = [];
@@ -447,22 +454,24 @@
     const E = S.ev, who = DM.viewer ? DM.viewer(G) : G.p;
     const say = (e, text) => {
       if (!text) return;
-      const lead = /^\{[ABNL]\}/;
-      let s = text;
+      const lead = /^\{[ABNL]\}/, bare = up(fill(G, text, e));
+      let s = text, link = '';
       if (e.r !== lastR) {
         const y = DM.storyDate(e.r).y;
-        if (y !== curY) { ch.push({ title: yearTitle(y), paras: [] }); curY = y; }   // un capitolo per ogni anno
-        para = []; ch[ch.length - 1].paras.push(para);
+        if (y !== curY) { ch.push({ title: yearTitle(y), y, paras: [] }); curY = y; }   // un capitolo per ogni anno
+        para = { r: e.r, gap: '', s: [], items: [] }; ch[ch.length - 1].paras.push(para);
         const gap = lastR > 0 ? e.r - lastR : 0;   // tanto tempo senza niente da raccontare
-        if (gap >= 24) para.push(gap >= 48 ? 'Passarono ' + Math.floor(gap / 24) + ' anni senza grandi fatti.' : 'Passò più di un anno senza grandi fatti.');
+        if (gap >= 24) para.s.push(para.gap = gap >= 48 ? 'Passarono ' + Math.floor(gap / 24) + ' anni senza grandi fatti.' : 'Passò più di un anno senza grandi fatti.');
         s = up(shortDate(e.r)) + ', ' + (lead.test(text) ? fill(G, text, e) : low(fill(G, text, e)));
         lastR = e.r;
       } else {
         const c = pick(SAME, n, e.r);
         s = c ? c + (lead.test(text) ? fill(G, text, e) : low(fill(G, text, e))) : fill(G, text, e);
-        s = up(s);
+        s = link = up(s);
       }
-      para.push(s); n++; prevE = e;
+      const K = KIND[e.k] || ['📜', []], os = [e.a, e.b].concat(e.os || [], e.ws || [], e.bo || [], (e.st || []).map(z => z[0]));
+      para.items.push({ ico: K[0], cats: K[1], os: [...new Set(os)].filter(o => o >= 0), text: bare, link: link || bare });   // link: la frase con «Intanto», «Poco dopo»…
+      para.s.push(s); n++; prevE = e;
     };
     for (let i = 0; i < E.length; i++) {
       const e = E[i];
@@ -487,7 +496,7 @@
           names.push({ i, k: 'war', name: e.nm || nm });
         }
         const B = and(same.map(w => G.names[w.b]));
-        say(e, pick(same.length > 1 && e.d ? T.warAll : e.d ? T.warD : T.war, i, e.r).replace('{B}', B).replace('{W}', W));
+        say(Object.assign({}, e, { bo: same.map(w => w.b) }), pick(same.length > 1 && e.d ? T.warAll : e.d ? T.warD : T.war, i, e.r).replace('{B}', B).replace('{W}', W));
         continue;
       }
       if (e.k === 'take') {   // più città prese nello stesso giro allo stesso stato: una frase sola (le capitali a parte)
@@ -538,7 +547,7 @@
       else if (e.k === 'hero') say(Object.assign({}, e, { b: e.a }), pick(e.w === 'kills' ? T.heroKills : e.w === 'cap' ? T.heroCap : T.heroDef, i, e.r).replace(/\{H\}/g, e.h));
       else if (e.k === 'fall') {
         const X = e.c === 's' ? 'S' : e.c === 'a' ? 'A' : '', o = t => t.replace(/\{o\}/g, e.f ? 'a' : 'o');
-        if (prevE && prevE.k === 'hero' && prevE.h === e.h && prevE.r === e.r && e.r === lastR) { para.push(o(pick(T['soon' + X], i, e.r))); n++; prevE = e; }
+        if (prevE && prevE.k === 'hero' && prevE.h === e.h && prevE.r === e.r && e.r === lastR) { const t = o(pick(T['soon' + X], i, e.r)), it = para.items[para.items.length - 1]; para.s.push(t); it.text += ' ' + t; it.link += ' ' + t; n++; prevE = e; }
         else say(e, o(pick(T['fall' + X] || T.fall, i, e.r)).replace(/\{H\}/g, e.h));
       }
       else if (e.k === 'siege') say(e, pick(e.ag ? T.siege2 : T.siege, i, e.r));
@@ -553,6 +562,30 @@
       }
       else if (e.k === 'win') say(Object.assign({}, e, { L: e.ws ? and(e.ws.map(o => G.names[o])) : '' }), pick(e.ws ? T.winAl : T.win, i, e.r));
     }
-    return ch.filter(c => c.paras.length).map(c => ({ title: c.title, paras: c.paras.map(p => p.join(' ')) }));
+    return ch.filter(c => c.paras.length);
+  }
+  // il racconto di seguito, come in un libro: [{ title, paras: [testo…] }]
+  DM.storyText = G => tell(G).map(c => ({ title: c.title, paras: c.paras.map(p => p.s.join(' ')) }));
+  // lo stesso racconto in ordine, per la finestra 📜: { cats: i tipi che ci sono (con quanti fatti), states: gli stati di cui si parla,
+  //   years: [{ y, from, to: i giri, days: [{ r, date, gap, items: [{ ico, cats, os, text, link }] }] }] }
+  DM.storyBook = function (G) {
+    const last = Math.max(1, G.round), years = tell(G).map(c => {
+      const from = c.y === 1 ? 1 : 21 + 24 * (c.y - 2), to = c.y === 1 ? 20 : from + 23;   // l'anno 1 comincia a marzo
+      return { y: c.y, from, to: Math.max(from, Math.min(to, last)), days: c.paras.map(p => ({ r: p.r, date: up(shortDate(p.r).replace(/^nella /, '')), gap: p.gap, items: p.items })) };
+    });
+    const all = [].concat(...years.map(y => [].concat(...y.days.map(d => d.items))));
+    return { years, states: [...new Set([].concat(...all.map(z => z.os)))].filter(o => G.names[o] && !isReb(G, o)).sort((a, b) => a - b),
+      cats: DM.STORY_CATS.map(([k, ico, name]) => ({ k, ico, name, n: all.filter(z => z.cats.includes(k)).length })).filter(c => c.n) };
+  };
+  // i filtri: cats = i tipi scelti (nessuno = tutti), who = solo i fatti di uno stato (-1 = di tutti). Restano i giri e gli anni con qualcosa da leggere
+  DM.storyFilter = function (years, cats, who) {
+    const any = cats.length || who >= 0, ok = z => (!cats.length || z.cats.some(c => cats.includes(c))) && (who < 0 || z.os.includes(who));
+    return years.map(y => {
+      const days = y.days.map(d => {
+        const items = d.items.map((z, i) => ok(z) ? { ico: z.ico, text: i && ok(d.items[i - 1]) ? z.link : z.text } : null).filter(Boolean);   // «Intanto…» solo se si vede la frase prima
+        return { r: d.r, date: d.date, gap: any ? '' : d.gap, items };
+      }).filter(d => d.items.length);
+      return { y: y.y, from: y.from, to: y.to, days, n: days.reduce((t, d) => t + d.items.length, 0) };
+    }).filter(y => y.n);
   };
 })(globalThis.DM = globalThis.DM || {});

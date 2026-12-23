@@ -4,7 +4,7 @@
   const { MR, TR } = DM;
   // i telefoni non reggono canvas troppo grandi (iPhone ~16 milioni di pixel); i computer (mouse) sì
   const MAX_PIXELS = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches ? 24e6 : 8e6;
-  const cache = { ver: -1, map: null, bio: null, plain: null };
+  const cacheMap = { ver: -1, map: null, bio: null, plain: null }, cacheWx = { ver: -1, map: null, bio: null, plain: null };   // la mappa di sempre, e quella col tempo di adesso (DM.weatherMap, js/cardfx.js)
 
   const rgb = hex => { const v = parseInt(hex.slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; };
 
@@ -38,7 +38,7 @@
     const c = document.createElement('canvas'); c.width = w * F; c.height = h * F;
     const g = c.getContext('2d'), im = g.createImageData(c.width, c.height), px = new Uint32Array(im.data.buffer);
     if (kinds) kinds.k = new Uint8Array(px.length);
-    const pal = DM.BIOMES.split('').map(k => rgb(plain && !'SFI'.includes(k) ? '#d9d2b0' : DM.BIOME_COLOR[k]));
+    const pal = DM.BIOMES.split('').map(k => rgb(plain && !'SFI'.includes(k) ? '#d9d2b0' : (map.pal && map.pal[k]) || DM.BIOME_COLOR[k]));
     const wet = DM.BIOMES.split('').map(k => DM.WATER.includes(k)), S = DM.BIOMES.indexOf('S'), iM = DM.BIOMES.indexOf('M'), iA = DM.BIOMES.indexOf('A');
     const sea = new Uint8Array(N), land = new Uint8Array(N), hill = new Uint8Array(N);
     for (let i = 0; i < N; i++) { const k = C[i]; sea[i] = k === S ? 1 : 0; land[i] = wet[k] ? 0 : 1; hill[i] = !plain && (k === iM || k === iA) ? 1 : 0; }
@@ -103,6 +103,7 @@
     return c;
   }
   function baseImages(map) {
+    const cache = map.wx ? cacheWx : cacheMap;
     if (cache.map === map && cache.ver === map.version) return cache;
     cache.map = map; cache.ver = map.version;
     const one = { bio: null, plain: null };
@@ -160,7 +161,7 @@
     return k && DM.isClassic && DM.isClassic() && DM.Trophies && DM.Trophies.rewardOk(k) ? k : '';
   };
   function themedImages(map, theme) {
-    const key = theme + ':' + map.seed + ':' + map.version + ':' + (cache.ver);
+    const key = theme + ':' + map.seed + ':' + map.version;
     if (themed.key !== key || themed.map !== map) {
       const kinds = {}, base = paintBase(map, false, kinds);
       Object.assign(themed, { key, map, bio: themeImage(base, theme, map, kinds.k), det: themeImage(DM.detailLayer(map), theme, map) });
@@ -652,18 +653,21 @@
   // ui: {sel, pick, mode, cede}, view: {sheets, biomes, terr, units}
   DM.draw = function (cv, G, ui, view, Z) {
     const cx = DM.sizeCanvas(cv, Z), pc = DM.PLAYER_COLORS, px = 1 / Z;   // px = un pixel in cm
-    const imgs = baseImages(G.map), theme = view.biomes ? DM.mapTheme() : '', th = theme ? themedImages(G.map, theme) : null;
+    const gm = DM.weatherMap ? DM.weatherMap(G) : G.map;   // col gelo, il caldo, la tempesta… il terreno cambia aspetto (le regole guardano G.map)
+    if (gm === G.map && cacheWx.map) Object.assign(cacheWx, { map: null, ver: -1 }), ['bio', 'plain'].forEach(k => Object.defineProperty(cacheWx, k, { configurable: true, enumerable: true, value: null }));   // finito: si libera la memoria
+    const imgs = baseImages(gm), theme = view.biomes ? DM.mapTheme() : '', th = theme ? themedImages(gm, theme) : null;
     cx.imageSmoothingEnabled = true;
     cx.drawImage(th ? th.bio : view.biomes ? imgs.bio : imgs.plain, 0, 0, DM.W, DM.H);
     // dettagli del terreno quando si ingrandisce (compaiono piano piano da 10 a 18 pixel per cm)
     const detail = view.detail !== false;   // opzione "Dettagli quando ingrandisci"
     if (detail && view.biomes && Z >= 10) {
       cx.globalAlpha = Math.min(1, (Z - 10) / 8);
-      cx.drawImage(th ? th.det : DM.detailLayer(G.map), 0, 0, DM.W, DM.H);
+      cx.drawImage(th ? th.det : DM.detailLayer(gm), 0, 0, DM.W, DM.H);
       cx.globalAlpha = 1;
     }
     if (G.regni && view.biomes && DM.seaLayer) { const L = DM.seaLayer(G, DM.viewer ? DM.viewer(G) : G.p); if (L) cx.drawImage(L, 0, 0, DM.W, DM.H); }   // 🧪 👑 il mare di Regni
     if (G.regni && view.biomes && DM.seasonLayer) { const L = DM.seasonLayer(G); if (L) cx.drawImage(L, 0, 0, DM.W, DM.H); }   // 🧪 👑 la stagione
+    if (gm !== G.map && DM.groundWeather) DM.groundWeather(cx, G, px);   // lastre di ghiaccio, crepe, dune
     if (view.terr || G.scen) cx.drawImage(territoryImage(G, view.terr ? 110 : 70), 0, 0, DM.W, DM.H);   // negli scenari gli stati si vedono sempre (più leggeri)
     // 🧪 la Battaglia: l'ombra su quello che le truppe di chi guarda non vedono (le truppe nemiche lì dentro non si vedono)
     if (G.bat && !G.bat.dep && G.phase === 'play' && DM.battleFog) {
@@ -781,6 +785,7 @@
         cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
         cx.strokeStyle = pc[r.o]; cx.lineWidth = .1; cx.stroke();
       });
+      if (DM.roadWeather) DM.roadWeather(cx, G, r.parts);   // strade allagate
     });
     // Classico: mura (pezzi da 1 cm) e mine (le vede solo chi le ha posate, nel suo turno)
     // 🧪 Assedio: la piazza della città (entro 2 cm dal centro)
@@ -890,7 +895,7 @@
     }
     if (G.bat && G.bat.siege && DM.siegeArtTop) DM.siegeArtTop(cx, G, px);   // 🧪 Assedio: le scale, sopra le pedine (siegeart.js)
     if (G.bat && G.bat.hist && DM.histDrawTop) DM.histDrawTop(cx);   // 🧪 Battaglie storiche: i nomi dei posti, sopra tutto
-    if (DM.drawWeather) DM.drawWeather(cx, G, px);   // Classico: notte, pioggia, nebbia, vento, tempesta, fiumi ghiacciati
+    if (DM.drawWeather) DM.drawWeather(cx, G, px);   // il buio della notte, sopra tutto (il resto del tempo: DM.weatherMap e js/fx.js)
     // Classico: le aree congelate, sopra le truppe (così quelle congelate si vedono "dentro il ghiaccio"), come un incantesimo: bordo luminoso, dentro azzurro trasparente con i fiocchi di neve
     (G.freezes || []).filter(z => z.until > G.round).forEach(z => {
       cx.save();

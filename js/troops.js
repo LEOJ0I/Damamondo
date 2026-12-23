@@ -59,7 +59,7 @@
       const st = (DM.BERRY_STACK[u.t] || [0, 0, 0, 0])[3];
       v = d.kind === 'land' && b === 'L' ? Math.max(.05, v + st) : v / 5;
     }
-    // Classico, carte: vento forte (Elicotteri) e mare in tempesta (Navi e Sottomarini) a metà velocità
+    // Classico, carte: vento forte (Elicotteri) e mare in tempesta (tutte le truppe di mare) a metà velocità
     if (DM.eventOn && ((d.kind === 'air' && DM.eventOn(G, 'vento')) || (d.kind === 'sea' && DM.eventOn(G, 'tempesta')))) v = v / 2;
     if (d.kind === 'sea' && DM.isPolvere && DM.isPolvere() && DM.eventOn && DM.eventOn(G, 'vento')) v = v * 1.5;   // Polvere da sparo: il vento gonfia le vele
     if (DM.inRad(G, x, y)) v = Math.ceil(v / 2 * 10 - 1e-9) / 10;
