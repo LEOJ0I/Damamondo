@@ -246,6 +246,8 @@ Assedio, secondo giro (FATTO 16 dicembre, approvato e salvato su GitHub):
   di polvere; i sassi (della porta le assi) volano dai due lati; lo schermo trema un po' (di più per una torre).
   Vale anche per i muri del gioco Classico. DECISO: il crollo e i suoni dei muri (colpo e crollo) valgono dappertutto,
   non solo nell'Assedio del Laboratorio.
+  Corretto (23 dicembre): online e dopo «Annulla» a ogni mossa crollavano (animazione e suono) tutti i muri; ora i muri
+  si riconoscono dal numero e crolla solo quello caduto davvero.
 - La scala: una scala di legno vera dalla truppa fino in cima al muro.
 - La scala rifatta (approvata): si disegna SOPRA la pedina (un po' trasparente, col bordo scuro),
   da fuori fino a dentro le mura, grande quanto la pedina; tolto il segno 🪜 (ripeteva la stessa cosa).

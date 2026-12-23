@@ -315,3 +315,17 @@ test('Classico: ogni carta ha la sua animazione (si vede qualcosa, un tocco la s
   await ev(() => { DM.game.events = []; DM.newGame({}, 3); });
   assert.deepEqual(errors, []);
 });
+
+test('muri: una partita arrivata come copia (online, «Annulla») non fa crollare tutti i muri', async () => {
+  const r = await ev(() => {
+    const G = DM.newGame({}, 3);
+    G.walls = [{ id: 1, o: 0, x1: 5, y1: 5, x2: 6, y2: 5, x: 5.5, y: 5, hp: 3000, mx: 3000 }, { id: 2, o: 0, x1: 6, y1: 5, x2: 7, y2: 5, x: 6.5, y: 5, hp: 1500, mx: 1500, gate: true }];
+    const a = DM.FX.snap(G, 'act'), copy = () => DM.deserialize(DM.serialize(G));
+    const same = DM.FX.changes(copy(), a);
+    const H = copy(); H.walls[0].hp -= 500; H.walls.splice(1, 1);
+    const ch = DM.FX.changes(H, a);
+    return [same.walls.length, same.wallHits.length, ch.walls.map(w => w.id), ch.wallHits.map(w => w.id)];
+  });
+  assert.deepEqual(r, [0, 0, [2], [1]]);
+  assert.deepEqual(errors, []);
+});
