@@ -17,7 +17,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- per Google: il nome del sito è "Damamondo" -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "Damamondo", "url": "https://leoj0i.github.io/Damamondo/"}, {"@type": "VideoGame", "name": "Damamondo", "url": "https://leoj0i.github.io/Damamondo/", "inLanguage": "it", "genre": "Strategia", "gamePlatform": "Web browser", "applicationCategory": "Game", "operatingSystem": "Qualsiasi (browser)", "description": "Gioco di strategia da giocare sul telefono: costruisci città, porti e miniere, commercia, addestra truppe e conquista il mondo."}]}</script>
-  <meta name="theme-color" content="#e9eef2">
+  <meta name="theme-color" content="#2f6aa5">
   <!-- app installabile (PWA): nome, icone, a tutto schermo -->
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -26,11 +26,12 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Damamondo">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="preload" href="fonts/changa-one.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <section id="menu" class="menu" aria-label="Menu">
-    <canvas id="menuBg" aria-hidden="true"></canvas>
+  <section id="menu" class="menu p-home" aria-label="Menu">
+    <div id="menuBg" aria-hidden="true"></div>
     <div id="menuBody" class="menu-body">
       <!-- testo letto dai motori di ricerca e da chi non ha JavaScript; il gioco lo sostituisce col menu -->
       <h1 class="title">DAMAMONDO</h1>
@@ -43,7 +44,7 @@
     <button type="button" class="gear" data-settings aria-label="Impostazioni"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.7 7.7 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
     <!-- la Posta: in alto a sinistra, di fronte all'ingranaggio; il pallino rosso conta le lettere da leggere -->
     <button type="button" class="mailbtn" id="mailBtn" aria-label="Posta"><span aria-hidden="true">📬</span><b id="mailBadge" class="mbadge" hidden></b></button>
-    <!-- canali di Damamondo: piccoli, in basso a destra -->
+    <!-- canali di Damamondo: piccoli, in fondo -->
     <nav class="social" aria-label="Damamondo sui social">
       <a href="https://www.youtube.com/@Damamondo" target="_blank" rel="noopener" aria-label="Damamondo su YouTube">
         <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="1" y="4.5" width="22" height="15" rx="4.5" fill="#ff0033"/><path d="M10 8.6v6.8l5.8-3.4z" fill="#fff"/></svg><span>@Damamondo</span></a>
@@ -165,16 +166,19 @@
   <div id="settings" class="modal" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
     <div class="sheet">
       <h2 id="setTitle">Impostazioni</h2>
+      <h3>Suoni</h3>
       <label class="row"><span>Musica</span><input type="checkbox" id="setMusic" class="switch"></label>
       <label class="row col"><span>Volume della musica <output id="setVolOut"></output></span>
         <input type="range" id="setVol" min="0" max="100" step="5"></label>
       <label class="row"><span>Effetti sonori</span><input type="checkbox" id="setSfx" class="switch"></label>
       <label class="row col"><span>Volume degli effetti <output id="setSfxOut"></output></span>
         <input type="range" id="setSfxVol" min="0" max="100" step="5"></label>
+      <h3>Sullo schermo</h3>
       <label class="row"><span>Animazioni e scosse dello schermo</span><input type="checkbox" id="setAnim" class="switch"></label>
       <label class="row"><span>Vibrazione<small id="setVibraNote"></small></span><input type="checkbox" id="setVibra" class="switch"></label>
       <label class="row"><span>Dettagli quando ingrandisci</span><input type="checkbox" id="setDetail" class="switch"></label>
       <label class="row"><span>🤖 Turno dei bot veloce<small>I bot giocano senza pause. Si cambia anche durante il loro turno.</small></span><input type="checkbox" id="setBotFast" class="switch"></label>
+      <h3>Online</h3>
       <label class="row"><span>💬 Chat scritta<small>Leggere e scrivere messaggi nelle partite online. I messaggi veloci restano sempre.</small></span><input type="checkbox" id="setChat" class="switch"></label>
       <label class="row"><span>🤬 Nascondi le parolacce<small>Nella chat diventano ★★★, solo su questo telefono. Link e numeri di telefono sono nascosti sempre.</small></span><input type="checkbox" id="setSwear" class="switch"></label>
       <label class="row" id="setLabRow" hidden><span>🧪 Laboratorio<small>Le modalità sperimentali, solo su questo dispositivo: ancora da provare, possono cambiare o sparire.</small></span><input type="checkbox" id="setLab" class="switch"></label>
@@ -220,6 +224,7 @@
   <script src="js/render.js"></script>
   <script src="js/siegeart.js"></script>
   <script src="js/kitcards.js"></script>
+  <script src="js/minimap.js"></script>
   <script src="js/prefs.js"></script>
   <script src="js/music.js"></script>
   <script src="js/sfx.js"></script>

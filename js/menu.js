@@ -24,7 +24,7 @@
       const id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4);
       return this.put(id, text) ? id : null;
     },
-    remove(id) { store.set(KEY, JSON.stringify(read().filter(z => z.id !== id))); }
+    remove(id) { store.set(KEY, JSON.stringify(read().filter(z => z.id !== id))); DM.MiniMap.drop(id); }
   };
   // la partita salvata dalla versione precedente diventa la prima delle 3
   if (store.get(KEY) === null && store.get(OLD)) { DM.Slots.create(store.get(OLD)); }
@@ -45,9 +45,16 @@
   const when = t => new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const b = (m, label, cls, arg) => `<button type="button" class="big${cls ? ' ' + cls : ''}" data-m="${m}"${arg !== undefined ? ` data-arg="${arg}"` : ''}>${label}</button>`;
   const title = '<h1 class="title">DAMAMONDO</h1>';
+  // la stella dell'icona sopra il titolo (prima schermata e Gioca)
+  const brand = '<div class="brand"><svg viewBox="0 0 100 96" aria-hidden="true"><defs><linearGradient id="oroS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#f6c432"/><stop offset="1" stop-color="#b97b0c"/></linearGradient></defs>' +
+    '<path d="M50 8 61.3 34.5 90 37.1 68.3 56 74.7 84.1 50 69.3 25.3 84.1 31.7 56 10 37.1 38.7 34.5Z" fill="url(#oroS)" stroke="#fff" stroke-width="7" stroke-linejoin="round" paint-order="stroke"/></svg>' + title + '</div>';
+  // pulsante grande con l'icona e una riga che spiega
+  const rich = (m, ico, label, sub, cls) => b(m, `<i aria-hidden="true">${ico}</i> <span>${label}<small>${sub}</small></span>`, 'rich' + (cls ? ' ' + cls : ''));
+  // le modalità e le epoche: l'icona sopra, il nome sotto
+  const icoOver = t => t.replace(/^(\p{Extended_Pictographic}\S*) /u, '<i aria-hidden="true">$1</i> ');
   let msg = '', np = 2, asking = null, mode = 'normale', zlvl = 'normale', regni = false;   // mode: l'epoca (normale, antica, medioevo, polvere) o zombie, scenario, classico; regni: 🧪 👑 Regni
   const EPOCHS = ['normale', 'antica', 'medioevo', 'polvere'];
-  const EPOCH_NAMES = [['normale', 'Moderna'], ['antica', '🏛️ Antichità'], ['medioevo', '🏰 Medioevo'], ['polvere', '💥 Polvere da sparo']];
+  const EPOCH_NAMES = [['normale', '🏙️ Moderna'], ['antica', '🏛️ Antichità'], ['medioevo', '🏰 Medioevo'], ['polvere', '💥 Polvere da sparo']];
   const modeDesc = mode => (mode === 'classico' ? '<small class="sub">Damamondo com’era prima dei biomi speciali e delle miniere: solo Pianura, Mare, Fiumi, Montagna e Alta montagna. Le regole sono nel menu Regole.</small>' :
     mode === 'scenario' ? '<small class="sub">Torni in un posto e in un giorno veri del passato: scegli uno stato, gli altri sono bot. Città, truppe, miniere e strade sono già dove erano davvero. Ogni giro sono 3 mesi: le invenzioni (sottomarini, aerei, carri armati…) arrivano nel negozio quando arriva la loro data. Negli scenari antichi e medievali non ci sono invenzioni: arrivano invece le notizie della storia vera.</small>' :
     mode === 'antica' ? '<small class="sub">Niente cose moderne: Spadaccini, Arcieri, Legionari (con lo scudo), Cavalieri, Elefanti e Catapulte; sul mare Triremi e Navi da carico; il Carro è tirato dai buoi. C’è il legno al posto del piombo, e la pietra per muri, ponti, strade e massi delle Catapulte. Le Bombe sono Frecce infuocate, la Superbomba è il Fulmine di Giove. In Montagna e Tundra chi tira da lontano (Arcieri e Catapulte) ha la gittata doppia, in Alta montagna ×2,5.</small>' :
@@ -67,14 +74,14 @@
     home: () => {
       const S = DM.Secrets, n = S.list().filter(id => id !== 'originale').length, tot = DM.SECRETS.length;
       const me = DM.Profiles.me();
-      const promo = !me && Date.now() < DM.PIONEER_END ? '<small class="promo">🚀 Crealo entro il 31 dicembre 2026: premio <b>Pioniere 2026</b>!</small>' : '';
-      return title + `<button type="button" class="explorer profbtn" data-m="profilo">👤 ${me ? `<b>${me.name}</b>${DM.profileBadge(me)} ${DM.profileMedal(me)}` : 'Crea il tuo profilo'}</button>${promo}` +
+      const promo = !me && Date.now() < DM.PIONEER_END ? '<small>🚀 Entro il 31 dicembre 2026: premio <b>Pioniere 2026</b>!</small>' : '';
+      const tile = (m, ico, t) => `<button type="button" class="explorer" data-m="${m}"><i aria-hidden="true">${ico}</i><span>${t}</span></button>`;
+      return brand + `<div class="homefoot"><button type="button" class="explorer profbtn" data-m="profilo">👤 ${me ? `<b>${me.name}</b>${DM.profileBadge(me)} ${DM.profileMedal(me)}` : 'Crea il tuo profilo'}${promo}</button>` +
         // la prima volta: l'invito al tutorial (finché non lo fai o dici di no)
-        (!DM.Prefs.get('tutAsk') && !DM.Trophies.has('allievo') && !DM.Slots.list().length ? '<div class="card tutask"><b>🎓 È la prima volta?</b><p>Il Generale ti insegna a giocare in pochi minuti.</p><div class="r">' + b('tutorial', 'Sì, prova il tutorial!', 'go') + b('tutno', 'No, grazie') + '</div></div>' : '') +
+        (!DM.Prefs.get('tutAsk') && !DM.Trophies.has('allievo') && !DM.Slots.list().length ? '<div class="card tutask"><b>🎓 È la prima volta?</b><p>Il Generale ti insegna a giocare in pochi minuti.</p><div class="r">' + b('tutorial', 'Sì, prova il tutorial!', 'small go') + b('tutno', 'No, grazie', 'small') + '</div></div>' : '') +
         '<div class="stack">' + b('gioca', 'Gioca', 'go') + b('regole', 'Regole') + '</div>' +
-        `<button type="button" class="explorer" data-m="segreti">🧭 Mappe segrete: <b>${n} di ${tot}</b> ${S.medal(n)}${S.hasOrig() ? ' 📜' : ''}</button>` +
-        `<div class="explorer-row"><button type="button" class="explorer" data-m="trofei">🏆 Trofei: <b>${DM.Trophies.list().length} di ${visibleTrophies().length}</b></button>` +
-        '<button type="button" class="explorer" data-m="personalizza">🎨 Personalizza</button></div>';
+        '<div class="tiles">' + tile('segreti', '🧭', `Mappe segrete: <b>${n} di ${tot}</b>${S.medal(n) ? ' ' + S.medal(n) : ''}${S.hasOrig() ? ' 📜' : ''}`) +
+        tile('trofei', '🏆', `Trofei: <b>${DM.Trophies.list().length} di ${visibleTrophies().length}</b>`) + tile('personalizza', '🎨', 'Personalizza') + '</div></div>';
     },
     trofei: () => {
       const T = DM.Trophies, R = DM.REWARDS;
@@ -83,14 +90,16 @@
         const rows = list.map(t => {
           const ok = T.has(t.id), r = R[t.prize];
           if (tier === 'segreto' && !ok) return '<li class="tr no"><span class="ti">❔</span><div><b>Trofeo segreto</b><small>Chissà come si vince…</small></div></li>';
-          const prog = t.need && !ok ? ` <span class="prog">${Math.min(T.count(t.st), t.need)} di ${t.need}</span>` : '';
+          const k = t.need ? Math.min(T.count(t.st), t.need) : 0;
+          const prog = t.need && !ok ? ` <span class="prog">${k} di ${t.need}</span>` : '';
           const later = '';
-          return `<li class="tr${ok ? ' ok' : ' no'}"><span class="ti">${ok ? '🏆' : '🔒'}</span><div><b>${t.name}</b>${prog}<small>${t.desc}</small>` +
+          return `<li class="tr${ok ? ' ok' : ' no'}"><span class="ti">${ok ? '🏆' : '🔒'}</span><div><b>${t.name}</b>${prog}<small>${t.desc}</small>${k && !ok ? meter(k, t.need) : ''}` +
             `<small class="prize">🎁 ${r.name}${t.prize2 ? ' + ' + R[t.prize2].name : ''}${r.kind === 'soon' ? ' <i>(in arrivo)</i>' : ''}</small>${later}</div></li>`;
         }).join('');
-        return `<div class="card"><b>${DM.TROPHY_TIERS[tier]}</b><ul class="trophies">${rows}</ul></div>`;
+        return `<div class="card"><b>${DM.TROPHY_TIERS[tier]}</b> <span class="prog">${list.filter(t => T.has(t.id)).length} di ${list.length}</span><ul class="trophies">${rows}</ul></div>`;
       }).join('');
-      return '<h2>🏆 Trofei</h2><div class="card"><p class="note"><small>Si vincono contro i bot o contro gli amici online (Multiplayer). I trofei <b>semplici</b> valgono contro avversari di ogni livello; ' +
+      const nT = T.list().length, totT = visibleTrophies().length;
+      return `<h2>🏆 Trofei</h2><div class="card total"><b>${nT} di ${totT}</b><small>trofei vinti</small>${meter(nT, totT)}</div>` + '<div class="card"><p class="note"><small>Si vincono contro i bot o contro gli amici online (Multiplayer). I trofei <b>semplici</b> valgono contro avversari di ogni livello; ' +
         'tutti gli altri solo se <b>tutti gli avversari sono Difficili</b>: bot Difficili o amici online. Le persone sullo stesso telefono contano come avversari facili. I premi sono solo estetici: si scelgono in 🎨 Personalizza.</small></p></div>' + sec +
         '<div class="stack">' + b('personalizza', '🎨 Personalizza') + b('home', '← Menu', 'back') + '</div>';
     },
@@ -189,7 +198,7 @@
         step(orig, all, orig ? `${O.emoji} Trovata ${O.name}!<small class="fact">💡 ${O.fact}</small>` : all ? '📜 Sbloccata: <b>la mappa originale</b>. Il suo numero? 🎲 È la faccia del dado opposta a quella che fa eruttare i vulcani…' : '🔒 ??? (si sblocca con tutte le mappe segrete)') +
         step(orig, false, orig ? '🎺 Premi: la <b>sigla epica</b> e la <b>capitale dorata</b> (si accendono in Personalizza 🎨) e la modalità <b>Damamondo Classico</b> 🏛️ (in Nuova partita)' : '🔒 ??? (tre premi)') +
         (orig ? step(true, false, '⭐ La mappa del simbolo si è spostata: ora è al numero più grande fatto di soli 9') : '') + '</ol>';
-      return '<h2>🧭 Esploratore</h2><div class="card"><p class="center"><b>' + n + ' di ' + tot + '</b> mappe segrete trovate ' + md + '</p>' +
+      return '<h2>🧭 Esploratore</h2><div class="card total"><b>' + n + ' di ' + tot + (md ? ' ' + md : '') + '</b><small>mappe segrete trovate</small>' + meter(n, tot) + '</div><div class="card">' +
         '<p class="note"><small>🥉 con 3 · 🥈 con 7 · 🥇 con tutte. Si trovano scegliendo certi numeri mappa e certe opzioni in “Nuova partita”…</small></p>' +
         '<ul class="secrets">' + (() => {
           // indizi uno alla volta: si vede quello di una mappa ancora da trovare, più uno per ogni mappa trovata
@@ -200,7 +209,9 @@
         '<div class="card"><b>E dopo?</b>' + chain + '</div>' +
         '<div class="stack">' + b('home', '← Menu', 'back') + '</div>';
     },
-    gioca: () => title + '<div class="stack">' + b('locale', 'Locale', 'go') + b('tutorial', '🎓 Tutorial: impara a giocare') + b('multi', 'Multiplayer') + b('home', '← Indietro', 'back') + '</div>',
+    gioca: () => brand + '<div class="homefoot">' + rich('locale', '📱', 'Locale', 'Su questo telefono: contro i bot o in più persone, a turno', 'go') +
+      rich('multi', '🌐', 'Multiplayer', 'Online con gli amici, ognuno dal suo telefono') +
+      rich('tutorial', '🎓', 'Tutorial: impara a giocare', 'Il Generale ti spiega tutto in pochi minuti') + b('home', '← Indietro', 'back') + '</div>',
     // ---- multiplayer online: crea una stanza o entra con il codice; poi la sala d'attesa ----
     multi: () => {
       const O = DM.Online, e = O.esc, st = O.status ? `<p class="msg">${e(O.status)}</p>` : '';
@@ -234,7 +245,7 @@
         } else { who = '⏳ <i>In attesa di un amico…</i>'; ctl = host ? `<button type="button" data-m="mseat" data-arg="${i}:bot">🤖 Metti un bot</button>` : `<button type="button"${tip('bot:' + i, 'normale')}>💡 Un bot?</button>`; }
         return `<div class="mrow"><i class="dot" style="background:${DM.PLAYER_COLORS[i]}"></i><span class="mwho">${who}</span>${ctl ? `<span class="mctl">${ctl}</span>` : ''}</div>`;
       };
-      const modes = [['damamondo', 'Damamondo']].concat(DM.SCENARIOS && DM.SCENARIOS.length ? [['scenario', '⏳ Macchina del tempo']] : []).concat(DM.Secrets.hasOrig() || R.mode === 'classico' ? [['classico', 'Classico']] : []).concat(R.lab ? [['regni', '👑 Regni']] : []);
+      const modes = [['damamondo', '⭐ Damamondo']].concat(DM.SCENARIOS && DM.SCENARIOS.length ? [['scenario', '⏳ Macchina del tempo']] : []).concat(DM.Secrets.hasOrig() || R.mode === 'classico' ? [['classico', '📜 Classico']] : []).concat(R.lab ? [['regni', '👑 Regni']] : []);
       const rEp = EPOCHS.includes(R.mode), rKind = rEp ? (R.lab && R.opts && R.opts.regni ? 'regni' : 'damamondo') : R.mode;   // il bottone acceso in «Modalità»
       const segBtn = (on, k, v, t, hostAct) => `<button type="button"${host ? ` data-m="${hostAct}" data-arg="${v}"` : tip(k, v)} aria-pressed="${on}"${on ? ' class="on"' : ''}>${t}</button>`;
       const ON = DM.NET_OPTS, o = R.opts || {};
@@ -267,9 +278,9 @@
         `<div class="card center"><small>Il codice della stanza</small><div class="roomcode">${e(R.code)}</div>` +
         (!host && O.hostConn && O.hostConn.via === 'server' ? '<small class="sub via">📨 Siete collegati tramite il server dei messaggi (la strada diretta era chiusa).</small>' : '') +
         (host ? '<div class="r">' + `<button type="button" data-m="mcopia">📋 Copia</button>` + (navigator.share ? `<button type="button" data-m="mcondividi">📤 Condividi</button>` : '') + '</div><small class="sub">Dallo ai tuoi amici: lo scrivono in “Entra con un codice”.</small>' : '') + '</div>' +
-        '<div class="card"><b>Modalità</b>' + hint + '<span class="seg wide modes" role="group" aria-label="Modalità">' + modes.map(([k, t]) => segBtn(rKind === k, 'mode', k, t, 'mmode')).join('') + '</span>' +
+        '<div class="card"><b>Modalità</b>' + hint + '<span class="seg wide modes" role="group" aria-label="Modalità">' + modes.map(([k, t]) => segBtn(rKind === k, 'mode', k, icoOver(t), 'mmode')).join('') + '</span>' +
           (rKind === 'regni' ? '<small class="sub">🧪 Il mondo dei regni: stagioni, abitanti e cibo, campi dalla mappa vista da vicino (🔍), guerra e pace e la storia.</small>' : '') + '</div>' +
-        (rEp ? '<div class="card"><b>Epoca</b><span class="seg wide modes" role="group" aria-label="Epoca">' + EPOCH_NAMES.map(([k, t]) => segBtn(R.mode === k, 'mode', k, t, 'mmode')).join('') + '</span>' +
+        (rEp ? '<div class="card"><b>Epoca</b><span class="seg wide modes" role="group" aria-label="Epoca">' + EPOCH_NAMES.map(([k, t]) => segBtn(R.mode === k, 'mode', k, icoOver(t), 'mmode')).join('') + '</span>' +
           (R.mode === 'antica' ? '<small class="sub">Truppe, armi e materiali dell’Antichità (vedi le Regole).</small>' : R.mode === 'medioevo' ? '<small class="sub">Truppe, magia e armi del Medioevo (vedi le Regole).</small>' : R.mode === 'polvere' ? '<small class="sub">Truppe, navi, tesori e armi della Polvere da sparo (vedi le Regole).</small>' : '') + '</div>' : '') +
         batCards +
         (R.mode === 'scenario' ? netScenario(R, O, host) :
@@ -289,27 +300,28 @@
       const cards = l.map((s, i) => {
         const a = DM.saveSummary(s.text) || {};
         const state = a.phase === 'over' ? `🏆 finita al giro ${a.round}` : a.dep ? 'schieramento' : a.phase === 'play' ? `giro ${a.round} · tocca a ${a.turn}` : 'in preparazione';
-        const info = `<div><b>Partita ${i + 1}</b>${a.online ? ' · 🌐 Online' : ''}${a.scen ? ' · ⏳ Macchina del tempo' : ''}${a.classic ? ' · 🏛️ Classico' : ''}${a.antica && !a.hist ? ' · 🏛️ Antichità' : ''}${a.medioevo ? ' · 🏰 Medioevo' : ''}${a.polvere ? ' · 💥 Polvere da sparo' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}${a.regni ? ' · 👑 Regni' : ''}${a.hist && DM.HIST && DM.HIST[a.hist] ? ' · ⚔️ ' + DM.HIST[a.hist].label : a.bat ? (a.siege ? ' · 🏰 Assedio ' : ' · ⚔️ Battaglia ') + a.bat : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
+        const pic = DM.MiniMap.get(s.id), ico = a.zombie ? '🧟' : a.scen ? '⏳' : a.bat ? '⚔️' : '🗺️';
+        const info = (pic ? `<img class="mini" src="${pic}" alt="">` : `<span class="mini" aria-hidden="true">${ico}</span>`) + `<div><b>Partita ${i + 1}</b>${a.online ? ' · 🌐 Online' : ''}${a.scen ? ' · ⏳ Macchina del tempo' : ''}${a.classic ? ' · 🏛️ Classico' : ''}${a.antica && !a.hist ? ' · 🏛️ Antichità' : ''}${a.medioevo ? ' · 🏰 Medioevo' : ''}${a.polvere ? ' · 💥 Polvere da sparo' : ''}${a.zombie ? ' · 🧟 Zombie' : ''}${a.regni ? ' · 👑 Regni' : ''}${a.hist && DM.HIST && DM.HIST[a.hist] ? ' · ⚔️ ' + DM.HIST[a.hist].label : a.bat ? (a.siege ? ' · 🏰 Assedio ' : ' · ⚔️ Battaglia ') + a.bat : ''}<br><small>${a.zombie ? 'ondata ' + a.round : a.np + ' giocatori'} · ${state}<br>salvata ${when(s.when)}</small></div>`;
         if (asking === s.id) return `<div class="card slot ask">${info}<p class="warn">Eliminare questa partita? Non si può tornare indietro.</p>` +
           `<div class="r">${b('eliminaSi', 'Sì, elimina', 'small danger', s.id)}${b('eliminaNo', 'No', 'small')}</div></div>`;
-        return `<div class="card slot">${info}<div class="r">${b('continua', 'Continua', 'go', s.id)}${b('elimina', 'Elimina', 'small', s.id)}</div></div>`;
+        return `<div class="card slot">${info}<div class="r">${b('continua', '▶ Continua', 'go', s.id)}${b('elimina', 'Elimina', 'small', s.id)}</div></div>`;
       }).join('');
       return '<h2>Partite in questo telefono</h2>' + (msg ? `<p class="msg">${msg}</p>` : '') +
-        (cards || '<p>Nessuna partita salvata.</p>') +
-        '<div class="stack">' + (l.length < MAX ? b('nuova', 'Nuova partita', l.length ? '' : 'go') : `<p class="note">Hai già ${MAX} partite: eliminane una per iniziarne un’altra.</p>`) +
-        (l.length < MAX ? '<label class="big file">Apri da file<input type="file" id="menufile" accept=".json,application/json"></label>' : '') +
+        (cards || '<div class="card empty"><i aria-hidden="true">🗺️</i><b>Nessuna partita salvata</b><small>Le partite si salvano da sole qui, fino a ' + MAX + '.</small></div>') +
+        '<div class="stack">' + (l.length < MAX ? b('nuova', '➕ Nuova partita', l.length ? '' : 'go') : `<p class="note">Hai già ${MAX} partite: eliminane una per iniziarne un’altra.</p>`) +
+        (l.length < MAX ? '<label class="big small file">📂 Apri da file<input type="file" id="menufile" accept=".json,application/json"></label>' : '') +
         b('gioca', '← Indietro', 'back') + '</div>';
     },
     nuova: () => '<h2>Nuova partita</h2>' + (msg ? `<p class="msg">${msg}</p>` : '') +
       // modalità: Damamondo, Zombie e (dopo la mappa originale) il Classico
       '<div class="card"><b>Modalità</b><span class="seg wide modes" role="group" aria-label="Modalità">' +
-        [['normale', 'Damamondo'], ['zombie', '🧟 Zombie'], ['scenario', '⏳ Macchina del tempo']].concat(DM.Secrets.hasOrig() ? [['classico', 'Classico']] : []).concat(lab() ? [['regni', '👑 Regni']] : []).map(([k, t]) => { const on = kind() === k; return `<button type="button" data-m="mode" data-arg="${k}" aria-pressed="${on}"${on ? ' class="on"' : ''}>${t}</button>`; }).join('') +
+        [['normale', '⭐ Damamondo'], ['zombie', '🧟 Zombie'], ['scenario', '⏳ Macchina del tempo']].concat(DM.Secrets.hasOrig() ? [['classico', '📜 Classico']] : []).concat(lab() ? [['regni', '👑 Regni']] : []).map(([k, t]) => { const on = kind() === k; return `<button type="button" data-m="mode" data-arg="${k}" aria-pressed="${on}"${on ? ' class="on"' : ''}>${icoOver(t)}</button>`; }).join('') +
         '</span>' + (isRegni() ? '<small class="sub">🧪 Il mondo dei regni: si comincia a marzo dell’anno 1, con le stagioni. Le città hanno abitanti e mangiano: i campi e gli allevamenti si mettono dalla mappa vista da vicino (🔍). Ci sono anche guerra e pace e la storia. Più avanti: le città da costruire.</small>' : EPOCHS.includes(mode) ? '' : modeDesc(mode)) + '</div>' +
       (EPOCHS.includes(mode) ? '<div class="card"><b>Epoca</b><span class="seg wide modes" role="group" aria-label="Epoca">' +
-        EPOCH_NAMES.map(([k, t]) => `<button type="button" data-m="epoch" data-arg="${k}" aria-pressed="${mode === k}"${mode === k ? ' class="on"' : ''}>${t}</button>`).join('') +
+        EPOCH_NAMES.map(([k, t]) => `<button type="button" data-m="epoch" data-arg="${k}" aria-pressed="${mode === k}"${mode === k ? ' class="on"' : ''}>${icoOver(t)}</button>`).join('') +
         '</span>' + (mode === 'normale' ? '<small class="sub">Il mondo di oggi: Soldati, Carri armati, Navi, Sottomarini, Aerei e Bombe.</small>' : '') + modeDesc(mode) + '</div>' : '') +
       battleCards() +
-      (mode === 'scenario' ? scenarioCards() + '<div class="stack">' + b('iniziaScen', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>' :
+      (mode === 'scenario' ? scenarioCards() + '<div class="startbar">' + b('iniziaScen', '▶ Inizia', 'go') + '</div><div class="stack">' + b('locale', '← Indietro', 'back') + '</div>' :
       (mode === 'zombie' ? '<div class="card"><b>Livello</b><span class="seg wide" role="group" aria-label="Livello degli zombi">' +
         [['facile', 'Facile'], ['normale', 'Normale'], ['difficile', 'Difficile']].map(([k, t]) => `<button type="button" data-m="zlvl" data-arg="${k}" aria-pressed="${zlvl === k}"${zlvl === k ? ' class="on"' : ''}>${t}</button>`).join('') +
         `</span><small class="sub">Record: ${['facile', 'normale', 'difficile'].map(k => ({ facile: 'Facile', normale: 'Normale', difficile: 'Difficile' })[k] + ' ' + DM.ZombieRecord.get(k)).join(' · ')} ondate. Il trofeo Ultimo umano (100 ondate) vale da Normale in su.</small></div>` :
@@ -333,13 +345,14 @@
         <label>Varietà dei biomi <select id="cmp"><option value="0">Semplicissima</option><option value="1">Semplice</option><option value="2" selected>Media</option><option value="3">Estrema</option><option value="4">Estremissima</option></select></label>
         <label>Numero mappa <input type="text" id="seed" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="a caso"></label>
       </div><small>Stesse opzioni e stesso numero danno la stessa mappa.${labMapNote()}${lab() && mode !== 'zombie' ? ' 🧪 Ci sono sempre guerra e pace (all’inizio nessuno è in guerra, bisogna dichiararla; i bot la dichiarano subito a tutti) e la storia (il gioco racconta la partita come un libro di storia: si legge col bottone 📜 in alto).' : ''}</small></div>`) +
-      '<div class="stack">' + b('inizia', 'Inizia', 'go') + b('locale', '← Indietro', 'back') + '</div>'),
-    regole: () => '<div class="stack">' + b('home', '← Menu', 'back') + '</div><h2>Regolamento</h2>' +
+      '<div class="startbar">' + b('inizia', '▶ Inizia', 'go') + '</div><div class="stack">' + b('locale', '← Indietro', 'back') + '</div>'),
+    regole: () => '<h2>Regolamento</h2><div class="stack">' + b('home', '← Menu', 'back') + '</div>' +
       '<p class="center"><a href="regole.html" target="_blank" rel="noopener">Apri le regole in una pagina a parte (da condividere)</a></p>' +
-      '<div class="rules">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + (DM.anticaRulesHTML ? DM.anticaRulesHTML() : '') + (DM.medioevoRulesHTML ? DM.medioevoRulesHTML() : '') + (DM.polvereRulesHTML ? DM.polvereRulesHTML() : '') + (lab() && DM.battleRulesHTML ? DM.battleRulesHTML() : '') + (lab() && DM.siegeRulesHTML ? DM.siegeRulesHTML() : '') + (lab() && DM.histRulesHTML ? DM.histRulesHTML() : '') + (lab() && DM.dipRulesHTML ? DM.dipRulesHTML() : '') + (lab() && DM.storyRulesHTML ? DM.storyRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div>'
+      '<div class="rules" id="indice">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + (DM.anticaRulesHTML ? DM.anticaRulesHTML() : '') + (DM.medioevoRulesHTML ? DM.medioevoRulesHTML() : '') + (DM.polvereRulesHTML ? DM.polvereRulesHTML() : '') + (lab() && DM.battleRulesHTML ? DM.battleRulesHTML() : '') + (lab() && DM.siegeRulesHTML ? DM.siegeRulesHTML() : '') + (lab() && DM.histRulesHTML ? DM.histRulesHTML() : '') + (lab() && DM.dipRulesHTML ? DM.dipRulesHTML() : '') + (lab() && DM.storyRulesHTML ? DM.storyRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div><a class="toidx" href="#indice">↑ Indice</a>'
   };
 
   // trofei che si vedono: quelli del Classico solo dopo averlo sbloccato
+  const meter = (n, tot) => `<span class="meter"><i style="width:${Math.round(100 * Math.min(1, n / (tot || 1)))}%"></i></span>`;
   const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
   const visibleTrophies = () => DM.TROPHIES.filter(t => (!t.classic || DM.Secrets.hasOrig()) && (!t.hidden || DM.Trophies.has(t.id)));   // i segretissimi solo dopo averli vinti
   // anteprime delle Capitali in Personalizza
@@ -591,7 +604,7 @@
     if (cur !== 'locale' && cur !== 'profilo') asking = null;
     $('game').hidden = true; $('menu').hidden = false; document.body.classList.remove('ingame');
     if (DM.Music) DM.Music.setScene('menu');
-    $('menu').className = 'menu' + (cur === 'regole' ? ' long' : '');
+    $('menu').className = 'menu p-' + cur + (cur === 'regole' ? ' long' : '') + (DM.Prefs.get('anim') ? '' : ' still');   // still: con le animazioni spente anche lo sfondo sta fermo
     if (DM.applyLook) DM.applyLook(null);   // nel menu i colori normali
     if (DM.Chat) DM.Chat.close();
     if (DM.trophySecrets) DM.trophySecrets();
@@ -602,7 +615,6 @@
     if (cur === 'personalizza') capPreviews();
     msg = '';
     window.scrollTo(0, 0);
-    background();
     if (DM.Mail && DM.Mail.menuShown) DM.Mail.menuShown();   // il pallino della 📬 Posta e la lettera grande nuova
   };
   DM.menuPage = () => cur;
@@ -798,19 +810,6 @@
       DM.showMenu('locale');
     }
   };
-
-  // sfondo: una mappa di Damamondo sfumata dietro al menu
-  let bgDone = false;
-  function background() {
-    if (bgDone) return;
-    bgDone = true;
-    setTimeout(() => {
-      const map = DM.makeMap({ gen: 5 }, 7); DM.rebuildMap(map, 1);   // lo sfondo è la mappa del simbolo (generatore 5)
-      const img = DM.mapImage(map), cv = $('menuBg');
-      cv.width = img.width; cv.height = img.height;
-      cv.getContext('2d').drawImage(img, 0, 0);
-    }, 50);
-  }
 
   DM.startMenu = function () {
     // la stanza è cambiata: si ridisegna, tenendo quello che stavi scrivendo (codice e messaggio)

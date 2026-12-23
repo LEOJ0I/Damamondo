@@ -274,7 +274,22 @@ e poche righe chiare); poi il negozio con lo stesso stile, poi le altre schermat
   le cose con cui si comincia, con le icone); il pulsante «Scegli …» resta sempre in vista. Il riquadro in basso
   diventa grande mentre si sceglie. Zombie e Classico (un kit solo) restano come prima.
   Attenzione: i disegni sono anche gli stili che si vincono coi trofei dei kit (da cambiare se confonde).
-- Prossimo: il negozio con i disegni delle truppe e vita, danno, gittata, velocità.
+- Il resto del gioco (FATTO 23 dicembre, a mano libera: le regole e i comandi non sono cambiati):
+  - **Tre colori, un compito ciascuno:** l'oro è quello che si preme, il blu mare è quello che è scelto o acceso, il resto
+    è pannello e testo. I pulsanti hanno uno spessore e quando li premi scendono. Vale anche per le schermate future.
+  - **Il carattere dei titoli** è Changa One (fonts/, licenza libera, sta nel telefono: funziona senza internet). I testi
+    restano col carattere del telefono.
+  - **Lo sfondo del menu è una partita vera** giocata dai bot (img/menu-alto.webp e menu-largo.webp, si rifà con
+    `node tools/make-menu-bg.js`). Sopra ci sono la stella dell'icona e il titolo.
+  - **La mappa:** disegnata tre volte più fine, con le linee del mare attorno alle coste come nelle carte nautiche.
+    I territori hanno il bordo pieno e morbido; le regole guardano sempre le caselle di prima.
+  - **Il negozio:** il disegno di ogni truppa, poi vita, danno, gittata e velocità, poi i costi.
+  - **Il fumetto** di truppe ed edifici ha la barra della vita.
+  - **Le partite salvate** hanno il ritratto della mappa (js/minimap.js): sta solo nel telefono, al massimo uno ogni 20 secondi.
+  - **Nuova partita:** «Inizia» resta sempre in vista in basso. Nelle Regole c'è «↑ Indice» per tornare su.
+  - **Il kit:** sugli schermi bassi i cinque riquadri stanno su una riga e il riquadro non copre più la barra col ☰.
+  - **Telefono in orizzontale:** titolo a sinistra e pulsanti a destra, tutto in uno schermo.
+  - Stessa grafica per regole.html, l'immagine del link (anteprima.png), le icone e la pagina leoj0i.github.io.
 
 ## Idea: la Storia (decisa insieme il 13-15 dicembre, da fare nel 🧪 Laboratorio)
 Il racconto della partita, scritto come un libro di storia, con i nomi che il giocatore dà a stati, città, edifici.

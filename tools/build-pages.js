@@ -80,30 +80,39 @@ function build() {
   <meta property="og:description" content="${desc}">
   <meta property="og:url" content="${SITE}regole.html">
   <meta property="og:image" content="${SITE}anteprima.png">
+  <meta name="theme-color" content="#2f6aa5">
   <link rel="stylesheet" href="css/style.css">
   <style>
-    body { display: block; max-width: 820px; margin: 0 auto; padding: 16px; }
-    .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .top a.play { background: var(--ac); color: #111; font-weight: 700; padding: 12px 18px; border-radius: 12px; text-decoration: none; }
-    h1 { margin: 6px 0; font-size: 30px; }
-    .intro { font-size: 17px; }
-    .note { opacity: .85; }
-    @media print { .top a.play { display: none; } .tw { overflow: visible; } }
+    body { display: block; padding: 0 0 80px; }
+    .top { position: relative; padding: calc(18px + env(safe-area-inset-top, 0px)) 16px 26px; text-align: center; color: #fff; background: #2f6aa5 url(img/menu-largo.webp) center 38% / cover; }
+    .top::before { content: ""; position: absolute; inset: 0; background: rgba(9, 40, 74, .5); }
+    .top > * { position: relative; }
+    .top .title { display: block; margin: 0 0 12px; font-size: clamp(34px, 11vw, 76px); }
+    .top h1 { margin: 0 0 16px; font: 400 clamp(21px, 6vw, 30px)/1.15 var(--display); text-shadow: 0 2px 0 rgba(4, 22, 42, .55); }
+    .top a.play { display: inline-flex; align-items: center; min-height: 54px; padding: 8px 26px; border-radius: 16px; font: 400 21px/1.1 var(--display); color: var(--on-ac); text-decoration: none; background: linear-gradient(var(--ac-hi), var(--ac)); border: 1px solid var(--edge); box-shadow: 0 5px 0 var(--edge), inset 0 1px 0 rgba(255, 255, 255, .6); }
+    .top a.play:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge); }
+    main { display: block; max-width: 820px; margin: 0 auto; padding: 14px 12px; }
+    .intro { margin: 10px 4px; font-size: 17px; line-height: 1.5; }
+    main > .note { margin: 10px 4px 18px; text-align: left; opacity: .85; }
+    main > p a { color: inherit; font-weight: 600; }
+    @media print { .top { background: none; color: #000; } .top::before, .top a.play, .toidx { display: none; } .tw { overflow: visible; } }
   </style>
   <script type="application/ld+json">
   ${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Game', name: 'Damamondo', url: SITE, description: INTRO, inLanguage: 'it', numberOfPlayers: { '@type': 'QuantitativeValue', minValue: 2 } })}
   </script>
 </head>
 <body>
-  <div class="top"><b>DAMAMONDO</b><a class="play" href="index.html">Gioca a Damamondo</a></div>
-  <h1>Regole di Damamondo</h1>
+  <header class="top"><b class="title">DAMAMONDO</b><h1>Regole di Damamondo</h1><a class="play" href="index.html">▶ Gioca a Damamondo</a></header>
+  <main>
   <p class="intro">${INTRO}</p>
   <p class="intro">${FACTS}</p>
   <p class="note">${NOT}</p>
-  <div class="rules">
+  <div class="rules" id="indice">
 ${rules}
   </div>
   <p><a href="index.html">← Torna al gioco</a></p>
+  </main>
+  <a class="toidx" href="#indice">↑ Indice</a>
 </body>
 </html>
 `;
@@ -153,7 +162,7 @@ Quando si dice «Damamondo» senza altro si parla della modalità normale, non d
 }
 
 // File che il telefono tiene in memoria per giocare senza internet
-const OFFLINE = ['./', 'index.html', 'regole.html', 'manifest.webmanifest', 'css/style.css',
+const OFFLINE = ['./', 'index.html', 'regole.html', 'manifest.webmanifest', 'css/style.css', 'fonts/changa-one.woff2', 'img/menu-alto.webp', 'img/menu-largo.webp',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 function offlineFiles() {
   const js = fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js')).sort().map(f => 'js/' + f);

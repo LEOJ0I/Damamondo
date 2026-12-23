@@ -23,7 +23,7 @@ const SIZES = [
       // sfondo: un pezzo di mappa (mappa numero 7) con un'isola
       const map = DM.makeMap({}, 7); DM.rebuildMap(map, 1);
       const img = DM.mapImage(map);
-      const cm = DM.MR, sx = 4 * cm, sy = 6 * cm, side = 22 * cm;
+      const cm = img.width / DM.W, sx = 4 * cm, sy = 6 * cm, side = 22 * cm;
       g.imageSmoothingEnabled = true;
       g.drawImage(img, sx, sy, side, side, 0, 0, size, size);
       g.fillStyle = 'rgba(16,23,30,.18)'; g.fillRect(0, 0, size, size);

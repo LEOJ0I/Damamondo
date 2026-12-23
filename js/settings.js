@@ -35,7 +35,7 @@
     $('setLabNote').textContent = on ? '🧪 Laboratorio acceso: qui arriveranno le prossime prove.' : '🧪 Laboratorio spento.';
     if (DM.showMenu && $('game').hidden && !$('menu').hidden && DM.menuPage) DM.showMenu(DM.menuPage());
   }
-  function open(from) { back = from || null; $('setLabNote').textContent = ''; show(); $('settings').hidden = false; $('setClose').focus(); }
+  function open(from) { back = from || null; $('setLabNote').textContent = ''; show(); $('settings').hidden = false; $('setClose').focus({ preventScroll: true }); document.querySelector('#settings .sheet').scrollTop = 0; }   // si apre dall'inizio, non dal fondo
   function close() { $('settings').hidden = true; if (back && document.contains(back)) back.focus(); }
   const redraw = () => { if (DM.redraw && !$('game').hidden) DM.redraw(); };
 
@@ -49,7 +49,7 @@
     $('setSfx').onchange = e => { DM.Sfx.setEnabled(e.target.checked); show(); if (e.target.checked) DM.Sfx.play('select'); };
     $('setSfxVol').oninput = e => { DM.Sfx.setVolume(e.target.value / 100); show(); };
     $('setSfxVol').onchange = () => DM.Sfx.play('coins');   // per sentire il volume nuovo
-    $('setAnim').onchange = e => { P.set({ anim: e.target.checked }); show(); };
+    $('setAnim').onchange = e => { P.set({ anim: e.target.checked }); show(); $('menu').classList.toggle('still', !e.target.checked); };
     $('setVibra').onchange = e => { P.set({ vibra: e.target.checked }); show(); if (e.target.checked) DM.Sfx.buzz('hit'); };
     $('setDetail').onchange = e => { P.set({ detail: e.target.checked }); show(); redraw(); };
     $('setChat').onchange = e => { P.set({ chat: e.target.checked }); show(); if (DM.Online) DM.Online.changed(); if (DM.Chat) DM.Chat.paint(); };

@@ -8,41 +8,101 @@
 
   const rgb = hex => { const v = parseInt(hex.slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; };
 
-  // Immagini di sfondo (con biomi / solo terra e acqua), ricalcolate solo se la mappa cambia
+  // Immagini di sfondo (con biomi / solo terra e acqua), ricalcolate solo se la mappa cambia.
+  // Sono più fitte delle caselle dei biomi: i confini escono morbidi, senza scalini (le regole guardano sempre map.cells).
+  // Il mare si scurisce verso il largo e ha le linee di riva, come le carte nautiche; Montagna e Alta montagna hanno
+  // luce e ombra. Una per volta e solo quando serve: "solo terra e acqua" si vede di rado.
+  const FINE = 3, FINE_BIG = 2;   // punti per casella (meno nelle mappe grandi degli scenari: la memoria dei telefoni è poca)
+  // distanza (in caselle, fino a max) di ogni casella da quelle dell'altro tipo
+  function farFrom(isIn, w, h, max) {
+    const d = new Float32Array(w * h);
+    for (let i = 0; i < d.length; i++) d[i] = isIn[i] ? max : 0;
+    const D = Math.SQRT2;
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (d[i]) {
+      let m = d[i];
+      if (x) m = Math.min(m, d[i - 1] + 1);
+      if (y) { m = Math.min(m, d[i - w] + 1); if (x) m = Math.min(m, d[i - w - 1] + D); if (x < w - 1) m = Math.min(m, d[i - w + 1] + D); }
+      d[i] = m;
+    }
+    for (let y = h - 1, i = w * h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--, i--) if (d[i]) {
+      let m = d[i];
+      if (x < w - 1) m = Math.min(m, d[i + 1] + 1);
+      if (y < h - 1) { m = Math.min(m, d[i + w] + 1); if (x < w - 1) m = Math.min(m, d[i + w + 1] + D); if (x) m = Math.min(m, d[i + w - 1] + D); }
+      d[i] = m;
+    }
+    return d;
+  }
+  function paintBase(map, plain, fine) {
+    const w = (map.W || 60) * MR, h = (map.H || 42) * MR, C = map.cells, N = C.length, F = fine || (w * h > 3e5 ? FINE_BIG : FINE);
+    const c = document.createElement('canvas'); c.width = w * F; c.height = h * F;
+    const g = c.getContext('2d'), im = g.createImageData(c.width, c.height), px = new Uint32Array(im.data.buffer);
+    const pal = DM.BIOMES.split('').map(k => rgb(plain && !'SFI'.includes(k) ? '#d9d2b0' : DM.BIOME_COLOR[k]));
+    const wet = DM.BIOMES.split('').map(k => DM.WATER.includes(k)), S = DM.BIOMES.indexOf('S'), iM = DM.BIOMES.indexOf('M'), iA = DM.BIOMES.indexOf('A');
+    const sea = new Uint8Array(N), land = new Uint8Array(N), hill = new Uint8Array(N);
+    for (let i = 0; i < N; i++) { const k = C[i]; sea[i] = k === S ? 1 : 0; land[i] = wet[k] ? 0 : 1; hill[i] = !plain && (k === iM || k === iA) ? 1 : 0; }
+    const off = farFrom(sea, w, h, 60), shore = farFrom(land, w, h, 6), high = farFrom(hill, w, h, 14);
+    // il rilievo: più si è lontani dal bordo della montagna più si è in alto, con le creste (un rumore sempre uguale per lo stesso punto)
+    const hash = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7 + (map.seed || 1) % 997) * 43758.5453; return n - Math.floor(n); };
+    const nz = (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, s = a * a * (3 - 2 * a), t = b * b * (3 - 2 * b);
+      return (hash(i, j) * (1 - s) + hash(i + 1, j) * s) * (1 - t) + (hash(i, j + 1) * (1 - s) + hash(i + 1, j + 1) * s) * t; };
+    const ridge = (x, y) => 1 - Math.abs(nz(x, y) * 2 - 1);
+    const rise = new Float32Array(N);
+    for (let i = 0; i < N; i++) if (hill[i]) { const x = i % w, y = (i - x) / w; rise[i] = Math.min(high[i], 9) * .8 + (C[i] === iA ? 2.5 : 0) + 6 * ridge(x / 13, y / 13) + 2.2 * ridge(x / 5.5 + 40, y / 5.5); }
+    // schiarisce (+) o scurisce (−) ogni casella
+    const lift = new Float32Array(N), dark = new Float32Array(N).fill(1);
+    for (let i = 0; i < N; i++) {
+      if (sea[i]) {
+        const d = off[i], ring = Math.max(0, 1 - Math.abs(d - 5.4) / 1.3) * 34 + Math.max(0, 1 - Math.abs(d - 10) / 1.3) * 20;   // le linee di riva
+        lift[i] = Math.max(0, 1 - d / 3.4) * 40 + ring; dark[i] = 1 - Math.min(1, Math.max(0, d - 10) / 50) * .17;
+      } else if (hill[i]) {
+        const x = i % w, dx = (x < w - 1 ? rise[i + 1] : rise[i]) - (x ? rise[i - 1] : rise[i]), dy = (i + w < N ? rise[i + w] : rise[i]) - (i >= w ? rise[i - w] : rise[i]);
+        lift[i] = Math.max(-26, Math.min(24, (dx + dy) * 7.5));   // la luce arriva da in alto a sinistra
+      } else if (land[i] && shore[i] < 2) dark[i] = .84;   // la riva più scura: la costa si legge meglio
+    }
+    // colore di un bioma con la sua luce
+    const put = (k, l, f) => { const q = pal[k], r = q[0] * f + l, v = q[1] * f + l, u = q[2] * f + l;
+      return 0xff000000 | (u < 0 ? 0 : u > 255 ? 255 : u) << 16 | (v < 0 ? 0 : v > 255 ? 255 : v) << 8 | (r < 0 ? 0 : r > 255 ? 255 : r); };
+    // il peso delle caselle intorno (5 × 5), per ognuno dei punti in cui si divide una casella
+    const W5 = [];
+    for (let sy = 0; sy < F; sy++) for (let sx = 0; sx < F; sx++) {
+      const fx = (sx + .5) / F - .5, fy = (sy + .5) / F - .5, t = [];
+      for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) t.push(Math.exp(-((a - fx) ** 2 + (b - fy) ** 2) * .85));
+      W5.push(t);
+    }
+    const votes = new Float32Array(DM.BIOMES.length), near = new Int32Array(25), W1 = c.width;
+    const at2 = (x, y) => (y < 0 ? 0 : y >= h ? h - 1 : y) * w + (x < 0 ? 0 : x >= w ? w - 1 : x);
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+      const k = C[i], at = y * F * W1 + x * F; let same = true;
+      if (x > 1 && y > 1 && x < w - 2 && y < h - 2) {
+        for (let b = -2; b <= 2 && same; b++) { const j = i + b * w; if (C[j - 2] !== k || C[j - 1] !== k || C[j] !== k || C[j + 1] !== k || C[j + 2] !== k) same = false; }
+      } else for (let b = -2; b <= 2 && same; b++) for (let a = -2; a <= 2; a++) if (C[at2(x + a, y + b)] !== k) { same = false; break; }
+      if (same) {   // lontano dai confini (quasi tutta la mappa): basta sfumare la luce tra una casella e l'altra
+        for (let sy = 0; sy < F; sy++) for (let sx = 0; sx < F; sx++) {
+          const fx = (sx + .5) / F - .5, fy = (sy + .5) / F - .5, i1 = at2(x + (fx < 0 ? -1 : 1), y), i2 = at2(x, y + (fy < 0 ? -1 : 1)), u = fx < 0 ? -fx : fx, v = fy < 0 ? -fy : fy, z = 1 - u - v;
+          px[at + sy * W1 + sx] = put(k, lift[i] * z + lift[i1] * u + lift[i2] * v, dark[i] * z + dark[i1] * u + dark[i2] * v);
+        }
+        continue;
+      }
+      let n = 0;
+      for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) near[n++] = at2(x + a, y + b);
+      for (let q = 0; q < F * F; q++) {
+        const t = W5[q]; let best = k;
+        votes.fill(0);   // sul confine: vince il bioma che pesa di più lì intorno
+        for (n = 0; n < 25; n++) votes[C[near[n]]] += t[n];
+        for (n = 0; n < 25; n++) { const z = C[near[n]]; if (votes[z] > votes[best]) best = z; }
+        let l = 0, f = 0, sum = 0;   // la luce: la media di quelle vicine, il mare col mare e la terra con la terra
+        for (n = 0; n < 25; n++) { const j = near[n]; if (sea[j] === (best === S ? 1 : 0)) { l += lift[j] * t[n]; f += dark[j] * t[n]; sum += t[n]; } }
+        px[at + ((q / F) | 0) * W1 + q % F] = put(best, l / sum, f / sum);
+      }
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
   function baseImages(map) {
     if (cache.map === map && cache.ver === map.version) return cache;
-    const w = (map.W || 60) * MR, h = (map.H || 42) * MR;
-    const make = plain => {
-      const c = document.createElement('canvas');
-      c.width = w; c.height = h;
-      const g = c.getContext('2d'), im = g.createImageData(w, h);
-      const pal = DM.BIOMES.split('').map(k => rgb(plain && !'SFI'.includes(k) ? '#d9d2b0' : DM.BIOME_COLOR[k]));
-      // acqua più chiara vicino a riva e riva più scura: la costa si legge meglio
-      const water = i => DM.WATER.includes(DM.BIOMES[map.cells[i]]);
-      const S = DM.BIOMES.indexOf('S');
-      for (let i = 0; i < map.cells.length; i++) {
-        const q = pal[map.cells[i]], x = i % w;
-        let f = 1, lift = 0;
-        {
-          const wt = water(i);
-          let near = 0;
-          for (let d = 1; d <= 3 && !near; d++) {
-            for (const j of [i - d, i + d, i - d * w, i + d * w]) {
-              const jx = j % w;
-              if (j < 0 || j >= map.cells.length || Math.abs(jx - x) > 3) continue;
-              if (water(j) !== wt) { near = d; break; }
-            }
-          }
-          if (near && wt && map.cells[i] === S) lift = (4 - near) * 12;
-          if (near === 1 && !wt) f = .82;
-        }
-        im.data[i * 4] = Math.min(255, q[0] * f + lift); im.data[i * 4 + 1] = Math.min(255, q[1] * f + lift);
-        im.data[i * 4 + 2] = Math.min(255, q[2] * f + lift); im.data[i * 4 + 3] = 255;
-      }
-      g.putImageData(im, 0, 0);
-      return c;
-    };
-    Object.assign(cache, { map, ver: map.version, bio: make(false), plain: make(true) });
+    cache.map = map; cache.ver = map.version;
+    const one = { bio: null, plain: null };
+    ['bio', 'plain'].forEach(k => Object.defineProperty(cache, k, { configurable: true, enumerable: true, get: () => one[k] || (one[k] = paintBase(map, k === 'plain')) }));
     return cache;
   }
 
@@ -96,22 +156,55 @@
   };
   function themedImages(map, theme) {
     const key = theme + ':' + map.seed + ':' + map.version + ':' + (cache.ver);
-    if (themed.key !== key || themed.map !== map) Object.assign(themed, { key, map, bio: themeImage(baseImages(map).bio, theme, map, false), det: themeImage(DM.detailLayer(map), theme, map, true) });
+    if (themed.key !== key || themed.map !== map) Object.assign(themed, { key, map, bio: themeImage(paintBase(map, false, 1), theme, map, false), det: themeImage(DM.detailLayer(map), theme, map, true) });
     return themed;
   }
 
-  function territoryImage(G, alpha) {
-    const w = DM.W * TR, h = DM.H * TR, c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    const g = c.getContext('2d'), im = g.createImageData(w, h), cols = DM.PLAYER_COLORS.map(rgb);
-    for (let i = 0; i < G.terr.length; i++) {
-      const q = G.terr[i];
-      if (q < 0) continue;
-      im.data[i * 4] = cols[q][0]; im.data[i * 4 + 1] = cols[q][1]; im.data[i * 4 + 2] = cols[q][2]; im.data[i * 4 + 3] = alpha || 110;
+  // I territori: anche loro con i confini morbidi (le regole guardano sempre G.terr) e un bordo pieno attorno,
+  // così si vede a colpo d'occhio di chi è la terra. Di chi è ogni punto si ricalcola solo se cambia un territorio.
+  const terrC = { key: '', own: null, edge: null, w: 0, h: 0 };
+  function terrShape(G) {
+    const T = G.terr, w = DM.W * TR, h = DM.H * TR, F = w > 300 ? 2 : 4, w1 = w * F, h1 = h * F;
+    let k = w * 31 + h;
+    for (let i = 0; i < T.length; i++) k = (k * 31 + T[i] + 7) | 0;
+    if (terrC.key === k && terrC.w === w1) return terrC;
+    const own = new Int8Array(w1 * h1), edge = new Uint8Array(w1 * h1), sum = new Float32Array(16);
+    // quanto pesa ognuna delle 9 caselle vicine per ogni punto dentro la casella
+    const K = [];
+    for (let q = 0; q < F * F; q++) { const fx = (q % F + .5) / F - .5, fy = ((q / F | 0) + .5) / F - .5; for (let j = 0; j < 9; j++) { const dx = j % 3 - 1 - fx, dy = (j / 3 | 0) - 1 - fy, d = 1 - (dx * dx + dy * dy) / 2.6; K.push(d > 0 ? d * d : 0); } }
+    const near = new Int8Array(9);
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+      let same = true;
+      for (let j = 0; j < 9; j++) {
+        const xx = Math.max(0, Math.min(w - 1, x + j % 3 - 1)), yy = Math.max(0, Math.min(h - 1, y + (j / 3 | 0) - 1));
+        near[j] = T[yy * w + xx]; if (near[j] !== near[0]) same = false;
+      }
+      for (let q = 0; q < F * F; q++) {
+        let o = T[i];
+        if (!same) {
+          sum.fill(0);
+          for (let j = 0; j < 9; j++) sum[near[j] + 1] += K[q * 9 + j];
+          for (let z = 0; z < 16; z++) if (sum[z] > sum[o + 1] + 1e-6) o = z - 1;
+        }
+        own[(y * F + (q / F | 0)) * w1 + x * F + q % F] = o;
+      }
     }
+    const D = F > 2 ? 3 : 2;
+    for (let y = 0, i = 0; y < h1; y++) for (let x = 0; x < w1; x++, i++) {
+      const o = own[i];
+      if (o >= 0 && ((x >= D && own[i - D] !== o) || (x < w1 - D && own[i + D] !== o) || (y >= D && own[i - D * w1] !== o) || (y < h1 - D && own[i + D * w1] !== o))) edge[i] = 1;
+    }
+    return Object.assign(terrC, { key: k, own, edge, w: w1, h: h1 });
+  }
+  function territoryImage(G, alpha) {
+    const S = terrShape(G), c = document.createElement('canvas'); c.width = S.w; c.height = S.h;
+    const g = c.getContext('2d'), im = g.createImageData(S.w, S.h), px = new Uint32Array(im.data.buffer), a = alpha || 110;
+    const col = DM.PLAYER_COLORS.map(rgb).map(([r, v, b]) => [(a << 24 | b << 16 | v << 8 | r) >>> 0, (Math.min(230, a + 100) << 24 | b << 16 | v << 8 | r) >>> 0]);
+    for (let i = 0; i < px.length; i++) { const o = S.own[i]; if (o >= 0) px[i] = col[o][S.edge[i]]; }
     g.putImageData(im, 0, 0);
     return c;
   }
+  DM.territoryImage = territoryImage;   // anche per il ritratto delle partite salvate (js/minimap.js)
 
   // Ridimensiona il canvas per lo zoom Z (pixel per cm) e restituisce il contesto pronto in cm.
   DM.sizeCanvas = function (cv, Z) {
