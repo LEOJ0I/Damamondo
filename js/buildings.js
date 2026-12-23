@@ -29,7 +29,8 @@
     return DM.nameOf(k) + (DM.FEM_SITES && DM.FEM_SITES.includes(k) ? ' costruita.' : ' costruito.');
   };
 
-  // Aeroporto o Porto dentro una Città/Capitale (Porto solo se la città è entro 0,2 cm dall'acqua)
+  // Aeroporto o Porto dentro una Città/Capitale (Porto solo se la città è entro 0,2 cm dall'acqua;
+  // in Regni la città deve toccare l'acqua col suo confine, come si vede nello zoom)
   DM.buildInside = function (G, site, k) {
     const q = DM.cur(G);
     if (!site || site.o !== G.p || (site.k !== 'cap' && site.k !== 'citta')) return 'Seleziona una tua Città o la Capitale.';
@@ -39,12 +40,41 @@
     if (k === 'aer') {
       DM.addSite(G, G.p, 'aer', site.x, site.y, { par: site.id });
     } else {
-      const w = ring(site.x, site.y, [.05, .1, .15, .2]).find(([px, py]) => DM.WATER.includes(DM.bAt(G, px, py) || 'x'));
-      if (!w) return 'Per avere un Porto dentro, la città deve essere a 0,2 cm dall’acqua.';
+      let w;
+      if (G.regni && DM.cityWater) {
+        const ws = DM.cityWater(G, site);
+        w = ws.find(([px, py]) => !(DM.portError && DM.portError(G, px, py))) || ws[0];
+        if (!w) return 'Per avere un Porto dentro, la città deve toccare l’acqua (guardala nello zoom).';
+      } else {
+        w = ring(site.x, site.y, [.05, .1, .15, .2]).find(([px, py]) => DM.WATER.includes(DM.bAt(G, px, py) || 'x'));
+        if (!w) return 'Per avere un Porto dentro, la città deve essere a 0,2 cm dall’acqua.';
+      }
       DM.addSite(G, G.p, 'porto', w[0], w[1], { par: site.id });
     }
     q.res[k]--;
     return DM.nameOf(k) + ' costruito dentro la ' + DM.nameOf(site.k) + '.';
+  };
+
+  // 👑 Regni (22 dicembre): demolire un proprio edificio. Gratis e senza rimborso; non le Città e la Capitale, e non con
+  // una truppa nemica (di terra, di mare o aerea) entro 3 cm, se no chi sta per perderlo lo cancella apposta.
+  // Quelle che adesso non vede (il Sottomarino nascosto) non contano: se no si scoprirebbe che ci sono
+  DM.DEMOLISH_R = 3;
+  DM.demolishError = function (G, s) {
+    if (!G.regni || G.phase !== 'play' || G.bat) return 'Si demolisce solo in Regni.';
+    if (!s || !G.sites.includes(s) || s.o !== G.p) return 'Seleziona un tuo edificio.';
+    if (s.k === 'cap' || s.k === 'citta') return 'Le Città e la Capitale non si demoliscono.';
+    const foe = G.units.some(u => u.o !== s.o && !u.carried && !(DM.hiddenFrom && DM.hiddenFrom(G, u, s.o)) && !(DM.allied && DM.allied(G, s.o, u.o)) &&
+      (!G.dip || DM.dipWar(G, s.o, u.o)) && Math.hypot(u.x - s.x, u.y - s.y) <= DM.DEMOLISH_R + 1e-9);
+    return foe ? 'C’è una truppa nemica entro ' + DM.DEMOLISH_R + ' cm: adesso non si può demolire.' : '';
+  };
+  DM.demolish = function (G, s) {
+    const e = DM.demolishError(G, s);
+    if (e) return e;
+    if (DM.purseSite(G, s) !== s) DM.purse(G, s);   // quello che è della città resta alla città
+    const nm = DM.nameOf(s.k), fem = (DM.FEM_SITES || []).includes(s.k) || s.k === 'staz' || s.k === 'mins';
+    DM.destroySite(G, s);
+    if (DM.syncCity) DM.syncCity(G);
+    return '🗑️ ' + nm + ' demolit' + (fem ? 'a' : 'o') + '.';
   };
 
   // ---- Nodi della rete stradale: edifici (id numerico) ed estremità dei ponti ('b<id>:1' / 'b<id>:2') ----
@@ -103,7 +133,7 @@
     if (Math.hypot(a.x - b.x, a.y - b.y) < .3) return 'Sono nello stesso punto.';
     const pl = DM.roadPlan(G, { id: a.id, x: a.x, y: a.y, site: a }, b);
     if (pl.err) return pl.err;
-    const invs = [a.inv].concat(b.site ? [b.site.inv] : []);
+    const invs = [...new Set([DM.purse(G, a)].concat(b.site ? [DM.purse(G, b.site)] : []))];
     if (!DM.pay(invs, [pl.cost])) return 'Servono ' + (b.site ? '(in totale nei due edifici) ' : 'in questo edificio ') + DM.costText(pl.cost) + ' per ' + pl.pieces + (pl.pieces > 1 ? ' pezzi' : ' pezzo') + (pl.hard ? ' (costo doppio)' : '') + '.';
     G.roads.push({ o: G.p, a: a.id, b: b.id, x1: a.x, y1: a.y, x2: b.x, y2: b.y });
     return 'Strada costruita (' + pl.pieces + (pl.pieces > 1 ? ' pezzi' : ' pezzo') + (pl.hard ? ', costo doppio' : '') + (b.bridge ? ', collegata al ponte' : '') + ').';

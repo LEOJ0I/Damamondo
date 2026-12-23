@@ -26,12 +26,16 @@
     return { h, nz };
   }
 
+  // gen 6 (17/12/2026): i biomi nelle proporzioni decise col giocatore: meno Alta montagna, Banchisa, Palude e Giungla;
+  // più Pianura, e un po' più Deserto, Glaciale e Tundra (le partite salvate prima tengono la loro mappa)
+  DM.GEN6 = { A: .06, M: .04, I: .03, H: -.015, T: -.015, D: 0, Dm: .02, L: .13, G: .19 };
+  const g6 = (map, k) => map.opts.gen >= 6 ? DM.GEN6[k] : 0;
   // Umidità → bioma "normale"
-  function moisture(comp, m) {
+  function moisture(comp, m, map) {
     if (comp == 0) return 'P';
     if (comp == 4) return m < .5 ? 'D' : 'L';
     const t = [0, [.14, .82, .7], [.24, .7, .54], [.38, .66, .45]][comp];
-    return m < t[0] ? 'D' : m > t[1] ? 'L' : m > t[2] ? 'G' : 'P';
+    return m < t[0] + g6(map, 'Dm') ? 'D' : m > t[1] + g6(map, 'L') ? 'L' : m > t[2] + g6(map, 'G') ? 'G' : 'P';
   }
 
   // Altitudine nel punto (x, y): rumore a più scale, che scende verso i bordi (sempre mare).
@@ -56,15 +60,17 @@
     const { isl, hum, temp, comp, gen } = map.opts, { nz } = map.n, f = ISF[isl];
     if (x < SEA_BORDER || y < SEA_BORDER || x > W - SEA_BORDER || y > H - SEA_BORDER) return 'S';
     const d0 = Math.min(x, y, W - x, H - y);
-    const e = elevation(map, x, y);  // altitudine
-    if (e < f[3]) {
-      const ice = comp > 1 && (nz(x + 600, y + 600, .1) * .8 + nz(x + 650, y + 650, .35) * .2) >
-        .74 - (temp - 2) * .08 - (comp - 2) * .03 +
+    const g7 = map.g7 ? map.g7[Math.floor(y * MR) * W * MR + Math.floor(x * MR)] : -1;   // gen 7: la terra è già fatta (js/mappa7.js)
+    const e = map.g7 ? 0 : elevation(map, x, y);  // altitudine
+    const [bx, by] = map.g7 ? map.g7w(x, y) : [x, y];   // gen 7: i confini dei biomi un po' storti
+    if (map.g7 ? !g7 : e < f[3]) {
+      const ice = comp > 1 && (nz(bx + 600, by + 600, .1) * .8 + nz(bx + 650, by + 650, .35) * .2) >
+        .74 + g6(map, 'I') - (temp - 2) * .08 - (comp - 2) * .03 +
         // gen 3: la Banchisa sparisce piano piano prima del bordo, che resta sempre mare aperto
-        (gen >= 3 ? Math.max(0, 5 - d0) * .22 : Math.max(0, 3 - d0) * .1);
+        (gen >= 3 ? Math.max(0, 5 - (map.g7 ? Math.min(d0 + 1, bx + 1.5, by + 1.5, W - bx + 1.5, H - by + 1.5) : d0)) * .22 : Math.max(0, 3 - d0) * .1);
       return ice ? 'I' : 'S';
     }
-    if (Math.abs(nz(x + 400, y + 400, .07) - .6) < RW[hum] ||
+    if (map.g7 ? g7 === 2 : Math.abs(nz(x + 400, y + 400, .07) - .6) < RW[hum] ||
       (hum > 2 && Math.abs(nz(x + 500, y + 500, .09) - .5) < RW[hum] * .6) ||
       nz(x + 300, y + 300, .22) > LK[hum]) return 'F';
     for (let i = 0; i < map.volc.length; i++) {
@@ -78,12 +84,12 @@
     }
     // gen 5: il rialzo del continente conta poco per le montagne (altrimenti il centro sarebbe tutto Alta montagna)
     const em = map.cont ? e - map.cont.bias(x, y) * .8 : e;
-    if (em > .78) return 'A';
-    if (em > .7) return 'M';
-    if (comp > 1 && nz(x + 700, y + 700, .09) > .77 - (temp - 2) * .08 - (comp - 2) * .04) return 'H';
-    if (comp > 0 && comp < 4 && nz(x + 200, y + 200, .1) > .76 - (temp - 2) * .07 + (comp == 1 ? .06 : 0)) return 'T';
-    if (comp > 0 && nz(x + 900, y + 900, .08) > DT[temp]) return 'D';
-    return moisture(comp, nz(x + 50, y + 50, .09) + HOFF[hum]);
+    if (map.g7 ? g7 === 4 : em > .78 + g6(map, 'A')) return 'A';
+    if (map.g7 ? g7 === 3 : em > .7 + g6(map, 'M')) return 'M';
+    if (comp > 1 && nz(bx + 700, by + 700, .09) > .77 + g6(map, 'H') - (temp - 2) * .08 - (comp - 2) * .04) return 'H';
+    if (comp > 0 && comp < 4 && nz(bx + 200, by + 200, .1) > .76 + g6(map, 'T') - (temp - 2) * .07 + (comp == 1 ? .06 : 0)) return 'T';
+    if (comp > 0 && nz(bx + 900, by + 900, .08) > DT[temp] + g6(map, 'D')) return 'D';
+    return moisture(comp, nz(bx + 50, by + 50, .09) + HOFF[hum], map);
   }
 
   // La mappa del simbolo (lo sfondo dell'icona e del menu: numero 7 con tutte le opzioni medie).
@@ -92,13 +98,15 @@
   DM.isSymbolMap = (opts, seed) => ((opts && opts.gen) || 5) >= 5 && !(opts && opts.bat) && ((seed === 6 && !(opts && opts.orig)) || seed === DM.SYMBOL_SEED);
 
   DM.makeMap = function (opts, seed) {
-    if (DM.isSymbolMap(opts, seed) && !(opts && (opts.mode === 'classico' || opts.mode === 'zombie'))) { const m = DM.makeMap(Object.assign({ gen: (opts && opts.gen) || 5 }, opts && opts.events ? { events: 1 } : {}), 7); m.symbol = true; return m; }
+    // la mappa del simbolo si fa sempre col generatore 5: così resta uguale all'icona
+    if (DM.isSymbolMap(opts, seed) && !(opts && (opts.mode === 'classico' || opts.mode === 'zombie'))) { const m = DM.makeMap(Object.assign({ gen: 5 }, opts && opts.events ? { events: 1 } : {}), 7); m.symbol = true; return m; }
     // gen: versione del generatore. Le partite salvate prima del 25/11/2026 non ce l'hanno (= 1) e tengono la loro mappa.
     // gen 2 (25/11/2026): più vulcani nelle mappe calde. gen 3: Banchisa lontana dai bordi, nessun minimo nelle mappe fredde.
     // gen 4: niente vulcani con varietà semplice; minimo 1/2/3 con media/estrema/estremissima; lava più estesa.
     // gen 5 (27/11/2026): con "Poche isole" un grande continente e circa il 40% di terra (prima poteva essere dal 15% al 47%).
+    // gen 6 (17/12/2026): i biomi nelle proporzioni nuove (DM.GEN6, vedi sopra).
     const [mw, mh] = DM.mapSize(opts);
-    const map = { opts: Object.assign({ isl: 1, hum: 2, temp: 2, comp: 2, gen: 5 }, opts), seed, n: noise(seed), W: mw, H: mh,
+    const map = { opts: Object.assign({ isl: 1, hum: 2, temp: 2, comp: 2, gen: 6 }, opts), seed, n: noise(seed), W: mw, H: mh,
       volc: [], erupt: [], cells: new Uint8Array(mw * MR * mh * MR), version: 0 };
     if (map.opts.bat && DM.battleMapSetup) return DM.battleMapSetup(map);   // Battaglia (🧪): il campo di battaglia (js/battle.js)
     const { h } = map.n, { comp, temp, gen } = map.opts;
@@ -107,7 +115,8 @@
     // nel Classico niente mappe segrete, tranne la mappa originale (che ha già solo i biomi del Classico)
     const secret = gen >= 5 && DM.secretFor && map.opts.mode !== 'zombie' ? (s => s && (!classic || s.id === 'originale') ? s : null)(DM.secretFor(map.opts, seed)) : null;   // con gli zombi niente mappe segrete
     if (secret) { map.secret = secret.id; DM.secretSetup(map); return map; }
-    if (gen >= 5 && map.opts.isl == 0) {
+    if (gen >= 7) DM.map7Setup(map);   // gen 7 (js/mappa7.js): penisole, golfi, gruppi di isole, fiumi e laghi veri
+    if (gen >= 5 && gen < 7 && map.opts.isl == 0) {
       const cx = W / 2 + (h(31, 17) - .5) * 12, cy = H / 2 + (h(19, 43) - .5) * 8;
       map.cont = { bias: (x, y) => .24 * Math.exp(-(((x - cx) / 16) ** 2 + ((y - cy) / 11) ** 2)), shift: 0 };
       const vals = [];

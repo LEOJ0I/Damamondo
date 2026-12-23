@@ -20,7 +20,7 @@
     A: ['ossigeno', 'valanga', 'freddo', 'neve', 'vista', 'rifugio', 'yeti']
   };
   DM.cardFxName = c => c.fx || (FXMAP[c.deck] || [])[c.idx] || '';
-  const GLOBAL = ['pioggia', 'vento', 'tempesta', 'festa', 'nebbia', 'notte', 'meteoriti', 'terremoto', 'oro', 'caldo', 'primavera', 'sabbia', 'strade', 'fiera', 'carovana', 'eruzione', 'corsa', 'vena', 'maremoto', 'epidemia', 'aurora', 'crollo'];
+  const GLOBAL = ['nevicata', 'raccolto', 'mercanti', 'profughi', 'predicatore', 'carestia', 'pioggia', 'vento', 'tempesta', 'festa', 'nebbia', 'notte', 'meteoriti', 'terremoto', 'oro', 'caldo', 'primavera', 'sabbia', 'strade', 'fiera', 'carovana', 'eruzione', 'corsa', 'vena', 'maremoto', 'epidemia', 'aurora', 'crollo'];
 
   // ---------- disegni ----------
   // ---------- figure disegnate (niente emoji): ognuna in un quadrato di lato 1 centrato in (0, 0) ----------
@@ -144,9 +144,9 @@
         }
       }); });
     },
-    terremoto: (R, G) => {
+    terremoto: (R, G, card) => {
       R.sfx('crumble'); R.sfx('crumble', {}, .8); R.shake(14, 2.6);
-      const sites = G.sites.filter(s => !s.par);
+      const at = G.regni && card && card.at, sites = G.sites.filter(s => !s.par && (!at || Math.hypot(s.x - at[0], s.y - at[1]) <= DM.EVR.quakeR));   // (Regni: solo vicino al centro)
       return R.anim(3, (c, p, F) => sites.forEach((s, k) => {
         c.strokeStyle = 'rgba(40,25,15,' + (.8 * fade(p, .1, .85)) + ')'; c.lineWidth = Math.max(.08, 1.5 / F.Z);
         for (let j = 0; j < 3; j++) {   // crepe che si allungano
@@ -208,6 +208,13 @@
     epidemia: (R, G) => { R.sfx('death'); const armies = G.units.filter(u => u.g && u.t === 'S'); return R.anim(2.8, (c, p, F) => { F.screen(); tint(c, F, '#4f8a1e', .22 * fade(p, .2, .8)); F.world(); const z = Math.max(1, 10 / F.Z); armies.slice(0, 40).forEach((u, k) => { for (let i = 0; i < 3; i++) { const t = p * 1.4 - hash(i + k) * .4; if (t > 0 && t < 1) dot(c, u.x + (hash(k * 5 + i) - .5) * z, u.y - t * 1.5 * z, .15 * z, '#7bd13a', 1 - t); } }); }); },
     aurora: R => R.anim(3.4, (c, p, F) => { F.screen(); for (let b = 0; b < 3; b++) { const g = c.createLinearGradient(0, 0, 0, F.h * .6); g.addColorStop(0, ['rgba(80,255,170,0)', 'rgba(140,110,255,0)', 'rgba(80,220,255,0)'][b]); g.addColorStop(.5, ['rgba(80,255,170,.35)', 'rgba(140,110,255,.3)', 'rgba(80,220,255,.3)'][b]); g.addColorStop(1, 'rgba(0,0,0,0)');
       c.globalAlpha = fade(p, .2, .8); c.fillStyle = g; c.beginPath(); c.moveTo(0, F.h * .1 * b); for (let x = 0; x <= F.w; x += 20) c.lineTo(x, F.h * (.12 + .08 * b) + Math.sin(x / 90 + p * 4 + b) * 30); c.lineTo(F.w, 0); c.lineTo(0, 0); c.fill(); } c.globalAlpha = 1; }),
+    // 🧪 👑 Regni (js/eventi.js)
+    nevicata: R => R.anim(3, (c, p, F) => { F.screen(); tint(c, F, '#dfeaf5', .3 * fade(p, .2, .8)); for (let i = 0; i < 120; i++) dot(c, (hash(i) * F.w + Math.sin(p * 6 + i) * 18 + F.w) % F.w, ((hash(i + 9) + p * (.6 + hash(i + 3) * .6)) % 1) * F.h, 2 + hash(i + 5) * 3, '#fff', fade(p, .15, .85)); }),
+    raccolto: (R, G) => overSites(R, sitesK(G, ['cap', 'citta']), '🌾', 3, 'berryGrow'),
+    mercanti: (R, G) => overSites(R, sitesK(G, ['cap', 'citta']), '🛒', 3, 'coins'),
+    profughi: (R, G) => overSites(R, sitesK(G, ['cap', 'citta']), '👥', 3, 'coins'),
+    predicatore: (R, G) => overSites(R, sitesK(G, ['cap', 'citta']), '📢', 3, 'capLost'),
+    carestia: R => { R.sfx('capLost'); return R.anim(3, (c, p, F) => { F.screen(); tint(c, F, '#b5762a', .35 * fade(p, .2, .8)); emoji(c, '🥀', F.w / 2, F.h * .4, 90, fade(p, .2, .8)); }); },
     crollo: R => { R.sfx('capLost'); return R.anim(2.8, (c, p, F) => { F.screen(); tint(c, F, '#7a0f0f', .25 * fade(p, .2, .8)); emoji(c, '📉', F.w / 2, F.h * .4, 90, fade(p, .2, .8)); }); }
   });
   function coinsAway(R, at) { R.sfx('coins'); return R.anim(2.4, (c, p) => { for (let i = 0; i < 8; i++) { const t = p * 1.3 - hash(i) * .3; if (t > 0 && t < 1) emoji(c, '🪙', at[0] + (hash(i + 2) - .5) * 1.2 + t * 2.5, at[1] - t * 2.5, .7, 1 - t); } }); }
@@ -283,8 +290,8 @@
   DM.FX.ambientDraw = function () {
     const G = DM.game;
     if (!G || !DM.eventsOn || !DM.eventsOn(G) || !DM.eventOn || G.phase !== 'play' || (document.getElementById('game') || {}).hidden) return null;
-    const on = k => DM.eventOn(G, k), rain = on('pioggia'), fog = on('nebbia'), wind = on('vento');
-    if (!rain && !fog && !wind) return null;
+    const on = k => DM.eventOn(G, k), rain = on('pioggia'), fog = on('nebbia'), wind = on('vento'), snowing = on('nevicata');
+    if (!rain && !fog && !wind && !snowing) return null;
     const W = DM.W, H = DM.H;
     return (cx, t, F) => {
       const px = 1 / F.Z;
@@ -298,6 +305,11 @@
           cx.moveTo(xx, y); cx.lineTo(xx - L * .3, y + L);
         }
         cx.stroke();
+      }
+      if (snowing) {   // 🧪 👑 Regni: i fiocchi scendono piano
+        cx.fillStyle = 'rgba(225,235,245,.18)'; cx.fillRect(0, 0, W, H); cx.fillStyle = 'rgba(255,255,255,.9)'; cx.beginPath();
+        for (let i = 0; i < 500; i++) { const y = (hash(i + 900) * H + t * (1.2 + hash(i + 77))) % H, x = (hash(i + 500) * W + Math.sin(t + i) * .3 + W) % W, r = Math.max(.05, (1 + hash(i) * 1.2) * px); cx.moveTo(x + r, y); cx.arc(x, y, r, 0, TAU); }
+        cx.fill();
       }
       if (fog) {   // i banchi di nebbia scivolano piano e "respirano"
         for (let i = 0; i < 40; i++) {

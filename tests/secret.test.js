@@ -130,7 +130,7 @@ test('la mappa originale: il 6 solo dopo tutte le mappe segrete (opts.orig), fat
 });
 
 test('la mappa del simbolo (sfondo dell’icona e del menu): numero 6 prima dello sblocco, sempre 999999999999999', () => {
-  const ref = DM.makeMap({}, 7);
+  const ref = DM.makeMap({ gen: 5 }, 7);
   const same = m => { assert.equal(m.symbol, true); assert.deepEqual(Array.from(m.n.h ? [m.n.h(3, 4), m.n.h(10, 20)] : []), [ref.n.h(3, 4), ref.n.h(10, 20)]); };
   same(DM.makeMap({}, 6));
   same(DM.makeMap({ isl: 2, temp: 0 }, 6));
@@ -139,7 +139,7 @@ test('la mappa del simbolo (sfondo dell’icona e del menu): numero 6 prima dell
   assert.equal(DM.makeMap({ orig: 1 }, 6).secret, 'originale');
   assert.equal(DM.makeMap({ gen: 4 }, 6).symbol, undefined, 'le partite vecchie restano com’erano');
   // stessi biomi della mappa del menu, e la partita si riprende uguale
-  const G = DM.newGame({}, 6), R = DM.newGame({}, 7);
+  const G = DM.newGame({}, 6), R = DM.newGame({ gen: 5 }, 7);
   assert.deepEqual(Array.from(G.map.cells), Array.from(R.map.cells));
   const H = DM.deserialize(DM.serialize(G));
   assert.equal(H.seed, 6); assert.equal(H.map.symbol, true);

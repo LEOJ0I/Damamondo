@@ -7,7 +7,7 @@ test('Banco: multipli del lotto, un solo materiale per turno, soldi nell’edifi
   const cap = DM.capitalOf(G, 0);
   assert.match(DM.sell(G, cap, 'ferro', 3), /servono 1 t e 500 kg/);
   assert.match(DM.sell(G, cap, 'ferro', 2), /Venduti 1 t di ferro per 6\.?000 soldi/);
-  assert.equal(cap.inv.mon, 5000 + 6000);
+  assert.equal(cap.inv.mon, 10000 + 6000);
   assert.equal(cap.inv.mat.ferro, 0);
   assert.match(DM.sell(G, cap, 'oro', 1), /un solo tipo/);
   DM.endTurn(G); DM.endTurn(G);
@@ -34,13 +34,13 @@ test('acquisti: truppe nell’edificio giusto, Nave Carro regala un Carro, bombe
   DM.addUnit(G, 'S', 0, 3, 20); DM.claim(G, 0, 3, 20);
   DM.buildSite(G, 'porto', 1.7, 20);
   const port = G.sites.at(-1);
-  port.inv.mon = 1e6; port.inv.mat.titanio = 1000;
+  port.inv.mon = 1e6; port.inv.mat.titanio = 1000; port.inv.mat.petrolio = 1000;
   assert.match(DM.buy(G, port, 'X'), /In regalo un Carro, già a bordo/);
   const nc = G.units.find(u => u.t === 'X'), gift = G.units.find(u => u.carried === nc.id);
   assert.equal(gift.t, 'C');
   // Aereo Carro nella Capitale (c'è l'Aeroporto gratis): Carro in regalo sul posto
   const aer = G.sites.find(s => s.k === 'aer' && s.o === 0);
-  aer.inv.mon = 1e6; aer.inv.mat.titanio = 2500;
+  aer.inv.mon = 1e6; aer.inv.mat.titanio = 2500; aer.inv.mat.petrolio = 2500;
   assert.match(DM.buy(G, aer, 'A'), /In regalo un Carro/);
 });
 

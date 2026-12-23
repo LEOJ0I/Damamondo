@@ -112,7 +112,7 @@
       on.forEach(u => { u.hp = 0; u.carried = 0; u.x = u.px = v.x; u.y = u.py = v.y; });
       return on.length ? ' ' + DM.trName(v.t, v.o) + ' ' + DM.agr(v.t, v.o, 'mort') + ': ' + (on.length === 1 ? 'il ' + DM.trName(on[0].t, on[0].o) + ' in groppa cade e muore' : on.length + ' ' + (T[on[0].t].plural || DM.trName(on[0].t, on[0].o)) + ' in groppa cadono e muoiono') + '.' : '';
     }
-    if (v.t === 'S' || v.carried || v.lost || T[v.t].zombie || T[v.t].solo) return '';   // gli zombi non hanno autista; Arcieri, Legionari e Cavalieri (Antichità) nemmeno
+    if (v.t === 'S' || v.carried || v.lost || T[v.t].zombie || T[v.t].solo || T[v.t].foot) return '';   // gli zombi non hanno autista; Arcieri, Legionari e Cavalieri (Antichità) nemmeno, e chi va a piedi in Regni (Medico, Meccanico, Fante anticarro)
     const on = DM.aboard(G, v);
     let saved = 0, lost = 0;
     on.forEach(u => {

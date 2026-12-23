@@ -27,3 +27,19 @@ test('chat: il filtro toglie parolacce (anche camuffate), link, email e numeri d
 test('chat: gli insulti leggeri passano (si gioca tra amici)', () => {
   assert.equal(DM.chatClean('sei un cretino, idiota!'), 'sei un cretino, idiota!');
 });
+
+test('chat: «Nascondi le parolacce» si decide per sé (Impostazioni personali); link e telefoni sempre nascosti', () => {
+  // chi manda il messaggio tiene le parolacce, ma non i link e i numeri di telefono
+  assert.equal(DM.chatClean('che merda, www.esempio.com', true), 'che merda, ★★★');
+  assert.equal(DM.chatClean('chiamami 333 123 4567 stronzo', true), 'chiamami ★★★ stronzo');
+  const P = DM.Prefs, m = { s: 0, q: 0, x: 'che merda' };
+  try {
+    let swear;
+    DM.Prefs = { get: k => k === 'swear' ? swear : undefined };
+    swear = undefined; assert.equal(DM.chatShow(m), 'che ★★★', 'all’inizio è acceso');
+    swear = true; assert.equal(DM.chatShow(m), 'che ★★★');
+    swear = false; assert.equal(DM.chatShow(m), 'che merda', 'chi lo spegne le vede');
+    assert.equal(DM.chatShow({ s: 0, q: 0, x: 'vai su www.esempio.com' }), 'vai su ★★★', 'anche così niente link');
+    assert.equal(DM.chatShow({ s: -1, q: 1, x: 'Mario è entrato' }), 'Mario è entrato');
+  } finally { DM.Prefs = P; }
+});

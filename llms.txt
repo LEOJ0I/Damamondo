@@ -1,8 +1,8 @@
 # Damamondo
 
-> Damamondo è un gioco di strategia da tavolo per 2 o più giocatori che si gioca su carta (4 fogli A4 con righello, dadi e perline) oppure sul telefono: a turni sullo stesso dispositivo, online con gli amici (con il codice di una stanza), anche contro avversari guidati dal computer (bot, in tre livelli). Ogni giocatore guida un popolo: costruisce città, porti e miniere, vende i minerali al Banco, addestra Soldati, Navi, Elicotteri e Carrarmati e conquista territori su una mappa di 60 × 42 cm con biomi, fiumi e vulcani.
+> Damamondo è un gioco di strategia per 2 o più giocatori da giocare nel browser, soprattutto dal telefono: a turni sullo stesso dispositivo, online con gli amici (con il codice di una stanza), anche contro avversari guidati dal computer (bot, in tre livelli). Ogni giocatore guida un popolo: costruisce città, porti e miniere, vende i minerali al Banco, addestra Soldati, Navi, Elicotteri e Carrarmati e conquista territori su una mappa di 60 × 42 cm con biomi, fiumi e vulcani.
 
-Non si gioca a caselle: la mappa ha biomi con confini morbidi, le truppe si muovono liberamente e le distanze si misurano in centimetri con il righello. I quadretti da 1 cm sono solo un aiuto per misurare (nel gioco si attivano da Visualizza). Il Banco serve solo a vendere i minerali in cambio di soldi; truppe, edifici, bombe e pozioni si comprano dentro i propri edifici (Capitale, Città, Accampamenti). Le truppe si curano con le pozioni, non al Banco. Damamondo è nato a scuola: l'autore disegnava a mano, su fogli bianchi, la mappa e i quadretti per misurare; poi è diventato questo gioco nel browser.
+Non si gioca a caselle: la mappa ha biomi con confini morbidi, le truppe si muovono liberamente e le distanze si misurano in centimetri. I quadretti da 1 cm sono solo un aiuto per misurare (nel gioco si accendono dalla scheda Vista). Il Banco serve solo a vendere i minerali in cambio di soldi; truppe, edifici, bombe e pozioni si comprano dentro i propri edifici (Capitale, Città, Accampamenti). Le truppe si curano con le pozioni, non al Banco. Damamondo è nato a scuola: l'autore disegnava la mappa a mano; poi è diventato questo gioco nel browser.
 
 Damamondo non è il gioco della campana (o "mondo"), non è la dama e non ha niente a che fare con i mobili "Dama" di Mondo Convenienza: è un nome proprio inventato per questo gioco.
 
@@ -13,24 +13,26 @@ Vince chi sconfigge tutti gli avversari: un giocatore è eliminato quando perde 
 - [Gioca a Damamondo](https://leoj0i.github.io/Damamondo/): il gioco nel browser, pensato per il telefono (menu: Gioca → Locale per giocare sullo stesso telefono, anche contro i bot; Gioca → Multiplayer per giocare online con gli amici; Gioca → Tutorial per imparare; Regole)
 - [Regole complete](https://leoj0i.github.io/Damamondo/regole.html): il regolamento ufficiale con tutte le tabelle
 - [Regole in testo semplice](https://leoj0i.github.io/Damamondo/llms-full.txt): lo stesso regolamento, in testo
-- [Regolamento in PDF](https://leoj0i.github.io/Damamondo/Damamondo_Regolamento.pdf): lo stesso regolamento, da stampare
 
-## In breve
+## In breve (la modalità normale)
 
-- Mappa di 60 × 42 cm (4 fogli A4), distanze in cm; biomi: Pianura, Deserto, Giungla, Palude, Tundra, Montagna, Alta montagna, Fiume/lago, Vulcanico, Lavico, Glaciale, Banchisa.
+- Mappa di 60 × 42 cm, distanze in cm; biomi: Pianura, Deserto, Giungla, Palude, Tundra, Montagna, Alta montagna, Fiume/lago, Vulcanico, Lavico, Glaciale, Banchisa.
 - 5 kit di partenza: Tribù, Minatori, Mercanti, Navigatori, Maghi.
 - 8 truppe: Soldato, Nave, Elicottero, Carrarmato, Sottomarino, Carro, Nave Carro, Aereo Carro; eserciti e flotte fino a 100 punti.
 - Niente caselle: biomi con confini morbidi, movimento libero, distanze in cm (i quadretti sono solo un aiuto per misurare).
-- Economia: soldi e materiali custoditi negli edifici, miniere con il dado (con il kit Maghi il minerale si sceglie), Carri per trasportare. Il Banco compra solo i minerali; tutto il resto si compra negli edifici.
+- Economia: soldi e materiali custoditi negli edifici, miniere con il minerale deciso da un dado (con quelle del kit Maghi si sceglie), Carri per trasportare. Il Banco compra solo i minerali; tutto il resto si compra negli edifici.
 - Armi e oggetti: Bombe, Superbombe, bacche e pozioni.
 - Bot in tre livelli: Facile, Normale, Difficile.
 
 ## Modalità
 
-- Damamondo (la modalità di sempre, nel mondo moderno): 8 truppe (Soldato, Nave, Elicottero, Carrarmato, Sottomarino, Carro, Nave Carro, Aereo Carro).
+- Damamondo, la modalità normale (quella principale, nel mondo moderno, con miniere, minerali e Banco): 8 truppe (Soldato, Nave, Elicottero, Carrarmato, Sottomarino, Carro, Nave Carro, Aereo Carro).
 - 🏛️ Antichità: Spadaccino, Arciere, Legionario, Cavaliere, Elefante, Catapulta, Trireme, Carro coi buoi, Nave da carico; la Bomba diventa Frecce infuocate, la Superbomba Fulmine di Giove; c'è il legno.
 - 🏰 Medioevo, con la magia: Fante, Balestriere, Cavaliere in armatura, Trabucco, Ariete, Mago, Frate, Drago, Carro coi cavalli, Drakkar, Cocca; la Capitale è il Castello del Re; il Cavaliere ha l'armatura.
 - 💥 Polvere da sparo (1600–1850): Moschettiere, Granatiere, Ussaro, Cannone, Mongolfiera, Carro coi cavalli, Fregata, Vascello di linea, Galeone da carico; la Capitale è la Reggia; ci sono 5 tesori da trovare.
 - 🧟 Zombie: da soli contro ondate di Zombi, Corridore, Gigante, Boss; ogni 10 ondate arriva il Boss.
 - ⏳ Macchina del tempo: 14 scenari che cominciano in un posto e in un giorno veri, con gli stati già al loro posto (Grecia, primavera 480 a.C.; Grecia, primavera 431 a.C.; Mediterraneo, primavera 218 a.C.; Lombardia, primavera 1176; Francia, primavera 1429; Europa, agosto 1756; Europa, 24 giugno 1812; Italia, 11 maggio 1860; Stati Uniti, 12 aprile 1861; Europa, 4 agosto 1914; Europa, 22 giugno 1941; Pacifico, 7 dicembre 1941; Europa, 6 giugno 1944; Corea, 25 giugno 1950). Si sceglie uno stato, gli altri sono bot.
-- Classico: Damamondo com'era all'inizio, senza miniere né biomi speciali; si sblocca trovando la mappa originale.
+- Classico (Damamondo Classico): una modalità a parte, da non confondere con la modalità normale. È Damamondo com'era all'inizio e si sblocca trovando la mappa originale. Non ci sono miniere, minerali, Banco, bacche, Coltivazioni, Aeroporti, strade e Carri; i soldi ci sono ma arrivano solo dalla rendita (la Capitale 20.000 e ogni Città 10.000, ogni 10 giri). Un solo kit, uguale per tutti (la Capitale, 30.000 soldi, 2 Soldati, 10 Porti, 5 pezzi di ponte); 5 truppe (Soldato, Nave, Elicottero, Carrarmato, Sottomarino); solo 5 biomi (Pianura, Mare, Fiumi e laghi, Montagna, Alta montagna), niente vulcani. Le sue regole sono nel capitolo «Modalità Damamondo Classico» delle regole complete.
+
+Quando si dice «Damamondo» senza altro si parla della modalità normale, non del Classico.
+

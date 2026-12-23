@@ -72,10 +72,10 @@
   };
   M.KITS = [
     { name: 'Tribù', money: 250000, S: 3, R: 1, K: 1, N: 1, acc: 5, citta: 0, porto: 12, min: 0, aer: 0, ponte1: 1 },
-    { name: 'Minatori', money: 5000, S: 3, R: 2, N: 1, acc: 0, citta: 0, porto: 7, min: 5, aer: 0, materials: true },
+    { name: 'Minatori', money: 10000, S: 3, R: 2, N: 1, acc: 0, citta: 0, porto: 7, min: 5, aer: 0, materials: true },
     { name: 'Mercanti', money: 650000, S: 0, N: 1, acc: 0, citta: 1, porto: 7, min: 0, aer: 0 },
-    { name: 'Navigatori', money: 20000, S: 10, R: 5, K: 2, N: 4, acc: 10, citta: 0, porto: 12, min: 0, aer: 0 },
-    { name: 'Maghi', money: 30000, S: 3, R: 2, N: 1, acc: 1, citta: 0, porto: 2, min: 2, aer: 0, potions: true, diceChoice: 2 }
+    { name: 'Navigatori', money: 20000, S: 5, R: 2, K: 1, N: 1, X: 1, acc: 3, citta: 0, porto: 12, min: 0, aer: 0 },
+    { name: 'Maghi', money: 50000, S: 3, R: 2, N: 1, acc: 1, citta: 0, porto: 2, min: 2, aer: 0, potions: true, diceChoice: 2 }
   ];
   // negli scenari della Macchina del tempo (1756, 1812, 1860, 1861) la guerra è già cominciata: mosse e spari a 8 dal primo giro
   const N0 = DM.MODE_TABLES.normale.S;
@@ -133,7 +133,7 @@
 
   // ---- l'arrembaggio: la Fregata prende una nave nemica ferita ----
   DM.RAID_R = .5;
-  const foeOf = (G, o) => o !== G.p && !(DM.allied && DM.allied(G, G.p, o));
+  const foeOf = (G, o) => o !== G.p && !(DM.allied && DM.allied(G, G.p, o)) && !(DM.noWar && DM.noWar(G, G.p, o));   // (🧪 senza guerra niente arrembaggio)
   const maxHp = u => u.mx || DM.TROOPS[u.t].hp;
   const boarders = (G, A) => A.filter(v => DM.TROOPS[v.t].board && !v.carried);
   // la nave nemica che si può prendere (la più vicina a una Fregata dell'esercito), se c'è
@@ -220,71 +220,60 @@
 
   // ---- il capitolo delle Regole: le tabelle si leggono con la modalità accesa ----
   DM.polvereRulesHTML = function () {
-    const was = DM.mode, T = DM.TROOPS, n = DM.fmtN;
-    const table = (head, rows) => '<div class="tw"><table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
-      rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
-    const cap = s => s.charAt(0).toUpperCase() + s.slice(1), dec = v => String(v).replace('.', ',');
-    const qty = (m, q) => DM.fmtQty(m, q) + ' ' + m;
-    const cost = k => DM.COST[k].map(o => n(o.m) + ' soldi' + Object.keys(o.r).map(m => ' + ' + qty(m, o.r[m])).join('')).join('<br>oppure ');
-    const BIO_LAND = 'PDGLTMAHVZI';
-    let an = 0;
-    const art = (text, title) => `<p class="art"><b>P.${++an}</b> ${title ? `<b>${title}.</b> ` : ''}${text}</p>`;
-    const box = (kind, text) => `<div class="box ${kind}"><b>${kind === 'ex' ? 'Esempio' : 'Importante'}</b>${text}</div>`;
+    const was = DM.mode;
     DM.setMode('polvere');
     try {
-      const K = DM.TROOP_KEYS.split(''), B = DM.BOMB, C = DM.TREASURE, mm = v => dec(Math.floor(v * 10 + 1e-9) / 10);
+      const { art, box, table, ul, n, T, B, dec, cost, ...R } = DM.ruleBook('P'), C = DM.TREASURE;
       const sd = k => n(Math.round(T[k].dmg * T[k].siege));
       const note = { S: 'tira da lontano; fa il quadrato', R: 'ogni granata colpisce 2 truppe', K: 'corpo a corpo; veloce in Pianura', P: 'tira da lontano; ' + sd('P') + ' di danno a edifici, ponti e mura',
         B: 'vola; non spara; fa tirare più lontano; vede i tesori', C: 'trasporta', N: 'va anche nei fiumi; arrembaggio', V: 'danno doppio alle navi; può colpire i ponti', X: 'trasporta' };
-      const vel = t => t.kind === 'sea' ? dec(t.sea) + ' in mare' + (t.river ? ', ' + dec(t.river) + ' sui fiumi' : '') : t.kind === 'air' ? dec(t.air) + ' dappertutto' : dec(t.land.P);
-      const landK = K.filter(k => T[k].kind === 'land');
       const where = k => T[k].kind === 'sea' ? 'Porto' : ['cap', 'citta', 'acc'].filter(s => DM.SPAWNS[s].includes(k)).map(s => ({ cap: 'Reggia', citta: 'Città', acc: 'Accampamento' })[s]).join(', ');
-      return '<section class="rule" id="regP"><h3>💥 Modalità Polvere da sparo</h3>' + art('La Polvere da sparo (dal 1600 al 1850 circa) si sceglie in «Nuova partita» (o nella stanza online). Valgono tutte le regole di Damamondo, con le differenze di questo capitolo.', 'Che cos’è') +
-        art('Non ci sono le cose moderne: niente Soldati, Elicotteri, Carrarmati, Sottomarini, Aerei, Aeroporti e mine. Al loro posto ci sono le truppe della tabella; l’unica che vola è la Mongolfiera. Sul mare navigano Fregate, Vascelli di linea e Galeoni da carico e il Carro è tirato dai cavalli. La Capitale si chiama <b>Reggia</b>.', 'Niente cose moderne') +
-        table(['Truppa', 'Gittata (cm)', 'Danno', 'Vita', 'Velocità (cm)', 'Note'], K.map(k => { const t = T[k]; return [t.name, t.range ? dec(t.range) : '–', t.dmg ? n(t.dmg) : '–', n(t.hp), vel(t), note[k]]; })) +
-        '<h4>Costi</h4>' + table(['Truppa', 'Costo', 'Dove si compra'], K.map(k => [T[k].name, cost(k), where(k)])) +
-        '<h4>Velocità nei biomi (cm per turno)</h4>' + table(['Bioma', ...landK.map(k => T[k].name)], BIO_LAND.split('').map(b => [DM.BIOME_NAME[b], ...landK.map(k => T[k].land[b] !== undefined ? dec(T[k].land[b]) : '–')])) +
-        art('La Mongolfiera vola a ' + dec(T.B.air) + ' cm per turno dappertutto, anche sopra mare e montagne (ma non atterra su Lavico e Banchisa). La Fregata va ' + dec(T.N.sea) + ' cm in mare e ' + dec(T.N.river) + ' cm nei fiumi e nei laghi; il Vascello di linea ' + dec(T.V.sea) + ' cm e il Galeone ' + dec(T.X.sea) + ' cm, solo in mare.', 'Chi vola e chi naviga') +
-        '<h4>Gittata e danno nei biomi</h4>' +
-        art('Chi tira da lontano (Moschettiere, Granatiere e Cannone) ha la gittata <b>doppia in Tundra e in Montagna</b> e <b>×' + dec(DM.RANGE_MULT.A) + ' in Alta montagna</b>, arrotondata per difetto al millimetro. L’Ussaro, che combatte corpo a corpo, no.', 'Dall’alto si tira più lontano') +
-        table(['Truppa', 'Pianura', 'Tundra e Montagna', 'Alta montagna'], DM.TUNDRA_RANGE.split('').map(k => [T[k].name, dec(T[k].range), mm(T[k].range * 2), mm(T[k].range * DM.RANGE_MULT.A)])) +
-        table(['Bioma', ...Object.keys(DM.BIOME_DMG).map(k => T[k].name)], ['D', 'G'].map(b => [DM.BIOME_NAME[b], ...Object.keys(DM.BIOME_DMG).map(k => n(DM.BIOME_DMG[k][b]))])) +
+      return '<section class="rule" id="regP"><h3>💥 Modalità Polvere da sparo</h3>' +
+        art('È l’epoca che va più o meno dal 1600 al 1850. La scegli in «Nuova partita», oppure nella stanza online, alla voce «Epoca». Valgono le regole di Damamondo, tranne dove questo capitolo dice altro.', 'Che cos’è') +
+        art('Al posto di Soldati, Elicotteri e Carrarmati hai Moschettieri, Granatieri, Ussari e Cannoni; l’unica che vola è la Mongolfiera. Sottomarini, Aerei, Aeroporti e mine non ci sono. In mare navigano Fregate, Vascelli di linea e Galeoni da carico, e il Carro lo tirano i cavalli. La Capitale si chiama <b>Reggia</b>, con le stesse regole di sempre.', 'Le truppe') +
+        R.troops(note) +
+        '<h4>Costi</h4>' + table(['Truppa', 'Costo', 'Dove si compra'], DM.TROOP_KEYS.split('').map(k => [T[k].name, cost(k), where(k)])) +
+        R.speeds() +
+        art('La Mongolfiera fa ' + dec(T.B.air) + ' cm per turno dappertutto, anche sopra mare e montagne, ma su Lavico e Banchisa non atterra. La Fregata fa ' + dec(T.N.sea) + ' cm in mare e ' + dec(T.N.river) + ' su fiumi e laghi. Vascello di linea (' + dec(T.V.sea) + ' cm) e Galeone (' + dec(T.X.sea) + ' cm) vanno solo in mare.', 'Chi vola e chi naviga') +
+        '<h4>Gittata nei biomi</h4>' +
+        art(R.shooters() + ', che tirano da lontano, hanno la gittata <b>doppia in Tundra e in Montagna</b> e <b>×' + dec(DM.RANGE_MULT.A) + ' in Alta montagna</b>, arrotondata per difetto al millimetro. All’Ussaro, che combatte corpo a corpo, non cambia niente.', 'Tirare più lontano') +
+        R.ranges() + R.damages() + R.points() + R.fire() +
         '<h4>Regole particolari</h4>' +
-        art('Ogni granata del Granatiere colpisce <b>2 truppe</b> del gruppo nemico (un esercito o le truppe dentro un edificio), ' + n(T.R.dmg) + ' di danno a ognuna. Se il nemico è da solo, la granata colpisce solo lui.', 'Le granate') +
-        art('Un esercito (o un gruppo dentro un edificio) con <b>almeno 3 Moschettieri</b> fa il quadrato: i colpi degli Ussari gli fanno <b>metà danno</b> (' + n(T.K.dmg / 2) + ' invece di ' + n(T.K.dmg) + ').', 'Il quadrato') +
-        art('Il Vascello di linea fa <b>danno doppio alle navi</b> (' + n(T.V.dmg * T.V.vsSea) + ' a ogni colpo) e può colpire i ponti, come la Fregata.', 'Il Vascello di linea') +
-        art('La palla del Cannone fa ' + n(T.P.dmg) + ' di danno alle truppe e ' + sd('P') + ' a edifici, mura e ponti. I ponti si possono colpire con Cannoni, Fregate, Vascelli, Razzi e Polveriere.', 'Cannone e assedio') +
-        art('La Mongolfiera non spara. Le tue truppe che tirano da lontano entro <b>' + dec(T.B.spotter) + ' cm</b> da una tua Mongolfiera vedono meglio il nemico e tirano <b>1 cm più lontano</b> (un Moschettiere ' + dec(T.S.range + 1) + ' cm invece di ' + dec(T.S.range) + '). Più Mongolfiere vicine non si sommano.', 'La Mongolfiera') +
-        art('Quando vengono distrutti un Cannone, un Carro coi cavalli o una nave, si salva un Moschettiere (come l’autista nel gioco normale), se c’è terra vicino. Granatieri, Ussari e Mongolfiere non lasciano nessuno.', 'Chi si salva') +
+        art('Ogni granata del Granatiere colpisce <b>2 truppe</b> dello stesso esercito, o di quelle dentro un edificio, con ' + n(T.R.dmg) + ' di danno a testa. Se il nemico è da solo ne colpisce una.', 'Le granate') +
+        art('Un esercito con <b>almeno 3 Moschettieri</b> fa il quadrato, e vale anche per chi sta dentro un edificio: gli Ussari gli fanno <b>metà danno</b> (' + n(T.K.dmg / 2) + ' invece di ' + n(T.K.dmg) + ').', 'Il quadrato') +
+        art('Il Vascello di linea fa <b>danno doppio alle navi</b>, cioè ' + n(T.V.dmg * T.V.vsSea) + ' a colpo. Come la Fregata, può colpire i ponti.', 'Il Vascello di linea') +
+        art('La palla del Cannone fa ' + n(T.P.dmg) + ' di danno alle truppe e ' + sd('P') + ' a edifici, mura e ponti. I ponti li puoi colpire con Cannoni, Fregate, Vascelli, Razzi e Polveriere.', 'Cannone e assedio') +
+        R.walls() +
+        art('La Mongolfiera non spara, ma guida il tiro degli altri: le tue truppe che tirano da lontano, se stanno entro <b>' + dec(T.B.spotter) + ' cm</b> da lei, arrivano <b>1 cm più in là</b> (un Moschettiere ' + dec(T.S.range + 1) + ' cm invece di ' + dec(T.S.range) + '). Due Mongolfiere vicine non raddoppiano l’effetto.', 'La Mongolfiera') +
+        art('Se ti distruggono un Cannone, un Carro coi cavalli o una nave, un Moschettiere si salva, purché ci sia terra vicino. Le altre truppe non lasciano nessuno.', 'Chi si salva') +
         '<h4>⚓ L’arrembaggio</h4>' +
-        art('Al posto di sparare, una Fregata (o un esercito con una Fregata) può andare <b>all’arrembaggio</b> (pulsante ⚓ Abborda) di una nave nemica che sta entro <b>' + dec(DM.RAID_R) + ' cm</b> e ha <b>meno di 1/3 della sua vita</b>. Conta come lo sparo del turno.', 'Come si fa') +
-        art('La nave diventa tua, con la vita che le resta e con tutto il carico (soldi e materiali). Le truppe che erano a bordo si buttano in mare e scappano a nuoto: spariscono dalla partita. La nave presa in questo turno non si muove e non spara.', 'Il bottino') +
-        box('ex', 'Un Vascello nemico ha ' + n(1500) + ' di vita su ' + n(T.V.hp) + ' (meno di 1/3). La tua Fregata gli arriva a 0,4 cm e sceglie ⚓ Abborda: il Vascello è tuo, con il suo carico.') +
+        art('Una Fregata, da sola o in una flotta, può andare <b>all’arrembaggio</b> invece di sparare. Serve una nave nemica entro <b>' + dec(DM.RAID_R) + ' cm</b> che abbia <b>meno di 1/3 della sua vita</b>; poi premi ⚓ Abborda. Conta come lo sparo del turno.', 'Come si fa') +
+        art('La nave diventa tua con la vita che le resta e con tutto il carico, soldi e materiali. Le truppe che erano a bordo si buttano in mare, scappano a nuoto e spariscono dalla partita. In questo turno la nave presa non si muove e non spara.', 'Il bottino') +
+        box('ex', 'Un Vascello nemico è sceso a ' + n(1500) + ' di vita su ' + n(T.V.hp) + ', meno di 1/3. La tua Fregata gli arriva a 0,4 cm e tu premi ⚓ Abborda: adesso il Vascello è tuo, carico compreso.') +
         '<h4>💰 I tesori</h4>' +
-        art('Quando comincia la partita, sulla mappa ci sono ' + C.n + ' forzieri, lontani dalle Reggie (almeno ' + C.far + ' cm). Di ogni forziere tutti vedono solo un <b>cerchio tratteggiato di ' + dec(C.circle * 2) + ' cm di diametro</b>: il forziere è in un punto a caso dentro il cerchio (non per forza in mezzo).', 'Dove sono') +
-        art('Una truppa di terra (o una nave, se il forziere è sulla costa) che passa a <b>' + dec(C.find) + ' cm</b> dal forziere lo prende. Nel forziere ci sono da ' + n(C.money[0]) + ' a ' + n(C.money[1]) + ' soldi e un po’ di oro o di argento, che vanno istantaneamente nella Reggia. Il forziere sparisce per tutti e un avviso dice a tutti chi l’ha trovato.', 'Chi lo prende') +
-        art('La Mongolfiera vede il punto esatto del forziere da <b>' + dec(C.see) + ' cm</b>: da quel momento il suo padrone (e i suoi alleati) lo vede segnato sulla mappa con 💰. La Mongolfiera però non può prenderlo: deve andarci una truppa.', 'La Mongolfiera lo trova') +
+        art('Quando comincia la partita il gioco nasconde ' + C.n + ' forzieri, ad almeno ' + C.far + ' cm dalle Reggie. Sulla mappa tutti vedono solo un <b>cerchio tratteggiato di ' + dec(C.circle * 2) + ' cm di diametro</b> per ogni forziere, che sta in un punto a caso lì dentro, non per forza in mezzo.', 'Dove sono') +
+        art('Lo prende la prima truppa di terra che ci passa a <b>' + dec(C.find) + ' cm</b>, o la prima nave se è sulla costa. Dentro ci sono da ' + n(C.money[0]) + ' a ' + n(C.money[1]) + ' soldi e un po’ d’oro o d’argento, che arrivano istantaneamente nella Reggia. Il forziere sparisce per tutti, e un avviso dice chi l’ha trovato.', 'Chi lo prende') +
+        art('La Mongolfiera vede il punto esatto da <b>' + dec(C.see) + ' cm</b>. Da quel momento tu e i tuoi alleati trovate il forziere segnato sulla mappa con 💰, però a prenderlo deve andarci una truppa.', 'Cercarli dall’alto') +
         '<h4>Razzi e Polveriera</h4>' +
         table(['Arma', 'Danno', 'Gittata', 'Effetto', 'Costo'], [
           ['🚀 Razzi (al posto della Bomba)', n(B.bomba.dmg), B.bomba.range + ' cm da Reggia o Città, ' + B.bomba.rangeAcc + ' cm da un Accampamento', 'i razzi alla Congreve colpiscono tutto entro ' + dec(B.bomba.area) + ' cm; valgono ' + B.bomba.shots + ' spari', cost('bomba')],
           ['🛢️ Polveriera (al posto della Superbomba)', n(B.superbomba.dmg), B.superbomba.range + ' cm da Reggia o Città', 'colpisce tutto entro ' + dec(B.superbomba.radius) + ' cm; non lascia l’area radioattiva; vale ' + B.superbomba.shots + ' spari', cost('superbomba')]]) +
         '<h4>Materiali e miniere</h4>' +
-        art('Come nell’Antichità ci sono il <b>legno</b> e la <b>pietra</b> e non si trovano titanio, uranio e petrolio; in più torna il <b>piombo</b>, per le palle dei moschetti e delle Fregate.', 'Materiali') +
-        table(['Bioma', '1', '2', '3', '4', '5', '6'], Object.keys(DM.MINE_TABLE).map(b => [DM.BIOME_NAME[b], ...DM.MINE_TABLE[b].split(' ').map(cap)])) +
+        art('Le miniere danno <b>legno</b> e <b>pietra</b>, come nell’Antichità, e non trovi titanio, uranio e petrolio. Il <b>piombo</b> invece c’è, e ti serve per Moschettieri, Granatieri e Fregate.', 'Materiali') +
+        R.mines(['legno', 'pietra', 'piombo']) +
         '<h4>Edifici, ponti, mura e strade</h4>' +
-        art('La Capitale si chiama <b>Reggia</b>; le regole degli edifici sono quelle di sempre.', 'La Reggia') +
-        table(['Cosa', 'Costo'], [['Porto', cost('porto')], [DM.NAMES.ponte1, cost('ponte1')], ['Miglioramento ponte (diventa di pietra)', cost('upg_ponte')], ['Mura di pietra (1 cm)', cost('muro')],
-          ['Strada lastricata (1 cm)', n(DM.ROAD_COST.m) + ' soldi + ' + Object.keys(DM.ROAD_COST.r).map(m => qty(m, DM.ROAD_COST.r[m])).join(' + ')]]) +
-        '<h4>Kit di partenza</h4>' +
-        table(['', ...DM.KITS.map(k => k.name)], [['Soldi', ...DM.KITS.map(k => n(k.money))], ...['S', 'R', 'K', 'N'].map(t => [T[t].name, ...DM.KITS.map(k => k[t] || '–')]),
-          ['Accampamenti', ...DM.KITS.map(k => k.acc || '–')], ['Città', ...DM.KITS.map(k => k.citta || '–')], ['Porti', ...DM.KITS.map(k => k.porto || '–')], ['Miniere', ...DM.KITS.map(k => k.min || '–')]]) +
-        art('Ogni kit ha anche la Reggia e un Carro coi cavalli; non c’è l’Aeroporto gratis.', 'Dotazione comune') +
-        '<h4>Eventi</h4>' + art('Le carte sono quelle del gioco normale; sei parlano delle cose della Polvere da sparo:', 'Carte cambiate') +
-        '<ul>' + ['giri5', 'giri10'].flatMap(d => DM.CARDS_POLVERE[d].filter((c, i) => c !== DM.CARDS_NORMAL[d][i]).map(c => c.text.replace(/^…/, ''))).map(t => `<li>${cap(t)}</li>`).join('') + '</ul>' +
+        art('Cambiano solo i prezzi qui sotto. Tutto il resto costa come nel gioco normale.', 'Prezzi') + R.prices() +
+        '<h4>Kit di partenza</h4>' + R.kits() +
+        art('In più ogni kit ha la Reggia e un Carro coi cavalli. L’Aeroporto gratis non c’è.', 'Uguale per tutti') +
+        R.cards('delle cose di quest’epoca') +
         '<h4>Macchina del tempo</h4>' +
-        art('Gli scenari <b>Europa 1756</b>, <b>Europa 1812</b>, <b>Italia 1860</b> e <b>Secessione 1861</b> si giocano con le regole della Polvere da sparo: gli eserciti di partenza hanno anche Ussari, Cannoni, Granatieri e Vascelli (gli Inglesi nel 1812 hanno i Razzi, l’Unione nel 1861 la Mongolfiera). Il 1756 ha la mappa grande (90 × 63 cm), dalla Manica a San Pietroburgo e da Milano a Stoccolma, con le capitali vere: Londra, Parigi, Vienna, Berlino, Dresda, Stoccolma e San Pietroburgo. Nel 1756 la Mongolfiera non c’è ancora: il primo volo è del 1783. Le fortezze famose (Magdeburgo, Schweidnitz, Colberg, Königsberg, Praga, Olmütz e Dresda) partono con le loro mura. Restano le regole della Macchina del tempo: <b>8 mosse e 8 spari</b> dal primo giro, ogni giro sono 3 mesi, gli obiettivi segreti. Non ci sono i tesori nascosti e non arrivano le invenzioni moderne (mine, Sottomarini, aerei).', 'Scenari nella Polvere da sparo') +
+        art('Quattro scenari si giocano con le regole della Polvere da sparo, e gli eserciti di partenza hanno anche Ussari, Cannoni, Granatieri e Vascelli:', 'Gli scenari') +
+        ul(['<b>Europa 1756.</b> Comincia la guerra dei Sette anni. La mappa è quella grande, 90 × 63 cm, dalla Manica a San Pietroburgo e da Milano a Stoccolma, con le capitali vere: Londra, Parigi, Vienna, Berlino, Dresda, Stoccolma e San Pietroburgo. Le fortezze famose (Magdeburgo, Schweidnitz, Colberg, Königsberg, Praga, Olmütz e Dresda) partono con le loro mura. La Mongolfiera non c’è ancora, perché il primo volo è del 1783.',
+          '<b>Europa 1812.</b> Napoleone entra in Russia con la Grande Armata, mentre in Spagna avanzano gli Inglesi di Wellington, che hanno i Razzi.',
+          '<b>Italia 1860.</b> Garibaldi sbarca a Marsala con i Mille.', '<b>Secessione 1861.</b> Il Nord contro il Sud degli Stati Uniti; l’Unione ha la Mongolfiera.']) +
+        art('Valgono anche le regole della Macchina del tempo: <b>8 mosse e 8 spari</b> dal primo giro, 3 mesi per ogni giro, obiettivi segreti. Tesori nascosti non ce ne sono, e le invenzioni moderne (mine, Sottomarini, aerei) non arrivano.', 'Come si giocano') +
         (DM.mountainRules ? DM.mountainRules('polvere', art) : '') +
-        box('imp', 'Gli stili delle truppe (trofei) nella Polvere da sparo non si vedono: ogni truppa ha il suo disegno.') + '</section>';
+        box('imp', 'Gli stili delle truppe che vinci con i trofei nella Polvere da sparo non si vedono: ogni truppa ha già il suo disegno.') + '</section>';
     } finally { DM.setMode(was); }
   };
 })(globalThis.DM = globalThis.DM || {});

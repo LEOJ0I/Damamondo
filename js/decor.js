@@ -795,6 +795,13 @@
     c.strokeStyle = '#fff';
   };
   DM.drawTroopIcon = function (c, t, x, y, r, style, col) {
+    // le truppe prese in prestito da un'altra epoca (gli scenari storici): l'icona della loro epoca
+    const fr = DM.TROOPS && DM.TROOPS[t] && DM.TROOPS[t].from;
+    if (fr) {
+      const set = { antica: [ANTICA_ICONS, ANTICA_FROM], medioevo: [MEDIOEVO_ICONS, MEDIOEVO_FROM], polvere: [POLVERE_ICONS, POLVERE_FROM] }[fr[0]], k = fr[1];
+      const w = set && set[1][k], f = set && (set[0][k] || (w && (w[0] === 'antica' ? ANTICA_ICONS[w[1]] : w[0] === 'medioevo' ? MEDIOEVO_ICONS[w[1]] : STYLE_ICONS[w[0]] && STYLE_ICONS[w[0]][w[1]])));
+      if (f) { c.save(); c.translate(x, y); c.scale(r * (DM.TROOPS[t].bombarda ? 1.15 : 1), r); c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; f(c, col || '#888'); c.restore(); return; }
+    }
     const ex = DM.extraIcon && DM.extraIcon(t);   // disegni aggiunti da altri file (🧪 Assedio: torre d'assedio, Petardiere)
     if (ex) { c.save(); c.translate(x, y); c.scale(r, r); c.fillStyle = c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; ex(c, col || '#888'); c.restore(); return; }
     if (DM.isPolvere && DM.isPolvere()) {

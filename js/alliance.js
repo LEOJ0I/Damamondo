@@ -25,13 +25,64 @@
   // con lui, solo lui: lo sanno tutti.
   DM.isNeutral = (G, o) => !!G.neutral && G.neutral.includes(o);
   DM.atWar = (G, a, b) => (G.war || []).some(w => (w[0] === a && w[1] === b) || (w[0] === b && w[1] === a));
-  DM.atPeace = (G, a, b) => a !== b && a >= 0 && b >= 0 && (DM.isNeutral(G, a) || DM.isNeutral(G, b)) && !DM.atWar(G, a, b);
+  const neutralPeace = (G, a, b) => a !== b && a >= 0 && b >= 0 && (DM.isNeutral(G, a) || DM.isNeutral(G, b)) && !DM.atWar(G, a, b);
+  DM.atPeace = (G, a, b) => neutralPeace(G, a, b) || DM.noWar(G, a, b);
+  DM.neutralPeace = neutralPeace;
   DM.breakPeace = function (G, a, b) {
-    if (!DM.atPeace(G, a, b) || !alive(G, a) || !alive(G, b)) return '';
+    if (!neutralPeace(G, a, b) || !alive(G, a) || !alive(G, b)) return '';
     const n = DM.isNeutral(G, b) ? b : a, x = n === b ? a : b;
     (G.war = G.war || []).push([n, x]);
     return ' ' + DM.addNews(G, '⚠️', G.names[n] + ' entra in guerra contro ' + G.names[x] + '!');
   };
+
+  // ---- 🧪 guerra e pace (Laboratorio, nel Damamondo normale, nelle epoche e nel Classico) ----
+  // G.dip: all'inizio nessuno è in guerra; la guerra si dichiara (subito, lo sanno tutti), la pace si fa in due.
+  // G.dw = le guerre: { a: chi l'ha dichiarata, b: contro chi, r: il giro }. Finché due stati non sono in guerra
+  // non si sparano, non si bombardano, non si conquistano (e le mine dell'uno non scoppiano sotto l'altro).
+  // I bot dichiarano guerra a tutti al primo giro e non fanno la pace; in 👑 Regni no: vedi js/pace.js.
+  const inWar = (G, a, b) => (G.dw || []).some(w => (w.a === a && w.b === b) || (w.a === b && w.b === a));
+  const reb = (G, o) => !!(G.players[o] && G.players[o].reb);   // (🧪 👑 Regni: coi ribelli si combatte sempre, js/rivolta.js)
+  DM.noWar = (G, a, b) => !!G.dip && a !== b && a >= 0 && b >= 0 && !reb(G, a) && !reb(G, b) && !DM.allied(G, a, b) && !inWar(G, a, b);
+  DM.dipWar = (G, a, b) => !!G.dip && inWar(G, a, b);
+  const endWars = (G, os) => { if (G.regni) (G.dw || []).filter(w => os.includes(w.a) && os.includes(w.b)).forEach(w => { (G.pax = G.pax || {})[Math.min(w.a, w.b) + ':' + Math.max(w.a, w.b)] = G.round; }); if (G.dw) G.dw = G.dw.filter(w => !(os.includes(w.a) && os.includes(w.b))); };
+  DM.dipSetup = function (G) {
+    if (G.zb || G.scen || G.bat) return '';
+    G.dip = 1; G.dw = [];
+    if (G.regni) return '';   // 👑 Regni: anche i bot cominciano in pace (js/pace.js)
+    const bots = G.players.map((q, i) => i).filter(i => DM.isBot && DM.isBot(G, i));
+    bots.forEach(o => G.players.forEach((q, i) => { if (i !== o && !inWar(G, o, i)) G.dw.push({ a: o, b: i, r: 1 }); }));
+    return bots.length ? DM.addNews(G, '⚔️', (bots.length > 1 ? 'I bot dichiarano' : list(G, bots) + ' 🤖 dichiara') + ' guerra a tutti!') : '';
+  };
+  DM.declareWar = function (G, a, b) {
+    if (!G.dip) return '';
+    if (!alive(G, a) || !alive(G, b) || a === b) return 'Giocatore non valido.';
+    if (DM.allied(G, a, b)) return 'È un tuo alleato: per dichiarargli guerra esci prima dall’alleanza.';
+    if (inWar(G, a, b)) return 'Siete già in guerra.';
+    G.dw.push({ a, b, r: G.round });
+    tidy(G);
+    return DM.addNews(G, '⚔️', G.names[a] + ' dichiara guerra a ' + G.names[b] + '!');
+  };
+  DM.makePeace = function (G, a, b) { endWars(G, [a, b]); const m = DM.addNews(G, '🕊️', G.names[a] + ' e ' + G.names[b] + ' hanno fatto la pace!'); tidy(G); return m; };
+  DM.askPeace = function (G, from, to) {
+    if (!alive(G, from) || !alive(G, to) || from === to) return 'Giocatore non valido.';
+    if (!inWar(G, from, to)) return 'Non siete in guerra.';
+    return makeReq(G, { k: 'peace', from, b: to, to: [to] });
+  };
+  // ---- il capitolo delle Regole (🧪: si legge nel menu Regole solo col Laboratorio acceso) ----
+  DM.dipRulesHTML = function () {
+    let an = 0;
+    const art = (text, title) => `<p class="art"><b>G.${++an}</b> ${title ? `<b>${title}.</b> ` : ''}${text}</p>`;
+    return '<section class="rule" id="regG"><h3>⚔️ Guerra e pace 🧪</h3>' +
+      art('C’è sempre quando il 🧪 Laboratorio è acceso, anche nel Multiplayer (col Laboratorio di chi crea la stanza), in Damamondo, nelle epoche e nel Classico. Non c’è nello Zombie, nella Macchina del tempo, nella Battaglia e nell’Assedio.', 'Dove si gioca') +
+      art('All’inizio della partita nessuno è in guerra. Finché due stati non sono in guerra non si sparano, non si bombardano, non si conquistano le città e il territorio, non si fa l’arrembaggio e le mine dell’uno non scoppiano sotto le truppe dell’altro.', 'All’inizio, la pace') +
+      art('Nella tua Capitale, sotto «Altro», c’è il riquadro <b>⚔️ Guerra e pace</b>: dice con chi sei in guerra e con chi in pace. «Dichiara guerra» chiede una conferma e poi vale subito: lo sanno tutti. A un alleato non si dichiara guerra: prima bisogna uscire dall’alleanza.', 'Dichiarare guerra') +
+      art('«Proponi la pace» manda una richiesta all’altro stato: la pace c’è solo se accetta. Con la pace la guerra finisce, e per attaccarsi di nuovo bisogna dichiararla un’altra volta.', 'Fare la pace') +
+      art('Un’alleanza finisce le guerre tra chi ne fa parte. Chi esce da un’alleanza resta in pace con gli ex alleati, finché qualcuno non dichiara guerra.', 'Le alleanze') +
+      art('I bot dichiarano guerra a tutti al primo giro e non accettano la pace (come non accettano le alleanze). In 👑 Regni invece cominciano in pace: più avanti attaccano un vicino alla volta, e accettano la pace quando stanno perdendo o la guerra è lunga.', 'I bot') +
+      '</section>';
+  };
+  // il motivo per cui non si può attaccare o ('' = si può)
+  DM.peaceError = (G, a, b) => DM.noWar(G, a, b) ? 'Non sei in guerra con ' + G.names[b] + ': prima dichiaragli guerra (nella tua Capitale).' : '';
 
   // ---- avvisi per tutti (o solo per alcuni): ogni telefono li fa vedere una volta ----
   DM.addNews = function (G, icon, text, to) {
@@ -41,18 +92,30 @@
     return text;
   };
 
+  // ---- 🧪 👑 Regni: le notizie di inizio turno che legge solo o (online il testo del turno va a tutti i telefoni) ----
+  // G.pm = { o, r: giro, x: testo }
+  DM.tellOnly = function (G, o, text) {
+    if (!text) return;
+    if (!G.pm || G.pm.o !== o || G.pm.r !== G.round) G.pm = { o, r: G.round, x: '' };
+    G.pm.x += text;
+  };
+  DM.turnNote = (G, o) => G.pm && G.pm.o === o && G.pm.r === G.round ? G.pm.x : '';
+
   // ---- richieste ----
-  const KIND = { ally: 'l’alleanza', use: 'il permesso', win: 'la vittoria insieme' };
+  const KIND = { ally: 'l’alleanza', use: 'il permesso', win: 'la vittoria insieme', peace: 'la pace', name: 'il nuovo nome' };
   function makeReq(G, r) {
     tidy(G);
     G.reqs = G.reqs || [];
     if (G.reqs.some(z => z.k === r.k && z.from === r.from && z.b === r.b && z.s === r.s)) return 'Hai già mandato questa richiesta: aspetta la risposta.';
     const bot = r.to.find(i => DM.isBot && DM.isBot(G, i));
-    if (bot !== undefined) return G.names[bot] + ' 🤖 dice di no: i bot non fanno alleanze e non prestano edifici.';
+    if (bot !== undefined && r.k === 'peace' && DM.botPeace) { const m = DM.botPeace(G, bot, r.from); if (m !== undefined) return m; }   // 👑 in Regni i bot ci pensano
+    if (bot !== undefined) return G.names[bot] + (r.k === 'peace' ? ' 🤖 dice di no: i bot non fanno la pace.' : ' 🤖 dice di no: i bot non fanno alleanze e non prestano edifici.');
     r.id = G.reqId = (G.reqId || 0) + 1; r.ok = [];
     G.reqs.push(r);
     return 'Richiesta mandata a ' + list(G, r.to) + ': aspetta la risposta.';
   }
+  const more = r => (DM.REQ_MORE || {})[r.k];   // richieste di altri file (🧳 i coloni): { name, ok, text, yes }
+  DM.makeReq = makeReq;   // (📜 la Storia: i nomi di guerre, paci, alleanze si votano)
   // alleanza: i due gruppi (giocatore da solo o squadra) diventano una squadra sola; devono dire di sì tutti gli altri
   DM.askAlly = function (G, from, to) {
     if (!alive(G, from) || !alive(G, to) || from === to) return 'Giocatore non valido.';
@@ -80,41 +143,65 @@
       if (r.k === 'ally') return !DM.allied(G, r.from, r.b) && r.to.every(o => groupOf(G, r.b).includes(o) || DM.allied(G, r.from, o));
       if (r.k === 'use') { const s = DM.siteById(G, r.s); return !!s && s.o === r.to[0] && !DM.canUseSite(G, r.from, s); }
       if (r.k === 'win') return DM.onlyAllies(G) && r.to.every(o => DM.allied(G, r.from, o));
+      if (r.k === 'peace') return inWar(G, r.from, r.b);
+      if (r.k === 'name') { const R = DM.storyNameRight && DM.storyNameRight(G, r.ev, r.from); return !!R && !R.alone && r.to.every(o => R.to.includes(o)); }
+      if (more(r)) return more(r).ok(G, r);
       return false;
     });
     if (!G.reqs.length) delete G.reqs;
   }
   DM.tidyReqs = tidy;
   // le richieste che aspettano la risposta di o
-  DM.reqsFor = (G, o) => (G.reqs || []).filter(r => r.to.includes(o) && !r.ok.includes(o));
+  DM.reqsFor = (G, o) => (G.reqs || []).filter(r => r.to.includes(o) && !r.ok.includes(o) && !(r.no || []).includes(o));
   DM.reqText = function (G, r) {
+    if (more(r)) return more(r).text(G, r);
     if (r.k === 'ally') return '<b>' + esc(G.names[r.from]) + '</b> chiede di fare un’alleanza' + (r.to.length > 1 ? ' (con ' + esc(list(G, r.to)) + ')' : '') + '. Tra alleati non ci si conquista e non ci si spara, e gli edifici si usano insieme.';
     if (r.k === 'use') { const s = DM.siteById(G, r.s); return '<b>' + esc(G.names[r.from]) + '</b> chiede di usare il tuo ' + (s ? DM.nameOf(s.k) : 'edificio') + ' (finché non togli il permesso).'; }
+    if (r.k === 'name') return '<b>' + esc(G.names[r.from]) + '</b> propone un nuovo nome per «' + esc(DM.storyItemName ? DM.storyItemName(G, r.ev) : '') + '»: «<b>' + esc(r.nm) + '</b>».' + (r.to.length > 1 ? ' Il nome cambia se dice di sì la maggior parte.' : '');
+    if (r.k === 'peace') return '<b>' + esc(G.names[r.from]) + '</b> propone la pace: la guerra finisce, e per attaccarvi di nuovo bisognerà dichiarare guerra.';
     return '<b>' + esc(G.names[r.from]) + '</b> propone di vincere insieme: la partita finisce e vince l’alleanza.';
   };
   // risposta di "by" alla richiesta id (sì / no). Restituisce un messaggio.
   DM.answerReq = function (G, id, by, yes) {
     tidy(G);
     const r = (G.reqs || []).find(z => z.id === id);
-    if (!r || !r.to.includes(by) || r.ok.includes(by)) return '';
+    if (!r || !r.to.includes(by) || r.ok.includes(by) || (r.no || []).includes(by)) return '';
+    if (r.k === 'name') {   // 📜 i nomi: basta la maggior parte (chi propone conta come sì; i bot non votano)
+      if (!yes) {
+        r.no.push(by);
+        if (r.no.length <= r.to.length - r.need) return 'Hai detto di no: si aspettano gli altri.';
+        G.reqs = G.reqs.filter(z => z !== r); tidy(G);
+        return DM.addNews(G, '🚫', 'Il nome «' + r.nm + '» proposto da ' + G.names[r.from] + ' non è passato.', [r.from].concat(r.to));
+      }
+      r.ok.push(by);
+      if (r.ok.length < r.need) return 'Hai detto di sì: si aspettano gli altri.';
+      G.reqs = G.reqs.filter(z => z !== r);
+      const m = DM.storySetName(G, r.ev, r.nm);
+      tidy(G);
+      return m;
+    }
     if (!yes) {
       G.reqs = G.reqs.filter(z => z !== r); tidy(G);
-      return DM.addNews(G, '🚫', G.names[by] + ' ha detto di no a ' + KIND[r.k] + ' di ' + G.names[r.from] + '.', [r.from, by]);
+      return DM.addNews(G, '🚫', G.names[by] + ' ha detto di no a ' + (more(r) ? more(r).name : KIND[r.k]) + ' di ' + G.names[r.from] + '.', [r.from, by]);
     }
     r.ok.push(by);
     if (!r.to.every(o => r.ok.includes(o))) return 'Hai detto di sì: si aspetta ' + list(G, r.to.filter(o => !r.ok.includes(o))) + '.';
     G.reqs = G.reqs.filter(z => z !== r);
-    let msg = '';
+    let msg = more(r) ? more(r).yes(G, r) : '';
     if (r.k === 'ally') {
       const all = [...new Set(groupOf(G, r.from).concat(groupOf(G, r.b)))].sort((a, b) => a - b);
       const id2 = DM.teamOf(G, r.b) || DM.teamOf(G, r.from) || Math.max(0, ...(G.al || [])) + 1;
       G.al = G.al || G.players.map(() => 0);
       all.forEach(o => { G.al[o] = id2; });
+      endWars(G, all);   // 🧪 un'alleanza finisce le guerre tra chi ne fa parte
       msg = DM.addNews(G, '🤝', list(G, all) + ' ora sono alleati!');
     }
     if (r.k === 'use') {
       const s = DM.siteById(G, r.s);
       if (s) { (G.perm = G.perm || []).push({ s: s.id, o: r.from }); msg = DM.addNews(G, '🔑', G.names[s.o] + ' fa usare il suo ' + DM.nameOf(s.k) + ' a ' + G.names[r.from] + '.', [r.from, s.o]); }
+    }
+    if (r.k === 'peace') {
+      msg = DM.makePeace(G, r.from, r.b);
     }
     if (r.k === 'win' && DM.onlyAllies(G)) {
       G.winners = groupOf(G, r.from).sort((a, b) => a - b);

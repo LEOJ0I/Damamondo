@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Damamondo – gioco di strategia da tavolo</title>
-  <meta name="description" content="Damamondo: gioco di strategia da tavolo da giocare sul telefono. Costruisci città, porti e miniere, commercia, addestra truppe e conquista il mondo. Gratis, nel browser.">
+  <title>Damamondo – gioco di strategia</title>
+  <meta name="description" content="Damamondo: gioco di strategia da giocare sul telefono. Costruisci città, porti e miniere, commercia, addestra truppe e conquista il mondo. Gratis, nel browser.">
   <link rel="canonical" href="https://leoj0i.github.io/Damamondo/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Damamondo">
-  <meta property="og:title" content="Damamondo – gioco di strategia da tavolo">
+  <meta property="og:title" content="Damamondo – gioco di strategia">
   <meta property="og:description" content="Costruisci città, porti e miniere, commercia, addestra truppe e conquista il mondo. Gioca gratis dal telefono.">
   <meta property="og:url" content="https://leoj0i.github.io/Damamondo/">
   <meta property="og:image" content="https://leoj0i.github.io/Damamondo/anteprima.png">
@@ -16,7 +16,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <!-- per Google: il nome del sito è "Damamondo" -->
-  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "Damamondo", "url": "https://leoj0i.github.io/Damamondo/"}, {"@type": "VideoGame", "name": "Damamondo", "url": "https://leoj0i.github.io/Damamondo/", "inLanguage": "it", "genre": "Strategia", "gamePlatform": "Web browser", "applicationCategory": "Game", "operatingSystem": "Qualsiasi (browser)", "description": "Gioco di strategia da tavolo da giocare sul telefono: costruisci città, porti e miniere, commercia, addestra truppe e conquista il mondo."}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "Damamondo", "url": "https://leoj0i.github.io/Damamondo/"}, {"@type": "VideoGame", "name": "Damamondo", "url": "https://leoj0i.github.io/Damamondo/", "inLanguage": "it", "genre": "Strategia", "gamePlatform": "Web browser", "applicationCategory": "Game", "operatingSystem": "Qualsiasi (browser)", "description": "Gioco di strategia da giocare sul telefono: costruisci città, porti e miniere, commercia, addestra truppe e conquista il mondo."}]}</script>
   <meta name="theme-color" content="#e9eef2">
   <!-- app installabile (PWA): nome, icone, a tutto schermo -->
   <link rel="manifest" href="manifest.webmanifest">
@@ -34,7 +34,7 @@
     <div id="menuBody" class="menu-body">
       <!-- testo letto dai motori di ricerca e da chi non ha JavaScript; il gioco lo sostituisce col menu -->
       <h1 class="title">DAMAMONDO</h1>
-      <p>Damamondo è un gioco di strategia da tavolo da giocare sul telefono, a turni sullo stesso dispositivo, anche contro i bot (avversari guidati dal computer).
+      <p>Damamondo è un gioco di strategia da giocare sul telefono, a turni sullo stesso dispositivo, anche contro i bot (avversari guidati dal computer).
         Ogni giocatore guida un popolo: costruisce città, porti e miniere, vende i minerali al Banco, addestra Soldati,
         Navi, Elicotteri e Carrarmati e si espande conquistando territori su una mappa di 60 × 42 cm con biomi, fiumi e vulcani.</p>
       <p><a href="regole.html">Leggi le regole complete di Damamondo</a></p>
@@ -69,7 +69,17 @@
   <div class="zoom">
     <button type="button" id="zi" aria-label="Ingrandisci">+</button>
     <button type="button" id="zo" aria-label="Rimpicciolisci">−</button>
+    <button type="button" id="zr" aria-label="Guarda da vicino" hidden>🔍</button>
   </div>
+  <!-- 🧪 Regni (prova): la mappa vista da vicino (js/zoom.js) -->
+  <div id="zv" class="zv" hidden>
+    <canvas id="zc" aria-label="La mappa vista da vicino"></canvas>
+    <div class="zvbar"><button type="button" id="zvx">⬅ Esci</button><span id="zvt"></span></div>
+    <div class="zoom zvz"><button type="button" id="zvi" aria-label="Ingrandisci">+</button><button type="button" id="zvo" aria-label="Rimpicciolisci">−</button></div>
+    <div id="zbub" class="bubble zbub" hidden></div>
+    <div class="zvdown"><p id="zvm" class="zvm" hidden></p><div id="zvb" class="zvb" hidden></div></div>
+  </div>
+  <div id="zfade" class="zfade" hidden></div>
 
   <div class="dock">
     <div class="sheet" id="sheet">
@@ -128,7 +138,7 @@
           <li><b>Riserva:</b> le truppe e gli edifici del kit. Le truppe si schierano entro 2 cm dalla Capitale o 1 cm da Città e Accampamenti (navi nei Porti, Aereo Carro negli Aeroporti). Quello che scegli resta selezionato finché ne hai: premi “Deseleziona” per smettere.</li>
           <li><b>Mappa:</b> trascina con un dito per spostarti, allarga o stringi con due dita (o usa + e −). Sul computer: tieni premuto il tasto sinistro e trascina; la rotellina ingrandisce e rimpicciolisce.</li>
           <li><b>Animazioni:</b> un tocco le salta. Si spengono dalle Impostazioni (ingranaggio).</li>
-          <li>Le distanze sono in cm, come sul foglio.</li>
+          <li>Le distanze sono in cm. Se vuoi misurare a occhio, accendi i quadretti da 1 cm nella scheda Vista.</li>
         </ul>
         <p><a href="regole.html" target="_blank" rel="noopener">Regole complete</a></p>
       </section>
@@ -142,6 +152,14 @@
       <h2 id="mailTitle">📬 Posta</h2>
       <div id="mailBody"></div>
       <div class="r" id="mailBtns"></div>
+    </div>
+  </div>
+  <!-- 📜 la Storia della partita (🧪 Laboratorio) -->
+  <div id="story" class="modal" role="dialog" aria-modal="true" aria-labelledby="storyTitle" hidden>
+    <div class="sheet mailsheet storysheet">
+      <h2 id="storyTitle">📜 La storia</h2>
+      <div id="storyBody"></div>
+      <div class="r" id="storyBtns"><button type="button" class="go" data-storyx>Chiudi</button></div>
     </div>
   </div>
   <div id="settings" class="modal" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
@@ -158,6 +176,7 @@
       <label class="row"><span>Dettagli quando ingrandisci</span><input type="checkbox" id="setDetail" class="switch"></label>
       <label class="row"><span>🤖 Turno dei bot veloce<small>I bot giocano senza pause. Si cambia anche durante il loro turno.</small></span><input type="checkbox" id="setBotFast" class="switch"></label>
       <label class="row"><span>💬 Chat scritta<small>Leggere e scrivere messaggi nelle partite online. I messaggi veloci restano sempre.</small></span><input type="checkbox" id="setChat" class="switch"></label>
+      <label class="row"><span>🤬 Nascondi le parolacce<small>Nella chat diventano ★★★, solo su questo telefono. Link e numeri di telefono sono nascosti sempre.</small></span><input type="checkbox" id="setSwear" class="switch"></label>
       <label class="row" id="setLabRow" hidden><span>🧪 Laboratorio<small>Le modalità sperimentali, solo su questo dispositivo: ancora da provare, possono cambiare o sparire.</small></span><input type="checkbox" id="setLab" class="switch"></label>
       <small class="ver" id="setVersion"></small>
       <small class="ver" id="setLabNote" role="status"></small>
@@ -174,6 +193,7 @@
   <script src="js/medioevo.js"></script>
   <script src="js/polvere.js"></script>
   <script src="js/map.js"></script>
+  <script src="js/mappa7.js"></script>
   <script src="js/secret-data.js"></script>
   <script src="js/secret.js"></script>
   <script src="js/scenario-data.js"></script>
@@ -194,6 +214,7 @@
   <script src="js/save.js"></script>
   <script src="js/bot.js"></script>
   <script src="js/scenario.js"></script>
+  <script src="js/story.js"></script>
   <script src="js/rules.js"></script>
   <script src="js/decor.js"></script>
   <script src="js/render.js"></script>
@@ -205,6 +226,29 @@
   <script src="js/fx.js"></script>
   <script src="js/cardfx.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/regni.js"></script>
+  <script src="js/forma.js"></script>
+  <script src="js/mare.js"></script>
+  <script src="js/truppe.js"></script>
+  <script src="js/citta.js"></script>
+  <script src="js/zoom.js"></script>
+  <script src="js/assedio.js"></script>
+  <script src="js/contenti.js"></script>
+  <script src="js/rivolta.js"></script>
+  <script src="js/eventi.js"></script>
+  <script src="js/cultura.js"></script>
+  <script src="js/coloni.js"></script>
+  <script src="js/religioni.js"></script>
+  <script src="js/pace.js"></script>
+  <script src="js/botregni.js"></script>
+  <script src="js/botpopolo.js"></script>
+  <script src="js/botnavi.js"></script>
+  <script src="js/botassedio.js"></script>
+  <script src="js/governo.js"></script>
+  <script src="js/dinastie.js"></script>
+  <script src="js/personaggi.js"></script>
+  <script src="js/notizie.js"></script>
+  <script src="js/classifiche.js"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/announce.js"></script>
   <script src="js/chat.js"></script>

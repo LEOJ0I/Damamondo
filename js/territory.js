@@ -52,13 +52,13 @@
   DM.conquestTick = function (G) {
     let msg = '';
     G.units.forEach(u => {
-      if (u.carried || DM.TROOPS[u.t].zombie) return;   // gli zombi non conquistano: distruggono
+      if (u.carried || u.reb || DM.TROOPS[u.t].zombie) return;   // gli zombi non conquistano: distruggono (i ribelli: js/rivolta.js)
       const c = DM.terrAt(G, u.x, u.y);
       // si conquista il territorio del giocatore su cui sta la truppa; lo impediscono solo le SUE truppe entro 2 cm.
       // Il territorio di un alleato non si conquista.
       // Un bot che passa nella terra di uno stato neutrale (in pace) non la conquista: la pace la rompe solo chi lo decide.
       const calm = DM.atPeace && DM.atPeace(G, u.o, c) && DM.isBot && DM.isBot(G, u.o);
-      if (c >= 0 && c !== u.o && !(DM.allied && DM.allied(G, u.o, c)) && !calm) {
+      if (c >= 0 && c !== u.o && !(DM.allied && DM.allied(G, u.o, c)) && !calm && !(DM.noWar && DM.noWar(G, u.o, c))) {   // (🧪 guerra e pace: senza guerra non si conquista)
         if (u.ocO !== undefined && u.ocO !== c) u.oc = 0;   // è passata nel territorio di un altro giocatore: si ricomincia a contare
         u.ocO = c;
         u.oc = (u.oc || 0) + 1;

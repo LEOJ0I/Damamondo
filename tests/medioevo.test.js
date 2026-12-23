@@ -158,7 +158,7 @@ test('il capitolo delle Regole del Medioevo, e poi la modalità torna com’era'
   DM.setMode('normale');
   const h = DM.medioevoRulesHTML();
   assert.equal(DM.mode, 'normale');
-  for (const re of [/Fante/, /Drago/, /non combatte/, /La Cura/, /\+150/, /Giungla/, /Pioggia di meteore/, /Castello del Re/, /Se ne può avere uno solo/, /M\.1/, /2\.000 a edifici/,
+  for (const re of [/Fante/, /Drago/, /non combatte/, /La Cura/, /\+150/, /Giungla/, /Pioggia di meteore/, /Castello del Re/, /Puoi averne <b>uno solo<\/b>/, /M\.1/, /2\.000 a edifici/,
     /Tana del Drago/, /costa 30\.000 soldi \+ 5 t pietra/, /8\.000/, /Montagna, Alta montagna o nel Vulcanico/, /entro 4 cm/, /istantaneamente nella Tana/, /fino a 3 Maghi/, /cadono e muoiono/, /guarisce di 500/]) assert.match(h, re);
   assert.doesNotMatch(h, /Palla di fuoco/);
   assert.doesNotMatch(h, /Carrarmato<|Elicottero</);

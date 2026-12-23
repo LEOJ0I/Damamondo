@@ -154,7 +154,7 @@ test('partita completa sul telefono', async (t) => {
     assert.match(await info(), /Giocatore 2.*scegli il kit/s);
     await act('Minatori');
     await tapCm(A[0] + 3, A[1]);
-    assert.match(await info(), /minimo 15 cm/);
+    assert.match(await info(), /minimo 12 cm/);
     B = await findSpot(A, 16);
     await tapCm(B[0], B[1]);
     assert.match(await hud(), /Giocatore 1.*Giro 1.*Mosse 0\/1.*Spari 0\/1/s);
@@ -513,7 +513,7 @@ test('pulsanti dei pannelli: pozioni, bacche, Superbomba, dado dei Maghi, edific
   await t.test('cessione a un nuovo giocatore', async () => {
     // zona di territorio mio lontana dalle Capitali, tagliata da una linea verticale
     const C = await findSpot(A, 16);
-    const okB = await ev(([c, b]) => Math.hypot(c[0] - b[0], c[1] - b[1]) >= 10, [C, B]);
+    const okB = await ev(([c, b]) => Math.hypot(c[0] - b[0], c[1] - b[1]) >= 8, [C, B]);
     assert.ok(C && okB, 'sulla mappa 7 serve un punto per la nuova Capitale');
     await ev(c => DM.claim(DM.game, 0, c[0], c[1]), C);
     await page.click('#ced');
@@ -525,7 +525,7 @@ test('pulsanti dei pannelli: pozioni, bacche, Superbomba, dado dei Maghi, edific
     await act('Navigatori');
     assert.match(await info(), /Giocatore 3 \(kit Navigatori\) è entrato in gioco/);
     const cap = await ev(() => { const c = DM.capitalOf(DM.game, 2); return [c.x, c.y]; });
-    assert.ok(Math.hypot(cap[0] - A[0], cap[1] - A[1]) >= 10 && Math.hypot(cap[0] - B[0], cap[1] - B[1]) >= 10);
+    assert.ok(Math.hypot(cap[0] - A[0], cap[1] - A[1]) >= 8 && Math.hypot(cap[0] - B[0], cap[1] - B[1]) >= 8);
     await shot('08-nuovo-giocatore');
   });
 
@@ -1570,7 +1570,7 @@ test('multiplayer, piano B: senza strada diretta si gioca tramite il server dei 
     for (let k = 0; k < 5; k++) {
       await P.evaluate(() => {
         const G = DM.game; let xy;
-        for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; }
+        for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if ([[0, 0], [.2, 0], [-.2, 0], [0, .2], [0, -.2]].every(d => !DM.capitalSpotError(G, x + d[0], y + d[1], G.np))) xy = [x, y]; }
         const c = document.getElementById('c'), r = c.getBoundingClientRect();
         c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + xy[0] / DM.W * r.width, clientY: r.top + xy[1] / DM.H * r.height }));
       });
@@ -1695,6 +1695,12 @@ test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita o
   await B.press('#menu .chatin', 'Enter');
   await until(A, /Giocatore 2:\s*ciao ★★★ guarda ★★★ ★★★/);
   assert.doesNotMatch(await A.locator('#menu').innerText(), /CAZZO|sito|1234567/);
+  // «Nascondi le parolacce» è personale: chi lo spegne le vede (i link e i numeri no), gli altri no
+  await A.evaluate(() => { DM.Prefs.set({ swear: false }); DM.Online.changed(); DM.Chat.paint(); });
+  await until(A, /Giocatore 2:\s*ciao CAZZO guarda ★★★ ★★★/);
+  assert.doesNotMatch(await B.locator('#menu').innerText(), /CAZZO/);
+  await A.evaluate(() => { DM.Prefs.set({ swear: true }); DM.Online.changed(); DM.Chat.paint(); });
+  await until(A, /Giocatore 2:\s*ciao ★★★ guarda/);
   // si gioca: ognuno fa la sua preparazione sul suo telefono, il bot gioca sul telefono del capo
   await A.click('[data-m=mvia]');
   await A.waitForSelector('#game:not([hidden])'); await B.waitForSelector('#game:not([hidden])');
@@ -1703,7 +1709,7 @@ test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita o
     await P.click('[data-act=kit][data-arg="0"]');
     await P.evaluate(() => {
       const G = DM.game; let xy;
-      for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; }
+      for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if ([[0, 0], [.2, 0], [-.2, 0], [0, .2], [0, -.2]].every(d => !DM.capitalSpotError(G, x + d[0], y + d[1], G.np))) xy = [x, y]; }
       const c = document.getElementById('c'), r = c.getBoundingClientRect();
       c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + xy[0] / DM.W * r.width, clientY: r.top + xy[1] / DM.H * r.height }));
     });
@@ -1905,7 +1911,7 @@ test('multiplayer: chi si scollega rientra al suo posto; il capo riapre la parti
   await B.waitForSelector('#game:not([hidden])');
   const setup = async P => {
     await P.waitForSelector('[data-act=kit]', { timeout: 20000 }); await P.click('[data-act=kit][data-arg="0"]');
-    await P.evaluate(() => { const G = DM.game; let xy; for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; } const c = document.getElementById('c'), r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + xy[0] / DM.W * r.width, clientY: r.top + xy[1] / DM.H * r.height })); });
+    await P.evaluate(() => { const G = DM.game; let xy; for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if ([[0, 0], [.2, 0], [-.2, 0], [0, .2], [0, -.2]].every(d => !DM.capitalSpotError(G, x + d[0], y + d[1], G.np))) xy = [x, y]; } const c = document.getElementById('c'), r = c.getBoundingClientRect(); c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + xy[0] / DM.W * r.width, clientY: r.top + xy[1] / DM.H * r.height })); });
   };
   await setup(A); await until(B, /Tocca a te/); await setup(B);
   await A.waitForFunction(() => DM.game.phase === 'play');
@@ -2205,7 +2211,7 @@ test('multiplayer, Antichità: il capo la sceglie, l’amico (senza Laboratorio)
     await P.click('[data-act=kit][data-arg="0"]');
     await P.evaluate(() => {
       const G = DM.game; let xy;
-      for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; }
+      for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if ([[0, 0], [.2, 0], [-.2, 0], [0, .2], [0, -.2]].every(d => !DM.capitalSpotError(G, x + d[0], y + d[1], G.np))) xy = [x, y]; }
       const c = document.getElementById('c'), r = c.getBoundingClientRect();
       c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + xy[0] / DM.W * r.width, clientY: r.top + xy[1] / DM.H * r.height }));
     });
@@ -2253,6 +2259,13 @@ test('multiplayer, scenari: ognuno sceglie il suo stato, gli altri sono bot del 
   assert.equal(await A.evaluate(() => DM.Online.seat), 0);
   // ognuno vede solo il suo obiettivo, e la carta salta fuori solo quando è il suo turno (con l'OK che chiude sempre)
   const goalSeen = async (P, o) => {
+    // (se un bot ha pescato una carta, per esempio in Alta montagna, prima si vede quella: si chiude e poi c'è l'obiettivo)
+    for (let z = 0; z < 5; z++) {
+      await P.waitForSelector('#cardPop:not([hidden]) .card-in');
+      if (await P.locator('#cardPop .goal').count()) break;
+      await P.click('#cardPop [data-act=cardok]');
+      await P.waitForFunction(() => document.querySelector('#cardPop:not([hidden]) .goal') || (DM.game.cardsShown || []).length, null, { timeout: 15000 });
+    }
     await P.waitForSelector('#cardPop:not([hidden]) .goal');
     const g = await P.evaluate(o => DM.goalText(DM.game, o), o);
     assert.ok((await P.locator('#cardPop').innerText()).includes(g));
@@ -2286,7 +2299,7 @@ test('🧪 Assedio (Laboratorio): solo nelle epoche antiche; chi difende (bot) s
   await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
   for (const m of ['gioca', 'locale', 'nuova']) await p.click(`[data-m=${m}]`);
   assert.ok(await p.locator('[data-m=gtype][data-arg=assedio]').isDisabled(), 'in Damamondo niente Assedio');
-  await p.click('[data-m=mode][data-arg=medioevo]');
+  await p.click('[data-m=epoch][data-arg=medioevo]');
   await p.click('[data-m=gtype][data-arg=assedio]');
   assert.equal(await p.locator('[data-m=np]').count(), 1, 'solo in due');
   assert.match(await p.locator('#menuBody').innerText(), /chi attacca 50 punti, chi difende 35/);
@@ -2301,8 +2314,11 @@ test('🧪 Assedio (Laboratorio): solo nelle epoche antiche; chi difende (bot) s
   await p.click('#hud [data-side=ecoP]');
   await p.click('#shop [data-act=batbuy][data-arg=Q]');   // l'Ariete
   await p.click('#shop [data-act=batbuy][data-arg=S]');
+  await p.click('#shop [data-act=batbuy][data-arg=W]');   // la Torre d'assedio: non sta nell'elenco delle truppe dell'epoca, ma va vista nella riserva
   await p.click('#side .x');
-  await p.click('#spT'); await p.click('#resSheet [data-res=Q]');
+  await p.click('#spT');
+  assert.equal(await p.locator('#resSheet [data-res=W]').count(), 1, 'la Torre d’assedio è nella riserva');
+  await p.click('#resSheet [data-res=Q]');
   const tap = async (x, y) => {
     await p.evaluate(([x, y]) => { const v = document.getElementById('vp'), Z = DM.ui.Z, c = document.getElementById('c'); v.scrollLeft = c.offsetLeft + x * Z - v.clientWidth / 2; v.scrollTop = c.offsetTop + y * Z - v.clientHeight * .4; }, [x, y]);
     const Z = await p.evaluate(() => DM.ui.Z), vp = await p.locator('#c').boundingBox(); await p.touchscreen.tap(vp.x + x * Z, vp.y + y * Z);
@@ -2326,7 +2342,7 @@ test('🧪 Battaglia (Laboratorio): Tipo di partita → Battaglia contro un bot;
   p.on('pageerror', e => errs.push(e.message));
   await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
   for (const m of ['gioca', 'locale', 'nuova']) await p.click(`[data-m=${m}]`);
-  await p.click('[data-m=mode][data-arg=polvere]');
+  await p.click('[data-m=epoch][data-arg=polvere]');
   await p.click('[data-m=gtype][data-arg=battaglia]');
   assert.equal(await p.locator('[data-m=np]').count(), 3, 'da 2 a 4 giocatori');
   assert.equal(await p.locator('#isl').count(), 0, 'niente opzioni della mappa, solo il numero');
@@ -2370,7 +2386,7 @@ test('🧪 Battaglia: 👥 Gruppo (aggiungi le vicine, si muovono insieme, «Ann
   p.on('pageerror', e => errs.push(e.message));
   await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
   for (const m of ['gioca', 'locale', 'nuova']) await p.click(`[data-m=${m}]`);
-  await p.click('[data-m=mode][data-arg=medioevo]');
+  await p.click('[data-m=epoch][data-arg=medioevo]');
   await p.click('[data-m=gtype][data-arg=battaglia]');
   await p.click('[data-m=who][data-arg^="1:"]:has-text("Bot")');
   await p.fill('#seed', '5');
@@ -2406,6 +2422,776 @@ test('🧪 Battaglia: 👥 Gruppo (aggiungi le vicine, si muovono insieme, «Ann
   assert.equal(await p.evaluate(() => DM.game.moved), 0);
   await p.click('#info [data-act=gend]');
   assert.equal(await p.evaluate(() => DM.ui.group), null);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 Regni (prova): il bottone 🔍 apre la mappa vista da vicino (20 volte), si trascina, «Esci» torna alla mappa; senza Laboratorio non c’è', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  const start = regni => p.evaluate(regni => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    if (regni) G.regni = 1;
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    if (regni) G.players[0].cu = { t: 'guer', n: 'Velari' };
+    G.bots[0] = null; G.p = 0; DM.playGame(G, null);
+  }, regni);
+  await start(true);
+  assert.ok(await p.locator('#zr').isHidden(), 'senza Laboratorio niente 🔍');
+  await p.evaluate(() => DM.Prefs.set({ lab: true }));
+  await start(false);
+  assert.ok(await p.locator('#zr').isHidden(), 'fuori da Regni niente 🔍');
+  await start(true);
+  await p.evaluate(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); });
+  await p.click('#zr');
+  await p.waitForFunction(() => DM.zoomState().on && !document.getElementById('zv').hidden);
+  const z0 = await p.evaluate(() => DM.zoomState()), cap = await p.evaluate(() => { const c = DM.capitalOf(DM.game, 0); return [c.x, c.y]; });
+  assert.ok(Math.hypot(z0.x - cap[0], z0.y - cap[1]) < .01, 'si entra sulla Capitale scelta');
+  assert.equal(z0.s, 20 * 24);
+  assert.match(await p.locator('#zvt').innerText(), /20 volte/);
+  // si trascina: il centro si sposta
+  const box = await p.locator('#zc').boundingBox();
+  await p.mouse.move(box.x + 200, box.y + 300); await p.mouse.down(); await p.mouse.move(box.x + 100, box.y + 300, { steps: 4 }); await p.mouse.up();
+  assert.ok((await p.evaluate(() => DM.zoomState().x)) > z0.x, 'trascinando a sinistra si va a destra');
+  await shot('regni-zoom', p);
+  // ⚔️ un esercito: una pedina per truppa; toccandone una si dice chi è
+  const pt = await p.evaluate(() => {
+    const G = DM.game, z = DM.zoomState(), A = ['S', 'S', 'S', 'T'].map(t => DM.addUnit(G, t, 0, z.x, z.y)); DM.formArmy(G, A);
+    const q = DM.zoomArmy(G, A[0]).pawns[1], cv = document.getElementById('zc'), r = cv.getBoundingClientRect();
+    DM.zoomDraw(); return [r.left + cv.clientWidth / 2 + (q.x - z.x) * z.s, r.top + cv.clientHeight / 2 + (q.y - z.y) * z.s, DM.zoomArmy(G, A[0]).pawns.length];
+  });
+  assert.equal(pt[2], 4);
+  await p.mouse.click(pt[0], pt[1]);
+  await p.waitForFunction(() => /🪖 .*Esercito \d+ \(4 truppe\)/.test(document.getElementById('zvm').textContent));
+  // ⚔️ l'assedio: vicino alla città nemica murata parte da solo; nello zoom «Entra nell'assedio» costa 1 mossa
+  const sg = await p.evaluate(() => {
+    const G = DM.game, c = DM.capitalOf(G, 1); c.inv.mon = 1e6; G.p = 1; DM.buildCityRing(G, c); G.p = 0; G.moved = 0; G.round = Math.max(G.round, 13);
+    if (DM.atPeace(G, 0, 1) && DM.declareWar) DM.declareWar(G, 0, 1);
+    const R = DM.cityR(c, G);
+    for (let i = 0; i < 72; i++) { const a = i / 72 * 6.283, x = c.x + Math.cos(a) * (R + .5), y = c.y + Math.sin(a) * (R + .5); if (DM.canStand(G, 'S', x, y, 0) && DM.canStand(G, 'S', c.x + Math.cos(a) * (R + .2), c.y + Math.sin(a) * (R + .2), 0)) { DM.addUnit(G, 'S', 0, x, y); break; } }
+    DM.rsCheck(G, 0);
+    const u = G.units.find(v => v.sg); DM.zoomOpen(u.x, u.y); return G.sieges.length;
+  });
+  assert.equal(sg, 1);
+  await p.waitForSelector('#zvb [data-z=sgin]');
+  await p.click('#zvb [data-z=sgin]');
+  await p.waitForFunction(() => /20 mosse/.test(document.getElementById('zvm').textContent) && DM.game.moved === 1);
+  await p.click('#zvx');
+  await p.waitForFunction(() => !DM.zoomState().on && document.getElementById('zv').hidden);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 mappa nuova: la scelta c’è solo col Laboratorio e parte su «Nuova»; la partita salvata la ritrova uguale; con «Quella di prima» resta il generatore 6', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  const play = async pick => {
+    await p.evaluate(() => DM.showMenu('nuova'));
+    if (pick) await p.selectOption('#mgen', pick);
+    await p.fill('#seed', '25'); await p.click('[data-m=inizia]');
+    await p.waitForFunction(() => DM.game && !document.getElementById('game').hidden, null, { timeout: 60000 });
+    return p.evaluate(() => [DM.game.map.opts.gen, !!DM.game.map.g7, Array.from(DM.game.map.cells).reduce((h, v) => (h * 31 + v) | 0, 7)]);
+  };
+  await p.evaluate(() => DM.showMenu('nuova'));
+  assert.equal(await p.locator('#mgen').count(), 0, 'senza Laboratorio non c’è');
+  const old = await play(); assert.deepEqual(old.slice(0, 2), [6, false]);
+  await p.evaluate(() => { DM.Prefs.set({ lab: true }); DM.showMenu('nuova'); });
+  assert.equal(await p.locator('#mgen').inputValue(), '7', 'parte su Nuova');
+  await shot('mappa-nuova-menu', p);
+  const now = await play(); assert.deepEqual(now.slice(0, 2), [7, true]); assert.notEqual(now[2], old[2]);
+  await shot('mappa-nuova', p);
+  assert.equal(await p.evaluate(() => { const H = DM.deserialize(DM.serialize(DM.game)); return Array.from(H.map.cells).reduce((h, v) => (h * 31 + v) | 0, 7); }), now[2], 'salvata e ripresa: la stessa mappa');
+  assert.deepEqual(await play('6'), old, 'quella di prima è proprio quella di prima');
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 multiplayer: la mappa nuova (col Laboratorio del capo) è identica sui due telefoni', async () => {
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const A = await ctx2.newPage(), B = await ctx2.newPage(), errs = [];
+  [A, B].forEach(p => p.on('pageerror', e => errs.push(e.message)));
+  for (const p of [A, B]) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); }
+  await A.evaluate(() => DM.Prefs.set({ lab: true }));
+  for (const p of [A, B]) { await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode');
+  await B.fill('#mcode', await A.locator('.roomcode').innerText()); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  assert.equal(await A.locator('select[data-mopt=g7]').inputValue(), '1', 'parte su Nuova');
+  await B.waitForSelector('select[data-mopt=g7]');
+  await A.click('[data-m=mvia]');
+  await A.waitForSelector('#game:not([hidden])'); await B.waitForSelector('#game:not([hidden])');
+  const look = P => P.evaluate(() => [DM.game.map.opts.gen, !!DM.game.map.g7, Array.from(DM.game.map.cells).reduce((h, v) => (h * 31 + v) | 0, 7)]);
+  const a = await look(A); assert.deepEqual(a.slice(0, 2), [7, true]); assert.deepEqual(await look(B), a);
+  assert.deepEqual(errs, []);
+  await ctx2.close();
+});
+
+test('🧪 👑 Regni nel menu: è una modalità, l’Epoca si sceglie a parte; guerra e pace e la storia ci sono sempre; il 🔍 solo in Regni', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  for (const m of ['gioca', 'locale', 'nuova']) await p.click(`[data-m=${m}]`);
+  assert.equal(await p.locator('[data-m=mode][data-arg=antica]').count(), 0, 'le epoche non sono più nella Modalità');
+  assert.equal(await p.locator('[data-m=epoch]').count(), 4);
+  assert.equal(await p.locator('#dip, #sto').count(), 0, 'niente scelte per guerra e pace e la storia');
+  await p.click('[data-m=mode][data-arg=regni]');
+  assert.equal(await p.locator('[data-m=gtype]').count(), 0, 'in Regni niente Battaglia e Assedio');
+  assert.equal(await p.locator('[data-m=epoch][data-arg=normale]').getAttribute('aria-pressed'), 'true', 'l’epoca Moderna');
+  await p.click('[data-m=epoch][data-arg=medioevo]');
+  assert.equal(await p.locator('[data-m=mode][data-arg=regni]').getAttribute('aria-pressed'), 'true', 'cambiando epoca si resta in Regni');
+  await p.click('[data-m=who][data-arg^="1:"]:has-text("Bot")');
+  if (await p.locator('#evt').count()) await p.selectOption('#evt', '0');
+  await p.click('[data-m=inizia]');
+  await p.waitForFunction(() => DM.game && !document.getElementById('game').hidden, null, { timeout: 60000 });
+  assert.deepEqual(await p.evaluate(() => [DM.game.regni, DM.game.dip, !!DM.game.story, DM.game.map.opts.mode]), [1, 1, true, 'medioevo']);
+  assert.ok(await p.locator('#zr').isVisible(), 'in Regni c’è il 🔍');
+  // la partita salvata si chiama Regni
+  await p.click('#toMenu'); await p.click('[data-m=gioca]'); await p.click('[data-m=locale]');
+  assert.match(await p.locator('#menuBody').innerText(), /👑 Regni/);
+  assert.match(await p.locator('#menuBody').innerText(), /🏰 Medioevo/);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 👑 Regni: «🗑️ Demolisci» chiede conferma; Dispensa e Caserma intorno alle tende dell’Accampamento', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  const at = await p.evaluate(() => {
+    for (let z = 0; z < 12; z++) {   // (il posto della Capitale cambia: se lì non c'è spazio si riprova)
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.p = 0; G.regni = 1; G.players[0].cu = { t: 'guer', n: 'Velari' }; DM.playGame(G, null);
+    const c = DM.capitalOf(G, 0); let a = null;
+    for (let r = 1.2; r < 3 && !a; r += .1) for (let t = 0; t < 6.28 && !a; t += .2) {
+      const s = DM.addSite(G, 0, 'acc', c.x + Math.cos(t) * r, c.y + Math.sin(t) * r);
+      if (DM.fieldCheck(G, 'granaio', s.x + .23, s.y, 0).err || DM.fieldCheck(G, 'caserma', s.x, s.y + .22, 0).err) G.sites.pop(); else a = s;
+    }
+    if (!a) continue;
+    a.inv.mon = 1e5; DM.foodTurn(G, 0); DM.redraw();
+    return [a.x, a.y, a.id];
+    }
+  });
+  await p.evaluate(([x, y]) => DM.zoomOpen(x + .23, y), at);
+  await p.waitForFunction(() => DM.zoomState().on && !document.getElementById('zv').hidden);
+  await p.click('#zvb [data-z=build]');
+  await p.click('#zvb [data-z=k][data-arg=granaio]');
+  await p.waitForFunction(() => DM.zoomState().mode === 'place');
+  await shot('regni-accampamento-1', p);
+  await p.click('#zvb [data-z=put]');
+  await p.waitForFunction(id => DM.game.fields.some(f => f.c === id && f.k === 'granaio'), at[2]);
+  await p.click('#zvb [data-z=off]');
+  await p.evaluate(([x, y]) => { DM.placeField(DM.game, 'caserma', x, y + .22, 0); DM.zoomOpen(x, y); }, at);
+  await p.waitForTimeout(300);
+  await shot('regni-accampamento-2', p);
+  await p.click('#zvx');
+  await p.waitForFunction(() => document.getElementById('zv').hidden);
+  // demolire: prima la domanda, poi sparisce anche quello che c'è intorno
+  await p.evaluate(id => { DM.ui.selB = DM.siteById(DM.game, id); DM.ui.more = true; DM.ui.moreFor = id; DM.redraw(); }, at[2]);
+  await p.click('#info [data-act=demo]');
+  assert.match(await p.locator('#info').innerText(), /Demolisci\? È gratis.*va perso.*Dispensa, Caserma/);
+  await shot('regni-demolisci', p);
+  await p.click('#info [data-act=demono]');
+  assert.ok(await p.evaluate(id => !!DM.siteById(DM.game, id), at[2]));
+  await p.click('#info [data-act=demo]');
+  await p.click('#info [data-act=demoyes]');
+  assert.deepEqual(await p.evaluate(id => [!!DM.siteById(DM.game, id), DM.game.fields.some(f => f.c === id), DM.ui.selB], at[2]), [false, false, null]);
+  await p.evaluate(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.redraw(); });
+  assert.match(await p.locator('#bubble').innerText(), /tip[oi] di cibo/);
+  await shot('regni-varieta', p);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 👑 Regni: 🔥 Disordini, rivolta coi ribelli in città e città indipendente (fumetto, mappa, zoom)', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  const id = await p.evaluate(() => {
+    for (let z = 0; z < 20; z++) {   // (il posto della Capitale cambia: se lì non c'è spazio si riprova)
+      const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+      DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+      let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+      G.bots[0] = null; G.p = 0; G.regni = 1; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.round = 25; DM.playGame(G, null);
+      const c = DM.capitalOf(G, 0); let s = null;
+      for (let t = 0; t < 6.28 && !s; t += .2) {
+        const x = c.x + Math.cos(t) * 5, y = c.y + Math.sin(t) * 5;
+        if ([0, 1, 2, 3, 4, 5, 6, 7].every(i => DM.canStand(G, 'S', x + Math.cos(i * .785) * 1.2, y + Math.sin(i * .785) * 1.2)) && !G.sites.some(q => Math.hypot(q.x - x, q.y - y) < 3)) s = DM.addSite(G, 0, 'citta', x, y);
+      }
+      if (!s) continue;
+      s.name = 'Tolosa'; s.inv.mon = 20000; DM.claim(G, 0, s.x, s.y); DM.foodTurn(G, 0); DM.ctTurn(G, 0); s.pop = 3000;
+      DM.CLASSES.forEach(k => { s.ct[k.k] = 10; }); DM.rivTurn(G, 0);
+      DM.ui.selB = s; DM.redraw(); return s.id;
+    }
+  });
+  assert.match(await p.locator('#bubble').innerText(), /Disordini.*Contadini/);
+  await shot('regni-rivolta-1-disordini', p);
+  const say = await p.evaluate(id => { const G = DM.game, s = DM.siteById(G, id); G.round = s.riv.at; const m = DM.rivTurn(G, 0); DM.ui.selB = s; DM.redraw(); return m; }, id);
+  assert.match(say, /RIVOLTA a Tolosa.*6 ribelli/);
+  assert.match(await p.locator('#bubble').innerText(), /Rivolta.*6 ribelli.*Indipendente tra 3 giri/);
+  await shot('regni-rivolta-2-ribelli', p);
+  await p.evaluate(() => { DM.ui.selB = null; DM.redraw(); });
+  await shot('regni-rivolta-2b-mappa', p);
+  await p.evaluate(id => { const s = DM.siteById(DM.game, id); DM.zoomOpen(s.x, s.y); }, id);
+  await p.waitForFunction(() => DM.zoomState().on && !document.getElementById('zv').hidden);
+  await p.waitForTimeout(400);
+  await shot('regni-rivolta-3-zoom', p);
+  await p.click('#zvx');
+  await p.waitForFunction(() => document.getElementById('zv').hidden);
+  const free = await p.evaluate(id => { const G = DM.game, s = DM.siteById(G, id); let m = ''; for (let i = 0; i < 3; i++) { G.round++; DM.CLASSES.forEach(k => { s.ct[k.k] = 10; }); m = DM.rivTurn(G, 0); } DM.ui.selB = s; DM.redraw(); return [m, s.o === DM.rebOwner(G)]; }, id);
+  assert.match(free[0], /Tolosa è diventata indipendente/); assert.ok(free[1]);
+  assert.match(await p.locator('#info').innerText(), /Città indipendente, tenuta dai ribelli/);
+  await shot('regni-rivolta-4-indipendente', p);
+  // le altre classi: sciopero, Mercanti, colpo di stato
+  for (const [k, re] of [['l', /Sciopero.*Miniere e Officine ferme/], ['m', /Mercanti se ne sono andati.*metà soldi/], ['n', /Colpo di stato.*Il regno resta tuo/]]) {
+    await p.evaluate(k => {
+      const G = DM.game, c = DM.capitalOf(G, 0); delete c.riv; delete c.rivNo; delete c.ctConq;
+      const mad = () => { DM.CLASSES.forEach(z => { c.ct[z.k] = z.k === k ? 5 : 10; }); };
+      G.units = G.units.filter(u => u.o !== 0); mad(); DM.rivTurn(G, 0); G.round = c.riv.at; mad(); DM.rivTurn(G, 0); DM.ui.selB = c; DM.redraw();
+    }, k);
+    assert.match(await p.locator('#bubble').innerText(), re);
+    await shot('regni-rivolta-5-' + k, p);
+  }
+  // il gioco va avanti: il turno passa saltando i ribelli
+  assert.equal(await p.evaluate(() => { const G = DM.game; DM.endTurn(G); DM.redraw(); return G.p; }), 1);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 👑 Regni: 🎭 all’inizio si sceglie la cultura (tipo e nome), poi si vede nel pannello della città', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.p = 0; G.regni = 1; G.round = 25; DM.playGame(G, null); DM.foodTurn(G, 0); DM.ctTurn(G, 0); DM.redraw();
+  });
+  await p.waitForSelector('#cardPop .cult'); await p.waitForTimeout(700);   // (la carta finisce di girarsi)
+  assert.equal(await p.locator('#cardPop .cuo').count(), 6);
+  assert.ok(await p.locator('[data-act=cuok]').isDisabled());
+  await shot('regni-cultura-1-scelta', p);
+  await p.fill('#cuName', 'Lunari'); await p.click('[data-act=cupick][data-arg=cont]');
+  assert.equal(await p.inputValue('#cuName'), 'Lunari', 'il nome scritto resta');
+  const box = await p.locator('[data-act=cuok]').boundingBox(); assert.ok(box.y + box.height <= p.viewportSize().height, 'il bottone si vede tutto');
+  await shot('regni-cultura-2-scelta', p);
+  await p.click('[data-act=curnd]'); assert.notEqual(await p.inputValue('#cuName'), 'Lunari');
+  await p.click('[data-act=cupick][data-arg=lab]'); await p.fill('#cuName', 'Lunari'); await p.click('[data-act=cuok]');
+  await p.waitForFunction(() => document.getElementById('cardPop').hidden);
+  assert.deepEqual(await p.evaluate(() => DM.game.players[0].cu), { t: 'lab', n: 'Lunari' });
+  await p.evaluate(() => { const G = DM.game, c = DM.capitalOf(G, 0); G.players[1].cu = { t: 'prol', n: 'Orbani' }; c.cu = { 0: 70, 1: 30 }; DM.ui.selB = c; DM.redraw(); });
+  assert.match(await p.locator('#bubble').innerText(), /🎭 70% Lunari · 30% Orbani/);
+  await p.evaluate(() => { DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); });
+  assert.match(await p.locator('#info .cup').textContent(), /Lunari 70%.*la più diffusa.*Orbani 30%.*metà del pro.*miniere \+10%/);
+  await p.evaluate(() => { const e = document.querySelector('#info .cup'); for (let q = e; q; q = q.parentElement) if (q.tagName === 'DETAILS') q.open = true; e.scrollIntoView({ block: 'center' }); });
+  await shot('regni-cultura-3-pannello', p);
+  assert.match(await p.locator('#info .cup').textContent(), /1 punto ogni 4 giri/);
+  // 📜 le leggi della cultura: una esclude l'altra
+  await p.evaluate(() => { DM.game.round++; DM.lawToggle(DM.game, 'unica'); DM.ui.lawsOpen = true; DM.redraw(); });
+  assert.equal(await p.locator('[data-act=lawt][data-arg=toll]').first().getAttribute('disabled'), '');
+  await p.evaluate(() => { const b = document.querySelector('[data-act=lawt][data-arg=toll]'); for (let q = b; q; q = q.parentElement) { q.hidden = false; if (q.tagName === 'DETAILS') q.open = true; } b.scrollIntoView({ block: 'center' }); });
+  await p.waitForTimeout(500);   // (il pannello finisce di aprirsi)
+  await p.evaluate(() => { document.documentElement.scrollLeft = 0; document.body.scrollLeft = 0; });
+  await shot('regni-cultura-4-leggi', p);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 👑 Regni: 🧳 si mandano i coloni da una città all’altra: elenco, viaggio sulla mappa, arrivo', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  const id = await p.evaluate(() => {
+    for (let z = 0; z < 20; z++) {   // (il posto della Capitale cambia: se lì non c'è spazio si riprova)
+      const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+      DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+      let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+      G.bots[0] = null; G.p = 0; G.regni = 1; G.round = 25; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.playGame(G, null);
+      const c = DM.capitalOf(G, 0); let s = null;
+      for (let t = 0; t < 6.28 && !s; t += .1) { const x = c.x + Math.cos(t) * 8, y = c.y + Math.sin(t) * 8; if (DM.canStand(G, 'S', x, y) && !DM.colSea(G, c, { x, y }) && !G.sites.some(q => Math.hypot(q.x - x, q.y - y) < 3)) s = DM.addSite(G, 0, 'citta', x, y); }
+      if (!s) continue;
+      s.name = 'Tolosa'; DM.claim(G, 0, s.x, s.y); DM.foodTurn(G, 0); DM.ctTurn(G, 0); DM.cuTurn(G, 0); c.pop = 6000; s.pop = 3000; s.cu = { 1: 100 }; s.cuQ = 1;
+      DM.ui.selB = c; DM.ui.more = true; DM.ui.moreFor = c.id; DM.redraw(); return s.id;
+    }
+  });
+  await p.click('[data-act=colo]');
+  assert.match(await p.locator('.colo').innerText(), /500 abitanti: Velari[^]*Tolosa[^]*2 giri[^]*Velari 0% → 14%/);
+  await p.evaluate(() => document.querySelector('.colo').scrollIntoView({ block: 'start' }));
+  await shot('regni-coloni-1-elenco', p);
+  await p.click('[data-act=colgo]');
+  assert.match(await p.locator('#info').innerText(), /500 Velari partono.*Tolosa: arrivano tra 2 giri/);
+  assert.match(await p.locator('#bubble').textContent(), /500 Velari verso Tolosa: tra 2 giri/);
+  await p.evaluate(id => { const G = DM.game, s = DM.siteById(G, id); G.round++; DM.ui.more = false; DM.ui.selB = null; DM.ui.msg = ''; DM.redraw(); const v = document.getElementById('vp'), c = document.getElementById('c'), k = G.colo[0], Z = DM.ui.Z; v.scrollLeft = c.offsetLeft + (k.x0 + k.x1) / 2 * Z - v.clientWidth / 2; v.scrollTop = c.offsetTop + (k.y0 + k.y1) / 2 * Z - v.clientHeight / 2; }, id);
+  await p.waitForTimeout(300);
+  await shot('regni-coloni-2-viaggio', p);
+  const m = await p.evaluate(id => { const G = DM.game; G.round++; const r = DM.colTurn(G, 0); DM.ui.msg = r; DM.ui.selB = DM.siteById(G, id); DM.redraw(); return r; }, id);
+  await p.waitForTimeout(200);
+  assert.match(m, /arrivati a Tolosa \(ora sono il 14%\)/);
+  assert.match(await p.locator('#bubble').textContent(), /86% Orbani · 14% Velari/);
+  await shot('regni-coloni-3-arrivo', p);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 👑 Regni: 🌍 i coloni in un altro regno: si chiede, l’altro accetta, poi 📣 la rivolta', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  const id = await p.evaluate(() => {
+    for (let z = 0; z < 20; z++) {
+      const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+      DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+      let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+      G.bots = [null, null]; G.p = 0; G.regni = 1; G.dip = 1; G.dw = []; G.round = 25; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.playGame(G, null);
+      const c = DM.capitalOf(G, 0); let s = null;
+      for (let t = 0; t < 6.28 && !s; t += .1) { const x = c.x + Math.cos(t) * 8, y = c.y + Math.sin(t) * 8; if (DM.canStand(G, 'S', x, y) && !DM.colSea(G, c, { x, y }) && !G.sites.some(q => Math.hypot(q.x - x, q.y - y) < 3)) s = DM.addSite(G, 1, 'citta', x, y); }
+      if (!s) continue;
+      s.name = 'Orba'; DM.claim(G, 1, s.x, s.y); [0, 1].forEach(o => { DM.foodTurn(G, o); DM.ctTurn(G, o); }); DM.cuTurn(G, 0); c.pop = 6000; c.inv.mon = 50000; s.pop = 3000; s.cu = { 1: 100 }; s.ctConq = null;
+      DM.ui.selB = c; DM.ui.more = true; DM.ui.moreFor = c.id; DM.redraw(); return s.id;
+    }
+  });
+  await p.click('[data-act=colo]');
+  await p.evaluate(() => document.querySelector('.colo').scrollIntoView({ block: 'start' }));
+  assert.match(await p.locator('.colo').innerText(), /Negli altri regni[^]*10\.000 soldi[^]*Orba[^]*0% → 14%/);
+  await shot('regni-estero-1-elenco', p);
+  await p.click(`[data-act=colgo][data-arg="${id}"]`);
+  await p.waitForFunction(() => /500 coloni a Orba/.test(document.body.innerText));
+  await p.waitForTimeout(400);
+  await shot('regni-estero-2-richiesta', p);
+  await p.locator('button:has-text("Accetta")').first().click();
+  assert.equal(await p.evaluate(() => DM.game.colo.length + ':' + DM.capitalOf(DM.game, 0).inv.mon), '1:40000');
+  // più avanti: quattro gruppi arrivati, il 40%
+  await p.evaluate(id => { const G = DM.game, s = DM.siteById(G, id); G.colo = []; G.round = 45; s.pop = 5000; s.cu = { 1: 60, 0: 40 }; s.colG = { 0: { n: 4, i: 1, u: 0 } }; DM.announce.clear && G.news && (G.news = []); DM.ui.colo = 0; DM.ui.more = false; DM.ui.selB = null; DM.redraw();
+    const v = document.getElementById('vp'), c = document.getElementById('c'), Z = DM.ui.Z; v.scrollLeft = c.offsetLeft + s.x * Z - v.clientWidth / 2; v.scrollTop = c.offsetTop + s.y * Z - v.clientHeight * .35; }, id);
+  await p.waitForTimeout(300);
+  const at = await p.evaluate(id => { const s = DM.siteById(DM.game, id), r = document.getElementById('c').getBoundingClientRect(), Z = r.width / DM.W; return [r.left + s.x * Z, r.top + s.y * Z]; }, id);
+  await p.touchscreen.tap(at[0], at[1]);
+  await p.waitForSelector('[data-act=colcall]');
+  const info = await p.locator('#info').textContent();
+  assert.match(info, /4 gruppi di tuoi coloni/); assert.doesNotMatch(info, /integrati: \d|\d+ gruppi su|si sono integrati/);
+  await p.locator('[data-act=colcall]').scrollIntoViewIfNeeded();
+  await shot('regni-estero-3-citta', p);
+  await p.click('[data-act=colcall]');
+  await p.click('[data-act=colcallyes]');
+  assert.match(await p.locator('#info').innerText(), /si ribellano: 3 ribelli/);
+  await p.waitForTimeout(300);
+  await shot('regni-estero-4-rivolta', p);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 👑 Regni: 🕯️ le religioni nel pannello della città, si cambia il nome, e il Tempio nello zoom', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  const at = await p.evaluate(() => {
+    for (let z = 0; z < 20; z++) {
+      const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+      DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+      let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+      G.bots[0] = null; G.p = 0; G.regni = 1; G.round = 25; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.playGame(G, null);
+      const c = DM.capitalOf(G, 0); DM.foodTurn(G, 0); DM.ctTurn(G, 0); DM.cuTurn(G, 0); c.pop = 6000; c.inv.mon = 60000; c.name = 'Tolosa';
+      G.rel = [{ id: 1, n: 'Culto di Velaro', g: ['fish', 'calm'], c: c.id, r: 14 }, { id: 2, n: 'Voce di Mareva', g: ['money', 'dmg'], c: 0, r: 18 }]; G.relN = 2; c.rel = { 1: 52, 2: 24 }; DM.ctTurn(G, 0); c.ct.p = 25;
+      let pos = null;
+      for (let r = .1; r < .8 && !pos; r += .03) for (let a = 0; a < 6.28 && !pos; a += .2) { const x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r; if (!DM.fieldCheck(G, 'tempio', x, y, DM.fieldAngle(G, x, y)).err) pos = [x, y]; }
+      if (!pos) continue;
+      DM.ui.selB = c; DM.ui.more = false; DM.redraw(); return pos;
+    }
+  });
+  assert.match(await p.locator('#bubble').textContent(), /52% Culto di Velaro · 24% Voce di Mareva/);
+  await p.evaluate(() => { DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); });
+  const t = await p.locator('#info').textContent();
+  assert.match(t, /Religioni.*Culto di Velaro.*52%.*doni interi.*pesca \+10%.*rabbia −5.*Voce di Mareva.*metà dei doni.*Non crede a niente il 24%.*religione del regno: Culto di Velaro/);
+  const view = () => p.evaluate(() => { const e = [...document.querySelectorAll('#info .cup')].pop(); e.scrollIntoView({ block: 'start' }); });
+  await view(); await p.waitForTimeout(200);
+  await shot('regni-religioni-1-pannello', p);
+  // 🙏 i Sacerdoti: la sesta barra, con le ragioni
+  assert.match(t, /Sacerdoti 25.*altre religioni in città.*metà velocità/);
+  await p.evaluate(() => { const e = document.querySelector('#info .ctp'); e.scrollIntoView({ block: 'end' }); });
+  await p.waitForTimeout(200);
+  await shot('regni-sacerdoti-1-barre', p);
+  await p.evaluate(() => { const G = DM.game, c = DM.capitalOf(G, 0); c.riv = { k: 'p', pr: G.round + 4, o: 0 }; DM.ui.more = false; DM.redraw(); });
+  await p.waitForTimeout(200);
+  assert.match(await p.locator('#bubble').textContent(), /Proteste dei Sacerdoti: rabbia \+10 nelle tue città vicine, ancora per 4 giri/);
+  await shot('regni-sacerdoti-2-proteste', p);
+  await p.evaluate(() => { delete DM.capitalOf(DM.game, 0).riv; DM.ui.more = true; DM.redraw(); });
+  await p.click('[data-act=namerel]');
+  await p.fill('#nameIn', 'Via del Vento');
+  await p.click('[data-act=nameok]');
+  assert.equal(await p.evaluate(() => DM.game.rel[0].n), 'Via del Vento');
+  await p.evaluate(([x, y]) => DM.zoomOpen(x, y), at);
+  await p.waitForFunction(() => DM.zoomState().on && !document.getElementById('zv').hidden);
+  await p.click('#zvb [data-z=build]');
+  await p.locator('#zvb [data-z=k][data-arg=tempio]').scrollIntoViewIfNeeded();
+  assert.match(await p.locator('#zvb [data-z=k][data-arg=tempio]').innerText(), /Tempio[^]*15\.000 soldi · max 1/);
+  await shot('regni-religioni-2-elenco', p);
+  await p.click('#zvb [data-z=k][data-arg=tempio]');
+  await p.waitForFunction(() => DM.zoomState().mode === 'place');
+  await p.click('#zvb [data-z=put]');
+  await p.waitForFunction(() => DM.cityHas(DM.game, DM.capitalOf(DM.game, 0), 'tempio'));
+  await p.click('#zvb [data-z=off]');
+  await p.waitForTimeout(300);
+  await shot('regni-religioni-3-tempio', p);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 👑 Regni: ⚔️ se un bot assedia la tua città lo zoom si apre da solo, fa vedere tutti e poi si richiude', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.p = 0; G.regni = 1; G.round = 30; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.dipSetup(G); DM.foodInit(G); DM.declareWar(G, 1, 0);
+    const c = DM.capitalOf(G, 0), R = DM.cityR(c, G); c.name = 'Tolosa'; c.inv.mon = 1e6; DM.buildCityRing(G, c);
+    let an = 0; for (let k = 0; k < 63; k++) if ([.2, .6, 1.2].every(d => DM.canStand(G, 'S', c.x + Math.cos(k / 10) * (R + d), c.y + Math.sin(k / 10) * (R + d), 1))) { an = k / 10; break; }
+    [...'TTYSSSSSSSS'].forEach((t, i) => DM.addUnit(G, t, 1, c.x + Math.cos(an + (i % 4 - 1.5) * .1) * (R + 1), c.y + Math.sin(an + (i % 4 - 1.5) * .1) * (R + 1)));
+    [...'SSS'].forEach((t, i) => DM.addUnit(G, t, 0, c.x + Math.cos(i) * R * .5, c.y + Math.sin(i) * R * .5));
+    DM.rsCheck(G, 1); DM.playGame(G, null);
+  });
+  assert.equal(await p.evaluate(() => DM.game.sieges.length), 1);
+  assert.equal(await p.evaluate(() => DM.zoomState().on), false);
+  await p.evaluate(() => document.getElementById('end').click());   // (una carta può stare davanti al pulsante)
+  await p.waitForFunction(() => DM.zoomState().on && /assedia Tolosa|Assedio di Tolosa/.test(document.getElementById('zvm').textContent), null, { timeout: 30000 });
+  // la città e tutti gli assedianti stanno nello schermo
+  assert.ok(await p.evaluate(() => { const G = DM.game, V = DM.zoomState(), c = document.getElementById('zc'); return G.units.filter(u => u.sg).every(u => Math.abs(u.x - V.x) * V.s < c.clientWidth / 2 && Math.abs(u.y - V.y) * V.s < c.clientHeight / 2); }));
+  await shot('regni-assedio-bot', p);
+  await p.waitForFunction(() => DM.game.p === 0 && !DM.botRunning(), null, { timeout: 60000 });
+  assert.equal(await p.evaluate(() => DM.zoomState().on), false, 'alla fine si richiude');
+  assert.equal(await p.evaluate(() => document.getElementById('zv').hidden), true);
+  // chi chiude lo zoom col dito non se lo vede riaprire in quel turno
+  await p.evaluate(() => document.getElementById('end').click());  await p.waitForFunction(() => DM.zoomState().on, null, { timeout: 30000 });
+  await p.evaluate(() => { window.again = 0; DM.zoomClose(true); const o = DM.zoomOpen; DM.zoomOpen = function () { window.again++; return o.apply(this, arguments); }; });
+  await p.waitForFunction(() => DM.game.p === 0 && !DM.botRunning(), null, { timeout: 60000 });
+  assert.equal(await p.evaluate(() => window.again), 0);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 👑 Regni: 🕊️ i bot cominciano in pace; si chiede la pace, dicono di no col motivo e poi di sì', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.names[0] = 'Generale Rosso'; G.p = 0; G.regni = 1; G.round = 25; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.dipSetup(G); DM.playGame(G, null);
+    const c = DM.capitalOf(G, 0); DM.foodTurn(G, 0); DM.ctTurn(G, 0); c.name = 'Tolosa';
+    DM.ui.selB = c; DM.ui.more = true; DM.ui.moreFor = c.id; DM.redraw();
+  });
+  const box = p.locator('#info .ally', { hasText: 'Guerra e pace' }), see = () => box.evaluate(e => e.scrollIntoView({ block: 'center' }));
+  assert.match(await box.textContent(), /Non sei in guerra con nessuno/);
+  await see(); await p.waitForTimeout(200); await shot('regni-pace-1', p);
+  await p.click('[data-act=dipwar]'); await p.click('[data-act=dipwaryes]');
+  await p.click('[data-act=dippeace]'); await p.waitForTimeout(200);
+  assert.match(await box.textContent(), /dice di no: la guerra è appena cominciata \(riprova tra 4 giri\)/);
+  await see(); await shot('regni-pace-2', p);
+  await p.evaluate(() => { const G = DM.game; G.round += 12; G.units = G.units.filter(u => u.o !== 1); DM.capitalOf(G, 0).inv.mon = 300000; DM.capitalOf(G, 1).inv.mon = 0; DM.redraw(); });
+  await p.click('[data-act=dippeace]'); await p.waitForTimeout(200);
+  assert.ok(await p.evaluate(() => DM.noWar(DM.game, 0, 1)));
+  assert.match(await box.textContent(), /In pace con/);
+  await see(); await shot('regni-pace-3', p);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 👑 Regni: 🏛️ il governo sotto la contentezza del regno: si sceglie, si conferma, poi si aspetta', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.names[0] = 'Generale Rosso'; G.p = 0; G.regni = 1; G.round = 25; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.dipSetup(G); DM.playGame(G, null);
+    const c = DM.capitalOf(G, 0); DM.foodTurn(G, 0); DM.ctTurn(G, 0); c.name = 'Tolosa';
+    c.inv.mon = 60000; DM.redraw();
+  });
+  await p.click('[data-side=ecoP]'); await p.waitForTimeout(400);
+  const box = p.locator('.laws.gov'), view = async n => { await box.evaluate(e => e.scrollIntoView({ block: 'start' })); await p.waitForTimeout(250); await shot(n, p); };
+  assert.match(await box.textContent(), /Governo: 👑 Monarchia/);
+  await p.click('[data-act=gov]'); assert.equal(await box.locator('.law').count(), 4); await view('regni-governo-1');
+  await p.click('[data-act=govask][data-arg=rep]'); await view('regni-governo-2');
+  await p.click('[data-act=govyes]');
+  assert.match(await box.textContent(), /Governo: 🏛️ Repubblica.*disordini ancora per 3 giri: rabbia \+15.*Si può cambiare dal giro 49/);
+  assert.ok(await p.locator('[data-act=govask][data-arg=mil]').isDisabled()); await view('regni-governo-3');
+  // 🗳️ il Parlamento: il voto si vede prima, col no resta il decreto
+  assert.match(await box.textContent(), /Elezioni al giro 49/);
+  await p.evaluate(() => { const c = DM.capitalOf(DM.game, 0); Object.assign(c.ct, { c: 72, l: 66, m: 45, g: 50, n: 25 }); DM.redraw(); });
+  await p.click('[data-act=gov]'); await p.click('[data-act=laws]');
+  const laws = p.locator('.laws:has([data-act=laws])');
+  assert.match(await laws.textContent(), /Leva obbligatoria.*passa 3 a 2.*Tasse alte.*non passa 2 a 3/);
+  await view('regni-parlamento-1');
+  await p.click('[data-act=lawask][data-arg=tasse]'); assert.match(await laws.textContent(), /Col decreto d’urgenza lo fai lo stesso/);
+  await p.locator('[data-act=lawdec]').evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); await shot('regni-parlamento-2', p);
+  await p.click('[data-act=lawdec]'); assert.match(await box.textContent(), /Un decreto pesa ancora: tutte le classi −10/);
+  await p.click('[data-act=lawt][data-arg=leva]'); assert.ok(await p.evaluate(() => DM.lawPending(DM.game, 0, 'leva') && DM.lawPending(DM.game, 0, 'tasse')));
+  await p.click('button[data-side-close]'); await p.waitForTimeout(400);
+  await p.evaluate(() => { const c = DM.capitalOf(DM.game, 0); DM.ui.selB = c; DM.ui.more = true; DM.ui.moreFor = c.id; DM.redraw(); });
+  await p.click('[data-act=dipwar]'); const dip = p.locator('#info .ally', { hasText: 'Guerra e pace' });
+  assert.match(await dip.textContent(), /passa 3 a 2/); await dip.evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(200); await shot('regni-parlamento-3', p);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 👑 Regni: 👑 la famiglia reale: il sovrano, i figli, la scelta dell’erede, il nome della dinastia e la Storia', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.names[0] = 'Generale Rosso'; G.p = 0; G.regni = 1; G.round = 25; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.dipSetup(G); DM.playGame(G, null);
+    const c = DM.capitalOf(G, 0); DM.foodTurn(G, 0); DM.ctTurn(G, 0); c.name = 'Tolosa';
+    c.inv.mon = 60000; DM.redraw();
+  });
+  await p.evaluate(() => {
+    const G = DM.game; DM.storySetup(G); G.players.forEach(q => { delete q.dy; }); DM.dyScan(G);
+    const S = G.players[0].dy; DM.dyRename(G, 'Montescuro'); Object.assign(S.K, { n: 'Manfredi', f: 0, t: 'gue', q: 1, r0: 3 }); S.us = { Manfredi: 1 };
+    S.kids = [{ n: 'Costanza', f: 1, t: 'sag', b: 10 }, { n: 'Aimone', f: 0, t: 'ava', b: 20 }]; DM.redraw();
+  });
+  await p.click('[data-side=ecoP]'); await p.waitForTimeout(400);
+  const box = p.locator('.laws.dyn');
+  assert.match(await box.textContent(), /Famiglia reale: Re Manfredi/);
+  await p.click('[data-act=dyn]');
+  assert.match(await box.textContent(), /Dinastia dei Montescuro.*Manfredi, guerriero.*Re da 22 giri.*Costanza, saggia erede.*Principessa · adulta.*Aimone, avaro.*bambino, adulto tra 7 giri/);
+  const view = async n => { await box.evaluate(e => e.scrollIntoView({ block: 'start' })); await p.waitForTimeout(250); await shot(n, p); };
+  await view('regni-dinastie-1');
+  await p.click('[data-act=heir][data-arg="1"]'); assert.match(await box.textContent(), /Aimone, avaro erede/);
+  await p.evaluate(() => { const G = DM.game, S = G.players[0].dy; G.round = 70; S.K.end = 70; S.kids[1].b = 62; DM.rand = () => .99; DM.dyTurn(G, 0); DM.redraw(); });
+  assert.match(await box.textContent(), /Re Aimone.*reggenza fino al giro 74/); await view('regni-dinastie-2');
+  await p.click('button[data-side-close]'); await p.waitForTimeout(400);
+  await p.evaluate(() => { const c = DM.capitalOf(DM.game, 0); DM.ui.selB = c; DM.ui.more = true; DM.ui.moreFor = c.id; DM.redraw(); });
+  await p.click('[data-act=namedyn]'); await p.fill('#nameIn', 'Roccalta'); await p.click('[data-act=nameok]');
+  await p.evaluate(() => DM.openStory()); await p.waitForTimeout(400);
+  assert.match(await p.locator('body').textContent(), /dinastia dei Roccalta[^]*orì re Manfredi[^]*Salì al trono suo figlio Aimone, ancora bambino/);
+  await shot('regni-dinastie-3', p);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 👑 Regni: 🎨 i personaggi all’inizio del turno, e le notizie le legge solo il padrone (anche con due telefoni)', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.names[0] = 'Generale Rosso'; G.p = 0; G.regni = 1; G.round = 25; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.dipSetup(G); DM.playGame(G, null);
+    const c = DM.capitalOf(G, 0); DM.foodTurn(G, 0); DM.ctTurn(G, 0); c.name = 'Tolosa';
+    c.inv.mon = 60000; DM.redraw();
+  });
+  const turn = async (sw, n) => {
+    await p.evaluate(sw => {
+      const G = DM.game, c = DM.capitalOf(G, 0); G.bots = [null, null]; G.p = 1; DM.dyScan(G); G.players.forEach(q => { q.dy.K.r0 = 5; q.dy.K.end = 999; q.dy.kids = [{ n: 'Aimone', f: 0, t: 'sag', b: 9 }]; delete q.pg; });
+      if (sw === 'warn') { c.ct.m = 35; G.players[0].ct = { log: [], b: G.round, w0: 1 }; DM.lawsOf(G, 0).on.tasse = 1; } else { G.players[0].pg = { w: {}, P: [{ n: 'Tullo', f: 0, j: 'forno', c: c.id, r: 1, s: 1 }] }; Object.keys(c.ct).forEach(k => { c.ct[k] = 60; }); }
+      const r0 = DM.rand; window.r0 = window.r0 || r0; DM.rand = sw === 'warn' ? window.r0 : () => 0; if (sw !== 'warn') G.players[0].dy.kids.push({ n: 'Isotta', f: 1, t: 'sag', b: 9 }); DM.redraw();
+    }, sw);
+    await p.click('#end'); await p.waitForFunction(() => DM.game.p === 0); await p.waitForTimeout(500);
+    const t = await p.locator('#info').textContent(); await shot(n, p); return t;
+  };
+  assert.match(await turn('back', 'regni-personaggi-1'), /Il forno di Tullo, a Tolosa, ha aperto la terza bottega/);
+  assert.match(await turn('warn', 'regni-personaggi-2'), /💰.*(chiude bottega|comprato una mappa|non fa più sconti)/);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+  // online: l'amico finisce il turno, il re del capo muore: lo legge solo il capo
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const A = await ctx2.newPage(), B = await ctx2.newPage(); [A, B].forEach(q => q.on('pageerror', e => errs.push(e.message)));
+  for (const q of [A, B]) { await q.goto(URL); await q.waitForSelector('[data-m=gioca]'); await q.click('[data-m=gioca]'); await q.click('[data-m=multi]'); }
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode'); await B.fill('#mcode', await A.locator('.roomcode').innerText()); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  await A.click('[data-m=mvia]'); await B.waitForSelector('#game:not([hidden])');
+  for (const q of [A, B]) {
+    await q.waitForSelector('[data-act=kit]', { timeout: 20000 }); await q.click('[data-act=kit][data-arg="0"]');
+    await q.evaluate(() => { const G = DM.game; let xy; for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; } DM.placeCapital(G, xy[0], xy[1]); DM.redraw(); });
+  }
+  await A.waitForFunction(() => DM.game.phase === 'play' && DM.game.p === 0);
+  await A.evaluate(() => { const G = DM.game; G.regni = 1; G.round = 30; G.players.forEach((q, i) => { q.cu = { t: 'guer', n: 'Popolo ' + i }; }); DM.foodInit(G); DM.ctTurn(G, 0); DM.dyScan(G); G.players.forEach(q => { q.dy.K.r0 = 5; q.dy.K.end = 999; }); G.players[0].dy.K.end = 31; DM.redraw(); });
+  await A.click('#end'); await B.waitForFunction(() => DM.game.p === 1 && DM.game.regni); await B.waitForTimeout(400);
+  await B.click('#end'); await A.waitForFunction(() => DM.game.p === 0 && DM.game.round === 31); await A.waitForTimeout(700); await B.waitForTimeout(400);
+  assert.match(await A.locator('#info').textContent(), /È mort[oa] (re|la regina)/);
+  assert.doesNotMatch(await B.locator('body').innerText(), /mort[oa] (re|la regina)/);
+  assert.deepEqual(errs, []);
+  await ctx2.close();
+});
+
+test('🧪 👑 Regni: 👀 coi coloni si sa cosa succede negli altri regni (e con due telefoni gli altri non leggono niente)', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.names[0] = 'Generale Rosso'; G.p = 0; G.regni = 1; G.round = 25; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.dipSetup(G); DM.playGame(G, null);
+    const c = DM.capitalOf(G, 0); DM.foodTurn(G, 0); DM.ctTurn(G, 0); c.name = 'Tolosa';
+    c.inv.mon = 60000; DM.redraw();
+  });
+  await p.evaluate(() => {
+    const G = DM.game, a = DM.capitalOf(G, 0), b = DM.capitalOf(G, 1); G.bots = [null, null]; G.p = 0; a.name = 'Tolosa'; b.name = 'Velia'; b.cu = { 1: 70, 0: 30 }; b.colG = { 0: { n: 4, i: 0, u: 0 } }; a.cu = { 0: 74, 1: 26 }; a.colG = { 1: { n: 3, i: 0, u: 0 } };
+    DM.ctTurn(G, 1); DM.dyScan(G); G.players.forEach(q => { q.dy.K.r0 = 5; q.dy.K.end = 999; q.dy.kids = []; }); G.players[1].dy.K.end = 0; G.players[1].dy.kids = [{ n: 'Aimone', f: 0, t: 'sag', b: 1 }]; b.ct.g = 31; G.players[1].ct = { log: [], b: G.round, w0: 1 }; const t0 = DM.ctTargets; DM.ctTargets = (g, s) => { const t = t0(g, s); if (s === b) t.g.t = 5; return t; }; DM.redraw();
+  });
+  await p.click('#end'); await p.waitForFunction(() => DM.game.p === 1); await p.waitForTimeout(400);
+  assert.match(await p.locator('#info').textContent(), /È mort/);
+  await p.click('#end'); await p.waitForFunction(() => DM.game.p === 0); await p.waitForTimeout(500);
+  assert.match(await p.locator('#info').textContent(), /I tuoi coloni a Velia \(la Capitale di .+\) raccontano:.*Sono arrabbiati: ⚔️ Guerrieri.*È mort.*Aimone/);
+  await shot('regni-notizie-1', p);
+  await p.evaluate(() => { DM.ui.selB = DM.capitalOf(DM.game, 0); DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); }); await p.waitForTimeout(300);
+  await p.locator('text=/sa cosa succede qui e in tutto il regno/').first().scrollIntoViewIfNeeded(); await shot('regni-notizie-2', p);
+  await p.evaluate(() => { DM.ui.selB = DM.capitalOf(DM.game, 1); DM.ui.msg = ''; DM.redraw(); });
+  assert.deepEqual(errs, []);
+  await ctx.close();
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const A = await ctx2.newPage(), B = await ctx2.newPage(); [A, B].forEach(q => q.on('pageerror', e => errs.push(e.message)));
+  for (const q of [A, B]) { await q.goto(URL); await q.waitForSelector('[data-m=gioca]'); await q.click('[data-m=gioca]'); await q.click('[data-m=multi]'); }
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode'); await B.fill('#mcode', await A.locator('.roomcode').innerText()); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  await A.click('[data-m=mvia]'); await B.waitForSelector('#game:not([hidden])');
+  for (const q of [A, B]) {
+    await q.waitForSelector('[data-act=kit]', { timeout: 20000 }); await q.click('[data-act=kit][data-arg="0"]');
+    await q.evaluate(() => { const G = DM.game; let xy; for (let k = 0; k < 5000 && !xy; k++) { const x = 2 + Math.random() * 56, y = 2 + Math.random() * 38; if (!DM.capitalSpotError(G, x, y, G.np)) xy = [x, y]; } DM.placeCapital(G, xy[0], xy[1]); DM.redraw(); });
+  }
+  await A.waitForFunction(() => DM.game.phase === 'play' && DM.game.p === 0);
+  // online: A ha i coloni nella Capitale di B; B non ne ha
+  await A.evaluate(() => { const G = DM.game; G.regni = 1; G.round = 30; DM.storySetup(G); G.players.forEach((q, i) => { q.cu = { t: 'guer', n: 'Popolo ' + i }; }); DM.foodInit(G); DM.ctTurn(G, 0); DM.dyScan(G); G.players.forEach(q => { q.dy.K.r0 = 5; q.dy.K.end = 999; q.dy.kids = [{ n: 'Aimone', f: 0, t: 'sag', b: 1 }]; }); G.players.forEach(q => { q.dy.K.end = 30; }); const b = DM.capitalOf(G, 1); b.cu = { 1: 70, 0: 30 }; b.colG = { 0: { n: 4, i: 0, u: 0 } }; DM.redraw(); });
+  // una legge la legge solo chi la fa
+  await A.click('[data-side=ecoP]'); await A.waitForSelector('[data-act=laws]'); await A.click('[data-act=laws]'); await A.click('[data-act=lawt][data-arg=tasse]'); await A.waitForTimeout(400);
+  assert.match(await A.locator('body').innerText(), /Tasse alte: approvata/); assert.ok(await B.evaluate(() => DM.lawsOf(DM.game, 0).on.tasse) > 0); assert.doesNotMatch(await B.locator('body').innerText(), /approvata/);
+  await A.keyboard.press('Escape'); await A.waitForSelector('#side', { state: 'hidden' });
+  await A.click('#end'); await B.waitForFunction(() => DM.game.p === 1 && DM.game.regni); await B.waitForTimeout(600);
+  assert.match(await B.locator('#info').textContent(), /È mort/); assert.doesNotMatch(await A.locator('body').innerText(), /È mort/);
+  await B.click('#end'); await A.waitForFunction(() => DM.game.p === 0 && DM.game.round === 31); await A.waitForTimeout(700); await B.waitForTimeout(400);
+  const ta = await A.locator('#info').textContent();
+  assert.match(ta, /I tuoi coloni nella Capitale di .+ raccontano:.*È mort/); assert.match(ta, /in vigore: .*Tasse/);
+  assert.doesNotMatch(await B.locator('body').innerText(), /in vigore|raccontano/);
+  // la Storia: A sa di tutti e due i re, B solo del suo
+  const n = q => q.evaluate(() => { DM.openStory(); const t = document.getElementById('storyBody').textContent; return (t.match(/[Mm]orì/g) || []).length; });
+  assert.deepEqual([await n(A), await n(B)], [2, 1]);
+  assert.deepEqual(errs, []);
+  await ctx2.close();
+});
+
+test('🧪 👑 Regni: nello zoom «🌾 Costruisci» mette un Campo (bordo verde, soldi pagati), toccandolo si toglie', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  // un posto buono per un campo vicino alla Capitale
+  const at = await p.evaluate(() => {
+    for (let z = 0; z < 12; z++) {   // (il posto della Capitale cambia: se lì non c'è spazio si riprova)
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.p = 0; G.regni = 1; G.players[0].cu = { t: 'guer', n: 'Velari' }; DM.playGame(G, null);
+    const c = DM.capitalOf(G, 0);
+    for (let r = .6; r < 1.5; r += .05) for (let a = 0; a < 6.28; a += .2) { const x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r; if (!DM.fieldCheck(G, 'campo', x, y, DM.fieldAngle(G, x, y)).err) return [x, y, c.inv.mon]; }
+    }
+    return null;
+  });
+  assert.ok(at, 'c’è un posto per il campo');
+  await p.evaluate(([x, y]) => DM.zoomOpen(x, y), at);
+  await p.waitForFunction(() => DM.zoomState().on && !document.getElementById('zv').hidden);
+  await p.click('#zvb [data-z=build]');
+  assert.ok(await p.locator("#zvb [data-z=k][data-arg=granaio]").isVisible(), "c’è anche la Dispensa");
+  await p.click('#zvb [data-z=k][data-arg=campo]');
+  await p.waitForFunction(() => DM.zoomState().mode === 'place');
+  assert.match(await p.locator('#zvm').innerText(), /Campo di/);
+  await p.click('#zvb [data-z=put]');
+  await p.waitForFunction(() => (DM.game.fields || []).length === 1);
+  assert.match(await p.locator('#zvm').innerText(), /costruito \(2\.000 soldi\)/);
+  assert.equal(await p.evaluate(() => DM.capitalOf(DM.game, 0).inv.mon), at[2] - 2000);
+  await p.click('#zvb [data-z=put]');
+  assert.match(await p.locator('#zvm').innerText(), /C’è già un Campo/, 'due nello stesso posto no');
+  await p.click('#zvb [data-z=off]');
+  // si tocca il campo (al centro dello schermo) e si toglie
+  const box = await p.locator('#zc').boundingBox();
+  await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await p.click('#zvb [data-z=del]');
+  await p.waitForFunction(() => DM.game.fields.length === 0);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🧪 👑 Regni: 🏆 le classifiche nella finestra della Storia: schede, voci, filtri, i numeri degli altri col lucchetto', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1 }, 3); DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.p = 0; G.regni = 1; G.round = 12; G.players.forEach((q, i) => { q.cu = { t: 'guer', n: ['Velari', 'Orbani'][i] }; });
+    DM.dipSetup(G); DM.storySetup(G); DM.foodInit(G); DM.ctTurn(G, 0); DM.dyScan(G);
+    G.sites.forEach(s => { if (s.inv) s.inv.mon = 0; }); DM.capitalOf(G, 0).inv.mon = 1000; DM.capitalOf(G, 1).inv.mon = 5000;
+    G.clas = { a: { 'stati.soldi': { 0: 1, 1: 2 } }, b: {} }; DM.playGame(G, null);
+  });
+  await p.evaluate(() => { const x = document.getElementById('cardPop'); if (x) x.hidden = true; });
+  await p.click('.storybtn');
+  assert.ok(await p.locator('#story [data-book=storia][aria-selected=true]').isVisible(), 'si apre la Storia');
+  await p.click('#story [data-book=clas]');
+  const rows = p.locator('#story .clas li');
+  assert.equal(await rows.count(), 2);
+  assert.match(await rows.nth(0).innerText(), /🥇[\s\S]*▲1[\s\S]*🔒/); assert.doesNotMatch(await rows.nth(0).innerText(), /5\.000/);
+  assert.match(await rows.nth(1).innerText(), /🥈[\s\S]*▼1[\s\S]*1\.000 soldi/); assert.ok(await rows.nth(1).evaluate(e => e.classList.contains('me')));
+  await p.click('#story [data-ctab=citta]'); await p.click('#story [data-cvoce=cont]');
+  assert.match(await p.locator('#story .clas ol').innerText(), /su 100/);
+  await p.click('#story [data-cmie="1"]'); assert.equal(await rows.count(), await p.evaluate(() => DM.game.sites.filter(s => s.o === 0 && (s.k === 'cap' || s.k === 'citta')).length));
+  await p.click('#story [data-cmie="0"]'); await p.click('#story [data-ctab=rel]'); assert.match(await p.locator('#story .cno').first().innerText(), /Non è ancora nata nessuna religione/);
+  await p.click('#story [data-ctab=re]'); assert.match(await p.locator('#story .clas ol').innerText(), /regna adesso/); assert.match(await p.locator('#story .clas ol').innerText(), /Un sovrano di /);
+  assert.ok(await p.evaluate(() => { const s = document.querySelector('#story .sheet'); return s.scrollWidth <= s.clientWidth; }), 'niente scorrimento di lato');
+  // gli avvisi normali aspettano che si chiuda la finestra (coprivano le schede); una richiesta coi pulsanti passa lo stesso
+  await p.evaluate(() => { DM.announce.clear(); DM.announce({ icon: '⚔️', text: 'Prima notizia' }); DM.announce({ icon: '🤝', text: 'Una richiesta', btns: [['Accetta', () => {}]] }); });
+  assert.match(await p.locator('#annbox').innerText(), /Una richiesta/); await p.click('#annbox button'); assert.ok(await p.locator('#annbox').isHidden());
+  await p.evaluate(() => DM.announce({ icon: '🔔', now: true, ms: 200, text: 'Tocca a te' })); assert.match(await p.locator('#annbox').innerText(), /Tocca a te/); await p.waitForFunction(() => document.getElementById('annbox').hidden);
+  await p.click('#story [data-storyx]'); await p.waitForSelector('#annbox:not([hidden])'); assert.match(await p.locator('#annbox').innerText(), /Prima notizia/);
+  await p.click('.storybtn'); assert.ok(await p.locator('#annbox').isHidden(), 'aprendo la finestra si fa da parte'); await p.evaluate(() => DM.announce.clear());
+  // chiusa e riaperta: si ricorda che si guardavano le classifiche; poi si torna alla Storia
+  await p.click('#story [data-storyx]'); await p.click('.storybtn'); assert.ok(await p.locator('#story .clas').isVisible());
+  await p.click('#story [data-book=storia]'); assert.equal(await p.locator('#story .clas').count(), 0); await p.click('#story [data-storyx]');
+  // fuori da Regni le classifiche non ci sono
+  await p.evaluate(() => { DM.game.regni = 0; DM.redraw(); }); await p.click('.storybtn'); assert.equal(await p.locator('#story [data-book]').count(), 0); assert.equal(await p.locator('#storyTitle').innerText(), '📜 La storia');
   assert.deepEqual(errs, []);
   await ctx.close();
 });
