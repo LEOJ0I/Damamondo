@@ -315,3 +315,21 @@ test('Classico: ogni carta ha la sua animazione (si vede qualcosa, un tocco la s
   await ev(() => { DM.game.events = []; DM.newGame({}, 3); });
   assert.deepEqual(errors, []);
 });
+
+test('muri, ponti e strade: una partita arrivata come copia (online, «Annulla») non rifà le animazioni di tutti', async () => {
+  const r = await ev(() => {
+    const G = DM.newGame({}, 3);
+    G.walls = [{ id: 1, o: 0, x1: 5, y1: 5, x2: 6, y2: 5, x: 5.5, y: 5, hp: 3000, mx: 3000 }, { id: 2, o: 0, x1: 6, y1: 5, x2: 7, y2: 5, x: 6.5, y: 5, hp: 1500, mx: 1500, gate: true }];
+    const a = DM.FX.snap(G, 'act'), copy = () => DM.deserialize(DM.serialize(G));
+    const same = DM.FX.changes(copy(), a);
+    const H = copy(); H.walls[0].hp -= 500; H.walls.splice(1, 1);
+    const ch = DM.FX.changes(H, a);
+    G.bridges.push({ id: 7, o: 0, lv: 1, x1: 2, y1: 2, x2: 3, y2: 2 }); G.roads.push({ o: 0, a: 1, b: 2, x1: 4, y1: 4, x2: 8, y2: 4 });
+    const b = DM.FX.snap(G, 'act'), same2 = DM.FX.changes(copy(), b);
+    const K = copy(); K.roads.push({ o: 0, a: 2, b: 3, x1: 8, y1: 4, x2: 9, y2: 6 });
+    const ch2 = DM.FX.changes(K, b);
+    return [same.walls.length, same.wallHits.length, ch.walls.map(w => w.id), ch.wallHits.map(w => w.id), same2.bridges.length, same2.roads.length, ch2.bridges.length, ch2.roads.length];
+  });
+  assert.deepEqual(r, [0, 0, [2], [1], 0, 0, 0, 1]);
+  assert.deepEqual(errors, []);
+});
