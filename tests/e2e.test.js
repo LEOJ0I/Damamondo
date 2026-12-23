@@ -1283,6 +1283,10 @@ test('modalità Zombie: dal menu, tane, ondate, negozio con soli soldi, fine con
   await ev(() => { localStorage.removeItem('damamondo-zombi'); DM.destroySite(DM.game, DM.capitalOf(DM.game, 0)); DM.redraw(); });
   assert.match(await info(), /Gli zombi hanno vinto[\s\S]*Hai superato 1 ondata \(livello Difficile\)[\s\S]*Nuovo record/);
   assert.equal(await ev(() => DM.ZombieRecord.get('difficile')), 1);
+  // la schermata finale degli zombi: niente classifica, le ondate in grande; «Mappa» la chiude
+  await page.waitForSelector('#finale:not([hidden])');
+  assert.match(await page.locator('#finale').innerText(), /Gli zombi hanno vinto[\s\S]*Hai superato 1 ondata · 🏅 nuovo record!/); assert.equal(await page.locator('.fin-list').count(), 0);
+  await page.click('[data-fin=mappa]');
   await ev(() => localStorage.removeItem('damamondo-zombi'));
   await page.click('#toMenu');
   assert.deepEqual(errors, []);
@@ -3194,4 +3198,101 @@ test('🧪 👑 Regni: 🏆 le classifiche nella finestra della Storia: schede, 
   await p.evaluate(() => { DM.game.regni = 0; DM.redraw(); }); await p.click('.storybtn'); assert.equal(await p.locator('#story [data-book]').count(), 0); assert.equal(await p.locator('#storyTitle').innerText(), '📜 La storia');
   assert.deepEqual(errs, []);
   await ctx.close();
+});
+
+test('🎬 fine partita: la festa, il film turno per turno, la classifica, la foto; «Mappa» chiude e si può riaprire', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], acceptDownloads: true });
+  await ctx.addInitScript(ids => { try { localStorage.setItem('damamondo-impostazioni', '{"anim":true,"music":false,"tutAsk":"no"}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [], fin = p.locator('#finale');
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 12); DM.setPlayers(G, 3); [0, 1, 2].forEach(o => DM.setBot(G, o, 'normale'));
+    for (let i = 0; G.phase !== 'play' && i < 20; i++) DM.botSetup(G);
+    const slot = DM.Slots.create(DM.serialize(G)); DM.Film.note(G, slot);
+    while (G.round < 5) { DM.botPlayTurn(G); DM.endTurn(G); DM.Film.note(G, slot); }
+    G.bots = [null, null, null]; G.names = ['Aldo', 'Bea', 'Ciro']; DM.playGame(G, slot);
+  });
+  // cade la Capitale di Ciro, poi quella di Bea: vince Aldo. La schermata arriva da sola
+  await p.evaluate(() => { const G = DM.game; DM.destroySite(G, DM.capitalOf(G, 2)); G.players[2].out = true; DM.redraw(); DM.endGame(G, 0); DM.redraw(); });
+  await p.waitForSelector('#finale:not([hidden])');
+  assert.equal(await p.locator('#finTitle').innerText(), 'Aldo ha vinto!');
+  assert.equal(await p.evaluate(() => document.getElementById('game').inert), true, 'sotto non si tocca niente');
+  const rows = fin.locator('.fin-list li');
+  assert.equal(await rows.count(), 3); assert.match(await rows.nth(0).innerText(), /Aldo[\s\S]*cm² · \d+ edifici · [\d.]+ soldi/); assert.match(await rows.nth(2).innerText(), /Ciro/);
+  // il film parte da solo, conta i giri, mostra la Capitale che cade e alla fine lascia il pulsante per rivederlo
+  await p.waitForSelector('.fin-map.on'); await p.waitForFunction(() => /Giro [234]/.test(document.querySelector('.fin-bar b').textContent));
+  await p.waitForSelector('.fin-note:not([hidden])'); assert.match(await p.locator('.fin-note').innerText(), /Cade la Capitale di Ciro/);
+  await shot('finale-film', p);
+  await p.waitForSelector('.fin-map:not(.on) [data-fin=film]', { timeout: 20000 }); await p.click('[data-fin=film]'); await p.waitForSelector('.fin-map.on');
+  assert.ok(await p.evaluate(() => { const f = document.querySelector('#finale'); return [...f.querySelectorAll('.fin-in, .fin-foot')].every(e => e.scrollWidth <= e.clientWidth); }), 'niente scorrimento di lato');
+  // la foto (qui il telefono non ha il menu di condivisione: si scarica)
+  await p.evaluate(() => { navigator.canShare = () => false; });
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-fin=foto]')]);
+  assert.equal(d.suggestedFilename(), 'damamondo-finale.jpg'); assert.match(await p.locator('.fin-foot p').innerText(), /Foto scaricata/);
+  // «Mappa»: si torna alla partita com'era; «Schermata finale» la riapre; Esc la chiude; il menu funziona
+  await p.click('[data-fin=mappa]'); assert.ok(await fin.isHidden()); assert.equal(await p.evaluate(() => document.getElementById('game').inert), false);
+  assert.match(await p.locator('#info').innerText(), /Aldo ha vinto!/);
+  await p.click('#info [data-act=finale]'); assert.ok(await fin.isVisible()); await p.keyboard.press('Escape'); assert.ok(await fin.isHidden());
+  await p.click('#info [data-act=finale]'); await p.click('[data-fin=menu]'); await p.waitForSelector('#menu:not([hidden])'); assert.ok(await fin.isHidden());
+  // ripresa dal menu: la festa non riparte da sola, ma il film c'è ancora; eliminata la partita, sparisce anche il film
+  const id = await p.evaluate(() => { const s = DM.Slots.list()[0]; DM.playGame(DM.deserialize(s.text), s.id); return s.id; });
+  await p.waitForTimeout(1600); assert.ok(await fin.isHidden());
+  assert.ok(await p.evaluate(id => DM.Film.frames(DM.game, id).length > 8, id));
+  await p.evaluate(id => { DM.leaveGame(); DM.showMenu('home'); DM.Slots.remove(id); }, id);
+  assert.equal(await p.evaluate(() => localStorage.getItem('damamondo-film')), '{}');
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🎬 fine partita con le animazioni spente: tutto fermo; alleanza e pareggio', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 } });
+  await ctx.addInitScript(ids => { try { localStorage.setItem('damamondo-impostazioni', '{"anim":false,"music":false,"tutAsk":"no"}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1 }, 3); DM.setPlayers(G, 3); [0, 1, 2].forEach(o => DM.setBot(G, o, 'normale'));
+    for (let i = 0; G.phase !== 'play' && i < 20; i++) DM.botSetup(G);
+    G.bots = [null, null, null]; G.names = ['Aldo', 'Bea', 'Ciro']; DM.playGame(G, null); G.winners = [0, 1]; DM.endGame(G, 0); DM.redraw();
+  });
+  await p.waitForSelector('#finale:not([hidden])');
+  assert.match(await p.locator('.fin-top').innerText(), /Ha vinto l’alleanza!\s+Aldo, Bea/); assert.equal(await p.locator('.fin-list .first').count(), 2);
+  assert.ok(await p.evaluate(() => document.getElementById('finale').classList.contains('still') && document.querySelector('.fin-map').classList.contains('none')), 'niente film: non si è registrato niente');
+  const m = await p.locator('.fin-win').boundingBox(), t = await p.locator('.fin-top').boundingBox(); assert.ok(m.x + m.width <= t.x && m.width > 600, 'sul tablet la mappa è grande, di fianco');
+  await p.click('[data-fin=mappa]');
+  await p.evaluate(() => { const G = DM.newHist('termopili', [0, 1], 'normale', 5); DM.playGame(G, null); G.bat.draw = [0, 1]; DM.endGame(G, 0); DM.redraw(); });
+  await p.waitForSelector('#finale:not([hidden])'); assert.match(await p.locator('#finale').innerText(), /Pareggio![\s\S]*Persiani[\s\S]*truppe in campo · \d+ punti[\s\S]*La storia vera/);
+  await p.evaluate(() => { delete DM.game.bat.draw; DM.game.winner = 1; }); await p.click('[data-fin=mappa]'); await p.evaluate(() => DM.redraw()); await p.click('#info [data-act=finale]');
+  assert.equal(await p.locator('#finTitle').innerText(), 'I Greci hanno vinto!');
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('🎬 fine partita online: la schermata finale arriva su tutti e due i telefoni, ognuno col suo film (collegamento di prova)', async () => {
+  const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"music":false,"tutAsk":"no"}'); } catch (e) {} });
+  const A = await ctx2.newPage(), B = await ctx2.newPage(), errs = [], both = [A, B];
+  both.forEach(p => p.on('pageerror', e => errs.push(e.message)));
+  for (const p of both) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
+  await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode');
+  await B.fill('#mcode', await A.locator('.roomcode').innerText()); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
+  await A.waitForFunction(() => !document.querySelector('[data-m=mvia]').disabled); await A.click('[data-m=mvia]');
+  for (const p of both) await p.waitForFunction(() => DM.game && DM.game.phase === 'kit', null, { timeout: 20000 });
+  // preparazione e due giri, ognuno dal suo telefono (le mosse le sceglie il gioco)
+  for (let i = 0; i < 12; i++) {
+    const k = await A.evaluate(() => [DM.game.phase, DM.game.p, DM.game.round]); if (k[0] === 'play' && k[2] === 3) break;
+    await both[k[1]].evaluate(() => { const G = DM.game; if (G.phase === 'play') { DM.botPlayTurn(G); DM.endTurn(G); } else { const b = G.bots; G.bots = ['normale', 'normale']; DM.botSetup(G); G.bots = b; } DM.redraw(); });
+    for (const p of both) await p.waitForFunction(k => [DM.game.phase, DM.game.p, DM.game.round].join() !== k, k.join());
+  }
+  assert.deepEqual(await A.evaluate(() => [DM.game.phase, DM.game.p, DM.game.round]), ['play', 0, 3]);
+  await A.evaluate(() => { const G = DM.game; DM.destroySite(G, DM.capitalOf(G, 1)); if (G.phase !== 'over') DM.endGame(G, 0); DM.redraw(); });
+  for (const p of both) {
+    await p.waitForSelector('#finale:not([hidden])'); assert.match(await p.locator('#finTitle').innerText(), /Giocatore 1 ha vinto!/);
+    assert.ok(await p.evaluate(() => DM.Film.frames(DM.game, 'online').length >= 4), 'il film della partita online');
+  }
+  await B.click('[data-fin=menu]'); await B.waitForSelector('#menu:not([hidden])'); assert.ok(await A.locator('#finale').isVisible(), 'chi resta continua a guardare');
+  await A.click('[data-fin=menu]'); await A.waitForSelector('#menu:not([hidden])');
+  assert.deepEqual(errs, []);
+  await ctx2.close();
 });

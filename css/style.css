@@ -804,3 +804,68 @@ details.mute button { margin: 4px 6px 0 0; min-height: 38px; }
 .vote .ok { color: #2e9e4f; }
 .laws.gov .why { margin: 6px 0 2px; }
 .laws .ok { color: #2e9e4f; }
+
+/* la schermata finale: la festa, il film, la classifica, la foto (js/finale.js) */
+.finale { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; color: #fff; background: radial-gradient(120% 46% at 50% 0, color-mix(in srgb, var(--c) 78%, #2f6aa5), transparent 78%), linear-gradient(#2f6aa5, #0c2c4c); animation: finin .35s ease-out; }
+.finale[hidden] { display: none; }
+.finale .conf { position: absolute; inset: 0; width: 100%; height: 100%; background: none; pointer-events: none; z-index: 2; }
+.fin-in { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; width: min(100%, 560px); margin: 0 auto; padding: calc(14px + env(safe-area-inset-top, 0px)) 14px 16px; }
+.fin-top { text-align: center; }
+.fin-top > span { display: block; font-size: 46px; line-height: 1.1; animation: finpop .6s cubic-bezier(.3, 1.7, .5, 1) .15s backwards; }
+.fin-top h2 { margin: 0; font: 400 clamp(32px, 10.4vw, 50px)/1.04 var(--display); overflow-wrap: anywhere; text-wrap: balance; text-shadow: 0 2px 0 var(--ac), 0 4px 0 var(--ac), 0 6px 0 #b06f0a, 0 10px 16px rgba(4, 22, 42, .4); outline: none; animation: finpop .55s cubic-bezier(.3, 1.7, .5, 1) .3s backwards; }
+.fin-top p { margin: 12px 0 0; font-weight: 600; font-size: 16px; }
+.fin-map { position: relative; margin: 12px 0 14px; }
+.fin-win { overflow: hidden; border: 4px solid #fff; border-radius: 18px; box-shadow: 0 5px 0 rgba(4, 22, 42, .4), 0 12px 26px rgba(4, 22, 42, .35); background: #4a86c5; }
+.fin-win canvas { width: 100%; height: 100%; animation: finzoom 1.7s cubic-bezier(.3, 0, .15, 1) .1s backwards; }
+.fin-note { position: absolute; left: 0; right: 0; top: 12px; margin: 0 auto; width: max-content; max-width: 92%; padding: 5px 14px; border-radius: 999px; background: rgba(9, 40, 74, .86); font-weight: 600; }
+.fin-note[hidden] { display: none; }
+.fin-bar { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 9px; font-variant-numeric: tabular-nums; }
+.fin-bar b { min-width: 5.6em; font: 400 18px/1.1 var(--display); }
+.fin-bar i { flex: 1; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .22); overflow: hidden; }
+.fin-bar span { display: block; height: 100%; border-radius: 4px; background: var(--ac); }
+.fin-bar button { flex: 1; border-radius: 999px; color: #fff; background: rgba(9, 40, 74, .6); border: 1.5px solid rgba(255, 255, 255, .5); font-weight: 700; box-shadow: none; }
+.fin-map.on button, .fin-map:not(.on) .fin-bar :is(b, i), .fin-map.none .fin-bar { display: none; }   /* mentre va il film: il giro e la barra; da fermo: il pulsante */
+.fin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.fin-list li { display: flex; align-items: center; gap: 11px; padding: 8px 12px; border-radius: 14px; background: rgba(9, 40, 74, .5); border-left: 7px solid var(--c); animation: finrow .4s ease-out calc(.8s + var(--i) * .12s) backwards; }
+.fin-list li.first { background: linear-gradient(90deg, rgba(246, 182, 47, .42), rgba(9, 40, 74, .5)); }
+.fin-list em { flex: none; width: 1.5em; text-align: center; font: 400 23px/1 var(--display); }
+.fin-list div { flex: 1; min-width: 0; }
+.fin-list b { display: block; font: 400 20px/1.15 var(--display); overflow-wrap: anywhere; }
+.fin-list small { display: block; font-size: 14px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.fin-list i { display: block; height: 6px; margin-top: 5px; border-radius: 3px; background: rgba(255, 255, 255, .18); overflow: hidden; }
+.fin-list i span { display: block; height: 100%; border-radius: 3px; background: var(--c); box-shadow: inset 0 0 0 9px rgba(255, 255, 255, .22); }
+.fin-list li.out { opacity: .72; }
+.fin-real { margin-top: 12px; padding: 10px 14px; border-radius: 14px; background: rgba(9, 40, 74, .5); }
+.fin-real p { margin: 4px 0 0; }
+.fin-more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.fin-more button { flex: 1 1 200px; }
+.fin-foot { flex: none; padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); background: rgba(6, 26, 48, .72); }
+.fin-foot > div { display: flex; gap: 8px; width: min(100%, 532px); margin: 0 auto; }
+.fin-foot button { flex: 1 1 auto; min-height: 50px; padding: 9px 10px; font-weight: 700; white-space: nowrap; }
+.fin-foot .go { flex-grow: 2; }
+.fin-foot p { margin: 0 auto 8px; text-align: center; font-weight: 600; }
+.fin-foot p:empty { margin: 0; }
+.finale.lost { background: radial-gradient(120% 46% at 50% 0, #56803a, transparent 78%), linear-gradient(#2c4a35, #10211c); }
+.finale.still, .finale.still * { animation: none !important; }
+@media (max-width: 359px) { .fin-foot > div { gap: 6px; } .fin-foot button { padding: 9px 6px; font-size: 14px; } }
+body.infinale #story { z-index: 80; }
+body.infinale .toast { top: auto; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }   /* i trofei non coprono chi ha vinto */
+@keyframes finin { from { opacity: 0; } }
+@keyframes finpop { from { opacity: 0; transform: scale(.4); } }
+@keyframes finzoom { from { transform: scale(3.2); } }
+@keyframes finrow { from { opacity: 0; transform: translateX(26px); } }
+@media (orientation: landscape) and (max-height: 560px), (min-width: 900px) {   /* telefono girato, tablet e computer: la mappa a sinistra, il resto a destra */
+  .fin-in { width: 100%; max-width: 1180px; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 22px; align-content: safe center; grid-auto-rows: max-content; }
+  .fin-map { grid-column: 1; grid-row: 1 / span 9; margin: 0; align-self: center; }
+  .fin-in > :not(.fin-map) { grid-column: 2; }
+  .fin-top p { margin-bottom: 14px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .fin-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); max-width: 880px; align-content: start; }
+  .fin-map { position: sticky; top: 0; align-self: start; width: min(100%, (100dvh - 150px) * 1.43); }
+  .fin-top > span { display: none; }
+  .fin-top h2 { font-size: 32px; }
+  .fin-top p { margin-bottom: 10px; }
+  .fin-foot { padding-top: 7px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .fin-foot button { min-height: 44px; }
+}

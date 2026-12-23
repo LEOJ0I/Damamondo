@@ -289,6 +289,18 @@ e poche righe chiare); poi il negozio con lo stesso stile, poi le altre schermat
   - **Il negozio:** il disegno di ogni truppa, poi vita, danno, gittata e velocità, poi i costi.
   - **Il fumetto** di truppe ed edifici ha la barra della vita.
   - **Le partite salvate** hanno il ritratto della mappa (js/minimap.js): sta solo nel telefono, al massimo uno ogni 20 secondi.
+  - **La fine della partita** (deciso e fatto il 23 dicembre, js/finale.js) ha una schermata sua, in tutte le modalità tranne
+    il tutorial (lì parla il Generale):
+    - la festa: la mappa si allontana dalla Capitale di chi ha vinto, coriandoli del suo colore, il nome in grande.
+      Se vincono gli zombi: niente coriandoli, sfondo verde e le ondate superate;
+    - il film (js/film.js): i territori che crescono e si restringono, turno per turno, e le Capitali che cadono. Dura tra i 5
+      e i 13 secondi e si può rivedere. È registrato a parte, in questo telefono: nei salvataggi, nei file e online non c'è.
+      Una partita cominciata prima del 23 dicembre, o aperta da un file, ha solo i turni giocati da lì in poi.
+      In Battaglia non c'è (non ci sono territori): al suo posto le truppe rimaste sulla mappa;
+    - la classifica: prima chi ha vinto, poi chi ha più terra (in Battaglia chi ha più punti in campo), in fondo gli eliminati;
+    - la foto da mandare: col menu di condivisione del telefono, o scaricata.
+    «Mappa» la chiude e si guarda la mappa come prima; «Schermata finale» nel riquadro la riapre. Con le animazioni spente
+    è tutto fermo e il film parte solo se lo tocchi.
   - **Nuova partita:** «Inizia» resta sempre in vista in basso. Nelle Regole c'è «↑ Indice» per tornare su.
   - **Il kit:** sugli schermi bassi i cinque riquadri stanno su una riga e il riquadro non copre più la barra col ☰.
   - **Telefono in orizzontale:** titolo a sinistra e pulsanti a destra, tutto in uno schermo.

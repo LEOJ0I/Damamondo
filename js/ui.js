@@ -79,6 +79,7 @@
       }
     }
     alliancePrompts();
+    if (DM.Film) DM.Film.note(G, filmSlot());   // il film della partita: di chi è la terra in questo turno
     autosave(); savesPanel(); bubble(); cardPop();
     if (DM.FX.ambient) DM.FX.ambient();   // Classico: pioggia, nebbia e vento che si muovono
     if (G.tut && DM.Tutorial) DM.Tutorial.paint();   // il Generale, la freccia e il cerchio
@@ -325,28 +326,29 @@
     }
     if (G.phase === 'over' && G.zb) {   // modalità Zombie: quante ondate hai superato (e il record)
       const n = DM.wavesSurvived(G), lv = G.zb.lvl, L = { facile: 'Facile', normale: 'Normale', difficile: 'Difficile' }[lv] || lv;
-      if (!ui.wonShown) { ui.wonShown = true; ui.newRecord = !G.zb.cheat && DM.ZombieRecord.put(lv, n); if (DM.Sfx) DM.Sfx.play('capLost'); }
+      if (!ui.wonShown) { ui.wonShown = true; ui.newRecord = !G.zb.cheat && DM.ZombieRecord.put(lv, n); party('capLost'); }
       f.innerHTML = `<p class="msg">${ui.msg || ''}</p><div class="win"><b>🧟 Gli zombi hanno vinto.</b>` +
         `<small>Hai superato <b>${n}</b> ${n === 1 ? 'ondata' : 'ondate'} (livello ${L}) · zombi uccisi: ${G.zb.kills || 0}</small>` +
         `<small>${G.zb.cheat ? '🏝️ Partita sull’isola: non vale per il record.' : ui.newRecord ? '🏅 Nuovo record!' : 'Record: ' + DM.ZombieRecord.get(lv) + ' ondate'}</small></div>` +
-        row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
+        row(btn('finale', '🎬 Schermata finale') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
       return;
     }
     if (G.phase === 'over' && G.bat && G.bat.draw) {   // 🧪 Battaglia: pareggio allo scadere dei giri
       f.innerHTML = `<p class="msg">${ui.msg || ''}</p><div class="win"><b>🤝 Pareggio!</b><small>${G.bat.draw.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(' e ')} · ${G.round} giri · ${pts(DM.battleValue(G, G.bat.draw[0], true))} in campo a testa</small></div>` +
-        row(btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
+        row(btn('finale', '🎬 Schermata finale') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
+      if (!ui.wonShown) { ui.wonShown = true; party('secretBig'); }
       return;
     }
     if (G.phase === 'over') {   // fine partita
       const W = winners();
       f.innerHTML = W ? `<p class="msg">${ui.msg || ''}</p><div class="win"><b>🤝 🏆 Ha vinto l’alleanza!</b><small>${W.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ')} · ${G.round} giri</small></div>` +
-        row((G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + (clasOn() ? btn('clasopen', '🏆 Classifiche') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>' :
+        row((G.tut ? '' : btn('finale', '🎬 Schermata finale')) + (G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + (clasOn() ? btn('clasopen', '🏆 Classifiche') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>' :
         `<p class="msg">${ui.msg || ''}</p><div class="win"><b style="color:${pcol(G.winner)}">🏆 ${G.names[G.winner]} ${G.bat && G.bat.hist ? 'hanno' : 'ha'} vinto!</b>` +
         (G.bat ? `<small>${G.round} giri · ${(n => n + (n === 1 ? ' truppa' : ' truppe'))(G.units.filter(u => u.o === G.winner).length)} ancora in campo (${pts(DM.battleValue(G, G.winner, true))})</small></div>` :
         `<small>${G.round} giri · ${(n => n + (n === 1 ? ' edificio' : ' edifici'))(DM.sitesOf(G, G.winner).length)} · ${DM.fmtN(DM.moneyOf(G, G.winner))} soldi</small></div>`) +
         (G.bat && G.bat.hist && DM.histOf(G) ? `<p class="hist"><b>📜 La storia vera</b><br>${DM.histOf(G).real}</p>` : '') +   // 🧪 Battaglie storiche: com'è andata davvero
-        row((G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + (clasOn() ? btn('clasopen', '🏆 Classifiche') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
-      if (!ui.wonShown) { ui.wonShown = true; if (DM.Sfx) DM.Sfx.play('secretBig'); }
+        row((G.tut ? '' : btn('finale', '🎬 Schermata finale')) + (G.story ? btn('storyopen', '📜 Leggi la storia della partita') : '') + (clasOn() ? btn('clasopen', '🏆 Classifiche') : '') + btn('tomenu', 'Torna al menu', '', 'go')) + '<small>La mappa resta da guardare.</small>';
+      if (!ui.wonShown) { ui.wonShown = true; party('secretBig'); }
       return;
     }
     if (G.phase === 'num') { f.innerHTML = '<b>Quanti giocatori?</b>' + row([2, 3, 4, 5, 6].map(n => btn('players', n, n)).join('')); return; }
@@ -1479,6 +1481,7 @@
     },
     // 📜 la Storia (🧪): si legge in una finestra sopra la partita
     storyopen: () => { if (clasOn() && (clas.show || !G.story)) openClas(); else openStory(); return true; },
+    finale: () => { openFinale(); return true; },   // 🎬 la schermata finale, di nuovo (js/finale.js)
     clasopen: () => { openClas(); return true; },   // 🏆 le classifiche di Regni
     netquit: () => { DM.leaveGame(); DM.showMenu('multi'); return true; },
     netbot: () => { DM.Online.botFor(G.p); return true; },
@@ -1903,7 +1906,23 @@
     if (text === lastAuto) return;
     lastAuto = text;
     ui.autoOk = DM.Slots.put(ui.slot, text);
+    if (!ui.autoOk && DM.Film) { DM.Film.clear(); ui.autoOk = DM.Slots.put(ui.slot, text); }   // telefono pieno: prima la partita, poi il film
     DM.MiniMap.shot(G, ui.slot);
+  }
+  // ---------- la schermata finale (js/finale.js) ----------
+  const filmSlot = () => online() ? 'online' : ui.slot;
+  function openFinale(sound) {
+    if (!DM.Finale || !G || G.phase !== 'over') return;
+    const n = G.zb ? DM.wavesSurvived(G) : 0, H = G.bat && G.bat.hist && DM.histOf(G);
+    DM.Finale.open(G, { slot: filmSlot(), sound, menu: ACT.tomenu, storia: G.story ? () => openStory() : null, classifiche: clasOn() ? () => openClas() : null, real: H ? H.real : '',
+      extra: G.zb ? `Hai superato ${n} ${n === 1 ? 'ondata' : 'ondate'}` + (ui.newRecord ? ' · 🏅 nuovo record!' : '') : '' });
+  }
+  // la partita è appena finita: si aspetta la fine delle animazioni (la Capitale che esplode), poi si fa festa. Nel tutorial parla il Generale
+  function party(sound) {
+    const H = G;
+    if (!DM.Finale || H.tut) { if (DM.Sfx) DM.Sfx.play(sound); return; }
+    const go = () => { if (G !== H || $('game').hidden || DM.Finale.shown) return; if (DM.FX.busy) setTimeout(go, 200); else openFinale(sound); };
+    setTimeout(go, 1100);
   }
   function savesPanel() {
     if (online()) { $('saveT').innerHTML = goalBox() + '<small>Partita online: per ora non si salva nel telefono.</small>' + row(btn('download', 'Scarica file')); return; }
@@ -1921,7 +1940,7 @@
   // Mostra la schermata di gioco con la partita H, salvata nel posto "slot"
   DM.playGame = function (H, slot) {
     botSeq++; botBusy = false; DM.FX.quick = false;
-    DM.FX.stopAll();
+    DM.FX.stopAll(); if (DM.Finale) DM.Finale.close();
     G = DM.game = H;
     DM.useSize(G.map);   // la misura della mappa di questa partita
     if (DM.announce) DM.announce.clear();   // gli avvisi della partita di prima non servono più
@@ -1937,7 +1956,7 @@
     draw(); focus();
   };
   DM.leaveGame = function () {
-    if (DM.Tutorial) DM.Tutorial.stop(); botSeq++; botBusy = false; DM.FX.quick = false; DM.FX.stopAll(); if (G) { autosave(); DM.MiniMap.shot(G, ui.slot, true); }
+    if (DM.Tutorial) DM.Tutorial.stop(); botSeq++; botBusy = false; DM.FX.quick = false; DM.FX.stopAll(); if (DM.Finale) DM.Finale.close(); if (G) { autosave(); DM.MiniMap.shot(G, ui.slot, true); }
     if (online()) { DM.Online.leave(true); DM.Online.status = ''; }
   };
   // online: arriva la partita dopo la mossa di un altro telefono. Le animazioni nascono dal confronto con la partita di prima.

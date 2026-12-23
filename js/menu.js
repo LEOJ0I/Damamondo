@@ -24,7 +24,7 @@
       const id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4);
       return this.put(id, text) ? id : null;
     },
-    remove(id) { store.set(KEY, JSON.stringify(read().filter(z => z.id !== id))); DM.MiniMap.drop(id); }
+    remove(id) { store.set(KEY, JSON.stringify(read().filter(z => z.id !== id))); DM.MiniMap.drop(id); if (DM.Film) DM.Film.drop(id); }
   };
   // la partita salvata dalla versione precedente diventa la prima delle 3
   if (store.get(KEY) === null && store.get(OLD)) { DM.Slots.create(store.get(OLD)); }
