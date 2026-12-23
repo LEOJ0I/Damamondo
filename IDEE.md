@@ -1506,6 +1506,11 @@ Soldi (20.000) e Porti (12) uguali.
 - **Ricontrollati coi bot che sanno spendere (22 dicembre, 12 partite, 40 giri):** Tribù 23, Navigatori 21, Minatori 20,
   Mercanti 20, Maghi 16. I Mercanti non sono troppo forti; i più deboli sono i 🧙 Maghi (forse perché i bot usano poco
   le pozioni: da guardare nel passo dei kit).
+- **💰 Soldi di partenza di Maghi e Minatori: FATTO il 23 dicembre (deciso dal giocatore).** Maghi da 30.000 a 50.000,
+  Minatori da 5.000 a 10.000, in tutte le epoche e anche in Regni. In Regni
+  (stesse 12 partite di sopra): Tribù 24, Navigatori 21, Minatori 19, Maghi 18, Mercanti 17. I Maghi hanno più città
+  (da 4,1 a 5,7) e un esercito più grande di quasi metà. In Damamondo normale (24 partite, 30 giri) i Maghi passano da
+  15 a 18, i Minatori da 23 a 21.
 
 **🤖 I bot in Regni, passo 1 «far crescere i bot»: FATTO il 22 dicembre (deciso dal giocatore; `js/botregni.js`).**
 Solo in Regni; nelle altre modalità i bot sono identici a prima. Non hanno regole speciali: fanno solo quello che può

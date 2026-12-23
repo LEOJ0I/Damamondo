@@ -7,7 +7,7 @@ test('Banco: multipli del lotto, un solo materiale per turno, soldi nell’edifi
   const cap = DM.capitalOf(G, 0);
   assert.match(DM.sell(G, cap, 'ferro', 3), /servono 1 t e 500 kg/);
   assert.match(DM.sell(G, cap, 'ferro', 2), /Venduti 1 t di ferro per 6\.?000 soldi/);
-  assert.equal(cap.inv.mon, 5000 + 6000);
+  assert.equal(cap.inv.mon, 10000 + 6000);
   assert.equal(cap.inv.mat.ferro, 0);
   assert.match(DM.sell(G, cap, 'oro', 1), /un solo tipo/);
   DM.endTurn(G); DM.endTurn(G);

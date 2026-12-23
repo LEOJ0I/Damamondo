@@ -199,10 +199,10 @@
   // ---- Kit di partenza (2) ----
   DM.KITS = [
     { name: 'Tribù', money: 250000, S: 5, N: 1, E: 0, acc: 5, citta: 0, porto: 12, min: 0, aer: 0, ponte1: 1 },
-    { name: 'Minatori', money: 5000, S: 5, N: 1, E: 0, acc: 0, citta: 0, porto: 7, min: 5, aer: 0, materials: true },
+    { name: 'Minatori', money: 10000, S: 5, N: 1, E: 0, acc: 0, citta: 0, porto: 7, min: 5, aer: 0, materials: true },
     { name: 'Mercanti', money: 650000, S: 0, N: 1, E: 0, acc: 0, citta: 1, porto: 7, min: 0, aer: 0 },
     { name: 'Navigatori', money: 20000, S: 7, N: 1, E: 1, X: 1, acc: 3, citta: 0, porto: 12, min: 0, aer: 1 },
-    { name: 'Maghi', money: 30000, S: 5, N: 1, E: 0, acc: 1, citta: 0, porto: 2, min: 2, aer: 0, potions: true, diceChoice: 2 }
+    { name: 'Maghi', money: 50000, S: 5, N: 1, E: 0, acc: 1, citta: 0, porto: 2, min: 2, aer: 0, potions: true, diceChoice: 2 }
   ];
   DM.PLAYER_COLORS = ['#c0392b', '#2563a8', '#2e8b57', '#d98c1f', '#8e44ad', '#16a2b8', '#6d4c41', '#c2185b'];   // gli ultimi due: per gli scenari con 8 stati
   DM.MAX_PLAYERS = 6;

@@ -26,7 +26,7 @@ Fonte: https://leoj0i.github.io/Damamondo/regole.html
 
 2.2 Scelta del kit. A turno ognuno sceglie un kit dalla tabella e piazza la sua Capitale.
  | Tribù | Minatori | Mercanti | Navigatori | Maghi
-Soldi | 250.000 | 5.000 | 650.000 | 20.000 | 30.000
+Soldi | 250.000 | 10.000 | 650.000 | 20.000 | 50.000
 Soldati | 5 | 5 | – | 7 | 5
 Navi | 1 | 1 | 1 | 1 | 1
 Navi Carro | – | – | – | 1 | –
@@ -696,7 +696,7 @@ Strada lastricata (1 cm) | 10.000 soldi + 3 t pietra + 100 kg oro
 ### Kit di partenza
 
  | Tribù | Minatori | Mercanti | Navigatori | Maghi
-Soldi | 250.000 | 5.000 | 650.000 | 20.000 | 30.000
+Soldi | 250.000 | 10.000 | 650.000 | 20.000 | 50.000
 Spadaccino | 3 | 3 | – | 4 | 3
 Arciere | 2 | 2 | – | 2 | 2
 Legionario | 1 | – | – | 1 | –
@@ -916,7 +916,7 @@ Strada lastricata (1 cm) | 10.000 soldi + 3 t pietra + 100 kg oro
 ### Kit di partenza
 
  | Tribù | Minatori | Mercanti | Navigatori | Maghi
-Soldi | 250.000 | 5.000 | 650.000 | 20.000 | 30.000
+Soldi | 250.000 | 10.000 | 650.000 | 20.000 | 50.000
 Fante | 3 | 3 | – | 5 | 3
 Balestriere | 2 | 2 | – | 2 | 2
 Cavaliere in armatura | 1 | – | – | 1 | –
@@ -1120,7 +1120,7 @@ Strada lastricata (1 cm) | 10.000 soldi + 3 t pietra + 100 kg oro
 ### Kit di partenza
 
  | Tribù | Minatori | Mercanti | Navigatori | Maghi
-Soldi | 250.000 | 5.000 | 650.000 | 20.000 | 30.000
+Soldi | 250.000 | 10.000 | 650.000 | 20.000 | 50.000
 Moschettiere | 3 | 3 | – | 5 | 3
 Granatiere | 1 | 2 | – | 2 | 2
 Ussaro | 1 | – | – | 1 | –
