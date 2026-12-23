@@ -25,6 +25,7 @@ Si apre `index.html` nel browser: non serve installare niente.
 | `js/bot.js` | i bot (Facile, Normale, Difficile): scelgono kit e Capitale; hanno una "lista della spesa" (truppe e armi che vogliono) e tengono i materiali che servono, vendendo solo il resto; scelgono le miniere per il minerale che manca e mandano un soldato (o il Carro) dove aprirle; i Carri portano tutto in Capitale; comprano anche negli Accampamenti, che mettono sul confine con le terre libere; formano eserciti, sparano, lanciano bombe, difendono la Capitale e attaccano quella nemica più debole; se il nemico è oltre il mare puntano su Elicotteri e Navi. Un'azione alla volta, con le stesse regole delle persone |
 | `js/render.js` | disegno della mappa |
 | `js/decor.js` | dettagli quando si ingrandisce (opzione): alberi, montagne, onde, minerali, case, disegni delle truppe |
+| `js/minimap.js` | il ritratto della mappa nelle partite salvate (tenuto a parte dalla partita, solo in questo telefono) |
 | `js/ui.js` | schermata di gioco: tocchi, pannelli, pulsanti |
 | `js/menu.js` | menu iniziale (Gioca → Locale / Multiplayer, Regole) e le 3 partite salvate |
 | `js/rules.js` | il regolamento completo, con le tabelle prese dai dati del gioco |
@@ -37,6 +38,8 @@ Si apre `index.html` nel browser: non serve installare niente.
 | `js/main.js` | avvio |
 | `tools/build-pages.js` | crea `regole.html`, `llms.txt` e `llms-full.txt` dalle regole del gioco (`npm run pagine`) |
 | `tools/make-preview.js` | crea `anteprima.png`, l’immagine che compare quando si condivide il link (`node tools/make-preview.js`) |
+| `tools/make-menu-bg.js` | crea lo sfondo del menu (`img/menu-alto.webp`, `img/menu-largo.webp`) da una partita giocata dai bot |
+| `fonts/` | Changa One, il carattere dei titoli, con la sua licenza |
 | `regole.html` | il regolamento come pagina normale: da leggere, e per Google e le AI |
 | `llms.txt`, `llms-full.txt` | cos'è Damamondo e le regole in testo, per le AI |
 | `manifest.webmanifest`, `icons/`, `sw.js` | app installabile (PWA): nome, icona con la stella, a tutto schermo, funziona senza internet. `sw.js` lo crea `npm run pagine`; le icone `node tools/make-icons.js` |

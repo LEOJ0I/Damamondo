@@ -2103,7 +2103,7 @@ test('macchina del tempo: Nuova partita → Macchina del tempo → Europa 1941 c
   await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
   while ((await page.locator('[data-m=elimina]').count()) >= 3) { await page.locator('[data-m=elimina]').last().click(); await page.click('[data-m=eliminaSi]'); }
   await page.click('[data-m=nuova]');
-  assert.equal(await page.locator('[data-m=mode][data-arg=scenario]').innerText(), '⏳ Macchina del tempo');
+  assert.equal((await page.locator('[data-m=mode][data-arg=scenario]').innerText()).replace(/\s+/g, ' '), '⏳ Macchina del tempo');   // l'icona sta sopra il nome
   await page.click('[data-m=mode][data-arg=scenario]');
   assert.match(await page.locator('#menuBody').innerText(), /Grecia, primavera 480 a\.C\.[\s\S]*Persia[\s\S]*Argo/, 'all’inizio è scelta la data più antica');
   await page.click('[data-m=scen][data-arg=europa1941]');

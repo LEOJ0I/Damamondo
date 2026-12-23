@@ -238,6 +238,7 @@
 
   const ICON = d => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const GEAR = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.7 7.7 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>';
+  const cnt = (a, b) => `<em${a >= b ? ' class="end"' : ''}>${a}/${b}</em>`;   // mosse e spari: in evidenza finché ne restano
   function hud() {
     $('seedInfo').textContent = 'Mappa attuale: numero ' + G.seed + ' (stesse opzioni + stesso numero = stessa mappa).';
     const menu = `<button type="button" class="hb" id="toMenu" data-act="tomenu" aria-label="Torna al menu">${ICON('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button>`;
@@ -249,9 +250,9 @@
     else if (G.phase !== 'play') who = `<b>Preparazione</b><small>${G.phase === 'num' ? 'Quanti giocatori?' : G.names[G.p]}</small>`;
     else {
       const q = DM.cur(G);
-      who = `<b style="color:${pcol(G.p)}"><i style="background:${(R => R && R.metal ? R.sw : pcol(G.p))(DM.lookOf(G, G.p) && DM.REWARDS[DM.lookOf(G, G.p).pcolor])}"></i>${G.names[G.p]}${DM.isBot(G, G.p) ? ' <span class="botmark" title="Bot">🤖</span>' : ''}${allyMark(G.p)}${DM.pioneerOf(G, G.p) ? ' <span class="pioneer" title="Pioniere 2026">🚀</span>' : ''}${DM.medalOf(G, G.p) ? ' ' + DM.medalOf(G, G.p) : ''}${DM.titleOf(G, G.p) ? ` <span class="ptitle">· ${DM.titleOf(G, G.p)}</span>` : ''}</b>` +
+      who = `<i style="background:${(R => R && R.metal ? R.sw : pcol(G.p))(DM.lookOf(G, G.p) && DM.REWARDS[DM.lookOf(G, G.p).pcolor])}"></i><b style="color:${pcol(G.p)}">${G.names[G.p]}${DM.isBot(G, G.p) ? ' <span class="botmark" title="Bot">🤖</span>' : ''}${allyMark(G.p)}${DM.pioneerOf(G, G.p) ? ' <span class="pioneer" title="Pioniere 2026">🚀</span>' : ''}${DM.medalOf(G, G.p) ? ' ' + DM.medalOf(G, G.p) : ''}${DM.titleOf(G, G.p) ? ` <span class="ptitle">· ${DM.titleOf(G, G.p)}</span>` : ''}</b>` +
         (G.bat && G.bat.dep ? `<small>⚔️ Schieramento · ${pts(q.pts)}</small>` :   // 🧪 la Battaglia: prima si comprano e si schierano le truppe
-        `<small>${G.zb ? '🧟 Ondata' : 'Giro'} ${G.round}${G.bat && G.bat.rounds ? '/' + G.bat.rounds : ''}${G.regni && DM.regniDate ? ' · ' + DM.regniDate(G).label : ''} · Mosse ${G.moved}/${DM.moveLimit(G.round)} · Spari ${G.shots}/${DM.shotLimit(G.round)}` + (G.bat ? ' · ⚔️ ' + pts(q.pts) : '') + (G.bat && G.bat.siege && DM.siegeStatus ? ' · ' + DM.siegeStatus(G) : '') + (G.bat && G.bat.hist && DM.histStatus ? ' · ' + DM.histStatus(G) : '') +
+        `<small>${G.zb ? '🧟 Ondata' : 'Giro'} ${G.round}${G.bat && G.bat.rounds ? '/' + G.bat.rounds : ''}${G.regni && DM.regniDate ? ' · ' + DM.regniDate(G).label : ''} · Mosse ${cnt(G.moved, DM.moveLimit(G.round))} · Spari ${cnt(G.shots, DM.shotLimit(G.round))}` + (G.bat ? ' · ⚔️ ' + pts(q.pts) : '') + (G.bat && G.bat.siege && DM.siegeStatus ? ' · ' + DM.siegeStatus(G) : '') + (G.bat && G.bat.hist && DM.histStatus ? ' · ' + DM.histStatus(G) : '') +
         (q.noCap ? ' · <span class="warn">Senza Capitale!</span>' : '') + '</small>');
     }
     if (online() && G.phase === 'play') who = who.replace('<small>', '<small><span id="netTimer" class="ntimer" hidden></span>');   // ⏱️ online: il tempo per turno (lo scrive DM.Online ogni mezzo secondo)
@@ -755,12 +756,12 @@
       `<small>${dep ? 'Compra le truppe, poi mettile nella tua zona di partenza (📦 Riserva). Finché non premi «Pronto» puoi ridarle indietro: tornano i punti.' : 'I punti che avanzano sono i rinforzi: le truppe comprate adesso entrano dalla tua zona di partenza e si muovono dal turno dopo.'}</small>`;
     const keys = DM.battleKeys(G), inRes = live ? Object.values(q.res).reduce((t, n) => t + n, 0) : 0;
     // «📍 Schiera da solo» (prima della battaglia, non nell'Assedio)
-    const ready = dep && !(DM.isSiege && DM.isSiege(G)) ? `<div class="item"><div class="what"><b>📍 Schiera da solo</b><div><small>Le truppe della riserva vanno nella tua zona di partenza: davanti chi combatte, dietro chi tira e chi cura.</small></div></div><button type="button" class="playonly${inRes ? ' go' : ''}" data-act="batauto"${live && inRes ? '' : ' disabled'}>Schiera</button></div>` : '';
-    $('shop').innerHTML = ready + '<h4>Truppe</h4>' + keys.map(k => {
+    const ready = dep && !(DM.isSiege && DM.isSiege(G)) ? `<div class="item"><span class="pic" aria-hidden="true">📍</span><div class="what"><b>Schiera da solo</b><div><small>Le truppe della riserva vanno nella tua zona di partenza: davanti chi combatte, dietro chi tira e chi cura.</small></div></div><button type="button" class="playonly${inRes ? ' go' : ''}" data-act="batauto"${live && inRes ? '' : ' disabled'}>Schiera</button></div>` : '';
+    $('shop').innerHTML = ready + '<h4>Truppe</h4>' + STATKEY + keys.map(k => {
       const pr = DM.battlePrice(k), why = live ? DM.battleBuyError(G, k) : 'non tocca a te', n = live ? q.res[k] || 0 : 0;
-      return `<div class="item${why ? ' no' : ''}"><div class="what"><b>${DM.nameOf(k)}</b><div class="cost">${chip('⚔️ ' + pts(pr), 'gold')}${n ? chip('in riserva ' + n) : ''}</div>${why && live && !/abbastanza/.test(why) ? `<div class="soon">${why}</div>` : ''}</div>` +
+      return `<div class="item${why ? ' no' : ''}">${T[k] ? shopPic(k) : `<span class="pic" aria-hidden="true">${resIcon(k)}</span>`}<div class="what"><b>${DM.nameOf(k)}</b>${shopStats(k)}<div class="cost">${chip('⚔️ ' + pts(pr), 'gold')}${n ? chip('in riserva ' + n) : ''}</div>${why && live && !/abbastanza/.test(why) ? `<div class="soon">${why}</div>` : ''}</div><div class="btns">` +
         (dep && n ? `<button type="button" class="playonly" data-act="batsell" data-arg="${k}" aria-label="Ridai indietro ${DM.nameOf(k)}">−</button>` : '') +
-        `<button type="button" class="playonly${why ? '' : ' go'}" data-act="batbuy" data-arg="${k}">Compra</button></div>`;
+        `<button type="button" class="playonly${why ? '' : ' go'}" data-act="batbuy" data-arg="${k}">Compra</button></div></div>`;
     }).join('');
   }
 
@@ -798,6 +799,32 @@
       (mine && !ms.some(owned) ? '<small>In questo edificio non ci sono materiali da vendere.</small>' : '') + order.map(card).join('');
   }
 
+  // il disegno di ogni cosa nel Negozio: le truppe col colore di chi compra, il resto con la sua icona
+  const pics = new Map();
+  function shopPic(k) {
+    if (!T[k]) return `<span class="pic" aria-hidden="true">${DM.POTIONS[k] ? '🧪' : k === 'bomba' || k === 'superbomba' ? bombIco(k === 'superbomba') : k.startsWith('upg_') ? '🔧' : resIcon(k)}</span>`;
+    const o = viewer(), col = pcol(o >= 0 ? o : G.p), key = [DM.mode, G.regni ? 1 : 0, k, col].join('|');
+    if (!pics.has(key)) {
+      if (pics.size > 120) pics.clear();   // (il colore Aurora cambia di continuo)
+      const cv = document.createElement('canvas'); cv.width = cv.height = 96;
+      troopDisc(cv, k, col); pics.set(key, cv.toDataURL());
+    }
+    return `<img class="pic" src="${pics.get(key)}" alt="">`;
+  }
+  // una truppa nel suo cerchio colorato, come sulla mappa (Riserva e Negozio)
+  function troopDisc(cv, k, col) {
+    const c = cv.getContext('2d'); c.scale(cv.width / 2, cv.width / 2);
+    c.fillStyle = col; c.beginPath(); c.arc(1, 1, .94, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = .09; c.stroke();
+    DM.drawTroopIcon(c, k, 1, 1, .62, '', col);
+  }
+  // vita, danno, gittata e velocità: quello che serve per scegliere
+  function shopStats(k) {
+    const t = T[k];
+    if (!t || (DM.troopHint && DM.troopHint(G, k))) return '';
+    const cm = n => String(Math.round(n * 100) / 100).replace('.', ',') + ' cm', v = t.land ? t.land.P : t.air || t.sea;
+    return `<div class="stats"><span title="vita">❤️ ${DM.fmtN(t.hp)}</span>${t.dmg > 0 ? `<span title="danno">⚔️ ${DM.fmtN(t.dmg)}</span><span title="gittata">🎯 ${cm(t.range)}</span>` : ''}${v ? `<span title="velocità">🦶 ${cm(v)}</span>` : ''}</div>`;
+  }
+  const STATKEY = '<div class="statkey"><span>❤️ vita</span><span>⚔️ danno</span><span>🎯 gittata</span><span>🦶 velocità</span></div>';
   // Negozio: tutto quello che si compra, con il costo; più chiaro quello che qui non si può comprare
   const SHOP = [['Truppe', ['S', 'N', 'E', 'T', 'U', 'C', 'X', 'A']], ['Edifici (vanno nella riserva)', ['acc', 'citta', 'porto', 'aer', 'col', 'min', 'grotta', 'dep', 'staz', 'mins']],
     ['Difese (vanno nella riserva)', ['mina', 'muro']],
@@ -819,9 +846,9 @@
   function shop(s) {
     const cl = DM.isClassic() || (DM.isZombie && DM.isZombie());
     $('shop').innerHTML = (s && s.o === G.p ? '' : '<small>Tocca un tuo edificio sulla mappa per comprare' + (cl ? '.' : ' con quello che contiene.') + '</small>') +
-      SHOP.map(([title, ks]) => [title, (title === 'Pozioni' ? Object.keys(DM.POTIONS) : title === 'Truppe' ? (DM.troopKeys ? DM.troopKeys(G) : DM.TROOP_KEYS).split('') : ks).filter(k => DM.COST[k] && !(DM.banned && DM.banned(G, k)))]).filter(([, ks]) => ks.length).map(([title, ks]) => `<h4>${title}</h4>` + ks.map(k => {
+      SHOP.map(([title, ks]) => [title, (title === 'Pozioni' ? Object.keys(DM.POTIONS) : title === 'Truppe' ? (DM.troopKeys ? DM.troopKeys(G) : DM.TROOP_KEYS).split('') : ks).filter(k => DM.COST[k] && !(DM.banned && DM.banned(G, k)))]).filter(([, ks]) => ks.length).map(([title, ks]) => `<h4>${title}</h4>` + (title === 'Truppe' ? STATKEY : '') + ks.map(k => {
         const ok = canBuyHere(s, k), later = DM.invented && !DM.invented(G, k) ? DM.inventRound(G, k) : null;
-        return `<div class="item${ok ? '' : ' no'}${later ? ' later' : ''}"><div class="what"><b>${k === 'upg_ponte' ? 'Miglioramento ponte (1 cm al liv. 2)' : k === 'upg_mina' ? 'Miglioramento mina (colpisce anche ' + (DM.planeEra && DM.planeEra(G) ? 'gli Aerei)' : 'gli Elicotteri)') : k === 'upg_muro' ? DM.UPG_PACK.upg_muro + ' miglioramenti di muro (+vita e congelamento)' : k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k)}</b>${DM.troopHint && DM.troopHint(G, k) ? '<small class="thint">' + DM.troopHint(G, k) + '</small>' : ''}<div class="cost">${DM.costOf(G, k, s).map(costChips).join('<small class="or">oppure</small>')}${DM.costOf(G, k, s) !== DM.COST[k] ? chip('☄️ metà prezzo', 'gold') : ''}</div>${later ? `<div class="soon">⏳ Non ancora inventato: ${later.far ? 'arriva solo nel ' + later.year : 'arriva al giro ' + later.r + ' (' + later.date + ')'}</div>` : ''}</div>` +
+        return `<div class="item${ok ? '' : ' no'}${later ? ' later' : ''}">${shopPic(k)}<div class="what"><b>${k === 'upg_ponte' ? 'Miglioramento ponte (1 cm al liv. 2)' : k === 'upg_mina' ? 'Miglioramento mina (colpisce anche ' + (DM.planeEra && DM.planeEra(G) ? 'gli Aerei)' : 'gli Elicotteri)') : k === 'upg_muro' ? DM.UPG_PACK.upg_muro + ' miglioramenti di muro (+vita e congelamento)' : k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k)}</b>${DM.troopHint && DM.troopHint(G, k) ? '<small class="thint">' + DM.troopHint(G, k) + '</small>' : ''}${shopStats(k)}<div class="cost">${DM.costOf(G, k, s).map(costChips).join('<small class="or">oppure</small>')}${DM.costOf(G, k, s) !== DM.COST[k] ? chip('☄️ metà prezzo', 'gold') : ''}</div>${later ? `<div class="soon">⏳ Non ancora inventato: ${later.far ? 'arriva solo nel ' + later.year : 'arriva al giro ' + later.r + ' (' + later.date + ')'}</div>` : ''}</div>` +
           `<button type="button" class="playonly${ok ? ' go' : ''}" data-act="buyk" data-arg="${k}">Compra</button></div>`;
       }).join('')).join('');
   }
@@ -922,11 +949,16 @@
       (A ? `<div class="ctr"><span class="ctc"><i>🔥</i><b><s style="width:${A.v}%;background:${A.col}"></s></b> <small>Rabbia ${A.v}${A.red ? ' · <b class="warn">alta</b>' : ''}</small></span><small class="why">${A.why.join(' · ')}</small></div>` : '') + rivLine(s, 'div class="rivl"') +
       (DM.cityHas(G, s, 'patibolo') ? `<small class="why">⚖️ ${DM.justiceOn(G, s) ? 'Giustizia fatta: si rifà dal giro ' + (s.gj + DM.CT.justice.giri) : 'Giustizia pronta (bottone nel fumetto della città)'}</small>` : '') + '</div>';
   }
+  // la vita a colpo d'occhio, sotto il nome: verde, arancione sotto il 60%, rossa sotto il 30%
+  function lifeBar(hp, max) {
+    const p = Math.max(0, Math.min(1, hp / (max || 1)));
+    return `<span class="life${p < .3 ? ' low' : p < .6 ? ' mid' : ''}" aria-hidden="true"><i style="width:${Math.max(p > 0 ? 3 : 0, Math.round(p * 100))}%"></i></span>`;
+  }
   // Fumetto sopra l'edificio scelto: cosa c'è dentro
   function bubbleHTML(s) {
     const out = invChips(DM.purse(G, s)), main = DM.purseSite(G, s), inside = G.units.filter(u => u.o === s.o && !u.carried && Math.hypot(u.x - s.x, u.y - s.y) <= .3);
     const inner = G.sites.filter(z => z.par === s.id);
-    return `<div class="bt"><b style="color:${pcol(s.o)}">${s.name ? esc(s.name) + ' <small>· ' + DM.nameOf(s.k) + '</small>' : DM.nameOf(s.k)}</b><small>❤ ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}</small></div>` +
+    return `<div class="bt"><b style="color:${pcol(s.o)}">${s.name ? esc(s.name) + ' <small>· ' + DM.nameOf(s.k) + '</small>' : DM.nameOf(s.k)}</b><small>❤ ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}</small></div>` + lifeBar(s.hp, DM.maxHp(s)) +
       `<div class="bc">${out.join('') || chip('vuoto', 'empty')}</div>` +
       (main !== s ? `<div class="bi">💰 Cassa ${main.name ? "di " + esc(main.name) : "della " + DM.nameOf(main.k)}</div>` : '') +
       (inside.length ? `<div class="bi">🪖 ${DM.composition([...new Set(inside.flatMap(u => DM.armyOf(G, u)))])}</div>` : '') +
@@ -998,7 +1030,7 @@
     if (G.bat && G.bat.siege && DM.siegeChip && DM.siegeChip(G, u)) c.push(chip(DM.siegeChip(G, u)));   // 🧪 Assedio: sulla torre, sulla scala
     if (G.bat && G.bat.hist && DM.histChip && DM.histChip(G, u)) c.push(chip(DM.histChip(G, u)));   // 🧪 Battaglie storiche (Gerusalemme: la torre che brucia)
     if (u.o !== G.p) c.push(chip(G.names[u.o]));
-    const head = `<div class="bt"><b style="color:${pcol(u.o)}">${u.g ? 'Esercito ' + u.an : DM.trName(u.t, u.o)}</b><small>${u.g ? DM.armyPts(A) + '/100 punti' : '❤ ' + DM.fmtN(u.hp) + '/' + DM.fmtN(u.mx || t.hp)}</small></div>`;
+    const head = `<div class="bt"><b style="color:${pcol(u.o)}">${u.g ? 'Esercito ' + u.an : DM.trName(u.t, u.o)}</b><small>${u.g ? DM.armyPts(A) + '/100 punti' : '❤ ' + DM.fmtN(u.hp) + '/' + DM.fmtN(u.mx || t.hp)}</small></div>` + (u.g ? '' : lifeBar(u.hp, u.mx || t.hp));
     let h = head + `<div class="bc bs">${c.join('')}</div>`;
     if (!mine) return h + (u.o === G.p ? '' : `<div class="bw">${DM.allied && DM.allied(G, viewer(), u.o) ? '🤝 Truppa di un tuo alleato.' : 'Truppa avversaria · tocca una tua truppa e poi 🎯 Spara per colpirla.'}</div>`);
     const a = (act, ico, label, cls, arg) => `<button type="button" class="${cls || ''}" data-act="${act}"${arg !== undefined ? ` data-arg="${arg}"` : ''}><b>${ico}</b>${label}</button>`;
@@ -1086,11 +1118,7 @@
     const sec = (t, ks) => ks.length ? `<h4>${t}</h4><div class="rgrid">${ks.map(k => resTile(k, r[k])).join('')}</div>` : '';
     box.innerHTML = (ui.spawn ? '<button type="button" class="rdesel" data-res="">✕ Deseleziona ' + (T[ui.spawn] ? DM.nameOf(ui.spawn) : resIcon(ui.spawn) + ' ' + (ui.spawn === 'muro' ? 'il muro' : ui.spawn.startsWith('ponte') ? 'il ponte' : DM.nameOf(ui.spawn))) + '</button>' : '') +
       sec('Truppe', tr) + sec('Edifici', bld) + sec(def.includes('mina') ? 'Ponti, mura e mine' : 'Ponti e mura', def) || '<small>La riserva è vuota.</small>';
-    box.querySelectorAll('canvas[data-t]').forEach(cv => {
-      const c = cv.getContext('2d'); c.scale(46, 46);
-      c.fillStyle = col; c.beginPath(); c.arc(1, 1, .96, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = .08; c.stroke();
-      DM.drawTroopIcon(c, cv.dataset.t, 1, 1, .62, '', col);
-    });
+    box.querySelectorAll('canvas[data-t]').forEach(cv => troopDisc(cv, cv.dataset.t, col));
   }
   function openRes(open) {
     const sh = $('resSheet');
@@ -1875,6 +1903,7 @@
     if (text === lastAuto) return;
     lastAuto = text;
     ui.autoOk = DM.Slots.put(ui.slot, text);
+    DM.MiniMap.shot(G, ui.slot);
   }
   function savesPanel() {
     if (online()) { $('saveT').innerHTML = goalBox() + '<small>Partita online: per ora non si salva nel telefono.</small>' + row(btn('download', 'Scarica file')); return; }
@@ -1908,7 +1937,7 @@
     draw(); focus();
   };
   DM.leaveGame = function () {
-    if (DM.Tutorial) DM.Tutorial.stop(); botSeq++; botBusy = false; DM.FX.quick = false; DM.FX.stopAll(); if (G) autosave();
+    if (DM.Tutorial) DM.Tutorial.stop(); botSeq++; botBusy = false; DM.FX.quick = false; DM.FX.stopAll(); if (G) { autosave(); DM.MiniMap.shot(G, ui.slot, true); }
     if (online()) { DM.Online.leave(true); DM.Online.status = ''; }
   };
   // online: arriva la partita dopo la mossa di un altro telefono. Le animazioni nascono dal confronto con la partita di prima.

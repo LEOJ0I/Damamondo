@@ -1006,7 +1006,7 @@
     if (!FX.on) return;
     const b = $('banner');
     if (!b) return;
-    b.innerHTML = `<span style="color:${col}">Turno di ${name}</span><small>Giro ${round}</small>`;
+    b.innerHTML = `<span style="--c:${col}">Turno di ${name}</span><small>Giro ${round}</small>`;
     b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
   }
 
