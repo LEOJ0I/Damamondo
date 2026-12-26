@@ -900,6 +900,7 @@
           }
         }
         if (AS && Array.isArray(goal) && AS.bad(A, goal[0], goal[1])) goal = null;   // non si comincia un assedio che non conviene
+        if (goal && SG && SG.lead === u.id) score += 30;   // 🧪 Assedio: chi apre l'ingorgo passa per primo
         if (goal && (!best || score + rnd() > best.score)) best = { u, goal, score: score + rnd(), march: isMarch };
       }
       if (!best) break;
@@ -948,6 +949,7 @@
       }
       if (!moved) DM.armyOf(G, u).forEach(v => skip.add(v.id));
     }
+    if (SG && o === SG.att && !G.bat.hist) yield* unjam(skip);
     // 9) di nuovo cure, arrembaggi e spari, con chi si è avvicinato
     yield* mount();
     if (G.bat && G.bat.siege && DM.siegeBotActs) for (const z of DM.siegeBotActs(G, o)) yield say({ msg: z.msg }, 'act', [z.x, z.y]);   // 🧪 Assedio: torri, scale, torre d'assedio
@@ -1131,6 +1133,29 @@
     }
     // 🧪 Assedio: la cavalleria (corre, combatte corpo a corpo)
     function isCav(t) { return DM.isCavalry(t); }
+    // 🧪 Assedio, chi attacca: l'ingorgo. Le macchine sono lente e larghe: strette davanti a un ponte non passava più nessuna, fino alla fine.
+    // La più avanti (la strada più corta) ha la precedenza: chi le sta in mezzo si sposta di lato, e al turno dopo si muove per prima (SG.lead)
+    function* unjam(skip) {
+      const slow = v => T[v.t].kind === 'land' && (T[v.t].siege || T[v.t].siegeTower), stuck = own().filter(v => slow(v) && !v.m && !v.carried && skip.has(v.id));
+      delete SG.lead;
+      if (!stuck.length || G.moved >= DM.moveLimit(G.round)) return;
+      const way = v => { const g = T[v.t].siege ? siegeGoal(v, DM.stat(G, v)) : DM.siegeBotGoal(G, v); return !g ? null : g.goal ? g.goal() : g.p ? pathTo(v, g.p, g.keep) : g.at || null; };
+      const w0 = siegeTarget(stuck[0], true), an = Math.atan2(w0.y - SG.cy, w0.x - SG.cx), F = field(G, stuck[0].t, o, w0.x + Math.cos(an) * 1.5, w0.y + Math.sin(an) * 1.5);
+      const far = v => { let b = Infinity; for (const [x, y] of [[v.x, v.y]].concat(ring(v.x, v.y, .5, .5, 1, 8))) b = Math.min(b, F.dist[F.cellOf(x, y)]); return b; };
+      for (const u of stuck.map(u => ({ u, d: far(u) })).sort((a, b) => a.d - b.d).map(z => z.u)) {
+        const g = way(u);
+        if (!g || Math.hypot(g[0] - u.x, g[1] - u.y) < .2) continue;
+        SG.lead = u.id;
+        const a = Math.atan2(g[1] - u.y, g[0] - u.x), end = { x1: u.x, y1: u.y, x2: u.x + Math.cos(a) * 1.3, y2: u.y + Math.sin(a) * 1.3 };
+        const room = v => DM.segD(v.x, v.y, end) - (DM.footprint(u.t) + DM.footprint(v.t)) / 2;
+        for (const v of own().filter(v => v !== u && !v.m && !v.carried && T[v.t].kind === 'land' && room(v) < .1).sort((x, y) => room(x) - room(y))) {
+          const n = DM.baseSpeed(G, v.t, v.x, v.y, o), P = ring(v.x, v.y, Math.min(1, n * .95), Math.min(1, n * .95), 1, 12).filter(([x, y]) => land(G, x, y)).map(([x, y]) => ({ x, y, r: room({ t: v.t, x, y }) })).filter(p => p.r > room(v) + .05).sort((x, y) => y.r - x.r);
+          for (const p of P.slice(0, 5)) if ((r = attempt(G, () => DM.moveUnit(G, v, p.x, p.y)))) { yield say(r, 'act', [p.x, p.y]); break; }
+        }
+        if ((r = attempt(G, () => DM.moveUnit(G, u, g[0], g[1])))) yield say(r, 'act', g);
+        return;
+      }
+    }
     // 🧪 Assedio, chi attacca: dove sta chi scorta le macchine finché le mura sono chiuse. Ognuno ha la sua macchina e il suo posto
     // di fianco (così non stanno tutti ammucchiati); chi corre sta 2,5 cm più indietro. Con la strada aperta (o senza macchine): null
     function escortPoint(u) {
@@ -1276,7 +1301,9 @@
     }
     function* shootAll() {
       const seen = new Set();
-      for (const u of own()) {
+      // 🧪 Assedio, chi attacca: senza macchine da guerra (o nel moderno, dove non ci sono) le mura le aprono tutti; prima chi fa più danno
+      const SA = G.bat && G.bat.siege && o === G.bat.siege.att && !G.bat.hist && (G.bat.siege.now || !own().some(v => T[v.t].siege && !v.carried)) ? G.bat.siege : null;
+      for (const u of SA ? own().slice().sort((a, b) => T[b.t].dmg - T[a.t].dmg) : own()) {
         if (G.shots >= DM.shotLimit(G.round)) return;
         const key = u.g ? 'g' + u.g : 'u' + u.id;
         if (seen.has(key)) continue; seen.add(key);
@@ -1286,7 +1313,10 @@
           .concat(G.sites.filter(s => foe(s) && !s.par && razeOk(s) && dist(s, u) <= R).sort((a, b) => a.hp - b.hp));
         if (NV) NV.aim(A, E);
         // le mura: chi combatte corpo a corpo e le macchine da assedio prima aprono un varco nel muro tra loro e la città nemica più vicina
-        const breach = wallToBreach(u, A, R);
+        const breach = wallToBreach(u, A, R, !!SA);
+        const late = SA && breach && !T[u.t].melee && T[u.t].dmg < 1000 && E.some(e => e.t);   // chi fa poco danno alle mura prima spara ai nemici a tiro
+        if (late) E.push(breach);
+        else
         if (breach && !(G.bat && G.bat.hist && E.some(e => e.t) && !(G.bat.siege && G.bat.siege.guns && T[u.t].siege))) E.unshift(breach);   // (🧪 Battaglie storiche: prima i nemici a tiro, poi il muro; a Costantinopoli i cannoni tirano prima alle mura)
         if (G.bat && G.bat.siege && T[u.t].siege) E.sort((a, b) => (b.k ? 1 : 0) - (a.k ? 1 : 0));   // 🧪 Assedio: le macchine prima la città (se è a tiro), poi le mura
         if (G.bat && T[u.t].area && DM.areaHits && !breach) { const n = new Map(); E.forEach(e => { if (e.t && !e.k) n.set(e, DM.areaHits(G, u, e).length); }); E.sort((a, b) => (n.get(b) || 0) - (n.get(a) || 0)); }   // 🧪 il danno ad area: dove ci sono più nemici vicini
@@ -1303,8 +1333,8 @@
     }
     // il muro nemico da abbattere: sta tra l'esercito e la città nemica più vicina (entro 8 cm), è a tiro,
     // e nell'esercito c'è chi combatte corpo a corpo o una macchina da assedio (chi tira da lontano spara comunque oltre il muro)
-    function wallToBreach(u, A, R) {
-      if (!DM.wallBetween || !A.some(v => T[v.t].kind === 'land' && (T[v.t].melee || T[v.t].siege))) return null;
+    function wallToBreach(u, A, R, all) {   // (all: nell'Assedio, anche chi tira da lontano)
+      if (!DM.wallBetween || !A.some(v => T[v.t].kind === 'land' && (T[v.t].melee || T[v.t].siege || (all && T[v.t].dmg > 0)))) return null;
       if (G.bat && G.bat.siege) {   // 🧪 Assedio: il pezzo a tiro (prima le porte, poi il più rovinato), finché le mura chiudono la strada alla città
         const city = DM.siegeCity(G);
         if (!city || !DM.wallBetween(G, o, u.x, u.y, city.x, city.y)) return null;

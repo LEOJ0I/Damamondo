@@ -787,8 +787,7 @@ test('bot: si sceglie nel menu, gioca da solo il suo turno, poi tocca di nuovo a
   await page.waitForFunction(() => DM.game.p === 0 && !DM.botRunning(), null, { timeout: 60000 });
   // si esce al menu mentre gioca un bot: rientrando, il bot finisce il suo turno
   await page.click('#end');
-  await page.waitForFunction(() => DM.game.p === 1);
-  await page.click('#toMenu');
+  await page.waitForFunction(() => DM.game.p === 1 && (document.querySelector('#toMenu').click(), true));   // subito: con «Più veloce» il turno del bot dura un attimo
   await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
   await page.locator('.card.slot', { hasText: 'tocca a Ammiraglia Blu' }).first().locator('[data-m=continua]').click();
   await page.waitForFunction(() => DM.game.p === 0 && !DM.botRunning(), null, { timeout: 60000 });
@@ -806,6 +805,11 @@ test('partita di soli bot: pausa, si toccano truppe ed edifici di tutti (solo da
   await page.fill('#seed', '7'); await noEvents(); await page.click('[data-m=inizia]');
   // i bot preparano e giocano da soli; la pausa c'è solo perché giocano tutti bot
   await page.waitForFunction(() => DM.game && DM.game.np === 2 && DM.game.bots && DM.game.bots[0] && DM.game.bots[1] && DM.game.phase === 'play' && DM.game.units.length > 3, null, { timeout: 30000 });
+  // mentre i bot giocano il messaggio cambia, ma il pulsante resta lo stesso (rifatto a ogni mossa, un tocco poteva andare perso)
+  assert.equal(await ev(() => new Promise(r => {
+    const f = document.querySelector('#info'), b = f.querySelector('[data-act=botpause]'), t0 = Date.now(), seen = new Set();
+    const id = setInterval(() => { seen.add(f.textContent); if (seen.size < 4 && Date.now() - t0 < 15000) return; clearInterval(id); r(seen.size >= 4 && b === f.querySelector('[data-act=botpause]')); }, 50);
+  })), true, 'il pulsante Pausa non viene rifatto');
   await page.locator('#info button', { hasText: 'Pausa' }).click();
   assert.match(await info(), /Partita in pausa/);
   const snap = () => ev(() => DM.serialize(DM.game).replace(/"saved":\d+/, ''));
@@ -1854,7 +1858,7 @@ test('🧪 multiplayer: Assedio online, in due: il capo attacca, l’amico difen
   const code = await A.locator('.roomcode').innerText();
   await B.fill('#mcode', code); await B.click('[data-m=mentra]'); await B.waitForSelector('.roomcode');
   await A.click('[data-m=mnp][data-arg="3"]');
-  assert.ok(await A.locator('[data-m=mbat][data-arg="gt=assedio"]').isDisabled(), 'in Damamondo niente Assedio');
+  assert.ok(await A.locator('[data-m=mbat][data-arg="gt=assedio"]').isEnabled(), 'anche in Damamondo (l’Assedio moderno)');
   await A.click('[data-m=mmode][data-arg=medioevo]');
   await A.click('[data-m=mbat][data-arg="gt=assedio"]');
   await until(B, /La città è già circondata/);
@@ -2298,14 +2302,14 @@ test('multiplayer, scenari: ognuno sceglie il suo stato, gli altri sono bot del 
   await ctx2.close();
 });
 
-test('🧪 Assedio (Laboratorio): solo nelle epoche antiche; chi difende (bot) si schiera dentro le mura, chi attacca sceglie il lato', async () => {
+test('🧪 Assedio (Laboratorio): nel Medioevo; chi difende (bot) si schiera dentro le mura, chi attacca sceglie il lato', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx.addInitScript(() => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); } catch (e) {} });
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message));
   await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
   for (const m of ['gioca', 'locale', 'nuova']) await p.click(`[data-m=${m}]`);
-  assert.ok(await p.locator('[data-m=gtype][data-arg=assedio]').isDisabled(), 'in Damamondo niente Assedio');
+  assert.ok(await p.locator('[data-m=gtype][data-arg=assedio]').isEnabled(), 'anche in Damamondo (l’Assedio moderno)');
   await p.click('[data-m=epoch][data-arg=medioevo]');
   await p.click('[data-m=gtype][data-arg=assedio]');
   assert.equal(await p.locator('[data-m=np]').count(), 1, 'solo in due');
@@ -3147,6 +3151,38 @@ test('🧪 👑 Regni: 🤝 le alleanze coi bot: chiede qualcosa in cambio, si a
   assert.deepEqual(errs, []);
   await ctx.close();
 });
+test('🧪 Assedio moderno: da «Nuova partita» in Damamondo; barriere, posti di blocco, bunker, un Soldato nel bunker', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  for (const m of ['gioca', 'locale', 'nuova']) await p.click(`[data-m=${m}]`);
+  await p.click('[data-m=gtype][data-arg=assedio]');
+  assert.match(await p.locator('#menuBody').innerText(), /barriere di cemento, posti di blocco e bunker[\s\S]*città larga circa 9 cm/);
+  await p.click('[data-m=bsize][data-arg=grande]'); assert.match(await p.locator('#menuBody').innerText(), /chi difende 100 .*75 giri/); await shot('assedio-moderno-menu', p);
+  await p.click('[data-m=bsize][data-arg=piccola]');
+  await p.click('[data-m=who][data-arg^="0:"]:has-text("Bot")'); await p.fill('#seed', '10'); await p.click('[data-m=inizia]');
+  await p.waitForFunction(() => DM.game && DM.game.bat && DM.game.bat.siege && DM.game.p === 1 && !document.getElementById('game').hidden, null, { timeout: 30000 });
+  assert.ok(await p.evaluate(() => DM.siegeNow(DM.game)));
+  assert.match(await p.locator('#info').innerText(), /La città è in pianura: intorno alle barriere/);
+  const see = async (x, y, z) => { await p.evaluate(([x, y, z]) => { if (z) { DM.ui.Z = z; DM.redraw(); } const v = document.getElementById('vp'), Z = DM.ui.Z, c = document.getElementById('c'); v.scrollLeft = c.offsetLeft + x * Z - v.clientWidth / 2; v.scrollTop = c.offsetTop + y * Z - v.clientHeight * .36; }, [x, y, z]); await p.waitForTimeout(250); };
+  const tap = async (x, y) => { await see(x, y); const Z = await p.evaluate(() => DM.ui.Z), b = await p.locator('#c').boundingBox(); await p.touchscreen.tap(b.x + x * Z, b.y + y * Z); await p.waitForTimeout(200); };
+  const [B, W] = await p.evaluate(() => { const G = DM.game, f = q => { const w = G.walls.filter(q)[0]; return [w.x, w.y]; }; DM.battleBuy(G, 'S'); DM.redraw(); return [f(w => w.tower), f(w => !w.gate && !w.tower)]; });
+  await tap(...W); assert.match(await p.locator('#info').innerText(), /Barriera · vita 3\.000\/3\.000[\s\S]*Fai un bunker qui \(3 punti\)/);
+  await p.click('#spT'); await p.click('#resSheet [data-res=S]'); await tap(...B);
+  assert.match(await p.locator('#info').innerText(), /schierato nel bunker/);
+  // una vista di tutto: qualche pezzo rovinato e una breccia, i Carrarmati e l'Elicottero di chi attacca
+  await p.evaluate(() => {
+    const G = DM.game, S = G.bat.siege; G.bat.dep = false; DM.ui.sel = DM.ui.selW = DM.ui.spawn = null; G.p = 1; DM.ui.msg = '';
+    const far = G.walls.slice().sort((a, b) => a.x - b.x), k = far.filter(w => !w.gate && !w.tower); G.walls = G.walls.filter(w => w !== k[0] && w !== k[1]); k[2].hp = 600; k[3].hp = 1300;
+    const x = S.cx - DM.siegeRho(S, Math.PI) - 1.6; DM.addUnit(G, 'T', 0, x, S.cy - 1); DM.addUnit(G, 'T', 0, x - .3, S.cy + .6); DM.addUnit(G, 'E', 0, S.cx - 2, S.cy - 2.6); [0, 1, 2].forEach(i => DM.addUnit(G, 'S', 1, S.cx - 1.5 + i * .7, S.cy + 1.5)); DM.redraw();
+  });
+  const C = await p.evaluate(() => [DM.game.bat.siege.cx, DM.game.bat.siege.cy]); await see(C[0], C[1], 30); await shot('assedio-moderno', p);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
 test('🧪 Battaglia: 🥾 la marcia, 20 Moschettieri lontani dai nemici si muovono con 2 mosse', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);

@@ -34,6 +34,37 @@
 
   // ---------- macerie, monconi e crepe (ferme, sulla mappa) ----------
   const STONE = ['#8d7f70', '#9a8a78', '#7a6c5d', '#a99a87', '#6b5e51'];
+  const CEMENT = ['#a9adb0', '#bfc3c5', '#8e9396', '#cdd0d1', '#777c80'];
+  // ---------- l'Assedio moderno: un pezzo di barriera, un posto di blocco, un bunker ----------
+  DM.siegeNowPiece = function (cx, w, col) {
+    const dx = w.x2 - w.x1, dy = w.y2 - w.y1, L = Math.hypot(dx, dy) || 1;
+    cx.save(); cx.translate(w.x, w.y); cx.rotate(Math.atan2(dy, dx)); cx.lineJoin = 'round'; cx.lineCap = 'butt';
+    const box = (x, y, a, b, f, s, lw) => { cx.fillStyle = f; cx.fillRect(x, y, a, b); if (s) { cx.strokeStyle = s; cx.lineWidth = lw || .04; cx.strokeRect(x, y, a, b); } };
+    if (w.gate) {   // il posto di blocco: la strada, le due garitte e la sbarra a strisce
+      box(-L / 2, -.2, L, .4, '#5b5f63');
+      cx.strokeStyle = '#e8e8e0'; cx.lineWidth = .035; cx.setLineDash([.1, .08]); cx.beginPath(); cx.moveTo(0, -.2); cx.lineTo(0, .2); cx.stroke(); cx.setLineDash([]);
+      const n = 6, a = L - .3, h = .12;
+      for (let i = 0; i < n; i++) box(-a / 2 + i * a / n, -h / 2, a / n, h, i % 2 ? '#f4f4f0' : '#d3372f');
+      cx.strokeStyle = '#2c2c2c'; cx.lineWidth = .035; cx.strokeRect(-a / 2, -h / 2, a, h);
+      [-1, 1].forEach(s => { const x = s * (L / 2 - .1) - .12; box(x, -.17, .24, .34, '#c9ccce', '#33373a', .04); box(x + .05, -.12, .14, .24, col); });
+    } else if (w.tower) {   // il bunker: cemento spesso con gli angoli smussati, la feritoia e il tetto col colore del giocatore
+      cx.strokeStyle = '#33373a'; cx.lineWidth = .3; cx.beginPath(); cx.moveTo(-L / 2, 0); cx.lineTo(L / 2, 0); cx.stroke(); cx.strokeStyle = '#a9adb0'; cx.lineWidth = .2; cx.stroke();
+      const oct = r => { const c = r * .42; cx.beginPath(); [[-r, -c], [-c, -r], [c, -r], [r, -c], [r, c], [c, r], [-c, r], [-r, c]].forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.closePath(); };
+      cx.fillStyle = 'rgba(0,0,0,.22)'; cx.save(); cx.translate(.05, .06); oct(.42); cx.fill(); cx.restore();
+      oct(.4); cx.fillStyle = '#8e9396'; cx.fill(); cx.strokeStyle = '#33373a'; cx.lineWidth = .06; cx.stroke();
+      oct(.27); cx.fillStyle = '#b9bdc0'; cx.fill(); cx.strokeStyle = '#6d7276'; cx.lineWidth = .03; cx.stroke();
+      [-.36, .29].forEach(y => box(-.15, y, .3, .07, '#16181a'));   // le feritoie, dentro e fuori
+      cx.fillStyle = col; cx.beginPath(); cx.arc(0, 0, .11, 0, TAU); cx.fill(); cx.strokeStyle = '#33373a'; cx.lineWidth = .03; cx.stroke();
+    } else {   // la barriera: due blocchi di cemento con la giuntura, il bordo in luce e la striscia del giocatore
+      const m = .02, b = L / 2;
+      [-1, 0].forEach(k => {
+        const x = k * b + m, a = b - 2 * m;
+        box(x, -.15, a, .3, '#a9adb0', '#4a4f53', .04); box(x + .02, -.05, a - .04, .1, '#d5d8d9');
+      });
+      cx.strokeStyle = col; cx.lineWidth = .06; cx.beginPath(); cx.moveTo(-L / 2, 0); cx.lineTo(L / 2, 0); cx.stroke();
+    }
+    cx.restore();
+  };
   function stone(cx, x, y, r, a, col) {
     cx.fillStyle = col; cx.beginPath();
     for (let k = 0; k < 5; k++) { const b = a + k * TAU / 5, rr = r * (.7 + .3 * hash(x * 31 + y * 17 + k)); k ? cx.lineTo(x + Math.cos(b) * rr, y + Math.sin(b) * rr) : cx.moveTo(x + Math.cos(b) * rr, y + Math.sin(b) * rr); }
@@ -41,7 +72,7 @@
     cx.strokeStyle = 'rgba(40,30,22,.55)'; cx.lineWidth = r * .25; cx.stroke();
   }
   // le macerie di un pezzo crollato: terra bruciata, sassi sparsi, i due monconi, e per la porta le assi spezzate
-  function rubble(cx, p, i) {
+  function rubble(cx, p, i, now) {
     const dx = p.x2 - p.x1, dy = p.y2 - p.y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
     cx.save();
     cx.fillStyle = 'rgba(55,42,30,.25)';   // la terra annerita
@@ -49,7 +80,7 @@
     // i monconi: un pezzetto di muro rotto a ogni estremità, con il bordo seghettato
     [[p.x1, p.y1, 1], [p.x2, p.y2, -1]].forEach(([x, y, s], k) => {
       const l = .14 + .1 * hash(i * 7 + k), ex = x + ux * s * l, ey = y + uy * s * l, j = .06 * s;
-      cx.fillStyle = p.gate ? '#6e5a44' : '#9a8a78'; cx.strokeStyle = '#3d3329'; cx.lineWidth = .04;
+      cx.fillStyle = now ? '#a9adb0' : p.gate ? '#6e5a44' : '#9a8a78'; cx.strokeStyle = now ? '#3f4448' : '#3d3329'; cx.lineWidth = .04;
       cx.beginPath();
       cx.moveTo(x + nx * .14, y + ny * .14); cx.lineTo(ex + nx * .14 - ux * j, ey + ny * .14 - uy * j);
       cx.lineTo(ex + nx * .03 + ux * j, ey + ny * .03 + uy * j); cx.lineTo(ex - nx * .06 - ux * j, ey - ny * .06 - uy * j);
@@ -61,13 +92,17 @@
     for (let k = 0; k < n; k++) {
       const h1 = hash(i * 53 + k), h2 = hash(i * 91 + k * 3), h3 = hash(i * 13 + k * 7);
       const t = .12 + h1 * .76, off = (h2 - .4) * (p.tower ? 1.1 : .8), r = .05 + h3 * (p.tower ? .11 : .08);
-      stone(cx, p.x1 + dx * t + nx * off, p.y1 + dy * t + ny * off, r, h2 * TAU, STONE[(i + k) % STONE.length]);
+      stone(cx, p.x1 + dx * t + nx * off, p.y1 + dy * t + ny * off, r, h2 * TAU, (now ? CEMENT : STONE)[(i + k) % STONE.length]);
+    }
+    if (now && !p.gate) for (let k = 0; k < 4; k++) {   // i ferri del cemento armato, piegati
+      const t = .2 + .2 * k, s = hash(i * 17 + k) - .5, x = p.x1 + dx * t, y = p.y1 + dy * t;
+      cx.strokeStyle = '#7a3f24'; cx.lineWidth = .03; cx.beginPath(); cx.moveTo(x, y); cx.quadraticCurveTo(x + nx * .12, y + ny * .12, x + nx * .2 + ux * s * .3, y + ny * .2 + uy * s * .3); cx.stroke();
     }
     if (p.gate) {   // le assi della porta, spezzate e un po' bruciate
       for (let k = 0; k < 5; k++) {
         const h1 = hash(i * 3 + k * 11), h2 = hash(i * 5 + k * 17), t = .2 + h1 * .6, off = (h2 - .5) * .7, a = Math.atan2(dy, dx) + (h2 - .5) * 2;
         const x = p.x1 + dx * t + nx * off, y = p.y1 + dy * t + ny * off, l = .18 + h1 * .12;
-        cx.strokeStyle = k % 2 ? '#5a3a1a' : '#2e2016'; cx.lineWidth = .06; cx.lineCap = 'round';
+        cx.strokeStyle = now ? (k % 2 ? '#d3372f' : '#f4f4f0') : k % 2 ? '#5a3a1a' : '#2e2016'; cx.lineWidth = .06; cx.lineCap = 'round';
         cx.beginPath(); cx.moveTo(x - Math.cos(a) * l, y - Math.sin(a) * l); cx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); cx.stroke();
       }
     }
@@ -91,7 +126,7 @@
   function damage(cx, w) {
     const f = w.hp / (w.mx || 1);
     if (f >= .75) return;
-    const n = f < .25 ? 3 : f < .5 ? 2 : 1, wood = !!w.gate;
+    const n = f < .25 ? 3 : f < .5 ? 2 : 1, wood = !!w.gate && !w.now;
     for (let k = 0; k < n; k++) crack(cx, w, .18 + .64 * hash(w.id * 7 + k * 13), w.id * 31 + k * 5, wood);
     if (w.tower && f < .5) {   // la torre: una crepa anche sul quadrato
       cx.strokeStyle = '#2a2018'; cx.lineWidth = .03; cx.beginPath(); cx.moveTo(w.x - .3, w.y - .1); cx.lineTo(w.x - .1, w.y); cx.lineTo(w.x - .05, w.y + .18); cx.lineTo(w.x + .08, w.y + .3); cx.stroke();
@@ -100,7 +135,7 @@
       const dx = w.x2 - w.x1, dy = w.y2 - w.y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
       for (let k = 0; k < (f < .25 ? 6 : 3); k++) {
         const t = .15 + .7 * hash(w.id * 19 + k), s = (hash(w.id * 23 + k) < .5 ? -1 : 1) * (.24 + .12 * hash(w.id + k * 5));
-        stone(cx, w.x1 + dx * t + nx * s, w.y1 + dy * t + ny * s, .045 + .03 * hash(w.id * 3 + k), k, wood ? '#6e5a44' : STONE[k % STONE.length]);
+        stone(cx, w.x1 + dx * t + nx * s, w.y1 + dy * t + ny * s, .045 + .03 * hash(w.id * 3 + k), k, w.now ? CEMENT[k % CEMENT.length] : wood ? '#6e5a44' : STONE[k % STONE.length]);
       }
     }
     if (f < .25) {   // manca un pezzo: un morso scuro sul bordo
@@ -185,15 +220,16 @@
   };
   // una scala di legno: due montanti e i pioli, dalla truppa fino in cima al muro
   // (k: quanto è grande, così si vede a ogni ingrandimento; il bordo scuro la stacca dalla pedina)
-  function ladder(cx, x1, y1, x2, y2, k) {
+  function ladder(cx, x1, y1, x2, y2, k, now) {
     const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, wd = k * .3, nx = -uy * wd, ny = ux * wd;
     const rails = () => { cx.beginPath(); cx.moveTo(x1 + nx, y1 + ny); cx.lineTo(x2 + nx, y2 + ny); cx.moveTo(x1 - nx, y1 - ny); cx.lineTo(x2 - nx, y2 - ny); };
     const rungs = () => { cx.beginPath(); for (let d = k * .25; d < L - k * .1; d += k * .32) { const x = x1 + ux * d, y = y1 + uy * d; cx.moveTo(x + nx, y + ny); cx.lineTo(x - nx, y - ny); } };
     cx.lineCap = 'round';
     cx.strokeStyle = 'rgba(0,0,0,.28)'; cx.lineWidth = k * .16; cx.save(); cx.translate(k * .08, k * .08); rails(); cx.stroke(); cx.restore();   // l'ombra
     cx.strokeStyle = '#2e1c0c'; cx.lineWidth = k * .16; rungs(); cx.stroke(); cx.lineWidth = k * .2; rails(); cx.stroke();   // il bordo
-    cx.strokeStyle = '#c08a4a'; cx.lineWidth = k * .09; rungs(); cx.stroke();
-    cx.strokeStyle = '#8a5a2b'; cx.lineWidth = k * .12; rails(); cx.stroke();
+    cx.strokeStyle = now ? '#e3e7ea' : '#c08a4a'; cx.lineWidth = k * .09; rungs(); cx.stroke();
+    cx.strokeStyle = now ? '#b4babf' : '#8a5a2b'; cx.lineWidth = k * .12; rails();   // (nel moderno è di alluminio)
+    cx.stroke();
   }
   // sopra le pedine: la scala appoggiata al muro, dalla truppa (che sale) fino in cima, con la punta dentro le mura
   function ladders(cx, G, px) {
@@ -204,7 +240,7 @@
       if (!w) return;
       const [mx, my] = closest(w, u.x, u.y), a = Math.atan2(my - u.y, mx - u.x), c = Math.cos(a), s = Math.sin(a);
       cx.save(); cx.globalAlpha = .82;
-      ladder(cx, u.x - c * ur * .9, u.y - s * ur * .9, mx + c * Math.max(.5, ur * 1.1), my + s * Math.max(.5, ur * 1.1), ur);
+      ladder(cx, u.x - c * ur * .9, u.y - s * ur * .9, mx + c * Math.max(.5, ur * 1.1), my + s * Math.max(.5, ur * 1.1), ur, S0(G).now);
       cx.restore();
     });
   }
@@ -253,7 +289,7 @@
   // sotto le mura: le macerie delle brecce
   DM.siegeArtUnder = function (cx, G) {
     if (!S0(G)) return;
-    plan(G).forEach((p, i) => { if (!(G.walls || []).some(w => near(w, p))) rubble(cx, p, i); });
+    plan(G).forEach((p, i) => { if (!(G.walls || []).some(w => near(w, p))) rubble(cx, p, i, S0(G).now); });
   };
   // sopra le mura: le crepe; con le animazioni spente anche fuoco, fumo e bandiere (fermi)
   DM.siegeArtOver = function (cx, G, px) {

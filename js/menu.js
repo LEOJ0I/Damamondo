@@ -259,7 +259,7 @@
           batBtn('gt', 'guerra', 'Guerra', bt === 'guerra') + batBtn('gt', 'battaglia', '⚔️ Battaglia', bt === 'battaglia') +
           batBtn('gt', 'assedio', '🏰 Assedio', bt === 'assedio', !(DM.SIEGE_MODES && DM.SIEGE_MODES.includes(R.mode))) + '</span>' +
           (bt === 'battaglia' ? '<small class="sub">Ognuno compra il suo esercito con i punti e lo schiera nella sua zona, senza vedere quello degli altri. Vince chi distrugge tutte le truppe nemiche (o, allo scadere dei giri, chi ne ha di più in campo). Al massimo ' + O.maxNp() + ' giocatori.</small>' :
-            bt === 'assedio' ? '<small class="sub">In due: il Giocatore 1 (' + capo + ') attacca, il Giocatore 2 difende la città con le mura.</small>' : '') + '</div>' +
+            bt === 'assedio' ? '<small class="sub">In due: il Giocatore 1 (' + capo + ') attacca, il Giocatore 2 difende la città ' + (R.mode === 'normale' ? 'con barriere, posti di blocco e bunker' : 'con le mura') + '.</small>' : '') + '</div>' +
         (bt === 'guerra' ? '' : '<div class="card"><b>Grandezza</b><span class="seg wide" role="group" aria-label="Grandezza">' +
           Object.keys(BS).map(k => batBtn('bs', k, BS[k].name, bs === k)).join('') + '</span>' +
           `<small class="sub">${BS[bs].sz === 30 ? '1 foglio' : (BS[bs].sz / 30) ** 2 + ' fogli'} · ${bt === 'assedio' ? 'chi attacca ' + Math.round(BS[bs].pts * (bo.ring ? DM.SIEGE_RING : 1)) + ' punti, chi difende ' + Math.round(BS[bs].pts * DM.siegeDef(bs)) + ' (in pianura ' + Math.round(BS[bs].pts * DM.siegeDef(bs, 'pianura')) + ')' : BS[bs].pts + ' punti a testa'} · ${BS[bs].lim} mosse e ${BS[bs].lim} spari per turno</small></div>`) +
@@ -569,7 +569,7 @@
   const redrawWho = () => { const c = $('whoCard'); if (c) c.innerHTML = whoCard(); };
 
   // ---- 🧪 la Battaglia: tipo di partita e grandezza (solo col Laboratorio, nelle epoche e in Damamondo) ----
-  const isSiege = () => lab() && !regni && gtype === 'assedio' && !!DM.SIEGE_MODES && DM.SIEGE_MODES.includes(mode);   // 🧪 l'Assedio (js/siege.js): solo nelle epoche antiche
+  const isSiege = () => lab() && !regni && gtype === 'assedio' && !!DM.SIEGE_MODES && DM.SIEGE_MODES.includes(mode);   // 🧪 l'Assedio (js/siege.js): in Damamondo (moderno) e nelle epoche antiche
   const isBat = () => isSiege() || (lab() && !regni && gtype === 'battaglia' && DM.BATTLE_MODES && DM.BATTLE_MODES.includes(mode));
   function battleCards() {
     if (!lab() || regni || !DM.BATTLE_MODES || !DM.BATTLE_MODES.includes(mode)) return '';
@@ -577,12 +577,12 @@
     const S = DM.BATTLE_SIZES, z = S[bsize];
     return '<div class="card"><b>🧪 Tipo di partita</b><span class="seg wide" role="group" aria-label="Tipo di partita">' +
       seg('gtype', gtype, [['guerra', 'Guerra'], ['battaglia', '⚔️ Battaglia'], ['assedio', '🏰 Assedio', !(DM.SIEGE_MODES && DM.SIEGE_MODES.includes(mode))]]) + '</span>' +
-      (gtype === 'assedio' ? '<small class="sub">' + (isSiege() ? 'In due: il Giocatore 1 attacca, il Giocatore 2 difende una città con le mura. Chi difende ha meno punti e si schiera dentro le mura; chi attacca sceglie da che lato arrivare e ha le macchine da guerra. Chi attacca vince se tiene la piazza della città per 2 turni o se la distrugge; chi difende, se resiste fino all’ultimo giro.' : 'L’Assedio c’è solo nelle epoche antiche: Antichità, Medioevo e Polvere da sparo.') + '</small>' :
+      (gtype === 'assedio' ? '<small class="sub">' + (isSiege() && mode === 'normale' ? 'In due: il Giocatore 1 attacca, il Giocatore 2 difende una città di oggi, con barriere di cemento, posti di blocco e bunker. Chi difende ha meno punti e si schiera dentro la città; chi attacca sceglie da che lato arrivare. I Carrarmati aprono le barriere e gli Elicotteri ci volano sopra. Chi attacca vince se tiene la piazza con una truppa di terra per 2 turni o se distrugge la città; chi difende, se resiste fino all’ultimo giro.' : isSiege() ? 'In due: il Giocatore 1 attacca, il Giocatore 2 difende una città con le mura. Chi difende ha meno punti e si schiera dentro le mura; chi attacca sceglie da che lato arrivare e ha le macchine da guerra. Chi attacca vince se tiene la piazza della città per 2 turni o se la distrugge; chi difende, se resiste fino all’ultimo giro.' : 'L’Assedio qui non c’è.') + '</small>' :
       gtype === 'battaglia' ? '<small class="sub">Niente città, miniere e soldi: ognuno ha dei punti per comprare il suo esercito e lo schiera nella sua zona di partenza, senza vedere quello degli altri. Vince chi distrugge tutte le truppe nemiche (o, allo scadere dei giri, chi ne ha di più in campo).</small>' :
         '<small class="sub">La partita di sempre: città, miniere, soldi e conquiste.</small>') + '</div>' +
       (isSiege() ? '<div class="card"><b>Grandezza</b><span class="seg wide" role="group" aria-label="Grandezza dell’assedio">' +
         seg('bsize', bsize, Object.keys(S).map(k => [k, S[k].name])) + '</span>' +
-        `<small class="sub">${z.sz === 30 ? '1 foglio' : (z.sz / 30) ** 2 + ' fogli'} (${z.sz} × ${Math.round(z.sz * .7)} cm) · mura larghe circa ${DM.SIEGE[bsize].r * 2} cm · chi attacca ${Math.round(z.pts * (ring ? DM.SIEGE_RING : 1))} punti, chi difende ${Math.round(z.pts * DM.siegeDef(bsize))} (in pianura ${Math.round(z.pts * DM.siegeDef(bsize, 'pianura'))}) · ${z.lim} mosse e ${z.lim} spari per turno · ${DM.SIEGE[bsize].rounds} giri</small></div>` +
+        `<small class="sub">${z.sz === 30 ? '1 foglio' : (z.sz / 30) ** 2 + ' fogli'} (${z.sz} × ${Math.round(z.sz * .7)} cm) · ${mode === 'normale' ? 'città larga' : 'mura larghe'} circa ${DM.SIEGE[bsize].r * 2} cm · chi attacca ${Math.round(z.pts * (ring ? DM.SIEGE_RING : 1))} punti, chi difende ${Math.round(z.pts * DM.siegeDef(bsize))} (in pianura ${Math.round(z.pts * DM.siegeDef(bsize, 'pianura'))}) · ${z.lim} mosse e ${z.lim} spari per turno · ${DM.SIEGE[bsize].rounds} giri</small></div>` +
         '<div class="card"><b>La città è già circondata?</b><span class="seg wide" role="group" aria-label="La città è già circondata">' +
         seg('ring', ring ? 'si' : 'no', [['no', 'No'], ['si', 'Sì']]) + '</span>' +
         `<small class="sub">${ring ? 'Chi attacca si schiera su tutti e quattro i lati, ma ha l’' + Math.round(DM.SIEGE_RING * 100) + '% dei punti.' : 'Chi attacca arriva da un lato solo, che sceglie lui mettendo la prima truppa.'}</small></div>` : '') +
@@ -623,7 +623,7 @@
     if (isBat()) {   // 🧪 la Battaglia: il campo dipende solo dalla grandezza e dal numero
       const raw = $('seed').value.trim(), seed = raw !== '' && isFinite(+raw) ? Math.max(0, Math.floor(+raw)) : Math.floor(Math.random() * 9999) + 1;
       np = Math.min(np, DM.BATTLE_MAX_PLAYERS);
-      if (isSiege()) { np = 2; return startWith({ bat: bsize, sz: DM.BATTLE_SIZES[bsize].sz, mode, siege: true, ring }, seed); }   // 🧪 l'Assedio
+      if (isSiege()) { np = 2; return startWith({ bat: bsize, sz: DM.BATTLE_SIZES[bsize].sz, mode: mode === 'normale' ? undefined : mode, siege: true, ring }, seed); }   // 🧪 l'Assedio
       return startWith({ bat: bsize, sz: DM.BATTLE_SIZES[bsize].sz, mode: mode === 'normale' ? undefined : mode, giri }, seed);
     }
     const cl = mode === 'classico' && DM.Secrets.hasOrig(), zm = mode === 'zombie';

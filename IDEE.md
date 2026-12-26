@@ -55,10 +55,22 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 - FATTO (26 dicembre, deciso insieme): nell'Assedio chi difende ha il 55% nella media e il 50% nella grande (prima 60%; piccola 70%).
   Media, nelle tre epoche: attacco 30, difesa 41 (prima 23-49); l'Antichità resta difficile per chi attacca (6-18).
   Grande: ancora attacco 1, difesa 23, ma 22 su 24 finiscono per tempo scaduto, spesso con chi attacca in grande vantaggio.
-  Provato con 75 giri invece di 50: 5-13. La marcia nell'Assedio non serve (6-12). DA DECIDERE i giri della grande.
-- DECISO (26 dicembre): l'Assedio si fa anche nel moderno (il motore regge già: 14-10 nella media). Le truppe di Regni (Fante
-  anticarro, Medico, Lanciarazzi, Contraerea...) arrivano quando esce Regni. La cavalleria resta com'è (al giocatore piace e la usa).
-  Gli eserciti pronti si rimettono più avanti, con le battaglie storiche.
+  La marcia nell'Assedio non serve (provata: 6-12).
+- FATTO (26 dicembre, deciso insieme): l'Assedio grande dura 75 giri (prima 50; con la palude 100).
+- FATTO (26 dicembre): i bot che attaccano nell'Assedio si bloccavano (41 truppe ferme contro 1). Ora, se non ci sono macchine da guerra,
+  alle mura sparano tutti, e quando le macchine si ingorgano davanti a un ponte la più avanti ha la precedenza (unjam in js/bot.js).
+  Misure coi bot corretti (attacco-difesa, tre epoche antiche insieme): piccola 53-19, media 32-40, grande 15-20 (prima 1-23).
+  DA DECIDERE: la piccola è troppo facile per chi attacca; l'Antichità media resta 7-17.
+- FATTO (26 dicembre, deciso insieme): l'Assedio moderno, con le truppe normali (Soldato, Carrarmato, Elicottero). Stesse regole e misure:
+  barriere di cemento (3.000), posti di blocco (1.500), bunker (4.500) al posto di mura, porte, torri. Le truppe di Regni (Fante
+  anticarro, Medico, Lanciarazzi, Contraerea...) arrivano quando esce Regni.
+  DA DECIDERE: vince quasi sempre chi attacca (piccola 19-5, media 21-3, grande 12-0) per colpa degli Elicotteri, che nessuno ferma
+  (senza: 5-19). Più punti a chi difende non bastano (col 90%: 19-5). Proposta: missili dai bunker, solo contro chi vola (6 cm, 350
+  di danno), e il bot che difende compra più Soldati: 15-9 se compra anche il Carrarmato, 7-17 se compra solo Soldati.
+- FATTO (26 dicembre): mentre giocano solo i bot, il pulsante «Pausa» veniva rifatto a ogni mossa (ogni 0,4 secondi) e qualche tocco andava
+  perso. Ora resta lo stesso pulsante e cambia solo il messaggio.
+- DECISO (26 dicembre): la cavalleria resta com'è (al giocatore piace e la usa). Gli eserciti pronti si rimettono più avanti, con le
+  battaglie storiche.
 - FATTO (26 dicembre, deciso insieme): il bilanciamento di Battaglia.
   - Catapulta, Trabucco e Cannone: al massimo una ogni 50 punti (1 piccola, 2 media, 4 grande); sulle colline niente gittata
     doppia. Prima 4 macchine vincevano 9 volte su 10. Non vale nell'Assedio e nelle Battaglie storiche.

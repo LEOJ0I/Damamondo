@@ -816,6 +816,11 @@
     if (G.bat && G.bat.hist && DM.histDraw) DM.histDraw(G, cx, px);   // 🧪 Battaglie storiche: il sentiero e la linea d'arrivo
     if (G.bat && G.bat.siege && DM.siegeArtUnder) DM.siegeArtUnder(cx, G);   // 🧪 Assedio: le macerie delle brecce (siegeart.js)
     (G.walls || []).forEach(w => {
+      if (w.now && DM.siegeNowPiece) {   // 🧪 l'Assedio moderno: barriere di cemento, posti di blocco e bunker (siegeart.js)
+        DM.siegeNowPiece(cx, w, pc[w.o]);
+        if (ui.selW === w) { cx.strokeStyle = '#ffd54a'; cx.lineWidth = Math.max(.08, 2 * px); cx.beginPath(); cx.arc(w.x, w.y, .7, 0, 7); cx.stroke(); }
+        return;
+      }
       cx.lineCap = 'butt';
       cx.strokeStyle = '#3d3329'; cx.lineWidth = w.tower ? .46 : .32; cx.beginPath(); cx.moveTo(w.x1, w.y1); cx.lineTo(w.x2, w.y2); cx.stroke();
       cx.strokeStyle = w.up ? '#8fdcff' : w.gate ? '#9b6a35' : '#9a8a78'; cx.lineWidth = w.tower ? .32 : .2; cx.stroke();

@@ -430,10 +430,14 @@
     if (botNow()) {   // turno di un bot: si guarda (e si può accelerare; se giocano solo bot, anche mettere in pausa)
       const all = allBots(), paused = all && ui.paused;
       const look = paused && (ui.sel && G.units.includes(ui.sel) ? unitInfo(ui.sel, true) : ui.selB && G.sites.includes(ui.selB) ? siteInfo(ui.selB, true) : '');
-      f.innerHTML = (paused ? '<p class="msg">⏸ Partita in pausa</p>' + (look || '<small>Tocca una truppa o un edificio di qualsiasi giocatore per vedere com’è. Qui si guarda soltanto.</small>')
-        : `<p class="msg"><span style="color:${pcol(G.p)}">${G.names[G.p]}</span> 🤖 sta giocando…</p>` + (ui.msg ? `<p class="botsays">${ui.msg}</p>` : '')) +
-        row((all ? btn('botpause', paused ? '▶ Riprendi' : '⏸ Pausa', '', paused ? 'go' : '') : '') +
+      const top = (paused ? '<p class="msg">⏸ Partita in pausa</p>' + (look || '<small>Tocca una truppa o un edificio di qualsiasi giocatore per vedere com’è. Qui si guarda soltanto.</small>')
+        : `<p class="msg"><span style="color:${pcol(G.p)}">${G.names[G.p]}</span> 🤖 sta giocando…</p>` + (ui.msg ? `<p class="botsays">${ui.msg}</p>` : ''));
+      const low = row((all ? btn('botpause', paused ? '▶ Riprendi' : '⏸ Pausa', '', paused ? 'go' : '') : '') +
           (paused ? '' : btn('botfast', ui.botFast ? 'Velocità normale' : 'Più veloce', '', ui.botFast ? 'on' : '')));
+      // i pulsanti restano gli stessi finché non cambiano: rifatti a ogni mossa del bot (ogni 0,4 secondi), un tocco proprio in quel momento andava perso
+      const head = f.firstElementChild;
+      if (head && head.className === 'bothead' && f.botRow === low) head.innerHTML = top;
+      else { f.innerHTML = '<div class="bothead">' + top + '</div>' + low; f.botRow = low; }
       return;
     }
     if (waitNet()) {   // online: tocca a un altro telefono; intanto si guarda (toccando le cose si vedono)

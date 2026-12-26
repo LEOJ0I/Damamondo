@@ -478,3 +478,70 @@ test('Assedio, Polvere da sparo: se il Petardiere muore prima che si accenda la 
   assert.match(DM.endTurn(G), /non scoppia/);
   assert.ok(G.walls.includes(g) && !g.pet);
 });
+
+// ---- l'Assedio moderno (in Damamondo): barriere, posti di blocco e bunker; stesse regole, parole di oggi ----
+const OLD = /\b(mur[oa]|port[ae]|torr[ei]|merli)\b/i;
+test('Assedio moderno: barriere, posti di blocco e bunker; Soldati, Carrarmati ed Elicotteri; niente macchine, Torre d’assedio e Petardiere', () => {
+  const G = sgame('normale', 'media', 10), S = G.bat.siege;
+  assert.ok(DM.siegeNow(G)); assert.ok(!DM.siegeNow(sgame('medioevo', 'media', 10))); DM.setMode('normale');
+  const pick = f => G.walls.find(f), g = pick(w => w.gate), b = pick(w => w.tower), m = pick(w => !w.gate && !w.tower);
+  assert.deepEqual([g, b, m].map(DM.wallName), ['Posto di blocco', 'Bunker', 'Barriera']);
+  assert.deepEqual([g.hp, b.hp, m.hp], [DM.SIEGE_GATE, DM.SIEGE_TOWER, DM.WALL.hp]);
+  for (const o of [S.att, S.def]) assert.deepEqual(DM.battleKeys(G, o).slice().sort(), ['E', 'S', 'T']);
+  for (let n = 1; n <= 16; n++) assert.doesNotMatch(DM.siegeGroundText(sgame('normale', 'media', n)), OLD);
+  assert.doesNotMatch(DM.siegePointsText(G, S.def), OLD);
+  assert.equal(DM.SIEGE.grande.rounds, 75);
+});
+
+test('Assedio moderno: il Soldato nel bunker (si fa, si entra, si esce, crolla) e la scala sulla barriera, sempre con le parole giuste', () => {
+  const G = sgame('normale', 'piccola', 10), S = G.bat.siege, said = [];
+  const say = m => { said.push(m); return m; };
+  const plain = G.walls.find(w => !w.gate && !w.tower), p0 = G.players[S.def].pts;
+  say(DM.siegeWallActs(G, plain)[0][1]); say(DM.siegeWallNote(G, plain));
+  assert.match(say(DM.siegeWallAct(G, plain, 'torre')), /bunker \(vita 4\.500\)/); assert.equal(G.players[S.def].pts, p0 - DM.SIEGE_TOWER_PTS);
+  assert.equal(DM.wallName(plain), 'Bunker'); say(DM.siegeWallNote(G, plain));
+  assert.match(say(DM.siegeWallAct(G, plain, 'togli')), /torna barriera/); assert.equal(DM.wallName(plain), 'Barriera');
+  const b = G.walls.find(w => w.tower); say(DM.battleZoneHint(G, S.def));
+  DM.battleBuy(G, 'S'); assert.match(say(DM.deploy(G, 'S', b.x, b.y)), /nel bunker/);
+  const u = G.units.find(v => v.tw === b.id); assert.ok(u); say(DM.siegeChip(G, u));
+  DM.endTurn(G); DM.battleBuy(G, 'S'); DM.deploy(G, 'S', ...spot(G, S.att)); DM.endTurn(G);
+  assert.equal(DM.stat(G, u)[1], DM.TROOPS.S.range * 2, 'gittata doppia');
+  G.p = S.def; say(DM.moveUnit(G, u, ...inward(S, b, -2))); assert.ok(u.tw, 'fuori non si esce');
+  assert.match(say(DM.moveUnit(G, u, ...inward(S, b, .8))), /Esce dal bunker/); assert.ok(!u.tw);
+  u.m = false; G.moved = 0; assert.deepEqual(DM.siegeActs(G, u).map(z => { say(z[2]); return z[0]; }), ['torre']);
+  assert.match(say(DM.siegeAct(G, u, 'torre')), /entrato nel bunker/); assert.ok(u.tw);
+  const tk = DM.addUnit(G, 'T', S.def, ...inward(S, b, .9)); assert.match(say(DM.siegeActError(G, tk, 'torre')), /solo i Soldati/); assert.deepEqual(DM.siegeActs(G, tk), []);
+  // il bunker crolla: chi c'è dentro perde metà della vita
+  const hp = u.hp; G.walls = G.walls.filter(w => w !== b); assert.match(say(DM.siegeFall(G)), /Il bunker crolla/); assert.equal(u.hp, hp - Math.floor(hp / 2));
+  // la scala
+  const w = G.walls.find(z => !z.gate && !z.tower && Math.hypot(z.x - b.x, z.y - b.y) > 3); G.p = S.att; G.moved = 0;
+  clearAround(G, w.x, w.y, 2.5);
+  const a = DM.addUnit(G, 'S', S.att, ...inward(S, w, -.5)); assert.deepEqual(DM.siegeActs(G, a).map(z => z[0]), ['scala']);
+  say(DM.siegeAct(G, a, 'scala')); assert.ok(a.lad); say(DM.siegeChip(G, a)); a.m = a.s = false; G.moved = 0;
+  assert.match(say(DM.moveUnit(G, a, ...inward(S, w, .9))), /Scavalca la barriera/);
+  // un Carrarmato contro la barriera; contro chi sta dietro fa metà danno, l'Elicottero no
+  const t2 = DM.addUnit(G, 'T', S.att, ...inward(S, w, -1.2)), d = DM.addUnit(G, 'T', S.def, ...inward(S, w, .7)); a.x += 30; G.shots = 0;
+  const w0 = w.hp; G.tapR = .3; say(DM.shootAt(G, t2, DM.shootTargets(G, w.x, w.y).find(z => z.type === 'wall' && z.w === w))); assert.equal(w.hp, w0 - DM.TROOPS.T.dmg); t2.s = false;
+  assert.equal(!!DM.wallBetween(G, S.att, t2.x, t2.y, d.x, d.y), true);
+  assert.match(say(DM.shootAt(G, t2, DM.shootTargets(G, d.x, d.y).find(z => z.type === 'units'))), /ietro le barriere: metà danno/);
+  for (const m of said) assert.doesNotMatch(m, OLD, m);
+});
+
+test('Assedio, i bot che attaccano non si bloccano: senza macchine da guerra sparano alle mura tutti; l’ingorgo davanti a un ponte si apre', () => {
+  // moderno: 6 Soldati davanti a una barriera, nessun nemico in vista: la barriera perde vita
+  seeded(3);
+  let G = sgame('normale', 'piccola', 10), S = G.bat.siege; fight(G); G.units = []; G.p = S.att;
+  const w = G.walls.find(z => !z.gate && !z.tower), all = () => G.walls.reduce((s, z) => s + z.hp, 0), h0 = all();
+  for (let i = 0; i < 6; i++) DM.addUnit(G, 'S', S.att, ...inward(S, w, -1 - i * .05).map((v, k) => v + (k ? (i - 2.5) * .7 : 0)));
+  DM.addUnit(G, 'S', S.def, S.cx, S.cy); DM.setBot(G, S.att, 'normale'); DM.botPlayTurn(G);
+  assert.ok(all() < h0, 'le barriere prendono danno');
+  // Medioevo, grande, con la palude e il fiume: qui le macchine restavano ferme per 60 giri
+  const G2 = sgame('medioevo', 'grande', 2), S2 = G2.bat.siege, b = G2.bridges.slice().sort((a, c) => Math.abs((a.y1 + a.y2) / 2 - S2.cy) - Math.abs((c.y1 + c.y2) / 2 - S2.cy))[0];
+  S2.side = 0; G2.bat.dep = false; G2.units = []; G2.p = S2.att; G2.moved = 0; G2.shots = 0;
+  // la stessa posizione vista nella partita: Trabucchi e Torri d'assedio stretti intorno a quello che sta per salire sul ponte
+  const P = [['P', 25.05, 22.85], ['P', 25.5, 23.75], ['P', 25.02, 24.63], ['P', 24.5, 25.6], ['P', 25.4, 26.3], ['P', 23.4, 22.4], ['W', 25.9, 25.1], ['W', 23.7, 24.9], ['W', 24.2, 23.9]].map(([t, x, y]) => DM.addUnit(G2, t, S2.att, x, y));
+  P.filter(u => u.t === 'W').forEach(v => { const u = DM.addUnit(G2, 'S', S2.att, v.x, v.y); u.carried = v.id; }); DM.addUnit(G2, 'S', S2.def, S2.cx, S2.cy);
+  assert.ok(b); DM.setBot(G2, 0, 'normale'); DM.setBot(G2, 1, 'normale');
+  const x0 = P[0].x; for (let i = 0; i < 16 && G2.phase === 'play'; i++) { DM.botPlayTurn(G2); if (G2.phase === 'play') DM.endTurn(G2); }
+  assert.ok(P.some(u => u.x > x0 + 1.5), 'qualcuno ha passato il ponte: ' + P.map(u => u.t + u.x.toFixed(1)).join(' '));
+});
