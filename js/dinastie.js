@@ -50,28 +50,30 @@
   const nameOf = K => K.n + (K.d ? ' ' + K.d : ROMAN[Math.min(10, K.q || 1)]);
   DM.rulerName = nameOf;
   DM.rulerTitle = (G, o, K) => { const t = title(G, o, K).replace(/^(il|la) /, ''); return t.charAt(0).toUpperCase() + t.slice(1) + ' ' + nameOf(K); };
-  const person = used => { const f = DM.rand() < .5 ? 1 : 0, L = DM.ROYAL[f ? 'f' : 'm'].filter(n => !used.includes(n)); return { n: pick(L.length ? L : DM.ROYAL[f ? 'f' : 'm']), f, t: pick(DM.TRAITS).k }; };
-  const house = G => { const u = G.players.map(q => q.dy && q.dy.d), L = DM.ROYAL.d.filter(n => !u.includes(n)); return pick(L.length ? L : DM.ROYAL.d); };
+  const royal = (G, o) => (DM.lgPeople && DM.lgPeople(G, o)) || DM.ROYAL;   // 🗣️ i nomi nella lingua del popolo (js/lingue.js)
+  const person = (G, o, used) => { const f = DM.rand() < .5 ? 1 : 0, R = royal(G, o)[f ? 'f' : 'm'], L = R.filter(n => !used.includes(n)); return { n: pick(L.length ? L : R), f, t: pick(DM.TRAITS).k }; };
+  const house = (G, o) => { const u = G.players.map(q => q.dy && q.dy.d), R = royal(G, o).d, L = R.filter(n => !u.includes(n)); return pick(L.length ? L : R); };
   const tell = (G, o, x) => { if (DM.storyPush) DM.storyPush(G, { k: 'king', a: o, x, pv: DM.storyFor(G, o, 1) }); };   // pv: chi lo sa (js/notizie.js)
 
   // ---- sale al potere ----
   function rule(G, o, z, r0) {
     const S = G.players[o].dy, r = r0 === undefined ? rn(G) : r0;
     const K = S.K = { n: z.n, f: z.f, t: z.t, r0: r, end: r + int(DY.min, DY.max), sm: 0, nm: 0 };
-    if (S.t === 'mon') { S.us = S.us || {}; K.q = S.us[K.n] = (S.us[K.n] || 0) + 1; } else K.d = z.d || pick(DM.ROYAL.d);
+    if (S.t === 'mon') { S.us = S.us || {}; K.q = S.us[K.n] = (S.us[K.n] || 0) + 1; } else K.d = z.d || pick(royal(G, o).d);
     S.kids = []; delete S.h; delete S.hx; delete S.reg; delete S.cr;
     return K;
   }
   // una dinastia nuova (o un generale, o un capo eletto)
   function start(G, o, r0) {
     const old = G.players[o].dy, S = G.players[o].dy = { t: kind(G, o) };
-    if (S.t === 'mon') { S.d = house(G); if (old && old.d === S.d) S.d = pick(DM.ROYAL.d.filter(n => n !== old.d)); }
-    return rule(G, o, person(old && old.K ? [old.K.n] : []), r0);
+    if (S.t === 'mon') { S.d = house(G, o); if (old && old.d === S.d) S.d = pick(royal(G, o).d.filter(n => n !== old.d)); }
+    return rule(G, o, person(G, o, old && old.K ? [old.K.n] : []), r0);
   }
   DM.dyScan = function (G) {
     if (!on(G)) return;
     G.players.forEach((q, o) => {
       if (!live(G, o) || q.dy) return;
+      if (DM.cuNeeds && DM.cuNeeds(G, o) && G.players.some(z => z.cu)) return;   // non ha ancora scelto cultura e lingua: il sovrano arriva dopo
       const K = start(G, o, rn(G) - int(0, DY.first)), S = q.dy;
       if (S.t === 'mon') tell(G, o, 'Sul trono di {A} sedeva ' + title(G, o, K) + ' ' + nameOf(K) + ', della dinastia ' + dei(S.d) + '.');
     });
@@ -113,7 +115,7 @@
     if (DM.kingGone) DM.kingGone(G, o, cap(full));   // 🏆 le classifiche (js/classifiche.js)
     const morto = 'Morì ' + full + (len < DY.min ? ', ancora giovane' : '') + ', dopo ' + giri(len) + (S.t === 'mon' ? ' di regno' : ' al comando di {A}') + '. ';
     if (S.t !== 'mon') {
-      const N = rule(G, o, person([K.n]));
+      const N = rule(G, o, person(G, o, [K.n]));
       tell(G, o, morto + 'Al suo posto arrivò ' + title(G, o, N) + ' ' + nameOf(N) + '.');
       return '🕯️' + dead.replace(' è', ' È') + ' Ora comanda ' + who(G, o) + '.';
     }
@@ -152,7 +154,7 @@
     if (r >= K.end || (r - K.r0 < DY.min && DM.rand() < DY.young)) return ' ' + die(G, o);
     if (S.reg && r >= S.reg) { delete S.reg; msgs.push('👑 ' + nameOf(K) + ' è ' + (K.f ? 'cresciuta' : 'cresciuto') + ': la reggenza è finita.'); }
     if (S.t === 'mon' && !S.reg && S.kids.length < DY.kids && DM.rand() < DY.born) {
-      const z = person([K.n].concat(S.kids.map(k => k.n))); z.b = r; S.kids.push(z);
+      const z = person(G, o, [K.n].concat(S.kids.map(k => k.n))); z.b = r; S.kids.push(z);
       msgs.push('👶 È nat' + (z.f ? 'a la principessa ' : 'o il principe ') + z.n + ' (' + trait(z.t).ico + ' ' + DM.traitName(z) + ')' + (S.kids.length === 1 ? ': è l’erede al trono.' : '. Puoi scegliere l’erede.'));
     }
     return msgs.map(m => ' ' + m).join('');
@@ -170,7 +172,7 @@
   DM.govTurn = function (G, o) {
     const w0 = DM.govRep(G, o) ? G.players[o].gov.weak : 0, m = turn0.apply(this, arguments), S = DM.dyOf(G, o);
     if (!S || S.t !== 'rep' || !DM.govRep(G, o) || !G.players[o].gov.weak || G.players[o].gov.weak === w0) return m;
-    const K = S.K, N = rule(G, o, person([K.n]));
+    const K = S.K, N = rule(G, o, person(G, o, [K.n]));
     tell(G, o, 'Lasciò il comando ' + title(G, o, K) + ' ' + nameOf(K) + ', e fu elett' + (N.f ? 'a ' : 'o ') + nameOf(N) + '.');
     return m + ' Al posto di ' + nameOf(K) + ' ora comanda ' + who(G, o) + '.';
   };

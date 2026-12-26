@@ -1764,6 +1764,23 @@ scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come 
 - Personaggi e notizie della dinastia li legge **solo il padrone**, anche online (DM.tellOnly). I bot non hanno personaggi.
 - Generali e inventori con un bonus: per ora no, il sovrano fa già quella parte.
 
+**🗣️ Le lingue inventate: decise e FATTE il 25-26 dicembre (js/lingue.js, prove in tests/lingue.test.js)**
+- Ogni popolo di Regni ha la sua lingua, scelta insieme alla cultura: sei stili di suoni (dolce, duro, cantato, antico,
+  secco, misterioso), con 🎲 se ne prova un'altra. **46 parole**, nuove a ogni partita. Nessun bonus: solo atmosfera.
+- I nomi delle città nascono dalle parole e vogliono dire qualcosa («Vorkadag» = Città della strada). Anche sovrani, dinastie e
+  religioni nuove prendono nomi così. Se il nome lo scrive il giocatore resta il suo, con le lettere del popolo.
+- **L'alfabeto cambia a ogni partita**; dentro la partita no. Si vede sul cartello nello zoom, nel pannello della città e nel
+  vocabolario («🗣️ La nostra lingua»), sempre vicino al nome normale. Pronuncia scritta («VÒR-ka-dag») e bottone 🔊.
+- **La lingua cambia ogni 50 giri circa** (da 40 a 60; il giocatore ha scelto 50 e non 10): un suono diventa un altro in
+  tutte le parole insieme, e se in una città gli stranieri passano il 20% arriva una loro parola, di solito quella in cui sono
+  bravi (Marinara: mare, nave, porto). Le città già fondate tengono il nome vecchio. Il vocabolario mostra il viaggio della parola.
+- **🔒 L'Accademia della lingua** ferma suoni e parole: è un bottone, non un edificio, gratis, si riapre quando si vuole.
+- **⭐ Tienila:** la lingua resta nel telefono (al massimo 12) e si riusa nelle altre partite, con le stesse parole e lettere.
+- Una città conquistata tiene il nome di prima; il padrone nuovo può darle un nome nella sua lingua.
+- Com'è cambiata la lingua di un altro popolo lo sa chi ha coloni sopra il 20% nella sua Capitale.
+- Più avanti: dialetti e lingue figlie (con le rivolte comandate dai giocatori), coloni che si integrano prima se le lingue si
+  somigliano, lettere disegnate col dito.
+
 **👀 Chi sa cosa succede negli altri regni: deciso (idea del giocatore) e FATTO il 23 dicembre (js/notizie.js)**
 - Le notizie di una **città** (classi arrabbiate, disordini, scioperi, proteste, fame, religioni) le legge il padrone e chi
   lì ha **coloni non integrati sopra il 20%** della gente. Quelle del **regno** (morte del re, eredi, elezioni, leggi) chi li

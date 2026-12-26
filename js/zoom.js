@@ -587,6 +587,8 @@
         g.font = 'bold 13px sans-serif'; g.strokeText(t, x, y + 18); g.fillStyle = own ? I.col : '#3b2a1a'; g.fillText(t, x, y + 18);
         g.fillStyle = '#3b2a1a'; g.font = 'bold 15px sans-serif';
       }
+      const sg = DM.lgSign && DM.lgSign(G, st);   // 🗣️ il cartello con le lettere del popolo (js/lingue.js)
+      if (sg) writeSign(g, sg, x, y + (I ? 30 : 12));
     });
     g.font = 'bold 12px sans-serif';   // ⚔️ i cartelli degli eserciti
     signs.forEach(c => {
@@ -621,6 +623,21 @@
 
   // ---- 🌾 Costruisci (👑 Regni): Campi e Allevamenti ----
   // V.mode: '' (si guarda), 'pick' (scegli cosa), 'place' (il campo fantasma al centro); V.selF: il campo toccato
+  // una parola con le lettere inventate, su un cartello di legno chiaro; y = il bordo in alto
+  const P2 = new Map();
+  function writeSign(g, Z, x, y) {
+    const A = DM.lgLetters(Z.L), F = Z.f.split(''), w = F.reduce((t, c) => t + (c === ' ' ? 7 : A[c] ? 12.5 : 0), 0) - 2.5;
+    g.save(); g.fillStyle = '#f1dfb4'; g.strokeStyle = '#7a5530'; g.lineWidth = 1.5;
+    g.beginPath(); if (g.roundRect) g.roundRect(x - w / 2 - 7, y, w + 14, 25, 5); else g.rect(x - w / 2 - 7, y, w + 14, 25); g.fill(); g.stroke();
+    g.strokeStyle = '#3b2a1a'; g.lineWidth = 1.6; g.lineCap = g.lineJoin = 'round'; g.translate(x - w / 2, y + 5.5);
+    F.forEach(c => {
+      if (c === ' ') { g.translate(7, 0); return; }
+      const L = A[c]; if (!L) return;
+      if (!P2.has(L.d)) { if (P2.size > 400) P2.clear(); P2.set(L.d, new Path2D(L.d)); }
+      g.save(); if (L.mir) { g.translate(10, 0); g.scale(-1, 1); } g.stroke(P2.get(L.d)); g.restore(); g.translate(12.5, 0);
+    });
+    g.restore();
+  }
   const canAct = G => !!(G && G.regni && G.phase === 'play' && !G.winner && !G.bat && (!DM.viewer || DM.viewer(G) === G.p) && !(G.bots && G.bots[G.p]));
   const ghostAngle = G => (V.auto ? DM.fieldAngle(G, V.x, V.y) : 0) + (V.rot || 0);
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

@@ -27,7 +27,7 @@
   }
   // mentre si legge la finestra della Storia e delle classifiche, o si guarda la schermata finale, gli avvisi normali aspettano (coprivano le schede in alto);
   // richieste coi pulsanti, chat e avvisi urgenti (now, come «tocca a te») passano lo stesso
-  const waits = a => { const s = document.getElementById('story'); return ((!!s && !s.hidden) || !!(DM.Finale && DM.Finale.shown)) && !a.small && !a.now && !(a.btns && a.btns.length); };
+  const waits = a => { const open = id => { const s = document.getElementById(id); return !!s && !s.hidden; }; return (open('story') || open('lingua') || !!(DM.Finale && DM.Finale.shown)) && !a.small && !a.now && !(a.btns && a.btns.length); };
   function show() {
     clearTimeout(timer);
     const b = box();
