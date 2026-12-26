@@ -1764,6 +1764,13 @@ scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come 
 - Personaggi e notizie della dinastia li legge **solo il padrone**, anche online (DM.tellOnly). I bot non hanno personaggi.
 - Generali e inventori con un bonus: per ora no, il sovrano fa già quella parte.
 
+**❤️ La vita di ogni truppa di un esercito: FATTA il 26 dicembre (in tutte le modalità)**
+- Toccando un esercito si vede la vita di ogni truppa, le più rovinate per prime, e quella totale. Dopo uno sparo si legge anche
+  quanto ha perso ognuna e quali sono affondate o distrutte.
+- Perché: 5 Navi (17.500 di vita in tutto) contro 3 Corvette, 5 Caccia e 1 Bombardiere (3.100 danni a giro) sembravano non
+  morire mai, perché i colpi vanno a caso su tutte. Era giusto così, ma non si vedeva.
+- «🎯 Concentra il fuoco» (scegliere di colpire la più rovinata): **no**, deciso dal giocatore. I colpi restano a caso.
+
 **🗣️ Le lingue inventate: decise e FATTE il 25-26 dicembre (js/lingue.js, prove in tests/lingue.test.js)**
 - Ogni popolo di Regni ha la sua lingua, scelta insieme alla cultura: sei stili di suoni (dolce, duro, cantato, antico,
   secco, misterioso), con 🎲 se ne prova un'altra. **46 parole**, nuove a ogni partita. Nessun bonus: solo atmosfera.

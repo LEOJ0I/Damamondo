@@ -420,7 +420,7 @@
     if (!ui.msg) { clearTimeout(quietT); quietMsg = null; sh.classList.add('quiet'); return; }
     if (quietMsg === ui.msg) return;
     quietMsg = ui.msg; clearTimeout(quietT); sh.classList.remove('quiet');
-    quietT = setTimeout(() => { if (quietMsg === ui.msg) sh.classList.add('quiet'); }, 6000);
+    quietT = setTimeout(() => { if (quietMsg === ui.msg) sh.classList.add('quiet'); }, hitUI() ? 15000 : 6000);   // (la vita delle truppe colpite si legge con calma)
   }
   function info() {
     const f = $('info');
@@ -511,7 +511,7 @@
     else if (ui.selW && (G.walls || []).includes(ui.selW)) s = wallInfo(ui.selW);
     if (['road', 'bomb', 'berry', 'pz', 'shoot', 'army', 'upg'].includes(ui.mode) || ui.spawn) s = row((ui.mode === 'army' ? btn('armyok', '✅ Conferma esercito', '', ui.pick.length >= 2 ? 'go' : '') : '') + btn('cancel', ui.mode === 'pz' && !ui.pz.first ? 'Fatto' : ui.spawn && !ui.mode ? 'Deseleziona' : 'Annulla')) + s;
     const compact = !s && (ui.sel ? G.units.includes(ui.sel) && unitCompact(ui.sel) : ui.selB && siteCompact(ui.selB));   // edificio tuo: le azioni sono nel fumetto, qui solo il messaggio
-    f.innerHTML = (ui.msg ? `<p class="msg">${ui.msg}</p>` : '') + (s || (!ui.msg && !compact ? (G.bat && G.bat.dep ? '<small>⚔️ Compra le truppe nel 🛍️ Negozio (in alto), poi mettile dalla 📦 Riserva nella tua striscia colorata. Quando hai finito premi «Pronto».</small>' : G.bat ? '<small>Tocca una tua truppa.</small>' : '<small>Tocca una tua truppa o un tuo edificio.</small>') : ''));
+    f.innerHTML = (ui.msg ? `<p class="msg">${ui.msg}</p>` : '') + hitUI() + (s || (!ui.msg && !compact ? (G.bat && G.bat.dep ? '<small>⚔️ Compra le truppe nel 🛍️ Negozio (in alto), poi mettile dalla 📦 Riserva nella tua striscia colorata. Quando hai finito premi «Pronto».</small>' : G.bat ? '<small>Tocca una tua truppa.</small>' : '<small>Tocca una tua truppa o un tuo edificio.</small>') : ''));
     quiet(!s && (compact || !!ui.msg));
     const ni = $('nameIn');
     if (ni && ui.nameFocus) { ui.nameFocus = false; ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); }
@@ -583,7 +583,7 @@
     const t = T[u.t], b = DM.bAt(G, u.x, u.y), A = DM.armyOf(G, u), st = DM.stat(G, u);
     const spd = Math.min(...A.map(q => DM.speedAt(G, q, q.x, q.y)));
     let s = `<b style="color:${pcol(u.o)}">${u.g ? 'Esercito ' + u.an + ' (' + DM.composition(A) + ')' : DM.trName(u.t, u.o)}</b> su ${DM.BIOME_NAME[b]}` +
-      (u.g ? ` · ${DM.armyPts(A)}/100 punti` : ` · vita ${DM.fmtN(u.hp)}/${DM.fmtN(u.mx || t.hp)} · danno ${st[0]} · gittata ${st[1]} cm`) +
+      (u.g ? ` · ${DM.armyPts(A)}/100 punti · vita in tutto ${lifeSum(A).map(DM.fmtN).join('/')}` : ` · vita ${DM.fmtN(u.hp)}/${DM.fmtN(u.mx || t.hp)} · danno ${st[0]} · gittata ${st[1]} cm`) +
       ` · velocità qui ${spd} cm` + (u.m ? (DM.movesLeft(G, u) ? ' · può muoversi ancora ' + (DM.movesLeft(G, u) > 1 ? DM.movesLeft(G, u) + ' volte' : '1 volta') : ' · già mossa') : DM.movesOf(A) > 1 ? ' · ' + DM.movesOf(A) + ' mosse per turno' : '') + (u.s ? ' · ha sparato' : '') +
       (u.bf && u.bf.until > G.round ? ' · bacca ' + DM.BIOME_NAME[u.bf.k] + ' fino al giro ' + (u.bf.until - 1) : '') +
       (u.bn > 0 ? ' · brucia ancora ' + u.bn + ' turni' : '') + (u.oc ? ' · in territorio nemico da ' + u.oc + ' giri' : '') +
@@ -592,7 +592,7 @@
     if (hs.length) s += '<br>⭐ ' + (hs.length > 1 ? 'Eroi: ' : 'Eroe: ') + hs.map(esc).join(', ');
     if (u.tr && G.regni) s += '<br>🤝 ' + (u.trGo === 'home' ? 'Torna a casa da sola dopo lo scambio' : 'Fa uno scambio al Deposito') + ': va da sola e non conta nelle mosse (se la muovi tu, ' + (u.trGo === 'home' ? 'torna libera' : 'lo scambio salta') + ').';
     if (u.cg) s += '<br>Carico: ' + DM.fmtInv(u.cg) + (u.cg.cibo > 0 ? ' · 🌾 ' + DM.fmtT(u.cg.cibo) + ' di cibo' : '') + ` (${DM.cargoPts(u.cg)}/${DM.CARGO_CAP[u.t]} punti)`;
-    if (look) return s + '<br><small>Truppa di ' + G.names[u.o] + allyMark(u.o) + '.</small>';
+    if (look) return s + (u.g ? lifeRows(A.map(v => ({ u: v })), 12) : '') + '<br><small>Truppa di ' + G.names[u.o] + allyMark(u.o) + '.</small>';
     if (u.o === G.p && u.g && !ui.mode) s += '<div class="r"><small>Fai uscire una truppa:</small>' + A.map(v => btn('leave', DM.trName(v.t, v.o) + ' ' + v.hp, v.id)).join('') + '</div>';
     if (u.o === G.p && !u.g) s += transportUI(u);
     if (u.o === G.p && G.regni && DM.fieldsNear && DM.CARGO_CAP[u.t] && DM.fieldsNear(G, u).length) {   // 🧪 👑 il cibo dei campi lontani
@@ -1072,6 +1072,28 @@
       (DM.cityHas(G, s, 'patibolo') ? `<small class="why">⚖️ ${DM.justiceOn(G, s) ? 'Giustizia fatta: si rifà dal giro ' + (s.gj + DM.CT.justice.giri) : 'Giustizia pronta (bottone nel fumetto della città)'}</small>` : '') + '</div>';
   }
   // la vita a colpo d'occhio, sotto il nome: verde, arancione sotto il 60%, rossa sotto il 30%
+  // ❤️ la vita di ogni truppa di un esercito, le più rovinate per prime; quelle uguali stanno in una riga sola.
+  // L = [{ u, was: la vita prima dello sparo }]; dopo uno sparo si legge anche quanto ha perso ognuna
+  const mxOf = u => u.mx || T[u.t].hp;
+  function lifeRows(L, max) {
+    const R = [], by = {};
+    L.forEach(z => {
+      const hp = Math.max(0, Math.round(z.u.hp)), d = z.was === undefined ? 0 : Math.round(z.was) - hp, k = [z.u.t, z.u.o, hp, mxOf(z.u), d].join();
+      if (by[k]) by[k].n++; else R.push(by[k] = { u: z.u, hp, mx: mxOf(z.u), d, n: 1 });
+    });
+    R.sort((a, b) => a.hp / a.mx - b.hp / b.mx || b.d - a.d);
+    const more = R.slice(max).reduce((t, z) => t + z.n, 0);
+    return '<div class="alife">' + R.slice(0, max).map(z => `<div class="${z.hp ? '' : 'dead'}"><span>${z.n > 1 ? z.n + '× ' : ''}${DM.trName(z.u.t, z.u.o)}</span>${lifeBar(z.hp, z.mx)}<b>${z.hp ? DM.fmtN(z.hp) + '/' + DM.fmtN(z.mx) : T[z.u.t].kind === 'sea' ? '💥 affondata' : '💥 distrutta'}</b><em>${z.d > 0 ? '−' + DM.fmtN(z.d) : ''}</em></div>`).join('') +
+      (more ? `<small>e ${more === 1 ? 'un’altra' : 'altre ' + more} con più vita</small>` : '') + '</div>';
+  }
+  const lifeSum = A => [A.reduce((t, v) => t + Math.max(0, v.hp), 0), A.reduce((t, v) => t + mxOf(v), 0)];
+  // lo sparo, ricordando la vita di prima: la lista sta sotto il messaggio finché non cambia
+  function shootSeen(u, t) {
+    const was = t && t.type === 'units' ? t.units.map(v => ({ u: v, was: v.hp })) : null, msg = DM.shootAt(G, u, t);
+    ui.hit = was && was.some(z => z.u.hp !== z.was) ? { msg, L: was.map(z => ({ u: { t: z.u.t, o: z.u.o, hp: z.u.hp, mx: mxOf(z.u) }, was: z.was })) } : null;
+    return msg;
+  }
+  const hitUI = () => ui.hit && ui.msg && ui.msg === ui.hit.msg ? lifeRows(ui.hit.L, 12) : '';
   function lifeBar(hp, max) {
     const p = Math.max(0, Math.min(1, hp / (max || 1)));
     return `<span class="life${p < .3 ? ' low' : p < .6 ? ' mid' : ''}" aria-hidden="true"><i style="width:${Math.max(p > 0 ? 3 : 0, Math.round(p * 100))}%"></i></span>`;
@@ -1135,6 +1157,7 @@
     const spd = Math.min(...A.map(q => DM.speedAt(G, q, q.x, q.y)));
     const tot = DM.movesOf(A), left = u.m ? DM.movesLeft(G, u) : tot, cm = n => String(Math.round(n * 100) / 100).replace('.', ',');
     const c = [];
+    if (u.g) c.push(chip(DM.armyPts(A) + '/100 punti'));
     if (u.g) DM.composition(A).split(', ').forEach(x => c.push(chip(x)));
     else { c.push(chip('⚔️ danno ' + DM.fmtN(st[0]))); c.push(chip('🎯 gittata ' + cm(st[1]) + ' cm')); }
     c.push(chip('🦶 ' + cm(spd) + ' cm qui (' + DM.BIOME_NAME[b] + ')'));
@@ -1152,7 +1175,7 @@
     if (G.bat && G.bat.siege && DM.siegeChip && DM.siegeChip(G, u)) c.push(chip(DM.siegeChip(G, u)));   // 🧪 Assedio: sulla torre, sulla scala
     if (G.bat && G.bat.hist && DM.histChip && DM.histChip(G, u)) c.push(chip(DM.histChip(G, u)));   // 🧪 Battaglie storiche (Gerusalemme: la torre che brucia)
     if (u.o !== G.p) c.push(chip(G.names[u.o]));
-    const head = `<div class="bt"><b style="color:${pcol(u.o)}">${u.g ? 'Esercito ' + u.an : DM.trName(u.t, u.o)}</b><small>${u.g ? DM.armyPts(A) + '/100 punti' : '❤ ' + DM.fmtN(u.hp) + '/' + DM.fmtN(u.mx || t.hp)}</small></div>` + (u.g ? '' : lifeBar(u.hp, u.mx || t.hp));
+    const LS = lifeSum(A), head = `<div class="bt"><b style="color:${pcol(u.o)}">${u.g ? 'Esercito ' + u.an : DM.trName(u.t, u.o)}</b><small>❤ ${DM.fmtN(LS[0])}/${DM.fmtN(LS[1])}</small></div>` + lifeBar(LS[0], LS[1]) + (u.g ? lifeRows(A.map(v => ({ u: v })), 8) : '');
     let h = head + `<div class="bc bs">${c.join('')}</div>`;
     if (!mine) return h + (u.o === G.p ? '' : `<div class="bw">${DM.allied && DM.allied(G, viewer(), u.o) ? '🤝 Truppa di un tuo alleato.' : 'Truppa avversaria · tocca una tua truppa e poi 🎯 Spara per colpirla.'}</div>`);
     const a = (act, ico, label, cls, arg) => `<button type="button" class="${cls || ''}" data-act="${act}"${arg !== undefined ? ` data-arg="${arg}"` : ''}><b>${ico}</b>${label}</button>`;
@@ -1343,7 +1366,7 @@
       const u = ui.sel, ready = DM.armyOf(G, u).filter(v => !v.s && T[v.t].dmg > 0).map(v => ({ id: v.id, t: v.t, x: v.x, y: v.y }));
       const ask = t => t ? peaceAsk([t.type === 'units' ? t.lead.o : t.s ? t.s.o : t.b ? t.b.o : t.w.o], G.p, 'sparare') : '';
       ask.sure = 'Sì, spara';
-      choose(DM.shootTargets(G, x, y), 'A cosa spari?', t => !t && DM.allyAt(G, x, y) ? 'È un tuo alleato: per attaccarlo esci prima dall’alleanza.' : DM.shootAt(G, u, t), false, t => {
+      choose(DM.shootTargets(G, x, y), 'A cosa spari?', t => !t && DM.allyAt(G, x, y) ? 'È un tuo alleato: per attaccarlo esci prima dall’alleanza.' : shootSeen(u, t), false, t => {
         const fired = new Set(DM.armyOf(G, u).filter(v => v.s).map(v => v.id));
         // chi ha sparato davvero (non tutto l'esercito spara): i più forti in portata
         const from = t ? ready.filter(v => fired.has(v.id) && Math.hypot(v.x - t.x, v.y - t.y) <= DM.stat(G, DM.unitById(G, v.id) || u)[1] + 1e-9) : [];

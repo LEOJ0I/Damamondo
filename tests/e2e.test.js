@@ -3057,6 +3057,39 @@ test('🧪 👑 Regni: 🎨 i personaggi all’inizio del turno, e le notizie le
   await ctx2.close();
 });
 
+test('🧪 👑 Regni: ❤️ la vita di ogni nave di un esercito nemico, prima e dopo lo sparo', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots = [null, null]; G.p = 0; G.regni = 1; G.round = 30; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.storySetup(G); DM.foodInit(G); G.units.length = 0;
+    let c = null; for (let y = 6; y < 34 && !c; y++) for (let x = 6; x < 50 && !c; x++) if ([[0, 0], [2, 0], [1, 0], [0, 1], [2, 1]].every(d => DM.isSea ? DM.isSea(DM.bAt(G, x + d[0], y + d[1])) : /mare/i.test(DM.BIOME_NAME[DM.bAt(G, x + d[0], y + d[1])]))) c = [x, y];
+    const add = (t, o, g, x, y, hp) => { const u = { id: 9000 + G.units.length, t, o, x, y, px: x, py: y, hp, g, an: g ? 1 : 0, m: false, s: false, carried: 0 }; G.units.push(u); return u; };
+    [3500, 2100, 400, 3500, 3500].forEach(h => add('N', 1, 77, c[0], c[1], h)); [1, 2, 3].forEach(() => add('v', 0, 11, c[0] + 2, c[1], 1500));
+    DM.playGame(G, null); DM.ui.sel = G.units[0]; DM.redraw(); window.at = c;
+  });
+  await p.evaluate(() => { const x = document.getElementById('cardPop'); if (x) x.hidden = true; });
+  const b = await p.locator('#bubble').innerText();
+  assert.match(b, /❤ 13\.000\/17\.500/); assert.match(b, /Nave\s+400\/3\.500\s+Nave\s+2\.100\/3\.500\s+3× Nave\s+3\.500\/3\.500/, 'le più rovinate per prime, le uguali insieme');
+  assert.ok(await p.evaluate(() => { const e = document.querySelector('#bubble .alife'); return e.scrollWidth <= e.clientWidth + 1; }));
+  await p.waitForTimeout(600); await shot('esercito-vita-1', p);
+  // si spara: la lista dice quanto ha perso ognuna
+  await p.evaluate(() => { const G = DM.game; DM.rand0 = DM.rand; DM.rand = () => .41; DM.ui.sel = G.units.find(u => u.t === 'v'); DM.ui.mode = 'shoot'; DM.redraw(); });
+  await p.evaluate(() => { const [x, y] = at, v = document.getElementById('vp'), Z = DM.ui.Z, c = document.getElementById('c'); v.scrollLeft = c.offsetLeft + x * Z - v.clientWidth / 2; v.scrollTop = c.offsetTop + y * Z - v.clientHeight * .4; });
+  const [ax, ay, Z] = await p.evaluate(() => [...at, DM.ui.Z]), bb = await p.locator('#c').boundingBox(); await p.touchscreen.tap(bb.x + ax * Z, bb.y + ay * Z);
+  await p.waitForFunction(() => document.querySelector('#info .alife'));
+  assert.match(await p.locator('#info').innerText(), /900 danni[\s\S]*💥 affondata\s+−400/); assert.equal(await p.evaluate(() => DM.game.units.filter(u => u.t === 'N').length), 4);
+  await p.waitForTimeout(600); await shot('esercito-vita-2', p);
+  await p.evaluate(() => { DM.rand = DM.rand0; DM.ui.msg = 'altro'; DM.redraw(); }); assert.equal(await p.locator('#info .alife').count(), 0, 'col messaggio dopo sparisce');
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
 test('🧪 👑 Regni: 🗣️ la lingua si sceglie con la cultura; nome, lettere, vocabolario, 🔒 e ⭐', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);

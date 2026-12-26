@@ -75,6 +75,13 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 .meter i, .life i { display: block; height: 100%; border-radius: 4px; background: var(--ac); }
 .life { height: 6px; margin: -1px 0 6px; }
 .life i { background: #2e9e4f; } .life.mid i { background: #e39a12; } .life.low i { background: #d0342c; }
+.alife { display: grid; grid-template-columns: auto minmax(40px, 1fr) auto auto; gap: 3px 8px; align-items: center; margin: 2px 0 7px; font-size: 13px; font-variant-numeric: tabular-nums; }   /* ❤️ la vita di ogni truppa di un esercito */
+.alife > div { display: contents; }
+.alife .life { margin: 0; }
+.alife b { text-align: right; font-weight: 600; white-space: nowrap; }
+.alife em { font-style: normal; font-weight: 700; color: #d0342c; white-space: nowrap; }
+.alife .dead span:first-child { opacity: .6; text-decoration: line-through; }
+.alife small { grid-column: 1 / -1; margin: 0; }
 select { max-width: 100%; }
 small { opacity: .8; }
 
