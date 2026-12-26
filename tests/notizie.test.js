@@ -56,5 +56,6 @@ test('💾 Le notizie restano nel salvataggio, al massimo 12, e si leggono una v
   for (let y = 4; y < 38; y++) for (let x = 4; x < 56 && P.length < 2; x++) if (DM.bAt(N, x, y) === 'P' && !DM.capitalSpotError(N, x, y, 2) && !P.some(q => Math.hypot(q[0] - x, q[1] - y) < 15)) P.push([x, y]);
   P.forEach(q => { DM.chooseKit(N, 0); DM.placeCapital(N, q[0], q[1]); });
   N.players[1].nw = [{ s: 1, o: 0, n: 'Tolosa', c: 0, x: 'ciao.' }]; assert.match(DM.newsTurn(DM.deserialize(DM.serialize(N)), 1), /Tolosa.*ciao\./);
-  delete b.name; delete q.nw; DM.cityNews(G, b, 'x.'); assert.match(DM.newsTurn(G, 1), /in una Città di /);
+  delete b.name; delete q.nw; DM.cityNews(G, b, 'x.'); assert.ok(DM.newsTurn(G, 1).includes('a ' + G.story.nm[b.id] + ' ('), 'il nome fatto dal gioco');
+  delete G.story.nm[b.id]; delete q.nw; DM.cityNews(G, b, 'x.'); assert.match(DM.newsTurn(G, 1), /in una Città di /);
 });

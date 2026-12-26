@@ -22,7 +22,7 @@
   const on = G => !!(G && G.regni && DM.mode === 'normale' && !G.bat && G.phase === 'play');
   const rn = G => G.round || 1;
   const isCity = s => !!s && (s.k === 'cap' || s.k === 'citta') && !s.par && !s.ab;
-  const nm = s => s.name || DM.nameOf(s.k);
+  const nm = (G, s) => DM.siteCall(G, s);
   const list = G => G.colo || (G.colo = []);
   const giri = n => n + (n === 1 ? ' giro' : ' giri');
   const shut = (G, s) => DM.rsOfCity && DM.rsOfCity(G, s) ? 'è assediata' : DM.rivOn && DM.rivOn(s) ? 'è in rivolta' : '';
@@ -45,7 +45,7 @@
     if (o === undefined) o = G.p;
     if (!on(G)) return 'I coloni ci sono solo in Regni.';
     if (!isCity(a) || a.o !== o) return 'I coloni partono da una tua Città o dalla Capitale.';
-    if (shut(G, a)) return nm(a) + ' ' + shut(G, a) + ': nessuno può partire.';
+    if (shut(G, a)) return nm(G, a) + ' ' + shut(G, a) + ': nessuno può partire.';
     if (a.pop === undefined || a.pop - CO.n < CO.keep) return 'Servono almeno ' + DM.fmtN(CO.keep + CO.n) + ' abitanti: ne devono restare ' + DM.fmtN(CO.keep) + '.';
     if (a.colR !== undefined && rn(G) < a.colR + CO.wait) return 'Il prossimo gruppo può partire dal giro ' + (a.colR + CO.wait) + '.';
     if (b === undefined) return '';
@@ -57,7 +57,7 @@
     }
     if (shut(G, b)) return shut(G, b);
     if (b.pop === undefined || b.pop + coming(G, b) + CO.n > DM.popLimit(G, b)) return 'non c’è posto: servono Quartieri';
-    if (b.o !== o && DM.purse(G, a).mon < DM.colFee(G, b)) return 'servono ' + DM.fmtN(CO.fee) + ' soldi nella cassa di ' + nm(a);
+    if (b.o !== o && DM.purse(G, a).mon < DM.colFee(G, b)) return 'servono ' + DM.fmtN(CO.fee) + ' soldi nella cassa di ' + nm(G, a);
     return '';
   };
   DM.colTargets = (G, a) => G.sites.filter(s => isCity(s) && s !== a && s.o === a.o)
@@ -90,15 +90,15 @@
     if (re) c.re = re;   // 🕯️ la religione che portano
     if (b.o !== a.o) { c.h = b.o; c.f = DM.colFee(G, b); DM.purse(G, a).mon -= c.f; }
     list(G).push(c);
-    return { c, msg: '🧳 ' + CO.n + ' ' + DM.cuName(G, cu) + ' partono da ' + nm(a) + ' per ' + nm(b) + ': arrivano tra ' + giri(t.giri) + '.' };
+    return { c, msg: '🧳 ' + CO.n + ' ' + DM.cuName(G, cu) + ' partono da ' + nm(G, a) + ' per ' + nm(G, b) + ': arrivano tra ' + giri(t.giri) + '.' };
   }
   DM.colSend = function (G, a, b) {   // in un altro regno: prima si chiede
     const e = DM.colError(G, a, b || null);
-    if (e) return { err: b && !/[.]$/.test(e) ? nm(b) + ': ' + e + '.' : e };
+    if (e) return { err: b && !/[.]$/.test(e) ? nm(G, b) + ': ' + e + '.' : e };
     if (b.o === a.o) return go(G, a, b);
     if (bot(G, b.o)) {   // il bot risponde subito: sì se la loro cultura lì resta al massimo al 30%
       const cu = DM.colCulture(G, a);
-      if (DM.colAfter(b, cu, coming(G, b) + CO.n) > CO.call) return { err: G.names[b.o] + ' 🤖 dice di no: ' + (DM.lgDe ? DM.lgDe(DM.cuName(G, cu), '') : 'i ' + DM.cuName(G, cu)) + ' a ' + nm(b) + ' sarebbero troppi.' };
+      if (DM.colAfter(b, cu, coming(G, b) + CO.n) > CO.call) return { err: G.names[b.o] + ' 🤖 dice di no: ' + (DM.lgDe ? DM.lgDe(DM.cuName(G, cu), '') : 'i ' + DM.cuName(G, cu)) + ' a ' + nm(G, b) + ' sarebbero troppi.' };
       const no = DM.botColNo ? DM.botColNo(G, b) : '';   // la gente è nervosa o ha fame (js/botpopolo.js)
       if (no) return { err: G.names[b.o] + ' 🤖 dice di no: ' + no + '.' };
       const r = go(G, a, b);
@@ -113,12 +113,12 @@
     ok: (G, r) => { const a = DM.siteById(G, r.a), b = DM.siteById(G, r.s); return on(G) && isCity(a) && a.o === r.from && isCity(b) && b.o === r.b && !hostile(G, r.from, r.b); },
     text: (G, r) => {
       const a = DM.siteById(G, r.a), b = DM.siteById(G, r.s), cu = DM.colCulture(G, a), q = G.players[cu], t = q && q.cu && DM.CULTURES.find(z => z.k === q.cu.t), fee = DM.colFee(G, b);
-      return '<b>' + esc(G.names[r.from]) + '</b> vuole mandare ' + CO.n + ' coloni a <b>' + esc(nm(b)) + '</b>: ' + esc(DM.cuName(G, cu)) + (t ? ' (' + t.ico + ' ' + t.give + ')' : '') + '. Se accetti hai ' + CO.n + ' abitanti in più' + (fee ? ' e ' + DM.fmtN(fee) + ' soldi' : ' (con Integrazione non pagano)') +
+      return '<b>' + esc(G.names[r.from]) + '</b> vuole mandare ' + CO.n + ' coloni a <b>' + esc(nm(G, b)) + '</b>: ' + esc(DM.cuName(G, cu)) + (t ? ' (' + t.ico + ' ' + t.give + ')' : '') + '. Se accetti hai ' + CO.n + ' abitanti in più' + (fee ? ' e ' + DM.fmtN(fee) + ' soldi' : ' (con Integrazione non pagano)') +
         '. Lì passano dal ' + Math.round(share(b, cu)) + '% al ' + Math.round(DM.colAfter(b, cu, CO.n)) + '%: sopra il ' + DM.CU.min + '% ti danno metà del loro pro' + (cu === r.from ? ' e raccontano le tue notizie a chi li manda' : '') + ', sopra il ' + CO.call + '% possono ribellarsi.';
     },
     yes: (G, r) => {
       const a = DM.siteById(G, r.a), b = DM.siteById(G, r.s), e = DM.colError(G, a, b, r.from);
-      if (e) return DM.addNews(G, '🧳', 'I coloni di ' + G.names[r.from] + ' non possono più partire per ' + nm(b) + ' (' + e.replace(/[.]$/, '') + ').', [r.from, r.b]);
+      if (e) return DM.addNews(G, '🧳', 'I coloni di ' + G.names[r.from] + ' non possono più partire per ' + nm(G, b) + ' (' + e.replace(/[.]$/, '') + ').', [r.from, r.b]);
       return DM.addNews(G, '🧳', G.names[r.b] + ' accoglie i coloni di ' + G.names[r.from] + '. ' + go(G, a, b).msg.replace('🧳 ', ''), [r.from, r.b]);
     }
   };
@@ -133,7 +133,7 @@
       let m = 0;
       for (let z = g.n - g.i, used = g.u; z > 0; z--, used--) if (DM.rand() < CO.integ) { m++; if (used > 0) g.u--; }
       g.i += m;
-      if (m) DM.addNews(G, '🏛️', 'A ' + nm(s) + ' ' + (m === 1 ? 'un gruppo' : m + ' gruppi') + ' di ' + DM.cuName(G, +k) + (m === 1 ? ' si è integrato' : ' si sono integrati') + ' (' + g.i + ' su ' + g.n + ').', [o]);
+      if (m) DM.addNews(G, '🏛️', 'A ' + nm(G, s) + ' ' + (m === 1 ? 'un gruppo' : m + ' gruppi') + ' di ' + DM.cuName(G, +k) + (m === 1 ? ' si è integrato' : ' si sono integrati') + ' (' + g.i + ' su ' + g.n + ').', [o]);
     }));
   }
   // ---- 📣 chiama la rivolta (o = chi ha mandato i coloni) ----
@@ -157,8 +157,8 @@
     g.u += loyal;
     if (loyal * 2 < all) {   // quasi tutti integrati: non li segue nessuno
       s.rivNo = rn(G) + DM.RIV.rest;
-      DM.addNews(G, '📣', G.names[o] + ' ha chiamato i coloni di ' + nm(s) + ' alla rivolta, ma quasi nessuno lo ha seguito.', G.players.map((q, i) => i).filter(i => i !== o && !G.players[i].out));
-      return { msg: '📣 La rivolta a ' + nm(s) + ' è fallita subito: ' + (g.i === 1 ? '1 gruppo su ' : g.i + ' gruppi su ') + g.n + (g.i === 1 ? ' si era integrato.' : ' si erano integrati.') };
+      DM.addNews(G, '📣', G.names[o] + ' ha chiamato i coloni di ' + nm(G, s) + ' alla rivolta, ma quasi nessuno lo ha seguito.', G.players.map((q, i) => i).filter(i => i !== o && !G.players[i].out));
+      return { msg: '📣 La rivolta a ' + nm(G, s) + ' è fallita subito: ' + (g.i === 1 ? '1 gruppo su ' : g.i + ' gruppi su ') + g.n + (g.i === 1 ? ' si era integrato.' : ' si erano integrati.') };
     }
     return { msg: DM.startRevolt(G, s, 'c', o, men) };
   };
@@ -177,7 +177,7 @@
         const h = isCity(b) && b.o === o ? b : G.sites.filter(s => isCity(s) && s.o === o && s.pop !== undefined).sort((x, y) => Math.hypot(x.x - c.x1, x.y - c.y1) - Math.hypot(y.x - c.x1, y.y - c.y1))[0];
         if (!h) { done(); msgs.push(who + ' non hanno più una città dove tornare: si disperdono.'); return; }
         if (shut(G, h)) return;   // aspettano fuori
-        enter(h, c.cu, c.n, c.re); if (c.f) DM.purse(G, h).mon += c.f; done(); msgs.push(who + ' sono tornati a ' + nm(h) + (c.f ? ' coi tuoi ' + DM.fmtN(c.f) + ' soldi' : '') + '.');
+        enter(h, c.cu, c.n, c.re); if (c.f) DM.purse(G, h).mon += c.f; done(); msgs.push(who + ' sono tornati a ' + nm(G, h) + (c.f ? ' coi tuoi ' + DM.fmtN(c.f) + ' soldi' : '') + '.');
         return;
       }
       const out = !!b && c.h !== undefined && b.o === c.h;   // in un altro regno
@@ -185,8 +185,8 @@
       if (why) {
         const from = { x: c.x1, y: c.y1 }, home = { x: c.x0, y: c.y0 };
         Object.assign(c, { bk: 1, x0: from.x, y0: from.y, x1: home.x, y1: home.y, r0: r, r1: r + Math.max(1, c.r1 - c.r0) });
-        if (c.h !== undefined) DM.addNews(G, '🧳', 'I coloni di ' + G.names[o] + ' non sono entrati a ' + (b ? nm(b) : 'destinazione') + ' (' + why + ').', [c.h]);
-        msgs.push(who + ' non sono entrati a ' + (b ? nm(b) : 'destinazione') + ' (' + why + '): tornano indietro.');
+        if (c.h !== undefined) DM.addNews(G, '🧳', 'I coloni di ' + G.names[o] + ' non sono entrati a ' + (b ? nm(G, b) : 'destinazione') + ' (' + why + ').', [c.h]);
+        msgs.push(who + ' non sono entrati a ' + (b ? nm(G, b) : 'destinazione') + ' (' + why + '): tornano indietro.');
         return;
       }
       if (DM.cuList(G, b)[0].o !== c.cu) b.colA = r + CO.angerGiri;   // gente diversa: un po' di rabbia
@@ -194,9 +194,9 @@
       if (c.f) DM.purse(G, b).mon += c.f;
       if (out) {
         if (c.cu === o) { const g = (b.colG = b.colG || {})[o] = b.colG[o] || { n: 0, i: 0, u: 0 }; g.n++; }
-        DM.addNews(G, '🧳', c.n + ' ' + DM.cuName(G, c.cu) + ' di ' + G.names[o] + ' sono arrivati a ' + nm(b) + (c.f ? ' e hanno pagato ' + DM.fmtN(c.f) + ' soldi' : '') + ': ora lì sono il ' + Math.round(share(b, c.cu)) + '%.', [c.h]);
+        DM.addNews(G, '🧳', c.n + ' ' + DM.cuName(G, c.cu) + ' di ' + G.names[o] + ' sono arrivati a ' + nm(G, b) + (c.f ? ' e hanno pagato ' + DM.fmtN(c.f) + ' soldi' : '') + ': ora lì sono il ' + Math.round(share(b, c.cu)) + '%.', [c.h]);
       }
-      msgs.push(who + ' sono arrivati a ' + nm(b) + ' (ora sono il ' + Math.round(share(b, c.cu)) + '%).');
+      msgs.push(who + ' sono arrivati a ' + nm(G, b) + ' (ora sono il ' + Math.round(share(b, c.cu)) + '%).');
     });
     return msgs.length ? ' ' + msgs.join(' ') : '';
   };
@@ -211,7 +211,7 @@
   DM.colOf = (G, s) => on(G) ? list(G).filter(c => (c.o === s.o && (c.a === s.id || c.b === s.id)) || (c.h === s.o && c.b === s.id && !c.bk)) : [];
   DM.colText = (G, c) => {
     const to = DM.siteById(G, c.bk ? c.a : c.b);
-    return '🧳 ' + c.n + ' ' + DM.cuName(G, c.cu) + (c.bk ? ' tornano a ' : ' verso ') + (to ? nm(to) : 'casa') + ': ' + (c.r1 > rn(G) ? 'tra ' + giri(c.r1 - rn(G)) : 'aspettano di entrare');
+    return '🧳 ' + c.n + ' ' + DM.cuName(G, c.cu) + (c.bk ? ' tornano a ' : ' verso ') + (to ? nm(G, to) : 'casa') + ': ' + (c.r1 > rn(G) ? 'tra ' + giri(c.r1 - rn(G)) : 'aspettano di entrare');
   };
   // sulla mappa: una valigia con i giri che mancano (la vedono il padrone e i suoi alleati)
   const badge0 = DM.drawFoodBadges;

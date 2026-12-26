@@ -2997,8 +2997,14 @@ test('🧪 👑 Regni: 👑 la famiglia reale: il sovrano, i figli, la scelta de
   const view = async n => { await box.evaluate(e => e.scrollIntoView({ block: 'start' })); await p.waitForTimeout(250); await shot(n, p); };
   await view('regni-dinastie-1');
   await p.click('[data-act=heir][data-arg="1"]'); assert.match(await box.textContent(), /Aimone, avaro erede/);
+  await p.click('[data-act=dytree]'); assert.equal(await box.locator('svg.dytree .tc').count(), 3); assert.match(await box.locator('svg.dytree .now').textContent(), /Manfredi/);
   await p.evaluate(() => { const G = DM.game, S = G.players[0].dy; G.round = 70; S.K.end = 70; S.kids[1].b = 62; DM.rand = () => .99; DM.dyTurn(G, 0); DM.redraw(); });
   assert.match(await box.textContent(), /Re Aimone.*reggenza fino al giro 74/); await view('regni-dinastie-2');
+  // 🌳 l'albero: Manfredi è morto, Aimone regna, sua sorella resta; poi un altro sovrano e due figli
+  assert.equal(await box.locator('svg.dytree .king').count(), 1); assert.match(await box.locator('svg.dytree').textContent(), /Manfredi.*Costanza.*Aimone/);
+  await p.evaluate(() => { const G = DM.game, S = G.players[0].dy; S.kids = [{ n: 'Ginevra', f: 1, t: 'dip', b: 80 }]; G.round = S.K.end = 125; DM.dyTurn(G, 0); S.kids = [{ n: 'Lotario', f: 0, t: 'gue', b: 131 }, { n: 'Violante', f: 1, t: 'fes', b: 140 }]; G.round = 145; DM.redraw(); });
+  await box.locator('svg.dytree').evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(250); await shot('regni-albero', p);
+  assert.equal(await box.locator('svg.dytree .tc').count(), 6);
   await p.click('button[data-side-close]'); await p.waitForTimeout(400);
   await p.evaluate(() => { const c = DM.capitalOf(DM.game, 0); DM.ui.selB = c; DM.ui.more = true; DM.ui.moreFor = c.id; DM.redraw(); });
   await p.click('[data-act=namedyn]'); await p.fill('#nameIn', 'Roccalta'); await p.click('[data-act=nameok]');
@@ -3080,6 +3086,34 @@ test('🧪 👑 Regni: 🎯 il Lanciarazzi mostra dove arriva e dove è troppo v
   await p.evaluate(() => { window.dz = []; const f = DM.drawDeadZone; DM.drawDeadZone = function (cx, x, y, z, full) { dz.push(full); return f.apply(this, arguments); }; });
   await p.locator('#bubble [data-act=shootu]').click(); await p.waitForTimeout(500); await shot('lanciarazzi-2', p);
   assert.equal(await p.evaluate(() => dz.pop()), true);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+test('il negozio: 🔎 si cerca cosa comprare; la città si chiama col suo nome nel fumetto, nel Banco e lungo le strade', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots = [null, null]; G.p = 0; DM.storySetup(G); DM.storyCheck(G, -1); DM.playGame(G, null);
+    const c = DM.capitalOf(G, 0); c.inv.mon = 90000; DM.ui.selB = c; DM.redraw(); window.nome = G.story.nm[c.id];
+  });
+  await p.evaluate(() => { const x = document.getElementById('cardPop'); if (x) x.hidden = true; const st = document.createElement('style'); st.textContent = '#toast,#annbox{display:none!important}'; document.head.append(st); });
+  const nome = await p.evaluate(() => nome); assert.ok(nome);
+  assert.match(await p.locator('#bubble .bt').innerText(), new RegExp('^' + nome + '\\s*Capitale')); await p.waitForTimeout(400); await shot('nome-citta', p);
+  await p.click('[data-side=ecoP]'); await p.waitForTimeout(400);
+  assert.match(await p.locator('#ecoT .ecoHead').innerText(), new RegExp(nome));
+  const vis = () => p.evaluate(() => [...document.querySelectorAll('#shop .item')].filter(e => e.offsetHeight > 0).map(e => e.querySelector('.what > b').textContent)), all = (await vis()).length;
+  await p.fill('#shopQ', 'citta'); assert.ok((await vis()).includes('Città') && (await vis()).every(t => /citt/i.test(t)), 'anche senza accento');
+  await p.fill('#shopQ', 'pozion'); assert.ok((await vis()).length >= 5, 'tutto il gruppo'); assert.equal(await p.locator('#shop .statkey').isVisible(), false);
+  await p.fill('#shopQ', 'zzz'); assert.deepEqual(await vis(), []); assert.ok(await p.locator('#shopNo').isVisible());
+  await p.fill('#shopQ', 'carro'); await p.evaluate(() => DM.redraw()); assert.ok((await vis()).length >= 2 && (await vis()).every(t => /carr/i.test(t)), 'resta cercato quando si ridisegna');
+  await p.locator('#shopT').evaluate(e => e.scrollIntoView({ block: 'start' })); await p.waitForTimeout(250); await shot('negozio-cerca', p);
+  await p.click('button[data-side-close]'); await p.click('[data-side=ecoP]'); assert.equal((await vis()).length, all, 'riaperto, c’è di nuovo tutto');
   assert.deepEqual(errs, []);
   await ctx.close();
 });
@@ -3272,7 +3306,7 @@ test('🧪 👑 Regni: 👀 coi coloni si sa cosa succede negli altri regni (e c
   assert.match(await B.locator('#info').textContent(), /È mort/); assert.doesNotMatch(await A.locator('body').innerText(), /È mort/);
   await B.click('#end'); await A.waitForFunction(() => DM.game.p === 0 && DM.game.round === 31); await A.waitForTimeout(700); await B.waitForTimeout(400);
   const ta = await A.locator('#info').textContent();
-  assert.match(ta, /I tuoi coloni nella Capitale di .+ raccontano:.*È mort/); assert.match(ta, /in vigore: .*Tasse/);
+  assert.match(ta, /I tuoi coloni a .+ \(la Capitale di .+\) raccontano:.*È mort/); assert.match(ta, /in vigore: .*Tasse/);
   assert.doesNotMatch(await B.locator('body').innerText(), /in vigore|raccontano/);
   // la Storia: A sa di tutti e due i re, B solo del suo
   const n = q => q.evaluate(() => { DM.openStory(); const t = document.getElementById('storyBody').textContent; return (t.match(/[Mm]orì/g) || []).length; });

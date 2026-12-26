@@ -182,7 +182,7 @@
         if (v < C.red && v0 >= C.red) went.push(c.ico + ' ' + c.name);
         if (v >= C.red && v0 < C.red) back.push(c.ico + ' ' + c.name);
       });
-      const nm = s.name || DM.nameOf(s.k);
+      const nm = DM.siteCall(G, s);
       if (went.length) { msgs.push('😠 A ' + nm + ' sono arrabbiati: ' + went.join(', ') + '.'); DM.cityNews(G, s, '😠 Sono arrabbiati: ' + went.join(', ') + '.'); }
       if (back.length) { msgs.push('😐 A ' + nm + ' si sono calmati: ' + back.join(', ') + '.'); DM.cityNews(G, s, '😐 Si sono calmati: ' + back.join(', ') + '.'); }
       const A = DM.ctAnger && DM.ctAnger(G, s);   // 🔥 la rabbia entra o esce dal rosso
@@ -271,7 +271,7 @@
     if (!DM.cityHas(G, s, 'patibolo')) return { err: 'Qui non c’è un Patibolo.' };
     if (DM.justiceOn(G, s)) return { err: 'La Giustizia si può rifare dal giro ' + (s.gj + C.justice.giri) + '.' };
     s.gj = G.round || 1;
-    return { msg: '⚖️ Giustizia a ' + (s.name || DM.nameOf(s.k)) + ': la rabbia scende di 25 per ' + C.justice.giri + ' giri. Mercanti e Nobili contenti, Contadini e Lavoratori arrabbiati.' };
+    return { msg: '⚖️ Giustizia a ' + DM.siteCall(G, s) + ': la rabbia scende di 25 per ' + C.justice.giri + ' giri. Mercanti e Nobili contenti, Contadini e Lavoratori arrabbiati.' };
   };
   // la rabbia della città: 100 meno la media delle classi, più le cose della città
   DM.ctAnger = function (G, s) {

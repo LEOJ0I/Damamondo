@@ -167,7 +167,7 @@
     if (c.cost) DM.pay(invsOf(G, s), [{ m: c.cost, r: {} }]);
     if (DM.cityWallsRetire) DM.cityWallsRetire(G, s, O);   // 🧱 le mura che c'erano restano dove sono
     s.shN = (s.shN || 0) + 1;
-    return { msg: '🔷 ' + (s.name || DM.nameOf(s.k)) + ' ha la forma nuova: ' + DM.shapeName(sh).toLowerCase() + '.' + (back.length ? ' 🏘️ ' + back.length + (back.length === 1 ? ' Quartiere si è spostato' : ' Quartieri si sono spostati') + ' dentro.' : '') + (c.cost ? ' (' + DM.fmtN(c.cost) + ' soldi)' : ' (la prima volta è gratis; le prossime ' + DM.fmtN(DM.SHAPE.cost) + ' soldi)') };
+    return { msg: '🔷 ' + DM.siteCall(G, s) + ' ha la forma nuova: ' + DM.shapeName(sh).toLowerCase() + '.' + (back.length ? ' 🏘️ ' + back.length + (back.length === 1 ? ' Quartiere si è spostato' : ' Quartieri si sono spostati') + ' dentro.' : '') + (c.cost ? ' (' + DM.fmtN(c.cost) + ' soldi)' : ' (la prima volta è gratis; le prossime ' + DM.fmtN(DM.SHAPE.cost) + ' soldi)') };
   };
   // un edificio sta tutto dentro la città, lontano dal bordo (le mura ci passano)?
   const corners = f => { const R = DM.fieldRect(f), c = Math.cos(R.a || 0), n = Math.sin(R.a || 0); return [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]].map(([u, v]) => { const du = u * R.w / 2, dv = v * R.h / 2; return [R.x + du * c - dv * n, R.y + du * n + dv * c]; }); };
