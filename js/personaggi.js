@@ -82,7 +82,7 @@
       R: r && r.v > 50 ? r.R.n : '', colo: !!s.colG && Object.keys(s.colG).length > 0, mix: DM.cuList(G, s).filter(z => z.v > DM.CU.min).length > 1, pop: s.pop || 0, grew: !!s.grew, has: k => DM.cityHas(G, s, k), port: G.sites.some(z => z.k === 'porto' && z.par === s.id),
       gov: DM.govOf(G, o).rep ? 'rep' : DM.govOf(G, o).k, law: k => DM.lawOn(G, o, k), avg: V.reduce((a, b) => a + b, 0) / V.length };
   };
-  const born = (Q, s) => { const f = DM.rand() < .5 ? 1 : 0, L = DM.FOLK[f ? 'f' : 'm'].filter(n => !Q.P.some(z => z.n === n)); return { n: pick(L), f, city: nm(s) }; };
+  const born = (G, o, Q, s) => { const f = DM.rand() < .5 ? 1 : 0, lg = DM.lgPeople && DM.lgPeople(G, o), L = (lg ? lg[f ? 'pf' : 'pm'] : DM.FOLK[f ? 'f' : 'm']).filter(n => !Q.P.some(z => z.n === n)); return { n: pick(L), f, city: nm(s) }; };
 
   // ---- ⚠️ una classe che sta per arrabbiarsi ----
   function warn(G, o, Q) {
@@ -100,7 +100,7 @@
     Q.w[B.k] = rn(G);
     const L = DM.PG_WARN[B.k], i = pick(L.map((t, j) => j).filter(j => B.k + j !== Q.lw));
     Q.lw = B.k + i;
-    return DM.pgFill(L[i], born(Q, B.s));
+    return DM.pgFill(L[i], born(G, o, Q, B.s));
   }
   // ---- 🌟 qualcuno che torna ----
   function back(G, o, Q) {
@@ -119,7 +119,7 @@
     if (s.fame || (s.riv && s.riv.at === undefined)) return '';   // con la fame o i guai niente scherzi
     DM.PG_LINES.forEach(z => { if (!z.when || z.when(x)) z.t.forEach((t, i) => { if (z.k + i !== Q.l) O.push({ z, t, i }); }); });
     // prima la situazione, poi la frase: così chi ha più frasi non esce di più
-    const ks = [...new Set(O.map(q => q.z.k))], k = pick(ks), e = pick(O.filter(q => q.z.k === k)), who = born(Q, s);
+    const ks = [...new Set(O.map(q => q.z.k))], k = pick(ks), e = pick(O.filter(q => q.z.k === k)), who = born(G, o, Q, s);
     Q.l = k + e.i;
     if (e.z.j && !e.i && !Q.P.some(p => p.j === e.z.j)) { Q.P.push({ n: who.n, f: who.f, j: e.z.j, c: s.id, r: rn(G), s: 1 }); if (Q.P.length > PG.keep) Q.P.shift(); }
     return DM.pgFill(e.t, Object.assign(who, { K: x.K, P: x.P, R: x.R }));

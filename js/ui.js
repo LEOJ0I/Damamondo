@@ -129,15 +129,15 @@
   function culturePop(el) {
     if (!G || !DM.cuNeeds || !DM.cuNeeds(G, G.p) || waitNet() || ui.cardAnim || (DM.FX && DM.FX.busy)) return false;
     const key = (G.nid || G.seed) + ':' + G.p;
-    if (ui.cuFor !== key) { ui.cuFor = key; ui.cuT = ''; ui.cuErr = ''; ui.cuN = ''; ui.lgL = DM.lgNew ? DM.lgNew(DM.LG_STYLES[Math.floor(Math.random() * DM.LG_STYLES.length)].k, Math.floor(Math.random() * 1e9)) : null; ui.lgF = -1; }
+    if (ui.cuFor !== key) { ui.cuFor = key; ui.cuT = ''; ui.cuErr = ''; ui.cuN = ''; ui.lgL = DM.lgNew ? DM.lgNew(DM.LG_STYLES[Math.floor(Math.random() * DM.LG_STYLES.length)].k, Math.floor(Math.random() * 1e9)) : null; ui.lgF = -1; ui.cuA = null; ui.kbCu = false; }
     const k = 'cult' + key + ui.cuT + ui.cuErr + ui.cuN + (ui.lgL ? ui.lgL.k + ui.lgL.s + ':' + ui.lgF : '');
     if (el.dataset.k === k) return true;
     const old = $('cuList'), was = old ? old.scrollTop : 0;   // (se è già aperta non si rigira)
     el.dataset.k = k;
     const many = localHumans().length > 1 ? ` di <b style="color:${pcol(G.p)}">${esc(G.names[G.p])}</b>` : '';
-    el.innerHTML = `<div class="card-in goal cult${old && !el.hidden ? ' still' : ''}"><div class="deck">🎭 La cultura${many}</div><b>Scegli la cultura del tuo popolo</b><div id="cuList" role="radiogroup" aria-label="Le culture">` +
+    el.innerHTML = `<div class="card-in goal cult${old && !el.hidden ? ' still' : ''}${ui.kbCu ? ' kb' : ''}"><div class="deck">🎭 La cultura${many}</div><b>Scegli la cultura del tuo popolo</b><div id="cuList" role="radiogroup" aria-label="Le culture">` +
       DM.CULTURES.map(c => `<button type="button" role="radio" aria-checked="${ui.cuT === c.k}" data-act="cupick" data-arg="${c.k}" class="cuo${ui.cuT === c.k ? ' on' : ''}"><i>${c.ico}</i><span><strong>${c.name}</strong><small>✅ ${c.give}<br>❌ ${c.cost}</small></span></button>`).join('') +
-      `</div><label for="cuName">Il nome del popolo</label><div class="cun"><input id="cuName" maxlength="${DM.CU.nameMax}" value="${esc(ui.cuN)}" placeholder="Vuoto = a caso" autocomplete="off"><button type="button" data-act="curnd" aria-label="Cultura e nome a caso">🎲 A caso</button></div>` + lgPick() +
+      `</div><div class="cul"><label for="cuName">Il nome del popolo</label>${kbBtn('cuName', ui.kbCu)}</div><div class="cun"><input id="cuName"${ui.kbCu ? ' inputmode="none"' : ''} maxlength="${DM.CU.nameMax}" value="${esc(ui.cuN)}" placeholder="Vuoto = a caso" autocomplete="off"><button type="button" data-act="curnd" aria-label="Cultura e nome a caso">🎲 A caso</button></div>` + kbBox(ui.lgL, 'cuName', ui.kbCu, ui.cuN) + lgPick() +
       (ui.cuErr ? `<p class="cue" role="alert">${esc(ui.cuErr)}</p>` : '') + `<button type="button" data-act="cuok" class="go"${ui.cuT ? '' : ' disabled'}>${ui.cuT ? 'Comincia' : 'Scegli una cultura'}</button></div>`;
     el.hidden = false;
     $('cuList').scrollTop = was;
@@ -151,6 +151,37 @@
     f.split('').forEach(c => { if (c === ' ') { x += 7; return; } const g = A[c]; if (!g) return; h += `<path d="${g.d}" transform="translate(${g.mir ? x + 10 : x} 0)${g.mir ? ' scale(-1 1)' : ''}"/>`; x += W; });
     return `<svg class="lgs ${cls || ''}" viewBox="-1.5 -3 ${Math.max(10, x) + .5} 20" aria-hidden="true">${h}</svg>`;
   }
+  // il nome proposto dal gioco segue la lingua; quello scritto dal giocatore resta
+  function reTribe() { if (ui.cuA && ui.cuA.n === ui.cuN) { ui.cuA = DM.lgTribe(G, G.p, ui.lgL); ui.cuN = ui.cuA ? ui.cuA.n : ''; } }
+  // ⌨️ la tastiera con le lettere del popolo: ogni tasto scrive le lettere nostre, sopra si vede il nome coi segni. id = la casella
+  const kbBtn = (id, open) => `<button type="button" class="lgkt" data-kbt="${id}" aria-expanded="${!!open}">${open ? '⌨️ Tastiera normale' : '⌨️ Le tue lettere'}</button>`;
+  const kbPrev = (L, v) => { const f = DM.lgSigns(v || ''); return f ? lgSvg(L, f) : '<small>Tocca le lettere</small>'; };
+  const kbBox = (L, id, open, v) => !L ? '' : `<div class="lgkb" data-kb="${id}" data-k="${esc(L.k)}" data-s="${+L.s || 0}"${open ? '' : ' hidden'}><div class="lgkp">${kbPrev(L, v)}</div><div class="lgks">` +
+    DM.lgAlphabet(L).map(c => `<button type="button" data-kbk="${DM.lgLatin(c)}" aria-label="${DM.lgLatin(c)}">${lgSvg(L, c)}<small>${DM.lgLatin(c)}</small></button>`).join('') +
+    '<button type="button" class="wide" data-kbk=" " aria-label="Spazio">␣</button><button type="button" class="wide" data-kbk="del" aria-label="Cancella">⌫</button></div></div>';
+  const kbLang = o => DM.lgOf && G ? DM.lgOf(G, o) : null;
+  const kbShow = inp => { const x = document.querySelector(`[data-kb="${inp.id}"]`); if (x) x.querySelector('.lgkp').innerHTML = kbPrev({ k: x.dataset.k, s: +x.dataset.s }, inp.value); };
+  document.addEventListener('input', e => { if (['nameIn', 'cuName', 'storyNameIn'].includes(e.target.id)) kbShow(e.target); });
+  document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('[data-kbk]')) e.preventDefault(); });   // (il cursore resta dov'è)
+  document.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('[data-kbk]')) e.preventDefault(); });
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('[data-kbt]'), k = e.target.closest && e.target.closest('[data-kbk]');
+    if (t) {
+      const id = t.dataset.kbt, x = document.querySelector(`[data-kb="${id}"]`), inp = $(id);
+      if (!x || !inp) return;
+      const open = x.hidden; x.hidden = !open; if (id === 'cuName') ui.kbCu = open; else ui.kb = open;
+      t.textContent = open ? '⌨️ Tastiera normale' : '⌨️ Le tue lettere'; t.setAttribute('aria-expanded', open);
+      const c = x.closest('.cult'); if (c) c.classList.toggle('kb', open);
+      if (open) { inp.setAttribute('inputmode', 'none'); inp.blur(); kbShow(inp); if (id !== 'cuName') x.scrollIntoView({ block: 'nearest' }); } else { inp.removeAttribute('inputmode'); inp.focus(); }
+    } else if (k) {
+      const inp = $(k.closest('[data-kb]').dataset.kb); if (!inp) return;
+      const v = inp.value, a = inp.selectionStart === null ? v.length : inp.selectionStart, b = Math.max(a, inp.selectionEnd || 0); let c = k.dataset.kbk, L = v.slice(0, a), R = v.slice(b);
+      if (c === 'del') { if (a === b) L = L.replace(/(sh|th|kh|.)$/i, ''); c = ''; } else if (c === ' ') { if (!L || / $/.test(L)) return; } else if (!L || / $/.test(L)) c = c[0].toUpperCase() + c.slice(1);
+      if ((L + c + R).length > inp.maxLength && c) return;
+      inp.value = L + c + R; const at = L.length + c.length; inp.setSelectionRange(at, at);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  });
   const canSpeak = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
   const speakBtn = (L, f, what) => canSpeak() ? `<button type="button" class="lgv" data-lgsay="${esc(f)}" data-lgk="${esc(L.k)}" data-lgs="${+L.s || 0}" aria-label="Ascolta ${esc(what)}">🔊</button>` : '';
   const voices = () => { try { return (speechSynthesis.getVoices && speechSynthesis.getVoices()) || []; } catch (e) { return []; } };
@@ -186,6 +217,7 @@
     if (!ui.lgL || !DM.lgSample) return '';
     const T = DM.lgStyle(ui.lgL.k), Z = DM.lgSample(ui.lgL), F = lgFav();
     return `<div class="lgp"><div class="lgt">🗣️ La lingua: <b>${ui.lgF >= 0 && F[ui.lgF] ? '⭐ ' + esc(F[ui.lgF].n) : T.ico + ' ' + T.name}</b></div>${lgSvg(ui.lgL, Z.f)}<small><b>${esc(Z.n)}</b> = ${Z.mean} · si legge ${esc(Z.say)}</small>` +
+      (ui.cuA && ui.cuA.n === ui.cuN ? `<small>Il popolo: <b>${esc(ui.cuN)}</b> = ${ui.cuA.mean}</small>` : '') +
       `<div class="cun"><button type="button" data-act="lgrnd">🎲 Un’altra</button>${speakBtn(ui.lgL, Z.f, Z.n)}${F.length ? `<button type="button" data-act="lgfav">⭐ Le tue (${F.length})</button>` : ''}</div></div>`;
   }
   // nel pannello della città: la scritta, cosa vuol dire e come si legge
@@ -388,7 +420,7 @@
     if (!ui.msg) { clearTimeout(quietT); quietMsg = null; sh.classList.add('quiet'); return; }
     if (quietMsg === ui.msg) return;
     quietMsg = ui.msg; clearTimeout(quietT); sh.classList.remove('quiet');
-    quietT = setTimeout(() => { if (quietMsg === ui.msg) sh.classList.add('quiet'); }, 6000);
+    quietT = setTimeout(() => { if (quietMsg === ui.msg) sh.classList.add('quiet'); }, hitUI() ? 15000 : 6000);   // (la vita delle truppe colpite si legge con calma)
   }
   function info() {
     const f = $('info');
@@ -479,7 +511,7 @@
     else if (ui.selW && (G.walls || []).includes(ui.selW)) s = wallInfo(ui.selW);
     if (['road', 'bomb', 'berry', 'pz', 'shoot', 'army', 'upg'].includes(ui.mode) || ui.spawn) s = row((ui.mode === 'army' ? btn('armyok', '✅ Conferma esercito', '', ui.pick.length >= 2 ? 'go' : '') : '') + btn('cancel', ui.mode === 'pz' && !ui.pz.first ? 'Fatto' : ui.spawn && !ui.mode ? 'Deseleziona' : 'Annulla')) + s;
     const compact = !s && (ui.sel ? G.units.includes(ui.sel) && unitCompact(ui.sel) : ui.selB && siteCompact(ui.selB));   // edificio tuo: le azioni sono nel fumetto, qui solo il messaggio
-    f.innerHTML = (ui.msg ? `<p class="msg">${ui.msg}</p>` : '') + (s || (!ui.msg && !compact ? (G.bat && G.bat.dep ? '<small>⚔️ Compra le truppe nel 🛍️ Negozio (in alto), poi mettile dalla 📦 Riserva nella tua striscia colorata. Quando hai finito premi «Pronto».</small>' : G.bat ? '<small>Tocca una tua truppa.</small>' : '<small>Tocca una tua truppa o un tuo edificio.</small>') : ''));
+    f.innerHTML = (ui.msg ? `<p class="msg">${ui.msg}</p>` : '') + hitUI() + (s || (!ui.msg && !compact ? (G.bat && G.bat.dep ? '<small>⚔️ Compra le truppe nel 🛍️ Negozio (in alto), poi mettile dalla 📦 Riserva nella tua striscia colorata. Quando hai finito premi «Pronto».</small>' : G.bat ? '<small>Tocca una tua truppa.</small>' : '<small>Tocca una tua truppa o un tuo edificio.</small>') : ''));
     quiet(!s && (compact || !!ui.msg));
     const ni = $('nameIn');
     if (ni && ui.nameFocus) { ui.nameFocus = false; ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); }
@@ -520,10 +552,10 @@
   }
   // dare un nome al proprio edificio o al proprio stato
   function nameUI() {
-    const st = ui.naming.k === 'state', re = ui.naming.re, dy = ui.naming.dy, s = ui.selB;
+    const KL = kbLang(G.p), st = ui.naming.k === 'state', re = ui.naming.re, dy = ui.naming.dy, s = ui.selB;
     return `<b>✏️ ${dy ? 'Il nome della dinastia (dinastia dei…)' : re ? 'Il nome della religione' : st ? 'Il nome del tuo stato' : 'Il nome di questo edificio (' + DM.nameOf(s.k) + ')'}</b>` +
-      row(`<input type="text" id="nameIn" class="namein" maxlength="${DM.NAME_MAX}" autocomplete="off" spellcheck="false" value="${esc(ui.nameVal || '')}" placeholder="${dy ? 'Es. Montebruno' : re ? 'Es. Culto di Velaro' : st ? 'Es. Regno del Nord' : 'Es. Fortezza del Lago'}" aria-label="Nome">` +
-        btn('nameok', 'OK', '', 'go') + btn('namecancel', 'Annulla')) +
+      row(`<input type="text" id="nameIn" class="namein"${KL && ui.kb ? ' inputmode="none"' : ''} maxlength="${DM.NAME_MAX}" autocomplete="off" spellcheck="false" value="${esc(ui.nameVal || '')}" placeholder="${dy ? 'Es. Montebruno' : re ? 'Es. Culto di Velaro' : st ? 'Es. Regno del Nord' : 'Es. Fortezza del Lago'}" aria-label="Nome">` +
+        btn('nameok', 'OK', '', 'go') + btn('namecancel', 'Annulla') + (KL ? kbBtn('nameIn', ui.kb) : '')) + kbBox(KL, 'nameIn', ui.kb, ui.nameVal) +
       `<small>Al massimo ${DM.NAME_MAX} lettere.${st || re ? ' Lo vedranno tutti.' : ' Lascia vuoto per togliere il nome.'}</small>`;
   }
 
@@ -551,7 +583,7 @@
     const t = T[u.t], b = DM.bAt(G, u.x, u.y), A = DM.armyOf(G, u), st = DM.stat(G, u);
     const spd = Math.min(...A.map(q => DM.speedAt(G, q, q.x, q.y)));
     let s = `<b style="color:${pcol(u.o)}">${u.g ? 'Esercito ' + u.an + ' (' + DM.composition(A) + ')' : DM.trName(u.t, u.o)}</b> su ${DM.BIOME_NAME[b]}` +
-      (u.g ? ` · ${DM.armyPts(A)}/100 punti` : ` · vita ${DM.fmtN(u.hp)}/${DM.fmtN(u.mx || t.hp)} · danno ${st[0]} · gittata ${st[1]} cm`) +
+      (u.g ? ` · ${DM.armyPts(A)}/100 punti · vita in tutto ${lifeSum(A).map(DM.fmtN).join('/')}` : ` · vita ${DM.fmtN(u.hp)}/${DM.fmtN(u.mx || t.hp)} · danno ${st[0]} · gittata ${st[1]} cm`) +
       ` · velocità qui ${spd} cm` + (u.m ? (DM.movesLeft(G, u) ? ' · può muoversi ancora ' + (DM.movesLeft(G, u) > 1 ? DM.movesLeft(G, u) + ' volte' : '1 volta') : ' · già mossa') : DM.movesOf(A) > 1 ? ' · ' + DM.movesOf(A) + ' mosse per turno' : '') + (u.s ? ' · ha sparato' : '') +
       (u.bf && u.bf.until > G.round ? ' · bacca ' + DM.BIOME_NAME[u.bf.k] + ' fino al giro ' + (u.bf.until - 1) : '') +
       (u.bn > 0 ? ' · brucia ancora ' + u.bn + ' turni' : '') + (u.oc ? ' · in territorio nemico da ' + u.oc + ' giri' : '') +
@@ -560,7 +592,7 @@
     if (hs.length) s += '<br>⭐ ' + (hs.length > 1 ? 'Eroi: ' : 'Eroe: ') + hs.map(esc).join(', ');
     if (u.tr && G.regni) s += '<br>🤝 ' + (u.trGo === 'home' ? 'Torna a casa da sola dopo lo scambio' : 'Fa uno scambio al Deposito') + ': va da sola e non conta nelle mosse (se la muovi tu, ' + (u.trGo === 'home' ? 'torna libera' : 'lo scambio salta') + ').';
     if (u.cg) s += '<br>Carico: ' + DM.fmtInv(u.cg) + (u.cg.cibo > 0 ? ' · 🌾 ' + DM.fmtT(u.cg.cibo) + ' di cibo' : '') + ` (${DM.cargoPts(u.cg)}/${DM.CARGO_CAP[u.t]} punti)`;
-    if (look) return s + '<br><small>Truppa di ' + G.names[u.o] + allyMark(u.o) + '.</small>';
+    if (look) return s + (u.g ? lifeRows(A.map(v => ({ u: v })), 12) : '') + '<br><small>Truppa di ' + G.names[u.o] + allyMark(u.o) + '.</small>';
     if (u.o === G.p && u.g && !ui.mode) s += '<div class="r"><small>Fai uscire una truppa:</small>' + A.map(v => btn('leave', DM.trName(v.t, v.o) + ' ' + v.hp, v.id)).join('') + '</div>';
     if (u.o === G.p && !u.g) s += transportUI(u);
     if (u.o === G.p && G.regni && DM.fieldsNear && DM.CARGO_CAP[u.t] && DM.fieldsNear(G, u).length) {   // 🧪 👑 il cibo dei campi lontani
@@ -1040,6 +1072,28 @@
       (DM.cityHas(G, s, 'patibolo') ? `<small class="why">⚖️ ${DM.justiceOn(G, s) ? 'Giustizia fatta: si rifà dal giro ' + (s.gj + DM.CT.justice.giri) : 'Giustizia pronta (bottone nel fumetto della città)'}</small>` : '') + '</div>';
   }
   // la vita a colpo d'occhio, sotto il nome: verde, arancione sotto il 60%, rossa sotto il 30%
+  // ❤️ la vita di ogni truppa di un esercito, le più rovinate per prime; quelle uguali stanno in una riga sola.
+  // L = [{ u, was: la vita prima dello sparo }]; dopo uno sparo si legge anche quanto ha perso ognuna
+  const mxOf = u => u.mx || T[u.t].hp;
+  function lifeRows(L, max) {
+    const R = [], by = {};
+    L.forEach(z => {
+      const hp = Math.max(0, Math.round(z.u.hp)), d = z.was === undefined ? 0 : Math.round(z.was) - hp, k = [z.u.t, z.u.o, hp, mxOf(z.u), d].join();
+      if (by[k]) by[k].n++; else R.push(by[k] = { u: z.u, hp, mx: mxOf(z.u), d, n: 1 });
+    });
+    R.sort((a, b) => a.hp / a.mx - b.hp / b.mx || b.d - a.d);
+    const more = R.slice(max).reduce((t, z) => t + z.n, 0);
+    return '<div class="alife">' + R.slice(0, max).map(z => `<div class="${z.hp ? '' : 'dead'}"><span>${z.n > 1 ? z.n + '× ' : ''}${DM.trName(z.u.t, z.u.o)}</span>${lifeBar(z.hp, z.mx)}<b>${z.hp ? DM.fmtN(z.hp) + '/' + DM.fmtN(z.mx) : T[z.u.t].kind === 'sea' ? '💥 affondata' : '💥 distrutta'}</b><em>${z.d > 0 ? '−' + DM.fmtN(z.d) : ''}</em></div>`).join('') +
+      (more ? `<small>e ${more === 1 ? 'un’altra' : 'altre ' + more} con più vita</small>` : '') + '</div>';
+  }
+  const lifeSum = A => [A.reduce((t, v) => t + Math.max(0, v.hp), 0), A.reduce((t, v) => t + mxOf(v), 0)];
+  // lo sparo, ricordando la vita di prima: la lista sta sotto il messaggio finché non cambia
+  function shootSeen(u, t) {
+    const was = t && t.type === 'units' ? t.units.map(v => ({ u: v, was: v.hp })) : null, msg = DM.shootAt(G, u, t);
+    ui.hit = was && was.some(z => z.u.hp !== z.was) ? { msg, L: was.map(z => ({ u: { t: z.u.t, o: z.u.o, hp: z.u.hp, mx: mxOf(z.u) }, was: z.was })) } : null;
+    return msg;
+  }
+  const hitUI = () => ui.hit && ui.msg && ui.msg === ui.hit.msg ? lifeRows(ui.hit.L, 12) : '';
   function lifeBar(hp, max) {
     const p = Math.max(0, Math.min(1, hp / (max || 1)));
     return `<span class="life${p < .3 ? ' low' : p < .6 ? ' mid' : ''}" aria-hidden="true"><i style="width:${Math.max(p > 0 ? 3 : 0, Math.round(p * 100))}%"></i></span>`;
@@ -1103,6 +1157,7 @@
     const spd = Math.min(...A.map(q => DM.speedAt(G, q, q.x, q.y)));
     const tot = DM.movesOf(A), left = u.m ? DM.movesLeft(G, u) : tot, cm = n => String(Math.round(n * 100) / 100).replace('.', ',');
     const c = [];
+    if (u.g) c.push(chip(DM.armyPts(A) + '/100 punti'));
     if (u.g) DM.composition(A).split(', ').forEach(x => c.push(chip(x)));
     else { c.push(chip('⚔️ danno ' + DM.fmtN(st[0]))); c.push(chip('🎯 gittata ' + cm(st[1]) + ' cm')); }
     c.push(chip('🦶 ' + cm(spd) + ' cm qui (' + DM.BIOME_NAME[b] + ')'));
@@ -1120,7 +1175,7 @@
     if (G.bat && G.bat.siege && DM.siegeChip && DM.siegeChip(G, u)) c.push(chip(DM.siegeChip(G, u)));   // 🧪 Assedio: sulla torre, sulla scala
     if (G.bat && G.bat.hist && DM.histChip && DM.histChip(G, u)) c.push(chip(DM.histChip(G, u)));   // 🧪 Battaglie storiche (Gerusalemme: la torre che brucia)
     if (u.o !== G.p) c.push(chip(G.names[u.o]));
-    const head = `<div class="bt"><b style="color:${pcol(u.o)}">${u.g ? 'Esercito ' + u.an : DM.trName(u.t, u.o)}</b><small>${u.g ? DM.armyPts(A) + '/100 punti' : '❤ ' + DM.fmtN(u.hp) + '/' + DM.fmtN(u.mx || t.hp)}</small></div>` + (u.g ? '' : lifeBar(u.hp, u.mx || t.hp));
+    const LS = lifeSum(A), head = `<div class="bt"><b style="color:${pcol(u.o)}">${u.g ? 'Esercito ' + u.an : DM.trName(u.t, u.o)}</b><small>❤ ${DM.fmtN(LS[0])}/${DM.fmtN(LS[1])}</small></div>` + lifeBar(LS[0], LS[1]) + (u.g ? lifeRows(A.map(v => ({ u: v })), 8) : '');
     let h = head + `<div class="bc bs">${c.join('')}</div>`;
     if (!mine) return h + (u.o === G.p ? '' : `<div class="bw">${DM.allied && DM.allied(G, viewer(), u.o) ? '🤝 Truppa di un tuo alleato.' : 'Truppa avversaria · tocca una tua truppa e poi 🎯 Spara per colpirla.'}</div>`);
     const a = (act, ico, label, cls, arg) => `<button type="button" class="${cls || ''}" data-act="${act}"${arg !== undefined ? ` data-arg="${arg}"` : ''}><b>${ico}</b>${label}</button>`;
@@ -1311,7 +1366,7 @@
       const u = ui.sel, ready = DM.armyOf(G, u).filter(v => !v.s && T[v.t].dmg > 0).map(v => ({ id: v.id, t: v.t, x: v.x, y: v.y }));
       const ask = t => t ? peaceAsk([t.type === 'units' ? t.lead.o : t.s ? t.s.o : t.b ? t.b.o : t.w.o], G.p, 'sparare') : '';
       ask.sure = 'Sì, spara';
-      choose(DM.shootTargets(G, x, y), 'A cosa spari?', t => !t && DM.allyAt(G, x, y) ? 'È un tuo alleato: per attaccarlo esci prima dall’alleanza.' : DM.shootAt(G, u, t), false, t => {
+      choose(DM.shootTargets(G, x, y), 'A cosa spari?', t => !t && DM.allyAt(G, x, y) ? 'È un tuo alleato: per attaccarlo esci prima dall’alleanza.' : shootSeen(u, t), false, t => {
         const fired = new Set(DM.armyOf(G, u).filter(v => v.s).map(v => v.id));
         // chi ha sparato davvero (non tutto l'esercito spara): i più forti in portata
         const from = t ? ready.filter(v => fired.has(v.id) && Math.hypot(v.x - t.x, v.y - t.y) <= DM.stat(G, DM.unitById(G, v.id) || u)[1] + 1e-9) : [];
@@ -1585,9 +1640,9 @@
     laws: () => { ui.lawsOpen = !ui.lawsOpen; },
     // 🎭 la scelta della cultura
     cupick: k => { ui.cuN = $('cuName').value.trim(); ui.cuT = k; ui.cuErr = ''; },
-    curnd: () => { ui.cuT = DM.CULTURES[Math.floor(Math.random() * DM.CULTURES.length)].k; let n = ui.cuN; for (let i = 0; i < 20 && n === ui.cuN; i++) n = DM.cuFreeName(G, G.p); ui.cuN = n; ui.cuErr = ''; },
-    lgrnd: () => { const T = DM.LG_STYLES, i = T.findIndex(z => z.k === ui.lgL.k); ui.cuN = $('cuName').value.trim(); ui.lgF = -1; ui.lgL = DM.lgNew(T[(i + 1) % T.length].k, Math.floor(Math.random() * 1e9)); },   // 🗣️ uno stile dopo l'altro
-    lgfav: () => { const F = lgFav(); if (!F.length) return; ui.cuN = $('cuName').value.trim(); ui.lgF = (ui.lgF + 1) % F.length; ui.lgL = F[ui.lgF]; },
+    curnd: () => { ui.cuT = DM.CULTURES[Math.floor(Math.random() * DM.CULTURES.length)].k; let T = null; for (let i = 0; i < 20 && (!T || T.n === ui.cuN); i++) T = DM.lgTribe(G, G.p, ui.lgL, 1 + Math.floor(Math.random() * 999)); ui.cuA = T; ui.cuN = T ? T.n : DM.cuFreeName(G, G.p); ui.cuErr = ''; },
+    lgrnd: () => { const T = DM.LG_STYLES, i = T.findIndex(z => z.k === ui.lgL.k); ui.cuN = $('cuName').value.trim(); ui.lgF = -1; ui.lgL = DM.lgNew(T[(i + 1) % T.length].k, Math.floor(Math.random() * 1e9)); reTribe(); },   // 🗣️ uno stile dopo l'altro
+    lgfav: () => { const F = lgFav(); if (!F.length) return; ui.cuN = $('cuName').value.trim(); ui.lgF = (ui.lgF + 1) % F.length; ui.lgL = F[ui.lgF]; reTribe(); },
     lgren: id => { ui.msg = DM.lgRename(G, DM.siteById(G, id)); seenNews(); },
     cuok: () => { const r = DM.cuChoose(G, G.p, ui.cuT, $('cuName').value, ui.lgL); if (r.err) { ui.cuN = $('cuName').value.trim(); ui.cuErr = r.err; } else { ui.cuErr = ''; ui.msg = r.msg; } },
     lawask: k => { ui.lawAsk = k; },
@@ -1657,7 +1712,7 @@
       const how = R.alone ? (eds.length > 1 ? 'decide ' + G.names[o] : 'decidi tu') : 'votano anche ' + R.to.map(q => G.names[q]).join(', ') + ': serve la maggior parte';
       h += `<div class="storyname"><b>${esc(z.name)}</b> <small>(${esc(how)})</small>` +
         (pend ? `<br><small>Proposta in attesa: «${esc(pend.nm)}» (di ${esc(G.names[pend.from])})</small>` : '') +
-        (storyEdit === z.i ? `<div class="r"><input id="storyNameIn" maxlength="${DM.STORY_NAME_MAX}" value="${esc(z.name)}" aria-label="Il nuovo nome"><button type="button" class="go" data-storysend="${z.i}:${o}">${R.alone ? 'Cambia' : 'Proponi'}</button></div>`
+        (storyEdit === z.i ? `<div class="r"><input id="storyNameIn"${ui.kb && kbLang(o) ? ' inputmode="none"' : ''} maxlength="${DM.STORY_NAME_MAX}" value="${esc(z.name)}" aria-label="Il nuovo nome"><button type="button" class="go" data-storysend="${z.i}:${o}">${R.alone ? 'Cambia' : 'Proponi'}</button>${kbLang(o) ? kbBtn('storyNameIn', ui.kb) : ''}</div>` + kbBox(kbLang(o), 'storyNameIn', ui.kb, z.name)
           : `<div class="r"><button type="button" data-storyname="${z.i}">✏️ Cambia il nome</button></div>`) + '</div>';
     });
     return h ? `<details class="anno nomi"${storyEdit >= 0 || storyMsg ? ' open' : ''}><summary><b>✏️ I nomi</b><small>${(h.match(/class="storyname"/g) || []).length} da cambiare, se vuoi</small></summary><p class="sub">Il nome di una guerra lo decide chi l’ha vinta; finché è in corso (o se finisce con la pace) si vota tra chi la combatte. Le paci e le alleanze: chi le ha firmate. Le battaglie: chi le ha vinte.</p>${h}</details>` : '';

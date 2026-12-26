@@ -75,6 +75,13 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 .meter i, .life i { display: block; height: 100%; border-radius: 4px; background: var(--ac); }
 .life { height: 6px; margin: -1px 0 6px; }
 .life i { background: #2e9e4f; } .life.mid i { background: #e39a12; } .life.low i { background: #d0342c; }
+.alife { display: grid; grid-template-columns: auto minmax(40px, 1fr) auto auto; gap: 3px 8px; align-items: center; margin: 2px 0 7px; font-size: 13px; font-variant-numeric: tabular-nums; }   /* ❤️ la vita di ogni truppa di un esercito */
+.alife > div { display: contents; }
+.alife .life { margin: 0; }
+.alife b { text-align: right; font-weight: 600; white-space: nowrap; }
+.alife em { font-style: normal; font-weight: 700; color: #d0342c; white-space: nowrap; }
+.alife .dead span:first-child { opacity: .6; text-decoration: line-through; }
+.alife small { grid-column: 1 / -1; margin: 0; }
 select { max-width: 100%; }
 small { opacity: .8; }
 
@@ -836,6 +843,25 @@ details.mute button { margin: 4px 6px 0 0; min-height: 38px; }
 .lgw li .lgj { display: block; }
 .lgw li em { font-style: normal; font-weight: 600; text-align: right; }
 .lgk li { padding: 4px 0; font-size: 14.5px; }
+/* ⌨️ la tastiera con le lettere del popolo */
+#sheet:has(.lgkb:not([hidden])) { max-height: calc(100dvh - 172px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }   /* (i tasti si vedono tutti) */
+#info .lgkt { padding: 6px 12px; font-size: 14px; }
+#info .lgkb { margin-bottom: 4px; }
+.lgkb { margin: 8px 0; padding: 8px; border-radius: 12px; background: color-mix(in srgb, var(--fg) 7%, transparent); }
+.lgkb[hidden] { display: none; }
+.lgkp { min-height: 38px; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; padding: 4px 8px; border-radius: 8px; background: #f1dfb4; color: #3b2a1a; }
+.lgkp .lgs { height: 28px; }
+.lgks { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 5px; }
+.lgks button, #cardPop .cult .lgks button { width: auto; min-width: 0; min-height: 48px; margin: 0; padding: 3px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; touch-action: manipulation; }
+.lgks small { margin: 0; font-size: 11.5px; line-height: 1; opacity: .8; }
+.lgks .lgs { height: 24px; }
+.lgks .wide + .wide { grid-column-end: -1; }
+.lgks .wide { grid-column: span 2; font-size: 18px; }
+#cardPop .cult .cul { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+#cardPop .cult .cul label { margin: 0; }
+#cardPop .cult .lgkt { width: auto; margin: 0; padding: 5px 10px; min-height: 34px; font-size: 13px; }
+#cardPop .cult .lgkb { background: rgba(255,255,255,.08); }
+#cardPop .cult.kb #cuList, #cardPop .cult.kb .lgp { display: none; }
 #cardPop .cult .lgp { flex: none; margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.08); }
 #cardPop .cult .lgp .lgt { font-size: 14px; }
 #cardPop .cult .lgp .lgs { display: block; height: 28px; margin: 6px auto; color: #ffd45e; }
