@@ -22,6 +22,16 @@ test('🗣️ Come si legge: un solo accento, dove lo vuole lo stile; la voce it
   DM.LG_STYLES.forEach(T => { const L = DM.lgNew(T.k, 77), W = DM.lgWords(L); KEYS.forEach(k => assert.equal(DM.lgSay(L, W[k]).match(/[ÀÈÌÒÙ]/g).length, 1)); });
 });
 
+test('🔊 La voce: ogni stile la sua, le parole scritte per quella lingua, e l’italiana se manca', () => {
+  const v = (k, f, l) => DM.lgVoice({ k }, f, l);
+  assert.equal(v('duro', 'kerša', 'de'), 'kerscha'); assert.equal(v('duro', 'zavex', 'de'), 'sawech'); assert.equal(v('duro', 'boh', 'de'), 'boch'); assert.equal(v('duro', 'wose', 'de'), 'uoßeh');
+  assert.equal(v('antico', 'mogeda', 'es'), 'moguéda'); assert.equal(v('antico', 'þekis', 'es'), 'zéquis'); assert.equal(v('antico', 'xaz', 'es'), 'jas');
+  assert.equal(v('secco', 'šijak', 'tr'), 'şiyak'); assert.equal(v('cantato', 'wuhai', 'fi'), 'uuhai'); assert.equal(v('dolce', 'kel mar', 'it'), 'chèl màr');
+  DM.LG_STYLES.forEach(T => { for (let s = 0; s < 40; s++) { const L = DM.lgNew(T.k, s * 7), W = DM.lgWords(L), Z = DM.lgTongue(L); assert.ok(Z.pitch >= .65 && Z.pitch <= 1.15); KEYS.forEach(k => assert.match(DM.lgVoice(L, W[k], Z.lang), /^[a-zàèìòùáéíóúßş]+$/)); } });
+  const V = [{ name: 'Eddy (Tedesco)', lang: 'de-DE', localService: true }, { name: 'Anna', lang: 'de-DE', localService: true }, { name: 'Paulina', lang: 'es-MX' }, { name: 'Mónica', lang: 'es-ES' }, { name: 'Alice', lang: 'it-IT' }, { name: 'Alice (Enhanced)', lang: 'it_IT' }];
+  assert.equal(DM.lgBestVoice(V, 'de').name, 'Anna'); assert.equal(DM.lgBestVoice(V, 'es').name, 'Mónica'); assert.equal(DM.lgBestVoice(V, 'it').name, 'Alice (Enhanced)'); assert.equal(DM.lgBestVoice(V, 'tr'), null); assert.equal(DM.lgBestVoice([], 'it'), null);
+});
+
 test('🗣️ Le lettere: un disegno diverso per ogni suono, nuove con un’altra lingua, ferme quando la lingua cambia', () => {
   DM.LG_STYLES.forEach(T => { for (let s = 0; s < 40; s++) {
     const A = DM.lgLetters(DM.lgNew(T.k, s * 31)), d = Object.values(A).map(z => z.d);

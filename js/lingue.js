@@ -76,9 +76,29 @@
       return P.map((s, i) => { if (i !== at) return hard(s); const v = s.split('').findIndex(isV); return hard(s.slice(0, Math.max(0, v))).toUpperCase().replace(/G$/, 'ei'.includes(s[v]) ? 'GH' : 'G') + (v < 0 ? hard(s).toUpperCase() : ACC[s[v]] + hard(s.slice(v + 1)).toUpperCase()); }).join('-');
     }).join(' ');
   };
-  // per la voce del telefono, che legge in italiano
-  DM.lgVoice = function (L, f) {
-    return DM.lgSay(L, f).toLowerCase().replace(/-/g, '').replace(/sh(?=[aouàòù])/g, 'sci').replace(/sh(?=[eièì])/g, 'sc').replace(/kh/g, 'k').replace(/th/g, 't').replace(/k(?=[eièì])/g, 'ch').replace(/k/g, 'c');
+  // 🔊 ogni stile lo legge la voce straniera che ha i suoni più vicini; le parole si scrivono come le scriverebbe quella lingua.
+  // Se il telefono non ha quella voce resta l'italiana. Il tono cambia un po' da un popolo all'altro.
+  const TONGUE = { dolce: ['it', 'italiana'], duro: ['de', 'tedesca'], cantato: ['fi', 'finlandese'], antico: ['es', 'spagnola'], secco: ['tr', 'turca'], misterioso: ['de', 'tedesca', -.18, .7] };
+  DM.lgTongue = L => { const T = TONGUE[style(L.k).k]; return { lang: T[0], name: T[1], pitch: Math.round((1 + (T[2] || 0) + (hash(L.s || 0, 61) % 7 - 3) * .05) * 100) / 100, rate: T[3] || .82 }; };
+  const SPELL = {
+    it: (w, L) => DM.lgSay(L, w).toLowerCase().replace(/-/g, '').replace(/sh(?=[aouàòù])/g, 'sci').replace(/sh(?=[eièì])/g, 'sc').replace(/kh/g, 'k').replace(/th/g, 't').replace(/k(?=[eièì])/g, 'ch').replace(/k/g, 'c'),
+    // tedesco: «ch» è il nostro «kh»; la «h» dopo una vocale sarebbe muta; «z» si leggerebbe «ts»; «ie» e «ei» sarebbero un suono solo
+    de: w => w.replace(/([aeiou])h(?![aeiou])/g, '$1x').replace(/([aeiou])s(?=[aeiou])/g, '$1ß').replace(/z/g, 's').replace(/v/g, 'w!').replace(/w(?!!)/g, 'u').replace(/!/g, '').replace(/ie/g, 'ije').replace(/e(?=[iu])/g, 'eh').replace(/e$/, 'eh').replace(/š/g, 'sch').replace(/þ/g, 'th').replace(/x/g, 'ch'),
+    fi: w => w.replace(/w/g, 'u').replace(/š/g, 'sh').replace(/þ/g, 't').replace(/x/g, 'h').replace(/z/g, 's'),
+    // spagnolo: «z» è la «th», «j» è la «kh», e l'accento scritto dice dove cade la voce
+    es: (w, L) => {
+      const P = syllables(w), n = P.length, st = style(L.k).st, at = n === 1 ? -1 : st === 'inizio' ? 0 : st === 'penultima' ? n - 2 : n - 1;
+      return P.map((q, i) => i === at ? q.replace(/[aeiou]/, v => 'áéíóú'['aeiou'.indexOf(v)]) : q).join('').replace(/z/g, 's').replace(/þ/g, 'z').replace(/j/g, 'y').replace(/[xh]/g, 'j').replace(/š/g, 'sh').replace(/w/g, 'u').replace(/k(?=[eiéí])/g, 'qu').replace(/k/g, 'c').replace(/g(?=[eiéí])/g, 'gu');
+    },
+    tr: w => w.replace(/š/g, 'ş').replace(/þ/g, 't').replace(/x/g, 'h').replace(/j/g, 'y').replace(/w/g, 'v')
+  };
+  DM.lgVoice = (L, f, lang) => f.split(' ').map(w => (SPELL[lang] || SPELL.it)(w, L)).join(' ');
+  // la voce migliore di una lingua tra quelle del telefono (null se non ce n'è): [{ name, lang, localService }]
+  const HOME = { it: 'it-it', de: 'de-de', fi: 'fi-fi', es: 'es-es', tr: 'tr-tr' };
+  DM.lgBestVoice = function (V, lang) {
+    const pts = v => (/premium|enhanced|natural|neural|siri|ottimizzat|migliorat/i.test(v.name + ' ' + (v.voiceURI || '')) ? 8 : 0) + (v.lang.toLowerCase().replace('_', '-') === HOME[lang] ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0) -
+      (/eloquence|^(eddy|flo|grandma|grandpa|nonna|nonno|reed|rocko|sandy|shelley)\b|espeak/i.test(v.name) || /eloquence/i.test(v.voiceURI || '') ? 20 : 0);
+    return V.filter(v => v && v.lang && v.lang.toLowerCase().split(/[-_]/)[0] === lang).sort((a, b) => pts(b) - pts(a))[0] || null;
   };
 
   // ---- le parole ----

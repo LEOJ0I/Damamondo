@@ -3062,7 +3062,7 @@ test('🧪 👑 Regni: 🗣️ la lingua si sceglie con la cultura; nome, letter
   await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message));
-  await p.addInitScript(() => { window.said = []; Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.said.push(u.text); } } }); window.SpeechSynthesisUtterance = function (t) { this.text = t; }; });
+  await p.addInitScript(() => { window.said = []; Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, getVoices: () => window.vox || [], speak(u) { window.said.push([u.text, u.lang, u.voice && u.voice.name]); } } }); window.SpeechSynthesisUtterance = function (t) { this.text = t; }; });
   await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
   await p.evaluate(() => {
     const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
@@ -3094,6 +3094,11 @@ test('🧪 👑 Regni: 🗣️ la lingua si sceglie con la cultura; nome, letter
   await p.click('#lingua [data-lglock]'); assert.match(await p.locator('#linguaBody').innerText(), /L’Accademia custodisce la lingua degli Orbani/); assert.equal(await p.evaluate(() => DM.game.players[0].lg.lk), 1);
   await p.click('#lingua [data-lglock]'); assert.equal(await p.evaluate(() => DM.game.players[0].lg.lk), undefined);
   await p.click('#lingua [data-lgstar]'); assert.match(await p.locator('#lingua [data-lgstar]').innerText(), /Tenuta/);
+  // 🔊 la voce adatta allo stile, se c'è; se no quella italiana
+  const say = async (k, vox) => { await p.evaluate(([k, vox]) => { window.vox = vox; DM.game.players[0].lg.k = k; DM.openLingua(0); }, [k, vox]); await p.locator('#lingua .lgw .lgv').first().click(); return [(await p.evaluate(() => said.at(-1))).slice(1).join(), await p.locator('#linguaBody').innerText()]; };
+  const IT = { name: 'Alice', lang: 'it-IT' }, r1 = await say('duro', [IT, { name: 'Anna', lang: 'de-DE' }]), r2 = await say('secco', [IT]);
+  assert.equal(r1[0], 'de-DE,Anna'); assert.match(r1[1], /la voce tedesca del telefono \(Anna\)/); assert.equal(r2[0], 'it-IT,Alice'); assert.match(r2[1], /non ha la voce turca: la legge quella italiana/);
+  await p.evaluate(k => { DM.game.players[0].lg.k = k; DM.openLingua(0); }, pick[0]);
   // quando cambia si vede il viaggio delle parole; dell'altro popolo non si sa
   await p.evaluate(() => { const G = DM.game; G.players.forEach((q, o) => { G.round = q.lg.nx; DM.lgTurn(G, o); }); G.round = 2; DM.openLingua(0); });
   assert.match(await p.locator('#linguaBody').innerText(), /Com’è cambiata\s+Giro \d+: la «/); assert.ok(await p.locator('#lingua .lgj').count() >= 2);
