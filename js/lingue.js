@@ -53,8 +53,8 @@
   const Cap = t => t.charAt(0).toUpperCase() + t.slice(1);
   DM.lgLatin = latin;
   // «dei Velari» ma «degli Orbani»; a = 'de' o 'da'
-  const of = (n, a) => (a || 'de') + (/^([aeiouàèéìòùy]|z|gn|ps|x|s[^aeiou])/i.test(n) ? 'gli ' : 'i ') + n;
-  DM.lgDe = of;
+  const of = (n, a) => (a === undefined ? 'de' : a) + (/^([aeiouàèéìòùy]|z|gn|ps|x|s[^aeiou])/i.test(n) ? 'gli ' : 'i ') + n;
+  DM.lgDe = of;   // (a = '': «i Velari», «gli Orbani»)
   // un nome scritto dal giocatore, coi segni dei suoni (per le lettere del popolo)
   DM.lgSigns = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ').replace(/gli(?=[aeiou])/g, 'lj').replace(/gn/g, 'nj').replace(/sch/g, 'sk').replace(/sc(?=[ei])/g, 'š').replace(/sh/g, 'š').replace(/th/g, 'þ')
     .replace(/kh/g, '\u0001').replace(/x/g, 'ks').replace(/\u0001/g, 'x').replace(/ch/g, 'k').replace(/gh/g, 'g').replace(/c(?=[ei])/g, 'š').replace(/[cq]/g, 'k').replace(/y/g, 'j').replace(/[^a-zšþ ]/g, '').replace(/([^aeiou ])\1/g, '$1').trim();
@@ -155,7 +155,9 @@
     if (!q || q.reb || !q.cu) return null;
     if (!q.lg) {   // i bot (e le partite cominciate prima delle lingue): dal numero della partita, uguale su tutti i telefoni
       const h = hash(G.seed || 1, 31 + o * 7), free = DM.LG_STYLES.filter(z => !G.players.some(p => p.lg && p.lg.k === z.k)), L = free.length ? free : DM.LG_STYLES;
-      give(G, o, DM.lgNew(L[h % L.length].k, hash(h, 5)));
+      const N = DM.lgNew(L[h % L.length].k, hash(h, 5)), T = rn(G) <= 2 && DM.isBot && DM.isBot(G, o) && DM.CU_NAMES.includes(q.cu.n) ? DM.lgTribe(G, o, N) : null;
+      if (T) q.cu.n = T.n;   // (nelle partite già cominciate il popolo tiene il suo nome)
+      give(G, o, N);
     }
     return q.lg;
   };
@@ -226,19 +228,36 @@
     const L = DM.lgOf(G, o);
     if (!L) return null;
     return remember('p' + L.k + L.s + (L.ch || []).filter(c => !c.p).map(c => c.a + c.b + (c.w || '')).join(','), () => {
-      const T = style(L.k), out = { m: [], f: [], d: [] }, used = new Set();
-      ['m', 'f', 'd'].forEach((g, gi) => {
+      const T = style(L.k), out = { m: [], f: [], d: [], pm: [], pf: [], c: [] }, used = new Set();   // sovrani, dinastie, poi la gente comune e i cognomi
+      Object.keys(out).forEach((g, gi) => {
         const d = dice(hash(L.s, 9000 + gi));
         for (let t = 0; t < 900 && out[g].length < (g === 'd' ? 12 : 14); t++) {
           let f = make(T, d, 2 + (d(3) === 0 ? 1 : 0));
-          if (g === 'f') f = isV(f[f.length - 1]) ? f.slice(0, -1) + 'aei'[d(3)] : f + 'aei'[d(3)]; else if (g === 'm' && f.endsWith('a')) f = f.slice(0, -1) + 'o';
+          if (g === 'f' || g === 'pf') f = isV(f[f.length - 1]) ? f.slice(0, -1) + 'aei'[d(3)] : f + 'aei'[d(3)]; else if ((g === 'm' || g === 'pm') && f.endsWith('a')) f = f.slice(0, -1) + 'o';
           f = sounds(L, f);
           if (f.length < 4 || f.length > 8 || !okForm(f) || used.has(f)) continue;
           used.add(f); out[g].push(Cap(latin(f)));
         }
       });
-      return out.m.length > 5 && out.f.length > 5 && out.d.length > 5 ? out : null;
+      return Object.values(out).every(z => z.length > 5) ? out : null;
     });
+  };
+  // 🎖️ un eroe di guerra (js/story.js): nome e cognome, o la parola scritta sul mezzo («Skar»)
+  const ARMS = ['fuoco', 'spada', 'ferro', 'vento', 'stella', 'guerra', 'luna', 'sole', 'nemico', 'monte', 'cielo', 'madre'];
+  DM.lgHero = function (G, o, person, h) {
+    const P = DM.lgPeople(G, o);
+    return !P ? '' : person ? P.pm[h % P.pm.length] + ' ' + P.c[(h >>> 8) % P.c.length] : '«' + Cap(latin(DM.lgWords(DM.lgOf(G, o))[ARMS[h % ARMS.length]])) + '»';
+  };
+  // 🎭 il nome del popolo: una parola della lingua («Skold», mare) o «popolo del…»; i = un altro. { n, mean }
+  const FOLKS = ['mare', 'monte', 'bosco', 'fiume', 'sole', 'luna', 'stella', 'vento', 'fuoco', 'ferro', 'neve', 'cielo', 'terra', 'sabbia', 'spada', 'oro'];
+  DM.lgTribe = function (G, o, L, i) {
+    const W = DM.lgWords(L), d = dice(hash(L.s, 7000 + (i || 0))), used = new Set(G.players.map((q, j) => j !== o && q.cu ? q.cu.n.toLowerCase() : ''));
+    for (let t = 0; t < 60; t++) {
+      const a = FOLKS[d(FOLKS.length)], one = W[a].length > 3 && d(3) > 0, f = one ? W[a] : join(W[a], W.popolo), n = Cap(latin(f));
+      if (n.length < 4 || n.length > Math.min(11, DM.CU.nameMax) || used.has(n.toLowerCase()) || !clean(f)) continue;
+      return { n, mean: one ? IT[a] : 'popolo ' + ART[a] };
+    }
+    return null;
   };
   // il dio di una religione nuova: una cosa del cielo o della terra, nella lingua dei più numerosi { n, m }
   DM.lgGod = function (G, s, i) {
@@ -349,7 +368,7 @@
   // ---- la scelta e il turno ----
   const cu0 = DM.cuChoose;
   DM.cuChoose = function (G, o, t, name, L) {
-    const r = cu0.apply(this, arguments);
+    const T = L && !String(name || '').trim() ? DM.lgTribe(G, o, L) : null, r = cu0.call(this, G, o, t, T ? T.n : name);
     if (r.msg) { if (L && G.players[o].cu) give(G, o, L); DM.lgScan(G); }
     return r;
   };

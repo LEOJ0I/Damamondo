@@ -102,7 +102,8 @@
     let n = '';
     for (let t = 0; t < 40 && (!n || used.has(defArt(w) + w + ' ' + n)); t++) {
       const h = hash(G.seed * 7 + u.id, t + 3);
-      n = !people ? '«' + BATTLE[h % BATTLE.length] + '»' : N[0][h % N[0].length] + (N[1] ? ' ' + N[1][(h >>> 8) % N[1].length] : ' da ' + genPlace(h));
+      const lg = DM.lgHero ? DM.lgHero(G, u.o, people, h) : '';   // 🧪 👑 Regni: nella lingua del popolo (js/lingue.js)
+      n = lg || (!people ? '«' + BATTLE[h % BATTLE.length] + '»' : N[0][h % N[0].length] + (N[1] ? ' ' + N[1][(h >>> 8) % N[1].length] : ' da ' + genPlace(h)));
     }
     return defArt(w) + w + ' ' + n;
   }

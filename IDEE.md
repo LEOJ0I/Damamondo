@@ -1769,6 +1769,10 @@ scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come 
   secco, misterioso), con 🎲 se ne prova un'altra. **46 parole**, nuove a ogni partita. Nessun bonus: solo atmosfera.
 - I nomi delle città nascono dalle parole e vogliono dire qualcosa («Vorkadag» = Città della strada). Anche sovrani, dinastie e
   religioni nuove prendono nomi così. Se il nome lo scrive il giocatore resta il suo, con le lettere del popolo.
+- Dal 26 dicembre anche i **popoli** («Skold» = mare; mai una fine all'italiana: deciso dal giocatore), i **personaggi** («il
+  fornaio Kelun») e gli **eroi di guerra** (nome e cognome; sui mezzi una parola: «Skar»). Le partite già cominciate non cambiano.
+- **⌨️ Le tue lettere** (idea del giocatore): dove si dà un nome (popolo, città, stato, dinastia, religione, guerre) si può aprire la
+  tastiera con le lettere del proprio popolo. Il nome si salva con le lettere nostre, così lo leggono tutti.
 - **L'alfabeto cambia a ogni partita**; dentro la partita no. Si vede sul cartello nello zoom, nel pannello della città e nel
   vocabolario («🗣️ La nostra lingua»), sempre vicino al nome normale. Pronuncia scritta («VÒR-ka-dag») e bottone 🔊.
 - **🔊 La voce** (26 dicembre, quella italiana sembrava strana): ogni stile lo legge una voce straniera del telefono, con le

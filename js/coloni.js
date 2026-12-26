@@ -98,7 +98,7 @@
     if (b.o === a.o) return go(G, a, b);
     if (bot(G, b.o)) {   // il bot risponde subito: sì se la loro cultura lì resta al massimo al 30%
       const cu = DM.colCulture(G, a);
-      if (DM.colAfter(b, cu, coming(G, b) + CO.n) > CO.call) return { err: G.names[b.o] + ' 🤖 dice di no: i ' + DM.cuName(G, cu) + ' a ' + nm(b) + ' sarebbero troppi.' };
+      if (DM.colAfter(b, cu, coming(G, b) + CO.n) > CO.call) return { err: G.names[b.o] + ' 🤖 dice di no: ' + (DM.lgDe ? DM.lgDe(DM.cuName(G, cu), '') : 'i ' + DM.cuName(G, cu)) + ' a ' + nm(b) + ' sarebbero troppi.' };
       const no = DM.botColNo ? DM.botColNo(G, b) : '';   // la gente è nervosa o ha fame (js/botpopolo.js)
       if (no) return { err: G.names[b.o] + ' 🤖 dice di no: ' + no + '.' };
       const r = go(G, a, b);

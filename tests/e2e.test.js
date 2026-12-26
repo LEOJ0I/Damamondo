@@ -3079,6 +3079,14 @@ test('🧪 👑 Regni: 🗣️ la lingua si sceglie con la cultura; nome, letter
   await p.fill('#cuName', 'Orbani'); await p.click('[data-act=cupick][data-arg=mar]'); assert.equal(await p.inputValue('#cuName'), 'Orbani');
   const box = await p.locator('[data-act=cuok]').boundingBox(); assert.ok(box.y + box.height <= p.viewportSize().height, 'il bottone si vede tutto');
   const pick = await p.evaluate(() => [DM.ui.lgL.k, DM.ui.lgL.s]);
+  // 🎲 il nome del popolo nasce dalla lingua; ⌨️ la tastiera con le sue lettere
+  await p.click('[data-act=curnd]'); assert.match(await sample(), new RegExp('Il popolo: ' + await p.inputValue('#cuName') + ' = ')); await p.fill('#cuName', '');
+  await p.click('#cardPop [data-kbt]'); assert.ok(await p.locator('#cuList').isHidden()); assert.equal(await p.getAttribute('#cuName', 'inputmode'), 'none');
+  const ks = await p.locator('#cardPop [data-kbk]').evaluateAll(b => b.map(x => x.dataset.kbk)); assert.ok(ks.length >= 12 && ks.at(-1) === 'del');
+  for (const i of [0, 1, 0]) await p.locator('#cardPop [data-kbk]').nth(i).click();
+  assert.equal(await p.inputValue('#cuName'), ks[0].toUpperCase() + ks[1] + ks[0]); assert.equal(await p.locator('#cardPop .lgkp path').count(), 3);
+  await p.click('#cardPop [data-kbk=del]'); assert.equal(await p.inputValue('#cuName'), ks[0].toUpperCase() + ks[1]); await shot('regni-lingua-4-tastiera', p);
+  await p.click('#cardPop [data-kbt]'); assert.ok(await p.locator('#cuList').isVisible()); await p.fill('#cuName', 'Orbani'); await p.click('[data-act=cupick][data-arg=mar]');
   await p.click('[data-act=cuok]'); await p.waitForFunction(() => document.getElementById('cardPop').hidden);
   assert.deepEqual(await p.evaluate(() => [DM.game.players[0].lg.k, DM.game.players[0].lg.s]), pick);
   // il pannello della città: scritta, significato, pronuncia; poi la finestra
@@ -3094,6 +3102,13 @@ test('🧪 👑 Regni: 🗣️ la lingua si sceglie con la cultura; nome, letter
   await p.click('#lingua [data-lglock]'); assert.match(await p.locator('#linguaBody').innerText(), /L’Accademia custodisce la lingua degli Orbani/); assert.equal(await p.evaluate(() => DM.game.players[0].lg.lk), 1);
   await p.click('#lingua [data-lglock]'); assert.equal(await p.evaluate(() => DM.game.players[0].lg.lk), undefined);
   await p.click('#lingua [data-lgstar]'); assert.match(await p.locator('#lingua [data-lgstar]').innerText(), /Tenuta/);
+  // ⌨️ il nome della città scritto con le lettere del popolo
+  await p.click('#lingua [data-lgx]'); await p.evaluate(() => { const s = DM.capitalOf(DM.game, 0); DM.ui.selB = s; DM.ui.naming = { k: 'site', id: s.id }; DM.ui.nameVal = ''; DM.redraw(); });
+  await p.click('#info [data-kbt]'); const want = await p.evaluate(() => { const b = [...document.querySelectorAll('#info [data-kbk]')].map(x => x.dataset.kbk); return [b.find(x => /^[aeiou]$/.test(x)), b.find(x => /^[lnrmtk]$/.test(x))]; });
+  for (const x of [want[1], want[0], want[1], want[0]]) await p.click(`#info [data-kbk="${x}"]`);
+  await shot('regni-lingua-5-nome', p); await p.click('#info [data-act=nameok]');
+  assert.equal(await p.evaluate(() => DM.capitalOf(DM.game, 0).name), want[1].toUpperCase() + want[0] + want[1] + want[0]); assert.ok(await p.evaluate(() => !!DM.lgSign(DM.game, DM.capitalOf(DM.game, 0)).f));
+  await p.evaluate(() => { delete DM.capitalOf(DM.game, 0).name; DM.openLingua(0); });
   // 🔊 la voce adatta allo stile, se c'è; se no quella italiana
   const say = async (k, vox) => { await p.evaluate(([k, vox]) => { window.vox = vox; DM.game.players[0].lg.k = k; DM.openLingua(0); }, [k, vox]); await p.locator('#lingua .lgw .lgv').first().click(); return [(await p.evaluate(() => said.at(-1))).slice(1).join(), await p.locator('#linguaBody').innerText()]; };
   const IT = { name: 'Alice', lang: 'it-IT' }, r1 = await say('duro', [IT, { name: 'Anna', lang: 'de-DE' }]), r2 = await say('secco', [IT]);

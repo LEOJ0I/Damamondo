@@ -62,6 +62,19 @@ test('🗣️ Sovrani, dinastie e religioni coi nomi della lingua', () => {
   const c = DM.capitalOf(G, 0), g = DM.lgGod(G, c, 1); assert.equal(g.n.toLowerCase(), DM.lgLatin(DM.lgWords(G.players[0].lg)[g.m]));
 });
 
+test('🗣️ Popoli, gente ed eroi coi nomi della lingua; le partite già cominciate tengono i loro', () => {
+  DM.LG_STYLES.forEach(T => { for (let s = 0; s < 30; s++) {
+    const G = game(2), L = DM.lgNew(T.k, s * 53), Z = DM.lgTribe(G, 0, L); assert.ok(Z && Z.n.length >= 4 && Z.n.length <= 11 && Z.mean); assert.deepEqual(DM.lgTribe(G, 0, L), Z);
+    const W = DM.lgWords(L); assert.ok(Z.mean.startsWith('popolo ') || Object.values(W).some(f => DM.lgLatin(f) === Z.n.toLowerCase()), 'una parola vera, senza niente in fondo');
+  } });
+  const G = game(2); G.players.forEach(q => { delete q.cu; }); const L = DM.lgNew('duro', 1234), n = DM.lgTribe(G, 0, L).n; assert.match(DM.cuChoose(G, 0, 'guer', '', L).msg, new RegExp(n)); assert.equal(DM.cuName(G, 0), n);
+  DM.cuChoose(G, 1, 'mar', 'Velari', DM.lgNew('dolce', 5)); assert.equal(DM.cuName(G, 1), 'Velari', 'quello scritto resta');
+  const P = DM.lgPeople(G, 0), all = Object.values(P).flat(); assert.equal(new Set(all).size, all.length); assert.ok(P.pm.length > 5 && P.pf.length > 5 && P.c.length > 5);
+  const H = DM.lgHero(G, 0, true, 12345).split(' '); assert.ok(P.pm.includes(H[0]) && P.c.includes(H[1])); assert.match(DM.lgHero(G, 0, false, 7), /^«[A-Z][a-z]+»$/);
+  const B = r => { const K = game(2); K.round = r; DM.setBot(K, 1, 'normale'); K.players[1].cu = { t: 'mar', n: 'Velari' }; delete K.players[1].lg; DM.lgOf(K, 1); return DM.cuName(K, 1); };
+  assert.notEqual(B(1), 'Velari'); assert.equal(B(20), 'Velari'); assert.equal(DM.lgDe('Skold', ''), 'gli Skold'); assert.equal(DM.lgDe('Velari', ''), 'i Velari');
+});
+
 test('🔄 La lingua cambia una volta ogni 40-60 giri; le parole restano diverse e le città tengono il nome', () => {
   DM.LG_STYLES.forEach((T, n) => {
     const G = named(2), L = G.players[0].lg = Object.assign(DM.lgNew(T.k, 50 + n), { ch: [], nx: 50 }), c = DM.capitalOf(G, 0), was = G.story.nm[c.id], at = [];
