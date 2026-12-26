@@ -3057,6 +3057,67 @@ test('🧪 👑 Regni: 🎨 i personaggi all’inizio del turno, e le notizie le
   await ctx2.close();
 });
 
+test('🧪 👑 Regni: 🎯 il Lanciarazzi mostra dove arriva e dove è troppo vicino, come un mortaio', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots = [null, null]; G.p = 0; G.regni = 1; G.round = 30; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.storySetup(G); DM.foodInit(G); G.units.length = 0;
+    let c = null; for (let y = 8; y < 32 && !c; y++) for (let x = 8; x < 50 && !c; x++) if ([[0, 0], [.9, 0], [-3, 1]].every(d => ['P', 'D', 'G', 'L'].includes(DM.bAt(G, x + d[0], y + d[1])))) c = [x, y];
+    const add = (t, o, x, y) => { const u = { id: 9000 + G.units.length, t, o, x, y, px: x, py: y, hp: DM.TROOPS[t].hp, m: false, s: false, carried: 0 }; G.units.push(u); return u; };
+    const m = add('m', 0, c[0], c[1]); add('S', 1, c[0] + .9, c[1]); add('S', 1, c[0] - 3, c[1] + 1);
+    DM.playGame(G, null); DM.ui.Z = 32; DM.ui.sel = m; DM.redraw(); DM.focusMap(c[0], c[1]);
+  });
+  await p.evaluate(() => { const x = document.getElementById('cardPop'); if (x) x.hidden = true; const st = document.createElement('style'); st.textContent = '#toast,#annbox{display:none!important}'; document.head.append(st); });
+  assert.match(await p.locator('#bubble').innerText(), /gittata da 1,5 a 5 cm/);
+  await p.waitForTimeout(500); await shot('lanciarazzi-1', p);
+  assert.deepEqual(await p.evaluate(() => { const G = DM.game, z = DM.deadZone(G, G.units[0]); return [z.min, z.max, z.only, DM.deadZone(G, G.units[1])]; }), [1.5, 5, true, null]);
+  await p.evaluate(() => { window.dz = []; const f = DM.drawDeadZone; DM.drawDeadZone = function (cx, x, y, z, full) { dz.push(full); return f.apply(this, arguments); }; });
+  await p.locator('#bubble [data-act=shootu]').click(); await p.waitForTimeout(500); await shot('lanciarazzi-2', p);
+  assert.equal(await p.evaluate(() => dz.pop()), true);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+test('🧪 👑 Regni: ✏️ il nome di navi e mezzi eroi, Veterani ed Élite (anche negli eserciti e con le lettere del popolo)', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots = [null, null]; G.p = 0; G.regni = 1; G.round = 30; G.players[0].cu = { t: 'guer', n: 'Velari' }; G.players[1].cu = { t: 'prol', n: 'Orbani' }; DM.storySetup(G); DM.foodInit(G); G.units.length = 0;
+    let c = null; for (let y = 6; y < 34 && !c; y++) for (let x = 6; x < 50 && !c; x++) if ([[0, 0], [2, 0], [1, 0], [0, 1], [2, 1]].every(d => DM.isSea ? DM.isSea(DM.bAt(G, x + d[0], y + d[1])) : /mare/i.test(DM.BIOME_NAME[DM.bAt(G, x + d[0], y + d[1])]))) c = [x, y];
+    const add = (t, o, g, x, y, hp) => { const u = { id: 9000 + G.units.length, t, o, x, y, px: x, py: y, hp, g, an: g ? 1 : 0, m: false, s: false, carried: 0 }; G.units.push(u); return u; };
+    const n = add('q', 0, 0, c[0], c[1], 7000); n.hn = 'la corazzata «Tuono»'; n.gr = 1;
+    add('N', 0, 11, c[0] + 2, c[1], 3500).gr = 2; add('N', 0, 11, c[0] + 2, c[1], 3500);
+    DM.playGame(G, null); DM.ui.Z = 60; DM.ui.sel = n; DM.redraw(); DM.focusMap(c[0], c[1]);
+  });
+  await p.evaluate(() => { const x = document.getElementById('cardPop'); if (x) x.hidden = true; const st = document.createElement('style'); st.textContent = '#toast,#annbox{display:none!important}'; document.head.append(st); });
+  await p.waitForTimeout(500); await shot('nome-truppa-1', p);
+  await p.locator('#bubble [data-act=nameunit]').click();
+  assert.equal(await p.inputValue('#nameIn'), 'Tuono');
+  assert.equal(await p.locator('#info [data-kbt=nameIn]').count(), 1, 'c’è la tastiera con le lettere del popolo');
+  await p.fill('#nameIn', 'Regina del Mare'); await shot('nome-truppa-2', p);
+  await p.locator('#info [data-act=nameok]').click();
+  assert.match(await p.locator('#bubble').innerText(), /la corazzata «Regina del Mare»/);
+  await p.waitForTimeout(300); await shot('nome-truppa-3', p);
+  // in un esercito: solo la nave Élite, non quella senza grado
+  await p.evaluate(() => { DM.ui.sel = DM.game.units[1]; DM.ui.more = true; DM.ui.moreFor = 'u' + DM.game.units[1].id; DM.redraw(); });
+  assert.equal(await p.locator('#info [data-act=nameunit]').count(), 1);
+  await p.locator('#info [data-act=nameunit]').click(); await p.fill('#nameIn', 'Skar'); await p.locator('#info [data-act=nameok]').click();
+  assert.equal(await p.evaluate(() => DM.game.units[1].nk), 'Skar');
+  assert.match(await p.locator('#bubble').innerText(), /«Skar»/);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
 test('🧪 👑 Regni: ❤️ la vita di ogni nave di un esercito nemico, prima e dopo lo sparo', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);

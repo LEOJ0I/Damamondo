@@ -504,6 +504,7 @@
       const tab = DM.MINE_TABLE[DM.bAt(G, ui.mineAt[0], ui.mineAt[1])].split(' '), mats = [...new Set(tab)];
       s = '<b>Miniera</b>: scegli il minerale (kit Maghi, ancora ' + DM.cur(G).dice + ')' + row(mats.map(m => btn('minedie', m[0].toUpperCase() + m.slice(1), tab.indexOf(m) + 1)).join('') + btn('minedie', 'Tira il dado', 0) + btn('cancel', 'Annulla'));
     }
+    else if (ui.naming && ui.naming.k === 'unit' && ui.sel && DM.canNameUnit(G, DM.unitById(G, ui.naming.id)) && DM.armyOf(G, ui.sel).some(v => v.id === ui.naming.id)) s = nameUI();
     else if (ui.naming && (ui.naming.k === 'state' || (ui.selB && ui.selB.id === ui.naming.id && G.sites.includes(ui.selB)))) s = nameUI();
     else if (ui.group) s = groupUI();
     else if (ui.sel) s = unitCompact(ui.sel) ? unitCargo(ui.sel) : unitInfo(ui.sel);   // compatto: solo chi è a bordo e il carico
@@ -552,11 +553,11 @@
   }
   // dare un nome al proprio edificio o al proprio stato
   function nameUI() {
-    const KL = kbLang(G.p), st = ui.naming.k === 'state', re = ui.naming.re, dy = ui.naming.dy, s = ui.selB;
-    return `<b>✏️ ${dy ? 'Il nome della dinastia (dinastia dei…)' : re ? 'Il nome della religione' : st ? 'Il nome del tuo stato' : 'Il nome di questo edificio (' + DM.nameOf(s.k) + ')'}</b>` +
-      row(`<input type="text" id="nameIn" class="namein"${KL && ui.kb ? ' inputmode="none"' : ''} maxlength="${DM.NAME_MAX}" autocomplete="off" spellcheck="false" value="${esc(ui.nameVal || '')}" placeholder="${dy ? 'Es. Montebruno' : re ? 'Es. Culto di Velaro' : st ? 'Es. Regno del Nord' : 'Es. Fortezza del Lago'}" aria-label="Nome">` +
+    const KL = kbLang(G.p), st = ui.naming.k === 'state', re = ui.naming.re, dy = ui.naming.dy, un = ui.naming.k === 'unit' ? DM.unitById(G, ui.naming.id) : null, s = ui.selB;
+    return `<b>✏️ ${un ? 'Il nome di questa truppa (' + DM.trName(un.t, un.o) + ')' : dy ? 'Il nome della dinastia (dinastia dei…)' : re ? 'Il nome della religione' : st ? 'Il nome del tuo stato' : 'Il nome di questo edificio (' + DM.nameOf(s.k) + ')'}</b>` +
+      row(`<input type="text" id="nameIn" class="namein"${KL && ui.kb ? ' inputmode="none"' : ''} maxlength="${DM.NAME_MAX}" autocomplete="off" spellcheck="false" value="${esc(ui.nameVal || '')}" placeholder="${un ? 'Es. Tempesta' : dy ? 'Es. Montebruno' : re ? 'Es. Culto di Velaro' : st ? 'Es. Regno del Nord' : 'Es. Fortezza del Lago'}" aria-label="Nome">` +
         btn('nameok', 'OK', '', 'go') + btn('namecancel', 'Annulla') + (KL ? kbBtn('nameIn', ui.kb) : '')) + kbBox(KL, 'nameIn', ui.kb, ui.nameVal) +
-      `<small>Al massimo ${DM.NAME_MAX} lettere.${st || re ? ' Lo vedranno tutti.' : ' Lascia vuoto per togliere il nome.'}</small>`;
+      `<small>Al massimo ${DM.NAME_MAX} lettere.${st || re || (un && un.hn) ? ' Lo vedranno tutti.' : ' Lascia vuoto per togliere il nome.'}</small>`;
   }
 
   const kitAll = () => DM.isOld && DM.isOld() ? 'Tutti: ' + DM.nameOf('cap') + ' e 1 ' + DM.trName('C') + '.' : 'Tutti: Capitale con Aeroporto gratis e 1 Carro.';
@@ -583,17 +584,20 @@
     const t = T[u.t], b = DM.bAt(G, u.x, u.y), A = DM.armyOf(G, u), st = DM.stat(G, u);
     const spd = Math.min(...A.map(q => DM.speedAt(G, q, q.x, q.y)));
     let s = `<b style="color:${pcol(u.o)}">${u.g ? 'Esercito ' + u.an + ' (' + DM.composition(A) + ')' : DM.trName(u.t, u.o)}</b> su ${DM.BIOME_NAME[b]}` +
-      (u.g ? ` · ${DM.armyPts(A)}/100 punti · vita in tutto ${lifeSum(A).map(DM.fmtN).join('/')}` : ` · vita ${DM.fmtN(u.hp)}/${DM.fmtN(u.mx || t.hp)} · danno ${st[0]} · gittata ${st[1]} cm`) +
+      (u.g ? ` · ${DM.armyPts(A)}/100 punti · vita in tutto ${lifeSum(A).map(DM.fmtN).join('/')}` : ` · vita ${DM.fmtN(u.hp)}/${DM.fmtN(u.mx || t.hp)} · danno ${st[0]} · gittata ${t.minRange ? 'da ' + String(t.minRange).replace('.', ',') + ' a ' : ''}${st[1]} cm`) +
       ` · velocità qui ${spd} cm` + (u.m ? (DM.movesLeft(G, u) ? ' · può muoversi ancora ' + (DM.movesLeft(G, u) > 1 ? DM.movesLeft(G, u) + ' volte' : '1 volta') : ' · già mossa') : DM.movesOf(A) > 1 ? ' · ' + DM.movesOf(A) + ' mosse per turno' : '') + (u.s ? ' · ha sparato' : '') +
       (u.bf && u.bf.until > G.round ? ' · bacca ' + DM.BIOME_NAME[u.bf.k] + ' fino al giro ' + (u.bf.until - 1) : '') +
       (u.bn > 0 ? ' · brucia ancora ' + u.bn + ' turni' : '') + (u.oc ? ' · in territorio nemico da ' + u.oc + ' giri' : '') +
       (G.regni && DM.unitFoodText && u.o === (DM.viewer ? DM.viewer(G) : G.p) ? DM.unitFoodText(G, u) : '');
     const hs = A.filter(v => v.hn).map(v => v.hn);   // 📜 gli eroi (🧪 la Storia)
     if (hs.length) s += '<br>⭐ ' + (hs.length > 1 ? 'Eroi: ' : 'Eroe: ') + hs.map(esc).join(', ');
+    const nk = A.filter(v => v.nk);   // 🏷️ i nomi dati a Veterani ed Élite
+    if (nk.length) s += '<br>🏷️ ' + nk.map(v => DM.trName(v.t, v.o) + ' «' + esc(v.nk) + '»').join(', ');
     if (u.tr && G.regni) s += '<br>🤝 ' + (u.trGo === 'home' ? 'Torna a casa da sola dopo lo scambio' : 'Fa uno scambio al Deposito') + ': va da sola e non conta nelle mosse (se la muovi tu, ' + (u.trGo === 'home' ? 'torna libera' : 'lo scambio salta') + ').';
     if (u.cg) s += '<br>Carico: ' + DM.fmtInv(u.cg) + (u.cg.cibo > 0 ? ' · 🌾 ' + DM.fmtT(u.cg.cibo) + ' di cibo' : '') + ` (${DM.cargoPts(u.cg)}/${DM.CARGO_CAP[u.t]} punti)`;
     if (look) return s + (u.g ? lifeRows(A.map(v => ({ u: v })), 12) : '') + '<br><small>Truppa di ' + G.names[u.o] + allyMark(u.o) + '.</small>';
     if (u.o === G.p && u.g && !ui.mode) s += '<div class="r"><small>Fai uscire una truppa:</small>' + A.map(v => btn('leave', DM.trName(v.t, v.o) + ' ' + v.hp, v.id)).join('') + '</div>';
+    if (u.g && !ui.mode && DM.canNameUnit) { const N = A.filter(v => DM.canNameUnit(G, v)); if (N.length) s += '<div class="r"><small>✏️ I nomi:</small>' + N.map(v => btn('nameunit', DM.trName(v.t, v.o) + (DM.unitNick(v) ? ' «' + esc(DM.unitNick(v)) + '»' : ' ' + (v.gr > 1 ? '🌟' : '⭐')), v.id)).join('') + '</div>'; }
     if (u.o === G.p && !u.g) s += transportUI(u);
     if (u.o === G.p && G.regni && DM.fieldsNear && DM.CARGO_CAP[u.t] && DM.fieldsNear(G, u).length) {   // 🧪 👑 il cibo dei campi lontani
       const t = DM.fieldsNear(G, u).reduce((a, f) => a + f.st, 0);
@@ -1159,7 +1163,7 @@
     const c = [];
     if (u.g) c.push(chip(DM.armyPts(A) + '/100 punti'));
     if (u.g) DM.composition(A).split(', ').forEach(x => c.push(chip(x)));
-    else { c.push(chip('⚔️ danno ' + DM.fmtN(st[0]))); c.push(chip('🎯 gittata ' + cm(st[1]) + ' cm')); }
+    else { c.push(chip('⚔️ danno ' + DM.fmtN(st[0]))); c.push(chip('🎯 gittata ' + (t.minRange ? 'da ' + cm(t.minRange) + ' a ' : '') + cm(st[1]) + ' cm')); }
     c.push(chip('🦶 ' + cm(spd) + ' cm qui (' + DM.BIOME_NAME[b] + ')'));
     if (u.zz) c.push(chip('💤 dorme nella Tana'));   // Medioevo: il Drago addormentato
     else if (u.o === G.p && !(G.bat && G.bat.dep)) c.push(left > 0 ? chip(left + '/' + tot + (tot > 1 ? ' mosse' : ' mossa'), 'gold') : chip('già mossa'));
@@ -1169,6 +1173,7 @@
     if (u.bn > 0) c.push(chip('🔥 brucia ancora ' + u.bn + ' turni'));
     if (u.oc) c.push(chip('in territorio nemico da ' + u.oc + ' giri'));
     if (u.cg && DM.cargoPts(u.cg) > 0) c.push(chip('📦 ' + DM.fmtInv(u.cg)));
+    A.filter(v => v.nk).forEach(v => c.unshift(chip('🏷️ «' + esc(v.nk) + '»', 'gold')));
     A.filter(v => v.hn).forEach(v => c.unshift(chip('⭐ ' + esc(v.hn), 'gold')));   // 📜 gli eroi (🧪 la Storia)
     if (!u.g && DM.cuUnitText && DM.cuUnitText(u)) c.push(chip('🎭 ' + DM.cuUnitText(u)));   // 🧪 👑 Regni: nata in una città con quella cultura
     if (!u.g && DM.gradeChip && DM.gradeChip(G, u)) c.push(chip(DM.gradeChip(G, u), u.gr ? 'grade gold' : 'grade'));   // 🧪 👑 Regni: i gradi
@@ -1192,6 +1197,7 @@
     else bt.push(a('groupu', '👥', 'Gruppo'));   // 🧪 Battaglia: muovere e sparare con più truppe insieme
     const sAct = G.bat && G.bat.siege && DM.siegeActs ? DM.siegeActs(G, u) : [];   // 🧪 Assedio: sali sulla torre, la scala
     sAct.forEach(([k, ico, label, no]) => bt.push(a('siegeact', ico, label, no ? 'dim' : 'go', k)));
+    if (!u.g && DM.canNameUnit && DM.canNameUnit(G, u)) bt.push(a('nameunit', '✏️', 'Nome', '', u.id));   // eroi, Veterani ed Élite che non sono persone
     bt.push(a('deselect', '✕', 'Lascia'));
     const low = s => s.charAt(0).toLowerCase() + s.slice(1);
     return h + `<div class="ba">${bt.join('')}</div>` + (why && !ui.more && !noGun ? `<div class="bw">${u.zz ? '💤 ' + why : 'Spara: ' + low(why)}</div>` : '') + (heals && hwhy && !ui.more && !A.some(v => v.s) ? `<div class="bw">Cura: ${low(hwhy)}</div>` : '') +
@@ -1538,6 +1544,7 @@
     cedeb: () => { ui.cedeBTo = !ui.cedeBTo; },
     namesite: () => { if (ui.selB) { ui.naming = { k: 'site', id: ui.selB.id }; ui.nameVal = ui.selB.name || ''; ui.nameFocus = true; ui.msg = ''; } },
     namerel: id => { if (ui.selB) { ui.naming = { k: 'site', id: ui.selB.id, re: +id }; ui.nameVal = DM.relOf(G, id).n; ui.nameFocus = true; ui.msg = ''; } },
+    nameunit: id => { const u = DM.unitById(G, id); if (!DM.canNameUnit(G, u)) return; ui.naming = { k: 'unit', id: u.id }; ui.nameVal = DM.unitNick(u); ui.nameFocus = true; ui.msg = ''; },
     namestate: () => { ui.naming = { k: 'state' }; ui.nameVal = G.names[G.p]; ui.nameFocus = true; ui.msg = ''; },
     namedyn: () => { const S = DM.dyOf(G, G.p); if (!S || !S.d) return; ui.naming = { k: 'state', dy: 1 }; ui.nameVal = S.d; ui.nameFocus = true; ui.msg = ''; },
     dyn: () => { ui.dynOpen = !ui.dynOpen; },
@@ -1546,7 +1553,7 @@
     nameok: () => {
       const n = ui.naming, v = $('nameIn') ? $('nameIn').value : ui.nameVal || '';
       if (!n) return;
-      ui.msg = n.dy ? DM.dyRename(G, v) : n.re ? DM.relRename(G, n.re, v) : n.k === 'state' ? DM.nameState(G, G.p, v) : DM.nameSite(G, DM.siteById(G, n.id), v);
+      ui.msg = n.k === 'unit' ? DM.nameUnit(G, DM.unitById(G, n.id), v) : n.dy ? DM.dyRename(G, v) : n.re ? DM.relRename(G, n.re, v) : n.k === 'state' ? DM.nameState(G, G.p, v) : DM.nameSite(G, DM.siteById(G, n.id), v);
       if (n.dy || n.re) ui.priv = ui.msg;
       seenNews();
       if (/non va bene|C’è già/.test(ui.msg)) { ui.nameVal = v; ui.nameFocus = true; } else ui.naming = null;

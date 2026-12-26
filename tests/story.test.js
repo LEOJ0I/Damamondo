@@ -293,3 +293,33 @@ test('📜 il racconto in ordine: anni coi giri, un tipo per ogni frase, i filtr
   // ogni tipo di fatto ha la sua icona, e i filtri non perdono niente: tutto sta sotto almeno un filtro, tranne l'inizio
   assert.ok(B.years.every(y => y.days.every(d => d.items.every(z => z.ico !== '📜' && (z.cats.length || z.ico === '🏁')))));
 });
+
+test('✏️ i nomi delle truppe: solo eroi, Veterani ed Élite che non sono persone; il nome cambia anche nella Storia', () => {
+  const G = testGame({ np: 2 }); G.p = 0;
+  DM.storySetup(G); DM.storyCheck(G, -1);
+  const n = DM.addUnit(G, 'N', 0, 30, 30), s = DM.addUnit(G, 'S', 0, 31, 30), T = DM.addUnit(G, 'T', 0, 32, 30), foe = DM.addUnit(G, 'T', 1, 40, 30);
+  assert.ok(!DM.canNameUnit(G, n), 'una nave qualunque no');
+  n.hn = 'la nave «Tuono»'; s.hn = 'il soldato Marco Bellini'; s.gr = 1; T.gr = 1; foe.gr = 2;
+  G.story.he[n.id] = { n: n.hn, o: 0, r: 1, c: 's', f: 1 };
+  G.story.ev.push({ k: 'hero', a: 0, h: n.hn, w: 'kills', n: 5, r: 1 });
+  assert.deepEqual([n, s, T, foe].map(u => DM.canNameUnit(G, u)), [true, false, true, false]);
+  assert.match(DM.nameUnit(G, s, 'Pippo'), /solo alle tue navi/); assert.equal(s.hn, 'il soldato Marco Bellini');
+  assert.equal(DM.nameUnit(G, n, ' «Tempesta» '), 'La nave ora si chiama «Tempesta».');
+  assert.equal(n.hn, 'la nave «Tempesta»'); assert.equal(DM.unitNick(n), 'Tempesta');
+  const txt = () => DM.storyText(G).map(x => x.paras.join(' ')).join(' ');
+  assert.match(txt(), /la nave «Tempesta»/); assert.doesNotMatch(txt(), /Tuono/);
+  assert.match(DM.nameUnit(G, n, ''), /non va bene/, 'un eroe un nome ce l’ha sempre');
+  // un Veterano: il nome è suo, e se poi diventa un eroe lo tiene
+  assert.match(DM.nameUnit(G, T, 'tempesta'), /C’è già/);
+  assert.equal(DM.nameUnit(G, T, 'Furia'), 'Il carrarmato ora si chiama «Furia».');
+  assert.deepEqual([T.nk, T.hn], ['Furia', undefined]);
+  assert.equal(DM.nameUnit(G, T, ''), 'Nome tolto.'); assert.equal(T.nk, undefined);
+  DM.nameUnit(G, T, 'Furia'); T.kl = DM.STORY_HERO - 1;
+  const e = DM.addUnit(G, 'S', 1, 32.6, 30); e.hp = 1;
+  DM.shootAt(G, T, DM.shootTargets(G, e.x, e.y).find(t => t.type === 'units'));
+  assert.deepEqual([T.hn, T.nk], ['il carrarmato «Furia»', undefined]);
+  // caduta: la Storia usa il nome nuovo
+  G.units = G.units.filter(u => u !== n); G.round++; DM.storyCheck(G, -1);
+  assert.ok(G.story.ev.some(z => z.k === 'fall' && z.h === 'la nave «Tempesta»'));
+  G.p = 1; assert.ok(!DM.canNameUnit(G, T), 'solo quando tocca a te');
+});

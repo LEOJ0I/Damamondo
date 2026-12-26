@@ -61,6 +61,8 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 - FATTO (26 dicembre): le strade conquistate restano, in tutte le modalità con le strade. La strada è di chi ha tutti e due gli
   edifici; se sono di due giocatori è grigia e non la usa nessuno. Sparisce solo con l'edificio o il ponte distrutto.
 - FATTO (26 dicembre): Caccia ed Elicotteri nell'hangar della Portaerei si riparano del 10% a giro, come in un Aeroporto.
+- FATTO (26 dicembre, idea del giocatore): il Lanciarazzi multiplo mostra la gittata come un mortaio: due cerchi, e quello in mezzo
+  (sotto 1,5 cm) è dove non può sparare. Si vede appena lo scegli e, più marcato, quando premi Spara; anche dentro l'assedio.
 - FATTO (26 dicembre): le mezze tonnellate delle Miniere di Regni si leggono in kg («400 kg», prima «0 t»).
 - NUOVO: Battaglia, chi tira da lontano e chi vola vince troppo (bot contro bot: il Difensivo vince quasi sempre,
   l'Assalto perde quasi sempre, l'Assalto aereo di Damamondo 18-0). Capire se è il bot (attacca a ondate?) o le regole,
@@ -1792,6 +1794,9 @@ scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come 
   religioni nuove prendono nomi così. Se il nome lo scrive il giocatore resta il suo, con le lettere del popolo.
 - Dal 26 dicembre anche i **popoli** («Skold» = mare; mai una fine all'italiana: deciso dal giocatore), i **personaggi** («il
   fornaio Kelun») e gli **eroi di guerra** (nome e cognome; sui mezzi una parola: «Skar»). Le partite già cominciate non cambiano.
+- **✏️ Il nome delle truppe** (idea del giocatore, FATTO il 26 dicembre): si cambia nome a eroi, Veterani ed Élite, ma **solo se non sono
+  persone** (navi, mezzi, macchine, aerei, animali), nel proprio turno: tocchi la truppa e premi ✏️ Nome. Gli eroi lo cambiano anche nella Storia;
+  un Veterano che poi diventa eroe tiene il nome che gli hai dato.
 - **⌨️ Le tue lettere** (idea del giocatore): dove si dà un nome (popolo, città, stato, dinastia, religione, guerre) si può aprire la
   tastiera con le lettere del proprio popolo. Il nome si salva con le lettere nostre, così lo leggono tutti.
 - **L'alfabeto cambia a ogni partita**; dentro la partita no. Si vede sul cartello nello zoom, nel pannello della città e nel
