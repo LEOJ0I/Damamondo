@@ -1511,11 +1511,14 @@ test('strade: soldi e materiali si spostano istantaneamente nel pannello; edific
     DM.playGame(G, null); DM.ui.Z = 30; DM.ui.selB = cap; DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); DM.focusMap(p[0] + 1, p[1]);
   });
   assert.match(await info(), /Sposta lungo le strade/);
-  await page.selectOption('#rtTo', { label: 'Accampamento' });
-  await page.selectOption('#rtWhat', 'mon');
+  await act('Sposta lungo le strade');
+  await page.click('#roadP .rtt:has-text("Accampamento")');
+  await page.click('#roadP .rtg[data-arg=mon]');
   await page.fill('#rtQ', '20000');
+  assert.match(await page.locator('#rtGo').innerText(), /Sposta 20.?000 soldi in Accampamento/);
   await shot('strade-sposta');
-  await act('Sposta');
+  await page.click('#rtGo');
+  assert.match(await page.locator('#roadP .msg').innerText(), /Spostati istantaneamente/); await page.click('#roadP .x');
   assert.match(await info(), /Spostati istantaneamente 20.?000 soldi in Accampamento/);
   assert.equal(await ev(() => DM.game.sites.find(s => s.k === 'acc').inv.mon), 20000);
   await ev(() => { const G = DM.game, cap = DM.capitalOf(G, 0); cap.atk = G.round; DM.ui.selB = cap; DM.ui.more = true; DM.ui.moreFor = DM.ui.selB.id; DM.redraw(); });
@@ -3114,6 +3117,68 @@ test('il negozio: 🔎 si cerca cosa comprare; la città si chiama col suo nome 
   await p.fill('#shopQ', 'carro'); await p.evaluate(() => DM.redraw()); assert.ok((await vis()).length >= 2 && (await vis()).every(t => /carr/i.test(t)), 'resta cercato quando si ridisegna');
   await p.locator('#shopT').evaluate(e => e.scrollIntoView({ block: 'start' })); await p.waitForTimeout(250); await shot('negozio-cerca', p);
   await p.click('button[data-side-close]'); await p.click('[data-side=ecoP]'); assert.equal((await vis()).length, all, 'riaperto, c’è di nuovo tutto');
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+test('🧪 👑 Regni: 🤝 le alleanze coi bot: chiede qualcosa in cambio, si accetta, si portano i minerali', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 3); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.p = 0; G.bots = [null, 'normale', 'normale']; G.regni = 1; DM.dipSetup(G); DM.storySetup(G); DM.foodInit(G); G.round = 20; G.units = []; DM.BP.cm = 999;
+    [[0, 5], [1, 5], [2, 12]].forEach(([o, n]) => { const s = DM.capitalOf(G, o); s.inv.mon = 0; for (let i = 0; i < n; i++) DM.addUnit(G, 'T', o, s.x + 1, s.y); });
+    const c = DM.capitalOf(G, 0); c.inv.mat.ferro = 9000; DM.playGame(G, null); DM.ui.selB = c; DM.ui.more = true; DM.ui.moreFor = c.id; DM.redraw(); window.cap0 = c;
+  });
+  await p.evaluate(() => { const x = document.getElementById('cardPop'); if (x) x.hidden = true; const st = document.createElement('style'); st.textContent = '#toast,#annbox{display:none!important}'; document.head.append(st); });
+  const box = p.locator('#info .ally').filter({ hasText: 'Alleanze' }), see = async n => { await box.evaluate(e => e.scrollIntoView({ block: 'start' })); await p.waitForTimeout(250); await shot(n, p); };
+  await p.click('#info [data-act=askally][data-arg="1"]'); assert.match(await box.innerText(), /si allea con te se gli dai 5 t di ferro\.\s+Ha paura di /); await see('alle-1');
+  await p.click('#info [data-act=dealyes]'); assert.match(await box.innerText(), /Consegnati 0 kg su 5 t, entro il giro 32/);
+  await p.evaluate(() => { const G = DM.game, s = DM.capitalOf(G, 1), u = DM.addUnit(G, 'C', 0, s.x + .5, s.y); u.cg = { mon: 0, mat: { ferro: 3000 } }; DM.unloadCargo(G, u, s, 'ferro'); DM.redraw(); window.car = u; });
+  assert.match(await box.innerText(), /Consegnati 3 t su 5 t/); await see('alle-2');
+  await p.evaluate(() => { const G = DM.game; car.cg.mat.ferro = 2000; DM.unloadCargo(G, car, DM.capitalOf(G, 1), 'ferro'); DM.declareWar(G, 2, 1); DM.redraw(); });
+  assert.match(await box.innerText(), /Alleati: /); assert.equal(await p.locator('#info [data-act=askally]').count(), 0, 'un bot si allea solo in due');
+  await p.click('#info [data-act=allyleave]'); assert.match(await box.innerText(), /se lo lasci adesso è un tradimento/); await see('alle-3');
+  await p.click('#info [data-act=allyleaveno]');
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+test('strade con tanti edifici: filtri, Miniere colorate come al Banco, si manda e si porta qui (anche da tutte)', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots = [null, null]; G.p = 0; DM.storySetup(G);
+    const c = DM.capitalOf(G, 0), mk = (k, dx, dy, mt, inv) => { const z = DM.addSite(G, 0, k, c.x + dx, c.y + dy); if (mt) z.mt = mt; Object.assign(z.inv.mat, inv || {}); G.roads.push({ o: 0, a: c.id, b: z.id, x1: c.x, y1: c.y, x2: z.x, y2: z.y }); return z; };
+    mk('min', 3, 0, 'ferro', { ferro: 3500 }); mk('min', 3, 2, 'ferro', { ferro: 1200 }); mk('min', -3, 0, 'oro', { oro: 40 }); mk('min', 0, 3, 'petrolio', { petrolio: 900 }); mk('min', -3, 2, 'rame', { rame: 2.5 }).atk = G.round;
+    mk('citta', 5, 3).inv.mon = 30000; mk('acc', -4, -2); DM.storyCheck(G, -1); c.inv.mon = 90000; c.inv.mat.piombo = 4;
+    DM.playGame(G, null); DM.ui.selB = c; DM.ui.more = true; DM.ui.moreFor = c.id; DM.redraw(); window.cap0 = c;
+  });
+  await p.evaluate(() => { const x = document.getElementById('cardPop'); if (x) x.hidden = true; const st = document.createElement('style'); st.textContent = '#toast,#annbox{display:none!important}'; document.head.append(st); });
+  await p.click('#info [data-act=roadopen]');
+  const see = async n => { await p.waitForTimeout(250); await shot(n, p); }, n = () => p.locator('#roadP .rtt').count(), msg = () => p.locator('#roadP .msg').innerText();
+  assert.equal(await n(), 8, 'gli altri 7, e l’Aeroporto dentro la Capitale'); await see('strade-1');
+  // si manda: metà dei soldi alla città
+  await p.click('#roadP [data-act=rtf][data-arg=citta]'); assert.equal(await n(), 1);
+  await p.click('#roadP .rtg[data-arg=mon]'); await p.click('#roadP [data-act=rtq][data-arg="0.5"]'); assert.match(await p.locator('#rtGo').innerText(), /Sposta 45.000 soldi a /);
+  await p.click('#rtGo'); assert.match(await msg(), /45.000 soldi a /);
+  // si porta qui: da tutte le Miniere di ferro, poi tutto da tutti (la Miniera attaccata resta ferma)
+  await p.click('#roadP [data-act=rtdir][data-arg=from]'); await p.click('#roadP [data-act=rtf][data-arg=min]'); await see('strade-2'); assert.equal(await p.locator('#roadP .rtf .ore').count(), 4, 'i minerali, colorati');
+  assert.equal(await p.locator('#roadP .rtt[disabled]').count(), 1);
+  await p.click('#roadP [data-act=rtf][data-arg=ferro]'); assert.equal(await n(), 3, 'tutte e due, e «Da tutti»');
+  await p.click('#rtGo'); assert.match(await msg(), /da 2 edifici: 4 t e 700 kg di ferro/); assert.equal(await p.evaluate(() => cap0.inv.mat.ferro), 4700);
+  await p.click('#roadP [data-act=rtf][data-arg=""]'); await p.click('#rtGo');
+  assert.deepEqual(await p.evaluate(() => [cap0.inv.mon, cap0.inv.mat.oro, cap0.inv.mat.petrolio, cap0.inv.mat.rame || 0]), [120000, 40, 900, 0]);
+  assert.match(await p.locator('#roadBody').innerText(), /Non c’è niente da portare qui/);
   assert.deepEqual(errs, []);
   await ctx.close();
 });

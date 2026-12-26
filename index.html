@@ -101,6 +101,15 @@
     <div id="resGrid"></div>
   </div>
 
+  <!-- strade: cosa spostare, dove e quanto (js/ui.js, roadPanel) -->
+  <aside id="roadP" class="drawer" hidden aria-label="Sposta lungo le strade">
+    <div class="scrim" data-road-close></div>
+    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="roadT">
+      <div class="phead"><h2 id="roadT">Sposta lungo le strade</h2><button type="button" class="x" data-road-close aria-label="Chiudi">✕</button></div>
+      <div id="roadBody" class="road"></div>
+    </div>
+  </aside>
+
   <!-- tendina: Banco e acquisti, vista, partita, aiuto -->
   <aside id="side" class="drawer" hidden aria-label="Risorse e opzioni">
     <div class="scrim" data-side-close></div>
@@ -258,6 +267,7 @@
   <script src="js/coloni.js"></script>
   <script src="js/religioni.js"></script>
   <script src="js/pace.js"></script>
+  <script src="js/botallea.js"></script>
   <script src="js/botregni.js"></script>
   <script src="js/botpopolo.js"></script>
   <script src="js/botnavi.js"></script>

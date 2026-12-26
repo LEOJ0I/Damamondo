@@ -5,6 +5,7 @@
 //   lunga (12 giri) e nessuno vince. Quando perde di brutto la propone lui (tra bot si fa subito).
 // - Dopo la pace un bot non attacca lo stesso stato per 10 giri.
 // La forza = i soldi delle truppe che combattono, 10.000 per ogni città e un quarto dei soldi in cassa.
+// Le alleanze coi bot: js/botallea.js.
 // G.pax = { 'a:b': giro dell'ultima pace }; G.bd = { bot: { ask: { stato: giro } } }. Nessun DOM qui.
 (function (DM) {
   'use strict';

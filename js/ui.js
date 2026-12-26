@@ -66,7 +66,7 @@
     if (ui.selB && !G.sites.includes(ui.selB)) ui.selB = null;
     DM.draw($('c'), G, ui, view(), ui.Z);
     if (DM.trophyCheck) DM.trophyCheck(G);   // trofei: controlla lo stato (prima del salvataggio, che tiene i conteggi della partita)
-    hud(); info(); eco(); reserveMenu(); legend(); buttons();
+    hud(); info(); eco(); roadPanel(); reserveMenu(); legend(); buttons();
     if (online()) DM.Online.afterRender(G, ui.msg && ui.msg === ui.priv ? '' : ui.msg);   // online: la mia mossa va agli altri
     // online, capo: tocca a chi si è scollegato → richiesta sullo schermo (aspettare o far giocare un bot)
     if (online() && DM.Online.role === 'host' && waitNet() && / scollegato$/.test(DM.Online.seatNote(G.p))) {
@@ -510,7 +510,7 @@
     else if (ui.sel) s = unitCompact(ui.sel) ? unitCargo(ui.sel) : unitInfo(ui.sel);   // compatto: solo chi è a bordo e il carico
     else if (ui.selB) s = siteCompact(ui.selB) ? cargoUI(ui.selB) : siteInfo(ui.selB);   // compatto: solo il carico dei Carri vicini, se ci sono
     else if (ui.selW && (G.walls || []).includes(ui.selW)) s = wallInfo(ui.selW);
-    if (['road', 'bomb', 'berry', 'pz', 'shoot', 'army', 'upg'].includes(ui.mode) || ui.spawn) s = row((ui.mode === 'army' ? btn('armyok', '✅ Conferma esercito', '', ui.pick.length >= 2 ? 'go' : '') : '') + btn('cancel', ui.mode === 'pz' && !ui.pz.first ? 'Fatto' : ui.spawn && !ui.mode ? 'Deseleziona' : 'Annulla')) + s;
+    if (['road', 'bomb', 'berry', 'pz', 'shoot', 'army', 'upg'].includes(ui.mode) || ui.spawn) s = row((ui.mode === 'road' && ui.selB && G.sites.includes(ui.selB) && roadView(ui.selB).all.length ? btn('roadopen', '🛣️ Sposta lungo le strade', undefined, 'go') : '') + (ui.mode === 'army' ? btn('armyok', '✅ Conferma esercito', '', ui.pick.length >= 2 ? 'go' : '') : '') + btn('cancel', ui.mode === 'pz' && !ui.pz.first ? 'Fatto' : ui.spawn && !ui.mode ? 'Deseleziona' : 'Annulla')) + s;
     const compact = !s && (ui.sel ? G.units.includes(ui.sel) && unitCompact(ui.sel) : ui.selB && siteCompact(ui.selB));   // edificio tuo: le azioni sono nel fumetto, qui solo il messaggio
     f.innerHTML = (ui.msg ? `<p class="msg">${ui.msg}</p>` : '') + hitUI() + (s || (!ui.msg && !compact ? (G.bat && G.bat.dep ? '<small>⚔️ Compra le truppe nel 🛍️ Negozio (in alto), poi mettile dalla 📦 Riserva nella tua striscia colorata. Quando hai finito premi «Pronto».</small>' : G.bat ? '<small>Tocca una tua truppa.</small>' : '<small>Tocca una tua truppa o un tuo edificio.</small>') : ''));
     quiet(!s && (compact || !!ui.msg));
@@ -736,21 +736,90 @@
     return h + '</div>';
   }
 
-  // strade: soldi e materiali vanno istantaneamente negli altri tuoi edifici collegati
+  // strade: soldi e materiali vanno istantaneamente negli altri tuoi edifici collegati (idea del giocatore, 26 dicembre: tessere, filtri, colori del Banco).
+  // ui.rt = { id: l'edificio, dir: 'to' (manda) o 'from' (porta qui), f: il filtro, to: id o 'all', m: la cosa o 'all', q: quanto }
+  const FEMS = ['cap', 'citta', 'min', 'col', 'grotta', 'staz', 'mins'];
+  const RT_GROUP = z => z.k === 'cap' || z.k === 'citta' ? 'citta' : z.k === 'min' ? 'min' : 'altro';
+  const goodsOf = I => ['mon'].concat(DM.ITEMS).filter(m => m === 'mon' ? I.mon > 0 : I.mat[m] > .0005);
+  const isGood = m => m === 'mon' || DM.MATERIALS.includes(m);   // «Tutto» = soldi e materiali: Bombe, pozioni e miglioramenti si scelgono uno per uno
+  const goodIco = m => m === 'mon' ? '<i>💰</i>' : DM.MATERIALS.includes(m) ? hexOre(m) : `<i>${m === 'bomba' || m === 'superbomba' ? bombIco(m === 'superbomba') : DM.POTIONS[m] ? '🧪' : m.startsWith('bacca_') ? '🫐' : '🔧'}</i>`;
+  const goodQ = (m, q) => m === 'mon' ? DM.fmtN(q) : DM.fmtQty(m, q);
+  // quello che si vede e quello che è scelto adesso nel pannello delle strade
+  function roadView(s) {
+    const own = DM.purseSite(G, s), all = DM.roadLinked(G, s).filter(z => DM.purseSite(G, z) === z && z !== own);   // (gli edifici dentro le città usano la cassa della città)
+    if (!ui.rt || ui.rt.id !== s.id) ui.rt = { id: s.id, dir: RT_GROUP(own) === 'citta' && !goodsOf(DM.purse(G, s)).length ? 'from' : 'to', f: '', to: null, m: null, q: '' };
+    const R = ui.rt, inv = z => DM.purse(G, z), far = z => Math.hypot(z.x - s.x, z.y - s.y), rank = z => ['citta', 'altro', 'min'].indexOf(RT_GROUP(z));
+    const groups = ['citta', 'min', 'altro'].map(k => [k, all.filter(z => RT_GROUP(z) === k)]).filter(g => g[1].length);
+    const ores = [...new Set(all.filter(z => z.k === 'min').map(z => z.mt))];
+    if (R.f && !groups.some(g => g[0] === R.f) && !ores.includes(R.f)) R.f = '';
+    const list = all.filter(z => !R.f || RT_GROUP(z) === R.f || (z.k === 'min' && z.mt === R.f));
+    if (R.dir === 'to') list.sort((a, b) => rank(a) - rank(b) || far(a) - far(b));
+    else list.sort((a, b) => !!goodsOf(inv(b)).length - !!goodsOf(inv(a)).length || far(a) - far(b));
+    const free = list.filter(z => !DM.roadBlocked(G, z)), full = free.filter(z => goodsOf(inv(z)).length);
+    if (R.dir === 'to') { if (!free.some(z => z.id === R.to)) R.to = free.length ? free[0].id : null; }
+    else if (R.to !== 'all' && !full.some(z => z.id === R.to)) R.to = full.length > 1 ? 'all' : full.length ? full[0].id : null;
+    const src = R.dir === 'to' ? [own] : R.to === 'all' ? full : full.filter(z => z.id === R.to);
+    const have = {}; src.forEach(z => goodsOf(inv(z)).forEach(m => { have[m] = (have[m] || 0) + (m === 'mon' ? inv(z).mon : inv(z).mat[m]); }));
+    const what = ['mon'].concat(DM.ITEMS).filter(m => have[m] > 0), some = what.filter(isGood).length > 1;
+    if (!(R.m === 'all' ? some : what.includes(R.m))) R.m = some && R.dir === 'from' ? 'all' : what[0] || null;
+    return { R, all, groups, ores, list, full, src, have, what, some };
+  }
+  const siteTag = z => { const n = DM.siteProper(G, z); return n || DM.nameOf(z.k); };
+  function roadLabel(s, V) {
+    const { R, have } = V, n = parseFloat(String(R.q).replace(',', '.')) || 0;
+    const x = R.m === 'all' ? 'tutto' : goodQ(R.m, n > 0 && R.to !== 'all' ? Math.min(n, have[R.m]) : have[R.m]) + (R.m === 'mon' ? ' soldi' : ' di ' + DM.nameOf(R.m).toLowerCase());
+    return R.dir === 'to' ? '⬆️ Sposta ' + x + ' ' + DM.siteTo(G, DM.siteById(G, R.to)) : '⬇️ Porta qui ' + x;
+  }
+  // nel riquadro dell'edificio: il bottone che apre il pannello
   function roadUI(s) {
-    const to = DM.roadLinked(G, s).filter(z => DM.purseSite(G, z) === z && z !== DM.purseSite(G, s));   // (gli edifici dentro le città usano la cassa della città)
-    if (!to.length) return '';
-    const I = DM.purse(G, s), what = ['mon'].concat(DM.ITEMS).filter(m => m === 'mon' ? I.mon > 0 : I.mat[m] > 0);
-    let h = '<div class="road"><b>🛣️ Sposta lungo le strade</b><small> (arriva istantaneamente)</small>';
-    const blk = [s].concat(to).filter(z => DM.roadBlocked(G, z));
-    if (DM.roadBlocked(G, s)) return h + `<br><small class="warn">Questo edificio è stato attaccato: fino al giro ${s.atk + DM.ROAD_BLOCK} non manda e non riceve niente lungo le strade (usa un Carro).</small></div>`;
-    if (!what.length) return h + '<br><small>Qui non c’è niente da spostare.</small></div>';
-    const nm = z => { const pn = DM.siteProper(G, z); return esc(pn ? (DM.siteNick(G, z) ? pn + ' (' + DM.nameOf(z.k) + ')' : pn) : DM.nameOf(z.k) + (z.par ? ' (dentro la città)' : '')) + (DM.roadBlocked(G, z) ? ' ⚠️ attaccato' : ''); };
-    const lab = m => m === 'mon' ? 'Soldi (' + DM.fmtN(I.mon) + ')' : DM.nameOf(m) + ' (' + DM.fmtN(I.mat[m]) + ')';
-    return h + '<div class="r"><label>A: <select id="rtTo">' + to.map(z => `<option value="${z.id}"${ui.rtTo == z.id ? ' selected' : ''}>${nm(z)}</option>`).join('') + '</select></label>' +
-      '<label>Cosa: <select id="rtWhat">' + what.map(m => `<option value="${m}"${ui.rtWhat === m ? ' selected' : ''}>${lab(m)}</option>`).join('') + '</select></label></div>' +
-      '<div class="r"><label>Quantità (vuoto = tutto): <input type="number" id="rtQ" min="0" inputmode="numeric"></label>' + btn('roadsend', 'Sposta', '', 'go') + '</div>' +
-      (blk.length ? '<small>⚠️ Gli edifici attaccati negli ultimi 2 giri non ricevono niente lungo le strade.</small>' : '') + '</div>';
+    const n = roadView(s).all.length;
+    if (!n) return '';
+    if (DM.roadBlocked(G, s)) return `<div class="roadb"><b>🛣️ Sposta lungo le strade</b><br><small class="warn">Questo edificio è stato attaccato: fino al giro ${s.atk + DM.ROAD_BLOCK} non manda e non riceve niente lungo le strade (usa un Carro).</small></div>`;
+    return '<div class="roadb">' + btn('roadopen', '🛣️ Sposta lungo le strade', undefined, 'go') + `<small>${n === 1 ? 'Un edificio collegato' : n + ' edifici collegati'}: soldi e materiali arrivano istantaneamente.</small></div>`;
+  }
+  // il pannello: si ridisegna a ogni tocco; si chiude da solo se cambia il turno o l'edificio
+  function roadPanel() {
+    const P = $('roadP'), s = ui.selB;
+    if (P.hidden) return;
+    if (!s || s.o !== G.p || s.id !== ui.rtOpen || G.phase !== 'play' || botNow() || waitNet() || DM.roadBlocked(G, s)) { P.hidden = true; return; }
+    const f = document.activeElement, k = f && P.contains(f) && f.dataset.act ? `[data-act="${f.dataset.act}"][data-arg="${f.dataset.arg || ''}"]` : '';
+    $('roadBody').innerHTML = roadBody(s);
+    const b = k && $('roadBody').querySelector(k); if (b) b.focus({ preventScroll: true });
+  }
+  function roadBody(s) {
+    const V = roadView(s), { R, all, groups, ores, list, full, have, what, some } = V;
+    if (!all.length) return '<p>Questo edificio non è collegato a niente.</p>';
+    let h = `<p class="rth"><b style="color:${pcol(s.o)}">${esc(siteTag(s))}</b> · ${goodsOf(DM.purse(G, s)).length ? DM.fmtInv(DM.purse(G, s)) : 'vuoto'}</p>` + (R.say ? `<p class="msg" role="status">${esc(R.say)}</p>` : '');
+    const tab = (k, t) => `<button type="button" data-act="rtdir" data-arg="${k}" aria-pressed="${R.dir === k}"${R.dir === k ? ' class="on"' : ''}>${t}</button>`;
+    h += `<div class="rtd">${tab('to', '⬆️ Manda da qui')}${tab('from', '⬇️ Porta qui')}</div>`;
+    if (R.dir === 'to' && !what.length) return h + '<small>Qui non c’è niente da mandare.</small>';
+    const fb = (k, t, ico) => `<button type="button" data-act="rtf" data-arg="${k}" aria-pressed="${R.f === k}"${R.f === k ? ' class="on"' : ''}${ico ? ` title="Miniere di ${k}" aria-label="Miniere di ${k}"` : ''}>${ico || ''}${t}</button>`;
+    const kinds = { citta: '🏙️ Città', min: '⛏️ Miniere', altro: '🏗️ Altri' };
+    const filt = groups.length < 2 && ores.length < 2 ? '' : `<div class="rtf">${fb('', 'Tutti ' + all.length)}${groups.length > 1 ? groups.map(g => fb(g[0], kinds[g[0]] + ' ' + g[1].length)).join('') : ''}${ores.length > 1 && (!groups[1] || R.f === 'min' || ores.includes(R.f)) ? ores.map(m => fb(m, all.filter(z => z.mt === m && z.k === 'min').length, hexOre(m))).join('') : ''}</div>`;
+    const tile = (id, ico, name, sub, off) => `<button type="button" class="rtt${String(R.to) === String(id) ? ' on' : ''}" data-act="rtto" data-arg="${id}" aria-pressed="${String(R.to) === String(id)}"${off ? ' disabled' : ''}>${ico}<span><b>${name}</b><small>${sub}</small></span></button>`;
+    const near = z => { if (z.k !== 'min') return ''; const c = all.concat(s).filter(q => RT_GROUP(q) === 'citta' && DM.siteNick(G, q)).sort((a, b) => Math.hypot(a.x - z.x, a.y - z.y) - Math.hypot(b.x - z.x, b.y - z.y))[0]; return c && groups.some(g => g[0] === 'citta') ? 'vicino a ' + esc(DM.siteNick(G, c)) : ''; };
+    const holds = z => { const I = DM.purse(G, z), L = goodsOf(I); return L.length ? L.slice(0, 2).map(m => (m === 'mon' ? '💰 ' : '') + goodQ(m, m === 'mon' ? I.mon : I.mat[m]) + (m === 'mon' || m === z.mt ? '' : ' ' + DM.nameOf(m).toLowerCase())).join(' · ') + (L.length > 2 ? ' …' : '') : 'vuoto'; };
+    const head = h; h = '';
+    h += `<h5>${R.dir === 'to' ? 'Dove' : 'Da dove'}</h5>` + filt + `<div class="rtl">` + (R.dir === 'from' && full.length > 1 ? tile('all', '<i>🧺</i>', 'Da tutti', full.length + ' edifici con qualcosa') : '') + list.map(z => {
+      const blk = DM.roadBlocked(G, z), nm = DM.siteNick(G, z), mine = z.k === 'min' && !nm;
+      return tile(z.id, z.k === 'min' ? hexOre(z.mt) : `<i>${resIcon(z.k)}</i>`, esc(mine ? z.mt[0].toUpperCase() + z.mt.slice(1) : siteTag(z)),
+        blk ? '⚠️ attaccata: ferma fino al giro '.replace(/a: ferma/, FEMS.includes(z.k) ? 'a: ferma' : 'o: fermo') + (z.atk + DM.ROAD_BLOCK) : [mine ? 'Miniera' : nm ? DM.nameOf(z.k) : '', R.dir === 'to' ? '' : holds(z), near(z)].filter(Boolean).join(' · ') || holds(z), blk || (R.dir === 'from' && !goodsOf(DM.purse(G, z)).length));
+    }).join('') + '</div>';
+    if (R.to === null || !R.m) return head + h + `<small>${R.dir === 'from' ? 'Non c’è niente da portare qui.' : 'Adesso non può ricevere nessuno.'}</small>`;
+    const good = (m, t, q) => `<button type="button" class="rtg${R.m === m ? ' on' : ''}" data-act="rtm" data-arg="${m}" aria-pressed="${R.m === m}">${m === 'all' ? '<i>🧺</i>' : goodIco(m)}<span><b>${t}</b><small>${q}</small></span></button>`;
+    let w = '<h5>Cosa</h5><div class="rtw">' + (some ? good('all', 'Tutto', 'soldi e materiali') : '') + what.map(m => good(m, m === 'mon' ? 'Soldi' : DM.nameOf(m), goodQ(m, have[m]))).join('') + '</div>';
+    if (R.m !== 'all' && R.to !== 'all') w += `<div class="rtq"><label for="rtQ">Quanto${R.m !== 'mon' && DM.unitOf(R.m) !== '×' ? ' (' + DM.unitOf(R.m) + ')' : ''}</label><input type="number" id="rtQ" min="0" step="any" inputmode="decimal" placeholder="tutto" value="${esc(R.q)}">${btn('rtq', 'Metà', .5)}${btn('rtq', 'Tutto', 1)}</div>`;
+    return head + (R.dir === 'to' ? w + h : h + w) + `<button type="button" class="go rtgo" id="rtGo" data-act="roadsend">${esc(roadLabel(s, V))}</button>`;
+  }
+  // il bottone: uno o tanti edifici, una cosa o tutto
+  function roadGo(s) {
+    const V = roadView(s), { R, src, what } = V, n = Math.max(0, parseFloat(String(R.q).replace(',', '.')) || 0), dst = R.dir === 'to' ? DM.siteById(G, R.to) : s;
+    if (!src.length || !dst || !R.m) return '';
+    const L = R.m === 'all' ? what.filter(isGood) : [R.m], got = {}, from = new Set();
+    if (src.length === 1 && L.length === 1) { const m = DM.roadSend(G, src[0], dst, L[0], n && DM.unitOf(L[0]) === 't' ? Math.round(n * 1000) / 1000 : Math.floor(n)); if (/^Spostati/.test(m)) R.q = ''; return m; }
+    src.forEach(z => { const I = DM.purse(G, z); L.forEach(m => { const q = m === 'mon' ? I.mon : I.mat[m] || 0; if (q > .0005 && /^Spostati/.test(DM.roadSend(G, z, dst, m))) { got[m] = (got[m] || 0) + q; from.add(z.id); } }); });
+    const K = Object.keys(got);
+    return K.length ? 'Spostati istantaneamente ' + DM.siteTo(G, dst) + (src.length > 1 ? ' da ' + from.size + ' edifici' : '') + ': ' + K.map(m => goodQ(m, got[m]) + (m === 'mon' ? ' soldi' : ' di ' + DM.nameOf(m).toLowerCase())).join(', ') + '.' : 'Non si è spostato niente.';
   }
 
   // ---- alleanze ----
@@ -761,7 +830,7 @@
     const b = [];
     if (DM.permitted(G, G.p, s)) b.push('<small>🔑 Hai il permesso di usarlo.</small>');
     else b.push(btn('askuse', '🙏 Chiedi di usarlo', s.id));
-    if (s.k === 'cap' && !DM.isBot(G, s.o)) b.push(btn('askally', '🤝 Chiedi alleanza', s.o));
+    if (s.k === 'cap' && (!DM.isBot(G, s.o) || DM.botAllyOn(G))) b.push(btn('askally', '🤝 Chiedi alleanza', s.o));
     return row(b.join(''));
   }
   // nel tuo edificio: a chi l'hai prestato (e togli il permesso)
@@ -773,19 +842,27 @@
   function allianceUI() {
     if (G.zb || G.phase !== 'play') return '';
     const me = G.p, al = DM.allies(G, me);
-    const others = G.players.map((q, i) => i).filter(i => i !== me && !G.players[i].out && !DM.isBot(G, i) && !DM.allied(G, me, i));
+    const others = G.players.map((q, i) => i).filter(i => i !== me && !G.players[i].out && (!DM.isBot(G, i) || (DM.botAllyOn(G) && !G.players[i].reb)) && !DM.allied(G, me, i));
     if (!al.length && !others.length && !DM.reqsFor(G, me).length) return '';
     let h = '<div class="ally"><b>🤝 Alleanze</b>';
     if (al.length) h += '<br><small>Alleati: ' + al.map(o => `<b style="color:${pcol(o)}">${G.names[o]}</b>`).join(', ') + '. Non vi conquistate e non vi sparate; gli edifici si usano insieme.</small>';
-    else h += '<br><small>Con un alleato non vi conquistate, non vi sparate e usate gli edifici l’uno dell’altro. Mettetevi d’accordo anche in chat!</small>';
+    else if (!DM.dealsOf || !DM.dealsOf(G, me).length) h += '<br><small>Con un alleato non vi conquistate, non vi sparate e usate gli edifici l’uno dell’altro. Mettetevi d’accordo anche in chat!</small>';
     DM.reqsFor(G, me).forEach(r => { h += '<p class="req">' + DM.reqText(G, r) + '</p>' + row(btn('reqans', 'Rifiuta', r.id + ':' + me + ':0') + btn('reqans', 'Accetta', r.id + ':' + me + ':1', 'go')); });
+    al.filter(o => DM.botBye(G, o)).forEach(o => { h += `<br><small class="warn">👋 ${esc(G.names[o])} lascia l’alleanza al giro ${DM.botBye(G, o)}.</small>`; });
+    if (ui.allySay && ui.allySay[0] === me && ui.allySay[1] === G.round && !al.length && (!DM.dealsOf(G, me).length || ui.allySay[3])) h += '<p class="req" role="status">' + esc(ui.allySay[2]) + '</p>';   // la risposta del bot, qui vicino al bottone
+    const deals = DM.dealsOf ? DM.dealsOf(G, me) : [];   // 👑 cosa chiede un bot in cambio, e i minerali da consegnare (js/botallea.js)
+    deals.forEach(d => {
+      const nm = `<b style="color:${pcol(d.b)}">${esc(G.names[d.b])}</b>`;
+      h += '<div class="deal">' + (d.end ? `<span class="dico">${hexOre(d.m)}</span><p>${nm} aspetta <b>${esc(DM.dealWhat(G, d))}</b>.<br><small>Consegnati ${DM.fmtQty(d.m, d.got)} su ${DM.fmtQty(d.m, d.q)}, entro il giro ${d.end}. Scaricali in un suo edificio qualsiasi, anche in più viaggi.</small></p><progress max="${d.q}" value="${d.got}"></progress>` + row(btn('dealno', 'Lascia perdere', d.id))
+        : `<span class="dico">${d.k === 'mat' ? hexOre(d.m) : d.k === 'mon' ? '💰' : '⚔️'}</span><p>${nm} si allea con te se ${d.k === 'war' ? 'dichiari guerra a <b>' + esc(G.names[d.x]) + '</b>' : 'gli dai <b>' + esc(DM.dealWhat(G, d)) + '</b>'}.<br><small>${d.why ? esc(d.why[0].toUpperCase() + d.why.slice(1)) + '. ' : ''}${d.k === 'war' ? 'La guerra comincia subito.' : d.k === 'mon' ? 'I soldi passano subito a lui.' : 'Hai ' + DM.BA.days + ' giri per portarli in un suo edificio.'}</small></p>` + row(btn('dealno', 'Rifiuta', d.id) + btn('dealyes', d.k === 'mon' ? 'Paga' : d.k === 'war' ? 'Entra in guerra' : 'Accetta', d.id, 'go'))) + '</div>';
+    });
     const wait = (G.reqs || []).filter(r => r.from === me && r.k !== 'peace');
     if (wait.length) h += '<br><small>⏳ Aspetti la risposta: ' + wait.map(r => (r.k === 'ally' ? 'alleanza con ' + G.names[r.b] : r.k === 'use' ? 'permesso da ' + G.names[r.to[0]] : r.k === 'colo' ? 'coloni da ' + G.names[r.b] : 'vittoria insieme')).join(', ') + '.</small>';
-    const b = others.map(o => btn('askally', 'Chiedi alleanza a ' + G.names[o], o));
+    const b = others.filter(o => !deals.some(d => d.b === o) && !(al.length && DM.isBot(G, o))).map(o => btn('askally', 'Chiedi alleanza a ' + G.names[o], o));
     if (al.length && DM.onlyAllies(G)) b.unshift(btn('askwin', '🏆 Proponi di vincere insieme', '', 'go'));
     if (al.length) b.push(btn('allyleave', '💔 Esci dall’alleanza', '', 'warn'));
     // uscire chiede conferma (al posto dei pulsanti, così si vede subito)
-    h += ui.allyLeave ? '<p class="req">Esci dall’alleanza? Lo sapranno tutti, e le tue truppe dentro gli edifici degli alleati (e le loro nei tuoi) escono subito.</p>' + row(btn('allyleaveyes', 'Sì, esco', '', 'warn') + btn('allyleaveno', 'No')) : row(b.join(''));
+    h += ui.allyLeave ? '<p class="req">Esci dall’alleanza? Lo sapranno tutti, e le tue truppe dentro gli edifici degli alleati (e le loro nei tuoi) escono subito.' + (DM.leaveIsBetrayal && DM.leaveIsBetrayal(G, me) ? ' <b>Il tuo alleato è in guerra: se lo lasci adesso è un tradimento</b>, e per ' + DM.BA.betray + ' giri non si fiderà più di te.' : '') + '</p>' + row(btn('allyleaveyes', 'Sì, esco', '', 'warn') + btn('allyleaveno', 'No')) : row(b.join(''));
     return h + '</div>';
   }
   // 🧪 guerra e pace: nella tua Capitale, con chi sei in guerra; dichiarare guerra (chiede conferma) e proporre la pace
@@ -1543,13 +1620,17 @@
       if (q) { ui.choice = { list: [t], title: q, run: c.run, fx: c.fx, sure: c.ask.sure || 'Sì, lanciala' }; render(); return true; }   // prima la conferma
       ui.choice = null; ui.msg = c.run(t); ui.mode = '';
     },
-    roadsend: () => {
-      const v = id => { const e = document.getElementById(id); return e ? e.value : ''; };
-      ui.rtTo = v('rtTo'); ui.rtWhat = v('rtWhat');
-      ui.msg = DM.roadSend(G, ui.selB, DM.siteById(G, ui.rtTo), ui.rtWhat, Math.max(0, Math.floor(+v('rtQ')) || 0));
-    },
+    roadsend: () => { const m = roadGo(ui.selB); ui.msg = esc(m); ui.rt.say = m; $('roadP').querySelector('.panel').scrollTop = 0; },
+    roadopen: () => { resetModes(); ui.msg = ''; ui.rtOpen = ui.selB.id; if (ui.rt) ui.rt.say = ''; $('roadP').hidden = false; setTimeout(() => $('roadP').querySelector('.x').focus(), 0); },
+    rtdir: k => { Object.assign(ui.rt, { dir: k, to: null, m: null, q: '', say: '' }); },
+    rtf: k => { Object.assign(ui.rt, { f: k, say: '' }); if (ui.rt.dir === 'from') ui.rt.to = null; },
+    rtto: k => { Object.assign(ui.rt, { to: k === 'all' ? k : +k, q: '', say: '' }); },
+    rtm: k => { Object.assign(ui.rt, { m: k, q: '', say: '' }); },
+    rtq: f => { const V = roadView(ui.selB), x = V.have[V.R.m] * f; V.R.q = +f === 1 ? '' : String(DM.unitOf(V.R.m) === 't' && V.R.m !== 'mon' ? Math.round(x * 1000) / 1000 : Math.floor(x)); },
     // alleanze e permessi
-    askally: o => { ui.msg = DM.askAlly(G, G.p, +o); },
+    askally: o => { ui.msg = DM.askAlly(G, G.p, +o); if (DM.isBot(G, +o)) { ui.allySay = [G.p, G.round, ui.msg]; if (DM.allied(G, G.p, +o)) seenNews(); if (ui.selB && ui.selB.o !== G.p && DM.dealsOf(G, G.p).some(d => d.b === +o)) ui.msg += ' Rispondi nella tua Capitale, sotto «Altro».'; } },
+    dealyes: id => { ui.msg = DM.dealAnswer(G, id, true); ui.allySay = [G.p, G.round, ui.msg, DM.dealsOf(G, G.p).some(d => d.id === +id && !d.end)]; seenNews(); },
+    dealno: id => { ui.msg = DM.dealAnswer(G, id, false); ui.allySay = [G.p, G.round, ui.msg]; },
     askuse: id => { ui.msg = DM.askUse(G, G.p, DM.siteById(G, id)); },
     askwin: () => { ui.msg = DM.askWin(G, G.p); },
     allyleave: () => { ui.allyLeave = true; },
@@ -2183,7 +2264,7 @@
     resetModes();
     lastAuto = '';
     asked.clear(); newsSeen = H.newsId || 0; ui.allyLeave = false;
-    $('menu').hidden = true; $('game').hidden = false; closeSide();
+    $('menu').hidden = true; $('game').hidden = false; closeSide(); $('roadP').hidden = true;
     document.body.classList.add('ingame');
     if (DM.Music) DM.Music.setScene('game');
     ui.Z = coverZoom();
@@ -2263,7 +2344,7 @@
     }, true);
     document.addEventListener('click', onAction);
     document.addEventListener('keydown', e => { if (e.target.id === 'nameIn' && e.key === 'Enter') { e.preventDefault(); const b = document.querySelector('#info [data-act=nameok]'); if (b) b.click(); } });
-    document.addEventListener('input', e => { if (e.target.id === 'shopQ') shopFind(); if (e.target.id === 'nameIn') ui.nameVal = e.target.value; if (e.target.id === 'cq') ui.cargoQty = Math.max(0, Math.floor(+e.target.value) || 0); if (e.target.id === 'mq') ui.moneyQty = Math.max(0, Math.floor(+e.target.value) || 0); });
+    document.addEventListener('input', e => { if (e.target.id === 'shopQ') shopFind(); if (e.target.id === 'rtQ' && ui.rt && ui.selB) { ui.rt.q = e.target.value; $('rtGo').textContent = roadLabel(ui.selB, roadView(ui.selB)); } if (e.target.id === 'nameIn') ui.nameVal = e.target.value; if (e.target.id === 'cq') ui.cargoQty = Math.max(0, Math.floor(+e.target.value) || 0); if (e.target.id === 'mq') ui.moneyQty = Math.max(0, Math.floor(+e.target.value) || 0); });
     $('end').onclick = endTurn; $('undo').onclick = undo; $('ced').onclick = cede;
     $('zi').onclick = () => zoom(1.25); $('zo').onclick = () => zoom(.8);
     pinch();
@@ -2271,9 +2352,10 @@
     document.addEventListener('click', e => {
       const o = e.target.closest('[data-side]'); if (o) { openSide(o.dataset.side); return; }
       if (e.target.closest('[data-side-close]')) { closeSide(); return; }
+      if (e.target.closest('[data-road-close]')) { $('roadP').hidden = true; return; }
       const t = e.target.closest('#side [data-tab]'); if (t) showTab(t.dataset.tab);
     });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('side').hidden && $('settings').hidden) closeSide(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('side').hidden && $('settings').hidden) closeSide(); if (e.key === 'Escape') $('roadP').hidden = true; });
     // riquadro delle informazioni: si riduce e si allarga
     $('grip').onclick = () => { const m = $('sheet').classList.toggle('min'); $('grip').setAttribute('aria-expanded', String(!m)); };
     document.addEventListener('change', e => {

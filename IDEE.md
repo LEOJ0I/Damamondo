@@ -58,6 +58,8 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
     un esercito con metà dei punti in cavalleria perde quasi sempre (2 punti invece di 3-4 non bastano). DA RIPENSARE.
   - No al limite degli Elicotteri e no a più punti per chi difende. Nell'Assedio chi attacca non ha punti extra oltre a quelli
     (controllato: 50 contro 35 nella piccola, 40 a chi difende in pianura).
+- FATTO (26 dicembre, idea del giocatore): 🛣️ «Sposta lungo le strade» è un pannello suo: «Manda da qui» o «Porta qui» (anche
+  da tutti in un colpo), filtri (Città, Miniere, Altri, e ogni minerale), Miniere col colore del Banco, quanto (tutto o metà).
 - FATTO (26 dicembre): le strade conquistate restano, in tutte le modalità con le strade. La strada è di chi ha tutti e due gli
   edifici; se sono di due giocatori è grigia e non la usa nessuno. Sparisce solo con l'edificio o il ponte distrutto.
 - FATTO (26 dicembre): Caccia ed Elicotteri nell'hangar della Portaerei si riparano del 10% a giro, come in un Aeroporto.
@@ -362,10 +364,19 @@ Le guerre (deciso il 16 dicembre, prima nel 🧪 Laboratorio, nel normale e nel 
   - Accetta la pace dopo almeno 4 giri di guerra se sta perdendo (forza sotto 0,8), se combatte con più stati (sotto 1,1)
     o se la guerra dura da 12 giri e non è molto più forte (sotto 1,5). Se dice di no spiega il perché.
   - Quando perde di brutto (sotto la metà) la pace la propone lui. Dopo la pace non ti attacca per 10 giri.
-  - Alleanze coi bot ancora no. (26 dicembre: il giocatore ha cercato come proporle; proposto di farle in Regni, con bot che
-    accettano solo se conviene, per esempio con un nemico in comune. DA DECIDERE.)
-    Spiegate al giocatore il 26 dicembre: nemico in comune o paura di uno più forte, il bot chiede qualcosa in cambio, aiuta nella guerra,
-    lascia l'alleanza con 3 giri di avviso, chi tradisce perde fiducia. Si aspetta il suo ok.
+  - **Alleanze coi bot (DECISE e FATTE il 26 dicembre, js/botallea.js):**
+    - Accetta subito: nemico in comune, o un vicino 2,5 volte più forte di lui. Indeciso (è in guerra e tu no, o un vicino 1,6 volte
+      più forte): chiede soldi (10.000-30.000, passano subito), minerali (quelli che hai o che scavi; si scaricano in un suo
+      edificio qualsiasi entro 12 giri, anche in più viaggi: il Deposito non serve) o di entrare nella sua guerra.
+    - Dice di no: siete in guerra, l'hai tradito, sei 3 volte più forte (o troppo debole), non gli serve. Dice sempre il perché.
+    - Da alleato: se qualcuno ti dichiara guerra entra in guerra entro 2 giri (se ha almeno metà della forza del nemico) e manda le
+      truppe contro i nemici entro 5 cm dalle tue città. Se la guerra la dichiari tu non è obbligato.
+    - Quando è nei guai propone lui l'alleanza (al massimo ogni 12 giri allo stesso stato); i bot si alleano anche tra loro.
+    - Se non gli serve più (dopo almeno 15 giri) avvisa e va via 3 giri dopo. Ogni bot ha al massimo un alleato.
+    - Tradimento = lasciarlo mentre è in guerra, o dichiarargli guerra entro 10 giri dall'uscita: 40 giri senza alleanza con lui, e
+      gli altri bot si fidano di meno. Uscire quando è in pace non è un tradimento.
+    - Se restano solo alleati il bot accetta di vincere insieme (due bot alleati rimasti soli vincono).
+    - Misurato: con 4 bot in 60-80 giri nascono 2-3 alleanze. Idea per dopo: i matrimoni tra famiglie reali.
 - Una guerra comincia con la dichiarazione e finisce quando uno viene eliminato o con la pace (o un'alleanza).
 - I nomi: il gioco mette subito un nome (alla guerra, alla pace, all'alleanza, per esempio con le città: «La guerra di
   Porto Ventoso», «La pace di Altavalle», «Il patto di Altavalle»); chi ha vinto (o chi ha firmato) può cambiarlo quando

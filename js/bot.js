@@ -712,9 +712,11 @@
         return best && DM.armyOf(G, best).includes(u);
       }) || null;
     };
+    let aid = null;
     let marches = 0, cartMoves = 0;   // mosse degli eserciti all'attacco e dei Carri: metà per uno, se ci sono tutti e due
     for (let step = 0, tries = 0; step < limit && G.moved < DM.moveLimit(G.round) && tries < (G.bat ? limit * 3 + 12 : 12); tries++) {   // in Battaglia fino a 40 mosse
       const c = cap(), E = enemies();
+      aid = GR && DM.botAidFoes ? DM.botAidFoes(G, o, E) : null;
       let best = null, front = null;
       const armiesWait = movers().some(v => v.g && !skip.has(v.id) && DM.armyOf(G, v).some(w => T[w.t].kind !== 'air'));
       for (const u of movers().filter(u => !skip.has(u.id))) {
@@ -845,6 +847,8 @@
           // chi cura segue la truppa sua più vicina al nemico (restando un po' dietro)
           const v = own().filter(w => w !== u && !T[w.t].heal && T[w.t].kind !== 'sea').sort((a, b) => dist(a, u) - dist(b, u))[0];
           if (v && dist(v, u) > DM.HEAL_R * .8) { goal = toward(u, v, DM.HEAL_R * .6); score = 13; }
+        } else if (aid && aid.length && marches < Math.max(1, Math.ceil(limit / 2)) && st[0] > 0 && kind !== 'sea' && (u.g || u.t === 'T' || u.t === 'E') && (goal = aidGoal(u, A, st, kind))) {
+          score = 29 + (u.g ? 2 : 0); isMarch = true;   // 👑 Regni: il nemico è vicino a una città dell'alleato: si va ad aiutarlo
         } else if (L.armies && marches < Math.max(2, Math.ceil(limit / 2)) && (A.length >= Math.min(L.wave, 4) || G.round >= L.campaign) && st[0] > 0 && (u.g || u.t === 'T' || u.t === 'N' || u.t === 'V' || u.t === 'U') && (goal = march(u, A))) {
           score = 28 + (u.g ? 2 : 0) + Math.min(3, A.length / 25); isMarch = true;   // all'attacco lungo la strada vera (prima i più grandi)
         } else {
@@ -1098,6 +1102,13 @@
         len += Math.hypot(nx - x, ny - y); x = nx; y = ny; c = n;
       }
       return len > .2 ? [x, y] : toward(u, e, keep);
+    }
+    // 👑 Regni: verso il nemico più vicino tra quelli che minacciano le città dell'alleato (js/botallea.js)
+    function aidGoal(u, A, st, kind) {
+      const R = Math.min(...A.map(v => DM.stat(G, v)[1]).filter(g => g > 0));
+      const e = aid.filter(e => dist(e, u) <= DM.BA.far && reach(kind, e)).sort((a, b) => dist(a, u) - dist(b, u))[0];
+      if (!e || dist(e, u) <= R * .9 || (kind === 'land' && !canReach(u, e))) return null;
+      return pathTo(u, e, R * .8);
     }
     // 🧪 Assedio: si arriva a e (la strada non è chiusa dalle mura)?
     function canReach(u, e) {
