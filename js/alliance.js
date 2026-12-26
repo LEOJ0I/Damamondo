@@ -79,6 +79,7 @@
       art('«Proponi la pace» manda una richiesta all’altro stato: la pace c’è solo se accetta. Con la pace la guerra finisce, e per attaccarsi di nuovo bisogna dichiararla un’altra volta.', 'Fare la pace') +
       art('Un’alleanza finisce le guerre tra chi ne fa parte. Chi esce da un’alleanza resta in pace con gli ex alleati, finché qualcuno non dichiara guerra.', 'Le alleanze') +
       art('I bot dichiarano guerra a tutti al primo giro e non accettano la pace (come non accettano le alleanze). In 👑 Regni invece cominciano in pace: più avanti attaccano un vicino alla volta, e accettano la pace quando stanno perdendo o la guerra è lunga.', 'I bot') +
+      (DM.allyRules ? art(DM.allyRules(), 'Allearsi con un bot (solo in 👑 Regni)') : '') +
       '</section>';
   };
   // il motivo per cui non si può attaccare o ('' = si può)
@@ -109,6 +110,7 @@
     if (G.reqs.some(z => z.k === r.k && z.from === r.from && z.b === r.b && z.s === r.s)) return 'Hai già mandato questa richiesta: aspetta la risposta.';
     const bot = r.to.find(i => DM.isBot && DM.isBot(G, i));
     if (bot !== undefined && r.k === 'peace' && DM.botPeace) { const m = DM.botPeace(G, bot, r.from); if (m !== undefined) return m; }   // 👑 in Regni i bot ci pensano
+    if (bot !== undefined && DM.botAllyReply) { const m = DM.botAllyReply(G, bot, r); if (m !== undefined) return m; }   // 👑 in Regni i bot fanno alleanze (js/botallea.js)
     if (bot !== undefined) return G.names[bot] + (r.k === 'peace' ? ' 🤖 dice di no: i bot non fanno la pace.' : ' 🤖 dice di no: i bot non fanno alleanze e non prestano edifici.');
     r.id = G.reqId = (G.reqId || 0) + 1; r.ok = [];
     G.reqs.push(r);
@@ -140,7 +142,7 @@
     if (!G.reqs) return;
     G.reqs = G.reqs.filter(r => {
       if (!alive(G, r.from) || r.to.some(o => !alive(G, o))) return false;
-      if (r.k === 'ally') return !DM.allied(G, r.from, r.b) && r.to.every(o => groupOf(G, r.b).includes(o) || DM.allied(G, r.from, o));
+      if (r.k === 'ally') return !DM.allied(G, r.from, r.b) && !(DM.botAllyOn && DM.botAllyOn(G) && DM.isBot(G, r.from) && (DM.allies(G, r.from).length || DM.allies(G, r.b).length || inWar(G, r.from, r.b))) && r.to.every(o => groupOf(G, r.b).includes(o) || DM.allied(G, r.from, o));
       if (r.k === 'use') { const s = DM.siteById(G, r.s); return !!s && s.o === r.to[0] && !DM.canUseSite(G, r.from, s); }
       if (r.k === 'win') return DM.onlyAllies(G) && r.to.every(o => DM.allied(G, r.from, o));
       if (r.k === 'peace') return inWar(G, r.from, r.b);
@@ -155,11 +157,20 @@
   DM.reqsFor = (G, o) => (G.reqs || []).filter(r => r.to.includes(o) && !r.ok.includes(o) && !(r.no || []).includes(o));
   DM.reqText = function (G, r) {
     if (more(r)) return more(r).text(G, r);
-    if (r.k === 'ally') return '<b>' + esc(G.names[r.from]) + '</b> chiede di fare un’alleanza' + (r.to.length > 1 ? ' (con ' + esc(list(G, r.to)) + ')' : '') + '. Tra alleati non ci si conquista e non ci si spara, e gli edifici si usano insieme.';
+    if (r.k === 'ally') return '<b>' + esc(G.names[r.from]) + '</b> chiede di fare un’alleanza' + (r.to.length > 1 ? ' (con ' + esc(list(G, r.to)) + ')' : '') + '. Tra alleati non ci si conquista e non ci si spara, e gli edifici si usano insieme.' + (r.why ? ' Te lo chiede perché ' + esc(r.why) + '.' : '');
     if (r.k === 'use') { const s = DM.siteById(G, r.s); return '<b>' + esc(G.names[r.from]) + '</b> chiede di usare il tuo ' + (s ? DM.nameOf(s.k) : 'edificio') + ' (finché non togli il permesso).'; }
     if (r.k === 'name') return '<b>' + esc(G.names[r.from]) + '</b> propone un nuovo nome per «' + esc(DM.storyItemName ? DM.storyItemName(G, r.ev) : '') + '»: «<b>' + esc(r.nm) + '</b>».' + (r.to.length > 1 ? ' Il nome cambia se dice di sì la maggior parte.' : '');
     if (r.k === 'peace') return '<b>' + esc(G.names[r.from]) + '</b> propone la pace: la guerra finisce, e per attaccarvi di nuovo bisognerà dichiarare guerra.';
     return '<b>' + esc(G.names[r.from]) + '</b> propone di vincere insieme: la partita finisce e vince l’alleanza.';
+  };
+  // a e b (coi loro gruppi) diventano una squadra sola
+  DM.makeAlly = function (G, a, b) {
+    const all = [...new Set(groupOf(G, a).concat(groupOf(G, b)))].sort((x, y) => x - y);
+    const id2 = DM.teamOf(G, b) || DM.teamOf(G, a) || Math.max(0, ...(G.al || [])) + 1;
+    G.al = G.al || G.players.map(() => 0);
+    all.forEach(o => { G.al[o] = id2; });
+    endWars(G, all);   // 🧪 un'alleanza finisce le guerre tra chi ne fa parte
+    return DM.addNews(G, '🤝', list(G, all) + ' ora sono alleati!');
   };
   // risposta di "by" alla richiesta id (sì / no). Restituisce un messaggio.
   DM.answerReq = function (G, id, by, yes) {
@@ -189,12 +200,7 @@
     G.reqs = G.reqs.filter(z => z !== r);
     let msg = more(r) ? more(r).yes(G, r) : '';
     if (r.k === 'ally') {
-      const all = [...new Set(groupOf(G, r.from).concat(groupOf(G, r.b)))].sort((a, b) => a - b);
-      const id2 = DM.teamOf(G, r.b) || DM.teamOf(G, r.from) || Math.max(0, ...(G.al || [])) + 1;
-      G.al = G.al || G.players.map(() => 0);
-      all.forEach(o => { G.al[o] = id2; });
-      endWars(G, all);   // 🧪 un'alleanza finisce le guerre tra chi ne fa parte
-      msg = DM.addNews(G, '🤝', list(G, all) + ' ora sono alleati!');
+      msg = DM.makeAlly(G, r.from, r.b);
     }
     if (r.k === 'use') {
       const s = DM.siteById(G, r.s);
