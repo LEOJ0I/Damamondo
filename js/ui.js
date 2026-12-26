@@ -315,7 +315,7 @@
     const F = DM.colForeign(G, s), war = G.players.some((q, i) => i !== s.o && !q.out && !q.reb && DM.dipWar && DM.dipWar(G, s.o, i));
     const line = t => {
       const was = Math.round(((t.s.cu || { [t.s.o]: 100 })[o]) || 0), now = Math.round(DM.colAfter(t.s, o, DM.CO.n));
-      return `<div class="cl"><span><b>${esc(t.s.name || DM.nameOf(t.s.k))}</b> · ${t.giri} ${t.giri === 1 ? 'giro' : 'giri'}${t.road ? ' 🛣️' : t.sea ? ' 🌊' : ''}<br><small>${t.s.o !== s.o ? `<b style="color:${pcol(t.s.o)}">${esc(G.names[t.s.o])}</b> · ` : ''}${t.wait ? '⏳ aspetti la risposta' : t.err ? '❌ ' + esc(t.err) : '👥 ' + DM.fmtN(t.s.pop) + ' · ' + esc(DM.cuName(G, o)) + ' ' + was + '% → ' + now + '%'}</small></span>` +
+      return `<div class="cl"><span><b>${esc(DM.siteCall(G, t.s))}</b> · ${t.giri} ${t.giri === 1 ? 'giro' : 'giri'}${t.road ? ' 🛣️' : t.sea ? ' 🌊' : ''}<br><small>${t.s.o !== s.o ? `<b style="color:${pcol(t.s.o)}">${esc(G.names[t.s.o])}</b> · ` : ''}${t.wait ? '⏳ aspetti la risposta' : t.err ? '❌ ' + esc(t.err) : '👥 ' + DM.fmtN(t.s.pop) + ' · ' + esc(DM.cuName(G, o)) + ' ' + was + '% → ' + now + '%'}</small></span>` +
         `<button type="button" data-act="colgo" data-arg="${t.s.id}"${t.err || t.wait ? ' disabled' : ''}>${t.s.o !== s.o ? 'Chiedi' : 'Manda'}</button></div>`;
     };
     h += T.length ? T.map(line).join('') : '<p class="req">Non hai un’altra città dove mandarli.</p>';
@@ -640,7 +640,7 @@
     const q = DM.cur(G), mine = s.o === G.p && !look, I = DM.purse(G, s);
     const inside = G.units.filter(u => u.o === s.o && Math.hypot(u.x - s.x, u.y - s.y) <= .3);
     // il contenuto dei propri edifici lo dice il fumetto sopra l'edificio; qui restano nome, vita e pulsanti
-    let h = `<b style="color:${pcol(s.o)}">${s.name ? '«' + esc(s.name) + '» · ' : ''}${DM.nameOf(s.k)}${s.par ? ' (dentro una città)' : ''}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}` +
+    let h = `<b style="color:${pcol(s.o)}">${DM.siteNick(G, s) ? '«' + esc(DM.siteNick(G, s)) + '» · ' : ''}${DM.nameOf(s.k)}${s.par ? ' (dentro una città)' : ''}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}` +
       (s.k === 'min' ? ' · ' + s.mt : '') + (s.ign ? ' · ignifuga' : '') + (s.up ? ' · migliorata' : '') +
       (G.regni && DM.foodInfo && DM.foodInfo(G, s) ? foodLine(DM.foodInfo(G, s), s.o === G.p || s.o === (DM.viewer ? DM.viewer(G) : G.p)) : '') +
       (!mine ? `<br>Contiene: ${DM.fmtInv(I)}` + (inside.length ? '<br>Truppe dentro: ' + DM.composition(inside) : '') : '') + ctPanel(s) + cuPanel(s) + lgPanel(s) + relPanel(s);
@@ -667,7 +667,7 @@
     if (s.k !== 'cap') b.push(btn('cedeb', 'Cedi edificio'));
     if (G.regni && DM.demolish && s.k !== 'cap' && s.k !== 'citta') b.push(btn('demo', '🗑️ Demolisci', s.id, 'warn'));   // 🧪 👑
     if (G.regni && DM.colError && DM.mode === 'normale' && !s.ab && (s.k === 'cap' || s.k === 'citta') && s.par === undefined) b.push(btn('colo', '🧳 Manda coloni', s.id, ui.colo === s.id ? 'on' : ''));   // 🧪 👑
-    b.push(btn('namesite', s.name ? '✏️ Cambia nome' : '✏️ Dai un nome'));
+    b.push(btn('namesite', DM.siteNick(G, s) ? '✏️ Cambia nome' : '✏️ Dai un nome'));
     if (s.k === 'cap') b.push(btn('namestate', '✏️ Nome dello stato'));
     if (s.k === 'cap' && DM.dyOf && (DM.dyOf(G, G.p) || {}).d) b.push(btn('namedyn', '✏️ Nome della dinastia'));
     if (ui.demo === s.id && G.regni) {   // la conferma, al posto dei pulsanti
@@ -745,7 +745,7 @@
     const blk = [s].concat(to).filter(z => DM.roadBlocked(G, z));
     if (DM.roadBlocked(G, s)) return h + `<br><small class="warn">Questo edificio è stato attaccato: fino al giro ${s.atk + DM.ROAD_BLOCK} non manda e non riceve niente lungo le strade (usa un Carro).</small></div>`;
     if (!what.length) return h + '<br><small>Qui non c’è niente da spostare.</small></div>';
-    const nm = z => { const pn = DM.siteProper(G, z); return esc(pn ? (z.name ? pn + ' (' + DM.nameOf(z.k) + ')' : pn) : DM.nameOf(z.k) + (z.par ? ' (dentro la città)' : '')) + (DM.roadBlocked(G, z) ? ' ⚠️ attaccato' : ''); };
+    const nm = z => { const pn = DM.siteProper(G, z); return esc(pn ? (DM.siteNick(G, z) ? pn + ' (' + DM.nameOf(z.k) + ')' : pn) : DM.nameOf(z.k) + (z.par ? ' (dentro la città)' : '')) + (DM.roadBlocked(G, z) ? ' ⚠️ attaccato' : ''); };
     const lab = m => m === 'mon' ? 'Soldi (' + DM.fmtN(I.mon) + ')' : DM.nameOf(m) + ' (' + DM.fmtN(I.mat[m]) + ')';
     return h + '<div class="r"><label>A: <select id="rtTo">' + to.map(z => `<option value="${z.id}"${ui.rtTo == z.id ? ' selected' : ''}>${nm(z)}</option>`).join('') + '</select></label>' +
       '<label>Cosa: <select id="rtWhat">' + what.map(m => `<option value="${m}"${ui.rtWhat === m ? ' selected' : ''}>${lab(m)}</option>`).join('') + '</select></label></div>' +
@@ -864,7 +864,7 @@
     const cl = DM.isClassic() || (DM.isZombie && DM.isZombie());   // con gli zombi, come nel Classico: solo soldi, che si teletrasportano
     const zm = DM.isZombie && DM.isZombie();
     $('bancoBox').hidden = cl || zm; $('ecoTab').textContent = cl || zm ? 'Negozio' : 'Banco';   // nel Classico e con gli zombi il Banco non c'è
-    $('ecoT').innerHTML = (s ? `<div class="ecoHead">Edificio scelto: <b style="color:${pcol(s.o)}">${s.name ? esc(s.name) + ' · ' : ''}${DM.nameOf(s.k)}</b> <small>· vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}</small></div><div class="chips">${invChips(s.inv).join('') || chip('vuoto', 'empty')}</div>` : '<small>Prima tocca un tuo edificio sulla mappa: ' + (cl ? 'si compra lì, con i soldi di tutte le tue città.' : 'si vende e si compra con quello che c’è dentro.') + '</small>') +
+    $('ecoT').innerHTML = (s ? `<div class="ecoHead">Edificio scelto: <b style="color:${pcol(s.o)}">${DM.siteNick(G, s) ? esc(DM.siteNick(G, s)) + ' · ' : ''}${DM.nameOf(s.k)}</b> <small>· vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}</small></div><div class="chips">${invChips(s.inv).join('') || chip('vuoto', 'empty')}</div>` : '<small>Prima tocca un tuo edificio sulla mappa: ' + (cl ? 'si compra lì, con i soldi di tutte le tue città.' : 'si vende e si compra con quello che c’è dentro.') + '</small>') +
       (G.phase === 'play' ? (cl ? `<small>Soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}${zm ? '' : ' (la Capitale ne tiene più della metà)'}</small>` :
         `<small>Miniere: ${G.sites.filter(z => z.k === 'min' && z.o === viewer()).length} · soldi totali: ${DM.fmtN(DM.moneyOf(G, viewer()))}</small>`) : '') +
       (G.phase === 'play' && DM.ctAverage && DM.ctAverage(G, viewer()) ? `<div class="ctb">😀 Contentezza media del regno: ${ctBars(DM.ctAverage(G, viewer()))}</div>` + govUI() + dynUI() + lawsUI() : '');
@@ -889,6 +889,7 @@
         (dep && n ? `<button type="button" class="playonly" data-act="batsell" data-arg="${k}" aria-label="Ridai indietro ${DM.nameOf(k)}">−</button>` : '') +
         `<button type="button" class="playonly${why ? '' : ' go'}" data-act="batbuy" data-arg="${k}">Compra</button></div></div>`;
     }).join('');
+    shopFind();
   }
 
   // Banco: una scheda per materiale, con il prezzo di oggi (meteoriti, crisi, corsa all'oro) e i lotti da vendere
@@ -969,6 +970,23 @@
     if (k === 'superbomba' && !DM.BOMB.superbomba.from.includes(s.k)) return false;
     return DM.costOf(G, k, s).some(o => DM.canPay(DM.payInvs(G, s), o));
   }
+  // 🔎 cerca nel negozio: per nome o per gruppo («pozioni»); se non c'è niente, nelle descrizioni («cura»)
+  const flat = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'\s]+/g, ' ').trim();
+  function shopFind() {
+    const box = $('shop'), q = flat($('shopQ').value), L = [];
+    let h = null;
+    [...box.children].forEach(e => {
+      if (e.tagName === 'H4') h = { e, t: flat(e.textContent), more: [] };
+      else if (e.classList.contains('item')) L.push({ e, h, n: flat(e.querySelector('.what > b').textContent), d: flat([...e.querySelectorAll('.thint')].map(z => z.textContent).join(' ')) });
+      else if (h && e.classList.contains('statkey')) h.more.push(e);
+    });
+    const has = z => !q || q.split(' ').every(w => (' ' + z).includes(' ' + w) || (w.length > 2 && z.includes(w)));
+    let on = L.filter(z => has(z.n) || (z.h && has(z.h.t)));
+    if (!on.length) on = L.filter(z => has(z.d));
+    L.forEach(z => { z.e.hidden = !on.includes(z); });
+    [...new Set(L.map(z => z.h).filter(Boolean))].forEach(z => { z.e.hidden = !on.some(i => i.h === z); z.more.forEach(m => { m.hidden = z.e.hidden; }); });
+    $('shopNo').hidden = !q || !!on.length;
+  }
   function shop(s) {
     const cl = DM.isClassic() || (DM.isZombie && DM.isZombie());
     $('shop').innerHTML = (s && s.o === G.p ? '' : '<small>Tocca un tuo edificio sulla mappa per comprare' + (cl ? '.' : ' con quello che contiene.') + '</small>') +
@@ -977,6 +995,7 @@
         return `<div class="item${ok ? '' : ' no'}${later ? ' later' : ''}">${shopPic(k)}<div class="what"><b>${k === 'upg_ponte' ? 'Miglioramento ponte (1 cm al liv. 2)' : k === 'upg_mina' ? 'Miglioramento mina (colpisce anche ' + (DM.planeEra && DM.planeEra(G) ? 'gli Aerei)' : 'gli Elicotteri)') : k === 'upg_muro' ? DM.UPG_PACK.upg_muro + ' miglioramenti di muro (+vita e congelamento)' : k === 'muro' ? 'Pezzo di muro (1 cm)' : DM.nameOf(k)}</b>${DM.troopHint && DM.troopHint(G, k) ? '<small class="thint">' + DM.troopHint(G, k) + '</small>' : ''}${shopStats(k)}<div class="cost">${DM.costOf(G, k, s).map(costChips).join('<small class="or">oppure</small>')}${DM.costOf(G, k, s) !== DM.COST[k] ? chip('☄️ metà prezzo', 'gold') : ''}</div>${later ? `<div class="soon">⏳ Non ancora inventato: ${later.far ? 'arriva solo nel ' + later.year : 'arriva al giro ' + later.r + ' (' + later.date + ')'}</div>` : ''}</div>` +
           `<button type="button" class="playonly${ok ? ' go' : ''}" data-act="buyk" data-arg="${k}">Compra</button></div>`;
       }).join('')).join('');
+    shopFind();
   }
 
   // cosa c'è dentro un edificio, a gettoni
@@ -1051,6 +1070,32 @@
     return h + '</div>';
   }
   // 🧪 👑 Regni: 👑 la famiglia reale (o chi comanda), con l'erede da scegliere (js/dinastie.js)
+  // 🌳 l'albero genealogico: una riga per generazione, dal primo sovrano ai principi di oggi (DM.dyTree, js/dinastie.js)
+  function treeSVG(T) {
+    const W = 340, H = 62, V = 26, w = 158, X = n => n > 1 ? [W * .25, W * .75] : [W / 2], cut = (t, n) => t.length > n ? t.slice(0, n - 1) + '…' : t;
+    let y = 4, s = '', from = null;
+    T.rows.forEach(R => {
+      const xs = X(R.length), my = y - V / 2;
+      if (from !== null) {
+        const a = Math.min(from, ...xs), b = Math.max(from, ...xs);
+        s += `<path class="tl" d="M${from} ${y - V}V${my}M${a} ${my}H${b}${xs.map(x => `M${x} ${my}V${y}`).join('')}"/>`;
+      }
+      R.forEach((z, i) => {
+        const x = xs[i];
+        s += `<g class="tc${z.now ? ' now' : z.king ? ' king' : ''}"><rect x="${x - w / 2}" y="${y}" width="${w}" height="${H}" rx="12"/>` +
+          `<text class="tn" x="${x}" y="${y + 20}">${z.king ? '👑 ' : ''}${esc(cut(z.name, 17))}</text>` +
+          `<text x="${x}" y="${y + 37}">${esc(cut(z.l1, 27))}</text><text x="${x}" y="${y + 52}">${esc(cut(z.l2, 27))}</text></g>`;
+      });
+      const k = R.findIndex(z => z.king); from = k < 0 ? null : xs[k];
+      y += H + V;
+    });
+    const all = T.rows.map(R => R.map(z => z.name + ', ' + z.l1 + ', ' + z.l2).join('; ')).join('. ');
+    return `<svg class="dytree" viewBox="0 0 ${W} ${y - V + 4}" role="img" aria-label="${esc('Albero genealogico della dinastia ' + DM.dyDei(T.d) + ': ' + all)}">${s}</svg>`;
+  }
+  function dynTree(S) {
+    const T = DM.dyTree(G, S), now = S.t === 'mon' ? T[T.length - 1] : null, old = now ? T.slice(0, -1) : T;
+    return (now && now.rows.length ? treeSVG(now) : '') + old.reverse().map(z => `<details><summary>Dinastia ${esc(DM.dyDei(z.d))} (caduta)</summary>${treeSVG(z)}</details>`).join('');
+  }
   function dynUI() {
     const me = viewer(), S = DM.dyOf ? DM.dyOf(G, me) : null;
     if (!S) return '';
@@ -1059,6 +1104,7 @@
     if (S.cr) h += ` <small class="warn">crisi di successione fino al giro ${S.cr}: rabbia +${DM.DY.crisis}</small>`;
     if (!ui.dynOpen) return h + '</div>';
     if (mon) h += `<p class="why">Dinastia ${esc(DM.dyDei(S.d))}</p>`;
+    if (mon || (S.past || []).length) h += `<button type="button" class="lawb${ui.treeOpen ? ' on' : ''}" data-act="dytree" aria-expanded="${!!ui.treeOpen}">🌳 Albero genealogico</button>` + (ui.treeOpen ? dynTree(S) : '');
     if (K) { const T = DM.traitOf(K.t); h += `<div class="law${S.reg ? ' pend' : ' act'}"><div><b>${T.ico} ${esc(DM.rulerName(K))}, ${DM.traitName(K)}</b><br><small>${T.text}<br>${mon ? (K.f ? 'Regina' : 'Re') + ' da ' : 'Comanda da '}${n(Math.max(0, r - K.r0))}${S.reg ? ` · <b class="warn">reggenza fino al giro ${S.reg}: la caratteristica non vale, Nobili −${Math.abs(DM.DY.reg)}</b>` : ''}</small></div></div>`; }
     if (mon && K) h += (S.kids || []).map((z, i) => {
       const T = DM.traitOf(z.t), a = z.b + DM.DY.adult - r, heir = (S.h || 0) === i;
@@ -1106,7 +1152,7 @@
   function bubbleHTML(s) {
     const out = invChips(DM.purse(G, s)), main = DM.purseSite(G, s), inside = G.units.filter(u => u.o === s.o && !u.carried && Math.hypot(u.x - s.x, u.y - s.y) <= .3);
     const inner = G.sites.filter(z => z.par === s.id);
-    return `<div class="bt"><b style="color:${pcol(s.o)}">${s.name ? esc(s.name) + ' <small>· ' + DM.nameOf(s.k) + '</small>' : DM.nameOf(s.k)}</b><small>❤ ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}</small></div>` + lifeBar(s.hp, DM.maxHp(s)) +
+    return `<div class="bt"><b style="color:${pcol(s.o)}">${DM.siteNick(G, s) ? esc(DM.siteNick(G, s)) + ' <small class="sk">' + DM.nameOf(s.k) + '</small>' : DM.nameOf(s.k)}</b><small>❤ ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}</small></div>` + lifeBar(s.hp, DM.maxHp(s)) +
       `<div class="bc">${out.join('') || chip('vuoto', 'empty')}</div>` +
       (main !== s ? `<div class="bi">💰 Cassa ${main.name ? "di " + esc(main.name) : "della " + DM.nameOf(main.k)}</div>` : '') +
       (inside.length ? `<div class="bi">🪖 ${DM.composition([...new Set(inside.flatMap(u => DM.armyOf(G, u)))])}</div>` : '') +
@@ -1513,7 +1559,7 @@
     demo: id => { const e = DM.demolishError(G, DM.siteById(G, id)); if (e) ui.msg = e; else ui.demo = +id; },
     demono: () => { delete ui.demo; },
     colo: id => { ui.colo = ui.colo === +id ? 0 : +id; if (ui.colo) setTimeout(() => { const e = document.querySelector('.colo'); if (e) e.scrollIntoView({ block: 'nearest' }); }, 0); },   // 🧳 i coloni
-    colcall: id => { const s = DM.siteById(G, id); ui.msg = `<p class="req">📣 Chiami alla rivolta i tuoi coloni a ${esc(s.name || DM.nameOf(s.k))}? Lo sapranno tutti. Se resistono ${DM.RIV.hold} giri la città passa a te; se perdono, quei coloni non si ribellano più.</p>` + row(btn('colcallyes', 'Sì, rivolta', id, 'warn') + btn('colcallno', 'No')); },
+    colcall: id => { const s = DM.siteById(G, id); ui.msg = `<p class="req">📣 Chiami alla rivolta i tuoi coloni a ${esc(DM.siteCall(G, s))}? Lo sapranno tutti. Se resistono ${DM.RIV.hold} giri la città passa a te; se perdono, quei coloni non si ribellano più.</p>` + row(btn('colcallyes', 'Sì, rivolta', id, 'warn') + btn('colcallno', 'No')); },
     colcallyes: id => { const r = DM.colCall(G, DM.siteById(G, id)); ui.msg = esc(r.err || r.msg); seenNews(); },
     colcallno: () => { ui.msg = ''; },
     colgo: id => { const r = DM.colSend(G, ui.selB, DM.siteById(G, id)); ui.msg = ui.priv = esc(r.err || r.msg); if (!r.err) { ui.colo = 0; ui.more = false; } },
@@ -1542,12 +1588,13 @@
       ui.msg = k === 'poz_congela' ? 'Tocca il punto da congelare: tutte le truppe entro 2 cm (anche le tue) si fermano per 2 giri.' : k === 'poz_stipendio' ? 'Tocca fino a 3 tue truppe o eserciti.' : k === 'poz_velocita' ? 'Tocca la truppa o l’esercito.' : 'Tocca la truppa da curare (anche lontana).';
     },
     cedeb: () => { ui.cedeBTo = !ui.cedeBTo; },
-    namesite: () => { if (ui.selB) { ui.naming = { k: 'site', id: ui.selB.id }; ui.nameVal = ui.selB.name || ''; ui.nameFocus = true; ui.msg = ''; } },
+    namesite: () => { if (ui.selB) { ui.naming = { k: 'site', id: ui.selB.id }; ui.nameVal = DM.siteNick(G, ui.selB); ui.nameFocus = true; ui.msg = ''; } },
     namerel: id => { if (ui.selB) { ui.naming = { k: 'site', id: ui.selB.id, re: +id }; ui.nameVal = DM.relOf(G, id).n; ui.nameFocus = true; ui.msg = ''; } },
     nameunit: id => { const u = DM.unitById(G, id); if (!DM.canNameUnit(G, u)) return; ui.naming = { k: 'unit', id: u.id }; ui.nameVal = DM.unitNick(u); ui.nameFocus = true; ui.msg = ''; },
     namestate: () => { ui.naming = { k: 'state' }; ui.nameVal = G.names[G.p]; ui.nameFocus = true; ui.msg = ''; },
     namedyn: () => { const S = DM.dyOf(G, G.p); if (!S || !S.d) return; ui.naming = { k: 'state', dy: 1 }; ui.nameVal = S.d; ui.nameFocus = true; ui.msg = ''; },
     dyn: () => { ui.dynOpen = !ui.dynOpen; },
+    dytree: () => { ui.treeOpen = !ui.treeOpen; },
     heir: i => { const r = DM.dyHeir(G, +i); ui.msg = ui.priv = r.err || r.msg; },   // ui.priv: online non va agli altri telefoni
     namecancel: () => { ui.naming = null; },
     nameok: () => {
@@ -2077,7 +2124,7 @@
     showTab(tab || d.dataset.tab || 'ecoP');
     const t = d.querySelector('[aria-selected="true"]'); if (t) t.focus();
   }
-  function closeSide() { $('side').hidden = true; }
+  function closeSide() { $('side').hidden = true; if ($('shopQ').value) { $('shopQ').value = ''; shopFind(); } }
   function showTab(tab) {
     $('side').dataset.tab = tab;
     document.querySelectorAll('#side [data-tab]').forEach(b => { b.setAttribute('aria-selected', String(b.dataset.tab === tab)); });
@@ -2216,7 +2263,7 @@
     }, true);
     document.addEventListener('click', onAction);
     document.addEventListener('keydown', e => { if (e.target.id === 'nameIn' && e.key === 'Enter') { e.preventDefault(); const b = document.querySelector('#info [data-act=nameok]'); if (b) b.click(); } });
-    document.addEventListener('input', e => { if (e.target.id === 'nameIn') ui.nameVal = e.target.value; if (e.target.id === 'cq') ui.cargoQty = Math.max(0, Math.floor(+e.target.value) || 0); if (e.target.id === 'mq') ui.moneyQty = Math.max(0, Math.floor(+e.target.value) || 0); });
+    document.addEventListener('input', e => { if (e.target.id === 'shopQ') shopFind(); if (e.target.id === 'nameIn') ui.nameVal = e.target.value; if (e.target.id === 'cq') ui.cargoQty = Math.max(0, Math.floor(+e.target.value) || 0); if (e.target.id === 'mq') ui.moneyQty = Math.max(0, Math.floor(+e.target.value) || 0); });
     $('end').onclick = endTurn; $('undo').onclick = undo; $('ced').onclick = cede;
     $('zi').onclick = () => zoom(1.25); $('zo').onclick = () => zoom(.8);
     pinch();

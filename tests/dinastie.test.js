@@ -58,7 +58,7 @@ test('👑 Le 8 caratteristiche', () => {
 
 test('👑 I soprannomi vengono da quello che è successo', () => {
   const { G, S, c } = setup(), K = S.K, nick = () => DM.rulerNick(G, 0, K, 90); K.f = 0; K.t = 'sag';
-  assert.equal(nick(), 'il Saggio'); K.sm = 700; K.nm = 10; assert.equal(nick(), 'l’Amato'); K.rv = 1; assert.equal(nick(), 'l’Odiato');
+  assert.equal(nick(), 'il Saggio'); K.t = 'ava'; assert.equal(nick(), 'l’Avaro'); K.t = 'sag'; K.sm = 700; K.nm = 10; assert.equal(nick(), 'l’Amato'); K.rv = 1; assert.equal(nick(), 'l’Odiato');
   const a = DM.addSite(G, 0, 'citta', 21, 20), b = DM.addSite(G, 0, 'citta', 25, 20); a.ctConq = 40; b.ctConq = 45; assert.equal(nick(), 'il Conquistatore'); K.f = 1; assert.equal(nick(), 'la Conquistatrice'); assert.equal(DM.rulerNick(G, 0, K, 60), 'la Breve');
 });
 
@@ -76,4 +76,21 @@ test('👑 Il nome della dinastia si cambia, anche nella Storia; salvata e riape
   assert.match(DM.dyRename(G, 'Ostaldi'), /dinastia degli Ostaldi/); assert.match(story(G), /dinastia degli Ostaldi/);
   G.players[1].dy.d = 'Altri'; assert.match(DM.dyRename(G, 'altri'), /C’è già/); assert.match(DM.dyRename(G, '<>'), /non va bene/);
   assert.deepEqual(JSON.parse(JSON.stringify(G.players[0].dy)), G.players[0].dy);
+});
+
+test('🌳 L’albero genealogico: i sovrani, i fratelli, i figli e le dinastie cadute', () => {
+  const { G, S } = setup(), d = S.d; Object.assign(S.K, { n: 'Manfredi', f: 0 }); S.us = { Manfredi: 1 };
+  const T = () => DM.dyTree(G, G.players[0].dy), names = t => t.rows.map(R => R.map(z => (z.now ? '*' : z.king ? '+' : '') + z.name).join(' ')).join(' / ');
+  assert.equal(names(T()[0]), '*Manfredi');
+  kid(G, S, 'dip', 20, 1); kid(G, S, 'sag', 3); S.kids[0].n = 'Beatrice'; S.kids[1].n = 'Lotario'; DM.dyHeir(G, 1);
+  assert.equal(names(T()[0]), '*Manfredi / Beatrice Lotario'); assert.match(T()[0].rows[1][1].l2, /erede/); assert.doesNotMatch(T()[0].rows[1][0].l2, /erede/);
+  G.round = 90; calm(() => DM.dyTurn(G, 0));   // muore: regna il secondo figlio
+  assert.equal(names(T()[0]), '+Manfredi / Beatrice *Lotario'); assert.equal(T()[0].rows[0][0].l2, 'giri 30-90'); assert.match(T()[0].rows[0][0].l1, /^(il|l’) ?/);
+  // senza eredi: la dinastia cade e resta nell'albero, sotto quella nuova
+  S.K.end = 140; G.round = 140; calm(() => DM.dyTurn(G, 0)); assert.equal(names(T()[0]), '+Manfredi / Beatrice +Lotario');
+  G.round = 143; calm(() => DM.dyTurn(G, 0));
+  const L = T(); assert.deepEqual(L.map(z => z.d), [d, G.players[0].dy.d]); assert.equal(names(L[0]), '+Manfredi / Beatrice +Lotario'); assert.equal(L[1].rows.length, 1);
+  // la Repubblica: resta solo la storia di prima; salvata e riaperta è uguale
+  DM.govSet(G, 'rep'); const R = T(); assert.equal(R.length, 2); assert.ok(R[1].rows[0][0].king && !R[1].rows[0][0].now);
+  G.players[0].dy = JSON.parse(JSON.stringify(G.players[0].dy)); assert.deepEqual(T(), R);
 });

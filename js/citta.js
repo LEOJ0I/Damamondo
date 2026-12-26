@@ -14,7 +14,7 @@
   const T = () => DM.TROOPS;
   const on = G => !!(G && G.regni && G.phase === 'play' && !G.bat);
   const isCity = s => !!s && (s.k === 'cap' || s.k === 'citta');
-  const nm = s => s.name || DM.nameOf(s.k);
+  const nm = (G, s) => DM.siteCall(G, s);
   const maxU = u => u.mx || T()[u.t].hp;
   DM.OFF = { city: 500, other: 200 };                 // 🔧 riparazioni a giro, per ogni Officina
   DM.CAS = { heal: .1, near: 1, spawn: 1.5 };          // 🪖 riposo e schieramento
@@ -43,7 +43,7 @@
     retire(G, s);   // 🧱 le mura che c'erano restano dove sono (le mura vecchie): si costruisce intorno
     s.amp = (s.amp || 0) + 1;
     s.mx = (DM.maxHp0 || DM.maxHp)(s) + DM.AMP.hp; s.hp += DM.AMP.hp;
-    return { msg: '📐 ' + nm(s) + ' si allarga: c’è più posto per costruire (' + Math.round(s.amp * 25) + '% in più) e +' + DM.fmtN(DM.AMP.hp) + ' di vita.' + (s.old && s.old.some(r => r.rg === curRg(s) - 1) ? ' 🧱 Le mura vecchie restano dove sono: il confine nuovo è più in là.' : '') + ' Il prossimo Ampliamento costa ' + DM.fmtN(DM.ampCost(G, s)[0].m) + ' soldi.' };
+    return { msg: '📐 ' + nm(G, s) + ' si allarga: c’è più posto per costruire (' + Math.round(s.amp * 25) + '% in più) e +' + DM.fmtN(DM.AMP.hp) + ' di vita.' + (s.old && s.old.some(r => r.rg === curRg(s) - 1) ? ' 🧱 Le mura vecchie restano dove sono: il confine nuovo è più in là.' : '') + ' Il prossimo Ampliamento costa ' + DM.fmtN(DM.ampCost(G, s)[0].m) + ' soldi.' };
   };
 
   // ======== 🧱 le Mura della città ========
@@ -220,7 +220,7 @@
     if (!DM.pay(invsOf(G, s), [{ m: DM.CWALL.m, r: {} }])) return { err: 'Servono ' + DM.fmtN(DM.CWALL.m) + ' soldi in questa città (o negli edifici collegati).' };
     const w = addWall(G, s, i, rg), miss = DM.ringMissing(G, s, rg).length;
     const g = autoGate(G, s, rg);
-    return { w, msg: '🧱 Pezzo di mura costruito (' + DM.fmtN(DM.CWALL.m) + ' soldi).' + (!miss ? ' 🏰 ' + ringWord(s, rg) + ' è chiuso' + (rg === curRg(s) ? ': ' + nm(s) + ' è murata!' : '.') + gateNote(g) : ' Mancano ' + miss + ' pezzi per chiudere ' + ringWord(s, rg).toLowerCase() + '.') };
+    return { w, msg: '🧱 Pezzo di mura costruito (' + DM.fmtN(DM.CWALL.m) + ' soldi).' + (!miss ? ' 🏰 ' + ringWord(s, rg) + ' è chiuso' + (rg === curRg(s) ? ': ' + nm(G, s) + ' è murata!' : '.') + gateNote(g) : ' Mancano ' + miss + ' pezzi per chiudere ' + ringWord(s, rg).toLowerCase() + '.') };
   };
   // i pezzi che mancano per chiudere un anello (l'acqua conta come chiusa)
   DM.ringMissing = (G, s, rg) => { if (rg === undefined) rg = curRg(s); const have = new Set(DM.ringWalls(G, s, rg).map(w => w.ci)), out = []; slotsFor(G, s, rg).forEach((q, i) => { if (!have.has(i) && !slotWet(G, q)) out.push(i); }); return out; };
@@ -235,7 +235,7 @@
     const m = list.length * DM.CWALL.m;
     if (!DM.pay(invsOf(G, s), [{ m, r: {} }])) return { err: 'Per chiudere l’anello servono ' + DM.fmtN(m) + ' soldi (' + list.length + ' pezzi da ' + DM.fmtN(DM.CWALL.m) + ') in questa città o negli edifici collegati.' };
     const ws = list.map(i => addWall(G, s, i, rg)), miss = DM.ringMissing(G, s, rg).length, g = autoGate(G, s, rg);
-    return { msg: '🧱 ' + ws.length + ' pezzi di mura per ' + DM.fmtN(m) + ' soldi.' + (!miss ? ' 🏰 ' + ringWord(s, rg) + ' è chiuso' + (rg === curRg(s) ? ': ' + nm(s) + ' è murata!' : '.') + gateNote(g) : ' Ne mancano ancora ' + miss + ' (c’è un nemico, un Campo o un edificio).') };
+    return { msg: '🧱 ' + ws.length + ' pezzi di mura per ' + DM.fmtN(m) + ' soldi.' + (!miss ? ' 🏰 ' + ringWord(s, rg) + ' è chiuso' + (rg === curRg(s) ? ': ' + nm(G, s) + ' è murata!' : '.') + gateNote(g) : ' Ne mancano ancora ' + miss + ' (c’è un nemico, un Campo o un edificio).') };
   };
   // 🔨 abbattere un pezzo di mura della tua città: gratis
   DM.razeCityWall = function (G, w) {
@@ -293,7 +293,7 @@
       const near = new Set(DM.roadLinked ? DM.roadLinked(G, s) : []);
       G.sites.filter(z => z !== s && z.o === o && (z.par === s.id || near.has(z))).forEach(z => fix(z, DM.OFF.other * n, DM.maxHp(z)));
       (G.walls || []).filter(w => w.o === o && (w.cw === s.id || DM.segD(s.x, s.y, w) < 1.5)).forEach(w => fix(w, DM.OFF.other * n, w.mx || DM.WALL.hp));
-      if (tot > 0) msgs.push('🔧 ' + (n > 1 ? 'Le ' + n + ' Officine' : 'L’Officina') + ' di ' + nm(s) + ' ripar' + (n > 1 ? 'ano' : 'a') + ' ' + DM.fmtN(tot) + ' di vita.');
+      if (tot > 0) msgs.push('🔧 ' + (n > 1 ? 'Le ' + n + ' Officine' : 'L’Officina') + ' di ' + nm(G, s) + ' ripar' + (n > 1 ? 'ano' : 'a') + ' ' + DM.fmtN(tot) + ' di vita.');
     });
     // 🪖 il riposo: le truppe di o vicine a una Caserma (sua o di un alleato; anche in un Accampamento)
     const cas = G.sites.filter(s => hasCas(s) && DM.cityHas(G, s, 'caserma') && (s.o === o || (DM.allied && DM.allied(G, o, s.o))));

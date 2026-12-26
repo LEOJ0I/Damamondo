@@ -16,7 +16,7 @@
   DM.cityNews = function (G, s, text) {
     if (text) DM.spies(G, s).forEach(i => {
       const L = G.players[i].nw = G.players[i].nw || [];
-      L.push({ s: s.id, o: s.o, n: s.name || '', c: s.k === 'cap' ? 1 : 0, x: text.trim() });
+      L.push({ s: s.id, o: s.o, n: DM.siteNick(G, s), c: s.k === 'cap' ? 1 : 0, x: text.trim() });
       if (L.length > NW.max) L.shift();
     });
   };

@@ -61,6 +61,8 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 - FATTO (26 dicembre): le strade conquistate restano, in tutte le modalità con le strade. La strada è di chi ha tutti e due gli
   edifici; se sono di due giocatori è grigia e non la usa nessuno. Sparisce solo con l'edificio o il ponte distrutto.
 - FATTO (26 dicembre): Caccia ed Elicotteri nell'hangar della Portaerei si riparano del 10% a giro, come in un Aeroporto.
+- FATTO (26 dicembre, idee del giocatore): le città si leggono col loro nome anche quando l'ha fatto il gioco (fumetto, pannello, Banco,
+  strade, coloni, notizie; un solo punto: DM.siteNick in js/game.js); nel negozio c'è 🔎 la ricerca (per nome o per gruppo).
 - FATTO (26 dicembre, idea del giocatore): il Lanciarazzi multiplo mostra la gittata come un mortaio: due cerchi, e quello in mezzo
   (sotto 1,5 cm) è dove non può sparare. Si vede appena lo scegli e, più marcato, quando premi Spara; anche dentro l'assedio.
 - FATTO (26 dicembre): le mezze tonnellate delle Miniere di Regni si leggono in kg («400 kg», prima «0 t»).
@@ -362,6 +364,8 @@ Le guerre (deciso il 16 dicembre, prima nel 🧪 Laboratorio, nel normale e nel 
   - Quando perde di brutto (sotto la metà) la pace la propone lui. Dopo la pace non ti attacca per 10 giri.
   - Alleanze coi bot ancora no. (26 dicembre: il giocatore ha cercato come proporle; proposto di farle in Regni, con bot che
     accettano solo se conviene, per esempio con un nemico in comune. DA DECIDERE.)
+    Spiegate al giocatore il 26 dicembre: nemico in comune o paura di uno più forte, il bot chiede qualcosa in cambio, aiuta nella guerra,
+    lascia l'alleanza con 3 giri di avviso, chi tradisce perde fiducia. Si aspetta il suo ok.
 - Una guerra comincia con la dichiarazione e finisce quando uno viene eliminato o con la pace (o un'alleanza).
 - I nomi: il gioco mette subito un nome (alla guerra, alla pace, all'alleanza, per esempio con le città: «La guerra di
   Porto Ventoso», «La pace di Altavalle», «Il patto di Altavalle»); chi ha vinto (o chi ha firmato) può cambiarlo quando
@@ -1794,6 +1798,9 @@ scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come 
   religioni nuove prendono nomi così. Se il nome lo scrive il giocatore resta il suo, con le lettere del popolo.
 - Dal 26 dicembre anche i **popoli** («Skold» = mare; mai una fine all'italiana: deciso dal giocatore), i **personaggi** («il
   fornaio Kelun») e gli **eroi di guerra** (nome e cognome; sui mezzi una parola: «Skar»). Le partite già cominciate non cambiano.
+- **🌳 L'albero genealogico** (idea del giocatore, FATTO il 26 dicembre): nella Famiglia reale, una riga per generazione (sovrani, fratelli,
+  figli, erede), e sotto le dinastie cadute. Nelle partite già cominciate parte dal sovrano di adesso. Non ci sono mogli e mariti: nel gioco
+  non esistono ancora.
 - **✏️ Il nome delle truppe** (idea del giocatore, FATTO il 26 dicembre): si cambia nome a eroi, Veterani ed Élite, ma **solo se non sono
   persone** (navi, mezzi, macchine, aerei, animali), nel proprio turno: tocchi la truppa e premi ✏️ Nome. Gli eroi lo cambiano anche nella Storia;
   un Veterano che poi diventa eroe tiene il nome che gli hai dato.

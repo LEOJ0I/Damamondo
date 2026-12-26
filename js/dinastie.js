@@ -8,7 +8,8 @@
 //   perdono le elezioni. Niente figli e niente crisi.
 // - Il soprannome arriva alla morte, da quello che è successo. Tutto finisce nella Storia.
 // G.players[o].dy = { t: tipo (mon mil rep), d: dinastia, K: chi comanda { n, f, q, t, d, r0, end, rv, sm, nm }, kids: [{ n, f, t, b }],
-//   h: quale figlio è l'erede, hx: fine del malumore dei Nobili, reg: fine della reggenza, cr: fine della crisi, us: { nome: quanti } }
+//   (🌳 per l'albero: K.b nascita, K.i posto tra i fratelli, K.sb il fratello; fam: i sovrani di prima { n, f, t, b, r0, r1, nk, i, sb };
+//   past: le dinastie cadute [{ d, fam, kids }]), h: quale figlio è l'erede, hx: fine del malumore dei Nobili, reg: fine della reggenza, cr: fine della crisi, us: { nome: quanti } }
 // Nessun DOM qui.
 (function (DM) {
   'use strict';
@@ -60,12 +61,42 @@
     const S = G.players[o].dy, r = r0 === undefined ? rn(G) : r0;
     const K = S.K = { n: z.n, f: z.f, t: z.t, r0: r, end: r + int(DY.min, DY.max), sm: 0, nm: 0 };
     if (S.t === 'mon') { S.us = S.us || {}; K.q = S.us[K.n] = (S.us[K.n] || 0) + 1; } else K.d = z.d || pick(royal(G, o).d);
+    if (S.t === 'mon' && z.b !== undefined) { const i = S.kids.indexOf(z), sb = S.kids.find(q => q !== z); K.b = z.b; if (i > 0) K.i = i; if (sb) K.sb = { n: sb.n, f: sb.f, t: sb.t, b: sb.b }; }
     S.kids = []; delete S.h; delete S.hx; delete S.reg; delete S.cr;
     return K;
   }
+  // 🌳 chi ha finito di regnare entra nell'albero
+  function toTree(G, o, S, r1) {
+    const K = S.K; if (S.t !== 'mon' || !K) return;
+    const z = { n: nameOf(K), f: K.f, t: K.t, r0: K.r0, r1, nk: DM.rulerNick(G, o, K, r1) };
+    ['b', 'i', 'sb'].forEach(k => { if (K[k] !== undefined) z[k] = K[k]; });
+    (S.fam = S.fam || []).push(z);
+  }
+  // l'albero, una dinastia dopo l'altra: [{ d, rows: [[{ name, l1, l2, king, now }]] }]; se c'è la Monarchia l'ultima è quella che regna
+  DM.dyTree = function (G, S) {
+    const r = rn(G), t = z => trait(z.t).ico + ' ' + DM.traitName(z);
+    const prin = z => ({ name: z.n, l1: (z.f ? 'principessa ' : 'principe ') + t(z), l2: (z.f ? 'nata' : 'nato') + ' al giro ' + z.b });
+    const row = z => {
+      const k = { king: 1, name: z.n, l1: z.nk || t(z), l2: z.r1 === undefined ? (z.f ? 'regina' : 're') + (z.r0 < 1 ? ' da prima della partita' : ' dal giro ' + z.r0) : z.r0 < 1 ? 'fino al giro ' + z.r1 : 'giri ' + z.r0 + '-' + z.r1 };
+      if (z.r1 === undefined) k.now = 1;
+      return !z.sb ? [k] : z.i ? [prin(z.sb), k] : [k, prin(z.sb)];
+    };
+    const one = (d, fam, K, kids, h) => {
+      const rows = (fam || []).map(row);
+      if (K) rows.push(row(Object.assign({}, K, { n: nameOf(K) })));
+      if (kids && kids.length) rows.push(kids.map((z, i) => { const p = prin(z); if (h === i) p.l2 = '👑 erede · ' + p.l2; else if (h !== undefined && z.b + DY.adult > r) p.l2 += z.f ? ' · bambina' : ' · bambino'; return p; }));
+      return { d, rows };
+    };
+    const L = (S.past || []).map(p => one(p.d, p.fam, null, p.kids));
+    if (S.t === 'mon') L.push(one(S.d, S.fam, S.K, S.kids, S.h || 0));
+    return L;
+  };
   // una dinastia nuova (o un generale, o un capo eletto)
   function start(G, o, r0) {
     const old = G.players[o].dy, S = G.players[o].dy = { t: kind(G, o) };
+    if (old && old.t === 'mon') toTree(G, o, old, rn(G));
+    const past = ((old && old.past) || []).concat(old && old.t === 'mon' && old.fam ? [{ d: old.d, fam: old.fam, kids: old.kids || [] }] : []);
+    if (past.length) S.past = past;
     if (S.t === 'mon') { S.d = house(G, o); if (old && old.d === S.d) S.d = pick(royal(G, o).d.filter(n => n !== old.d)); }
     return rule(G, o, person(G, o, old && old.K ? [old.K.n] : []), r0);
   }
@@ -107,7 +138,7 @@
     if (K.rv) return 'l’Odiato|l’Odiata'.split('|')[F];
     if (K.nm && K.sm / K.nm >= DY.love) return 'l’Amato|l’Amata'.split('|')[F];
     const t = trait(K.t).n[F];
-    return (F ? 'la ' : 'il ') + t.charAt(0).toUpperCase() + t.slice(1);
+    return (/^[aeiou]/.test(t) ? 'l’' : F ? 'la ' : 'il ') + t.charAt(0).toUpperCase() + t.slice(1);
   };
   function die(G, o) {
     const S = G.players[o].dy, K = S.K, r = rn(G), len = r - K.r0, t = title(G, o, K), full = t + ' ' + nameOf(K) + ' ' + DM.rulerNick(G, o, K, r);
@@ -120,6 +151,7 @@
       return '🕯️' + dead.replace(' è', ' È') + ' Ora comanda ' + who(G, o) + '.';
     }
     const E = S.kids[S.h || 0];
+    toTree(G, o, S, r);
     if (!E) {
       S.kids = []; delete S.K; delete S.h; delete S.hx; delete S.reg; S.cr = r + DY.crisisGiri;
       tell(G, o, morto + 'Non aveva eredi: finì la dinastia ' + dei(S.d) + ', e in {A} scoppiò la crisi.');

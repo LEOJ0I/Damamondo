@@ -67,7 +67,7 @@
   const rn = G => G.round || 1;
   const isCity = s => !!s && (s.k === 'cap' || s.k === 'citta') && !s.par && !s.ab;
   const pick = L => L[Math.min(L.length - 1, Math.floor(DM.rand() * L.length))];
-  const nm = s => s.name || { no: DM.nameOf(s.k) };
+  const nm = (G, s) => DM.siteNick(G, s) || { no: DM.nameOf(s.k) };
   const cities = (G, o) => G.sites.filter(s => isCity(s) && s.o === o && s.ct && !(DM.rivOn && DM.rivOn(s)));
   const near = (G, a, n) => a !== undefined && rn(G) - a >= 0 && rn(G) - a <= n;
   // (una città senza nome: «della Capitale», «nella Città»)
@@ -82,7 +82,7 @@
       R: r && r.v > 50 ? r.R.n : '', colo: !!s.colG && Object.keys(s.colG).length > 0, mix: DM.cuList(G, s).filter(z => z.v > DM.CU.min).length > 1, pop: s.pop || 0, grew: !!s.grew, has: k => DM.cityHas(G, s, k), port: G.sites.some(z => z.k === 'porto' && z.par === s.id),
       gov: DM.govOf(G, o).rep ? 'rep' : DM.govOf(G, o).k, law: k => DM.lawOn(G, o, k), avg: V.reduce((a, b) => a + b, 0) / V.length };
   };
-  const born = (G, o, Q, s) => { const f = DM.rand() < .5 ? 1 : 0, lg = DM.lgPeople && DM.lgPeople(G, o), L = (lg ? lg[f ? 'pf' : 'pm'] : DM.FOLK[f ? 'f' : 'm']).filter(n => !Q.P.some(z => z.n === n)); return { n: pick(L), f, city: nm(s) }; };
+  const born = (G, o, Q, s) => { const f = DM.rand() < .5 ? 1 : 0, lg = DM.lgPeople && DM.lgPeople(G, o), L = (lg ? lg[f ? 'pf' : 'pm'] : DM.FOLK[f ? 'f' : 'm']).filter(n => !Q.P.some(z => z.n === n)); return { n: pick(L), f, city: nm(G, s) }; };
 
   // ---- ⚠️ una classe che sta per arrabbiarsi ----
   function warn(G, o, Q) {
@@ -106,7 +106,7 @@
   function back(G, o, Q) {
     const L = Q.P.filter(z => rn(G) - z.r >= PG.back);
     if (!L.length || DM.rand() >= PG.backP) return '';
-    const z = pick(L), s = DM.siteById(G, z.c), B = DM.PG_BACK[z.j], x = { n: z.n, f: z.f, city: nm(s) }, bad = !!s.fame;
+    const z = pick(L), s = DM.siteById(G, z.c), B = DM.PG_BACK[z.j], x = { n: z.n, f: z.f, city: nm(G, s) }, bad = !!s.fame;
     z.r = rn(G); z.s++;
     if (!bad && !z.h && DM.storyPush && rn(G) - (Q.st === undefined ? -99 : Q.st) >= PG.story) { z.h = 1; Q.st = rn(G); DM.storyPush(G, { k: 'king', a: o, x: DM.pgFill(B.st, x), pv: DM.storyFor(G, o) }); }
     return DM.pgFill(pick(bad ? B.bad : B.ok), x);

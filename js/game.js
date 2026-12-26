@@ -150,10 +150,10 @@
   DM.nameSite = function (G, s, name) {
     if (!s || !G.sites.includes(s) || s.o !== G.p) return 'Puoi dare un nome solo ai tuoi edifici.';
     const raw = String(name == null ? '' : name).trim();
-    if (!raw) { delete s.name; return 'Nome tolto: ora è ' + DM.nameOf(s.k) + '.'; }
+    if (!raw) { delete s.name; return 'Nome tolto: ora è ' + (DM.siteNick(G, s) || DM.nameOf(s.k)) + '.'; }
     const n = DM.cleanName(raw);
     if (!n) return 'Questo nome non va bene: scegline un altro.';
-    s.name = n;
+    if (s.name || n !== DM.siteNick(G, s)) s.name = n;   // (il nome fatto dal gioco, lasciato com’è, resta quello del gioco)
     return DM.nameOf(s.k) + ' ora si chiama «' + n + '».';
   };
   DM.nameState = function (G, o, name) {
@@ -166,9 +166,12 @@
     return was === n ? '' : DM.addNews(G, '✏️', was + ' ora si chiama ' + n + '.');
   };
   // il nome da mostrare per un edificio: «Leningrado» (Città) oppure Città
-  DM.siteLabel = s => s.name ? '«' + s.name + '» (' + DM.nameOf(s.k) + ')' : DM.nameOf(s.k);
+  // il nome di un edificio: quello dato dal giocatore, o per le città quello fatto dal gioco (js/story.js, js/lingue.js); se no ''
+  DM.siteNick = (G, s) => s.name || ((s.k === 'cap' || s.k === 'citta') && G.story && G.story.nm && G.story.nm[s.id]) || '';
+  DM.siteCall = (G, s) => DM.siteNick(G, s) || DM.nameOf(s.k);
+  DM.siteLabel = (G, s) => { const n = DM.siteNick(G, s); return n ? '«' + n + '» (' + DM.nameOf(s.k) + ')' : DM.nameOf(s.k); };
   // il nome proprio di un edificio, se c'è: «Osaka»; un edificio dentro una città con nome: «Osaka (Porto)»; altrimenti ''
-  DM.siteProper = (G, s) => { if (s.name) return s.name; const p = s.par && DM.siteById(G, s.par); return p && p.name ? p.name + ' (' + DM.nameOf(s.k) + ')' : ''; };
+  DM.siteProper = (G, s) => { const n = DM.siteNick(G, s); if (n) return n; const p = s.par && DM.siteById(G, s.par), m = p && DM.siteNick(G, p); return m ? m + ' (' + DM.nameOf(s.k) + ')' : ''; };
   // dove arriva una cosa: «a Osaka» oppure «in Accampamento»
   DM.siteTo = (G, s) => { const n = DM.siteProper(G, s); return n ? 'a ' + n : 'in ' + DM.nameOf(s.k); };
   DM.chooseCapital = function (G, s) {

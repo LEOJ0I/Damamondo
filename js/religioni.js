@@ -30,7 +30,7 @@
   const on = G => !!(G && G.regni && DM.mode === 'normale' && !G.bat && G.phase === 'play');
   const rn = G => G.round || 1;
   const isCity = s => !!s && (s.k === 'cap' || s.k === 'citta') && !s.par;
-  const nm = s => s.name || DM.nameOf(s.k);
+  const nm = (G, s) => DM.siteCall(G, s);
   const pick = L => L[Math.min(L.length - 1, Math.floor(DM.rand() * L.length))];
   const r4 = v => Math.round(v * 1e4) / 1e4;
   const share = (s, id) => (s.rel && s.rel[id]) || 0;
@@ -125,12 +125,12 @@
       Object.keys(near).forEach(id => { if (!top0 || top0.id !== +id) DM.relAdd(s, +id, near[id]); });
       if (DM.rand() < DM.relChance(G, s)) {
         const R = DM.relBorn(G, s);
-        msgs.push('🕯️ A ' + nm(s) + ' nasce una religione: «' + R.n + '»! ' + giftText(R) + '.');
+        msgs.push('🕯️ A ' + nm(G, s) + ' nasce una religione: «' + R.n + '»! ' + giftText(R) + '.');
         DM.cityNews(G, s, '🕯️ Nasce una religione: «' + R.n + '». ' + giftText(R) + '.');
       }
       const L = DM.relList(G, s), top = L[0];
-      L.filter(z => near[z.id] && !had.includes(String(z.id))).forEach(z => { msgs.push('🕯️ «' + z.R.n + '» arriva a ' + nm(s) + ' da una città vicina.'); DM.cityNews(G, s, '🕯️ Arriva «' + z.R.n + '» da una città vicina.'); });
-      if (top && top0 && top.id !== top0.id) { msgs.push('🕯️ A ' + nm(s) + ' ora la religione più diffusa è «' + top.R.n + '».'); DM.cityNews(G, s, '🕯️ Ora la religione più diffusa è «' + top.R.n + '».'); }
+      L.filter(z => near[z.id] && !had.includes(String(z.id))).forEach(z => { msgs.push('🕯️ «' + z.R.n + '» arriva a ' + nm(G, s) + ' da una città vicina.'); DM.cityNews(G, s, '🕯️ Arriva «' + z.R.n + '» da una città vicina.'); });
+      if (top && top0 && top.id !== top0.id) { msgs.push('🕯️ A ' + nm(G, s) + ' ora la religione più diffusa è «' + top.R.n + '».'); DM.cityNews(G, s, '🕯️ Ora la religione più diffusa è «' + top.R.n + '».'); }
       life(G, s);
     });
     return msgs.length ? ' ' + msgs.join(' ') : '';

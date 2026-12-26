@@ -88,7 +88,7 @@
       const m0 = DM.cuList(G, s)[0].o;
       DM.cuAdd(s, o, DM.cuSpeed(G, s));
       if (s.cu[o] >= 100) delete s.cuQ;
-      if (m0 !== o && DM.cuList(G, s)[0].o === o) { msgs.push('🎭 A ' + (s.name || DM.nameOf(s.k)) + ' la tua cultura ora è la più diffusa.'); DM.cityNews(G, s, '🎭 Ora i più numerosi sono ' + (DM.lgDe ? DM.lgDe(DM.cuName(G, o), '') : 'i ' + DM.cuName(G, o)) + '.'); }
+      if (m0 !== o && DM.cuList(G, s)[0].o === o) { msgs.push('🎭 A ' + DM.siteCall(G, s) + ' la tua cultura ora è la più diffusa.'); DM.cityNews(G, s, '🎭 Ora i più numerosi sono ' + (DM.lgDe ? DM.lgDe(DM.cuName(G, o), '') : 'i ' + DM.cuName(G, o)) + '.'); }
     });
     return msgs.length ? ' ' + msgs.join(' ') : '';
   };

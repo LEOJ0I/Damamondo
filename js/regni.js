@@ -669,7 +669,7 @@
           const before = s.pop;
           s.pop = Math.max(Math.round(POP(s.k) * FD.minPop), Math.round(s.pop * (1 - FD.lose)));
           s.fame = 1; delete s.grew;
-          if (before > s.pop) { msgs.push('🍞 Fame a ' + (s.name || DM.nameOf(s.k)) + ': ' + DM.fmtN(before - s.pop) + ' abitanti in meno.'); DM.cityNews(G, s, '🍞 C’è fame: ' + DM.fmtN(before - s.pop) + ' abitanti in meno.'); }
+          if (before > s.pop) { msgs.push('🍞 Fame a ' + DM.siteCall(G, s) + ': ' + DM.fmtN(before - s.pop) + ' abitanti in meno.'); DM.cityNews(G, s, '🍞 C’è fame: ' + DM.fmtN(before - s.pop) + ' abitanti in meno.'); }
         } else {
           delete s.fame;
           const lim = DM.popLimit(G, s);   // 🏘️ il limite degli abitanti (i Quartieri); chi è già sopra non perde nessuno
@@ -683,7 +683,7 @@
       // 🦪 le cozze nella scorta (si vendono al triplo); 🛒 il Mercato non vende più da solo (17 dicembre): decidi tu
       n.sites.forEach(z => { z.cz = Math.min(z.cibo || 0, (z.cz || 0) + (n.cozze || 0) * (room > 0 ? cap(z) / room : 0)); if (z.cz < .05) delete z.cz; });
       const mk = n.sites.find(z => DM.cityHas(G, z, 'mercato'));
-      if (mk && n.lost >= .5) msgs.push('🛒 La scorta di ' + (mk.name || DM.nameOf(mk.k)) + ' è piena: ' + DM.fmtT(n.lost) + ' di cibo perso. Vendilo al Mercato (tocca il Municipio nello zoom).');
+      if (mk && n.lost >= .5) msgs.push('🛒 La scorta di ' + DM.siteCall(G, mk) + ' è piena: ' + DM.fmtT(n.lost) + ' di cibo perso. Vendilo al Mercato (tocca il Municipio nello zoom).');
     });
     // chi mangia recupera un po' di vita, chi non mangia no (22 dicembre: prima le truppe affamate perdevano vita).
     // Dove si riposa già (Caserma, Porto, Aeroporto) vale solo il riposo: i due non si sommano
@@ -699,7 +699,7 @@
     if (w > 0 && w <= 3) N.forEach(n => {
       const need = n.sites.reduce((t, s) => t + needOf(s), 0), have = n.sites.reduce((t, s) => t + (s.cibo || 0), 0);
       const g = need > 0 ? Math.floor(have / need) : 99, main = n.sites.find(s => s.k === 'cap') || n.sites[0];
-      if (g < 6 + w) msgs.push('❄️ Mancano ' + w + (w === 1 ? ' giro' : ' giri') + ' all’inverno: la scorta di ' + (main.name || DM.nameOf(main.k)) + ' basta per ' + g + (g === 1 ? ' giro' : ' giri') + '.');
+      if (g < 6 + w) msgs.push('❄️ Mancano ' + w + (w === 1 ? ' giro' : ' giri') + ' all’inverno: la scorta di ' + DM.siteCall(G, main) + ' basta per ' + g + (g === 1 ? ' giro' : ' giri') + '.');
     });
     if (seasonOf(G) !== seasonOf(G, (G.round || 1) - 1) && G.p === o) msgs.unshift(DM.regniDate(G).icon + ' Comincia l’' + (seasonOf(G) === 'est' ? 'estate' : seasonOf(G) === 'aut' ? 'autunno' : seasonOf(G) === 'inv' ? 'inverno' : 'primavera') + '.');
     if (DM.isBot && DM.isBot(G, o)) botFarm(G, o);
@@ -726,7 +726,7 @@
     const cz = Math.min(n, s.cz || 0), m = Math.round((n - cz + cz * FD.cozzeSell) * FD.sell);
     s.cibo = (s.cibo || 0) - n; if (cz) { s.cz -= cz; if (s.cz < .05) delete s.cz; }
     s.inv.mon += m;
-    return { msg: '🛒 Venduti ' + DM.fmtT(n) + ' di cibo' + (cz >= .5 ? ' (' + DM.fmtT(cz) + ' di cozze, al triplo)' : '') + ': +' + DM.fmtN(m) + ' soldi in ' + (s.name || DM.nameOf(s.k)) + '.', m };
+    return { msg: '🛒 Venduti ' + DM.fmtT(n) + ' di cibo' + (cz >= .5 ? ' (' + DM.fmtT(cz) + ' di cozze, al triplo)' : '') + ': +' + DM.fmtN(m) + ' soldi in ' + DM.siteCall(G, s) + '.', m };
   };
   DM.sellMost = (G, s) => Math.max(0, r1(((mainOf(G, s) || s).cibo || 0) - needOf(mainOf(G, s) || s) * FD.sellKeep));
   DM.fieldHold = (G, f) => f.k === 'reti' ? FD.hold.reti : f.k === 'all' ? (DM.FIELD_BIG.includes(biome(G, f.x, f.y)) ? FD.hold.allT : FD.hold.all) : FD.hold.campo;
