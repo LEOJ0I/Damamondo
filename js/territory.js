@@ -39,7 +39,7 @@
       losers.add(s.o);
       s.o = u.o;
     });
-    G.roads = G.roads.filter(r2 => !taken.some(s => s.id === r2.a || s.id === r2.b));
+    if (taken.length) DM.syncRoads(G, taken.map(s => s.id));   // le strade restano (prima che chi ha perso tutto venga eliminato)
     losers.forEach(o => {
       if (capLost.has(o)) msg += DM.capitalLost(G, o);
       else if (G.players[o].noCap) msg += DM.checkEliminated(G, o);
@@ -137,7 +137,7 @@
     const moved = keep ? [] : G.sites.filter(s => s.o === o && at(s));
     if (to >= 0) moved.forEach(s => { s.o = to; });
     else moved.forEach(s => DM.destroySite(G, s));
-    G.roads = G.roads.filter(r => !moved.some(s => s.id === r.a || s.id === r.b));
+    if (to >= 0) DM.syncRoads(G, moved.map(s => s.id));   // le strade restano (senza proprietario: gli edifici sono distrutti, e le strade con loro)
     return { msg: 'Territorio ceduto' + (to >= 0 ? ' a ' + G.names[to] : ' (senza proprietario)') + '. Edifici passati: ' + moved.length + (to < 0 && moved.length ? ' (persi)' : '') + '.' };
   };
 

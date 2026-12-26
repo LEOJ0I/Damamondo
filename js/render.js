@@ -783,7 +783,7 @@
       r.parts.forEach(([x1, y1, x2, y2]) => {
         cx.strokeStyle = '#5b4a3a'; cx.lineWidth = .24;
         cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
-        cx.strokeStyle = pc[r.o]; cx.lineWidth = .1; cx.stroke();
+        cx.strokeStyle = pc[r.o] || '#b9b0a3'; cx.lineWidth = .1; cx.stroke();   // grigia: unisce edifici di due giocatori diversi, non la usa nessuno
       });
       if (DM.roadWeather) DM.roadWeather(cx, G, r.parts);   // strade allagate
     });

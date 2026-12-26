@@ -613,7 +613,7 @@
       : T[v.t].seats ? `<br>A bordo: ${on.length ? DM.composition(on) : 'nessuno'} (${on.length} su ${T[v.t].seats} truppe a piedi)`   // 🧪 Assedio: la torre d'assedio
       : `<br>A bordo: ${on.length ? DM.composition(on) : 'nessuno'} (${DM.aboardPts(G, v)}/${DM.TROOP_CAP[v.t]} punti truppa)` +
         (T[v.t].hangar && DM.hangarOf ? ` · 🛫 hangar: ${DM.hangarOf(G, v).filter(z => z.t === 'J').length}/${T[v.t].hangar.J} Caccia, ${DM.hangarOf(G, v).filter(z => z.t === 'E').length}/${T[v.t].hangar.E} Elicotteri` : '');   // 🧪 👑 la Portaerei
-    h += row(on.map(u => btn('unboard', 'Fai scendere ' + DM.trName(u.t, u.o), v.id + ':' + u.id)).join(''));
+    h += row(on.map(u => btn('unboard', 'Fai scendere ' + DM.trName(u.t, u.o) + (u.hg && u.hp < mxOf(u) ? ' (vita ' + DM.fmtN(u.hp) + ')' : ''), v.id + ':' + u.id)).join(''));
     h += row(can.map(u => btn('board', 'Fai salire ' + DM.trName(u.t, u.o) + (u.cg || DM.aboard(G, u).length ? ' (carico)' : ''), v.id + ':' + u.id)).join(''));
     return h;
   }
@@ -979,7 +979,7 @@
   function invChips(I) {
     const out = [];
     if (I.mon) out.push(chip('💰 ' + DM.fmtN(I.mon) + ' soldi', 'gold'));
-    DM.MATERIALS.forEach(m => { if (I.mat[m] > 0) out.push(chip(DM.fmtQty(m, I.mat[m]) + ' ' + m)); });
+    DM.MATERIALS.forEach(m => { if (I.mat[m] > .0005) out.push(chip(DM.fmtQty(m, I.mat[m]) + ' ' + m)); });
     if (I.mat.bomba > 0) out.push(chip(bombIco(false) + ' ' + I.mat.bomba + ' × ' + DM.nameOf('bomba')));
     if (I.mat.superbomba > 0) out.push(chip(bombIco(true) + ' ' + I.mat.superbomba + ' × ' + DM.nameOf('superbomba')));
     Object.keys(DM.POTIONS).forEach(k => { if (I.mat[k] > 0) out.push(chip('🧪 ' + I.mat[k] + ' × ' + DM.POTIONS[k])); });

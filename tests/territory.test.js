@@ -154,3 +154,36 @@ test('fine partita: quando resta un solo giocatore la partita finisce (anche nel
     assert.deepEqual([H.phase, H.winner], ['over', 0]);
   }
 });
+
+// le strade conquistate restano (deciso il 26 dicembre)
+const road = (G, o, a, b) => { const r = { o, a: a.id, b: b.id, x1: a.x, y1: a.y, x2: b.x, y2: b.y }; G.roads.push(r); return r; };
+test('strade conquistate: restano; grigie finché i due edifici sono di due giocatori, poi del nuovo padrone', () => {
+  const G = testGame(), a = DM.addSite(G, 1, 'acc', 40, 12), b = DM.addSite(G, 1, 'acc', 44, 12), c = DM.addSite(G, 1, 'acc', 48, 12);
+  const r1 = road(G, 1, a, b), r2 = road(G, 1, b, c);
+  assert.ok(DM.roadLinked(G, a).includes(c));
+  DM.conquer(G, DM.addUnit(G, 'S', 0, 44, 12), 1);
+  assert.equal(b.o, 0);
+  assert.deepEqual([G.roads.length, r1.o, r2.o], [2, -1, -1], 'restano, ma non sono di nessuno');
+  assert.deepEqual([DM.roadLinked(G, a).length, DM.roadLinked(G, b).length], [0, 0], 'le casse dei due non si collegano');
+  DM.conquer(G, DM.addUnit(G, 'S', 0, 40, 12), 1);
+  assert.deepEqual([r1.o, r2.o], [0, -1]);
+  assert.ok(DM.roadLinked(G, a).includes(b) && !DM.roadLinked(G, a).includes(c));
+  DM.conquer(G, DM.addUnit(G, 'S', 1, 44, 12), 0);   // ripresa: torna come prima
+  assert.deepEqual([r1.o, r2.o], [-1, 1]);
+  DM.destroySite(G, c);
+  assert.deepEqual(G.roads, [r1], 'un edificio distrutto porta via la sua strada');
+});
+test('strade cedute: passano con gli edifici; cedere a nessuno le toglie; chi viene eliminato lascia quelle conquistate', () => {
+  const G = testGame(); G.p = 0;
+  const a = DM.addSite(G, 0, 'acc', 20, 12), b = DM.addSite(G, 0, 'acc', 23, 12), r = road(G, 0, a, b);
+  assert.match(DM.cedeSite(G, a, 1), /ceduto/); assert.equal(r.o, -1);
+  assert.match(DM.cedeSite(G, b, 1), /ceduto/); assert.equal(r.o, 1);
+  DM.eliminate(G, 0); assert.ok(G.roads.includes(r), 'la strada è già dell’altro');
+  DM.eliminate(G, 1); assert.equal(G.roads.length, 0);
+});
+test('strade col ponte in mezzo: conquistati i due edifici, la strada (e il pezzo tra due ponti) passa al nuovo padrone', () => {
+  const G = testGame(), a = DM.addSite(G, 1, 'acc', 40, 21), b = DM.addSite(G, 1, 'acc', 46, 21);
+  const R = [[a.id, 'b1:1'], ['b1:2', 'b2:1'], ['b2:2', b.id]].map(([x, y]) => { const r = { o: 1, a: x, b: y, x1: 0, y1: 0, x2: 1, y2: 1 }; G.roads.push(r); return r; });
+  a.o = b.o = 0; DM.syncRoads(G, [a.id, b.id]);
+  assert.deepEqual(R.map(r => r.o), [0, 0, 0]);
+});

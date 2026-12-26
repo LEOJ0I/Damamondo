@@ -228,6 +228,7 @@
       art('In Giungla, Palude e Alta montagna, dove non si fanno città, la strada costa il doppio. Su Banchisa e Lavico non si costruisce.', 'Costo e limiti') +
       art('Tra due tuoi edifici collegati dalle tue strade (anche passando da altri edifici e dai ponti) soldi e materiali si spostano istantaneamente, senza bisogno del Carro.', 'Spostamenti lungo le strade') +
       art('Se colpiscono un tuo edificio con spari o Bombe, anche solo le truppe che ha dentro, per 2 giri quell’edificio non manda e non riceve niente lungo le strade. In quel caso serve il Carro.', 'Edifici attaccati') +
+      art('Se un avversario conquista un edificio collegato, la strada resta al suo posto. È di chi ha tutti e due gli edifici che unisce: finché sono di due giocatori diversi diventa grigia e non la può usare nessuno. Sparisce solo se uno dei due edifici viene distrutto.', 'Strade conquistate') +
       '<h4>Mura</h4>' +
       art('Le mura si comprano a pezzi da 1 cm e vanno nella riserva. Le posi toccando l’inizio e la fine, al massimo ' + DM.WALL.max + ' cm alla volta, nel tuo territorio e con una tua truppa entro 2 cm; mai sull’acqua.', 'Costruzione') +
       art('Bloccano le truppe di terra avversarie. Le tue passano, e passano anche le truppe aeree e quelle di mare. Ogni pezzo si colpisce come un edificio e, quando crolla, lascia un varco.', 'Effetto') +

@@ -98,3 +98,16 @@ test('Punti in Regni: Sottomarini in gruppo (15 l’uno), Portaerei 40, Corazzat
     assert.match(DM.pickError(G, [us[0]], us[1]), /non può stare/, 'fuori da Regni il Sottomarino va da solo');
   } finally { DM.game = old; }
 });
+
+test('Portaerei: Caccia ed Elicotteri nell’hangar si riparano del 10% a giro, come in un Aeroporto', () => {
+  const G = regni(), [x, y] = sea(G), p = DM.addUnit(G, 'p', 0, x, y);
+  const J = DM.addUnit(G, 'J', 0, x + .3, y), E = DM.addUnit(G, 'E', 0, x + .3, y), out = DM.addUnit(G, 'J', 0, x + 2, y);
+  assert.match(DM.board(G, p, J), /atterra/); assert.match(DM.board(G, p, E), /atterra/);
+  const mj = DM.TROOPS.J.hp, me = DM.TROOPS.E.hp;
+  J.hp = 100; E.hp = me - 1; out.hp = 100; p.hp = 1000;
+  const msg = DM.cityTurn(G, 0);
+  assert.match([].concat(msg).join(' '), /2 aerei si riparano nell’hangar/);
+  assert.equal(J.hp, 100 + Math.ceil(mj * .1)); assert.equal(E.hp, me, 'mai più della vita piena');
+  assert.deepEqual([out.hp, p.hp], [100, 1000], 'chi è in volo e la Portaerei no');
+  assert.ok(DM.restsHere(G, J) && !DM.restsHere(G, out));
+});

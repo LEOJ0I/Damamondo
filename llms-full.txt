@@ -326,23 +326,25 @@ Strada | 5.000 | 10.000 soldi + 200 kg ferro + 50 kg oro per tratto (massimo 5 c
 
 8.16 Edifici attaccati. Se colpiscono un tuo edificio con spari o Bombe, anche solo le truppe che ha dentro, per 2 giri quell’edificio non manda e non riceve niente lungo le strade. In quel caso serve il Carro.
 
+8.17 Strade conquistate. Se un avversario conquista un edificio collegato, la strada resta al suo posto. È di chi ha tutti e due gli edifici che unisce: finché sono di due giocatori diversi diventa grigia e non la può usare nessuno. Sparisce solo se uno dei due edifici viene distrutto.
+
 ### Mura
 
-8.17 Costruzione. Le mura si comprano a pezzi da 1 cm e vanno nella riserva. Le posi toccando l’inizio e la fine, al massimo 5 cm alla volta, nel tuo territorio e con una tua truppa entro 2 cm; mai sull’acqua.
+8.18 Costruzione. Le mura si comprano a pezzi da 1 cm e vanno nella riserva. Le posi toccando l’inizio e la fine, al massimo 5 cm alla volta, nel tuo territorio e con una tua truppa entro 2 cm; mai sull’acqua.
 
-8.18 Effetto. Bloccano le truppe di terra avversarie. Le tue passano, e passano anche le truppe aeree e quelle di mare. Ogni pezzo si colpisce come un edificio e, quando crolla, lascia un varco.
+8.19 Effetto. Bloccano le truppe di terra avversarie. Le tue passano, e passano anche le truppe aeree e quelle di mare. Ogni pezzo si colpisce come un edificio e, quando crolla, lascia un varco.
 
-8.19 Dietro le mura. Oltre le mura si può sparare, ma chi ci sta dietro è al riparo e subisce metà danno, arrotondato per eccesso alla decina (90 diventa 50, non 45). Una truppa o un edificio è dietro le mura quando la linea tra chi spara e il bersaglio passa su un pezzo di muro nemico ancora in piedi. Il danno resta pieno per le truppe che volano, le Bombe e le Superbombe. Il muro stesso lo puoi sempre colpire.
+8.20 Dietro le mura. Oltre le mura si può sparare, ma chi ci sta dietro è al riparo e subisce metà danno, arrotondato per eccesso alla decina (90 diventa 50, non 45). Una truppa o un edificio è dietro le mura quando la linea tra chi spara e il bersaglio passa su un pezzo di muro nemico ancora in piedi. Il danno resta pieno per le truppe che volano, le Bombe e le Superbombe. Il muro stesso lo puoi sempre colpire.
 
-8.20 Mura migliorate. Il Miglioramento muro si compra a 5 per volta, solo con la criolite; lo tieni in un edificio come le pozioni e lo usi toccando un tuo pezzo di muro, che da quel momento ha 500 di vita in più e un congelamento dentro. Il congelamento parte quando il pezzo crolla, oppure quando lo fai scattare tu con un pulsante: il pezzo viene giù e tutte le truppe entro 2 cm restano congelate per 2 giri.
+8.21 Mura migliorate. Il Miglioramento muro si compra a 5 per volta, solo con la criolite; lo tieni in un edificio come le pozioni e lo usi toccando un tuo pezzo di muro, che da quel momento ha 500 di vita in più e un congelamento dentro. Il congelamento parte quando il pezzo crolla, oppure quando lo fai scattare tu con un pulsante: il pezzo viene giù e tutte le truppe entro 2 cm restano congelate per 2 giri.
 
 ### Mine
 
-8.21 Posa. La mina si compra in un tuo edificio e va nella riserva. La posi entro 1 cm da una tua truppa, sulla terra o in acqua, e da lì in poi è nascosta agli avversari.
+8.22 Posa. La mina si compra in un tuo edificio e va nella riserva. La posi entro 1 cm da una tua truppa, sulla terra o in acqua, e da lì in poi è nascosta agli avversari.
 
-8.22 Esplosione. Quando un esercito avversario passa o si ferma entro 0,75 cm dalla mina (un cerchio di 1,5 cm), si blocca lì e ogni sua truppa subisce 1.000 danni, come le altre truppe avversarie nel cerchio; poi la mina sparisce. Le tue truppe e quelle dei tuoi alleati non la fanno esplodere.
+8.23 Esplosione. Quando un esercito avversario passa o si ferma entro 0,75 cm dalla mina (un cerchio di 1,5 cm), si blocca lì e ogni sua truppa subisce 1.000 danni, come le altre truppe avversarie nel cerchio; poi la mina sparisce. Le tue truppe e quelle dei tuoi alleati non la fanno esplodere.
 
-8.23 Truppe aeree. Le truppe aeree passano sopra le mine. Per colpire anche quelle serve il Miglioramento mina, che tieni in un edificio come le pozioni e usi toccando una tua mina già posata.
+8.24 Truppe aeree. Le truppe aeree passano sopra le mine. Per colpire anche quelle serve il Miglioramento mina, che tieni in un edificio come le pozioni e usi toccando una tua mina già posata.
 
 ### Bombe e Superbombe
 
@@ -350,13 +352,13 @@ Arma | Danno | Gittata | Costo
 Bomba | 5.000 | 15 cm da Capitale o Città, 10 cm da un Accampamento | 200.000 soldi + 30 kg uranio
 Superbomba | 20.000 | 30 cm da Capitale o Città | 500.000 soldi + 50 kg uranio
 
-8.24 Lancio. La gittata si misura dall’edificio dove tieni l’arma. Le Superbombe partono soltanto da Capitale e Città.
+8.25 Lancio. La gittata si misura dall’edificio dove tieni l’arma. Le Superbombe partono soltanto da Capitale e Città.
 
-8.25 Bersaglio. Il bersaglio lo scegli tu, e può essere anche un tuo edificio: per esempio una Città che stai per perdere.
+8.26 Bersaglio. Il bersaglio lo scegli tu, e può essere anche un tuo edificio: per esempio una Città che stai per perdere.
 
-8.26 Effetto della Bomba. Colpisce tutte le truppe dell’esercito bersaglio. Se cade su un edificio, colpisce anche quello che c’è dentro, truppe comprese.
+8.27 Effetto della Bomba. Colpisce tutte le truppe dell’esercito bersaglio. Se cade su un edificio, colpisce anche quello che c’è dentro, truppe comprese.
 
-8.27 Effetto della Superbomba. Colpisce tutto quello che si trova entro 0,75 cm dal punto in cui cade. In quel cerchio, che è largo 1,5 cm, resta per 5 giri un’area radioattiva (art. 13.7).
+8.28 Effetto della Superbomba. Colpisce tutto quello che si trova entro 0,75 cm dal punto in cui cade. In quel cerchio, che è largo 1,5 cm, resta per 5 giri un’area radioattiva (art. 13.7).
 
 ## 9. Miniere
 

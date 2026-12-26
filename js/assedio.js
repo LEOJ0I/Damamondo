@@ -451,7 +451,7 @@
     (G.fields || []).forEach(f => { if (f.c === s.id) f.o = by; });
     (G.ruins || []).forEach(f => { if (f.c === s.id) f.o = by; });
     (G.walls || []).forEach(w => { if (w.cw === s.id) w.o = by; });
-    G.roads = G.roads.filter(r => r.a !== s.id && r.b !== s.id);
+    DM.syncRoads(G, G.sites.filter(z => z === s || z.par === s.id).map(z => z.id));   // le strade restano
   };
   DM.takeCity = takeCity;
   DM.abandonCity = function (G, s) {

@@ -787,7 +787,9 @@
           // 🧪 Battaglia (niente eserciti): chi ha già un nemico a tiro resta e spara; chi può arrivarci presto va all'attacco;
           // gli altri avanzano, prima quelli davanti (fanno posto), ma non più di 3 cm avanti al grosso (così il fronte non arriva da solo davanti al nemico)
           const ok = e => !e.k && reach(kind, e), fp = e => (DM.footprint(u.t) + DM.footprint(e.t)) / 2;
-          let e = E.filter(ok).sort((a, b) => dist(a, u) - dist(b, u))[0];
+          // la cavalleria cerca chi tira da lontano e le macchine (danno doppio), anche se c'è qualcuno un po' più vicino
+          const far = !SG && DM.isCavalry(u.t) ? e => dist(e, u) - (DM.cavMul(G, u, e) > 1 ? 3 : 0) : e => dist(e, u);
+          let e = E.filter(ok).sort((a, b) => far(a) - far(b))[0];
           if (SG && e && T[u.t].melee && !canReach(u, e)) e = null;   // 🧪 Assedio: dietro le mura chiuse il corpo a corpo va prima alla porta
           const sees = e && (DM.battleArc(u.t) || DM.battleLOS(G, u.x, u.y, e.x, e.y, T[u.t].kind === 'air' || T[e.t].kind === 'air'));
           if (e && sees && dist(u, e) <= st[1] + fp(e)) { /* già a tiro: resta */ }
@@ -817,15 +819,27 @@
               front.fire = !SG && mine.some(v => reachOf(v, 0));
               front.nearN = SG ? 0 : mine.filter(v => reachOf(v, DM.baseSpeed(G, v.t, v.x, v.y, v.o))).length;
               front.need = Math.min(DM.moveLimit(G.round) - G.moved, Math.max(3, Math.ceil(mine.length / 3)));
+              // il raduno (non nell'Assedio, non nelle Battaglie storiche, non il bot Facile): si marcia in gruppo e ci si ferma fuori tiro;
+              // quando è arrivato quasi tutto l'esercito (o dopo 6 giri di attesa) si carica tutti nello stesso turno
+              if (!SG && !G.bat.hist && G.bots[o] !== 'facile') {
+                const M = DM.BATTLE_MUSTER, W = G.bat.muster || (G.bat.muster = {}), w = W[o] || (W[o] = {});
+                front.muster = true;
+                if (front.rng.length) {
+                  const step = v => DM.baseSpeed(G, v.t, v.x, v.y, v.o), here = mine.filter(v => reachOf(v, step(v) + M.slack)).length;
+                  if (!mine.some(v => reachOf(v, step(v)))) delete w.wait; else if (w.wait === undefined) w.wait = G.round;
+                  front.go = here >= Math.ceil(mine.length * M.part) || (w.wait !== undefined && G.round - w.wait >= M.wait);
+                  if (front.go) w.go = G.round; else if (w.go !== undefined && G.round - w.go <= M.keep) front.go = true;   // cominciata la carica, non ci si ferma più a metà
+                } else front.go = false;
+              }
             }
             const lead = front.mid - front.far(u), keep = e ? st[1] + fp(e) : target && target.x1 !== undefined ? st[1] * .8 : 1;
             // 🧪 Battaglia: sotto il tiro nemico non si aspetta il resto dell'esercito (si carica il nemico più vicino);
             // chi è davanti al grosso aspetta appena fuori dalla portata dei tiratori nemici, non dentro
             const me = DM.footprint(u.t) / 2, fire = !SG && front.rng.some(z => dist(z.v, u) <= z.r + me + .3);
             const near = !SG && front.rng.some(z => dist(z.v, u) <= z.r + me + DM.baseSpeed(G, u.t, u.x, u.y, u.o) + .3);
-            const charge = fire || (near && (front.fire || front.nearN >= front.need));   // c'è già chi è sotto tiro, o si è in abbastanza
+            const charge = front.muster && front.rng.length ? front.go || fire || (e && dist(u, e) < 2.2) : fire || (near && (front.fire || front.nearN >= front.need));   // c'è già chi è sotto tiro, o si è in abbastanza
             if (charge && e) { goal = () => pathTo(u, e, (st[1] + fp(e)) * .9); score = 21 - dist(u, e) * .1; }
-            else if (target && dist(target, u) > Math.max(keep + .3, target.x1 !== undefined ? 0 : 2) && lead < (SG ? 4 : 3) && !(near && lead > .5)) { goal = () => pathTo(u, target, keep); score = 12 + lead * .5; }
+            else if (target && dist(target, u) > Math.max(keep + .3, target.x1 !== undefined ? 0 : 2) && lead < (SG ? 4 : front.muster ? DM.BATTLE_MUSTER.lead : 3) && !(near && (front.muster ? !front.go : lead > .5))) { goal = () => pathTo(u, target, keep); score = 12 + lead * (front.muster ? -.5 : .5); }   // (nel raduno si muove prima chi è rimasto indietro)
           }
         } else if (G.bat && T[u.t].heal) {
           // chi cura segue la truppa sua più vicina al nemico (restando un po' dietro)
@@ -1105,7 +1119,7 @@
       return g || W.sort((a, b) => DM.segD(p.x, p.y, a) + (a.tower ? 1 : 0) - DM.segD(p.x, p.y, b) - (b.tower ? 1 : 0))[0] || C;
     }
     // 🧪 Assedio: la cavalleria (corre, combatte corpo a corpo)
-    function isCav(t) { return !!T[t].cav || (!!T[t].melee && !T[t].siege && !!T[t].land && T[t].land.P >= 2.5); }
+    function isCav(t) { return DM.isCavalry(t); }
     // 🧪 Assedio, chi attacca: dove sta chi scorta le macchine finché le mura sono chiuse. Ognuno ha la sua macchina e il suo posto
     // di fianco (così non stanno tutti ammucchiati); chi corre sta 2,5 cm più indietro. Con la strada aperta (o senza macchine): null
     function escortPoint(u) {
@@ -1265,6 +1279,7 @@
         if (breach && !(G.bat && G.bat.hist && E.some(e => e.t) && !(G.bat.siege && G.bat.siege.guns && T[u.t].siege))) E.unshift(breach);   // (🧪 Battaglie storiche: prima i nemici a tiro, poi il muro; a Costantinopoli i cannoni tirano prima alle mura)
         if (G.bat && G.bat.siege && T[u.t].siege) E.sort((a, b) => (b.k ? 1 : 0) - (a.k ? 1 : 0));   // 🧪 Assedio: le macchine prima la città (se è a tiro), poi le mura
         if (G.bat && T[u.t].area && DM.areaHits && !breach) { const n = new Map(); E.forEach(e => { if (e.t && !e.k) n.set(e, DM.areaHits(G, u, e).length); }); E.sort((a, b) => (n.get(b) || 0) - (n.get(a) || 0)); }   // 🧪 il danno ad area: dove ci sono più nemici vicini
+        if (G.bat && DM.isCavalry(u.t) && !breach) E.sort((a, b) => (b.t && !b.k ? DM.cavMul(G, u, b) : 0) - (a.t && !a.k ? DM.cavMul(G, u, a) : 0));   // la cavalleria: prima chi tira da lontano e le macchine
         // tutti e due: prima le macchine nemiche a tiro che tirano lontano; l'Ariete (fa male solo alle mura) solo quando è vicino alle mura
         if (G.bat && G.bat.siege) { const SG = G.bat.siege, pri = e => e.pet ? 3 : !T[e.t] || !T[e.t].siege ? 0 : !T[e.t].siegeOnly ? 2 : Math.hypot(e.x - SG.cx, e.y - SG.cy) - DM.siegeRho(SG, Math.atan2(e.y - SG.cy, e.x - SG.cx)) < 1.5 ? 1 : 0; E.sort((a, b) => pri(b) - pri(a)); }
         for (const e of E) {
