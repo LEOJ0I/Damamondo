@@ -18,11 +18,11 @@ test('🤝 Senza un motivo il bot dice di no e spiega il perché; con un nemico 
   DM.declareWar(G, 0, 2); DM.declareWar(G, 2, 1); assert.match(DM.askAlly(G, 0, 1), /ora sono alleati! .*accetta perché avete un nemico in comune/); assert.ok(DM.allied(G, 0, 1));
 });
 
-test('🤝 Dice di no se sei troppo forte o troppo debole; ogni bot ha un solo alleato', () => {
+test('🤝 Dice di no se sei troppo forte o troppo debole; con 4 stati ci si allea solo in due', () => {
   const G = setup(4); DM.declareWar(G, 1, 2); strong(G, 0, 60); assert.match(DM.askAlly(G, 0, 1), /troppo forte/);
   strong(G, 0, 0); strong(G, 1, 40); assert.match(DM.askAlly(G, 0, 1), /troppo debole/);
-  strong(G, 0, 5); strong(G, 1, 5); DM.makeAlly(G, 1, 3); assert.match(DM.askAlly(G, 0, 1), /già alleato con/);
-  DM.leaveAlliance(G, 1, true); DM.declareWar(G, 0, 2); DM.makeAlly(G, 0, 3); assert.match(DM.askAlly(G, 0, 1), /hai già un alleato/);
+  strong(G, 0, 5); strong(G, 1, 5); DM.makeAlly(G, 1, 3); assert.match(DM.askAlly(G, 0, 1), /solo in due/);
+  DM.leaveAlliance(G, 1, true); DM.declareWar(G, 0, 2); DM.makeAlly(G, 0, 3); assert.match(DM.askAlly(G, 0, 1), /solo in due/);
 });
 
 test('🤝 Ha paura di un vicino molto più forte: accetta; un po’ più forte: è indeciso e chiede i soldi, che passano subito', () => {
@@ -99,4 +99,23 @@ test('🤝 Un bot alleato manda le truppe contro chi sta vicino alle città dell
 
 test('🤝 Fuori da Regni i bot non fanno alleanze, come prima', () => {
   const G = testGame({ np: 2 }); DM.setBot(G, 1, 'normale'); assert.match(DM.askAlly(G, 0, 1), /i bot non fanno alleanze/); assert.equal(G.ba, undefined);
+});
+
+test('🤝 Con 5 stati ci si può alleare in tre: il terzo deve convenire, e il bot che c’è già può dire di no', () => {
+  const G = setup(5); DM.makeAlly(G, 0, 1); DM.declareWar(G, 0, 3); DM.declareWar(G, 3, 2);
+  assert.match(DM.askAlly(G, 0, 2), /ora sono alleati/); assert.ok(DM.allied(G, 0, 2) && DM.allied(G, 1, 2));
+  assert.match(DM.askAlly(G, 0, 4), /troppo grande \(coi bot al massimo 3 stati\)/);
+  const H = setup(5); DM.makeAlly(H, 0, 1); DM.declareWar(H, 0, 3); DM.declareWar(H, 3, 2); strong(H, 1, 2); strong(H, 2, 7); assert.match(DM.askAlly(H, 0, 2), /non vuole: ha paura di/);
+  const K = setup(5); DM.makeAlly(K, 0, 1); DM.declareWar(K, 1, 2); assert.match(DM.askAlly(K, 0, 2), /non vuole: è in guerra con/);
+});
+
+test('🤝 In tre con un altro giocatore vero: decide anche lui', () => {
+  const G = setup(5); G.bots[4] = null; DM.makeAlly(G, 0, 4); DM.declareWar(G, 0, 3); DM.declareWar(G, 3, 1);
+  assert.match(DM.askAlly(G, 0, 1), /Richiesta mandata/); const r = G.reqs[0]; assert.deepEqual(r.to, [4]); DM.answerReq(G, r.id, 4, true); assert.ok(DM.allied(G, 0, 1) && DM.allied(G, 4, 1));
+  const H = setup(5); H.bots[4] = null; DM.makeAlly(H, 0, 1); assert.match(DM.askAlly(H, 0, 4), /Richiesta mandata/); assert.deepEqual(H.reqs[0].to, [4]);
+});
+
+test('🤝 In tre il bot aiuta tutti e due, e se se ne va gli altri restano alleati', () => {
+  const G = setup(5); DM.makeAlly(G, 0, 1); DM.makeAlly(G, 0, 2); const turn = () => rand(.99, () => DM.botDiplo(G, 1)); DM.declareWar(G, 3, 2); G.round++; turn(); assert.ok(DM.dipWar(G, 1, 3));
+  DM.makePeace(G, 1, 3); DM.makePeace(G, 2, 3); G.round += 20; turn(); G.round += 3; turn(); assert.ok(!DM.allied(G, 0, 1) && DM.allied(G, 0, 2));
 });

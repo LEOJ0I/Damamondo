@@ -1,16 +1,17 @@
 // Damamondo – 🧪 👑 Regni: 🤝 le alleanze coi bot (idea del giocatore, decise il 26 dicembre).
 // - Un bot accetta se gli conviene: un nemico in comune, o un vicino molto più forte che gli fa paura. Se è indeciso chiede qualcosa:
 //   soldi (passano subito), minerali (da portare in un suo edificio entro 12 giri, anche in più viaggi) o di entrare nella sua guerra.
-// - Dice di no a chi è in guerra con lui, a chi l'ha tradito (per 40 giri) e a chi è troppo forte. Ogni bot ha al massimo un alleato.
+// - Dice di no a chi è in guerra con lui, a chi l'ha tradito (per 40 giri) e a chi è troppo forte. Un'alleanza coi bot è in due;
+//   con almeno 5 stati in gioco può arrivare a 3 (ne restano fuori almeno 2), e deve andare bene anche al bot che c'è già.
 // - Se attaccano il suo alleato entra in guerra entro 2 giri (se non è troppo debole) e manda le truppe a difendere le sue città.
 // - Quando è nei guai propone lui l'alleanza. Se non gli serve più avvisa e se ne va 3 giri dopo.
 // - Tradire = lasciarlo mentre è in guerra, o dichiarargli guerra entro 10 giri dall'uscita.
 // G.ba = { id, deals: [{ id, a: chi chiede, b: il bot, k: 'mon'|'mat'|'war', m, q, x, got, r, end }], tr: [{ o, b, r }], out: { 'a:b': giro },
-//          at: { 'a:b': giro }, bye: { bot: giro }, ask: { 'bot:stato': giro }, sad: { 'bot:nemico': giro } }
+//          at: { bot: da che giro è alleato }, bye: { bot: giro }, ask: { 'bot:stato': giro }, sad: { 'bot:nemico': giro } }
 // (un accordo con "end" è accettato: si aspettano i minerali). Nessun DOM qui.
 (function (DM) {
   'use strict';
-  const BA = DM.BA = { days: 12, offer: 5, betray: 40, after: 10, bye: 3, stay: 15, fear: 1.6, terror: 2.5, big: 3, weak: .3, help: .5, askWait: 12, ask: .35, aid: 5, far: 30, mon: [10000, 30000], pts: 10 };
+  const BA = DM.BA = { days: 12, offer: 5, betray: 40, after: 10, bye: 3, stay: 15, fear: 1.6, terror: 2.5, big: 3, weak: .3, help: .5, askWait: 12, ask: .35, aid: 5, far: 30, three: 5, mon: [10000, 30000], pts: 10 };
   const on = DM.botAllyOn = G => !!(G && G.regni && G.dip && !G.bat && !G.zb && G.phase === 'play');
   const rn = G => G.round || 1, bot = (G, o) => !!(DM.isBot && DM.isBot(G, o));
   const live = (G, o) => !!G.players[o] && !G.players[o].out && !G.players[o].reb;
@@ -25,6 +26,11 @@
     const A = G.sites.filter(s => s.o === a && isCity(s)), B = G.sites.filter(s => s.o === b && isCity(s));
     return A.some(s => B.some(z => Math.hypot(s.x - z.x, s.y - z.y) <= DM.BP.cm));
   }
+  const team = (G, o) => [o].concat(DM.allies(G, o));
+  // quanti stati può avere un'alleanza coi bot, e se ci stanno i gruppi di a e di b (tra giocatori veri non c'è limite)
+  DM.allyMax = G => G.players.filter((q, i) => live(G, i)).length >= BA.three ? 3 : 2;
+  DM.allyFits = (G, a, b) => { const U = new Set(team(G, a).concat(team(G, b))); return ![...U].some(o => bot(G, o)) || U.size <= DM.allyMax(G); };
+  const tooMany = G => DM.allyMax(G) === 3 ? 'l’alleanza sarebbe troppo grande (coi bot al massimo 3 stati)' : 'con meno di ' + BA.three + ' stati in gioco un’alleanza coi bot è solo in due';
   const betrayal = (G, o, b) => (G.ba ? G.ba.tr : []).filter(t => t.o === o && (b === undefined || t.b === b) && rn(G) - t.r < BA.betray).pop();
 
   // quanto conviene al bot b l'alleanza con a: { no } = il motivo del no; se no { s, why }: da 3 in su accetta subito, sotto chiede qualcosa
@@ -32,8 +38,9 @@
     if (DM.dipWar(G, a, b)) return { no: 'siete in guerra (prima fate la pace)' };
     const t = betrayal(G, a, b);
     if (t) return { no: 'lo hai tradito, e non si fida fino al giro ' + (t.r + BA.betray) };
-    if (DM.allies(G, b).length) return { no: 'è già alleato con ' + G.names[DM.allies(G, b)[0]] + ' (un bot ha un solo alleato)' };
-    if (DM.allies(G, a).length) return { no: 'hai già un alleato, e un bot si allea solo in due' };
+    if (!DM.allyFits(G, a, b)) return { no: tooMany(G) };
+    const ex = DM.allies(G, a).find(x => DM.dipWar(G, b, x));
+    if (ex !== undefined) return { no: 'è in guerra con ' + G.names[ex] + ', che è tuo alleato' };
     const W = wars(G, b), both = W.find(x => DM.dipWar(G, a, x)), p = ratio(G, a, b);
     if (p >= BA.big) return { no: 'sei troppo forte: ha paura di te' };
     let s = 0, why = '';
@@ -41,7 +48,7 @@
     else {
       if (p < BA.weak) return { no: 'sei troppo debole per dargli una mano' };
       const foe = W.sort((x, y) => ratio(G, y, x) - 1)[0];
-      const F = others(G, a, b).filter(x => near(G, b, x)).map(x => ({ x, p: ratio(G, x, b) })).sort((x, y) => y.p - x.p)[0];
+      const F = others(G, a, b, ...DM.allies(G, a), ...DM.allies(G, b)).filter(x => near(G, b, x)).map(x => ({ x, p: ratio(G, x, b) })).sort((x, y) => y.p - x.p)[0];
       if (foe !== undefined) { s = 2; why = 'è in guerra con ' + G.names[foe]; }
       if (F && F.p >= BA.fear) { s = F.p >= BA.terror ? 3 : 2; why = 'ha paura di ' + G.names[F.x] + ', che è molto più forte'; }
       if (!s) return { no: 'non gli serve un alleato (non avete nemici in comune e nessun vicino gli fa paura)' };
@@ -72,23 +79,35 @@
   const drop = (G, d) => { G.ba.deals = G.ba.deals.filter(z => z !== d); };
   const promised = (G, b, a) => (G.ba ? G.ba.deals : []).find(d => d.b === b && d.a !== a && d.end);
 
-  // la risposta a chi chiede (js/alliance.js, makeReq): undefined = non è Regni
-  DM.botAllyReply = function (G, b, r) {
-    if (!on(G)) return undefined;
-    const who = G.names[b] + ' 🤖 ', a = r.from;
+  // il bot b, che è già alleato con uno dei due, lascia entrare o nell'alleanza? '' = sì, se no il motivo
+  function veto(G, b, o) {
+    const t = betrayal(G, o, b);
+    return DM.dipWar(G, b, o) ? 'è in guerra con ' + G.names[o] : t ? 'non si fida di ' + G.names[o] + ', che lo ha tradito' : ratio(G, o, b) >= BA.big ? 'ha paura di ' + G.names[o] + ', che è troppo forte' : '';
+  }
+  // la risposta dei bot a chi chiede (js/alliance.js, makeReq): undefined = non è Regni, o decidono i giocatori veri (in r.to restano solo loro)
+  DM.botAllyReply = function (G, r) {
+    const B = r.to.filter(o => bot(G, o)), a = r.from, H = r.to.filter(o => !bot(G, o));
+    if (!on(G) || !B.length || !['ally', 'use', 'win'].includes(r.k)) return undefined;
+    const b = r.k === 'ally' ? r.b : B[0], who = G.names[b] + ' 🤖 ';
     if (r.k === 'use') return who + 'dice di no: presta i suoi edifici solo a un alleato.';
     if (r.k === 'win') {
-      if (r.to.some(o => !bot(G, o))) return undefined;
+      if (H.length) { r.to = H; return undefined; }   // i bot ci stanno: si chiede agli altri
       G.winners = [a].concat(DM.allies(G, a)).sort((x, y) => x - y);
       const m = DM.addNews(G, '🏆', 'Vince l’alleanza: ' + G.winners.map(o => G.names[o]).join(' e ') + '!');
       DM.endGame(G, a);
       return m;
     }
-    if (r.k !== 'ally') return undefined;
+    if (!DM.allyFits(G, a, b)) return 'Non si può: ' + tooMany(G) + '.';
+    for (const x of B) if (x !== b) { const no = veto(G, x, DM.allied(G, x, a) ? b : a); if (no) return G.names[x] + ' 🤖 non vuole: ' + no + '.'; }
+    if (!bot(G, b)) { r.to = H; return undefined; }
     const P = promised(G, b, a);
     if (P) return who + 'dice di no: sta aspettando i minerali di ' + G.names[P.a] + '.';
     const V = DM.botAllyView(G, b, a);
     if (V.no) return who + 'dice di no: ' + V.no + '.';
+    if (H.length) {   // c'è anche un giocatore vero: deve dire di sì lui
+      if (V.s < 3) return who + 'dice di no: per entrare in un’alleanza in tre deve convenirgli di più.';
+      r.to = H; return undefined;
+    }
     if (V.s >= 3) return join(G, a, b) + ' ' + who + 'accetta perché ' + V.why + '.';
     let d = DM.dealsOf(G, a).find(z => z.b === b);
     if (!d) {
@@ -101,9 +120,9 @@
   };
   function join(G, a, b) {
     const S = st(G);
-    S.deals = S.deals.filter(d => ![a, b].includes(d.a) && ![a, b].includes(d.b));
-    S.at[key(a, b)] = rn(G); delete S.bye[a]; delete S.bye[b];
+    [a, b].forEach(o => { S.at[o] = rn(G); delete S.bye[o]; });
     const m = DM.makeAlly(G, a, b);
+    DM.dealsTidy(G);
     DM.tidyReqs(G);
     return m;
   }
@@ -143,7 +162,7 @@
     d.got = Math.round((d.got + n) * 1000) / 1000;
     if (d.got + 1e-6 < d.q) return r + ' 🤝 Consegnati ' + DM.fmtQty(d.m, d.got) + ' su ' + DM.fmtQty(d.m, d.q) + ' (entro il giro ' + d.end + ').';
     const V = DM.botAllyView(G, d.b, d.a);   // ha ricevuto tutto: mantiene la parola (se nel frattempo non è successo niente di grave)
-    if (V.no && (DM.dipWar(G, d.a, d.b) || DM.allies(G, d.a).length || DM.allies(G, d.b).length)) { drop(G, d); return r; }
+    if (V.no && (DM.dipWar(G, d.a, d.b) || !DM.allyFits(G, d.a, d.b))) { drop(G, d); return r; }
     return r + ' ' + join(G, d.a, d.b);
   };
   // gli accordi che non valgono più
@@ -151,7 +170,7 @@
     if (!G.ba) return;
     G.ba.deals = G.ba.deals.filter(d => {
       if (!on(G) || !live(G, d.a) || !live(G, d.b) || DM.allied(G, d.a, d.b)) return false;
-      const why = DM.dipWar(G, d.a, d.b) ? 'siete in guerra' : DM.allies(G, d.b).length || DM.allies(G, d.a).length ? 'c’è già un’altra alleanza' : '';
+      const why = DM.dipWar(G, d.a, d.b) ? 'siete in guerra' : !DM.allyFits(G, d.a, d.b) ? tooMany(G) : '';
       if (!why && !d.end) return rn(G) - d.r < BA.offer && (d.k !== 'war' || (live(G, d.x) && DM.dipWar(G, d.b, d.x)));
       if (!why && rn(G) <= d.end) return true;
       if (d.end) DM.addNews(G, '⌛', 'L’accordo con ' + G.names[d.b] + ' è saltato: ' + (why || 'aveva ricevuto solo ' + DM.fmtQty(d.m, d.got) + ' su ' + nice(d.m, d.q)) + '.', [d.a]);
@@ -192,13 +211,14 @@
   DM.botDiplo = function (G, o) {
     const r = diplo0.apply(this, arguments);
     if (!on(G) || !bot(G, o) || !live(G, o)) return r;
-    const al = DM.allies(G, o)[0];
-    if (al !== undefined) { if (!endOfAll(G, o, al)) { help(G, o, al); goodbye(G, o, al); } } else propose(G, o);
+    const A = DM.allies(G, o);
+    if (!A.length) propose(G, o);
+    else if (!endOfAll(G, o, A)) { A.forEach(al => help(G, o, al)); goodbye(G, o, A); }
     return r;
   };
-  // restano solo due bot alleati: vincono insieme (se no la partita non finirebbe mai)
-  function endOfAll(G, o, al) {
-    if (!bot(G, al) || !DM.onlyAllies(G)) return false;
+  // restano solo bot alleati: vincono insieme (se no la partita non finirebbe mai)
+  function endOfAll(G, o, A) {
+    if (!A.every(al => bot(G, al)) || !DM.onlyAllies(G)) return false;
     DM.askWin(G, o);
     return true;
   }
@@ -219,21 +239,23 @@
     });
   }
   // non gli serve più: avvisa, e dopo 3 giri se ne va
-  const useful = (G, o, al) => ratio(G, al, o) < BA.big && (wars(G, o).length > 0 || wars(G, al).length > 0 || others(G, o, al).some(x => near(G, o, x) && ratio(G, x, o) >= BA.fear));
-  function goodbye(G, o, al) {
-    const S = st(G), at = S.at[key(o, al)];
-    if (at === undefined) S.at[key(o, al)] = rn(G);
-    if (DM.onlyAllies(G) || useful(G, o, al)) {
-      if (S.bye[o] !== undefined) { delete S.bye[o]; DM.addNews(G, '🤝', G.names[o] + ' 🤖 ci ha ripensato: resta alleato.', [al]); }
+  const useful = (G, o, A) => A.every(al => ratio(G, al, o) < BA.big) && (wars(G, o).length > 0 || A.some(al => wars(G, al).length > 0) || others(G, o, ...A).some(x => near(G, o, x) && ratio(G, x, o) >= BA.fear));
+  function goodbye(G, o, A) {
+    const S = st(G), at = S.at[o];
+    if (at === undefined) S.at[o] = rn(G);
+    if (DM.onlyAllies(G) || useful(G, o, A)) {
+      if (S.bye[o] !== undefined) { delete S.bye[o]; DM.addNews(G, '🤝', G.names[o] + ' 🤖 ci ha ripensato: resta alleato.', A); }
       return;
     }
     if (S.bye[o] !== undefined) {
       if (rn(G) < S.bye[o]) return;
-      S.out[key(o, al)] = rn(G);
+      A.forEach(al => { S.out[key(o, al)] = rn(G); });
+      delete S.at[o];
       DM.leaveAlliance(G, o, true);
     } else if (rn(G) - (at === undefined ? rn(G) : at) >= BA.stay) {
+      const big = A.find(al => ratio(G, al, o) >= BA.big);
       S.bye[o] = rn(G) + BA.bye;
-      DM.addNews(G, '👋', G.names[o] + ' 🤖 tra ' + giri(BA.bye) + ' lascia l’alleanza: ' + (ratio(G, al, o) >= BA.big ? 'sei diventato troppo forte.' : 'non avete più nemici.'), [al]);
+      DM.addNews(G, '👋', G.names[o] + ' 🤖 tra ' + giri(BA.bye) + ' lascia l’alleanza: ' + (big === undefined ? 'non avete più nemici.' : 'ha paura di ' + G.names[big] + ', che è diventato troppo forte.'), A);
     }
   }
   DM.botBye = (G, o) => G.ba && G.ba.bye[o] !== undefined && bot(G, o) ? G.ba.bye[o] : 0;
@@ -241,7 +263,7 @@
   function propose(G, o) {
     const S = st(G), W = wars(G, o), foe = W.find(x => ratio(G, o, x) < 1);
     if ((foe === undefined && !others(G, o).some(x => near(G, o, x) && ratio(G, x, o) >= BA.fear)) || promised(G, o) || DM.rand() >= BA.ask) return;
-    const C = others(G, o).filter(c => !DM.allies(G, c).length && !promised(G, c, o) && rn(G) - (S.ask[o + ':' + c] === undefined ? -99 : S.ask[o + ':' + c]) >= BA.askWait)
+    const C = others(G, o).filter(c => DM.allyFits(G, o, c) && !DM.allies(G, c).some(x => bot(G, x) && veto(G, x, o)) && !promised(G, c, o) && rn(G) - (S.ask[o + ':' + c] === undefined ? -99 : S.ask[o + ':' + c]) >= BA.askWait)
       .map(c => ({ c, V: DM.botAllyView(G, o, c) })).filter(z => !z.V.no).sort((p, q) => q.V.s - p.V.s || ratio(G, q.c, p.c) - 1);
     if (!C.length) return;
     const { c, V } = C[0];
@@ -255,6 +277,7 @@
     }
     const U = DM.botAllyView(G, c, o);
     if (U.no) return;
+    if (DM.allies(G, c).some(x => !bot(G, x))) { if (U.s >= 3) DM.askAlly(G, o, c); return; }   // c'è un giocatore vero: decide lui
     if (U.s >= 3) { join(G, o, c); return; }
     const q = 20000;   // tra bot: se è indeciso, soldi
     if (DM.moneyOf(G, o) >= q * 2) { pay(G, o, c, q); join(G, o, c); }
@@ -262,7 +285,7 @@
   const endTurn0 = DM.endTurn;
   DM.endTurn = function (G) { const r = endTurn0.apply(this, arguments); DM.dealsTidy(G); return r; };
 
-  DM.allyRules = () => 'Nella tua Capitale, sotto «Altro», chiedi l’alleanza anche a un bot. Dice di sì se avete un nemico in comune, o se un vicino molto più forte gli fa paura. Se è indeciso vuole qualcosa in cambio: soldi, che passano subito; oppure minerali, che porti con un Carro (o un’altra truppa che porta merci) in un suo edificio qualsiasi entro ' + BA.days + ' giri, anche in più viaggi; oppure che tu entri nella sua guerra. Ogni bot ha al massimo un alleato. Se qualcuno ti dichiara guerra, il tuo alleato entra in guerra con te entro 2 giri (se non è troppo debole) e manda truppe vicino alle tue città. Quando non gli conviene più avvisa, e se ne va dopo ' + BA.bye + ' giri. Se lo lasci mentre è in guerra, o gli dichiari guerra entro ' + BA.after + ' giri da quando sei uscito, è un tradimento: per ' + BA.betray + ' giri non si allea più con te e gli altri bot si fidano di meno.';
+  DM.allyRules = () => 'Nella tua Capitale, sotto «Altro», chiedi l’alleanza anche a un bot. Dice di sì se avete un nemico in comune, o se un vicino molto più forte gli fa paura. Se è indeciso vuole qualcosa in cambio: soldi, che passano subito; oppure minerali, che porti con un Carro (o un’altra truppa che porta merci) in un suo edificio qualsiasi entro ' + BA.days + ' giri, anche in più viaggi; oppure che tu entri nella sua guerra. Un’alleanza coi bot è in due; se in gioco ci sono almeno ' + BA.three + ' stati può arrivare a tre, e il terzo deve andare bene anche al bot che è già tuo alleato. Se qualcuno ti dichiara guerra, il tuo alleato entra in guerra con te entro 2 giri (se non è troppo debole) e manda truppe vicino alle tue città. Quando non gli conviene più avvisa, e se ne va dopo ' + BA.bye + ' giri. Se lo lasci mentre è in guerra, o gli dichiari guerra entro ' + BA.after + ' giri da quando sei uscito, è un tradimento: per ' + BA.betray + ' giri non si allea più con te e gli altri bot si fidano di meno.';
 
   // ---- le truppe: i nemici vicini alle città dell'alleato (js/bot.js manda qualche esercito) ----
   DM.botAidFoes = function (G, o, E) {
