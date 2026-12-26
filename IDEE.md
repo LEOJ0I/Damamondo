@@ -1771,6 +1771,9 @@ scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come 
   religioni nuove prendono nomi così. Se il nome lo scrive il giocatore resta il suo, con le lettere del popolo.
 - **L'alfabeto cambia a ogni partita**; dentro la partita no. Si vede sul cartello nello zoom, nel pannello della città e nel
   vocabolario («🗣️ La nostra lingua»), sempre vicino al nome normale. Pronuncia scritta («VÒR-ka-dag») e bottone 🔊.
+- **🔊 La voce** (26 dicembre, quella italiana sembrava strana): ogni stile lo legge una voce straniera del telefono, con le
+  parole scritte apposta per lei: dolce italiana, duro tedesca, cantato finlandese, antico spagnola, secco turca, misterioso
+  tedesca più bassa e lenta. Il tono cambia un po' da popolo a popolo. Se la voce manca resta l'italiana; il vocabolario dice quale usa.
 - **La lingua cambia ogni 50 giri circa** (da 40 a 60; il giocatore ha scelto 50 e non 10): un suono diventa un altro in
   tutte le parole insieme, e se in una città gli stranieri passano il 20% arriva una loro parola, di solito quella in cui sono
   bravi (Marinara: mare, nave, porto). Le città già fondate tengono il nome vecchio. Il vocabolario mostra il viaggio della parola.

@@ -152,11 +152,24 @@
     return `<svg class="lgs ${cls || ''}" viewBox="-1.5 -3 ${Math.max(10, x) + .5} 20" aria-hidden="true">${h}</svg>`;
   }
   const canSpeak = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
-  const speakBtn = (L, f, what) => canSpeak() ? `<button type="button" class="lgv" data-lgsay="${esc(DM.lgVoice(L, f))}" aria-label="Ascolta ${esc(what)}">🔊</button>` : '';
+  const speakBtn = (L, f, what) => canSpeak() ? `<button type="button" class="lgv" data-lgsay="${esc(f)}" data-lgk="${esc(L.k)}" data-lgs="${+L.s || 0}" aria-label="Ascolta ${esc(what)}">🔊</button>` : '';
+  const voices = () => { try { return (speechSynthesis.getVoices && speechSynthesis.getVoices()) || []; } catch (e) { return []; } };
+  if (canSpeak()) voices();   // (alcuni telefoni preparano l'elenco solo dopo la prima domanda)
+  // che voce userà: { v: la voce o null, lang: in che lingua scriverle le parole }
+  const voiceFor = L => { const V = voices(), T = DM.lgTongue(L), v = DM.lgBestVoice(V, T.lang); return v ? { v, lang: T.lang, T } : { v: DM.lgBestVoice(V, 'it'), lang: 'it', T }; };
+  const voiceNote = L => { if (!canSpeak() || !voices().length) return ''; const z = voiceFor(L); return `<p class="cno">🔊 ${z.lang === z.T.lang ? 'La legge la voce ' + z.T.name + ' del telefono' + (z.v ? ' (' + esc(z.v.name) + ')' : '') : 'Il telefono non ha la voce ' + z.T.name + ': la legge quella italiana'}.</p>`; };
+  let utter = null;   // (tenuta qui: certi telefoni si fermano a metà se sparisce)
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-lgsay]');
     if (!b || !canSpeak()) return;
-    try { const u = new SpeechSynthesisUtterance(b.dataset.lgsay); u.lang = 'it-IT'; u.rate = .8; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (err) { /* senza voce: resta la pronuncia scritta */ }
+    try {
+      const L = { k: b.dataset.lgk, s: +b.dataset.lgs }, z = voiceFor(L);
+      utter = new SpeechSynthesisUtterance(DM.lgVoice(L, b.dataset.lgsay, z.lang));
+      if (z.v) { utter.voice = z.v; utter.lang = z.v.lang; } else utter.lang = 'it-IT';
+      utter.rate = z.T.rate; utter.pitch = z.T.pitch;
+      if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+      speechSynthesis.speak(utter);
+    } catch (err) { /* senza voce: resta la pronuncia scritta */ }
   });
   // ⭐ le lingue tenute su questo telefono: [{ k, s, ch, n: nome del popolo }]
   const LGKEY = 'damamondo-lingue';
@@ -200,7 +213,7 @@
       `<div class="r">${lgWho === me ? (mine ? `<button type="button" data-lglock>${L.lk ? '🔓 Lasciala cambiare' : '🔒 Fermala'}</button>` : '') : ''}<button type="button" data-lgstar aria-pressed="${fav}">${fav ? '★ Tenuta' : '⭐ Tienila'}</button></div>` +
       (lgWho === me ? `<p class="cno">${L.lk ? 'L’Accademia della lingua tiene ferme parole e suoni.' : 'Una volta ogni ' + DM.LG.every + ' giri circa la lingua cambia: un suono diventa un altro in tutte le parole e, se in una tua città gli stranieri passano il ' + DM.LG.pct + '%, arriva una loro parola. Le città già fondate tengono il loro nome. Con 🔒 l’Accademia della lingua la ferma; con ⭐ la ritrovi nelle prossime partite.'}</p>` : '') +
       `<h3>✍️ Le lettere</h3><div class="lga">${DM.lgAlphabet(L).map(c => `<div>${lgSvg(L, c)}<b>${DM.lgLatin(c)}</b>${DM.lgHow(c) ? `<small>${DM.lgHow(c)}</small>` : ''}</div>`).join('')}</div>` +
-      `<h3>📖 Il vocabolario</h3>` + DM.LG_WORDS.map((g, i) => `<details class="lgw"${i < 2 ? ' open' : ''}><summary>${g[0]}</summary><ul>${g[1].map(word).join('')}</ul></details>`).join('') +
+      `<h3>📖 Il vocabolario</h3>` + voiceNote(L) + DM.LG_WORDS.map((g, i) => `<details class="lgw"${i < 2 ? ' open' : ''}><summary>${g[0]}</summary><ul>${g[1].map(word).join('')}</ul></details>`).join('') +
       (P.length > 1 ? `<h3>🤝 Le somiglianze</h3><ul class="lgk">${P.filter(i => i !== lgWho).map(i => { const n = DM.lgLike(L, DM.lgOf(G, i)); return `<li><i style="background:${pcol(i)}"></i>${esc(DM.cuName(G, i))}: ${n ? (n === 1 ? '1 parola si somiglia' : n + ' parole si somigliano') : 'nessuna parola si somiglia'}</li>`; }).join('')}</ul>` : '') +
       (know && (L.ch || []).length ? `<h3>🔄 Com’è cambiata</h3><ul class="lgk">${L.ch.map(c => `<li>${c.r ? 'Giro ' + c.r : 'Prima di questa partita'}: ${esc(DM.lgChangeText(c))}</li>`).join('')}</ul>` : '');
     $('lingua').hidden = false; if (DM.announce.hush) DM.announce.hush();
