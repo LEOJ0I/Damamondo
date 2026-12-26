@@ -5,7 +5,7 @@
 //    e le torri (più vita) agli angoli e accanto alle porte. Intorno alle mura 2 cm senza boschi.
 //  - Il terreno della città viene anche lui dal numero: in pianura, su una collina,
 //    col fiume accanto (da un lato l'acqua protegge le mura) o con la palude intorno (da alcuni lati ci si avvicina piano).
-//  - Chi difende ha meno punti (il 60%), le mura gratis e si schiera dentro le mura; esce solo dalle porte.
+//  - Chi difende ha meno punti (il 70%, 55% o 50%: piccola, media, grande), le mura gratis e si schiera dentro le mura; esce solo dalle porte.
 //  - Chi attacca sceglie un lato: la sua zona è una striscia di 3 cm a 6, 9 o 12 cm dalle mura. Con «La città è già circondata»
 //    ha tutti e quattro i lati, ma l'80% dei punti. Tutti e due comprano tutte le truppe (anche le macchine e l'Ariete).
 //  - Dentro le mura le truppe di terra vanno alla velocità della pianura (le strade), anche nella città sulla collina.
@@ -19,10 +19,10 @@
   // r: raggio delle mura; gates: porte; dist: quanto è lontana dalle mura la zona di chi attacca; hp: la vita della città
   DM.SIEGE = {
     piccola: { r: 4.5, gates: 2, dist: 6, rounds: 30, hp: 30000, def: .7 },
-    media: { r: 7.5, gates: 3, dist: 9, rounds: 40, hp: 50000, def: .6 },
-    grande: { r: 11.5, gates: 4, dist: 12, rounds: 50, hp: 80000, def: .6 }
+    media: { r: 7.5, gates: 3, dist: 9, rounds: 40, hp: 50000, def: .55 },
+    grande: { r: 11.5, gates: 4, dist: 12, rounds: 50, hp: 80000, def: .5 }
   };
-  DM.SIEGE_DEF = .6;      // i punti di chi difende (se la grandezza non dice altro: nella piccola il 70%, perché le mura sono vicine)
+  DM.SIEGE_DEF = .6;      // i punti di chi difende se la grandezza non dice altro (nella piccola di più, perché le mura sono vicine; media e grande scese il 26 dicembre da 60%: vinceva troppo chi difende)
   DM.siegeAttMul = ring => ring ? DM.SIEGE_RING : 1;   // (il terreno non dà più punti: solo i giri, dove ci si avvicina piano)
   DM.SIEGE_GROUND_DEF = { pianura: .1 };   // in pianura le mura si raggiungono da tutti i lati: chi difende ha il 10% di punti in più
   DM.siegeDef = (k, g) => ((DM.SIEGE[k] && DM.SIEGE[k].def) || DM.SIEGE_DEF) + ((g && DM.SIEGE_GROUND_DEF[g]) || 0);
@@ -709,7 +709,7 @@
       art('Una truppa a piedi di chi attacca, fuori dalle mura entro ' + DM.fmtCm(DM.SIEGE_LADDER_R) + ' cm da un pezzo di muro (non una porta né una torre), appoggia la scala e sale con «🪜 Scala»: prende la mossa e lo sparo del turno. Su ogni pezzo di muro sta una scala. Sulla scala è scoperta: chi difende la colpisce in pieno, anche corpo a corpo. Dal turno dopo scavalca le mura muovendosi dentro la città, oppure combatte da lassù chi sta dentro (il muro non lo ripara più). Se il pezzo di muro crolla, la scala cade e la truppa resta lì.', 'Le scale') +
       art('Solo chi attacca compra la <b>Torre d’assedio</b> (' + DM.SIEGE_WT.pts + ' punti): lenta come l’Ariete, vita ' + n(DM.MODE_TABLES.medioevo.T.TROOPS.W.hp) + ', non combatte e porta ' + DM.SIEGE_WT.seats + ' truppe a piedi (salgono entro 1 cm, come sui Carri). Quando tocca le mura nemiche (il suo cerchio arriva a ' + DM.fmtCm(DM.SIEGE_WT.reach) + ' cm dal muro), chi scende salta dall’altra parte, dentro la città: per quel turno non si muove più, ma può combattere. Lontano dalle mura si scende come da ogni veicolo.', 'La torre d’assedio') +
       art('Nella Polvere da sparo chi attacca può comprare il <b>Petardiere</b> (' + DM.SIEGE_PETARD.pts + ' punti, vita ' + n(DM.MODE_TABLES.polvere.T.TROOPS.D.hp) + ', a piedi come il Moschettiere, non spara). Quando è entro ' + DM.fmtCm(DM.SIEGE_PETARD.r) + ' cm da una porta, con «💥 Petardo» ci attacca il petardo: prende la mossa e lo sparo del turno (su ogni porta un petardo). Se chi difende uccide il Petardiere nel suo turno, il petardo non scoppia. Se no, all’inizio del turno dopo di chi attacca si accende la miccia, e alla fine di quel turno la porta salta (distrutta in un colpo solo): ogni truppa entro ' + String(DM.SIEGE_PETARD.blast).replace('.', ',') + ' cm dalla porta, di tutti e due, prende ' + DM.SIEGE_PETARD.dmg + ' di danno. Il petardo non serve contro il muro: lì ci sono i Cannoni.', 'Il petardo') +
-      art('Chi difende ha meno punti (' + 'il ' + pc(DM.siegeDef('piccola')) + ' nella piccola, il ' + pc(DM.siegeDef('media')) + ' nella media e nella grande; in pianura il ' + Math.round(DM.SIEGE_GROUND_DEF.pianura * 100) + '% in più, perché si arriva alle mura da tutti i lati) e si schiera per primo, dentro le mura. Chi attacca si schiera dopo, in una striscia di 3 cm lontana dalle mura ' + Object.keys(Z).map(k => Z[k].dist).join(', ').replace(/, (\d+)$/, ' o $1') + ' cm (piccola, media, grande): la prima truppa che mette decide il lato, e le altre vanno nella stessa striscia (se le toglie tutte, può cambiare lato).', 'Lo schieramento') +
+      art('Chi difende ha meno punti (' + 'il ' + pc(DM.siegeDef('piccola')) + ' nella piccola, il ' + pc(DM.siegeDef('media')) + ' nella media, il ' + pc(DM.siegeDef('grande')) + ' nella grande; in pianura il ' + Math.round(DM.SIEGE_GROUND_DEF.pianura * 100) + '% in più, perché si arriva alle mura da tutti i lati) e si schiera per primo, dentro le mura. Chi attacca si schiera dopo, in una striscia di 3 cm lontana dalle mura ' + Object.keys(Z).map(k => Z[k].dist).join(', ').replace(/, (\d+)$/, ' o $1') + ' cm (piccola, media, grande): la prima truppa che mette decide il lato, e le altre vanno nella stessa striscia (se le toglie tutte, può cambiare lato).', 'Lo schieramento') +
       art('Con «La città è già circondata» (in Nuova partita) chi attacca si schiera su tutti e quattro i lati, ma ha l’' + pc(DM.SIEGE_RING) + ' dei punti.', 'La città già circondata') +
       art('Tutti e due comprano tutte le truppe della propria epoca, anche le macchine da guerra (la Catapulta, il Trabucco, il Cannone) e, nel Medioevo, l’Ariete: le macchine di chi difende tirano da dentro le mura contro quelle di chi attacca. Niente navi. Nel negozio si vedono i punti di tutti e due e il perché.', 'Il negozio') +
       art('Dentro le mura ci sono le strade: le truppe di terra (di chi difende e di chi attacca, una volta entrato) vanno alla velocità della Pianura, anche nella città sulla collina.', 'Le strade della città') +

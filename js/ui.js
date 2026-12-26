@@ -522,7 +522,7 @@
     const g = ui.group, ready = g.some(u => !u.s && T[u.t].dmg > 0), moves = g.some(u => !u.zz && (!u.m || DM.movesLeft(G, u) > 0));
     return `<b>👥 Gruppo: ${g.length} ${g.length === 1 ? 'truppa' : 'truppe'}</b> <small>(${DM.composition(g)})</small>` +
       row(btn('gnear', '➕ Quelle vicine') + btn('gsame', '➕ Stesso tipo') + btn('gshoot', ui.gshoot ? '✕ Annulla sparo' : '🎯 Sparano tutte', '', ui.gshoot ? 'on' : ready ? 'go' : 'dim') + btn('gend', '✕ Deseleziona')) +
-      `<small>${ui.gshoot ? 'Tocca il bersaglio nemico: sparano tutte quelle che ci arrivano (ognuna conta uno sparo).' : (moves ? 'Tocca un punto della mappa: tutto il gruppo ci va tenendo la formazione (ognuna conta una mossa). ' : 'Le truppe del gruppo hanno già finito le mosse. ') + 'Tocca una tua truppa per aggiungerla o toglierla. «➕ Quelle vicine»: le tue truppe entro ' + DM.GROUP_NEAR + ' cm; «➕ Stesso tipo»: dello stesso tipo entro ' + DM.GROUP_SAME + ' cm.'}</small>`;
+      `<small>${ui.gshoot ? 'Tocca il bersaglio nemico: sparano tutte quelle che ci arrivano (ognuna conta uno sparo).' : (moves ? 'Tocca un punto della mappa: tutto il gruppo ci va tenendo la formazione (ognuna conta una mossa; a blocchi, con una mossa sola, chi carica corpo a corpo e chi è lontano dai nemici). ' : 'Le truppe del gruppo hanno già finito le mosse. ') + 'Tocca una tua truppa per aggiungerla o toglierla. «➕ Quelle vicine»: le tue truppe entro ' + DM.GROUP_NEAR + ' cm; «➕ Stesso tipo»: dello stesso tipo entro ' + DM.GROUP_SAME + ' cm.'}</small>`;
   }
   function groupTap(x, y) {
     const g = ui.group;

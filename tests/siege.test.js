@@ -90,7 +90,7 @@ test('Assedio: i punti, chi schiera per primo, il negozio (tutte le truppe per t
   let G = sgame('medioevo', 'media', 10);   // 10: una città in pianura
   const S = G.bat.siege;
   assert.deepEqual([G.players[S.att].pts, G.players[S.def].pts], [100, Math.round(100 * DM.siegeDef('media', 'pianura'))]);
-  assert.equal(G.players[S.def].pts, 70, 'in pianura chi difende ha il 10% in più (60% + 10%)');
+  assert.equal(G.players[S.def].pts, 65, 'in pianura chi difende ha il 10% in più (55% + 10%)');
   assert.equal(G.p, S.def, 'prima chi difende');
   assert.deepEqual(G.bat.water, [], 'niente navi');
   assert.ok(DM.battleKeys(G, S.def).includes('P') && DM.battleKeys(G, S.def).includes('Q'), 'anche chi difende compra Trabucco e Ariete');
@@ -100,7 +100,7 @@ test('Assedio: i punti, chi schiera per primo, il negozio (tutte le truppe per t
   assert.doesNotMatch(DM.battleBuy(G, 'Q'), /non c’è/);
   assert.equal(G.players[S.def].pts, p0 - DM.battlePrice('Q'));
   // nel negozio: i punti di tutti e due, con il perché
-  assert.match(DM.siegePointsText(G, S.def), /Chi attacca: <b>100 punti<\/b> · 🏰 Chi difende \(tu\): <b>70 punti<\/b> \(il 70% di 100, perché ha le mura; il 10% in più perché la città è in pianura\)/);
+  assert.match(DM.siegePointsText(G, S.def), /Chi attacca: <b>100 punti<\/b> · 🏰 Chi difende \(tu\): <b>65 punti<\/b> \(il 65% di 100, perché ha le mura; il 10% in più perché la città è in pianura\)/);
   G = sgame('medioevo', 'media', 10, true);
   assert.equal(G.players[G.bat.siege.att].pts, Math.round(100 * DM.SIEGE_RING), 'città circondata: meno punti');
   G = sgame('medioevo', 'media', 4, true);   // 4: sulla collina (il terreno non dà punti in più), e già circondata

@@ -49,13 +49,23 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 1. DA DECIDERE: il fiume va ancora troppo all'attacco (26-7: togliere i giri non è servito, chi attacca vince presto);
    la pianura ora va un po' alla difesa (forse +5% invece di +10%).
 
+- FATTO (26 dicembre, deciso insieme): 🥾 la marcia in Battaglia. Se non si vedono nemici entro 6 cm si muove a blocchi di 10 con una
+  mossa sola anche chi tira da lontano (non le macchine, non nell'Assedio, non nelle Battaglie storiche). Partite medie tra bot:
+  moderno da 49 a 36 giri, Polvere da sparo da 80 a 66 (a tempo scaduto 4 su 12, prima quasi tutte).
+- FATTO (26 dicembre, deciso insieme): nell'Assedio chi difende ha il 55% nella media e il 50% nella grande (prima 60%; piccola 70%).
+  Media, nelle tre epoche: attacco 30, difesa 41 (prima 23-49); l'Antichità resta difficile per chi attacca (6-18).
+  Grande: ancora attacco 1, difesa 23, ma 22 su 24 finiscono per tempo scaduto, spesso con chi attacca in grande vantaggio.
+  Provato con 75 giri invece di 50: 5-13. La marcia nell'Assedio non serve (6-12). DA DECIDERE i giri della grande.
+- DECISO (26 dicembre): l'Assedio si fa anche nel moderno (il motore regge già: 14-10 nella media). Le truppe di Regni (Fante
+  anticarro, Medico, Lanciarazzi, Contraerea...) arrivano quando esce Regni. La cavalleria resta com'è (al giocatore piace e la usa).
+  Gli eserciti pronti si rimettono più avanti, con le battaglie storiche.
 - FATTO (26 dicembre, deciso insieme): il bilanciamento di Battaglia.
   - Catapulta, Trabucco e Cannone: al massimo una ogni 50 punti (1 piccola, 2 media, 4 grande); sulle colline niente gittata
     doppia. Prima 4 macchine vincevano 9 volte su 10. Non vale nell'Assedio e nelle Battaglie storiche.
   - I bot Normale e Difficile si radunano fuori tiro e caricano insieme (il Facile no): battono i bot di prima circa 6 volte
     su 10, nel Medioevo 8.
   - La cavalleria fa danno doppio a chi tira da lontano e alle macchine (anche nell'Assedio, non contro il quadrato). Resta debole:
-    un esercito con metà dei punti in cavalleria perde quasi sempre (2 punti invece di 3-4 non bastano). DA RIPENSARE.
+    un esercito con metà dei punti in cavalleria perde quasi sempre (2 punti invece di 3-4 non bastano). (26 dicembre: resta così.)
   - No al limite degli Elicotteri e no a più punti per chi difende. Nell'Assedio chi attacca non ha punti extra oltre a quelli
     (controllato: 50 contro 35 nella piccola, 40 a chi difende in pianura).
 - FATTO (26 dicembre, idea del giocatore): 🛣️ «Sposta lungo le strade» è un pannello suo: «Manda da qui» o «Porta qui» (anche

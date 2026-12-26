@@ -3147,6 +3147,23 @@ test('🧪 👑 Regni: 🤝 le alleanze coi bot: chiede qualcosa in cambio, si a
   assert.deepEqual(errs, []);
   await ctx.close();
 });
+test('🧪 Battaglia: 🥾 la marcia, 20 Moschettieri lontani dai nemici si muovono con 2 mosse', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ mode: 'polvere', bat: 'media', sz: 60 }, 5); DM.setPlayers(G, 2); DM.battleSetup(G, 'media'); G.bat.dep = false; G.units.length = 0; G.p = 0; G.moved = 0;
+    window.us = []; for (let i = 0; i < 20; i++) us.push(DM.addUnit(G, 'S', 0, 12 + (i % 5) * .8, 19 + Math.floor(i / 5) * .8)); DM.addUnit(G, 'S', 1, 50, 20);
+    DM.playGame(G, null); DM.ui.group = us.slice(); DM.redraw();
+  });
+  const at = await p.evaluate(() => { const v = document.getElementById('vp'), c = document.getElementById('c'), Z = DM.ui.Z; v.scrollLeft = c.offsetLeft + 14 * Z - v.clientWidth / 2; v.scrollTop = c.offsetTop + 20 * Z - v.clientHeight * .4; return Z; });
+  await p.waitForTimeout(300); const b = await p.locator('#c').boundingBox(); await p.touchscreen.tap(b.x + 14.8 * at, b.y + 20.2 * at); await p.waitForTimeout(500);
+  assert.match(await p.locator('#info').innerText(), /20 truppe del gruppo si muovono insieme[\s\S]*Marcia: 20 truppe vicine si muovono con 2 mosse/); assert.equal(await p.evaluate(() => DM.game.moved), 2);
+  await shot('marcia', p); assert.deepEqual(errs, []);
+  await ctx.close();
+});
 test('strade con tanti edifici: filtri, Miniere colorate come al Banco, si manda e si porta qui (anche da tutte)', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
@@ -3232,6 +3249,7 @@ test('🧪 👑 Regni: ❤️ la vita di ogni nave di un esercito nemico, prima 
     const add = (t, o, g, x, y, hp) => { const u = { id: 9000 + G.units.length, t, o, x, y, px: x, py: y, hp, g, an: g ? 1 : 0, m: false, s: false, carried: 0 }; G.units.push(u); return u; };
     [3500, 2100, 400, 3500, 3500].forEach(h => add('N', 1, 77, c[0], c[1], h)); [1, 2, 3].forEach(() => add('v', 0, 11, c[0] + 2, c[1], 1500));
     DM.playGame(G, null); DM.ui.sel = G.units[0]; DM.redraw(); window.at = c;
+    const v = document.getElementById('vp'), Z = DM.ui.Z, cv = document.getElementById('c'); v.scrollLeft = cv.offsetLeft + c[0] * Z - v.clientWidth / 2; v.scrollTop = cv.offsetTop + c[1] * Z - v.clientHeight * .4; DM.redraw();   // le navi in vista (il fumetto si nasconde se sono fuori dallo schermo)
   });
   await p.evaluate(() => { const x = document.getElementById('cardPop'); if (x) x.hidden = true; });
   const b = await p.locator('#bubble').innerText();

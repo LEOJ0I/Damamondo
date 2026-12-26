@@ -418,11 +418,12 @@ test('Battaglia: «Schiera da solo» mette la riserva nella zona di partenza (da
 });
 
 // 🧪 la carica: chi combatte corpo a corpo, vicino, si muove a blocchi da 10 con una mossa sola
-test('la carica: 10 Fanti vicini con una mossa, i Balestrieri ognuno la sua; si annulla tutto; non nell’Assedio', () => {
+test('la carica: 10 Fanti vicini con una mossa, i Balestrieri col nemico vicino ognuno la sua; si annulla tutto; non nell’Assedio', () => {
   const G = DM.newGame({ mode: 'medioevo', bat: 'piccola', sz: 30 }, 5); DM.setPlayers(G, 2); DM.battleSetup(G, 'piccola');
   G.bat.dep = false; G.units.length = 0; G.p = 0; G.moved = 0;
   const us = [];
   for (let i = 0; i < 14; i++) us.push(DM.addUnit(G, i < 2 ? 'F' : i < 4 ? 'K' : 'S', 0, 8 + (i % 4) * .8, 8 + Math.floor(i / 4) * .8));
+  DM.addUnit(G, 'S', 1, 10, 4);   // un nemico che si vede, a meno di 6 cm
   const x0 = us.map(u => [u.x, u.y]);
   const r = DM.groupMove(G, us, 13, 9.2);
   assert.match(r.msg, /Carica: 12 truppe/);
@@ -437,6 +438,19 @@ test('la carica: 10 Fanti vicini con una mossa, i Balestrieri ognuno la sua; si 
   assert.deepEqual(DM.chargeChunks(G, [us[5]], 13, 9), []);
   G.bat.siege = { att: 0, def: 1 };
   assert.equal(DM.chargeOk(G, us[5]), false);
+});
+
+// 🧪 la marcia: lontano dai nemici si muove a blocchi anche chi tira da lontano (non le macchine, non nelle Battaglie storiche)
+test('la marcia: lontano dai nemici 10 Moschettieri con una mossa; col nemico vicino, nell’Assedio e nelle storiche no', () => {
+  const G = DM.newGame({ mode: 'polvere', bat: 'piccola', sz: 30 }, 5); DM.setPlayers(G, 2); DM.battleSetup(G, 'piccola');
+  G.bat.dep = false; G.units.length = 0; G.p = 0; G.moved = 0;
+  const us = []; for (let i = 0; i < 12; i++) us.push(DM.addUnit(G, i ? 'S' : 'P', 0, 8 + (i % 4) * .8, 8 + Math.floor(i / 4) * .8));
+  const e = DM.addUnit(G, 'S', 1, 25, 8), r = DM.groupMove(G, us, 11, 9);
+  assert.match(r.msg, /Marcia: 10 truppe vicine si muovono con 1 mossa sola/); assert.equal(G.moved, 3, 'un blocco da 10, un Moschettiere e il Cannone');
+  assert.equal(DM.chargeOk(G, us[0]), false, 'il Cannone va da solo');
+  e.x = us[5].x + 5; e.y = us[5].y; assert.equal(DM.hiddenFrom(G, e, 0), false); assert.equal(DM.chargeOk(G, us[5]), false);
+  e.x = 25; assert.equal(DM.chargeOk(G, us[5]), true); G.bat.hist = 'x'; assert.equal(DM.marchOk(G, us[5]), false); delete G.bat.hist;
+  G.bat.siege = { att: 0, def: 1 }; assert.equal(DM.chargeOk(G, us[5]), false);
 });
 
 test('Battaglia: una macchina da guerra ogni 50 punti, contando campo e riserva (non nell’Assedio)', () => {
