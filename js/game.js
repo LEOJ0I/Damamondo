@@ -127,8 +127,9 @@
     const q = G.players[o];
     q.out = true; q.noCap = false;
     G.units = G.units.filter(u => u.o !== o);
+    const gone = new Set(G.sites.filter(s => s.o === o).map(s => s.id));
     G.sites = G.sites.filter(s => s.o !== o);
-    G.roads = G.roads.filter(r => r.o !== o);
+    G.roads = G.roads.filter(r => r.o !== o && !gone.has(r.a) && !gone.has(r.b));   // (quelle tra due edifici conquistati sono già del vincitore)
     const left = G.players.map((z, i) => i).filter(i => !G.players[i].out);
     if (left.length === 1) DM.endGame(G, left[0]);
     return ' ' + G.names[o] + ' ha perso!' + (left.length === 1 ? ' Vince ' + G.names[left[0]] + '!' : '');

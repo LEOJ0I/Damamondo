@@ -142,6 +142,7 @@
           if (sa.vsAir && ta.kind === 'air') d = d * sa.vsAir;        // Medioevo: il Balestriere contro il Drago
           if (sa.vsSea && ta.kind === 'sea') d = d * sa.vsSea;        // Polvere da sparo: il Vascello di linea contro le navi
           if (DM.hitMul) d = Math.round(d * DM.hitMul(G, q.v, t));     // Regni: Sottomarino contro le navi, Corvetta contro i Sottomarini, Corazzata e Bombardieri
+          if (DM.cavMul && !(sa.cav && sq)) d = d * DM.cavMul(G, q.v, t);   // Battaglia e Assedio: la cavalleria contro chi tira da lontano e le macchine (non contro il quadrato)
           if (sa.cav && sq) d = Math.round(d / 2);                    // Polvere da sparo: il quadrato contro gli Ussari
           if (behind(q.v, t.x, t.y)) { d = halfWall(d); walled = true; }   // al riparo dietro le mura
           return d;

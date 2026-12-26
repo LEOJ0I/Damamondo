@@ -49,6 +49,21 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 1. DA DECIDERE: il fiume va ancora troppo all'attacco (26-7: togliere i giri non è servito, chi attacca vince presto);
    la pianura ora va un po' alla difesa (forse +5% invece di +10%).
 
+- FATTO (26 dicembre, deciso insieme): il bilanciamento di Battaglia.
+  - Catapulta, Trabucco e Cannone: al massimo una ogni 50 punti (1 piccola, 2 media, 4 grande); sulle colline niente gittata
+    doppia. Prima 4 macchine vincevano 9 volte su 10. Non vale nell'Assedio e nelle Battaglie storiche.
+  - I bot Normale e Difficile si radunano fuori tiro e caricano insieme (il Facile no): battono i bot di prima circa 6 volte
+    su 10, nel Medioevo 8.
+  - La cavalleria fa danno doppio a chi tira da lontano e alle macchine (anche nell'Assedio, non contro il quadrato). Resta debole:
+    un esercito con metà dei punti in cavalleria perde quasi sempre (2 punti invece di 3-4 non bastano). DA RIPENSARE.
+  - No al limite degli Elicotteri e no a più punti per chi difende. Nell'Assedio chi attacca non ha punti extra oltre a quelli
+    (controllato: 50 contro 35 nella piccola, 40 a chi difende in pianura).
+- FATTO (26 dicembre): le strade conquistate restano, in tutte le modalità con le strade. La strada è di chi ha tutti e due gli
+  edifici; se sono di due giocatori è grigia e non la usa nessuno. Sparisce solo con l'edificio o il ponte distrutto.
+- FATTO (26 dicembre): Caccia ed Elicotteri nell'hangar della Portaerei si riparano del 10% a giro, come in un Aeroporto.
+- FATTO (26 dicembre, idea del giocatore): il Lanciarazzi multiplo mostra la gittata come un mortaio: due cerchi, e quello in mezzo
+  (sotto 1,5 cm) è dove non può sparare. Si vede appena lo scegli e, più marcato, quando premi Spara; anche dentro l'assedio.
+- FATTO (26 dicembre): le mezze tonnellate delle Miniere di Regni si leggono in kg («400 kg», prima «0 t»).
 - NUOVO: Battaglia, chi tira da lontano e chi vola vince troppo (bot contro bot: il Difensivo vince quasi sempre,
   l'Assalto perde quasi sempre, l'Assalto aereo di Damamondo 18-0). Capire se è il bot (attacca a ondate?) o le regole,
   prima di rimettere gli eserciti pronti.
@@ -345,7 +360,8 @@ Le guerre (deciso il 16 dicembre, prima nel 🧪 Laboratorio, nel normale e nel 
   - Accetta la pace dopo almeno 4 giri di guerra se sta perdendo (forza sotto 0,8), se combatte con più stati (sotto 1,1)
     o se la guerra dura da 12 giri e non è molto più forte (sotto 1,5). Se dice di no spiega il perché.
   - Quando perde di brutto (sotto la metà) la pace la propone lui. Dopo la pace non ti attacca per 10 giri.
-  - Alleanze coi bot ancora no.
+  - Alleanze coi bot ancora no. (26 dicembre: il giocatore ha cercato come proporle; proposto di farle in Regni, con bot che
+    accettano solo se conviene, per esempio con un nemico in comune. DA DECIDERE.)
 - Una guerra comincia con la dichiarazione e finisce quando uno viene eliminato o con la pace (o un'alleanza).
 - I nomi: il gioco mette subito un nome (alla guerra, alla pace, all'alleanza, per esempio con le città: «La guerra di
   Porto Ventoso», «La pace di Altavalle», «Il patto di Altavalle»); chi ha vinto (o chi ha firmato) può cambiarlo quando
@@ -1778,6 +1794,9 @@ scenari tengono la loro mappa; i biomi vanno bene così e si mettono sopra come 
   religioni nuove prendono nomi così. Se il nome lo scrive il giocatore resta il suo, con le lettere del popolo.
 - Dal 26 dicembre anche i **popoli** («Skold» = mare; mai una fine all'italiana: deciso dal giocatore), i **personaggi** («il
   fornaio Kelun») e gli **eroi di guerra** (nome e cognome; sui mezzi una parola: «Skar»). Le partite già cominciate non cambiano.
+- **✏️ Il nome delle truppe** (idea del giocatore, FATTO il 26 dicembre): si cambia nome a eroi, Veterani ed Élite, ma **solo se non sono
+  persone** (navi, mezzi, macchine, aerei, animali), nel proprio turno: tocchi la truppa e premi ✏️ Nome. Gli eroi lo cambiano anche nella Storia;
+  un Veterano che poi diventa eroe tiene il nome che gli hai dato.
 - **⌨️ Le tue lettere** (idea del giocatore): dove si dà un nome (popolo, città, stato, dinastia, religione, guerre) si può aprire la
   tastiera con le lettere del proprio popolo. Il nome si salva con le lettere nostre, così lo leggono tutti.
 - **L'alfabeto cambia a ogni partita**; dentro la partita no. Si vede sul cartello nello zoom, nel pannello della città e nel

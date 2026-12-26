@@ -108,7 +108,7 @@
       b: 'vita ' + n(t.hp) + ' · ' + t.dmg + ' su 3 truppe, ' + n(t.dmg * t.siege) + ' a edifici, mura e ponti · nasce nell’Aeroporto',
       v: 'vita ' + n(t.hp) + ' · ' + n(t.dmg) + ' di danno, ' + n(t.dmg * (t.vs || {}).U) + ' contro i Sottomarini · li vede entro ' + String(t.sonar).replace('.', ',') + ' cm anche nel Mare profondo · veloce',
       q: 'vita ' + n(t.hp) + ' · ' + n(t.dmg) + ' di danno, ' + n(t.dmg * t.siege) + ' a città, mura e ponti · gittata 4 · lenta · prende il doppio dai Bombardieri',
-      p: 'vita ' + n(t.hp) + ' · ' + n(t.dmg) + ' di danno · hangar per ' + (t.hangar || {}).J + ' Caccia e ' + (t.hangar || {}).E + ' Elicotteri, che decollano e atterrano anche in mare · se affonda, affondano anche loro'
+      p: 'vita ' + n(t.hp) + ' · ' + n(t.dmg) + ' di danno · hangar per ' + (t.hangar || {}).J + ' Caccia e ' + (t.hangar || {}).E + ' Elicotteri, che decollano e atterrano anche in mare e lì dentro si riparano del 10% a giro · se affonda, affondano anche loro'
     }[k];
   };
 

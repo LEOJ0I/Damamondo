@@ -123,6 +123,7 @@
   // una quantità con la sua unità: i kg dalla tonnellata in su si scrivono «1 t e 200 kg» (4.000 kg = «4 t»)
   DM.fmtQty = (m, q) => {
     const u = DM.unitOf(m), f = DM.fmtN || (v => String(v));
+    if (u === 't' && Math.abs(q - Math.round(q)) > .0005) return DM.fmtQty('ferro', Math.round(q * 1000));   // 👑 Regni: le miniere danno anche pezzi di tonnellata (0,4 t = «400 kg»; prima si leggeva «0 t»)
     if (u !== 'kg' || q < 1000) return f(q) + ' ' + u;
     const t = Math.floor(q / 1000 + 1e-9), k = Math.round(q - t * 1000);
     return f(t) + ' t' + (k ? ' e ' + f(k) + ' kg' : '');

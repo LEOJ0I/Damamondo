@@ -408,9 +408,9 @@ test('Battaglia: i giri si scelgono (Pochi, Normali, Tanti, Senza limite); senza
 
 test('Battaglia: «Schiera da solo» mette la riserva nella zona di partenza (davanti chi combatte, dietro le macchine)', () => {
   const G = bgame('medioevo', 'media');
-  [['P', 4], ['M', 6], ['F', 15], ['S', 20]].forEach(([t, n]) => { for (let i = 0; i < n; i++) DM.battleBuy(G, t); });   // (il Balestriere costa 2)
-  assert.match(DM.battleAutoDeploy(G), /45 truppe schierate/);
-  assert.equal(G.units.filter(u => u.o === 0).length, 45);
+  [['P', 4], ['M', 6], ['F', 15], ['S', 20]].forEach(([t, n]) => { for (let i = 0; i < n; i++) DM.battleBuy(G, t); });   // (il Balestriere costa 2; dei 4 Trabucchi se ne comprano 2: uno ogni 50 punti)
+  assert.match(DM.battleAutoDeploy(G), /43 truppe schierate/);
+  assert.equal(G.units.filter(u => u.o === 0).length, 43);
   assert.ok(G.units.every(u => DM.inBattleZone(G, 0, u.x, u.y)), 'tutte nella zona di partenza');
   const avg = t => { const L = G.units.filter(u => u.t === t); return L.reduce((s, u) => s + u.x, 0) / L.length; };
   assert.ok(avg('S') > avg('P'), 'i Fanti davanti ai Trabucchi');
@@ -437,4 +437,57 @@ test('la carica: 10 Fanti vicini con una mossa, i Balestrieri ognuno la sua; si 
   assert.deepEqual(DM.chargeChunks(G, [us[5]], 13, 9), []);
   G.bat.siege = { att: 0, def: 1 };
   assert.equal(DM.chargeOk(G, us[5]), false);
+});
+
+test('Battaglia: una macchina da guerra ogni 50 punti, contando campo e riserva (non nell’Assedio)', () => {
+  for (const [mode, k, n] of [['antica', 'piccola', 1], ['medioevo', 'media', 2], ['polvere', 'grande', 4]]) {
+    const G = bgame(mode, k);
+    for (let i = 0; i < n; i++) assert.equal(DM.battleBuyError(G, 'P'), '', mode + ' ' + i), DM.battleBuy(G, 'P');
+    assert.match(DM.battleBuyError(G, 'P'), new RegExp('al massimo ' + n + (n === 1 ? ' macchina' : ' macchine')));
+    const [x, y] = spot(G, 'P'); DM.addUnit(G, 'P', 0, x, y); G.players[0].res.P--;   // una dalla riserva al campo: conta lo stesso
+    assert.match(DM.battleBuyError(G, 'P'), /al massimo/);
+    assert.equal(DM.battleBuyError(G, 'S'), '');
+  }
+  const G = DM.newGame({ mode: 'medioevo', bat: 'piccola', siege: true, sz: DM.BATTLE_SIZES.piccola.sz }, 7);
+  DM.setPlayers(G, 2); DM.battleSetup(G, 'piccola'); G.p = G.bat.siege.att;
+  DM.battleBuy(G, 'P'); assert.equal(DM.battleBuyError(G, 'P'), '', 'nell’Assedio niente limite');
+});
+
+test('Battaglia: sulle colline le macchine tirano come in pianura, gli altri tiratori il doppio', () => {
+  for (const [mode, t] of [['antica', 'F'], ['medioevo', 'F'], ['polvere', 'S']]) {
+    const G = fight(mode);
+    flat(G, 2, 2, 28, 18); flat(G, 9, 9, 12, 12, 'M');
+    const p = DM.addUnit(G, 'P', 0, 10, 10), f = DM.addUnit(G, t, 0, 11.3, 11.3);
+    assert.equal(DM.stat(G, p)[1], DM.TROOPS.P.range, mode);
+    assert.equal(DM.stat(G, f)[1], DM.TROOPS[t].range * 2, mode);
+  }
+});
+
+test('Battaglia: la cavalleria fa danno doppio a chi tira da lontano e alle macchine, non a chi combatte né al quadrato', () => {
+  const hit = (mode, t) => {
+    const G = fight(mode); flat(G, 2, 2, 28, 18);
+    const k = DM.addUnit(G, 'K', 0, 10, 10), v = DM.addUnit(G, t, 1, 10.9, 10); v.hp = 9000;
+    DM.shootAt(G, k, DM.shootTargets(G, v.x, v.y).find(x => x.type === 'units' && x.units.includes(v)));
+    return 9000 - v.hp;
+  };
+  for (const [mode, shooter, melee] of [['antica', 'F', 'S'], ['medioevo', 'F', 'S'], ['polvere', 'S', 'K']]) {
+    assert.ok(hit(mode, shooter) === DM.TROOPS.K.dmg * 2, mode + ' tiratore');
+    assert.ok(hit(mode, 'P') === DM.TROOPS.K.dmg * 2, mode + ' macchina');
+    assert.equal(hit(mode, melee), Math.round(DM.TROOPS.K.dmg * (DM.TROOPS[melee].armor || 1)), mode + ' corpo a corpo');
+  }
+  const G = fight('antica'); G.bat.hist = 'x';
+  assert.equal(DM.cavMul(G, { t: 'K' }, { t: 'F' }), 1, 'nelle Battaglie storiche no');
+  delete G.bat;
+  assert.equal(DM.cavMul(G, { t: 'K' }, { t: 'F' }), 1, 'fuori dalla Battaglia no');
+});
+
+test('Battaglia: i bot si radunano fuori tiro e poi caricano insieme', () => {
+  const G = bgame('medioevo', 'piccola', 2, 3); seeded(5);
+  DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'facile');
+  for (let i = 0; i < 80 && G.phase === 'play' && !(G.bat.muster && G.bat.muster[0] && G.bat.muster[0].go); i++) { const p = G.p; DM.botPlayTurn(G); if (G.phase === 'play' && G.p === p) DM.endTurn(G); }
+  assert.ok(G.bat.muster[0].go > 0, 'è partita la carica');
+  assert.ok(!G.bat.muster[1], 'il bot Facile non si raduna');
+  // al momento della carica l'esercito è compatto: tra il primo e l'ultimo che combatte ci sono pochi cm
+  const E = G.units.filter(u => u.o === 1), d = G.units.filter(u => u.o === 0 && !DM.TROOPS[u.t].heal).map(u => Math.min(...E.map(e => Math.hypot(e.x - u.x, e.y - u.y)))).sort((a, b) => a - b);
+  assert.ok(d[Math.floor(d.length * .75)] - d[0] < 6, 'tre quarti dell’esercito entro 6 cm: ' + d.map(z => z.toFixed(1)));
 });

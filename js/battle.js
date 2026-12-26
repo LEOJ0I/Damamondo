@@ -32,6 +32,18 @@
   DM.BATTLE_ZONE = 3;          // la zona di partenza: 3 cm dal bordo
   const NO_BATTLE = 'CXA';     // Carri, navi da carico e Aereo Carro: senza economia non servono
   const FIXED = { medioevo: { E: 35, F: 2 } };   // prezzi decisi a mano (il Drago; il Balestriere, che vale due Fanti)
+  // le macchine da guerra che tirano lontano (Catapulta, Trabucco, Cannone): in Battaglia una ogni 50 punti, e sulle colline
+  // non tirano più lontano. (Decisi insieme il 27 dicembre: 2 o più vincevano quasi sempre. Nell'Assedio il limite non c'è.)
+  DM.BATTLE_MACHINE_PTS = 50;
+  DM.isMachine = t => !!T()[t] && T()[t].kind === 'land' && !!T()[t].siege && !T()[t].siegeOnly && T()[t].range > 1;
+  DM.battleMachines = G => Math.floor(DM.battleSize(G).pts / DM.BATTLE_MACHINE_PTS);
+  // il raduno dei bot (js/bot.js): quanta parte dell'esercito, entro quanti cm dal tiro nemico, quanti giri si aspetta, quanto può stare
+  // avanti chi marcia (cm), per quanti giri si continua la carica. (Misurato: vince circa 6-8 volte su 10 contro i bot di prima.)
+  DM.BATTLE_MUSTER = { part: .6, slack: 2, wait: 6, lead: 1, keep: 3 };
+  // la cavalleria (Cavaliere, Cavaliere in armatura, Ussaro) fa danno doppio a chi tira da lontano e alle macchine da guerra,
+  // in Battaglia e nell'Assedio (non nelle Battaglie storiche, che hanno le loro regole)
+  DM.isCavalry = t => { const u = T()[t]; return !!u && (!!u.cav || (!!u.melee && !u.siege && !!u.land && u.land.P >= 2.5)); };
+  DM.cavMul = (G, a, t) => { if (!G.bat || G.bat.hist || !DM.isCavalry(a.t)) return 1; const u = T()[t.t]; return u && u.kind === 'land' && (u.siege || (!u.melee && u.dmg > 0 && u.range > .5)) ? 2 : 1; };
   const SIDE_NAME = ['sinistro', 'destro', 'in alto', 'in basso'];
 
   DM.isBattle = G => !!(G && G.bat);
@@ -93,6 +105,10 @@
     if (!DM.battleKeys(G).includes(t)) return 'In questa battaglia non c’è ' + DM.trName(t) + '.';
     if (T()[t].kind === 'sea' && !(G.bat.water || []).includes(G.p)) return 'Nella tua zona di partenza non c’è acqua per le navi.';
     if (T()[t].max && count(G, G.p, t) >= T()[t].max) return 'Puoi avere un solo ' + DM.trName(t) + '.';
+    if (DM.isMachine(t) && !G.bat.siege && !G.bat.hist) {
+      const n = DM.battleMachines(G);
+      if (DM.TROOP_KEYS.split('').filter(DM.isMachine).reduce((a, k) => a + count(G, G.p, k), 0) >= n) return 'In questa battaglia puoi avere al massimo ' + n + (n === 1 ? ' macchina' : ' macchine') + ' da guerra (una ogni ' + DM.BATTLE_MACHINE_PTS + ' punti).';
+    }
     const pr = DM.battlePrice(t);
     if ((q.pts || 0) < pr) return 'Non hai abbastanza punti: ' + DM.trName(t) + ' ne costa ' + pr + ', ne hai ' + (q.pts || 0) + '.';
     return '';
@@ -463,6 +479,14 @@
   // (🧪 Assedio: chi attacca mette le macchine davanti, così le sue truppe non chiudono loro la strada; le scortano di fianco)
   const back = (t, G) => G && G.bat.siege && T()[t].siege && G.p === G.bat.siege.att ? 0 : T()[t].heal || T()[t].siege || T()[t].spotter ? 2 : T()[t].range >= 1.5 && T()[t].kind === 'land' ? 1 : 0;
   // mette in campo tutte le truppe della riserva, come i bot: davanti chi combatte, dietro chi tira, chi cura e le macchine
+  // il posto di una macchina: dietro la prima fila di almeno 1,2 cm e vicino al centro delle proprie truppe (non da sola in un angolo)
+  function rearSpot(G, t, sp) {
+    const L = G.units.filter(u => u.o === G.p && T()[u.t].kind === 'land' && !DM.isMachine(u.t));
+    if (!L.length || G.bat.siege || !DM.isMachine(t)) return null;
+    const ax = G.bat.sides[G.p] < 2 ? 0 : 1, c = ax ? DM.H / 2 : DM.W / 2, dep = p => Math.abs(p[ax] - c), at = L.map(u => [u.x, u.y]);
+    const front = Math.min(...at.map(dep)), mid = at.reduce((a, p) => a + p[1 - ax], 0) / at.length;
+    return sp.filter(p => dep(p) >= front + 1.2 - 1e-9).sort((a, b) => Math.abs(a[1 - ax] - mid) + dep(a) - Math.abs(b[1 - ax] - mid) - dep(b))[0] || null;
+  }
   function placeAll(G) {
     const q = DM.cur(G), keys = Object.keys(q.res).filter(t => T()[t] && q.res[t] > 0).sort((a, b) => back(a, G) - back(b, G));
     let placed = 0, at = null;
@@ -470,7 +494,7 @@
       while (q.res[t] > 0) {
         const sp = DM.battleSpots(G, G.p, t);
         // chi sta dietro lascia i primi posti a chi combatte
-        const s = sp[Math.min(sp.length - 1, back(t, G) ? Math.floor(sp.length * .15 * back(t, G)) : 0)];
+        const s = rearSpot(G, t, sp) || sp[Math.min(sp.length - 1, back(t, G) ? Math.floor(sp.length * .15 * back(t, G)) : 0)];
         if (!s || /^(Troppo|Le truppe|Terreno)/.test(DM.deploy(G, t, s[0], s[1]))) break;
         placed++; at = at || s;
       }
@@ -639,6 +663,7 @@
         art('Il campo è una pianura con colline, boschi e paludi, e spesso un fiume con due o tre ponti già fatti (di livello 2: ci passano tutti). Lo stesso numero mappa dà sempre lo stesso campo.', 'Il campo di battaglia') +
         art('Le truppe si comprano con i punti. Il prezzo è il costo della truppa diviso quello della truppa base (Soldato, Spadaccino, Fante, Moschettiere), arrotondato, almeno 1 punto; il Drago vale 35 e il Balestriere del Medioevo 2 (vale due Fanti). Non si comprano i Carri, le navi da carico e l’Aereo Carro (senza economia non servono) né l’Ariete (serve contro le mura). Le navi solo se nella tua zona di partenza c’è acqua.', 'Il negozio a punti') +
         table(['Epoca', 'Prezzi (punti)'], prices) +
+        art('Catapulta, Trabucco e Cannone: al massimo <b>una ogni ' + DM.BATTLE_MACHINE_PTS + ' punti</b>, contando quelle in campo e quelle in riserva (' + Object.keys(S).map(k => Math.floor(S[k].pts / DM.BATTLE_MACHINE_PTS) + ' nella ' + S[k].name.toLowerCase()).join(', ') + '). Se una viene distrutta, puoi ricomprarla. In Battaglia sulle colline tirano come in pianura: la gittata doppia ce l’hanno solo gli altri tiratori.', 'Le macchine da guerra') +
         art('Ognuno ha una zona di partenza: una striscia di ' + DM.BATTLE_ZONE + ' cm (il primo a sinistra, il secondo a destra, il terzo in alto, il quarto in basso). Nella piccola sta lungo il bordo; nella media e nella grande è più vicina al centro, perché ci si incontri presto: tra le due zone restano ' + S.media.gap + ' cm nella media e ' + S.grande.gap + ' nella grande (con 3 o 4 giocatori le zone fanno una cornice intorno al centro). A turno ognuno compra le truppe e le mette nella sua zona, senza sovrapporle (vedi «Quanto spazio occupa una truppa»); poi preme «Pronto». Le truppe degli altri non si vedono finché la battaglia non comincia. Prima di «Pronto» una truppa si può togliere (torna nella riserva) e quelle in riserva si possono ridare indietro (tornano i punti). Già nello schieramento le truppe possono salire sui veicoli (e scendere); se togli un veicolo carico, torna nella riserva insieme a chi c’era a bordo.', 'Lo schieramento') +
         art('Per fare prima, nel 🛍️ Negozio c’è «📍 Schiera da solo»: le truppe della riserva vanno nella zona di partenza, davanti chi combatte e dietro chi tira, chi cura e le macchine. Poi si possono togliere e rimettere a mano.', 'Schiera da solo') +
         art('Ogni truppa occupa un cerchio sul campo: <b>0,6 cm</b> la fanteria, <b>0,8 cm</b> la cavalleria, <b>1 cm</b> le truppe grandi (macchine, mezzi, navi e chi ha 500 di vita o più). Due cerchi non si sovrappongono: chi vola sta sopra e non dà fastidio a chi è a terra (né viceversa). Se una truppa arriva dove c’è già qualcuno, si ferma un po’ prima.', 'Quanto spazio occupa una truppa') +
@@ -653,6 +678,7 @@
         art('Perde chi non ha più truppe, né in campo né in riserva, e non ha abbastanza punti per comprarne. Vince l’ultimo che resta. Allo scadere dei giri vince chi ha più punti di truppe ancora in campo; a pari punti è <b>pareggio</b>.', 'Chi vince') +
         art('Nella Polvere da sparo, senza eserciti, il <b>quadrato</b> lo fa un Moschettiere con almeno altri 2 Moschettieri tuoi entro ' + DM.SQUARE_R + ' cm (da bordo a bordo): i colpi degli Ussari contro di lui fanno metà danno.', 'Il quadrato') +
         art('Catapulta, Trabucco, Cannone e Drago fanno il <b>danno ad area</b>: oltre al bersaglio, colpiscono con <b>metà danno</b> le truppe nemiche vicine (basta che il loro cerchio tocchi l’area). La Catapulta in un cerchio largo 2 cm intorno al bersaglio, il Trabucco in un cerchio di 1 cm, il Drago in un cerchio di 1,5 cm. Il Cannone in un ovale largo 1 cm e lungo 2, che parte dal bersaglio e va avanti nella direzione del tiro: la palla rimbalza e prende chi sta dietro. Le tue truppe non vengono mai colpite; mura, porte e città prendono un colpo solo. Valgono le solite regole: dietro le mura metà danno, e così via.', 'Il danno ad area') +
+        art('Cavaliere, Cavaliere in armatura e Ussaro fanno <b>danno doppio</b> a chi tira da lontano e alle macchine da guerra. Contro il quadrato dei Moschettieri il raddoppio non c’è. Vale anche nell’Assedio.', 'La cavalleria') +
         art('Il Granatiere in Battaglia non ha eserciti da colpire due volte: la sua granata fa il danno pieno al bersaglio e <b>metà danno</b> a ogni altra truppa nemica a terra entro ' + DM.SPLASH_R + ' cm dal bersaglio (da bordo a bordo); chi sta dietro le mura ne prende la metà. Le tue truppe e quelle degli alleati non si fanno male.', 'Le schegge del Granatiere') +
         art('Per non muovere le truppe una alla volta: tocca una tua truppa e poi <b>👥 Gruppo</b>. Tocca le altre tue truppe per aggiungerle o toglierle, oppure «➕ Quelle vicine» (entro ' + DM.GROUP_NEAR + ' cm da una del gruppo) e «➕ Stesso tipo» (dello stesso tipo, entro ' + DM.GROUP_SAME + ' cm). Poi tocca un punto della mappa: tutto il gruppo ci va tenendo la formazione, e <b>ognuna conta una mossa</b>; se le mosse non bastano si muovono prima quelle più vicine alla meta. «Annulla» riporta indietro tutto il gruppo. Con <b>🎯 Sparano tutte</b> e un bersaglio sparano tutte quelle che ci arrivano (e lo vedono, o tirano a parabola), prima la più forte: <b>ognuna conta uno sparo</b>, e quando il bersaglio non c’è più le altre non sparano. Il gruppo resta finché non premi «Deseleziona» o finisci il turno.', 'Il gruppo') +
         art('Nel gruppo, le truppe che combattono <b>corpo a corpo</b> (anche la cavalleria, non le macchine da guerra) e stanno vicine (ognuna entro ' + DM.CHARGE_R + ' cm da un’altra) fanno una <b>carica</b>: fino a ' + DM.CHARGE_MAX + ' si muovono insieme con <b>una mossa sola</b>. Fanno tutte la stessa strada, lunga al massimo quanto la velocità in pianura della più lenta (così la formazione resta; il bosco e la palude rallentano solo chi ci sta dentro). Se sono più di ' + DM.CHARGE_MAX + ', ogni blocco da ' + DM.CHARGE_MAX + ' usa una mossa. Chi tira da lontano, anche se è nel gruppo, usa sempre la sua mossa. Nell’Assedio la carica non c’è.', '⚔️ La carica') +

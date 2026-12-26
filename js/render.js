@@ -651,6 +651,25 @@
   };
 
   // ui: {sel, pick, mode, cede}, view: {sheets, biomes, terr, units}
+  // 🎯 chi non può tirare troppo vicino (il Lanciarazzi multiplo), idea del giocatore: si vede come un mortaio. { min, max, only } o null.
+  // only: nell'esercito tirano solo truppe così (se no, da vicino spara chi può). scale: le misure dentro l'assedio (js/zoom.js)
+  DM.deadZone = function (G, u, scale) {
+    const A = DM.armyOf(G, u).filter(v => DM.TROOPS[v.t].dmg > 0), L = A.filter(v => DM.TROOPS[v.t].minRange), k = scale || 1;
+    return L.length ? { min: Math.max(...L.map(v => DM.TROOPS[v.t].minRange)) / k, max: Math.max(...L.map(v => DM.stat(G, v)[1])) / k, only: L.length === A.length } : null;
+  };
+  // full (mentre si spara): chiaro dove arriva, rosso scuro in mezzo dove non arriva. Se no solo i due cerchi rossi
+  DM.drawDeadZone = function (cx, x, y, z, full, lw) {
+    if (!(z.max > z.min)) return;
+    cx.save(); cx.setLineDash([]);
+    if (full) {
+      cx.fillStyle = 'rgba(255,255,255,.22)'; cx.beginPath(); cx.arc(x, y, z.max, 0, Math.PI * 2); cx.closePath(); cx.moveTo(x + z.min, y); cx.arc(x, y, z.min, 0, Math.PI * 2); cx.fill('evenodd');
+      if (z.only) { cx.fillStyle = 'rgba(140,10,10,.42)'; cx.beginPath(); cx.arc(x, y, z.min, 0, Math.PI * 2); cx.fill(); }
+    }
+    cx.lineWidth = full ? lw * 1.4 : lw; cx.strokeStyle = '#ff4d4d'; cx.globalAlpha = full ? 1 : .8;
+    cx.beginPath(); cx.arc(x, y, z.min, 0, Math.PI * 2); cx.stroke();
+    if (!full) { cx.setLineDash([lw * 5, lw * 4]); cx.beginPath(); cx.arc(x, y, z.max, 0, Math.PI * 2); cx.stroke(); }
+    cx.restore();
+  };
   DM.draw = function (cv, G, ui, view, Z) {
     const cx = DM.sizeCanvas(cv, Z), pc = DM.PLAYER_COLORS, px = 1 / Z;   // px = un pixel in cm
     const gm = DM.weatherMap ? DM.weatherMap(G) : G.map;   // col gelo, il caldo, la tempesta… il terreno cambia aspetto (le regole guardano G.map)
@@ -783,7 +802,7 @@
       r.parts.forEach(([x1, y1, x2, y2]) => {
         cx.strokeStyle = '#5b4a3a'; cx.lineWidth = .24;
         cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
-        cx.strokeStyle = pc[r.o]; cx.lineWidth = .1; cx.stroke();
+        cx.strokeStyle = pc[r.o] || '#b9b0a3'; cx.lineWidth = .1; cx.stroke();   // grigia: unisce edifici di due giocatori diversi, non la usa nessuno
       });
       if (DM.roadWeather) DM.roadWeather(cx, G, r.parts);   // strade allagate
     });
@@ -859,7 +878,8 @@
       cx.strokeStyle = '#ffd54a'; cx.lineWidth = Math.max(.12, 3 * px); cx.beginPath(); cx.arc(s.x, s.y, .9 * sz, 0, 7); cx.stroke();
     }
     // raggio del selezionato (movimento o gittata)
-    const sel = ui.sel;
+    const sel = ui.sel, dead = sel && G.units.includes(sel) && !(G.bat && G.bat.dep) ? DM.deadZone(G, sel) : null;
+    if (dead) DM.drawDeadZone(cx, sel.x, sel.y, dead, ui.mode === 'shoot', 2 * px);
     if (sel && G.units.includes(sel) && !(G.bat && G.bat.dep)) {   // (🧪 Battaglia: durante lo schieramento non ci si muove)
       const A = DM.armyOf(G, sel);
       const r = ui.mode === 'shoot' ? Math.max(...A.map(q => DM.stat(G, q)[1])) : DM.moveLeft(G, sel) * Math.min(...A.map(q => DM.speedAt(G, q, q.x, q.y)));

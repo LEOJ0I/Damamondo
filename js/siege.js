@@ -145,6 +145,7 @@
   // Le macchine da guerra (Catapulta, Trabucco, Cannone) no: sulla collina della città (dentro le mura e sul pendio) tirano come in pianura.
   DM.noHighRange = function (G, u, b) {
     const S = S0(G), t = T()[u.t];
+    if (G.bat && !S && !G.bat.hist && (b === 'M' || b === 'A') && DM.isMachine(u.t)) return true;   // in Battaglia le macchine da guerra sulle colline tirano come in pianura
     if (!S || S.ground !== 'collina' || b !== 'M' || !t || !t.siege || t.melee) return false;
     return Math.hypot(u.x - S.cx, u.y - S.cy) - rho(S, Math.atan2(u.y - S.cy, u.x - S.cx)) <= SLOPE + 1.5;
   };

@@ -7,7 +7,7 @@
 //    poi ogni pezzo diventa Porta gratis (750 di vita) o 🗼 Torre per 1.000 (3.000 di vita; nell'assedio ci sale una
 //    truppa e tira il doppio più lontano). Nessun limite: solo i pezzi di mura. Con l'anello chiuso la città è «murata».
 //    Dopo un Ampliamento o una forma nuova le mura vecchie restano dove sono (si vede la storia della città).
-// ⚓ ✈️ Navi ferme nel Porto e aerei fermi nell'Aeroporto si riparano del 10% a giro.
+// ⚓ ✈️ 🛫 Navi ferme nel Porto e aerei fermi nell'Aeroporto o nell'hangar della Portaerei si riparano del 10% a giro.
 // Le regole dei Quartieri, delle Dispense e del Mercato sono in js/regni.js.
 (function (DM) {
   'use strict';
@@ -269,7 +269,10 @@
 
   // una truppa che si riposa già in Caserma, nel Porto o nell'Aeroporto (il cibo non si somma, js/regni.js)
   const hasCas = s => isCity(s) || s.k === 'acc';
+  // 🛫 nell'hangar della Portaerei (come in un Aeroporto)
+  const inHangar = (G, u) => { if (!u.carried || !u.hg) return false; const c = DM.unitById(G, u.carried); return !!(c && T()[c.t] && T()[c.t].hangar); };
   DM.restsHere = function (G, u) {
+    if (inHangar(G, u)) return true;
     if (G.sites.some(s => hasCas(s) && DM.cityHas(G, s, 'caserma') && (s.o === u.o || (DM.allied && DM.allied(G, u.o, s.o))) && Math.hypot(s.x - u.x, s.y - u.y) <= DM.CAS.near + 1e-9)) return true;
     const kd = (T()[u.t] || {}).kind, k = kd === 'sea' ? 'porto' : kd === 'air' ? 'aer' : '';
     return !!k && G.sites.some(s => s.o === u.o && s.k === k && Math.hypot(s.x - u.x, s.y - u.y) <= DM.DOCK.near + 1e-9);
@@ -300,13 +303,15 @@
     });
     if (rested) msgs.push('🪖 Riposo in Caserma: ' + rested + (rested === 1 ? ' truppa recupera' : ' truppe recuperano') + ' vita.');
     // ⚓ ✈️ navi ferme nel Porto, aerei fermi nell'Aeroporto
-    let docked = 0;
+    let docked = 0, hang = 0;
+    G.units.filter(u => u.o === o && u.hp < maxU(u) && T()[u.t] && inHangar(G, u)).forEach(u => { u.hp = Math.min(maxU(u), u.hp + Math.ceil(maxU(u) * DM.DOCK.heal)); hang++; });
     G.units.filter(u => u.o === o && !u.carried && u.hp < maxU(u) && T()[u.t]).forEach(u => {
       const k = T()[u.t].kind === 'sea' ? 'porto' : T()[u.t].kind === 'air' ? 'aer' : '';
       if (!k || !G.sites.some(s => s.o === o && s.k === k && Math.hypot(s.x - u.x, s.y - u.y) <= DM.DOCK.near + 1e-9)) return;
       u.hp = Math.min(maxU(u), u.hp + Math.ceil(maxU(u) * DM.DOCK.heal)); docked++;
     });
     if (docked) msgs.push('⚓ ' + docked + (docked === 1 ? ' mezzo si ripara' : ' mezzi si riparano') + ' nel Porto o nell’Aeroporto.');
+    if (hang) msgs.push('🛫 ' + hang + (hang === 1 ? ' aereo si ripara' : ' aerei si riparano') + ' nell’hangar della Portaerei.');
     return msgs.length ? ' ' + msgs.join(' ') : '';
   };
   const endTurn0 = DM.endTurn;

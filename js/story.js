@@ -89,9 +89,9 @@
     polvere: [['Giovanni', 'Carlo', 'Luigi', 'Giuseppe', 'Antonio', 'Vittorio', 'Federico', 'Alberto', 'Enrico', 'Lorenzo', 'Gaspare', 'Ignazio'],
       ['Moretti', 'Ferraris', 'Cattaneo', 'Barbieri', 'Fontana', 'Mancini', 'Bassi', 'Colombo', 'Gatti', 'Riva']]
   };
-  const PEOPLE = { normale: 'S', classico: 'S', antica: 'SFLK', medioevo: 'SFKMOY', polvere: 'SRKD' };
+  const PEOPLE = { normale: 'SIDk', classico: 'S', antica: 'SFLK', medioevo: 'SFKMOY', polvere: 'SRKD' };
   const BATTLE = ['Tuono', 'Tempesta', 'Saetta', 'Ardita', 'Indomita', 'Audace', 'Fortuna', 'Vittoria', 'Valorosa', 'Fulmine', 'Uragano', 'Leone'];
-  const FEM = /^(nave|trireme|catapulta|torre|cocca|fregata|mongolfiera|grande bombarda|balestra)/;
+  const FEM = /^(nave|corvetta|corazzata|portaerei|contraerea|trireme|catapulta|torre|cocca|fregata|mongolfiera|grande bombarda|balestra)/;
   const defArt = w => FEM.test(w) ? (/^[aeiou]/.test(w) ? 'l’' : 'la ') : /^[aeiou]/.test(w) ? 'l’' : /^(s[^aeiou]|z|gn|ps|x)/.test(w) ? 'lo ' : 'il ';
   const heroWord = t => String(DM.TROOPS[t] ? DM.TROOPS[t].name : 'truppa').toLowerCase();
   // il nome di un eroe: «il soldato Marco Bellini», «il carrarmato «Tuono»»
@@ -109,11 +109,31 @@
   }
   const genPlace = h => A1[(h >>> 4) % A1.length] + A2[(h >>> 12) % A2.length];
   DM.storyHeroName = heroName;
+  // ✏️ il nome dato dal giocatore (deciso il 26 dicembre): solo a navi, mezzi, macchine, aerei e animali che sono eroi, Veterani o Élite.
+  // Le persone tengono il nome che hanno. u.hn = l'eroe («il carrarmato «Tuono»»); u.nk = il nome di chi non è (ancora) un eroe.
+  DM.isPersonTroop = t => (PEOPLE[DM.mode] || 'S').includes(t);
+  DM.unitNick = u => { const m = u && u.hn ? /«(.+)»$/.exec(u.hn) : null; return m ? m[1] : (u && u.nk) || ''; };
+  DM.canNameUnit = (G, u) => !!(u && G.units.includes(u) && u.o === G.p && G.phase === 'play' && DM.TROOPS[u.t] && !DM.isPersonTroop(u.t) && (u.hn || u.gr));
+  DM.nameUnit = function (G, u, name) {
+    if (!DM.canNameUnit(G, u)) return 'Puoi dare un nome solo alle tue navi, ai mezzi, alle macchine e agli aerei che sono eroi, Veterani o Élite.';
+    const raw = String(name == null ? '' : name).trim(), w = heroWord(u.t);
+    if (!raw && !u.hn) { delete u.nk; return 'Nome tolto.'; }
+    const n = DM.cleanName(raw).replace(/[«»]/g, '').trim();
+    if (!n) return 'Questo nome non va bene: scegline un altro.';
+    if (G.units.some(v => v !== u && v.o === u.o && DM.unitNick(v).toLowerCase() === n.toLowerCase())) return 'C’è già una tua truppa con questo nome.';
+    if (u.hn) {   // l'eroe cambia nome anche nella Storia
+      const old = u.hn, S = G.story;
+      u.hn = defArt(w) + w + ' «' + n + '»';
+      if (S && S.he && S.he[u.id]) S.he[u.id].n = u.hn;
+      if (S && S.ev) S.ev.forEach(e => { if (e.h === old && e.a === u.o) e.h = u.hn; });
+    } else u.nk = n;
+    const s = defArt(w) + w; return s.charAt(0).toUpperCase() + s.slice(1) + ' ora si chiama «' + n + '».';
+  };
   function makeHero(G, u, e) {
     const S = G.story;
     if (!u || u.hn) return false;
-    const hl = heroName(G, u);
-    u.hn = hl;
+    const hl = u.nk ? defArt(heroWord(u.t)) + heroWord(u.t) + ' «' + u.nk + '»' : heroName(G, u);   // (se ha già un nome dato dal giocatore, tiene quello)
+    u.hn = hl; delete u.nk;
     const T0 = DM.TROOPS[u.t] || {};
     S.he[u.id] = { n: hl, o: u.o, r: G.round, c: T0.sea ? 's' : T0.air ? 'a' : '', f: FEM.test(heroWord(u.t)) ? 1 : 0 };   // c: nave o aereo; f: femminile («la nave»)
     push(G, Object.assign({ k: 'hero', a: u.o, h: hl }, e));
@@ -377,7 +397,7 @@
       art('Si legge col bottone <b>📜</b> in alto, durante la partita, e alla fine con «📜 Leggi la storia della partita». Si salva insieme alla partita. In alto ci sono i filtri: guerre, battaglie, città, alleanze e paci, eroi (se ne possono accendere più di uno), e i fatti di uno stato solo.', 'Dove si legge') +
       art('La storia usa i nomi che dai al tuo stato e alle tue città (nella Capitale, sotto «Altro»). Le città senza nome ne ricevono uno inventato.', 'I nomi delle città') +
       art('Guerre, paci, alleanze e battaglie hanno un nome dato dal gioco («La guerra di Altavalle», «La pace di Roccasole», «Il patto di Fonteverde», «La battaglia del fiume»). Si cambia nella finestra 📜, riquadro «✏️ I nomi», nel proprio turno. Una guerra finita con uno stato eliminato la rinomina da solo chi l’ha vinta; una guerra in corso o finita con la pace si vota tra chi la combatte (i due stati e i loro alleati): chi propone conta come sì e il nome cambia se dice di sì più della metà (in due, tutti e due). Le paci e le alleanze le votano chi le ha firmate; una battaglia la rinomina da solo chi l’ha vinta. I bot e gli stati sconfitti non votano. Un nome nuovo lo sanno tutti.', 'I nomi di guerre, paci, alleanze e battaglie') +
-      art('Una truppa che fa qualcosa di speciale diventa un eroe ed entra nella Storia: se abbatte almeno ' + DM.STORY_HERO + ' truppe nemiche, se è l’unica a difendere una città assediata che resiste, o se è la più vicina quando il suo stato prende una capitale. Riceve un nome a caso, secondo l’epoca: le persone un nome e un cognome («il soldato Marco Bellini», «il fante Corrado da Roccanera»), i mezzi un nome di battaglia («il carrarmato «Tuono»»). Il nome si vede toccando la truppa (⭐). Se l’eroe viene abbattuto, la Storia racconta che è caduto. Non cambia niente nel gioco.', 'Gli eroi') +
+      art('Una truppa che fa qualcosa di speciale diventa un eroe ed entra nella Storia: se abbatte almeno ' + DM.STORY_HERO + ' truppe nemiche, se è l’unica a difendere una città assediata che resiste, o se è la più vicina quando il suo stato prende una capitale. Riceve un nome a caso, secondo l’epoca: le persone un nome e un cognome («il soldato Marco Bellini», «il fante Corrado da Roccanera»), i mezzi un nome di battaglia («il carrarmato «Tuono»»). Il nome si vede toccando la truppa (⭐). Ai tuoi eroi che non sono persone (navi, mezzi, macchine, aerei, animali) puoi cambiarlo con ✏️ Nome, quando tocca a te. Se l’eroe viene abbattuto, la Storia racconta che è caduto. Non cambia niente nel gioco.', 'Gli eroi') +
       '</section>';
   };
   // ---- i nomi che danno i giocatori (guerre, paci, alleanze, battaglie): e.nm sull'evento ----

@@ -220,3 +220,15 @@ test('carichi: quando il mezzo è pieno non si può caricare altro (il pulsante 
   DM.loadCargo(G, t, cap, 'mon', 0);
   assert.ok(!DM.canLoad(t, 'mon') && !DM.canLoad(t, 'ferro'));
 });
+
+test('mezze tonnellate: si leggono in kg (mai «0 t»), si caricano, e non restano briciole', () => {
+  assert.equal(DM.fmtQty('rame', .4), '400 kg');
+  assert.equal(DM.fmtQty('piombo', 3.5), '3 t e 500 kg');
+  assert.equal(DM.fmtQty('rame', 5), '5 t');
+  const I = { mon: 1e6, mat: { rame: .1 + .2 + 5 } };
+  DM.pay([I], [{ m: 0, r: { rame: 5.3 } }]);
+  assert.equal(I.mat.rame, 0);
+  const G = testGame(), cap = DM.capitalOf(G, 0), c = DM.addUnit(G, 'C', 0, cap.x, cap.y); cap.inv.mat.rame = .4;
+  assert.match(DM.loadCargo(G, c, cap, 'rame'), /Caricati 400 kg di rame/);
+  assert.equal(cap.inv.mat.rame, 0);
+});

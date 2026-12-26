@@ -139,6 +139,28 @@
     return 'Strada costruita (' + pl.pieces + (pl.pieces > 1 ? ' pezzi' : ' pezzo') + (pl.hard ? ', costo doppio' : '') + (b.bridge ? ', collegata al ponte' : '') + ').';
   };
 
+  // Le strade non si distruggono quando un edificio cambia padrone: restano sulla mappa. La strada è di chi ha tutti e due gli
+  // edifici che unisce; finché sono di due giocatori diversi non la usa nessuno (o: -1). Un ponte in mezzo segue l'edificio dall'altra parte.
+  DM.syncRoads = function (G, ids) {
+    const own = id => { const s = typeof id === 'string' && id[0] === 'b' ? null : DM.siteById(G, id); return s ? s.o : undefined; };
+    const touched = r => !ids || ids.includes(r.a) || ids.includes(r.b), pick = L => { const o = [...new Set(L.filter(z => z !== undefined))]; return o.length ? (o.length === 1 ? o[0] : -1) : undefined; };
+    const chain = new Set();   // i ponti toccati: le strade tra due ponti prendono il padrone delle strade accanto
+    G.roads.forEach(r => {
+      const o = touched(r) ? pick([own(r.a), own(r.b)]) : undefined;
+      if (o === undefined || o === r.o) return;
+      r.o = o; [r.a, r.b].forEach(id => { if (own(id) === undefined) chain.add(String(id).split(':')[0]); });
+    });
+    for (let k = 0; k < 8 && chain.size; k++) {
+      let ch = false;
+      const br = id => String(id).split(':')[0];
+      G.roads.filter(r => own(r.a) === undefined && own(r.b) === undefined && (chain.has(br(r.a)) || chain.has(br(r.b)))).forEach(r => {
+        const o = pick(G.roads.filter(z => z !== r && [z.a, z.b].some(id => [br(r.a), br(r.b)].includes(br(id)))).map(z => z.o));
+        if (o !== undefined && o !== r.o) { r.o = o; chain.add(br(r.a)); chain.add(br(r.b)); ch = true; }
+      });
+      if (!ch) break;
+    }
+  };
+
   // ---- Ponti (8.3): si comprano a pezzi da 1 cm e si posano toccando le due rive ----
   // (x1, y1) e (x2, y2): due punti sulla terra ai lati dell'acqua. Il ponte copre solo l'acqua.
   DM.bridgePlan = function (G, x1, y1, x2, y2, lv) {
@@ -196,7 +218,7 @@
     if (s.k === 'cap') return 'La Capitale non si può cedere.';
     if (!(o >= 0) || !G.players[o] || G.players[o].out || o === G.p) return 'Giocatore non valido.';
     G.sites.filter(z => z === s || z.par === s.id).forEach(z => { z.o = o; });
-    G.roads = G.roads.filter(r => r.a !== s.id && r.b !== s.id);
+    DM.syncRoads(G, G.sites.filter(z => z === s || z.par === s.id).map(z => z.id));   // le strade restano
     return DM.nameOf(s.k) + ' ceduto a ' + G.names[o] + '.';
   };
 })(globalThis.DM = globalThis.DM || {});

@@ -492,7 +492,8 @@
     if (sS && su.o === G.p && DM.rsInside(G, sS, G.p) && G.units.includes(su)) {
       g.lineWidth = 3 / s;
       if (su.zm !== G.round && sS.mv[G.p] > 0) { g.strokeStyle = 'rgba(255,255,255,.95)'; g.fillStyle = 'rgba(255,255,255,.12)'; g.setLineDash([10 / s, 6 / s]); g.beginPath(); g.arc(su.x, su.y, DM.rsReach(G, su), 0, 7); g.fill(); g.stroke(); }
-      if (su.zs !== G.round && sS.sh[G.p] > 0 && DM.TROOPS[su.t].dmg) { g.strokeStyle = 'rgba(230,40,40,.95)'; g.setLineDash([6 / s, 6 / s]); g.beginPath(); g.arc(su.x, su.y, DM.rsRange(G, su), 0, 7); g.stroke(); }
+      if (su.zs !== G.round && sS.sh[G.p] > 0 && DM.TROOPS[su.t].dmg) { g.strokeStyle = 'rgba(230,40,40,.95)'; g.setLineDash([6 / s, 6 / s]); g.beginPath(); g.arc(su.x, su.y, DM.rsRange(G, su), 0, 7); g.stroke();
+        const mr = (DM.TROOPS[su.t].minRange || 0) / DM.RS.K; if (mr) DM.drawDeadZone(g, su.x, su.y, { min: mr, max: DM.rsRange(G, su), only: true }, true, 2.5 / s); }   // il Lanciarazzi: dove non arriva
       g.setLineDash([]);
     }
     // ⚔️ le truppe: una pedina per truppa; gli eserciti in file, col cartello del numero
@@ -869,7 +870,7 @@
     if (!u || !S || !G.units.includes(u) || V.grp || V.zshoot || V.mode || u.o !== G.p || !canAct(G) || !DM.rsInside(G, S, G.p)) { el.hidden = true; el.dataset.k = ''; return; }
     const t = DM.TROOPS[u.t], st = DM.stat(G, u), cm = n => String(Math.round(n * 10) / 10).replace('.', ','), K = DM.RS.K;
     const chip = (x, c) => `<span class="chip${c ? ' ' + c : ''}">${x}</span>`;
-    const c = [chip('⚔️ danno ' + DM.fmtN(st[0])), chip('🎯 gittata ' + cm(DM.rsRange(G, u) * K) + ' cm'), chip('🦶 ' + cm(DM.rsReach(G, u) * K) + ' cm qui (' + DM.BIOME_NAME[DM.bAt(G, u.x, u.y)] + ')')];
+    const c = [chip('⚔️ danno ' + DM.fmtN(st[0])), chip('🎯 gittata ' + (t.minRange ? 'da ' + cm(t.minRange) + ' a ' : '') + cm(DM.rsRange(G, u) * K) + ' cm'), chip('🦶 ' + cm(DM.rsReach(G, u) * K) + ' cm qui (' + DM.BIOME_NAME[DM.bAt(G, u.x, u.y)] + ')')];
     c.push(u.zm !== G.round ? chip('1/1 mossa', 'gold') : chip('già mossa'));
     if (u.zs === G.round) c.push(chip('ha sparato'));
     if (u.tw) c.push(chip('🗼 sulla torre: gittata doppia', 'gold'));
