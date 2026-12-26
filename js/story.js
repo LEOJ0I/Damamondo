@@ -38,6 +38,8 @@
   const hash = (a, b) => { let h = (a * 2654435761 + b * 40503) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; return (h ^ (h >>> 13)) >>> 0; };
   const coast = (G, s) => { for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, b = DM.bAt(G, s.x + Math.cos(a), s.y + Math.sin(a)); if (b && DM.WATER.includes(b)) return true; } return false; };
   function genName(G, s) {
+    const lg = DM.lgCity ? DM.lgCity(G, s) : '';   // 🧪 👑 Regni: nella lingua del popolo (js/lingue.js)
+    if (lg) return lg;
     const used = new Set(Object.values(G.story.nm).concat(G.sites.map(z => z.name).filter(Boolean)));
     for (let t = 0; t < 60; t++) {
       const h = hash(G.seed * 31 + s.id, t);

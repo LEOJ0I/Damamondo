@@ -129,21 +129,96 @@
   function culturePop(el) {
     if (!G || !DM.cuNeeds || !DM.cuNeeds(G, G.p) || waitNet() || ui.cardAnim || (DM.FX && DM.FX.busy)) return false;
     const key = (G.nid || G.seed) + ':' + G.p;
-    if (ui.cuFor !== key) { ui.cuFor = key; ui.cuT = ''; ui.cuErr = ''; ui.cuN = ''; }
-    const k = 'cult' + key + ui.cuT + ui.cuErr + ui.cuN;
+    if (ui.cuFor !== key) { ui.cuFor = key; ui.cuT = ''; ui.cuErr = ''; ui.cuN = ''; ui.lgL = DM.lgNew ? DM.lgNew(DM.LG_STYLES[Math.floor(Math.random() * DM.LG_STYLES.length)].k, Math.floor(Math.random() * 1e9)) : null; ui.lgF = -1; }
+    const k = 'cult' + key + ui.cuT + ui.cuErr + ui.cuN + (ui.lgL ? ui.lgL.k + ui.lgL.s + ':' + ui.lgF : '');
     if (el.dataset.k === k) return true;
     const old = $('cuList'), was = old ? old.scrollTop : 0;   // (se è già aperta non si rigira)
     el.dataset.k = k;
     const many = localHumans().length > 1 ? ` di <b style="color:${pcol(G.p)}">${esc(G.names[G.p])}</b>` : '';
     el.innerHTML = `<div class="card-in goal cult${old && !el.hidden ? ' still' : ''}"><div class="deck">🎭 La cultura${many}</div><b>Scegli la cultura del tuo popolo</b><div id="cuList" role="radiogroup" aria-label="Le culture">` +
       DM.CULTURES.map(c => `<button type="button" role="radio" aria-checked="${ui.cuT === c.k}" data-act="cupick" data-arg="${c.k}" class="cuo${ui.cuT === c.k ? ' on' : ''}"><i>${c.ico}</i><span><strong>${c.name}</strong><small>✅ ${c.give}<br>❌ ${c.cost}</small></span></button>`).join('') +
-      `</div><label for="cuName">Il nome del popolo</label><div class="cun"><input id="cuName" maxlength="${DM.CU.nameMax}" value="${esc(ui.cuN)}" placeholder="Vuoto = a caso" autocomplete="off"><button type="button" data-act="curnd" aria-label="Cultura e nome a caso">🎲 A caso</button></div>` +
+      `</div><label for="cuName">Il nome del popolo</label><div class="cun"><input id="cuName" maxlength="${DM.CU.nameMax}" value="${esc(ui.cuN)}" placeholder="Vuoto = a caso" autocomplete="off"><button type="button" data-act="curnd" aria-label="Cultura e nome a caso">🎲 A caso</button></div>` + lgPick() +
       (ui.cuErr ? `<p class="cue" role="alert">${esc(ui.cuErr)}</p>` : '') + `<button type="button" data-act="cuok" class="go"${ui.cuT ? '' : ' disabled'}>${ui.cuT ? 'Comincia' : 'Scegli una cultura'}</button></div>`;
     el.hidden = false;
     $('cuList').scrollTop = was;
     const pk = el.querySelector('.cuo.on'); if (pk && old) pk.scrollIntoView({ block: 'nearest' });   // quella presa a caso si vede
     return true;
   }
+  // ---------- 🧪 👑 Regni: 🗣️ le lingue (js/lingue.js) ----------
+  // una parola con le lettere del popolo, come disegno (i segni li dà DM.lgLetters: linee, non un carattere)
+  function lgSvg(L, f, cls) {
+    const A = DM.lgLetters(L), W = 12.5; let x = 0, h = '';
+    f.split('').forEach(c => { if (c === ' ') { x += 7; return; } const g = A[c]; if (!g) return; h += `<path d="${g.d}" transform="translate(${g.mir ? x + 10 : x} 0)${g.mir ? ' scale(-1 1)' : ''}"/>`; x += W; });
+    return `<svg class="lgs ${cls || ''}" viewBox="-1.5 -3 ${Math.max(10, x) + .5} 20" aria-hidden="true">${h}</svg>`;
+  }
+  const canSpeak = () => typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+  const speakBtn = (L, f, what) => canSpeak() ? `<button type="button" class="lgv" data-lgsay="${esc(DM.lgVoice(L, f))}" aria-label="Ascolta ${esc(what)}">🔊</button>` : '';
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-lgsay]');
+    if (!b || !canSpeak()) return;
+    try { const u = new SpeechSynthesisUtterance(b.dataset.lgsay); u.lang = 'it-IT'; u.rate = .8; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (err) { /* senza voce: resta la pronuncia scritta */ }
+  });
+  // ⭐ le lingue tenute su questo telefono: [{ k, s, ch, n: nome del popolo }]
+  const LGKEY = 'damamondo-lingue';
+  const lgFav = () => { try { const L = JSON.parse(localStorage.getItem(LGKEY) || '[]'); return Array.isArray(L) ? L.filter(z => z && typeof z.k === 'string' && DM.LG_STYLES.some(t => t.k === z.k) && Number.isFinite(z.s)) : []; } catch (e) { return []; } };
+  const lgSame = (a, b) => a.k === b.k && a.s === b.s && (a.ch || []).length === (b.ch || []).length;
+  function lgStar(L, n) {
+    const F = lgFav(), i = F.findIndex(z => lgSame(z, L));
+    if (i >= 0) F.splice(i, 1); else { F.unshift({ k: L.k, s: L.s, ch: L.ch || [], n }); F.length = Math.min(F.length, 12); }
+    try { localStorage.setItem(LGKEY, JSON.stringify(F)); } catch (e) { return '⚠️ Il telefono non ha spazio per tenerla.'; }
+    return i >= 0 ? 'Tolta dalle tue lingue.' : '⭐ Tenuta: la ritrovi quando scegli la cultura, nelle prossime partite.';
+  }
+  // la scelta, sotto la cultura
+  function lgPick() {
+    if (!ui.lgL || !DM.lgSample) return '';
+    const T = DM.lgStyle(ui.lgL.k), Z = DM.lgSample(ui.lgL), F = lgFav();
+    return `<div class="lgp"><div class="lgt">🗣️ La lingua: <b>${ui.lgF >= 0 && F[ui.lgF] ? '⭐ ' + esc(F[ui.lgF].n) : T.ico + ' ' + T.name}</b></div>${lgSvg(ui.lgL, Z.f)}<small><b>${esc(Z.n)}</b> = ${Z.mean} · si legge ${esc(Z.say)}</small>` +
+      `<div class="cun"><button type="button" data-act="lgrnd">🎲 Un’altra</button>${speakBtn(ui.lgL, Z.f, Z.n)}${F.length ? `<button type="button" data-act="lgfav">⭐ Le tue (${F.length})</button>` : ''}</div></div>`;
+  }
+  // nel pannello della città: la scritta, cosa vuol dire e come si legge
+  function lgPanel(s) {
+    const Z = DM.lgSign ? DM.lgSign(G, s) : null;
+    if (!Z) return '';
+    return `<div class="ctp lgc"><b>🗣️ ${Z.o === s.o ? 'Il nome' : 'Un nome ' + esc(DM.lgDe(DM.cuName(G, Z.o)))}</b><div class="lgq"><div class="lgr">${lgSvg(Z.L, Z.f)}</div>${Z.mean ? speakBtn(Z.L, Z.f, Z.n) : ''}</div>` +
+      `<div class="ctr lgn"><b>${esc(Z.n)}</b>${Z.mean ? ` vuol dire «${Z.mean}»<small>si legge ${esc(Z.say)}</small>` : ` <small>scritto con le lettere ${esc(DM.lgDe(DM.cuName(G, Z.o)))}</small>`}</div>` +
+      row(`<button type="button" data-lgopen="${Z.o}">📖 La lingua ${esc(DM.lgDe(DM.cuName(G, Z.o)))}</button>` + (DM.lgCanName(G, s) && !botNow() && !waitNet() ? btn('lgren', '✏️ Nome nella nostra lingua', s.id) : '')) + '</div>';
+  }
+  // la finestra: lettere, vocabolario, somiglianze
+  let lgWho = -1, lgMsg = '';
+  function openLingua(o) {
+    if (!G || !DM.lgOf) return;
+    const P = G.players.map((q, i) => i).filter(i => DM.lgOf(G, i));
+    if (!P.length) return;
+    const me = viewer(); lgWho = P.includes(o) ? o : P.includes(me) ? me : P[0];
+    const L = DM.lgOf(G, lgWho), T = DM.lgStyle(L.k), W = DM.lgWords(L), A = DM.lgLetters(L), name = DM.cuName(G, lgWho), mine = lgWho === me && me === G.p && G.phase === 'play' && !botNow() && !waitNet(), fav = lgFav().some(z => lgSame(z, L));
+    const know = lgWho === me || G.phase === 'over' || DM.storyFor(G, lgWho, 1).includes(me);   // 👀 com'è cambiata la lingua di un altro si sa coi coloni nella sua Capitale (js/notizie.js)
+    const trip = k => { const J = DM.lgTrip(L, k); return know && J.length > 1 ? `<small class="lgj">${J.map(z => esc(DM.lgLatin(z.f)) + (z.n ? ' (' + esc(DM.lgDe(z.n, 'da')) + ')' : '')).join(' → ')}</small>` : ''; };
+    const word = ([k, it]) => `<li>${lgSvg(L, W[k])}<span><b>${esc(DM.lgLatin(W[k]))}</b> <small>${esc(DM.lgSay(L, W[k]))}</small>${trip(k)}</span><em>${it}</em>${speakBtn(L, W[k], it)}</li>`;
+    $('linguaBody').innerHTML = `<div class="ccs">${P.map(i => `<button type="button" class="ccp${i === lgWho ? ' on' : ''}" data-lgwho="${i}" aria-pressed="${i === lgWho}"><i style="background:${pcol(i)}"></i>${esc(DM.cuName(G, i))}</button>`).join('')}</div>` +
+      (lgMsg ? `<p class="msg">${esc(lgMsg)}</p>` : '') +
+      `<p class="lgi">La lingua ${DM.lgDe(name).split(' ')[0]} <b>${esc(name)}</b> è ${T.name === 'Cantato' ? 'cantata' : T.name.toLowerCase().replace(/o$/, 'a')} ${T.ico}${L.lk ? ' · 🔒 custodita dall’Accademia' : ''}</p>` +
+      `<div class="r">${lgWho === me ? (mine ? `<button type="button" data-lglock>${L.lk ? '🔓 Lasciala cambiare' : '🔒 Fermala'}</button>` : '') : ''}<button type="button" data-lgstar aria-pressed="${fav}">${fav ? '★ Tenuta' : '⭐ Tienila'}</button></div>` +
+      (lgWho === me ? `<p class="cno">${L.lk ? 'L’Accademia della lingua tiene ferme parole e suoni.' : 'Una volta ogni ' + DM.LG.every + ' giri circa la lingua cambia: un suono diventa un altro in tutte le parole e, se in una tua città gli stranieri passano il ' + DM.LG.pct + '%, arriva una loro parola. Le città già fondate tengono il loro nome. Con 🔒 l’Accademia della lingua la ferma; con ⭐ la ritrovi nelle prossime partite.'}</p>` : '') +
+      `<h3>✍️ Le lettere</h3><div class="lga">${DM.lgAlphabet(L).map(c => `<div>${lgSvg(L, c)}<b>${DM.lgLatin(c)}</b>${DM.lgHow(c) ? `<small>${DM.lgHow(c)}</small>` : ''}</div>`).join('')}</div>` +
+      `<h3>📖 Il vocabolario</h3>` + DM.LG_WORDS.map((g, i) => `<details class="lgw"${i < 2 ? ' open' : ''}><summary>${g[0]}</summary><ul>${g[1].map(word).join('')}</ul></details>`).join('') +
+      (P.length > 1 ? `<h3>🤝 Le somiglianze</h3><ul class="lgk">${P.filter(i => i !== lgWho).map(i => { const n = DM.lgLike(L, DM.lgOf(G, i)); return `<li><i style="background:${pcol(i)}"></i>${esc(DM.cuName(G, i))}: ${n ? (n === 1 ? '1 parola si somiglia' : n + ' parole si somigliano') : 'nessuna parola si somiglia'}</li>`; }).join('')}</ul>` : '') +
+      (know && (L.ch || []).length ? `<h3>🔄 Com’è cambiata</h3><ul class="lgk">${L.ch.map(c => `<li>${c.r ? 'Giro ' + c.r : 'Prima di questa partita'}: ${esc(DM.lgChangeText(c))}</li>`).join('')}</ul>` : '');
+    $('lingua').hidden = false; if (DM.announce.hush) DM.announce.hush();
+  }
+  DM.openLingua = openLingua;
+  document.addEventListener('click', e => {
+    const op = e.target.closest && e.target.closest('[data-lgopen]');
+    if (op) { lgMsg = ''; openLingua(+op.dataset.lgopen); $('lingua').querySelector('.sheet').scrollTop = 0; $('lingua').querySelector('[data-lgx]').focus(); return; }
+    const w = $('lingua');
+    if (!w || w.hidden) return;
+    if (e.target.closest('[data-lgx]') || e.target === w) { w.hidden = true; return; }
+    const who = e.target.closest('[data-lgwho]');
+    if (who) { lgMsg = ''; openLingua(+who.dataset.lgwho); return; }
+    if (e.target.closest('[data-lgstar]')) { lgMsg = lgStar(DM.lgOf(G, lgWho), DM.cuName(G, lgWho)); openLingua(lgWho); return; }
+    if (e.target.closest('[data-lglock]') && lgWho === G.p && !botNow() && !waitNet()) { lgMsg = DM.lgLock(G); ui.priv = ui.msg = lgMsg; openLingua(lgWho); render(); }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('lingua') && !$('lingua').hidden) $('lingua').hidden = true; });
+
   // nel fumetto solo se la città è mista
   const cuPc = v => v > 99 && v < 100 ? 99 : Math.max(1, Math.round(v));
   const cuHas = s => G.regni && DM.cuMix && DM.mode === 'normale' && G.phase === 'play' && s.par === undefined && (s.k === 'cap' || s.k === 'citta');
@@ -165,7 +240,7 @@
     if (!cuHas(s) || !DM.relList || !(G.rel || []).length) return '';
     const L = DM.relList(G, s), no = DM.relNone(s), st = DM.relState(G, s.o);
     return `<div class="ctp cup"><b>🕯️ Religioni</b><div class="cub">${L.map(z => `<s style="width:${z.v}%;background:${rcol(z.id)}"></s>`).join('')}<s style="width:${no}%;background:#9994"></s></div>` +
-      L.map((z, i) => `<div class="ctr"><i style="background:${rcol(z.id)}"></i> ${esc(z.R.n)} <b>${cuPc(z.v)}%</b> <small>${z.v <= DM.RE.min ? 'sotto il ' + DM.RE.min + '%: ancora niente doni' : i ? 'metà dei doni' : 'doni interi'}<br>${DM.relGiftText(z.R)}</small></div>` +
+      L.map((z, i) => `<div class="ctr"><i style="background:${rcol(z.id)}"></i> ${esc(z.R.n)} <b>${cuPc(z.v)}%</b> <small>${z.v <= DM.RE.min ? 'sotto il ' + DM.RE.min + '%: ancora niente doni' : i ? 'metà dei doni' : 'doni interi'}<br>${DM.relGiftText(z.R)}${z.R.m && DM.lgMeaning ? '<br>🗣️ il dio ha il nome di «' + DM.lgMeaning(z.R.m) + '»' : ''}</small></div>` +
         (z.R.c === s.id && s.o === G.p && s.o === viewer() && !botNow() ? row(btn('namerel', '✏️ Cambia nome alla religione', z.id)) : '')).join('') +
       (no >= 1 ? `<small class="why">${L.length ? 'Non crede a niente il ' + cuPc(no) + '%' : 'Qui non c’è ancora una religione'}</small>` : '') +
       (st ? `<small class="why">La religione del regno: ${esc(st.R.n)} (${cuPc(st.v)}%)</small>` : '') + '</div>';
@@ -519,7 +594,7 @@
     let h = `<b style="color:${pcol(s.o)}">${s.name ? '«' + esc(s.name) + '» · ' : ''}${DM.nameOf(s.k)}${s.par ? ' (dentro una città)' : ''}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}` +
       (s.k === 'min' ? ' · ' + s.mt : '') + (s.ign ? ' · ignifuga' : '') + (s.up ? ' · migliorata' : '') +
       (G.regni && DM.foodInfo && DM.foodInfo(G, s) ? foodLine(DM.foodInfo(G, s), s.o === G.p || s.o === (DM.viewer ? DM.viewer(G) : G.p)) : '') +
-      (!mine ? `<br>Contiene: ${DM.fmtInv(I)}` + (inside.length ? '<br>Truppe dentro: ' + DM.composition(inside) : '') : '') + ctPanel(s) + cuPanel(s) + relPanel(s);
+      (!mine ? `<br>Contiene: ${DM.fmtInv(I)}` + (inside.length ? '<br>Truppe dentro: ' + DM.composition(inside) : '') : '') + ctPanel(s) + cuPanel(s) + lgPanel(s) + relPanel(s);
     if (s.siege) return `<b style="color:${pcol(s.o)}">🏰 La città di ${G.names[s.o]}</b> · vita ${DM.fmtN(s.hp)}/${DM.fmtN(DM.maxHp(s))}<br><small>Se la distruggono, vince chi attacca. Il cerchio giallo è la piazza: chi attacca vince anche se la tiene per ${DM.SIEGE_HOLD} turni di fila.<br>${DM.siegeGroundText(G)}</small>`;   // 🧪 Assedio
     if (s.k === 'dep' && G.regni) h += depUI(s);   // 🧪 👑 il Deposito: gli scambi
     const inner = G.sites.filter(z => z.par === s.id);
@@ -898,7 +973,7 @@
     const mine = me === G.p && !botNow() && !waitNet(), CN = { c: 'Contadini', l: 'Lavoratori', m: 'Mercanti', g: 'Guerrieri', n: 'Nobili', p: 'Sacerdoti' };
     const who = (s, sg) => s ? s.split('').map(k => CN[k]).join(', ') + ' ' + sg : '';
     const cu = G.players[me] && G.players[me].cu, ct = cu && DM.CULTURES.find(c => c.k === cu.t);
-    let h = (ct ? `<div class="laws"><small>🎭 Il tuo popolo: <b>${esc(cu.n)}</b> · ${ct.ico} ${ct.name} (✅ ${ct.give} · ❌ ${ct.cost})</small></div>` : '') + `<div class="laws"><button type="button" class="lawb${ui.lawsOpen ? ' on' : ''}" data-act="laws">📜 Leggi ${on.length}/${DM.CT.law.max}${on.length ? ': ' + on.map(L => L.ico).join(' ') : ''}</button>`;
+    let h = (ct ? `<div class="laws"><small>🎭 Il tuo popolo: <b>${esc(cu.n)}</b> · ${ct.ico} ${ct.name} (✅ ${ct.give} · ❌ ${ct.cost})</small></div>` + (DM.lgOf && DM.lgOf(G, me) ? `<div class="laws"><button type="button" class="lawb" data-lgopen="${me}">🗣️ La nostra lingua</button></div>` : '') : '') + `<div class="laws"><button type="button" class="lawb${ui.lawsOpen ? ' on' : ''}" data-act="laws">📜 Leggi ${on.length}/${DM.CT.law.max}${on.length ? ': ' + on.map(L => L.ico).join(' ') : ''}</button>`;
     if (ui.lawsOpen) h += DM.LAWS.map(L => {
       const act = DM.lawOn(G, me, L.k), pend = DM.lawPending(G, me, L.k), w = DM.lawWait(G, me, L.k);
       const st = act ? '<b class="ok">in vigore</b>' : pend ? '<b>dal giro ' + DM.lawsOf(G, me).on[L.k] + '</b>' : w ? 'si rimette dal giro ' + (G.round + w) : '';
@@ -1498,7 +1573,10 @@
     // 🎭 la scelta della cultura
     cupick: k => { ui.cuN = $('cuName').value.trim(); ui.cuT = k; ui.cuErr = ''; },
     curnd: () => { ui.cuT = DM.CULTURES[Math.floor(Math.random() * DM.CULTURES.length)].k; let n = ui.cuN; for (let i = 0; i < 20 && n === ui.cuN; i++) n = DM.cuFreeName(G, G.p); ui.cuN = n; ui.cuErr = ''; },
-    cuok: () => { const r = DM.cuChoose(G, G.p, ui.cuT, $('cuName').value); if (r.err) { ui.cuN = $('cuName').value.trim(); ui.cuErr = r.err; } else { ui.cuErr = ''; ui.msg = r.msg; } },
+    lgrnd: () => { const T = DM.LG_STYLES, i = T.findIndex(z => z.k === ui.lgL.k); ui.cuN = $('cuName').value.trim(); ui.lgF = -1; ui.lgL = DM.lgNew(T[(i + 1) % T.length].k, Math.floor(Math.random() * 1e9)); },   // 🗣️ uno stile dopo l'altro
+    lgfav: () => { const F = lgFav(); if (!F.length) return; ui.cuN = $('cuName').value.trim(); ui.lgF = (ui.lgF + 1) % F.length; ui.lgL = F[ui.lgF]; },
+    lgren: id => { ui.msg = DM.lgRename(G, DM.siteById(G, id)); seenNews(); },
+    cuok: () => { const r = DM.cuChoose(G, G.p, ui.cuT, $('cuName').value, ui.lgL); if (r.err) { ui.cuN = $('cuName').value.trim(); ui.cuErr = r.err; } else { ui.cuErr = ''; ui.msg = r.msg; } },
     lawask: k => { ui.lawAsk = k; },
     lawdec: k => { ui.lawAsk = ''; const r = DM.lawToggle(G, k, true); ui.msg = ui.priv = r.err || r.msg; },
     lawt: k => { const r = DM.lawToggle(G, k); ui.msg = ui.priv = r.err || r.msg; },

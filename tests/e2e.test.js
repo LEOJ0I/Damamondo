@@ -3057,6 +3057,58 @@ test('🧪 👑 Regni: 🎨 i personaggi all’inizio del turno, e le notizie le
   await ctx2.close();
 });
 
+test('🧪 👑 Regni: 🗣️ la lingua si sceglie con la cultura; nome, lettere, vocabolario, 🔒 e ⭐', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(() => { window.said = []; Object.defineProperty(window, 'speechSynthesis', { value: { cancel() {}, speak(u) { window.said.push(u.text); } } }); window.SpeechSynthesisUtterance = function (t) { this.text = t; }; });
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  await p.evaluate(() => {
+    const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 3);
+    DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+    let g = 0; while (G.phase !== 'play' && g++ < 20) DM.botSetup(G);
+    G.bots[0] = null; G.p = 0; G.regni = 1; DM.dipSetup(G); DM.storySetup(G); DM.foodInit(G); DM.playGame(G, null);
+  });
+  await p.waitForSelector('#cardPop .lgp'); await p.waitForTimeout(700);
+  const sample = () => p.locator('#cardPop .lgp').innerText(), a = await sample();
+  assert.match(a, /La lingua: [\s\S]* = Città del mare · si legge /); assert.ok(await p.locator('#cardPop .lgp svg path').count() >= 5);
+  assert.equal(await p.locator('[data-act=lgfav]').count(), 0, 'nessuna lingua tenuta');
+  await p.click('[data-act=lgrnd]'); assert.notEqual(await sample(), a);
+  await p.click('#cardPop .lgv'); assert.equal((await p.evaluate(() => said)).length, 1);
+  await p.fill('#cuName', 'Orbani'); await p.click('[data-act=cupick][data-arg=mar]'); assert.equal(await p.inputValue('#cuName'), 'Orbani');
+  const box = await p.locator('[data-act=cuok]').boundingBox(); assert.ok(box.y + box.height <= p.viewportSize().height, 'il bottone si vede tutto');
+  const pick = await p.evaluate(() => [DM.ui.lgL.k, DM.ui.lgL.s]);
+  await p.click('[data-act=cuok]'); await p.waitForFunction(() => document.getElementById('cardPop').hidden);
+  assert.deepEqual(await p.evaluate(() => [DM.game.players[0].lg.k, DM.game.players[0].lg.s]), pick);
+  // il pannello della città: scritta, significato, pronuncia; poi la finestra
+  await p.evaluate(() => { const s = DM.capitalOf(DM.game, 0); DM.ui.selB = s; DM.ui.more = true; DM.ui.moreFor = s.id; DM.redraw(); });
+  const name = await p.evaluate(() => DM.lgSign(DM.game, DM.capitalOf(DM.game, 0)).n);
+  assert.match(await p.locator('#info .lgc').textContent(), new RegExp(name + ' vuol dire «.+»si legge .+La lingua degli Orbani'));
+  assert.ok(await p.locator('#info .lgc svg path').count() >= 3);
+  await p.evaluate(() => document.querySelector('#info .lgc').scrollIntoView({ block: 'center' })); await shot('regni-lingua-1-citta', p);
+  await p.click('#info [data-lgopen]'); await p.waitForSelector('#lingua:not([hidden])');
+  assert.equal(await p.locator('#lingua .lgw li').count(), 46); assert.ok(await p.locator('#lingua .lga > div').count() >= 10); assert.equal(await p.locator('#lingua [data-lgwho]').count(), 2);
+  assert.ok(await p.evaluate(() => { const s = document.querySelector('#lingua .sheet'); return s.scrollWidth <= s.clientWidth; }), 'niente scorrimento di lato');
+  await shot('regni-lingua-2-finestra', p);
+  await p.click('#lingua [data-lglock]'); assert.match(await p.locator('#linguaBody').innerText(), /L’Accademia custodisce la lingua degli Orbani/); assert.equal(await p.evaluate(() => DM.game.players[0].lg.lk), 1);
+  await p.click('#lingua [data-lglock]'); assert.equal(await p.evaluate(() => DM.game.players[0].lg.lk), undefined);
+  await p.click('#lingua [data-lgstar]'); assert.match(await p.locator('#lingua [data-lgstar]').innerText(), /Tenuta/);
+  // quando cambia si vede il viaggio delle parole; dell'altro popolo non si sa
+  await p.evaluate(() => { const G = DM.game; G.players.forEach((q, o) => { G.round = q.lg.nx; DM.lgTurn(G, o); }); G.round = 2; DM.openLingua(0); });
+  assert.match(await p.locator('#linguaBody').innerText(), /Com’è cambiata\s+Giro \d+: la «/); assert.ok(await p.locator('#lingua .lgj').count() >= 2);
+  await p.click('#lingua [data-lgwho="1"]'); assert.equal(await p.locator('#lingua .lgj').count(), 0); assert.doesNotMatch(await p.locator('#linguaBody').innerText(), /Com’è cambiata/); assert.equal(await p.locator('#lingua [data-lglock]').count(), 0);
+  await p.click('#lingua [data-lgx]'); assert.ok(await p.locator('#lingua').isHidden());
+  // nello zoom c'è il cartello, senza errori; nella partita dopo si ritrova la lingua tenuta
+  await p.evaluate(() => { const s = DM.capitalOf(DM.game, 0); DM.zoomOpen(s.x, s.y + .45); }); await p.waitForTimeout(700); await shot('regni-lingua-3-zoom', p); await p.evaluate(() => DM.zoomClose && DM.zoomClose()); await p.waitForTimeout(500);
+  await p.evaluate(() => { const q = DM.game.players[0]; delete q.cu; delete q.lg; DM.game.round = 1; DM.redraw(); });
+  await p.waitForSelector('#cardPop [data-act=lgfav]'); await p.waitForTimeout(700); await p.click('#cardPop [data-act=lgfav]');
+  assert.match(await sample(), /⭐ Orbani/); assert.deepEqual(await p.evaluate(() => [DM.ui.lgL.k, DM.ui.lgL.s]), pick);
+  await p.click('[data-act=cupick][data-arg=mar]'); await p.click('[data-act=cuok]'); assert.deepEqual(await p.evaluate(() => [DM.game.players[0].lg.k, DM.game.players[0].lg.s]), pick);
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
 test('🧪 👑 Regni: 👀 coi coloni si sa cosa succede negli altri regni (e con due telefoni gli altri non leggono niente)', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   await ctx.addInitScript(ids => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);

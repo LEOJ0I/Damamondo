@@ -62,7 +62,9 @@
   };
   DM.relBorn = function (G, s) {
     const a = pick(DM.GIFTS), b = pick(DM.GIFTS.filter(z => z !== a));
-    const R = { id: G.relN = (G.relN || 0) + 1, n: newName(G), g: [a.k, b.k], c: s.id, r: rn(G) };
+    const R = { id: G.relN = (G.relN || 0) + 1, n: '', g: [a.k, b.k], c: s.id, r: rn(G) };
+    const god = DM.lgGod ? DM.lgGod(G, s, R.id) : null, gn = god && pick(KINDS) + ' ' + god.n;   // 🗣️ il nome nella lingua della città (js/lingue.js)
+    if (gn && !(G.rel || []).some(z => z.n.toLowerCase() === gn.toLowerCase())) { R.n = gn; R.m = god.m; } else R.n = newName(G);
     (G.rel = G.rel || []).push(R);
     DM.relAdd(s, R.id, RE.start);
     return R;
