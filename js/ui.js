@@ -851,6 +851,8 @@
     al.filter(o => DM.botBye(G, o)).forEach(o => { h += `<br><small class="warn">👋 ${esc(G.names[o])} lascia l’alleanza al giro ${DM.botBye(G, o)}.</small>`; });
     if (ui.allySay && ui.allySay[0] === me && ui.allySay[1] === G.round && !al.length && (!DM.dealsOf(G, me).length || ui.allySay[3])) h += '<p class="req" role="status">' + esc(ui.allySay[2]) + '</p>';   // la risposta del bot, qui vicino al bottone
     const deals = DM.dealsOf ? DM.dealsOf(G, me) : [];   // 👑 cosa chiede un bot in cambio, e i minerali da consegnare (js/botallea.js)
+    const fits = o => !DM.allyFits || !DM.botAllyOn(G) || DM.allyFits(G, me, o);
+    if (al.length && others.length && !others.some(fits)) h += '<br><small>' + (DM.allyMax(G) === 3 ? 'Siete già in tre: di più, coi bot, non si può.' : 'Con meno di ' + DM.BA.three + ' stati in gioco un’alleanza coi bot è solo in due.') + '</small>';
     deals.forEach(d => {
       const nm = `<b style="color:${pcol(d.b)}">${esc(G.names[d.b])}</b>`;
       h += '<div class="deal">' + (d.end ? `<span class="dico">${hexOre(d.m)}</span><p>${nm} aspetta <b>${esc(DM.dealWhat(G, d))}</b>.<br><small>Consegnati ${DM.fmtQty(d.m, d.got)} su ${DM.fmtQty(d.m, d.q)}, entro il giro ${d.end}. Scaricali in un suo edificio qualsiasi, anche in più viaggi.</small></p><progress max="${d.q}" value="${d.got}"></progress>` + row(btn('dealno', 'Lascia perdere', d.id))
@@ -858,7 +860,7 @@
     });
     const wait = (G.reqs || []).filter(r => r.from === me && r.k !== 'peace');
     if (wait.length) h += '<br><small>⏳ Aspetti la risposta: ' + wait.map(r => (r.k === 'ally' ? 'alleanza con ' + G.names[r.b] : r.k === 'use' ? 'permesso da ' + G.names[r.to[0]] : r.k === 'colo' ? 'coloni da ' + G.names[r.b] : 'vittoria insieme')).join(', ') + '.</small>';
-    const b = others.filter(o => !deals.some(d => d.b === o) && !(al.length && DM.isBot(G, o))).map(o => btn('askally', 'Chiedi alleanza a ' + G.names[o], o));
+    const b = others.filter(o => !deals.some(d => d.b === o) && fits(o)).map(o => btn('askally', 'Chiedi alleanza a ' + G.names[o], o));
     if (al.length && DM.onlyAllies(G)) b.unshift(btn('askwin', '🏆 Proponi di vincere insieme', '', 'go'));
     if (al.length) b.push(btn('allyleave', '💔 Esci dall’alleanza', '', 'warn'));
     // uscire chiede conferma (al posto dei pulsanti, così si vede subito)

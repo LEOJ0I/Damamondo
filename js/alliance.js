@@ -108,9 +108,9 @@
     tidy(G);
     G.reqs = G.reqs || [];
     if (G.reqs.some(z => z.k === r.k && z.from === r.from && z.b === r.b && z.s === r.s)) return 'Hai già mandato questa richiesta: aspetta la risposta.';
+    if (DM.botAllyReply) { const m = DM.botAllyReply(G, r); if (m !== undefined) return m; }   // 👑 in Regni i bot fanno alleanze (js/botallea.js)
     const bot = r.to.find(i => DM.isBot && DM.isBot(G, i));
     if (bot !== undefined && r.k === 'peace' && DM.botPeace) { const m = DM.botPeace(G, bot, r.from); if (m !== undefined) return m; }   // 👑 in Regni i bot ci pensano
-    if (bot !== undefined && DM.botAllyReply) { const m = DM.botAllyReply(G, bot, r); if (m !== undefined) return m; }   // 👑 in Regni i bot fanno alleanze (js/botallea.js)
     if (bot !== undefined) return G.names[bot] + (r.k === 'peace' ? ' 🤖 dice di no: i bot non fanno la pace.' : ' 🤖 dice di no: i bot non fanno alleanze e non prestano edifici.');
     r.id = G.reqId = (G.reqId || 0) + 1; r.ok = [];
     G.reqs.push(r);
@@ -142,7 +142,7 @@
     if (!G.reqs) return;
     G.reqs = G.reqs.filter(r => {
       if (!alive(G, r.from) || r.to.some(o => !alive(G, o))) return false;
-      if (r.k === 'ally') return !DM.allied(G, r.from, r.b) && !(DM.botAllyOn && DM.botAllyOn(G) && DM.isBot(G, r.from) && (DM.allies(G, r.from).length || DM.allies(G, r.b).length || inWar(G, r.from, r.b))) && r.to.every(o => groupOf(G, r.b).includes(o) || DM.allied(G, r.from, o));
+      if (r.k === 'ally') return !DM.allied(G, r.from, r.b) && !(DM.botAllyOn && DM.botAllyOn(G) && (!DM.allyFits(G, r.from, r.b) || (DM.isBot(G, r.from) && inWar(G, r.from, r.b)))) && r.to.every(o => groupOf(G, r.b).includes(o) || DM.allied(G, r.from, o));
       if (r.k === 'use') { const s = DM.siteById(G, r.s); return !!s && s.o === r.to[0] && !DM.canUseSite(G, r.from, s); }
       if (r.k === 'win') return DM.onlyAllies(G) && r.to.every(o => DM.allied(G, r.from, o));
       if (r.k === 'peace') return inWar(G, r.from, r.b);

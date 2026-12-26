@@ -3141,7 +3141,7 @@ test('🧪 👑 Regni: 🤝 le alleanze coi bot: chiede qualcosa in cambio, si a
   await p.evaluate(() => { const G = DM.game, s = DM.capitalOf(G, 1), u = DM.addUnit(G, 'C', 0, s.x + .5, s.y); u.cg = { mon: 0, mat: { ferro: 3000 } }; DM.unloadCargo(G, u, s, 'ferro'); DM.redraw(); window.car = u; });
   assert.match(await box.innerText(), /Consegnati 3 t su 5 t/); await see('alle-2');
   await p.evaluate(() => { const G = DM.game; car.cg.mat.ferro = 2000; DM.unloadCargo(G, car, DM.capitalOf(G, 1), 'ferro'); DM.declareWar(G, 2, 1); DM.redraw(); });
-  assert.match(await box.innerText(), /Alleati: /); assert.equal(await p.locator('#info [data-act=askally]').count(), 0, 'un bot si allea solo in due');
+  assert.match(await box.innerText(), /Alleati: /); assert.equal(await p.locator('#info [data-act=askally]').count(), 0, 'con 3 stati ci si allea solo in due');
   await p.click('#info [data-act=allyleave]'); assert.match(await box.innerText(), /se lo lasci adesso è un tradimento/); await see('alle-3');
   await p.click('#info [data-act=allyleaveno]');
   assert.deepEqual(errs, []);
@@ -3472,6 +3472,7 @@ test('🎬 fine partita: la festa, il film turno per turno, la classifica, la fo
   p.on('pageerror', e => errs.push(e.message));
   await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
   await p.evaluate(() => {
+    let sd = 12; Math.random = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };   // i 5 giri dei bot sempre uguali (a volte eliminavano anche Bea)
     const G = DM.newGame({ isl: 1, hum: 2, temp: 2, comp: 2 }, 12); DM.setPlayers(G, 3); [0, 1, 2].forEach(o => DM.setBot(G, o, 'normale'));
     for (let i = 0; G.phase !== 'play' && i < 20; i++) DM.botSetup(G);
     const slot = DM.Slots.create(DM.serialize(G)); DM.Film.note(G, slot);

@@ -372,7 +372,8 @@ Le guerre (deciso il 16 dicembre, prima nel 🧪 Laboratorio, nel normale e nel 
     - Da alleato: se qualcuno ti dichiara guerra entra in guerra entro 2 giri (se ha almeno metà della forza del nemico) e manda le
       truppe contro i nemici entro 5 cm dalle tue città. Se la guerra la dichiari tu non è obbligato.
     - Quando è nei guai propone lui l'alleanza (al massimo ogni 12 giri allo stesso stato); i bot si alleano anche tra loro.
-    - Se non gli serve più (dopo almeno 15 giri) avvisa e va via 3 giri dopo. Ogni bot ha al massimo un alleato.
+    - Se non gli serve più (dopo almeno 15 giri) avvisa e va via 3 giri dopo. Un'alleanza coi bot è in due; con almeno 5
+      stati in gioco può arrivare a 3 (deciso il 26 dicembre: ne restano fuori almeno 2, e deve andare bene al bot che c'è già).
     - Tradimento = lasciarlo mentre è in guerra, o dichiarargli guerra entro 10 giri dall'uscita: 40 giri senza alleanza con lui, e
       gli altri bot si fidano di meno. Uscire quando è in pace non è un tradimento.
     - Se restano solo alleati il bot accetta di vincere insieme (due bot alleati rimasti soli vincono).
