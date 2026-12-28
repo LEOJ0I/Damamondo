@@ -545,3 +545,17 @@ test('Assedio, i bot che attaccano non si bloccano: senza macchine da guerra spa
   const x0 = P[0].x; for (let i = 0; i < 16 && G2.phase === 'play'; i++) { DM.botPlayTurn(G2); if (G2.phase === 'play') DM.endTurn(G2); }
   assert.ok(P.some(u => u.x > x0 + 1.5), 'qualcuno ha passato il ponte: ' + P.map(u => u.t + u.x.toFixed(1)).join(' '));
 });
+
+test('Assedio moderno, il bot che difende: circa metà dei punti in Elicotteri, il resto Soldati, nessun bunker in più', () => {
+  const E = { piccola: 1, media: 2, grande: 3 };
+  Object.keys(E).forEach(k => {
+    seeded(5);
+    const G = sgame('normale', k, 7), S = G.bat.siege, P = G.players[S.def].pts, L = DM.battleBotArmy(G, S.def), n = t => L.filter(x => x === t).length;
+    assert.equal(n('E'), E[k], k); assert.equal(n('E') + n('S'), L.length, 'solo Elicotteri e Soldati');
+    assert.equal(L.reduce((s, x) => s + DM.battlePrice(x), 0), P, 'spende tutto, e non di più'); assert.equal(G.players[S.def].pts, P);
+    const T0 = G.walls.filter(w => w.tower).length;
+    G.p = S.def; DM.setBot(G, S.def, 'normale'); for (const _ of DM.battleBotDeploy(G)) { /* schiera */ }
+    assert.equal(G.walls.filter(w => w.tower).length, T0, 'nessun bunker in più');
+    assert.equal(G.units.filter(u => u.o === S.def && u.t === 'E').length, E[k]);
+  });
+});

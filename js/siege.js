@@ -787,6 +787,11 @@
     const S = S0(G);
     if (!S) return army0.apply(this, arguments);
     const q = G.players[o], keys = DM.battleKeys(G, o), pick = [], att = o === S.att, P0 = q.pts;
+    if (S.now && !att) {   // 🧪 moderno, chi difende: circa metà dei punti in Elicotteri, il resto Soldati
+      for (let i = 0, n = Math.max(1, Math.round(P0 * .5 / DM.battlePrice('E'))), left = P0; i < n && left >= DM.battlePrice('E'); i++) { pick.push('E'); left -= DM.battlePrice('E'); }
+      for (let k = P0 - pick.length * DM.battlePrice('E'); k >= DM.battlePrice('S'); k -= DM.battlePrice('S')) pick.push('S');
+      return pick;
+    }
     const eng = keys.filter(t => T()[t].siege && !T()[t].siegeOnly && T()[t].dmg > 0), ram = att ? keys.filter(t => T()[t].siegeOnly) : [];
     const pr = DM.battlePrice, buy = (t, cap) => { if (t && pr(t) <= q.pts && P0 - q.pts + pr(t) <= cap) { pick.push(t); q.pts -= pr(t); return true; } return false; };
     if (eng[0]) for (let i = 0, n = att ? Math.round(P0 / 20) : Math.round(P0 / 15); i < n; i++) if (!buy(eng[0], P0 * (att ? .4 : .47))) break;
@@ -805,7 +810,7 @@
   const botDeploy1 = DM.battleBotDeploy;
   DM.battleBotDeploy = function* (G) {
     const S = S0(G), o = G.p;
-    if (S && G.bat.dep && o === S.def) {
+    if (S && G.bat.dep && o === S.def && !S.now) {   // (nel moderno i bunker in più non aiutano: meglio le truppe)
       const q = G.players[o];
       for (let n = Math.floor((q.pts || 0) / 30); n > 0 && q.pts >= DM.SIEGE_TOWER_PTS; n--) {
         const T0 = G.walls.filter(w => w.o === o && w.tower);

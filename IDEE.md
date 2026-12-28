@@ -64,9 +64,13 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
 - FATTO (26 dicembre, deciso insieme): l'Assedio moderno, con le truppe normali (Soldato, Carrarmato, Elicottero). Stesse regole e misure:
   barriere di cemento (3.000), posti di blocco (1.500), bunker (4.500) al posto di mura, porte, torri. Le truppe di Regni (Fante
   anticarro, Medico, Lanciarazzi, Contraerea...) arrivano quando esce Regni.
-  DA DECIDERE: vince quasi sempre chi attacca (piccola 19-5, media 21-3, grande 12-0) per colpa degli Elicotteri, che nessuno ferma
-  (senza: 5-19). Più punti a chi difende non bastano (col 90%: 19-5). Proposta: missili dai bunker, solo contro chi vola (6 cm, 350
-  di danno), e il bot che difende compra più Soldati: 15-9 se compra anche il Carrarmato, 7-17 se compra solo Soldati.
+  DECISO (28 dicembre): niente missili dai bunker.
+- FATTO (28 dicembre, deciso insieme): nell'Assedio moderno il bot che difende compra Elicotteri con circa metà dei punti e Soldati col
+  resto, senza bunker in più. Misure (attacco-difesa): piccola 32-40 (col Carrarmato 53-19), media 42-6, grande 8-0. Nella media e nella
+  grande nessun acquisto basta: gli Elicotteri sparano a 4 cm, i Soldati a 1,5 (3 nel bunker), e chi difende perde quasi tutti i Soldati nei
+  primi 10 giri.
+  DA DECIDERE: gli Elicotteri e i Carrarmati di chi difende danno la caccia agli Elicotteri nemici, e più punti a chi difende nel moderno.
+  Provato: media col 70% dei punti (oggi 55%) 9-15; grande col 75% (oggi 50%) 5-1, col 100% 1-4.
 - FATTO (26 dicembre): mentre giocano solo i bot, il pulsante «Pausa» veniva rifatto a ogni mossa (ogni 0,4 secondi) e qualche tocco andava
   perso. Ora resta lo stesso pulsante e cambia solo il messaggio.
 - DECISO (26 dicembre): la cavalleria resta com'è (al giocatore piace e la usa). Gli eserciti pronti si rimettono più avanti, con le
