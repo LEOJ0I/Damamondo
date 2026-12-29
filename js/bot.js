@@ -688,11 +688,35 @@
     };
     // 🧪 Assedi storici: dove distruggere la città non fa vincere, la città non è un bersaglio
     function razeOk(s) { return !(G.bat && G.bat.siege && G.bat.siege.noRaze && s.id === G.bat.siege.city); }
-    const enemies = () => G.units.filter(u => foe(u) && !u.carried && visible(u)).concat(G.sites.filter(s => foe(s) && !s.par && razeOk(s)));
+    const sightSet = () => G.bat && !G.bat.dep && G.phase === 'play' && DM.battleSees ? DM.battleSees(G, o) : null;   // 🧪 Battaglia: chi si vede, calcolato una volta sola
+    const enemies = () => (s => G.units.filter(u => foe(u) && !u.carried && (s && T[u.t].kind !== 'sea' ? s.has(u.id) : visible(u))))(sightSet()).concat(G.sites.filter(s => foe(s) && !s.par && razeOk(s)));
     // 🧪 Battaglia: dove andare se non si vede nessuno (la zona di partenza dei nemici, all'altezza di chi si muove)
     const SG = G.bat && G.bat.siege;   // 🧪 l'Assedio (js/siege.js)
     const battleGoals = () => SG ? [{ x: SG.cx, y: SG.cy }] : G.players.map((q2, o2) => o2).filter(o2 => o2 !== o && !G.players[o2].out && !(DM.allied && DM.allied(G, o, o2)))
       .map(o2 => DM.battleZone(G, o2)).map(r2 => ({ x: (r2.x0 + r2.x1) / 2, y: (r2.y0 + r2.y1) / 2 }));
+    // 🧪 Battaglia: il campo è fermo? Dopo il primo sangue, 4 giri senza che nessuno perda vita (gli ultimi rimasti non si trovavano più e si arrivava al tempo scaduto)
+    let stall = false;
+    if (G.bat && !SG && !G.bat.hist && !G.bat.dep) {
+      const hp = G.units.reduce((t, v) => t + Math.max(0, v.hp), 0), K = G.bat.calm || (G.bat.calm = { hp0: hp, hp, r: G.round });
+      if (hp < K.hp) { K.hp = hp; K.r = G.round; }
+      stall = K.hp < K.hp0 && G.round - K.r >= 4;
+    }
+    // chi non vede nessuno va verso la zona (quadretti da 3 cm) che non si guarda da più tempo, ognuno la sua
+    const claims = new Map();
+    function hunt(u) {
+      if (claims.has(u.id)) return claims.get(u.id);
+      const H = G.bat.hunt || (G.bat.hunt = {}), seen = H[o] || (H[o] = {}), F = DM.battleFog(G, o), C = [];
+      for (let j = 0; j < Math.floor(DM.H / 3); j++) for (let i = 0; i < Math.floor(DM.W / 3); i++) {
+        const x = i * 3 + 1.5, y = j * 3 + 1.5, k = i + ',' + j;
+        if (F.vis[Math.floor(y / F.C) * F.W + Math.floor(x / F.C)] && !claims.size) seen[k] = G.round;
+        if (seen[k] !== G.round && land(G, x, y) && ![...claims.values()].some(p => p && p.k === k)) C.push({ x, y, k, r: seen[k] || 0 });
+      }
+      const mid = { x: DM.W / 2, y: DM.H / 2 }, way = q => dist(q, u) + dist(q, mid);   // le più vicine, ma verso il centro: così ci si viene incontro
+      const W = T[u.t].kind === 'land' ? field(G, u.t, o, u.x, u.y) : null, ok = W && wide(W);   // solo dove si arriva (se la sua casella è chiusa, si prova lo stesso)
+      const p = C.filter(q => !ok || W.dist[W.cellOf(q.x, q.y)] < Infinity).sort((a, b) => a.r - b.r || way(a) - way(b))[0] || null;
+      claims.set(u.id, p);
+      return p;
+    }
     const skip = new Set(guard || []);   // chi non è riuscito a muoversi: non si riprova in questo turno (e chi è di guardia)
     // Polvere da sparo: per ogni forziere che si vede, chi ci va (la truppa di terra o l'esercito di terra più vicino, ancora fermo)
     // il Mago da solo: l'esercito più vicino (entro 10 cm) che ha bisogno di un curatore; se è già lì, resta (entra al prossimo turno)
@@ -840,7 +864,10 @@
             const me = DM.footprint(u.t) / 2, fire = !SG && front.rng.some(z => dist(z.v, u) <= z.r + me + .3);
             const near = !SG && front.rng.some(z => dist(z.v, u) <= z.r + me + DM.baseSpeed(G, u.t, u.x, u.y, u.o) + .3);
             const charge = front.muster && front.rng.length ? front.go || fire || (e && dist(u, e) < 2.2) : fire || (near && (front.fire || front.nearN >= front.need));   // c'è già chi è sotto tiro, o si è in abbastanza
-            if (charge && e) { goal = () => pathTo(u, e, (st[1] + fp(e)) * .9); score = 21 - dist(u, e) * .1; }
+            if (stall) {   // il campo è fermo da un po': basta aspettare, si va dal nemico che si vede o a cercare chi si nasconde
+              const h = e || hunt(u);
+              if (h) { goal = () => pathTo(u, h, e ? (st[1] + fp(e)) * .9 : .5); score = 21 - dist(u, h) * .1; }
+            } else if (charge && e) { goal = () => pathTo(u, e, (st[1] + fp(e)) * .9); score = 21 - dist(u, e) * .1; }
             else if (target && dist(target, u) > Math.max(keep + .3, target.x1 !== undefined ? 0 : 2) && lead < (SG ? 4 : front.muster ? DM.BATTLE_MUSTER.lead : 3) && !(near && (front.muster ? !front.go : lead > .5))) { goal = () => pathTo(u, target, keep); score = 12 + lead * (front.muster ? -.5 : .5); }   // (nel raduno si muove prima chi è rimasto indietro)
           }
         } else if (G.bat && T[u.t].heal) {
@@ -915,7 +942,7 @@
       // 🧪 Battaglia, la carica: chi combatte corpo a corpo si porta dietro le truppe corpo a corpo vicine ancora ferme
       // (non chi sta già combattendo, né chi deve restare al suo posto): tutte insieme, con una mossa sola
       if (G.bat && Array.isArray(goal) && !best.march && DM.chargeOk && DM.chargeOk(G, u) && u.path !== 1) {   // (sul sentiero stretto si va in fila, uno alla volta)
-        const fighting = v => E.some(e => e.t && !e.k && dist(e, v) <= DM.stat(G, v)[1] + (DM.footprint(v.t) + DM.footprint(e.t)) / 2 + .2);
+        const fighting = v => { const R = DM.stat(G, v)[1]; return E.some(e => e.t && !e.k && dist(e, v) <= R + (DM.footprint(v.t) + DM.footprint(e.t)) / 2 + .2); };   // (la gittata una volta sola, non per ogni nemico: con 150 truppe un turno durava 7 secondi)
         const stays = v => !!(G.bat.hist && DM.histBotGoal && (h => h && h.hold)(DM.histBotGoal(G, v, E)));
         const pool = own().filter(v => v !== u && !v.m && !skip.has(v.id) && DM.chargeOk(G, v) && v.path !== 1 && !fighting(v) && !stays(v)), mates = [u];
         for (let grew = true; grew && mates.length < DM.CHARGE_MAX;) {
@@ -943,8 +970,11 @@
         .filter(p => !G.bat || gd(p) < d0 - .3).slice(0, 4));   // 🧪 Battaglia: a lato sì, ma mai all'indietro
       let moved = false;
       const x0 = u.x, y0 = u.y;
+      // 🧪 Battaglia: c'è un nemico a tiro da dove si trova adesso? (un passo cortissimo vale la mossa se porta a tiro: prima due nemici a 1,4 cm restavano fermi fino alla fine)
+      const inReach = () => { const R = DM.stat(G, u); return R[0] > 0 && G.units.some(e => foe(e) && !e.carried && dist(e, u) <= R[1] + (DM.footprint(u.t) + DM.footprint(e.t)) / 2 && visible(e)); };
+      const had = !G.bat || inReach();
       for (const g of alt) if (!noSg(g) && (r = attempt(G, () => DM.moveUnit(G, u, g[0], g[1])))) {
-        if (G.bat && Math.hypot(u.x - x0, u.y - y0) < Math.min(.5, DM.baseSpeed(G, u.t, x0, y0, u.o) * .6, DM.baseSpeed(G, u.t, u.x, u.y, u.o) * .6) && G.units.includes(u) && !(DM.siegeTowerTouch && DM.siegeTowerTouch(G, u)) && /annullata/.test(DM.undoMove(G, u))) continue;   // 🧪 Battaglia: un passo di pochi millimetri non vale una mossa (le mosse vanno a chi avanza davvero; nei boschi e nelle paludi il passo è più corto). Ma la torre d'assedio che arriva a toccare le mura sì
+        if (G.bat && Math.hypot(u.x - x0, u.y - y0) < Math.min(.5, DM.baseSpeed(G, u.t, x0, y0, u.o) * .6, DM.baseSpeed(G, u.t, u.x, u.y, u.o) * .6) && G.units.includes(u) && !(DM.siegeTowerTouch && DM.siegeTowerTouch(G, u)) && (had || !inReach()) && /annullata/.test(DM.undoMove(G, u))) continue;   // 🧪 Battaglia: un passo di pochi millimetri non vale una mossa (le mosse vanno a chi avanza davvero; nei boschi e nelle paludi il passo è più corto). Ma la torre d'assedio che arriva a toccare le mura sì
         step++; moved = true; if (u.t === 'C') cartMoves++; yield say(r, 'act', g); break;
       }
       if (!moved) DM.armyOf(G, u).forEach(v => skip.add(v.id));

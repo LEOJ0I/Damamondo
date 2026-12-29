@@ -505,3 +505,23 @@ test('Battaglia: i bot si radunano fuori tiro e poi caricano insieme', () => {
   const E = G.units.filter(u => u.o === 1), d = G.units.filter(u => u.o === 0 && !DM.TROOPS[u.t].heal).map(u => Math.min(...E.map(e => Math.hypot(e.x - u.x, e.y - u.y)))).sort((a, b) => a - b);
   assert.ok(d[Math.floor(d.length * .75)] - d[0] < 6, 'tre quarti dell’esercito entro 6 cm: ' + d.map(z => z.toFixed(1)));
 });
+
+test('Battaglia, i bot chiudono la partita: il passo corto che porta a tiro vale, e gli ultimi rimasti si vanno a cercare', () => {
+  const mk = () => { const G = DM.newGame({ bat: 'media', sz: 60, mode: 'antica' }, 12); DM.setPlayers(G, 2); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale'); DM.battleSetup(G, 'media');
+    G.phase = 'play'; G.bat.dep = false; G.round = 40; G.units = []; G.moved = G.shots = 0; G.p = 0; G.players.forEach(q => { q.pts = 0; q.res = {}; }); return G; };
+  const flat = (G, n) => { const P = []; for (let y = 3; y < DM.H - 3; y += .5) for (let x = 3; x < DM.W - 3; x += .5) if ([-1.5, 0, 1.5].every(a => [-1.5, 0, 1.5].every(b => DM.bAt(G, x + a, y + b) === 'P'))) P.push([x, y]); return P; };
+  seeded(9);
+  try {
+    // due nemici fuori portata per mezzo millimetro: prima restavano fermi fino all'ultimo giro
+    let G = mk(), [x, y] = flat(G)[0];
+    const s = DM.addUnit(G, 'S', 0, x, y), e = DM.addUnit(G, 'T', 1, x, y); e.x = e.px = x + DM.stat(G, s)[1] + (DM.footprint('S') + DM.footprint('T')) / 2 + .05;
+    const hp = e.hp; DM.botPlayTurn(G);
+    assert.ok(e.hp < hp, 'si avvicina di poco e colpisce');
+    // lontani, nessuno si vede, il campo è fermo da più di 4 giri: si cercano e la partita finisce prima del tempo
+    G = mk(); const F = flat(G), a = F[0], b = F.slice().sort((p, q) => Math.abs(Math.hypot(p[0] - a[0], p[1] - a[1]) - 30) - Math.abs(Math.hypot(q[0] - a[0], q[1] - a[1]) - 30))[0];
+    for (let i = 0; i < 3; i++) DM.addUnit(G, 'S', 0, a[0] + i, a[1]); DM.addUnit(G, 'S', 1, b[0], b[1]);
+    G.bat.calm = { hp0: 9999, hp: G.units.reduce((t, u) => t + u.hp, 0), r: 10 }; G.round = 20;
+    for (let i = 0; i < 118 && G.phase === 'play'; i++) { DM.botPlayTurn(G); if (G.phase === 'play') DM.endTurn(G); }
+    assert.equal(G.phase, 'over'); assert.ok(G.round < 80, 'finita al giro ' + G.round);
+  } finally { DM.newGame({}, 1); }
+});

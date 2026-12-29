@@ -74,6 +74,18 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
   spende il 60% dei punti in Elicotteri. Misure (attacco-difesa): piccola 71-73 (col 65% 56-88), media 28-20, grande 14-18.
 - FATTO (29 dicembre): i turni dei bot nell'Assedio sono più veloci (il più lungo della grande da 8 a 1,5 secondi): chi vede chi si
   calcola una volta sola. Le mosse sono le stesse di prima.
+- FATTO (29 dicembre): i bot chiudono le battaglie. Due nemici a un soffio dalla portata restavano fermi fino all'ultimo giro (il passo
+  troppo corto veniva annullato): ora il passo corto vale se porta a tiro. Nella Battaglia, dopo 4 giri senza che nessuno perda vita, i bot
+  si vanno a cercare (una zona a testa, dalle più vicine e verso il centro). E i turni della Battaglia grande sono più veloci.
+- MISURE prima dell'uscita (29 dicembre, bot contro bot, coi bot corretti):
+  - Battaglia (1° - 2° giocatore): pari. Piccola 23-25 normale, 17-31 Antichità (su altre 96 partite 52-44), 28-20 Medioevo, 24-24 Polvere;
+    media 11-13 normale, 41-31 Antichità, 38-34 Medioevo, 16-8 Polvere. Della grande ci sono poche partite.
+  - Assedio (attacco-difesa) coi punti di oggi: piccola 91-53 moderno (col 65% 73-71), 25-23 Antichità, 34-14 Medioevo, 42-6 Polvere;
+    media 20-16 moderno, 10-26 Antichità, 19-17 Medioevo, 16-20 Polvere; grande 12-8 moderno.
+  - DA DECIDERE, i punti di chi difende per epoca: piccola moderno 65%, Antichità 70%, Medioevo e Polvere 85%; media Antichità 45%, le altre
+    come oggi; grande Antichità 35%, Medioevo 45%, Polvere 50%, moderno 82%.
+  - DA DECIDERE: la Mongolfiera è disarmata. Se resta l'unica truppa la partita non finisce (10 volte su 24 nella Polvere media). Proposta:
+    nella Battaglia chi resta solo con truppe che non possono colpire ha perso. E i bot non la muovono mai: farle seguire i Cannoni.
 - FATTO (26 dicembre): mentre giocano solo i bot, il pulsante «Pausa» veniva rifatto a ogni mossa (ogni 0,4 secondi) e qualche tocco andava
   perso. Ora resta lo stesso pulsante e cambia solo il messaggio.
 - DECISO (26 dicembre): la cavalleria resta com'è (al giocatore piace e la usa). Gli eserciti pronti si rimettono più avanti, con le
@@ -208,6 +220,12 @@ Meno biomi lenti, più posto per le città. Su 20 mappe, quanta terra ha ogni bi
   Classico ha le sue differenze scritte chiare. Il 🧪 Laboratorio resta segreto: non va scritto nei file per le AI.
 - Le lingue: un aggiornamento al mese.
 - Uscite a ritmo (Gennaio = Battaglia e Assedio).
+  DECISO (29 dicembre), il piano di gennaio: escono insieme Battaglia e Assedio, in Damamondo, Antichità, Medioevo e Polvere da sparo, in
+  tutte e tre le grandezze. Restano nel Laboratorio Regni, guerra e pace, Storia e mappa nuova; le battaglie storiche escono a febbraio.
+  Niente trofei per ora. I passi: 1) ultimo controllo dell'equilibrio (fatto, i punti si decidono insieme); 2) regole riscritte, più corte e
+  in ordine di gioco; 3) apertura per tutti, in Nuova partita e online (prima ci vuole l'ok del giocatore); 4) un aiuto la prima volta;
+  5) lettera nella Posta, sito e file per le AI; 6) prova col Laboratorio spento, poi il giocatore gioca una Battaglia e un Assedio dal
+  telefono, e solo dopo si pubblica.
 - Il nuovo aspetto del gioco va fatto in una chat a parte.
 
 ## Idea: gli eserciti pronti (decisi insieme, da rimettere più avanti)
