@@ -560,8 +560,8 @@ test('Assedio moderno, il bot che difende: poco più di metà dei punti in Elico
   });
 });
 
-test('Assedio moderno: chi difende ha più punti che nelle epoche antiche (65% nella media, 85% nella grande)', () => {
-  assert.deepEqual(['piccola', 'media', 'grande'].map(k => DM.siegeDef(k, '', true)), [.7, .65, .85]);
+test('Assedio moderno: i punti di chi difende (65% nella piccola e nella media, 82% nella grande)', () => {
+  assert.deepEqual(['piccola', 'media', 'grande'].map(k => DM.siegeDef(k, '', true)), [.65, .65, .82]);
   assert.deepEqual(['piccola', 'media', 'grande'].map(k => DM.siegeDef(k)), [.7, .55, .5], 'le epoche antiche restano come prima');
   ['normale', 'medioevo'].forEach(m => { const G = sgame(m, 'media', 10), S = G.bat.siege; assert.equal(G.players[S.def].pts, Math.round(100 * DM.siegeDef('media', S.ground, m === 'normale')), m); });
 });

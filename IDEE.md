@@ -69,10 +69,10 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
   resto, senza bunker in più. Misure (attacco-difesa): piccola 32-40 (col Carrarmato 53-19), media 42-6, grande 8-0. Nella media e nella
   grande nessun acquisto basta: gli Elicotteri sparano a 4 cm, i Soldati a 1,5 (3 nel bunker), e chi difende perde quasi tutti i Soldati nei
   primi 10 giri.
-- FATTO (29 dicembre, deciso insieme): nell'Assedio moderno chi difende ha più punti (media 65%, grande 85%; piccola sempre 70%; le epoche
-  antiche non cambiano), e gli Elicotteri e i Carrarmati del bot che difende danno la caccia agli Elicotteri nemici. Il bot spende il 60%
-  dei punti in Elicotteri. Misure (attacco-difesa): piccola 23-41, media 28-20, grande 11-21.
-  DA DECIDERE: nella piccola e nella grande ora vince un po' di più chi difende (piccola col 65%: 22-27; grande con l'80%: 11-5).
+- FATTO (29 dicembre, deciso insieme): nell'Assedio moderno chi difende ha i suoi punti (piccola 65%, media 65%, grande 82%; le epoche
+  antiche non cambiano: 70%, 55%, 50%), e gli Elicotteri e i Carrarmati del bot che difende danno la caccia agli Elicotteri nemici. Il bot
+  spende il 60% dei punti in Elicotteri. Misure (attacco-difesa): piccola 56-88, media 28-20, grande 14-18.
+  DA DECIDERE: la piccola al 60% dei punti (provata su 144 partite: 71-73).
 - FATTO (29 dicembre): i turni dei bot nell'Assedio sono più veloci (il più lungo della grande da 8 a 1,5 secondi): chi vede chi si
   calcola una volta sola. Le mosse sono le stesse di prima.
 - FATTO (26 dicembre): mentre giocano solo i bot, il pulsante «Pausa» veniva rifatto a ogni mossa (ogni 0,4 secondi) e qualche tocco andava
