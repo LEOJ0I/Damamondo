@@ -8,7 +8,7 @@
 //    e le torri (più vita) agli angoli e accanto alle porte. Intorno alle mura 2 cm senza boschi.
 //  - Il terreno della città viene anche lui dal numero: in pianura, su una collina,
 //    col fiume accanto (da un lato l'acqua protegge le mura) o con la palude intorno (da alcuni lati ci si avvicina piano).
-//  - Chi difende ha meno punti (il 70%, 55% o 50%: piccola, media, grande; nel moderno 65%, 65%, 82%: nowDef), le mura gratis e si schiera dentro le mura; esce solo dalle porte.
+//  - Chi difende ha meno punti (il 70%, 55% o 50%: piccola, media, grande; nel moderno 60%, 65%, 82%: nowDef), le mura gratis e si schiera dentro le mura; esce solo dalle porte.
 //  - Chi attacca sceglie un lato: la sua zona è una striscia di 3 cm a 6, 9 o 12 cm dalle mura. Con «La città è già circondata»
 //    ha tutti e quattro i lati, ma l'80% dei punti. Tutti e due comprano tutte le truppe (anche le macchine e l'Ariete).
 //  - Dentro le mura le truppe di terra vanno alla velocità della pianura (le strade), anche nella città sulla collina.
@@ -21,7 +21,7 @@
   DM.SIEGE_MODES = ['normale', 'antica', 'medioevo', 'polvere'];
   // r: raggio delle mura; gates: porte; dist: quanto è lontana dalle mura la zona di chi attacca; hp: la vita della città
   DM.SIEGE = {
-    piccola: { r: 4.5, gates: 2, dist: 6, rounds: 30, hp: 30000, def: .7, nowDef: .65 },
+    piccola: { r: 4.5, gates: 2, dist: 6, rounds: 30, hp: 30000, def: .7, nowDef: .6 },
     media: { r: 7.5, gates: 3, dist: 9, rounds: 40, hp: 50000, def: .55, nowDef: .65 },
     grande: { r: 11.5, gates: 4, dist: 12, rounds: 75, hp: 80000, def: .5, nowDef: .82 }   // (50 giri fino al 26 dicembre: finiva quasi sempre per tempo scaduto)
   };
