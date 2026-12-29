@@ -1185,8 +1185,12 @@
       return gaps;
     }
     function siegeGoal(u, st) {
-      const SGc = { x: SG.cx, y: SG.cy }, E = G.units.filter(e => foe(e) && !e.carried && visible(e)), fp = e => (DM.footprint(u.t) + DM.footprint(e.t)) / 2;
+      const SGc = { x: SG.cx, y: SG.cy }, seen = DM.battleSees && !G.bat.dep ? DM.battleSees(G, o) : null,   // (chi si vede: una volta sola, non per ogni nemico)
+        E = G.units.filter(e => foe(e) && !e.carried && (seen && T[e.t].kind !== 'sea' ? seen.has(e.id) : visible(e))), fp = e => (DM.footprint(u.t) + DM.footprint(e.t)) / 2;
       if (o === SG.def) {   // chi difende: chi è entrato si combatte; gli altri vanno sulle mura dal lato del nemico più vicino, senza uscire
+        // moderno: gli Elicotteri e i Carrarmati di chi difende danno la caccia agli Elicotteri nemici vicini alla città (sparano da 4 cm: i Soldati non ci arrivano)
+        const heli = SG.now && !u.tw && (T[u.t].kind === 'air' || T[u.t].dmg >= 1000) ? E.filter(v => T[v.t].kind === 'air' && dist(v, SGc) < SG.r + 5).sort((a, b) => dist(a, u) - dist(b, u))[0] : null;
+        if (heli) return dist(u, heli) <= st[1] + fp(heli) ? null : { goal: () => T[u.t].kind === 'air' ? toward(u, heli, (st[1] + fp(heli)) * .95) : pathTo(u, heli, (st[1] + fp(heli)) * .9), score: 27 };
         const e = E.sort((a, b) => dist(a, u) - dist(b, u))[0];
         if (!e) return null;
         const at = (a, m) => { const R = DM.siegeRho(SG, a) - m; return { x: SG.cx + Math.cos(a) * R, y: SG.cy + Math.sin(a) * R }; };
@@ -1309,7 +1313,7 @@
         if (seen.has(key)) continue; seen.add(key);
         if (DM.shootError(G, u) || rnd() > L.shootP) continue;
         const A = DM.armyOf(G, u), R = Math.max(...A.map(v => DM.stat(G, v)[1])), dmg = A.reduce((t, v) => t + DM.stat(G, v)[0], 0);
-        const E = G.units.filter(e => foe(e) && !e.carried && visible(e) && dist(e, u) <= R + (G.bat ? (DM.footprint(u.t) + DM.footprint(e.t)) / 2 : 0)).sort((a, b) => ((a.hp <= dmg ? 0 : 1) - (b.hp <= dmg ? 0 : 1)) || a.hp - b.hp)
+        const E = G.units.filter(e => foe(e) && !e.carried && dist(e, u) <= R + (G.bat ? (DM.footprint(u.t) + DM.footprint(e.t)) / 2 : 0) && visible(e)).sort((a, b) => ((a.hp <= dmg ? 0 : 1) - (b.hp <= dmg ? 0 : 1)) || a.hp - b.hp)
           .concat(G.sites.filter(s => foe(s) && !s.par && razeOk(s) && dist(s, u) <= R).sort((a, b) => a.hp - b.hp));
         if (NV) NV.aim(A, E);
         // le mura: chi combatte corpo a corpo e le macchine da assedio prima aprono un varco nel muro tra loro e la città nemica più vicina
@@ -1321,8 +1325,8 @@
         if (G.bat && G.bat.siege && T[u.t].siege) E.sort((a, b) => (b.k ? 1 : 0) - (a.k ? 1 : 0));   // 🧪 Assedio: le macchine prima la città (se è a tiro), poi le mura
         if (G.bat && T[u.t].area && DM.areaHits && !breach) { const n = new Map(); E.forEach(e => { if (e.t && !e.k) n.set(e, DM.areaHits(G, u, e).length); }); E.sort((a, b) => (n.get(b) || 0) - (n.get(a) || 0)); }   // 🧪 il danno ad area: dove ci sono più nemici vicini
         if (G.bat && DM.isCavalry(u.t) && !breach) E.sort((a, b) => (b.t && !b.k ? DM.cavMul(G, u, b) : 0) - (a.t && !a.k ? DM.cavMul(G, u, a) : 0));   // la cavalleria: prima chi tira da lontano e le macchine
-        // tutti e due: prima le macchine nemiche a tiro che tirano lontano; l'Ariete (fa male solo alle mura) solo quando è vicino alle mura
-        if (G.bat && G.bat.siege) { const SG = G.bat.siege, pri = e => e.pet ? 3 : !T[e.t] || !T[e.t].siege ? 0 : !T[e.t].siegeOnly ? 2 : Math.hypot(e.x - SG.cx, e.y - SG.cy) - DM.siegeRho(SG, Math.atan2(e.y - SG.cy, e.x - SG.cx)) < 1.5 ? 1 : 0; E.sort((a, b) => pri(b) - pri(a)); }
+        // chi difende nel moderno: prima gli Elicotteri; tutti e due: prima le macchine nemiche a tiro che tirano lontano; l'Ariete (fa male solo alle mura) solo quando è vicino alle mura
+        if (G.bat && G.bat.siege) { const SG = G.bat.siege, pri = e => SG.now && o === SG.def && e.t && T[e.t].kind === 'air' ? 4 : e.pet ? 3 : !T[e.t] || !T[e.t].siege ? 0 : !T[e.t].siegeOnly ? 2 : Math.hypot(e.x - SG.cx, e.y - SG.cy) - DM.siegeRho(SG, Math.atan2(e.y - SG.cy, e.x - SG.cx)) < 1.5 ? 1 : 0; E.sort((a, b) => pri(b) - pri(a)); }
         for (const e of E) {
           const tg = e.x1 !== undefined ? DM.shootTargets(G, e.x, e.y).find(t => t.type === 'wall' && t.w === e) : DM.shootTargets(G, e.x, e.y).find(t => (t.type === 'units' && t.units.includes(e)) || t.s === e);
           if (!tg) continue;

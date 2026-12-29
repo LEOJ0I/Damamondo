@@ -3160,7 +3160,7 @@ test('🧪 Assedio moderno: da «Nuova partita» in Damamondo; barriere, posti d
   for (const m of ['gioca', 'locale', 'nuova']) await p.click(`[data-m=${m}]`);
   await p.click('[data-m=gtype][data-arg=assedio]');
   assert.match(await p.locator('#menuBody').innerText(), /barriere di cemento, posti di blocco e bunker[\s\S]*città larga circa 9 cm/);
-  await p.click('[data-m=bsize][data-arg=grande]'); assert.match(await p.locator('#menuBody').innerText(), /chi difende 100 .*75 giri/); await shot('assedio-moderno-menu', p);
+  await p.click('[data-m=bsize][data-arg=grande]'); assert.match(await p.locator('#menuBody').innerText(), /chi difende 170 .*75 giri/); await p.locator('[data-m=bsize][data-arg=grande]').scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await shot('assedio-moderno-menu', p);
   await p.click('[data-m=bsize][data-arg=piccola]');
   await p.click('[data-m=who][data-arg^="0:"]:has-text("Bot")'); await p.fill('#seed', '10'); await p.click('[data-m=inizia]');
   await p.waitForFunction(() => DM.game && DM.game.bat && DM.game.bat.siege && DM.game.p === 1 && !document.getElementById('game').hidden, null, { timeout: 30000 });

@@ -546,8 +546,8 @@ test('Assedio, i bot che attaccano non si bloccano: senza macchine da guerra spa
   assert.ok(P.some(u => u.x > x0 + 1.5), 'qualcuno ha passato il ponte: ' + P.map(u => u.t + u.x.toFixed(1)).join(' '));
 });
 
-test('Assedio moderno, il bot che difende: circa metà dei punti in Elicotteri, il resto Soldati, nessun bunker in più', () => {
-  const E = { piccola: 1, media: 2, grande: 3 };
+test('Assedio moderno, il bot che difende: poco più di metà dei punti in Elicotteri, il resto Soldati, nessun bunker in più', () => {
+  const E = { piccola: 1, media: 3, grande: 7 };
   Object.keys(E).forEach(k => {
     seeded(5);
     const G = sgame('normale', k, 7), S = G.bat.siege, P = G.players[S.def].pts, L = DM.battleBotArmy(G, S.def), n = t => L.filter(x => x === t).length;
@@ -558,4 +558,18 @@ test('Assedio moderno, il bot che difende: circa metà dei punti in Elicotteri, 
     assert.equal(G.walls.filter(w => w.tower).length, T0, 'nessun bunker in più');
     assert.equal(G.units.filter(u => u.o === S.def && u.t === 'E').length, E[k]);
   });
+});
+
+test('Assedio moderno: chi difende ha più punti che nelle epoche antiche (65% nella media, 85% nella grande)', () => {
+  assert.deepEqual(['piccola', 'media', 'grande'].map(k => DM.siegeDef(k, '', true)), [.7, .65, .85]);
+  assert.deepEqual(['piccola', 'media', 'grande'].map(k => DM.siegeDef(k)), [.7, .55, .5], 'le epoche antiche restano come prima');
+  ['normale', 'medioevo'].forEach(m => { const G = sgame(m, 'media', 10), S = G.bat.siege; assert.equal(G.players[S.def].pts, Math.round(100 * DM.siegeDef('media', S.ground, m === 'normale')), m); });
+});
+test('Assedio moderno, il bot che difende: gli Elicotteri sparano prima agli Elicotteri nemici, e se sono lontani ci vanno incontro', () => {
+  const mk = d => { seeded(4); const G = sgame('normale', 'media', 10), S = G.bat.siege; fight(G); G.units = []; G.p = S.def; DM.setBot(G, S.def, 'normale');
+    const h = DM.addUnit(G, 'E', S.def, S.cx, S.cy), e = DM.addUnit(G, 'E', S.att, S.cx + d, S.cy), s = DM.addUnit(G, 'S', S.att, S.cx + 1.5, S.cy + 1); return { G, S, h, e, s }; };
+  const A = mk(3); DM.botPlayTurn(A.G);
+  assert.ok(A.e.hp < 2000, 'ha colpito l’Elicottero'); assert.equal(A.s.hp, 100, 'il Soldato no');
+  const B = mk(8), d0 = 8; DM.botPlayTurn(B.G);
+  assert.ok(Math.hypot(B.h.x - B.e.x, B.h.y - B.e.y) < d0 - 1, 'gli è andato incontro');
 });
