@@ -692,7 +692,7 @@
         table(['Chi', 'Dove arriva'], [['Trabucco', 'un cerchio largo 1 cm'], ['Drago', 'un cerchio largo 1,5 cm'], ['Catapulta', 'un cerchio largo 2 cm'], ['Cannone', 'un ovale di 1 × 2 cm dietro il bersaglio: la palla rimbalza'], ['Granatiere', 'chi è a terra entro ' + DM.SPLASH_R + ' cm dal bersaglio']]) +
         art('Cavaliere, Cavaliere in armatura e Ussaro fanno <b>danno doppio</b> a chi tira da lontano e alle macchine da guerra.', 'La cavalleria') +
         art('Un Moschettiere con almeno altri 2 Moschettieri tuoi entro ' + DM.SQUARE_R + ' cm fa il quadrato: dagli Ussari prende metà danno, senza il raddoppio.', 'Il quadrato') +
-        art('Il Drago combatte anche senza Mago. Sulle colline Catapulta, Trabucco e Cannone tirano come in pianura: la gittata doppia l’hanno solo gli altri tiratori.', 'Due eccezioni') +
+        art('Il Drago combatte anche senza Mago. Sulle colline Catapulta, Trabucco e Cannone tirano come in pianura: la gittata doppia l’hanno solo gli altri tiratori (nell’Assedio è diverso).', 'Due eccezioni') +
         h('🏆 Vinci') +
         art('Vince chi resta per ultimo. Sei fuori quando non hai più truppe che possono colpire, né in campo né in riserva, e nemmeno i punti per comprarne: una Mongolfiera o un Mago da soli non bastano.', 'Restare in piedi') +
         art('Se finiscono i giri vince chi ha più punti di truppe in campo; a pari punti è <b>pareggio</b>.', 'Tempo scaduto') +

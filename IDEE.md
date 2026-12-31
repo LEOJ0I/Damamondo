@@ -88,6 +88,14 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
   possono colpire ha perso (Mongolfiera, Mago). I bot fanno volare la Mongolfiera vicino ai Cannoni.
   Misure dopo (attacco-difesa): Polvere piccola 22-26, media 10-11, grande 6-6; Medioevo piccola 25-23; Antichità grande col 40% 7-13.
   Battaglia della Polvere (1° - 2°): media 12-8 senza tempo scaduto (prima 10 su 24), grande 4-2 con 3 su 6 a tempo scaduto.
+- FATTO (31 dicembre, da una partita dell'utente: Antichità grande, mappa 2925, vinta in attacco al giro 34): i bot dell'Assedio.
+  - Chi difende: se il nemico entra, le truppe più vicine alla piazza ci vanno, anche dalle torri (prima restavano lassù). Le macchine no.
+  - Chi attacca: entrato e più forte di chi sta vicino alla piazza, ci manda le 6 truppe più vicine (prima girava per la città fino al
+    tempo scaduto, anche con 15 truppe contro 1).
+  - Il bot con l'esercito dell'utente vinceva 1 volta su 8 sulla stessa mappa: contava come giocava lui (Catapulte sulla collina
+    davanti alle mura, 8 cm invece di 4). La regola delle colline resta, ora è scritta nelle regole.
+  - Misure dopo (attacco-difesa): piccola 26-22 moderno, 28-20 Antichità, 24-24 Medioevo, 23-25 Polvere; media 13-7, 10-10, 12-8, 15-5;
+    grande 9-3, 4-8, 7-5, 7-5.
 - FATTO (31 dicembre): le regole di Battaglia e Assedio riscritte, più corte e in ordine di gioco (compri, ti schieri, combatti, vinci).
   Vanno sul sito quando si apre tutto (passo 3).
 - FATTO (26 dicembre): mentre giocano solo i bot, il pulsante «Pausa» veniva rifatto a ogni mossa (ogni 0,4 secondi) e qualche tocco andava

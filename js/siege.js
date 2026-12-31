@@ -749,7 +749,7 @@
     return '<section class="rule" id="regA"><h3>🏰 L’Assedio 🧪</h3>' +
       art('Uno attacca, l’altro difende una città con le mura. È una Battaglia per due, quindi negozio, schieramento, vista e tiri sono quelli del capitolo prima; qui trovi solo quello che cambia. Si sceglie in «Nuova partita», alla voce «Tipo di partita» (per ora solo col 🧪 Laboratorio acceso), e anche nel Multiplayer.', 'Il gioco') +
       table(['', 'Mura larghe', 'Porte', 'Vita della città', 'Giri'], X.map(k => [B[k].name, 'circa ' + Z[k].r * 2 + ' cm', Z[k].gates, n(Z[k].hp), Z[k].rounds])) +
-      art('Forma delle mura e terreno vengono dal numero mappa. In <b>pianura</b> arrivi alle mura da ogni lato. Su una <b>collina</b> si sale piano, e chi tira da lassù ha la gittata doppia (non le macchine da guerra). Col <b>fiume accanto</b>, da quel lato si passa solo sui ponti. Con la <b>palude intorno</b> si va piano, perciò i giri sono un terzo in più.', 'La città') +
+      art('Forma delle mura e terreno vengono dal numero mappa. In <b>pianura</b> arrivi alle mura da ogni lato. Su una <b>collina</b> si sale piano, e chi tira da lassù ha la gittata doppia, tranne le macchine da guerra. Le <b>colline fuori dalla città</b> invece raddoppiano la gittata anche a loro: una Catapulta passa da 4 a 8 cm, quindi se ne trovi una davanti alle mura mettici le macchine. Col <b>fiume accanto</b>, da quel lato si passa solo sui ponti. Con la <b>palude intorno</b> si va piano, perciò i giri sono un terzo in più.', 'La città') +
       h('🛍️ Compri') +
       art('Chi difende ha le mura gratis e meno punti. In pianura ne riceve un altro ' + pc(DM.SIEGE_GROUND_DEF.pianura) + ' di quelli di chi attacca. Le macchine da guerra qui non hanno un limite, e nel Medioevo puoi comprare anche l’Ariete. Navi non ce ne sono.', 'I punti') +
       table(['Punti'].concat(X.map(k => B[k].name)), [['Chi attacca'].concat(X.map(k => B[k].pts))].concat([['normale', 'Moderna'], ['antica', 'Antichità'], ['medioevo', 'Medioevo'], ['polvere', 'Polvere da sparo']].map(([m, l]) => ['Chi difende, ' + l].concat(X.map(k => Math.round(B[k].pts * DM.siegeDef(k, '', m))))))) +
@@ -850,15 +850,34 @@
       for (const u of mine().filter(u => T()[u.t].petard && !DM.siegePetardError(G, u))) yield { msg: G.names[o] + ': ' + DM.siegePetard(G, u), x: u.x, y: u.y };
       for (const u of mine().filter(u => T()[u.t].melee && !DM.siegeActError(G, u, 'scala'))) yield { msg: G.names[o] + ': ' + DM.siegeAct(G, u, 'scala'), x: u.x, y: u.y };
     } else {
-      for (const u of mine().filter(u => !T()[u.t].melee && T()[u.t].dmg > 0 && !DM.siegeActError(G, u, 'torre'))) yield { msg: G.names[o] + ': ' + DM.siegeAct(G, u, 'torre'), x: u.x, y: u.y };
+      const plan = G.bat.hist ? null : plazaPlan(G, S, o);
+      for (const u of mine().filter(u => !T()[u.t].melee && T()[u.t].dmg > 0 && !(plan && plan.crew.includes(u)) && !DM.siegeActError(G, u, 'torre'))) yield { msg: G.names[o] + ': ' + DM.siegeAct(G, u, 'torre'), x: u.x, y: u.y };
     }
   };
+  // la piazza, per i bot (31 dicembre: prima chi difendeva restava sulle torri mentre la piazza cadeva, e chi attaccava, già entrato con 15
+  // truppe contro 1, girava per la città fino al tempo scaduto).
+  //  - il nemico è entrato: le 3 truppe di chi difende più vicine alla piazza ci vanno, anche dalle torri (le macchine restano su);
+  //  - chi attacca, se dentro le mura è più forte di chi sta vicino alla piazza, ci manda le 6 truppe più vicine
+  function plazaPlan(G, S, o) {
+    const far = v => Math.hypot(v.x - S.cx, v.y - S.cy), seen = DM.battleSees ? DM.battleSees(G, o) : null, sees = v => !seen || seen.has(v.id);
+    const L = G.units.filter(v => !v.carried && v.hp > 0 && !v.lad && T()[v.t].kind === 'land' && T()[v.t].dmg > 0 && !T()[v.t].siege && DM.siegeInside(S, v.x, v.y, 0));
+    const A = L.filter(v => v.o === S.att && (o === S.att || sees(v))), D = L.filter(v => v.o === S.def && (o === S.def || sees(v))), near = (a, b) => far(a) - far(b) || a.id - b.id;
+    if (!A.length) return null;
+    if (o === S.def) return { crew: D.sort(near).slice(0, G.bat.k === 'piccola' ? 2 : 3) };
+    const pts = Q => Q.reduce((t, v) => t + DM.battlePrice(v.t) * v.hp / T()[v.t].hp, 0), guard = D.filter(v => far(v) <= 4.5);
+    return pts(A) >= pts(guard) * 1.3 ? { crew: A.sort(near).slice(0, 6), taken: guard.some(v => far(v) <= DM.SIEGE_PLAZA) } : null;
+  }
   // dove va: { hold } resta dov'è; { p, keep, score } va verso p (lungo la strada vera); { at, score } dritto lì
   DM.siegeBotGoal = function (G, u) {
     const S = S0(G);
     if (!S || u.carried) return null;
+    const C = { x: S.cx, y: S.cy }, dC = Math.hypot(u.x - S.cx, u.y - S.cy), plan = !G.bat.dep && !G.bat.hist && !T()[u.t].siege && T()[u.t].kind === 'land' && T()[u.t].dmg > 0 && DM.siegeInside(S, u.x, u.y, 0) ? plazaPlan(G, S, u.o) : null;
+    if (plan && plan.crew.includes(u)) {
+      if (u.o === S.def ? u.tw || !T()[u.t].melee : !plan.taken) return dC <= 1.3 ? { hold: true } : { p: C, keep: 1, score: 26 };   // (il corpo a corpo di chi difende combatte già chi è entrato)
+    }
+    if (plan && u.o === S.def && u.tw && T()[u.t].melee) return { p: C, keep: 3, score: 25 };   // lassù chi combatte da vicino non serve più
     if (u.tw) return { hold: true };   // sulla torre si resta (e si tira)
-    const C = { x: S.cx, y: S.cy }, away = w => { const a = Math.atan2(w.y - S.cy, w.x - S.cx); return { x: w.x + Math.cos(a) * 2.2, y: w.y + Math.sin(a) * 2.2 }; };
+    const away = w => { const a = Math.atan2(w.y - S.cy, w.x - S.cx); return { x: w.x + Math.cos(a) * 2.2, y: w.y + Math.sin(a) * 2.2 }; };
     if (u.o === S.att) {   // il petardo con la miccia accesa: chi è vicino alla porta si allontana
       const lit = (G.walls || []).find(w => w.pet && w.pet.lit && Math.hypot(u.x - w.x, u.y - w.y) <= DM.SIEGE_PETARD.blast + DM.footprint(u.t) / 2 + .3);
       if (lit) return { p: away(lit), keep: .1, score: 30 };

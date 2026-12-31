@@ -573,3 +573,42 @@ test('Assedio moderno, il bot che difende: gli Elicotteri sparano prima agli Eli
   const B = mk(8), d0 = 8; DM.botPlayTurn(B.G);
   assert.ok(Math.hypot(B.h.x - B.e.x, B.h.y - B.e.y) < d0 - 1, 'gli è andato incontro');
 });
+
+// chi è entrato in città: la piazza va difesa (anche da chi sta sulle torri) e va presa
+function inCity(side) {   // side: 'att' o 'def', di chi è il turno
+  seeded(3);
+  const G = fight(sgame('antica', 'piccola', 7)), S = G.bat.siege;
+  bare(G, S[side]);
+  const far = u => Math.hypot(u.x - S.cx, u.y - S.cy);
+  const onTower = (t, i) => { const w = G.walls.filter(w => w.tower)[i], u = DM.addUnit(G, t, S.def, w.x, w.y); u.tw = w.id; return u; };
+  return { G, S, far, onTower };
+}
+
+test('Assedio, i bot di chi difende: se il nemico entra, dalle torri si scende e si va in piazza', () => {
+  const { G, S, far, onTower } = inCity('def');
+  const l = onTower('L', 0), d0 = far(l);
+  DM.addUnit(G, 'T', S.att, S.cx + .5, S.cy);
+  DM.botPlayTurn(G);
+  assert.ok(!l.tw, 'il Legionario scende dalla torre');
+  assert.ok(far(l) < d0 - .5, 'e va verso la piazza (' + d0.toFixed(1) + ' → ' + far(l).toFixed(1) + ')');
+});
+
+test('Assedio, i bot di chi difende: finché nessuno entra, chi sta sulla torre ci resta', () => {
+  const { G, S, onTower } = inCity('def');
+  const l = onTower('F', 0);
+  DM.addUnit(G, 'S', S.att, S.cx, S.cy + S.r + 5);
+  DM.botPlayTurn(G);
+  assert.ok(l.tw, 'l’Arciere resta sulla torre');
+});
+
+test('Assedio, i bot di chi attacca: entrati e più forti, prendono subito la piazza, anche con dei nemici sulle torri', () => {
+  seeded(3);
+  const G = fight(sgame('antica', 'grande', 2925)), S = G.bat.siege;
+  bare(G, S.att);
+  G.walls.filter(w => w.tower).slice(0, 3).forEach(w => { DM.addUnit(G, 'L', S.def, w.x, w.y).tw = w.id; });
+  for (let i = 0; i < 8; i++) DM.addUnit(G, 'L', S.att, S.cx - 3 + (i % 6) * .6, S.cy + S.r * .6 + Math.floor(i / 6) * .6);
+  const r = G.round;
+  while (G.phase === 'play' && G.round < r + 9) { if (G.p === S.att) DM.botPlayTurn(G); if (G.phase === 'play') DM.endTurn(G); }   // (prima ci mettevano 16 giri)
+  assert.equal(G.phase, 'over', 'la piazza è presa entro 9 giri');
+  assert.equal(G.winner, S.att);
+});
