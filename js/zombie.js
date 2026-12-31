@@ -335,7 +335,7 @@
   };
 
   // ---- il capitolo delle regole (menu Regole) ----
-  DM.zombieRulesHTML = function () {
+  DM.zombieRulesHTML = () => DM.plainRules(function () {
     const { art, box, table, n, dec } = DM.ruleBook('Z'), K = Zm.KITS[0], Z = ZOMBIES, NE = DM.ZOMBIE_NEST, L = DM.ZOMBIE_LEVELS;
     const W = lvl => { const w = DM.zombieWave(8, lvl), q = (v, one, many) => v + ' ' + (v === 1 ? one : many); return q(w.Z, 'Zombi', 'Zombi') + ', ' + q(w.R, 'Corridore', 'Corridori') + ' e ' + q(w.G, 'Gigante', 'Giganti'); };
     return '<section class="rule" id="regZ"><h3>🧟 Modalità Zombie</h3>' +
@@ -358,7 +358,7 @@
       art(`Sulla mappa puoi avere al massimo ${DM.ZOMBIE_MINES} mine insieme. Il Congelamento ferma Zombi e Corridori per 2 giri, ma Giganti e Boss sono troppo grossi e restano fermi per 1 solo.`, 'Mine e Congelamento') +
       art('Se superi 100 ondate a livello Normale o Difficile vinci il trofeo «Ultimo umano».', 'Trofeo') +
       '</section>';
-  };
+  });
 
   // record di ondate (per livello): lo tiene il telefono
   const KEY = 'damamondo-zombi';

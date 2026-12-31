@@ -21,9 +21,26 @@ test('le pagine dicono chiaramente cos’è Damamondo e contengono le regole', (
   assert.doesNotMatch(out['llms-full.txt'], /<[a-z]|undefined|NaN/);
   assert.match(out['regole.html'], /<title>Regole di Damamondo/);
   assert.equal((out["regole.html"].match(/<section class="rule"/g) || []).length, 19);   // i 17 capitoli, la Battaglia e l'Assedio
-  for (const id of ['regB', 'regA']) { assert.ok(out['regole.html'].includes('href="#' + id + '"'), id + ' nell’indice'); assert.ok(out['regole.html'].includes('<section class="rule" id="' + id + '"')); }
+  for (const id of ['regB', 'regE']) { assert.ok(out['regole.html'].includes('href="#' + id + '"'), id + ' nell’indice'); assert.ok(out['regole.html'].includes('<section class="rule" id="' + id + '"')); }
   assert.match(out['llms-full.txt'], /## ⚔️ La Battaglia[\s\S]*## 🏰 L’Assedio/); assert.match(out['llms.txt'], /- ⚔️ Battaglia[\s\S]*- 🏰 Assedio/);
   for (const f of ['regole.html', 'llms.txt', 'llms-full.txt']) assert.doesNotMatch(out[f], /Laboratorio|🧪|Regni\b/, f + ': il Laboratorio resta segreto');
+});
+
+test('le Regole sono sempre le stesse, qualunque partita sia aperta (anche una Battaglia o un Assedio)', () => {
+  build();
+  const DM = globalThis.DM, F = ['rulesHTML', 'classicRulesHTML', 'zombieRulesHTML', 'anticaRulesHTML', 'medioevoRulesHTML', 'polvereRulesHTML', 'battleRulesHTML', 'siegeRulesHTML'];
+  const all = () => F.filter(f => DM[f]).map(f => DM[f]()).join('');
+  DM.newGame({}, 5);
+  const base = all(), ids = (base.match(/<section class="rule" id="\w+"/g) || []), nums = (base.match(/<b>[A-Z]\.\d+<\/b>/g) || []);
+  assert.equal(new Set(ids).size, ids.length, 'ogni capitolo ha la sua sigla');
+  assert.equal(new Set(nums).size, nums.length, 'ogni articolo ha il suo numero');
+  for (const o of [{ bat: 'piccola', sz: 30 }, { bat: 'grande', sz: 90, mode: 'polvere' }, { bat: 'media', sz: 60, mode: 'medioevo' }, { mode: 'antica' }, { mode: 'classico' }]) {
+    DM.newGame(o, 5);
+    const lim = DM.batLim, mode = DM.mode;
+    assert.ok(all() === base, 'regole diverse con ' + JSON.stringify(o));
+    assert.equal(DM.batLim, lim); assert.equal(DM.mode, mode);   // e la partita aperta non cambia
+  }
+  DM.newGame({}, 5);
 });
 
 test('nel sito ci sono solo le regole digitali: niente carta, righello, perline o PDF', () => {

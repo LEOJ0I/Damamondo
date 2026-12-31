@@ -739,14 +739,14 @@
   };
 
   // ---- il capitolo delle Regole (nel menu Regole e nel sito) ----
-  DM.siegeRulesHTML = function () {
+  DM.siegeRulesHTML = () => DM.plainRules(function () {
     let an = 0;
-    const art = (text, title) => `<p class="art"><b>A.${++an}</b> ${title ? `<b>${title}.</b> ` : ''}${text}</p>`;
+    const art = (text, title) => `<p class="art"><b>E.${++an}</b> ${title ? `<b>${title}.</b> ` : ''}${text}</p>`;
     const table = (head, rows) => '<div class="tw"><table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
       rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
     const Z = DM.SIEGE, B = DM.BATTLE_SIZES, pc = v => Math.round(v * 100) + '%', n = DM.fmtN;
     const h = s => '<h4>' + s + '</h4>', cm = v => String(v).replace('.', ','), X = Object.keys(Z);
-    return '<section class="rule" id="regA"><h3>🏰 L’Assedio</h3>' +
+    return '<section class="rule" id="regE"><h3>🏰 L’Assedio</h3>' +
       art('Uno attacca, l’altro difende una città con le mura. È una Battaglia per due, quindi negozio, schieramento, vista e tiri sono quelli del capitolo prima; qui trovi solo quello che cambia. Si sceglie in «Nuova partita», alla voce «Tipo di partita», e anche nel Multiplayer.', 'Il gioco') +
       table(['', 'Mura larghe', 'Porte', 'Vita della città', 'Giri'], X.map(k => [B[k].name, 'circa ' + Z[k].r * 2 + ' cm', Z[k].gates, n(Z[k].hp), Z[k].rounds])) +
       art('Forma delle mura e terreno vengono dal numero mappa. In <b>pianura</b> arrivi alle mura da ogni lato. Su una <b>collina</b> si sale piano, e chi tira da lassù ha la gittata doppia, tranne le macchine da guerra. Le <b>colline fuori dalla città</b> invece raddoppiano la gittata anche a loro: una Catapulta passa da 4 a 8 cm, quindi se ne trovi una davanti alle mura mettici le macchine. Col <b>fiume accanto</b>, da quel lato si passa solo sui ponti. Con la <b>palude intorno</b> si va piano, perciò i giri sono un terzo in più.', 'La città') +
@@ -769,7 +769,7 @@
       art('Se attacchi hai due strade. La prima è <b>tenere la piazza</b>, il cerchio giallo nel centro: alla fine di ' + DM.SIEGE_HOLD + ' tuoi turni di fila devi avere lì una truppa di terra, entro ' + DM.SIEGE_PLAZA + ' cm, senza difensori. La seconda è <b>distruggere la città</b>.', 'Chi attacca') +
       art('Se difendi, vinci resistendo fino all’ultimo giro. Tutti e due perdono anche restando senza truppe e senza punti per comprarne.', 'Chi difende') +
       '</section>';
-  };
+  });
 
   // ---- i bot ----
   // chi attacca sceglie il lato: uno di quelli con più posto (a caso tra i migliori)

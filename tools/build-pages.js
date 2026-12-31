@@ -67,7 +67,7 @@ function modes(DM) {
 function build() {
   const DM = loadDM();
   // dopo il regolamento normale, i capitoli della Battaglia e dell'Assedio (anche nell'indice)
-  const rules = DM.rulesHTML().replace('</ol></nav>', '<li><a data-i="⚔️" href="#regB">La Battaglia</a></li><li><a data-i="🏰" href="#regA">L’Assedio</a></li></ol></nav>') + DM.battleRulesHTML() + DM.siegeRulesHTML();
+  const rules = DM.rulesHTML().replace('</ol></nav>', '<li><a data-i="⚔️" href="#regB">La Battaglia</a></li><li><a data-i="🏰" href="#regE">L’Assedio</a></li></ol></nav>') + DM.battleRulesHTML() + DM.siegeRulesHTML();
   const desc = 'Regole complete di Damamondo, gioco di strategia: kit di partenza, truppe, eserciti, trasporto, città, edifici, miniere, Banco, territori, biomi, bacche e pozioni.';
   const regole = `<!DOCTYPE html>
 <html lang="it">

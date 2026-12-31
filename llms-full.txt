@@ -639,17 +639,17 @@ B.22 Tempo scaduto. Se finiscono i giri vince chi ha più punti di truppe in cam
 
 ## 🏰 L’Assedio
 
-A.1 Il gioco. Uno attacca, l’altro difende una città con le mura. È una Battaglia per due, quindi negozio, schieramento, vista e tiri sono quelli del capitolo prima; qui trovi solo quello che cambia. Si sceglie in «Nuova partita», alla voce «Tipo di partita», e anche nel Multiplayer.
+E.1 Il gioco. Uno attacca, l’altro difende una città con le mura. È una Battaglia per due, quindi negozio, schieramento, vista e tiri sono quelli del capitolo prima; qui trovi solo quello che cambia. Si sceglie in «Nuova partita», alla voce «Tipo di partita», e anche nel Multiplayer.
  | Mura larghe | Porte | Vita della città | Giri
 Piccola | circa 9 cm | 2 | 30.000 | 30
 Media | circa 15 cm | 3 | 50.000 | 40
 Grande | circa 23 cm | 4 | 80.000 | 75
 
-A.2 La città. Forma delle mura e terreno vengono dal numero mappa. In pianura arrivi alle mura da ogni lato. Su una collina si sale piano, e chi tira da lassù ha la gittata doppia, tranne le macchine da guerra. Le colline fuori dalla città invece raddoppiano la gittata anche a loro: una Catapulta passa da 4 a 8 cm, quindi se ne trovi una davanti alle mura mettici le macchine. Col fiume accanto, da quel lato si passa solo sui ponti. Con la palude intorno si va piano, perciò i giri sono un terzo in più.
+E.2 La città. Forma delle mura e terreno vengono dal numero mappa. In pianura arrivi alle mura da ogni lato. Su una collina si sale piano, e chi tira da lassù ha la gittata doppia, tranne le macchine da guerra. Le colline fuori dalla città invece raddoppiano la gittata anche a loro: una Catapulta passa da 4 a 8 cm, quindi se ne trovi una davanti alle mura mettici le macchine. Col fiume accanto, da quel lato si passa solo sui ponti. Con la palude intorno si va piano, perciò i giri sono un terzo in più.
 
 ### 🛍️ Compri
 
-A.3 I punti. Chi difende ha le mura gratis e meno punti. In pianura ne riceve un altro 10% di quelli di chi attacca. Le macchine da guerra qui non hanno un limite, e nel Medioevo puoi comprare anche l’Ariete. Navi non ce ne sono.
+E.3 I punti. Chi difende ha le mura gratis e meno punti. In pianura ne riceve un altro 10% di quelli di chi attacca. Le macchine da guerra qui non hanno un limite, e nel Medioevo puoi comprare anche l’Ariete. Navi non ce ne sono.
 Punti | Piccola | Media | Grande
 Chi attacca | 50 | 100 | 200
 Chi difende, Moderna | 33 | 70 | 164
@@ -657,13 +657,13 @@ Chi difende, Antichità | 35 | 45 | 80
 Chi difende, Medioevo | 43 | 55 | 90
 Chi difende, Polvere da sparo | 43 | 60 | 100
 
-A.4 La città circondata. Se in «Nuova partita» scegli «La città è già circondata», chi attacca si mette su tutti e quattro i lati, ma ha l’80% dei punti.
+E.4 La città circondata. Se in «Nuova partita» scegli «La città è già circondata», chi attacca si mette su tutti e quattro i lati, ma ha l’80% dei punti.
 
 ### 🚩 Ti schieri
 
-A.5 Chi difende. Chi difende comincia, dentro le mura. Può anche mettere una truppa direttamente su una torre, o costruire altre torri: tocca un pezzo di muro e «♜ Fai una torre qui» (3 punti l’una, quante ne vuole).
+E.5 Chi difende. Chi difende comincia, dentro le mura. Può anche mettere una truppa direttamente su una torre, o costruire altre torri: tocca un pezzo di muro e «♜ Fai una torre qui» (3 punti l’una, quante ne vuole).
 
-A.6 Chi attacca. Chi attacca si schiera dopo, in una striscia lontana dalle mura 6, 9 o 12 cm (piccola, media, grande). Il lato lo decide la prima truppa che mette.
+E.6 Chi attacca. Chi attacca si schiera dopo, in una striscia lontana dalle mura 6, 9 o 12 cm (piccola, media, grande). Il lato lo decide la prima truppa che mette.
 
 ### ⚔️ Combatti
 
@@ -672,23 +672,23 @@ Un pezzo di muro (1 cm) | 3.000
 Una porta | 1.500
 Una torre | 4.500
 
-A.7 Le mura. Le mura fermano chi attacca; chi difende entra ed esce dalle porte. A chi sta dietro un muro il corpo a corpo non arriva e chi tira fa metà danno. Le macchine da guerra invece fanno danno pieno, e molto di più a mura e città. Dentro si va veloci come in pianura. La carica e la marcia qui non ci sono.
+E.7 Le mura. Le mura fermano chi attacca; chi difende entra ed esce dalle porte. A chi sta dietro un muro il corpo a corpo non arriva e chi tira fa metà danno. Le macchine da guerra invece fanno danno pieno, e molto di più a mura e città. Dentro si va veloci come in pianura. La carica e la marcia qui non ci sono.
 
-A.8 Le torri. Se difendi, una truppa a piedi o una macchina entro 1 cm da una torre libera sale con «♜ Sali sulla torre» e usa la mossa. Lassù chi tira da lontano ha la gittata doppia, il corpo a corpo da sotto non lo raggiunge e chi gli tira da fuori fa metà danno (le macchine no). Ce ne sta una per torre. Se la torre crolla, chi c’è sopra perde metà della vita.
+E.8 Le torri. Se difendi, una truppa a piedi o una macchina entro 1 cm da una torre libera sale con «♜ Sali sulla torre» e usa la mossa. Lassù chi tira da lontano ha la gittata doppia, il corpo a corpo da sotto non lo raggiunge e chi gli tira da fuori fa metà danno (le macchine no). Ce ne sta una per torre. Se la torre crolla, chi c’è sopra perde metà della vita.
 
-A.9 Le scale. Se attacchi, una truppa a piedi entro 0,8 cm da un pezzo di muro sale con «🪜 Scala»: usa mossa e sparo, e per quel turno chi difende la colpisce in pieno. Dal turno dopo può entrare in città o combattere da lassù.
+E.9 Le scale. Se attacchi, una truppa a piedi entro 0,8 cm da un pezzo di muro sale con «🪜 Scala»: usa mossa e sparo, e per quel turno chi difende la colpisce in pieno. Dal turno dopo può entrare in città o combattere da lassù.
 
-A.10 La Torre d’assedio. Solo chi attacca compra la Torre d’assedio (6 punti, vita 3.000). Non combatte e porta 6 truppe a piedi; quando tocca le mura, chi scende è già dentro la città e in quel turno può combattere, ma non muoversi.
+E.10 La Torre d’assedio. Solo chi attacca compra la Torre d’assedio (6 punti, vita 3.000). Non combatte e porta 6 truppe a piedi; quando tocca le mura, chi scende è già dentro la città e in quel turno può combattere, ma non muoversi.
 
-A.11 Il petardo. Nella Polvere da sparo chi attacca ha il Petardiere (3 punti, vita 120). Entro 0,8 cm da una porta usa «💥 Petardo», al posto di mossa e sparo. Chi difende ha un turno per ucciderlo; se non ci riesce, alla fine del turno seguente di chi attacca la porta salta e chiunque sia entro 1 cm prende 100 di danno.
+E.11 Il petardo. Nella Polvere da sparo chi attacca ha il Petardiere (3 punti, vita 120). Entro 0,8 cm da una porta usa «💥 Petardo», al posto di mossa e sparo. Chi difende ha un turno per ucciderlo; se non ci riesce, alla fine del turno seguente di chi attacca la porta salta e chiunque sia entro 1 cm prende 100 di danno.
 
-A.12 L’Assedio moderno. Nell’epoca Moderna ci sono barriere di cemento al posto delle mura, posti di blocco al posto delle porte e bunker al posto delle torri, con la stessa vita. Nei bunker entrano solo i Soldati. Mancano le macchine da guerra, la Torre d’assedio e il Petardiere: le barriere le abbattono i Carrarmati (1.500 di danno a colpo). Gli Elicotteri le scavalcano e fanno danno pieno anche a chi sta dietro o in un bunker.
+E.12 L’Assedio moderno. Nell’epoca Moderna ci sono barriere di cemento al posto delle mura, posti di blocco al posto delle porte e bunker al posto delle torri, con la stessa vita. Nei bunker entrano solo i Soldati. Mancano le macchine da guerra, la Torre d’assedio e il Petardiere: le barriere le abbattono i Carrarmati (1.500 di danno a colpo). Gli Elicotteri le scavalcano e fanno danno pieno anche a chi sta dietro o in un bunker.
 
 ### 🏆 Vinci
 
-A.13 Chi attacca. Se attacchi hai due strade. La prima è tenere la piazza, il cerchio giallo nel centro: alla fine di 2 tuoi turni di fila devi avere lì una truppa di terra, entro 2 cm, senza difensori. La seconda è distruggere la città.
+E.13 Chi attacca. Se attacchi hai due strade. La prima è tenere la piazza, il cerchio giallo nel centro: alla fine di 2 tuoi turni di fila devi avere lì una truppa di terra, entro 2 cm, senza difensori. La seconda è distruggere la città.
 
-A.14 Chi difende. Se difendi, vinci resistendo fino all’ultimo giro. Tutti e due perdono anche restando senza truppe e senza punti per comprarne.
+E.14 Chi difende. Se difendi, vinci resistendo fino all’ultimo giro. Tutti e due perdono anche restando senza truppe e senza punti per comprarne.
 
 # Le altre modalità
 

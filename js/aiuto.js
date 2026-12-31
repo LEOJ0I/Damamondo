@@ -40,7 +40,7 @@
     shown = pref(G);
     $('bathelpT').textContent = G.bat.siege ? '🏰 Il tuo primo Assedio' : '⚔️ La tua prima Battaglia';
     $('bathelpL').innerHTML = html(G);
-    $('bathelpR').href = 'regole.html#' + (G.bat.siege ? 'regA' : 'regB');
+    $('bathelpR').href = 'regole.html#' + (G.bat.siege ? 'regE' : 'regB');
     $('bathelp').hidden = false;
     $('bathelp').querySelector('[data-bhx]').focus({ preventScroll: true });
   };

@@ -90,11 +90,17 @@
     return { art, box, table, ul, n, T, B: DM.BOMB, cap, dec, list, qty, cost, troops, shooters: () => list(shooters().map(k => T[k].name)), speeds, ranges, damages, points, fire, mines, prices, kits, cards, walls };
   };
 
+  // scrive un capitolo con le tabelle normali, qualunque partita sia aperta: niente modalità diversa e niente limiti fissi della Battaglia
+  DM.plainRules = function (f) {
+    const was = DM.mode, lim = DM.batLim;
+    if (DM.setMode) DM.setMode('normale');
+    DM.batLim = 0;
+    try { return f(); } finally { if (DM.setMode) DM.setMode(was); DM.batLim = lim; }
+  };
+
   DM.rulesHTML = function () {
     // il regolamento è sempre quello di Damamondo (anche se l'ultima partita era Classico)
-    const was = DM.mode;
-    if (DM.setMode) DM.setMode('normale');
-    try { return rulesNormal(); } finally { if (DM.setMode) DM.setMode(was); }
+    return DM.plainRules(rulesNormal);
   };
   function rulesNormal() {
     const ch = [];
