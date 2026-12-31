@@ -618,6 +618,8 @@
     h.fillStyle = h.strokeStyle = '#000'; h.lineCap = 'round'; h.lineWidth = 2 * L;
     Z.segs.forEach(q => { h.beginPath(); h.moveTo(q[0], q[1]); h.lineTo(q[2], q[3]); h.stroke(); });
     Z.sites.forEach(([x, y, r]) => { h.beginPath(); h.arc(x, y, r + L, 0, 7); h.fill(); });
+    h.lineJoin = 'round'; h.lineWidth = 2 * (L + Z.edge);
+    Z.polys.forEach(P => { h.beginPath(); P.forEach((p, i) => i ? h.lineTo(p[0], p[1]) : h.moveTo(p[0], p[1])); h.closePath(); h.fill(); h.stroke(); });   // la città: il suo confine vero, più 0,3 cm
     h.setTransform(1, 0, 0, 1, 0, 0); h.globalCompositeOperation = 'source-in'; h.fillStyle = 'rgba(70,210,100,.24)'; h.fillRect(0, 0, o.width, o.height);
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(o, 0, 0); g.restore();
   }

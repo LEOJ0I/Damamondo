@@ -156,6 +156,7 @@
     if (c.err) return c;
     if (c.cost && invsOf(G, s).reduce((t, I) => t + (I.mon || 0), 0) < c.cost) return { err: 'Per cambiare forma servono ' + DM.fmtN(c.cost) + ' soldi in questa città (o negli edifici collegati).' };
     const O = DM.cityOutline(G, s), keep = { shape: s.shape, shv: s.shv };
+    const farms = (G.fields || []).filter(f => f.o === s.o && f.c === undefined && DM.FIELD[f.k] && !DM.FIELD[f.k].city && DM.fieldLinked(G, f));   // i campi collegati adesso
     s.shape = JSON.parse(JSON.stringify(sh)); s.shv = (s.shv || 0) + 1;
     // 🏘️ i Quartieri rimasti fuori (o sul bordo) si spostano da soli dentro la forma nuova, se c'è posto
     const back = [];
@@ -167,7 +168,8 @@
     if (c.cost) DM.pay(invsOf(G, s), [{ m: c.cost, r: {} }]);
     if (DM.cityWallsRetire) DM.cityWallsRetire(G, s, O);   // 🧱 le mura che c'erano restano dove sono
     s.shN = (s.shN || 0) + 1;
-    return { msg: '🔷 ' + DM.siteCall(G, s) + ' ha la forma nuova: ' + DM.shapeName(sh).toLowerCase() + '.' + (back.length ? ' 🏘️ ' + back.length + (back.length === 1 ? ' Quartiere si è spostato' : ' Quartieri si sono spostati') + ' dentro.' : '') + (c.cost ? ' (' + DM.fmtN(c.cost) + ' soldi)' : ' (la prima volta è gratis; le prossime ' + DM.fmtN(DM.SHAPE.cost) + ' soldi)') };
+    const cut = farms.filter(f => !DM.fieldLinked(G, f)).length;
+    return { msg: '🔷 ' + DM.siteCall(G, s) + ' ha la forma nuova: ' + DM.shapeName(sh).toLowerCase() + '.' + (back.length ? ' 🏘️ ' + back.length + (back.length === 1 ? ' Quartiere si è spostato' : ' Quartieri si sono spostati') + ' dentro.' : '') + (cut ? ' ⚠️ ' + (cut === 1 ? 'Un campo non è più collegato' : cut + ' campi non sono più collegati') + ': la città adesso è troppo lontana.' : '') + (c.cost ? ' (' + DM.fmtN(c.cost) + ' soldi)' : ' (la prima volta è gratis; le prossime ' + DM.fmtN(DM.SHAPE.cost) + ' soldi)') };
   };
   // un edificio sta tutto dentro la città, lontano dal bordo (le mura ci passano)?
   const corners = f => { const R = DM.fieldRect(f), c = Math.cos(R.a || 0), n = Math.sin(R.a || 0); return [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]].map(([u, v]) => { const du = u * R.w / 2, dv = v * R.h / 2; return [R.x + du * c - dv * n, R.y + du * n + dv * c]; }); };

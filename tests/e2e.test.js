@@ -2313,7 +2313,7 @@ test('🧪 Assedio (Laboratorio): nel Medioevo; chi difende (bot) si schiera den
   await p.click('[data-m=epoch][data-arg=medioevo]');
   await p.click('[data-m=gtype][data-arg=assedio]');
   assert.equal(await p.locator('[data-m=np]').count(), 1, 'solo in due');
-  assert.match(await p.locator('#menuBody').innerText(), /chi attacca 50 punti, chi difende 35/);
+  assert.match(await p.locator('#menuBody').innerText(), /chi attacca 50 punti, chi difende 43/);
   await p.click('[data-m=who][data-arg^="1:"]:has-text("Bot")');
   await p.fill('#seed', '10');   // una città in pianura (50 punti a chi attacca)
   await p.click('[data-m=inizia]');

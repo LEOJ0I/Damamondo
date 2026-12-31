@@ -769,6 +769,13 @@
           // lungo il percorso più veloce (gira intorno a paludi e montagne), con il passo della truppa più lenta
           const slow = A.slice().sort((a, b) => T[a.t].land.P - T[b.t].land.P)[0], F = field(G, slow.t, o, u.x, u.y), [c, d] = F.near(gold.x, gold.y, .4);
           if (c >= 0 && d < Infinity) { goal = dist(u, gold) < 1.5 || c === F.cellOf(u.x, u.y) ? [gold.x, gold.y] : F.step(c, 2.5); score = 31; }   // un forziere vale più di quasi tutto
+        } else if (G.bat && T[u.t].spotter) {
+          // Battaglia e Assedio: la Mongolfiera va dove aiuta di più chi tira da lontano (i Cannoni valgono 5), un po' indietro rispetto al nemico
+          const P = own().filter(v => !T[v.t].melee && T[v.t].kind === 'land' && DM.stat(G, v)[1] >= 1.5), W = T[u.t].spotter - .3;
+          const val = p => P.reduce((t, v) => t + (dist(v, p) <= W ? (T[v.t].siege ? 5 : 1) : 0), 0);
+          const e = E.slice().sort((a, b) => dist(a, u) - dist(b, u))[0], here = val(u);
+          const best = P.map(v => { const d = e ? dist(v, e) || 1 : 1, p = e ? { x: v.x + (v.x - e.x) / d * .8, y: v.y + (v.y - e.y) / d * .8 } : { x: v.x, y: v.y + .8 }; return { p, w: val(p) - dist(p, u) * .3 }; }).sort((a, b) => b.w - a.w)[0];
+          if (best && best.w > here) { goal = [best.p.x, best.p.y]; score = 14; }
         } else if (T[u.t].spotter && A.length === 1) {
           // la Mongolfiera: prima va a guardare nei cerchi dei tesori non ancora trovati, poi accompagna l'esercito più grande
           const t = (G.treasures || []).filter(z => !z.seen.includes(o)).sort((a, b) => Math.hypot(a.cx - u.x, a.cy - u.y) - Math.hypot(b.cx - u.x, b.cy - u.y))[0];
@@ -815,7 +822,8 @@
           const ok = e => !e.k && reach(kind, e), fp = e => (DM.footprint(u.t) + DM.footprint(e.t)) / 2;
           // la cavalleria cerca chi tira da lontano e le macchine (danno doppio), anche se c'è qualcuno un po' più vicino
           const far = !SG && DM.isCavalry(u.t) ? e => dist(e, u) - (DM.cavMul(G, u, e) > 1 ? 3 : 0) : e => dist(e, u);
-          let e = E.filter(ok).sort((a, b) => far(a) - far(b))[0];
+          let e = null, eD = Infinity;   // il più vicino, senza mettere in fila tutti (si fa per ogni truppa a ogni mossa)
+          for (const z of E) if (ok(z)) { const d = far(z); if (d < eD) { eD = d; e = z; } }
           if (SG && e && T[u.t].melee && !canReach(u, e)) e = null;   // 🧪 Assedio: dietro le mura chiuse il corpo a corpo va prima alla porta
           const sees = e && (DM.battleArc(u.t) || DM.battleLOS(G, u.x, u.y, e.x, e.y, T[u.t].kind === 'air' || T[e.t].kind === 'air'));
           if (e && sees && dist(u, e) <= st[1] + fp(e)) { /* già a tiro: resta */ }
@@ -834,13 +842,14 @@
             const target = e || (SG ? siegeTarget(u) : battleGoals().sort((a, b) => dist(a, u) - dist(b, u))[0]);
             if (!front) {   // quanto è lontano dal nemico il grosso delle truppe (la metà): una volta per mossa
               const f = E.filter(ok), Z = battleGoals();
-              front = { far: v => f.length ? Math.min(...f.map(w => dist(w, v))) : Math.min(...Z.map(z => dist(z, v))) };
+              const S2 = f.length ? f : Z;
+              front = { far: v => { let d = Infinity; for (const w of S2) { const x = dist(w, v); if (x < d) d = x; } return d; } };
               const all = own().filter(v => !T[v.t].heal && T[v.t].kind !== 'sea' && !(SG && T[v.t].siege)).map(front.far).sort((a, b) => a - b);   // (🧪 Assedio: senza le macchine, che sono lente)
               front.mid = all[all.length >> 1];
               // chi tira da lontano tra i nemici che si vedono, con la sua portata (da bordo a bordo)
-              front.rng = E.filter(v => v.t && !v.k && T[v.t] && !T[v.t].melee && DM.stat(G, v)[0] > 0 && DM.stat(G, v)[1] > 0).map(v => ({ v, r: DM.stat(G, v)[1] + DM.footprint(v.t) / 2 }));
+              front.rng = E.filter(v => v.t && !v.k && T[v.t] && !T[v.t].melee).map(v => { const R = DM.stat(G, v); return { v, ok: R[0] > 0 && R[1] > 0, r: R[1] + DM.footprint(v.t) / 2 }; }).filter(z => z.ok);
               // la carica: chi è sotto il tiro nemico o a un passo; si parte tutti insieme (con le mosse di un turno), non uno alla volta
-              const reachOf = (v, extra) => front.rng.some(z => dist(z.v, v) <= z.r + DM.footprint(v.t) / 2 + extra + .3);
+              const reachOf = (v, extra) => { const h = DM.footprint(v.t) / 2 + extra + .3; return front.rng.some(z => dist(z.v, v) <= z.r + h); };
               const mine = own().filter(v => !T[v.t].heal && T[v.t].kind !== 'sea' && DM.stat(G, v)[0] > 0 && !v.carried);
               front.fire = !SG && mine.some(v => reachOf(v, 0));
               front.nearN = SG ? 0 : mine.filter(v => reachOf(v, DM.baseSpeed(G, v.t, v.x, v.y, v.o))).length;
@@ -861,8 +870,8 @@
             const lead = front.mid - front.far(u), keep = e ? st[1] + fp(e) : target && target.x1 !== undefined ? st[1] * .8 : 1;
             // 🧪 Battaglia: sotto il tiro nemico non si aspetta il resto dell'esercito (si carica il nemico più vicino);
             // chi è davanti al grosso aspetta appena fuori dalla portata dei tiratori nemici, non dentro
-            const me = DM.footprint(u.t) / 2, fire = !SG && front.rng.some(z => dist(z.v, u) <= z.r + me + .3);
-            const near = !SG && front.rng.some(z => dist(z.v, u) <= z.r + me + DM.baseSpeed(G, u.t, u.x, u.y, u.o) + .3);
+            const me = DM.footprint(u.t) / 2, fire = !SG && front.rng.some(z => dist(z.v, u) <= z.r + me + .3), stp = SG ? 0 : DM.baseSpeed(G, u.t, u.x, u.y, u.o);
+            const near = !SG && front.rng.some(z => dist(z.v, u) <= z.r + me + stp + .3);
             const charge = front.muster && front.rng.length ? front.go || fire || (e && dist(u, e) < 2.2) : fire || (near && (front.fire || front.nearN >= front.need));   // c'è già chi è sotto tiro, o si è in abbastanza
             if (stall) {   // il campo è fermo da un po': basta aspettare, si va dal nemico che si vede o a cercare chi si nasconde
               const h = e || hunt(u);

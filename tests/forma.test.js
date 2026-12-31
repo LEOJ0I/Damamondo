@@ -126,3 +126,32 @@ test('Mura: sul quadrato i pezzi seguono i lati (si spezzano negli angoli); con 
   assert.equal(cap.old.length, 1);
   assert.equal(DM.cityWalled(G, cap), false);
 });
+
+test('Forma: i campi collegati seguono il confine nuovo della città (non il cerchio di prima), e il gioco avvisa di quelli rimasti fuori', () => {
+  const G = regni(), cap = capOf(G, 0); clearFarms(G); cap.inv.mon = 1e6; G.roads = [];
+  const F = DM.FIELD.campo, at = (x, y) => ({ k: 'campo', o: 0, x: cap.x + x, y: cap.y + y, a: 0, w: F.w, h: F.h });
+  // rotonda: collegato fino a 0,46 + 0,3 cm dal centro, come prima
+  for (const d of [.5, .7, .755]) assert.ok(DM.fieldLinked(G, at(d + F.w / 2, 0)), 'cerchio ' + d);
+  assert.ok(!DM.fieldLinked(G, at(.775 + F.w / 2, 0)));
+  const old = Object.assign(at(0, .6), { id: 900, f: 'grano' }); G.fields.push(old); assert.ok(DM.fieldLinked(G, old));
+  // una città lunga e stretta
+  const r = DM.setShape(G, cap, { n: 'rettangolo', a: 0 }); assert.ok(!r.err, r.err);
+  const P = DM.cityPoly(G, cap), x1 = Math.max(...P.map(p => p[0])) - cap.x, y1 = Math.max(...P.map(p => p[1])) - cap.y;
+  assert.ok(x1 > .5 && y1 < .44, x1 + ' ' + y1);
+  assert.ok(DM.fieldLinked(G, at(x1 + .3 + F.w / 2, 0)), 'fuori dal lato corto, ma vicino al confine nuovo');
+  assert.ok(DM.fieldLinked(G, at(x1 - .15, 0)), 'dentro la città');
+  assert.ok(!DM.fieldLinked(G, at(0, y1 + .34 + F.h / 2)), 'lontano dal lato lungo, anche se era nel cerchio di prima');
+  assert.equal(/non è più collegato/.test(r.msg), !DM.fieldLinked(G, old), r.msg);
+  // il disegno della zona usa lo stesso confine
+  const Z = DM.fieldZone(G, 0); assert.ok(Z.polys.includes(P)); assert.ok(!Z.sites.some(q => q[0] === cap.x && q[1] === cap.y));
+});
+
+test('Municipio spostato: dove stava la piazza (e l’Aeroporto) si può mettere un campo, collegato', () => {
+  const G = regni(), cap = capOf(G, 0); G.fields = []; cap.inv.mon = 1e6;
+  assert.ok(G.sites.some(s => s.par === cap.id && s.k === 'aer'), 'la Capitale ha l’Aeroporto');
+  assert.match(DM.fieldCheck(G, 'campo', cap.x, cap.y, 0).err, /piazza/);
+  const r = DM.moveHall(G, cap, cap.x - .28, cap.y); assert.ok(!r.err, r.err);
+  const c = DM.fieldCheck(G, 'campo', cap.x + .05, cap.y, 0);
+  assert.ok(!c.err, c.err); assert.ok(c.linked);
+  assert.match(DM.fieldCheck(G, 'campo', cap.x - .28, cap.y, 0).err, /piazza/);
+});

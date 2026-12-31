@@ -22,7 +22,8 @@ test('Regni: un Campo vicino alla Capitale costa 2.000 soldi, è di grano ed è 
 
 test('Regni: dove non si può (sulle case, sopra un altro campo, fuori dal territorio, troppo lontano = non collegato)', () => {
   const G = regni(), cap = capOf(G, 0);
-  assert.match(DM.fieldCheck(G, 'campo', cap.x + .2, cap.y, 0).err, /Troppo vicino/);
+  assert.match(DM.fieldCheck(G, 'campo', cap.x + .1, cap.y, 0).err, /piazza/);
+  assert.ok(!DM.fieldCheck(G, 'campo', cap.x + .22, cap.y, 0).err, 'dentro la città, fuori dalla piazza (l’Aeroporto sta sul Palazzo)');
   DM.placeField(G, 'campo', cap.x + .75, cap.y, 0);
   assert.match(DM.fieldCheck(G, 'campo', cap.x + .8, cap.y + .02, 0).err, /C’è già un Campo/);
   assert.match(DM.fieldCheck(G, 'campo', 45, 20, 0).err, /territorio/);

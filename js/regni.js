@@ -114,17 +114,31 @@
     if (k === 'reti') return ['pesce', '🐟'];
     const b = biome(G, x, y);
     if (k === 'all') {
-      const town = G.sites.some(s => s.o === o && (s.k === 'cap' || s.k === 'citta') && Math.hypot(s.x - x, s.y - y) < siteR(s) + .5);
+      const town = G.sites.some(s => s.o === o && (s.k === 'cap' || s.k === 'citta') && siteGap(G, s, x, y) < .5);
       return town && DM.FIELD_ANIMAL[b] && !DM.FIELD_WILD.includes(b) ? DM.FIELD_TOWN : DM.FIELD_ANIMAL[b] || null;
     }
     return DM.FIELD_CROP[b] || null;
   };
+  // quanto è lontano dal bordo di un edificio (0: dentro). Le città contano col loro confine vero (forma, Ampliamento), non con il cerchio
+  // di quando sono nate: prima, cambiando forma, la zona dei campi collegati restava quella vecchia
+  // l'Aeroporto dentro la città sta sul Municipio (anche spostato) e non ha una zona sua: conta la città. Sulla mappa resta nel centro vecchio
+  const inTown = (G, s) => s.par !== undefined && s.k === 'aer' && !!CITY_IN[(DM.siteById(G, s.par) || {}).k];
+  const HOUSES = .02;   // le case arrivano un soffio oltre il confine
+  const siteGap = (G, s, x, y) => CITY_IN[s.k] && DM.cityPoly(G, s) ? (DM.inCity(G, s, x, y) ? 0 : Math.max(0, DM.cityEdgeDist(G, s, x, y) - HOUSES)) : Math.max(0, Math.hypot(s.x - x, s.y - y) - siteR(s));
+  function fieldGap(G, s, f, max) {   // il rettangolo di un campo (max: oltre non serve il conto preciso)
+    const P = CITY_IN[s.k] && DM.cityPoly(G, s);
+    if (!P) return Math.max(0, rectDist(f, s.x, s.y) - siteR(s));
+    if (Math.hypot(f.x - s.x, f.y - s.y) > DM.cityR(s, G) + Math.hypot(f.w, f.h) / 2 + max + HOUSES + .01) return Infinity;
+    const C = pts(f.x, f.y, f.w, f.h, f.a || 0, 1);
+    if (C.some(p => DM.pip(P, p[0], p[1])) || DM.pip(P, f.x, f.y)) return 0;
+    return Math.max(0, Math.min(...C.map(p => DM.polyEdgeDist(P, p[0], p[1])), ...P.map(p => rectDist(f, p[0], p[1]))) - HOUSES);
+  }
   // è collegato? entro 0,3 cm da una tua strada o dal bordo di un tuo edificio
   DM.fieldLinked = function (G, f) {
     if (!f.w) f = DM.fieldRect(f);
     const o = f.o, L = DM.FIELD_LINK;
     if (roadSegs(G, o).some(q => segNear(f, q, L + 1e-9))) return true;
-    return G.sites.some(s => s.o === o && rectDist(f, s.x, s.y) - siteR(s) <= L);
+    return G.sites.some(s => s.o === o && !inTown(G, s) && fieldGap(G, s, f, L) <= L);
   };
   // si può mettere qui? → { err } oppure { linked, food }
   DM.fieldCheck = function (G, k, x, y, a, skip) {
@@ -154,7 +168,7 @@
       if (ins.some(Boolean) && (ins.some(v => !v) || P.some(q => DM.polyEdgeDist(poly, q[0], q[1]) < .03))) return z === inCity || z.o === G.p ? { err: 'Così sei sul giro delle mura: mettilo tutto dentro la città o tutto fuori.' } : { err: 'Troppo vicino a un edificio (' + DM.nameOf(z.k) + ').' };
       if (!ins.some(Boolean) && P.some(q => DM.polyEdgeDist(poly, q[0], q[1]) < .03)) return { err: 'Così sei sul giro delle mura: mettilo tutto dentro la città o tutto fuori.' };
     }
-    const s = G.sites.find(z => !(CITY_IN[z.k] && !F.sea) && rectDist(f, z.x, z.y) < siteR(z) + .02);
+    const s = G.sites.find(z => !(CITY_IN[z.k] && !F.sea) && !inTown(G, z) && rectDist(f, z.x, z.y) < siteR(z) + .02);
     if (s) return { err: 'Troppo vicino a ' + (s.o === G.p ? 'un tuo edificio' : 'un edificio') + ' (' + DM.nameOf(s.k) + ').' };
     if (roadSegs(G).some(q => segNear(f, q, .045))) return { err: 'Così copri la strada: spostalo un po’.' };
     if ((G.bridges || []).concat(G.walls || []).some(r => segNear(f, [r.x1, r.y1, r.x2, r.y2], .05))) return { err: 'Così copri un ponte o un muro: spostalo un po’.' };
@@ -446,7 +460,8 @@
   }
   // la zona collegata (0,3 cm dalle strade e dai tuoi edifici): per chi costruisce
   DM.fieldZone = function (G, o) {
-    return { segs: roadSegs(G, o), sites: G.sites.filter(s => s.o === o).map(s => [s.x, s.y, siteR(s)]) };
+    return { segs: roadSegs(G, o), sites: G.sites.filter(s => s.o === o && !inTown(G, s) && !(CITY_IN[s.k] && DM.cityPoly(G, s))).map(s => [s.x, s.y, siteR(s)]),
+      edge: HOUSES, polys: G.sites.filter(s => s.o === o && CITY_IN[s.k]).map(s => DM.cityPoly(G, s)).filter(Boolean) };
   };
 
   // un edificio nuovo sopra un campo: il campo sparisce
@@ -545,7 +560,7 @@
   function fieldNet(G, N, f) {
     const R = f.w ? f : DM.fieldRect(f), L = DM.FIELD_LINK;
     let best = null, bd = L;
-    G.sites.forEach(s => { if (s.o !== f.o) return; const d = rectDist(R, s.x, s.y) - siteR(s); if (d <= bd) { bd = d; best = s; } });
+    G.sites.forEach(s => { if (s.o !== f.o || inTown(G, s)) return; const d = fieldGap(G, s, R, L); if (d < bd || (d === bd && !best)) { bd = d; best = s; } });
     if (!best) (G.roads || []).forEach(r => {
       if (r.o !== f.o) return;
       const d = Math.min(...(r.parts || [[r.x1, r.y1, r.x2, r.y2]]).map(q => segRectDist(R, q)));
@@ -558,7 +573,7 @@
   // la rete da cui mangia una truppa (vicina a una tua strada o a un tuo edificio), o null se è lontana
   function unitNet(G, N, u) {
     let best = null, bd = DM.FIELD_LINK;
-    G.sites.forEach(s => { if (s.o !== u.o) return; const d = Math.hypot(s.x - u.x, s.y - u.y) - siteR(s); if (d <= bd) { bd = d; best = s; } });
+    G.sites.forEach(s => { if (s.o !== u.o || inTown(G, s)) return; const d = siteGap(G, s, u.x, u.y); if (d < bd || (d === bd && !best)) { bd = d; best = s; } });
     if (!best) (G.roads || []).forEach(r => {
       if (r.o !== u.o) return;
       const d = Math.min(...(r.parts || [[r.x1, r.y1, r.x2, r.y2]]).map(q => segDist(u.x, u.y, q)));

@@ -561,9 +561,9 @@ test('Assedio moderno, il bot che difende: poco più di metà dei punti in Elico
 });
 
 test('Assedio moderno: i punti di chi difende (60% nella piccola, 65% nella media, 82% nella grande)', () => {
-  assert.deepEqual(['piccola', 'media', 'grande'].map(k => DM.siegeDef(k, '', true)), [.6, .65, .82]);
-  assert.deepEqual(['piccola', 'media', 'grande'].map(k => DM.siegeDef(k)), [.7, .55, .5], 'le epoche antiche restano come prima');
-  ['normale', 'medioevo'].forEach(m => { const G = sgame(m, 'media', 10), S = G.bat.siege; assert.equal(G.players[S.def].pts, Math.round(100 * DM.siegeDef('media', S.ground, m === 'normale')), m); });
+  assert.deepEqual(['piccola', 'media', 'grande'].map(k => DM.siegeDef(k, '', 'normale')), [.65, .65, .82]);
+  for (const [m, v] of [['antica', [.7, .45, .4]], ['medioevo', [.85, .55, .45]], ['polvere', [.85, .55, .5]]]) assert.deepEqual(['piccola', 'media', 'grande'].map(k => DM.siegeDef(k, '', m)), v, m);
+  ['normale', 'medioevo'].forEach(m => { const G = sgame(m, 'media', 10), S = G.bat.siege; assert.equal(G.players[S.def].pts, Math.round(100 * DM.siegeDef('media', S.ground, m)), m); });
 });
 test('Assedio moderno, il bot che difende: gli Elicotteri sparano prima agli Elicotteri nemici, e se sono lontani ci vanno incontro', () => {
   const mk = d => { seeded(4); const G = sgame('normale', 'media', 10), S = G.bat.siege; fight(G); G.units = []; G.p = S.def; DM.setBot(G, S.def, 'normale');

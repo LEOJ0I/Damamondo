@@ -525,3 +525,29 @@ test('Battaglia, i bot chiudono la partita: il passo corto che porta a tiro vale
     assert.equal(G.phase, 'over'); assert.ok(G.round < 80, 'finita al giro ' + G.round);
   } finally { DM.newGame({}, 1); }
 });
+
+test('Battaglia: chi resta solo con truppe che non possono colpire ha perso; con punti o riserve no; nell’Assedio non vale', () => {
+  const mk = m => { const G = bgame(m); G.bat.dep = false; G.units = []; G.players.forEach(q => { q.pts = 0; q.res = {}; }); G.p = 0; return G; };
+  for (const [m, t] of [['polvere', 'B'], ['medioevo', 'M'], ['medioevo', 'O']]) {
+    let G = mk(m); DM.addUnit(G, 'S', 0, 5, 5); DM.addUnit(G, t, 1, 20, 15);
+    const s = DM.battleCheck(G);
+    assert.equal(G.phase, 'over', t); assert.equal(G.winner, 0); assert.match(s, /non ha più truppe che possono colpire/);
+    G = mk(m); DM.addUnit(G, 'S', 0, 5, 5); DM.addUnit(G, t, 1, 20, 15); G.players[1].res = { S: 1 }; DM.battleCheck(G); assert.equal(G.phase, 'play', 'ha un rinforzo');
+    G.players[1].res = { [t]: 1 }; G.players[1].pts = 1; DM.battleCheck(G); assert.equal(G.phase, 'play', 'ha un punto da spendere');
+    G.players[1].pts = 0; DM.battleCheck(G); assert.equal(G.phase, 'over', 'in riserva ha solo truppe disarmate');
+  }
+  const G = mk('polvere'); G.bat.siege = { att: 0, def: 1 }; DM.addUnit(G, 'S', 0, 5, 5); DM.addUnit(G, 'B', 1, 20, 15);
+  DM.battleCheck(G); assert.equal(G.phase, 'play');
+  const H = mk('polvere'); DM.addUnit(H, 'B', 0, 5, 5); DM.addUnit(H, 'B', 1, 20, 15); DM.battleCheck(H);
+  assert.equal(H.players.filter(q => q.out).length, 1, 'mai fuori tutti e due');
+});
+
+test('Battaglia, bot: la Mongolfiera accompagna i Cannoni', () => {
+  seeded(5);
+  const G = bgame('polvere', 'media'); DM.setBot(G, 0, 'normale'); DM.setBot(G, 1, 'normale');
+  G.bat.dep = false; G.units = []; G.players.forEach(q => { q.pts = 0; q.res = {}; }); G.p = 0;
+  const [x, y] = (() => { for (let y = 6; y < 36; y += .5) for (let x = 8; x < 16; x += .5) if ([-2, 0, 2].every(a => [-2, 0, 2].every(b => DM.bAt(G, x + a, y + b) === 'P'))) return [x, y]; })();
+  const c = DM.addUnit(G, 'P', 0, x, y), b = DM.addUnit(G, 'B', 0, x > 11 ? x - 6 : x + 6, y); DM.addUnit(G, 'S', 1, 50, 20);
+  for (let i = 0; i < 12 && G.phase === 'play'; i++) { DM.botPlayTurn(G); if (G.phase === 'play') DM.endTurn(G); }
+  assert.ok(Math.hypot(b.x - c.x, b.y - c.y) <= DM.TROOPS.B.spotter, 'distanza ' + Math.hypot(b.x - c.x, b.y - c.y)); assert.ok(DM.spotted(G, c));
+});

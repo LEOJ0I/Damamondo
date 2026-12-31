@@ -82,10 +82,14 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
     media 11-13 normale, 41-31 Antichità, 38-34 Medioevo, 16-8 Polvere. Della grande ci sono poche partite.
   - Assedio (attacco-difesa) coi punti di oggi: piccola 91-53 moderno (col 65% 73-71), 25-23 Antichità, 34-14 Medioevo, 42-6 Polvere;
     media 20-16 moderno, 10-26 Antichità, 19-17 Medioevo, 16-20 Polvere; grande 12-8 moderno.
-  - DA DECIDERE, i punti di chi difende per epoca: piccola moderno 65%, Antichità 70%, Medioevo e Polvere 85%; media Antichità 45%, le altre
-    come oggi; grande Antichità 35%, Medioevo 45%, Polvere 50%, moderno 82%.
-  - DA DECIDERE: la Mongolfiera è disarmata. Se resta l'unica truppa la partita non finisce (10 volte su 24 nella Polvere media). Proposta:
-    nella Battaglia chi resta solo con truppe che non possono colpire ha perso. E i bot non la muovono mai: farle seguire i Cannoni.
+  - FATTO (31 dicembre, deciso insieme), i punti di chi difende per epoca: piccola moderno 65%, Antichità 70%, Medioevo e Polvere 85%;
+    media moderno 65%, Antichità 45%, Medioevo e Polvere 55%; grande moderno 82%, Antichità 40% (mai meno), Medioevo 45%, Polvere 50%.
+- FATTO (31 dicembre, deciso insieme): nella Battaglia (non nell'Assedio e nelle battaglie storiche) chi resta solo con truppe che non
+  possono colpire ha perso (Mongolfiera, Mago). I bot fanno volare la Mongolfiera vicino ai Cannoni.
+  Misure dopo (attacco-difesa): Polvere piccola 22-26, media 10-11, grande 6-6; Medioevo piccola 25-23; Antichità grande col 40% 7-13.
+  Battaglia della Polvere (1° - 2°): media 12-8 senza tempo scaduto (prima 10 su 24), grande 4-2 con 3 su 6 a tempo scaduto.
+- FATTO (31 dicembre): le regole di Battaglia e Assedio riscritte, più corte e in ordine di gioco (compri, ti schieri, combatti, vinci).
+  Vanno sul sito quando si apre tutto (passo 3).
 - FATTO (26 dicembre): mentre giocano solo i bot, il pulsante «Pausa» veniva rifatto a ogni mossa (ogni 0,4 secondi) e qualche tocco andava
   perso. Ora resta lo stesso pulsante e cambia solo il messaggio.
 - DECISO (26 dicembre): la cavalleria resta com'è (al giocatore piace e la usa). Gli eserciti pronti si rimettono più avanti, con le
@@ -223,7 +227,7 @@ Meno biomi lenti, più posto per le città. Su 20 mappe, quanta terra ha ogni bi
   DECISO (29 dicembre), il piano di gennaio: escono insieme Battaglia e Assedio, in Damamondo, Antichità, Medioevo e Polvere da sparo, in
   tutte e tre le grandezze. Restano nel Laboratorio Regni, guerra e pace, Storia e mappa nuova; le battaglie storiche escono a febbraio.
   Niente trofei per ora. I passi: 1) ultimo controllo dell'equilibrio (fatto, i punti si decidono insieme); 2) regole riscritte, più corte e
-  in ordine di gioco; 3) apertura per tutti, in Nuova partita e online (prima ci vuole l'ok del giocatore); 4) un aiuto la prima volta;
+  in ordine di gioco (fatto); 3) apertura per tutti, in Nuova partita e online (prima ci vuole l'ok del giocatore); 4) un aiuto la prima volta;
   5) lettera nella Posta, sito e file per le AI; 6) prova col Laboratorio spento, poi il giocatore gioca una Battaglia e un Assedio dal
   telefono, e solo dopo si pubblica.
 - Il nuovo aspetto del gioco va fatto in una chat a parte.
@@ -1139,6 +1143,9 @@ bonus vero e ha un prezzo: chi si arrabbia, e a volte un costo in più.
   loro scorta: un esercito con il Carro dei viveri sta via più a lungo; se il nemico prende il Carro, prende il cibo.
 
 ### 🏛️ Il Municipio (FATTO il 17 dicembre, nel 🧪 Laboratorio)
+- CORRETTO (31 dicembre): i campi collegati (e le truppe che mangiano vicino alla città) seguono il confine vero della città, non più il
+  cerchio di quando è nata. L'Aeroporto dentro la città non conta più per conto suo: dove stava la piazza si può costruire. Se cambiando
+  forma un campo resta scollegato, il gioco lo dice.
 - Ogni Città ha il suo Municipio e la Capitale il suo Palazzo (Castello nel Medioevo, Reggia nell'Antichità): arriva
   gratis con la città, non si compra un secondo e non si toglie. Per ora fa solo da piazza (più avanti: leggi e
   Parlamento).

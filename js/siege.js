@@ -8,7 +8,7 @@
 //    e le torri (più vita) agli angoli e accanto alle porte. Intorno alle mura 2 cm senza boschi.
 //  - Il terreno della città viene anche lui dal numero: in pianura, su una collina,
 //    col fiume accanto (da un lato l'acqua protegge le mura) o con la palude intorno (da alcuni lati ci si avvicina piano).
-//  - Chi difende ha meno punti (il 70%, 55% o 50%: piccola, media, grande; nel moderno 60%, 65%, 82%: nowDef), le mura gratis e si schiera dentro le mura; esce solo dalle porte.
+//  - Chi difende ha meno punti (dal 40% all'85% secondo la grandezza e l'epoca: DM.SIEGE[k].def), le mura gratis e si schiera dentro le mura; esce solo dalle porte.
 //  - Chi attacca sceglie un lato: la sua zona è una striscia di 3 cm a 6, 9 o 12 cm dalle mura. Con «La città è già circondata»
 //    ha tutti e quattro i lati, ma l'80% dei punti. Tutti e due comprano tutte le truppe (anche le macchine e l'Ariete).
 //  - Dentro le mura le truppe di terra vanno alla velocità della pianura (le strade), anche nella città sulla collina.
@@ -19,18 +19,18 @@
   'use strict';
   const T = () => DM.TROOPS;
   DM.SIEGE_MODES = ['normale', 'antica', 'medioevo', 'polvere'];
+  // def: i punti di chi difende per epoca (deciso insieme il 31 dicembre, dopo le misure bot contro bot);
   // r: raggio delle mura; gates: porte; dist: quanto è lontana dalle mura la zona di chi attacca; hp: la vita della città
   DM.SIEGE = {
-    piccola: { r: 4.5, gates: 2, dist: 6, rounds: 30, hp: 30000, def: .7, nowDef: .6 },
-    media: { r: 7.5, gates: 3, dist: 9, rounds: 40, hp: 50000, def: .55, nowDef: .65 },
-    grande: { r: 11.5, gates: 4, dist: 12, rounds: 75, hp: 80000, def: .5, nowDef: .82 }   // (50 giri fino al 26 dicembre: finiva quasi sempre per tempo scaduto)
+    piccola: { r: 4.5, gates: 2, dist: 6, rounds: 30, hp: 30000, def: { normale: .65, antica: .7, medioevo: .85, polvere: .85 } },
+    media: { r: 7.5, gates: 3, dist: 9, rounds: 40, hp: 50000, def: { normale: .65, antica: .45, medioevo: .55, polvere: .55 } },
+    grande: { r: 11.5, gates: 4, dist: 12, rounds: 75, hp: 80000, def: { normale: .82, antica: .4, medioevo: .45, polvere: .5 } }   // (50 giri fino al 26 dicembre: finiva quasi sempre per tempo scaduto)
   };
   DM.SIEGE_DEF = .6;      // i punti di chi difende se la grandezza non dice altro (nella piccola di più, perché le mura sono vicine; media e grande scese il 26 dicembre da 60%: vinceva troppo chi difende)
   DM.SIEGE_NOW_E = .6;    // moderno: la parte dei punti che il bot che difende spende in Elicotteri
   DM.siegeAttMul = ring => ring ? DM.SIEGE_RING : 1;   // (il terreno non dà più punti: solo i giri, dove ci si avvicina piano)
   DM.SIEGE_GROUND_DEF = { pianura: .1 };   // in pianura le mura si raggiungono da tutti i lati: chi difende ha il 10% di punti in più
-  // (now: nel moderno, dove gli Elicotteri scavalcano le barriere, i punti di chi difende sono altri: nowDef, deciso il 29 dicembre)
-  DM.siegeDef = (k, g, now) => ((DM.SIEGE[k] && ((now && DM.SIEGE[k].nowDef) || DM.SIEGE[k].def)) || DM.SIEGE_DEF) + ((g && DM.SIEGE_GROUND_DEF[g]) || 0);
+  DM.siegeDef = (k, g, m) => ((DM.SIEGE[k] && DM.SIEGE[k].def[m || DM.mode]) || DM.SIEGE_DEF) + ((g && DM.SIEGE_GROUND_DEF[g]) || 0);
   DM.SIEGE_RING = .8;     // i punti di chi attacca quando la città è già circondata
   DM.SIEGE_GATE = 1500;   // la vita di una porta (di legno: metà di un pezzo di muro)
   DM.SIEGE_TOWER = 4500;  // la vita di una torre
@@ -143,7 +143,7 @@
     G.bat.rounds = Math.round(Z.rounds * (DM.SIEGE_GROUND_ROUNDS[S.ground] || 1));   // dove ci si avvicina piano, più giri
     G.bat.water = [];   // niente navi
     G.players[S.att].pts = Math.round(P * DM.siegeAttMul(ringOn, S.ground));
-    G.players[S.def].pts = Math.round(P * DM.siegeDef(G.bat.k, S.ground, S.now));
+    G.players[S.def].pts = Math.round(P * DM.siegeDef(G.bat.k, S.ground));
     DM.siegeWalls(G);
     S.city = DM.addSite(G, S.def, 'citta', S.cx, S.cy, { hp: Z.hp, mx: Z.hp, siege: true }).id;
     G.p = S.def;   // prima si schiera chi difende (la città c'era già), poi chi arriva
@@ -325,12 +325,12 @@
   DM.siegePointsText = function (G, me) {
     const S = S0(G);
     if (!S) return '';
-    const P = DM.BATTLE_SIZES[G.bat.k].pts, att = Math.round(P * DM.siegeAttMul(S.ring, S.ground)), def = Math.round(P * DM.siegeDef(G.bat.k, S.ground, S.now));
+    const P = DM.BATTLE_SIZES[G.bat.k].pts, att = Math.round(P * DM.siegeAttMul(S.ring, S.ground)), def = Math.round(P * DM.siegeDef(G.bat.k, S.ground));
     const why = [];
     if (S.ring) why.push('l’' + Math.round(DM.SIEGE_RING * 100) + '% perché la città è già circondata');
     const you = o => o === me ? ' (tu)' : '';
     return '🗡️ Chi attacca' + you(S.att) + ': <b>' + att + ' punti</b>' + (why.length ? ' (' + P + ', ' + why.join(', ') + ')' : '') +
-      ' · 🏰 Chi difende' + you(S.def) + ': <b>' + def + ' punti</b> (il ' + Math.round(DM.siegeDef(G.bat.k, S.ground, S.now) * 100) + '% di ' + P + ', perché ha le ' + (S.now ? 'barriere' : 'mura') + (DM.SIEGE_GROUND_DEF[S.ground] ? '; il ' + Math.round(DM.SIEGE_GROUND_DEF[S.ground] * 100) + '% in più perché la città è in pianura' : '') + ')';
+      ' · 🏰 Chi difende' + you(S.def) + ': <b>' + def + ' punti</b> (il ' + Math.round(DM.siegeDef(G.bat.k, S.ground) * 100) + '% di ' + P + ', perché ha le ' + (S.now ? 'barriere' : 'mura') + (DM.SIEGE_GROUND_DEF[S.ground] ? '; il ' + Math.round(DM.SIEGE_GROUND_DEF[S.ground] * 100) + '% in più perché la città è in pianura' : '') + ')';
   };
 
   // ---- dentro le mura le strade sono comode: le truppe di terra vanno come in pianura (anche nella città sulla collina) ----
@@ -745,23 +745,29 @@
     const table = (head, rows) => '<div class="tw"><table><thead><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
       rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
     const Z = DM.SIEGE, B = DM.BATTLE_SIZES, pc = v => Math.round(v * 100) + '%', n = DM.fmtN;
+    const h = s => '<h4>' + s + '</h4>', cm = v => String(v).replace('.', ','), X = Object.keys(Z);
     return '<section class="rule" id="regA"><h3>🏰 L’Assedio 🧪</h3>' +
-      art('Si sceglie in «Nuova partita», alla voce «Tipo di partita» (solo col 🧪 Laboratorio acceso), anche nel Multiplayer (col Laboratorio di chi crea la stanza), in tutte le epoche di Damamondo: Moderna (l’Assedio moderno, più sotto), Antichità, Medioevo e Polvere da sparo. Si gioca in due: il Giocatore 1 attacca, il Giocatore 2 difende una città con le mura. Valgono le regole della Battaglia (punti, negozio, schieramento nascosto, rinforzi, niente eserciti, vista e boschi), con le differenze di questo capitolo.', 'Che cos’è') +
-      art('La città sta al centro del campo, con le mura intorno. La forma delle mura (tonda, quadrata, a stella o lunga) viene dal numero mappa: lo stesso numero dà la stessa città. I boschi vicino alle mura (entro 3,5 cm) li hanno tagliati, perché il nemico non si avvicini coperto. Il fiume non passa mai dentro le mura.', 'La città') +
-      art('Anche il terreno viene dal numero mappa. <b>In pianura</b>: dentro le mura e per 2 cm intorno è tutto piano. <b>Su una collina</b>: dentro le mura e per 2 cm intorno è Montagna: chi sta lassù vede sopra i boschi e chi sale va piano. Chi tira da lontano ha la gittata doppia, come in ogni Montagna: anche chi difende sulle mura. Le macchine da guerra (Catapulta, Trabucco, Cannone) no: sulla collina della città, dentro le mura e sul pendio, tirano come in pianura, di chiunque siano. Dentro le mura, con le strade, si va come in pianura. <b>Col fiume accanto</b>: da un lato il fiume passa a meno di 1 cm dalle mura e di lì si arriva solo dai ponti. <b>Con la palude intorno</b>: da alcuni lati, da 1 a 4,5 cm dalle mura, c’è la palude, dove si va piano. Con la palude i giri sono un terzo in più (' + Object.keys(Z).map(k => Math.round(Z[k].rounds * 4 / 3)).join(', ') + ' invece di ' + Object.keys(Z).map(k => Z[k].rounds).join(', ') + '). All’inizio della partita il gioco dice com’è la città.', 'Il terreno della città') +
-      table(['Grandezza', 'Mura larghe', 'Porte', 'Chi attacca', 'Chi difende', 'Vita della città', 'Giri'], Object.keys(Z).map(k => [B[k].name, 'circa ' + Z[k].r * 2 + ' cm', Z[k].gates, B[k].pts + ' punti', Math.round(B[k].pts * DM.siegeDef(k)) + ' punti', n(Z[k].hp), Z[k].rounds])) +
-      art('Le mura sono pezzi da 1 cm di chi difende (vita ' + n(DM.WALL.hp) + '). Le porte sono di legno: vita ' + n(DM.SIEGE_GATE) + '. Le torri, agli angoli e accanto alle porte, hanno vita ' + n(DM.SIEGE_TOWER) + '. Come sempre le mura fermano le truppe di terra di chi attacca; il corpo a corpo non colpisce chi sta dietro, chi tira da lontano gli fa metà danno (anche con le schegge del Granatiere); le macchine da guerra fanno danno pieno e molto di più alle mura e alla città. Chi difende esce e rientra solo dalle porte.', 'Mura, porte e torri') +
-      art('Una truppa a piedi o una macchina da guerra di chi difende (non i cavalli, le bestie e l’Ariete), dentro le mura entro ' + DM.fmtCm(DM.SIEGE_CLIMB_R) + ' cm da una torre libera, ci sale con «♜ Sali sulla torre»: è la sua mossa del turno. Su ogni torre sta una truppa. Lassù chi tira da lontano ha la <b>gittata doppia</b> (come dalla cima: non si somma alla collina della città); chi attacca, da fuori, le fa metà danno, e il corpo a corpo da sotto non la raggiunge. Le macchine da guerra fanno danno pieno, come sempre. Chi è già entrato nelle mura (o è sulla scala) invece la colpisce come le altre truppe. Si scende muovendosi dentro le mura (è un’altra mossa). Nello schieramento si può mettere una truppa direttamente su una torre libera: basta toccare la torre. <b>Se la torre crolla</b>, chi c’è sopra cade dentro le mura e perde metà della sua vita.', 'Le truppe sulle torri') +
-      art('Durante lo schieramento chi difende può fare altre torri: tocca un pezzo di muro (non una porta) e «♜ Fai una torre qui». Ognuna costa ' + DM.SIEGE_TOWER_PTS + ' punti e ha vita ' + n(DM.SIEGE_TOWER) + '; non c’è un massimo. Finché dura lo schieramento si può ridisfare (tornano i punti).', 'Altre torri') +
-      art('Una truppa a piedi di chi attacca, fuori dalle mura entro ' + DM.fmtCm(DM.SIEGE_LADDER_R) + ' cm da un pezzo di muro (non una porta né una torre), appoggia la scala e sale con «🪜 Scala»: prende la mossa e lo sparo del turno. Su ogni pezzo di muro sta una scala. Sulla scala è scoperta: chi difende la colpisce in pieno, anche corpo a corpo. Dal turno dopo scavalca le mura muovendosi dentro la città, oppure combatte da lassù chi sta dentro (il muro non lo ripara più). Se il pezzo di muro crolla, la scala cade e la truppa resta lì.', 'Le scale') +
-      art('Solo chi attacca compra la <b>Torre d’assedio</b> (' + DM.SIEGE_WT.pts + ' punti): lenta come l’Ariete, vita ' + n(DM.MODE_TABLES.medioevo.T.TROOPS.W.hp) + ', non combatte e porta ' + DM.SIEGE_WT.seats + ' truppe a piedi (salgono entro 1 cm, come sui Carri). Quando tocca le mura nemiche (il suo cerchio arriva a ' + DM.fmtCm(DM.SIEGE_WT.reach) + ' cm dal muro), chi scende salta dall’altra parte, dentro la città: per quel turno non si muove più, ma può combattere. Lontano dalle mura si scende come da ogni veicolo.', 'La torre d’assedio') +
-      art('Nella Polvere da sparo chi attacca può comprare il <b>Petardiere</b> (' + DM.SIEGE_PETARD.pts + ' punti, vita ' + n(DM.MODE_TABLES.polvere.T.TROOPS.D.hp) + ', a piedi come il Moschettiere, non spara). Quando è entro ' + DM.fmtCm(DM.SIEGE_PETARD.r) + ' cm da una porta, con «💥 Petardo» ci attacca il petardo: prende la mossa e lo sparo del turno (su ogni porta un petardo). Se chi difende uccide il Petardiere nel suo turno, il petardo non scoppia. Se no, all’inizio del turno dopo di chi attacca si accende la miccia, e alla fine di quel turno la porta salta (distrutta in un colpo solo): ogni truppa entro ' + String(DM.SIEGE_PETARD.blast).replace('.', ',') + ' cm dalla porta, di tutti e due, prende ' + DM.SIEGE_PETARD.dmg + ' di danno. Il petardo non serve contro il muro: lì ci sono i Cannoni.', 'Il petardo') +
-      art('Chi difende ha meno punti (' + 'il ' + pc(DM.siegeDef('piccola')) + ' nella piccola, il ' + pc(DM.siegeDef('media')) + ' nella media, il ' + pc(DM.siegeDef('grande')) + ' nella grande; in pianura il ' + Math.round(DM.SIEGE_GROUND_DEF.pianura * 100) + '% in più, perché si arriva alle mura da tutti i lati) e si schiera per primo, dentro le mura. Chi attacca si schiera dopo, in una striscia di 3 cm lontana dalle mura ' + Object.keys(Z).map(k => Z[k].dist).join(', ').replace(/, (\d+)$/, ' o $1') + ' cm (piccola, media, grande): la prima truppa che mette decide il lato, e le altre vanno nella stessa striscia (se le toglie tutte, può cambiare lato).', 'Lo schieramento') +
-      art('Nell’epoca Moderna la città è di oggi: al posto delle mura ci sono <b>barriere di cemento</b> (vita ' + n(DM.WALL.hp) + ' ogni pezzo), al posto delle porte i <b>posti di blocco</b> (vita ' + n(DM.SIEGE_GATE) + ') e al posto delle torri i <b>bunker</b> (vita ' + n(DM.SIEGE_TOWER) + ', altri bunker a ' + DM.SIEGE_TOWER_PTS + ' punti l’uno). Le regole e le misure sono quelle di questo capitolo, con queste differenze. Nei bunker entrano solo i Soldati, che da lì tirano il doppio più lontano; se il bunker crolla, chi c’è dentro perde metà della vita. Non ci sono macchine da guerra, né la Torre d’assedio, né il Petardiere: le barriere le abbattono soprattutto i Carrarmati (' + n(DM.MODE_TABLES.normale.T.TROOPS.T.dmg) + ' di danno a colpo), e i Soldati di chi attacca le scavalcano con la scala. Gli <b>Elicotteri</b> volano sopra le barriere e contro chi sta dietro o nei bunker fanno danno pieno. La piazza però la tiene solo una truppa di terra. Cambiano anche i punti di chi difende, sempre in confronto a quelli di chi attacca: piccola ' + pc(DM.siegeDef('piccola', '', 1)) + ', media ' + pc(DM.siegeDef('media', '', 1)) + ', grande ' + pc(DM.siegeDef('grande', '', 1)) + '.', 'L’Assedio moderno') +
-      art('Con «La città è già circondata» (in Nuova partita) chi attacca si schiera su tutti e quattro i lati, ma ha l’' + pc(DM.SIEGE_RING) + ' dei punti.', 'La città già circondata') +
-      art('Tutti e due comprano tutte le truppe della propria epoca, anche le macchine da guerra (la Catapulta, il Trabucco, il Cannone) e, nel Medioevo, l’Ariete: le macchine di chi difende tirano da dentro le mura contro quelle di chi attacca. Niente navi. Nel negozio si vedono i punti di tutti e due e il perché.', 'Il negozio') +
-      art('Dentro le mura ci sono le strade: le truppe di terra (di chi difende e di chi attacca, una volta entrato) vanno alla velocità della Pianura, anche nella città sulla collina.', 'Le strade della città') +
-      art('Chi attacca vince se <b>tiene la piazza</b>: alla fine di ' + DM.SIEGE_HOLD + ' suoi turni di fila ha una truppa di terra entro ' + DM.SIEGE_PLAZA + ' cm dal centro della città (il cerchio giallo tratteggiato) e lì non c’è nessuna truppa di chi difende. Vince anche se <b>distrugge la città</b>. Chi difende vince se resiste fino all’ultimo giro. Come nella Battaglia, perde anche chi resta senza truppe e senza punti per comprarne.', 'Chi vince') +
+      art('Uno attacca, l’altro difende una città con le mura. È una Battaglia per due, quindi negozio, schieramento, vista e tiri sono quelli del capitolo prima; qui trovi solo quello che cambia. Si sceglie in «Nuova partita», alla voce «Tipo di partita» (per ora solo col 🧪 Laboratorio acceso), e anche nel Multiplayer.', 'Il gioco') +
+      table(['', 'Mura larghe', 'Porte', 'Vita della città', 'Giri'], X.map(k => [B[k].name, 'circa ' + Z[k].r * 2 + ' cm', Z[k].gates, n(Z[k].hp), Z[k].rounds])) +
+      art('Forma delle mura e terreno vengono dal numero mappa. In <b>pianura</b> arrivi alle mura da ogni lato. Su una <b>collina</b> si sale piano, e chi tira da lassù ha la gittata doppia (non le macchine da guerra). Col <b>fiume accanto</b>, da quel lato si passa solo sui ponti. Con la <b>palude intorno</b> si va piano, perciò i giri sono un terzo in più.', 'La città') +
+      h('🛍️ Compri') +
+      art('Chi difende ha le mura gratis e meno punti. In pianura ne riceve un altro ' + pc(DM.SIEGE_GROUND_DEF.pianura) + ' di quelli di chi attacca. Le macchine da guerra qui non hanno un limite, e nel Medioevo puoi comprare anche l’Ariete. Navi non ce ne sono.', 'I punti') +
+      table(['Punti'].concat(X.map(k => B[k].name)), [['Chi attacca'].concat(X.map(k => B[k].pts))].concat([['normale', 'Moderna'], ['antica', 'Antichità'], ['medioevo', 'Medioevo'], ['polvere', 'Polvere da sparo']].map(([m, l]) => ['Chi difende, ' + l].concat(X.map(k => Math.round(B[k].pts * DM.siegeDef(k, '', m))))))) +
+      art('Se in «Nuova partita» scegli «La città è già circondata», chi attacca si mette su tutti e quattro i lati, ma ha l’' + pc(DM.SIEGE_RING) + ' dei punti.', 'La città circondata') +
+      h('🚩 Ti schieri') +
+      art('Chi difende comincia, dentro le mura. Può anche mettere una truppa direttamente su una torre, o costruire altre torri: tocca un pezzo di muro e «♜ Fai una torre qui» (' + DM.SIEGE_TOWER_PTS + ' punti l’una, quante ne vuole).', 'Chi difende') +
+      art('Chi attacca si schiera dopo, in una striscia lontana dalle mura ' + X.map(k => Z[k].dist).join(', ').replace(/, (\d+)$/, ' o $1') + ' cm (piccola, media, grande). Il lato lo decide la prima truppa che mette.', 'Chi attacca') +
+      h('⚔️ Combatti') +
+      table(['', 'Vita'], [['Un pezzo di muro (1 cm)', n(DM.WALL.hp)], ['Una porta', n(DM.SIEGE_GATE)], ['Una torre', n(DM.SIEGE_TOWER)]]) +
+      art('Le mura fermano chi attacca; chi difende entra ed esce dalle porte. A chi sta dietro un muro il corpo a corpo non arriva e chi tira fa metà danno. Le macchine da guerra invece fanno danno pieno, e molto di più a mura e città. Dentro si va veloci come in pianura. La carica e la marcia qui non ci sono.', 'Le mura') +
+      art('Se difendi, una truppa a piedi o una macchina entro ' + cm(DM.SIEGE_CLIMB_R) + ' cm da una torre libera sale con «♜ Sali sulla torre» e usa la mossa. Lassù chi tira da lontano ha la <b>gittata doppia</b>, il corpo a corpo da sotto non lo raggiunge e chi gli tira da fuori fa metà danno (le macchine no). Ce ne sta una per torre. <b>Se la torre crolla</b>, chi c’è sopra perde metà della vita.', 'Le torri') +
+      art('Se attacchi, una truppa a piedi entro ' + cm(DM.SIEGE_LADDER_R) + ' cm da un pezzo di muro sale con «🪜 Scala»: usa mossa e sparo, e per quel turno chi difende la colpisce in pieno. Dal turno dopo può entrare in città o combattere da lassù.', 'Le scale') +
+      art('Solo chi attacca compra la <b>Torre d’assedio</b> (' + DM.SIEGE_WT.pts + ' punti, vita ' + n(DM.MODE_TABLES.medioevo.T.TROOPS.W.hp) + '). Non combatte e porta ' + DM.SIEGE_WT.seats + ' truppe a piedi; quando tocca le mura, chi scende è già dentro la città e in quel turno può combattere, ma non muoversi.', 'La Torre d’assedio') +
+      art('Nella Polvere da sparo chi attacca ha il <b>Petardiere</b> (' + DM.SIEGE_PETARD.pts + ' punti, vita ' + n(DM.MODE_TABLES.polvere.T.TROOPS.D.hp) + '). Entro ' + cm(DM.SIEGE_PETARD.r) + ' cm da una porta usa «💥 Petardo», al posto di mossa e sparo. Chi difende ha un turno per ucciderlo; se non ci riesce, alla fine del turno seguente di chi attacca la porta salta e chiunque sia entro ' + cm(DM.SIEGE_PETARD.blast) + ' cm prende ' + DM.SIEGE_PETARD.dmg + ' di danno.', 'Il petardo') +
+      art('Nell’epoca Moderna ci sono barriere di cemento al posto delle mura, posti di blocco al posto delle porte e bunker al posto delle torri, con la stessa vita. Nei bunker entrano solo i Soldati. Mancano le macchine da guerra, la Torre d’assedio e il Petardiere: le barriere le abbattono i Carrarmati (' + n(DM.MODE_TABLES.normale.T.TROOPS.T.dmg) + ' di danno a colpo). Gli <b>Elicotteri</b> le scavalcano e fanno danno pieno anche a chi sta dietro o in un bunker.', 'L’Assedio moderno') +
+      h('🏆 Vinci') +
+      art('Se attacchi hai due strade. La prima è <b>tenere la piazza</b>, il cerchio giallo nel centro: alla fine di ' + DM.SIEGE_HOLD + ' tuoi turni di fila devi avere lì una truppa di terra, entro ' + DM.SIEGE_PLAZA + ' cm, senza difensori. La seconda è <b>distruggere la città</b>.', 'Chi attacca') +
+      art('Se difendi, vinci resistendo fino all’ultimo giro. Tutti e due perdono anche restando senza truppe e senza punti per comprarne.', 'Chi difende') +
       '</section>';
   };
 
