@@ -20,7 +20,10 @@ test('le pagine dicono chiaramente cos’è Damamondo e contengono le regole', (
   assert.match(out['llms-full.txt'], /Soldato \| 1,5 \| 70 \| 100 \| 1,5/);
   assert.doesNotMatch(out['llms-full.txt'], /<[a-z]|undefined|NaN/);
   assert.match(out['regole.html'], /<title>Regole di Damamondo/);
-  assert.equal((out["regole.html"].match(/<section class="rule"/g) || []).length, 17);
+  assert.equal((out["regole.html"].match(/<section class="rule"/g) || []).length, 19);   // i 17 capitoli, la Battaglia e l'Assedio
+  for (const id of ['regB', 'regA']) { assert.ok(out['regole.html'].includes('href="#' + id + '"'), id + ' nell’indice'); assert.ok(out['regole.html'].includes('<section class="rule" id="' + id + '"')); }
+  assert.match(out['llms-full.txt'], /## ⚔️ La Battaglia[\s\S]*## 🏰 L’Assedio/); assert.match(out['llms.txt'], /- ⚔️ Battaglia[\s\S]*- 🏰 Assedio/);
+  for (const f of ['regole.html', 'llms.txt', 'llms-full.txt']) assert.doesNotMatch(out[f], /Laboratorio|🧪|Regni\b/, f + ': il Laboratorio resta segreto');
 });
 
 test('nel sito ci sono solo le regole digitali: niente carta, righello, perline o PDF', () => {

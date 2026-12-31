@@ -134,7 +134,7 @@ test('partita completa sul telefono', async (t) => {
     assert.match(r, /1\. Introduzione/); assert.doesNotMatch(r, /Scelte del prototipo/); assert.match(r, /0,7 cm usa 1 pezzo/);
     assert.match(r, /Carrarmato\s+2\s+1\.?500/);
     assert.doesNotMatch(r, /undefined|NaN/);
-    assert.equal(await page.locator('.rules section').count(), 21);   // 17 capitoli + la modalità Zombie + Antichità, Medioevo e Polvere da sparo
+    assert.equal(await page.locator('.rules section').count(), 23);   // 17 capitoli + la modalità Zombie + Antichità, Medioevo e Polvere da sparo + Battaglia e Assedio
     await page.locator('[data-m=home]').first().click();
     await page.click('[data-m=gioca]'); await page.click('[data-m=locale]');
     assert.match(await page.locator('#menu').innerText(), /Nessuna partita salvata/);
@@ -1797,13 +1797,12 @@ test('multiplayer: suggerimenti e messaggi veloci nella stanza, poi la partita o
   await ctx2.close();
 });
 
-test('🧪 multiplayer: Battaglia online (col Laboratorio del capo): l’amico la suggerisce, ognuno schiera senza vedere l’altro', async () => {
+test('multiplayer: Battaglia online: l’amico la suggerisce, ognuno schiera senza vedere l’altro', async () => {
   const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
-  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","batHelp":true,"sieHelp":true}'); } catch (e) {} });
   const A = await ctx2.newPage(), B = await ctx2.newPage(), errs = [];
   [A, B].forEach(p => p.on('pageerror', e => errs.push(e.message)));
   for (const p of [A, B]) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); }
-  await A.evaluate(() => DM.Prefs.set({ lab: true }));   // il Laboratorio solo sul telefono del capo
   for (const p of [A, B]) { await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
   const until = (p, re, t) => p.waitForFunction(r => new RegExp(r).test(document.body.innerText), re.source, { timeout: t || 15000 });
   await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode');
@@ -1845,13 +1844,12 @@ test('🧪 multiplayer: Battaglia online (col Laboratorio del capo): l’amico l
   await ctx2.close();
 });
 
-test('🧪 multiplayer: Assedio online, in due: il capo attacca, l’amico difende; tutti e due sanno com’è la città', async () => {
+test('multiplayer: Assedio online, in due: il capo attacca, l’amico difende; tutti e due sanno com’è la città', async () => {
   const ctx2 = await browser.newContext({ ...devices['iPhone 13'] });
-  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  await ctx2.addInitScript(() => { try { localStorage.setItem('damamondo-net', 'bc'); localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","batHelp":true,"sieHelp":true}'); } catch (e) {} });
   const A = await ctx2.newPage(), B = await ctx2.newPage(), errs = [];
   [A, B].forEach(p => p.on('pageerror', e => errs.push(e.message)));
   for (const p of [A, B]) { await p.goto(URL); await p.waitForSelector('[data-m=gioca]'); }
-  await A.evaluate(() => DM.Prefs.set({ lab: true }));
   for (const p of [A, B]) { await p.click('[data-m=gioca]'); await p.click('[data-m=multi]'); }
   const until = (p, re, t) => p.waitForFunction(r => new RegExp(r).test(document.body.innerText), re.source, { timeout: t || 15000 });
   await A.click('[data-m=mcrea]'); await A.waitForSelector('.roomcode');
@@ -2302,9 +2300,9 @@ test('multiplayer, scenari: ognuno sceglie il suo stato, gli altri sono bot del 
   await ctx2.close();
 });
 
-test('🧪 Assedio (Laboratorio): nel Medioevo; chi difende (bot) si schiera dentro le mura, chi attacca sceglie il lato', async () => {
+test('Assedio: nel Medioevo; chi difende (bot) si schiera dentro le mura, chi attacca sceglie il lato', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
-  await ctx.addInitScript(() => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); } catch (e) {} });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","batHelp":true,"sieHelp":true}'); } catch (e) {} });
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message));
   await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
@@ -2346,9 +2344,9 @@ test('🧪 Assedio (Laboratorio): nel Medioevo; chi difende (bot) si schiera den
   await ctx.close();
 });
 
-test('🧪 Battaglia (Laboratorio): Tipo di partita → Battaglia contro un bot; negozio a punti, schieramento nascosto, «Pronto», rinforzi', async () => {
+test('Battaglia: Tipo di partita → Battaglia contro un bot; negozio a punti, schieramento nascosto, «Pronto», rinforzi', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
-  await ctx.addInitScript(() => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); } catch (e) {} });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","batHelp":true,"sieHelp":true}'); } catch (e) {} });
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message));
   await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
@@ -2390,9 +2388,54 @@ test('🧪 Battaglia (Laboratorio): Tipo di partita → Battaglia contro un bot;
   await ctx.close();
 });
 
-test('🧪 Battaglia: 👥 Gruppo (aggiungi le vicine, si muovono insieme, «Annulla» le riporta indietro); nel turno del bot si guarda con i propri occhi', async () => {
+test('Battaglia e Assedio per tutti, a Laboratorio spento: la scelta c’è, le altre prove no; l’aiuto della prima volta si vede una volta sola', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
-  await ctx.addInitScript(() => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); } catch (e) {} });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no"}'); } catch (e) {} });
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
+  const nuova = async () => { for (const m of ['gioca', 'locale', 'nuova']) await p.click(`[data-m=${m}]`); };
+  await nuova();
+  assert.equal(await p.locator('[data-m=gtype]').count(), 3);
+  assert.equal(await p.locator('[data-m=mode][data-arg=regni]').count(), 0, 'Regni resta nel Laboratorio');
+  assert.equal(await p.locator('#mgen').count(), 0, 'e anche la mappa nuova');
+  assert.doesNotMatch(await p.locator('#menuBody').innerText(), /🧪|Laboratorio|fogli/);
+  await p.click('[data-m=mode][data-arg=scenario]');
+  assert.equal(await p.locator('[data-m=gtype]').count(), 0);
+  assert.equal(await p.locator('[data-m=tfil]').count(), 0, 'le battaglie storiche arrivano più avanti');
+  await p.click('[data-m=mode][data-arg=normale]');
+  const via = async (t, bot) => {
+    await p.click(`[data-m=gtype][data-arg=${t}]`);
+    assert.doesNotMatch(await p.locator('#menuBody').innerText(), /🧪|Laboratorio|fogli/);
+    if (bot) await p.click('[data-m=who][data-arg^="1:"]:has-text("Bot")');
+    await p.click('[data-m=inizia]');
+    await p.waitForFunction(() => DM.game && DM.game.bat && DM.game.bat.dep && DM.game.p === 0 && !document.getElementById('game').hidden, null, { timeout: 60000 });
+  };
+  const menu = async () => { await p.evaluate(() => { DM.leaveGame(); DM.showMenu('home'); }); await nuova(); };
+  await via('battaglia', true);
+  await p.waitForSelector('#bathelp:not([hidden])');
+  assert.match(await p.locator('#bathelp').innerText(), /La tua prima Battaglia[\s\S]*Compra\.[\s\S]*Schiera\.[\s\S]*Vinci/);
+  assert.equal(await p.locator('#bathelpL li').count(), 4);
+  await p.click('[data-bhx]');
+  assert.ok(await p.locator('#bathelp').isHidden());
+  await p.click('#hud [data-side=ecoP]'); await p.click('#side [data-tab=helpP]');
+  assert.match(await p.locator('#helpP').innerText(), /Schiera\./, 'le stesse righe restano nella scheda Aiuto');
+  assert.doesNotMatch(await p.locator('#helpP').innerText(), /dalla Capitale/);
+  await menu(); await via('battaglia', false);
+  await p.waitForTimeout(300);
+  assert.ok(await p.locator('#bathelp').isHidden(), 'la seconda volta non si vede');
+  await menu(); await via('assedio', true);
+  await p.waitForSelector('#bathelp:not([hidden])');
+  assert.match(await p.locator('#bathelp').innerText(), /Il tuo primo Assedio[\s\S]*Chi attacca vince[\s\S]*Chi difende vince/);
+  await p.keyboard.press('Escape');
+  assert.ok(await p.locator('#bathelp').isHidden());
+  assert.deepEqual(errs, []);
+  await ctx.close();
+});
+
+test('Battaglia: 👥 Gruppo (aggiungi le vicine, si muovono insieme, «Annulla» le riporta indietro); nel turno del bot si guarda con i propri occhi', async () => {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('damamondo-impostazioni')) localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","batHelp":true,"sieHelp":true}'); } catch (e) {} });
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message));
   await p.goto(URL); await p.waitForSelector('[data-m=gioca]');
@@ -3151,9 +3194,9 @@ test('🧪 👑 Regni: 🤝 le alleanze coi bot: chiede qualcosa in cambio, si a
   assert.deepEqual(errs, []);
   await ctx.close();
 });
-test('🧪 Assedio moderno: da «Nuova partita» in Damamondo; barriere, posti di blocco, bunker, un Soldato nel bunker', async () => {
+test('Assedio moderno: da «Nuova partita» in Damamondo; barriere, posti di blocco, bunker, un Soldato nel bunker', async () => {
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
-  await ctx.addInitScript(ids => { try { localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","lab":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
+  await ctx.addInitScript(ids => { try { localStorage.setItem('damamondo-impostazioni', '{"anim":false,"tutAsk":"no","batHelp":true,"sieHelp":true}'); localStorage.setItem('damamondo-posta', JSON.stringify({ read: ids, pop: ids })); } catch (e) {} }, MAIL_IDS);
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message));
   await p.goto(URL); await p.waitForSelector('[data-m=gioca]');

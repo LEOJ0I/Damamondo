@@ -1,4 +1,4 @@
-// Damamondo – l'Assedio (🧪 Laboratorio): una Battaglia in due, chi attacca contro chi difende una città con le mura.
+// Damamondo – l'Assedio: una Battaglia in due, chi attacca contro chi difende una città con le mura.
 // Si sceglie in Nuova partita (Tipo di partita: Assedio) in Damamondo (l'Assedio moderno) e nelle epoche antiche: Antichità, Medioevo, Polvere da sparo.
 //  - L'Assedio moderno (deciso il 26 dicembre): stesse regole e stesse misure, ma barriere di cemento al posto delle mura, posti di blocco
 //    al posto delle porte, bunker al posto delle torri. Le truppe sono Soldato, Carrarmato ed Elicottero (che vola sopra le barriere); niente
@@ -23,7 +23,7 @@
   // r: raggio delle mura; gates: porte; dist: quanto è lontana dalle mura la zona di chi attacca; hp: la vita della città
   DM.SIEGE = {
     piccola: { r: 4.5, gates: 2, dist: 6, rounds: 30, hp: 30000, def: { normale: .65, antica: .7, medioevo: .85, polvere: .85 } },
-    media: { r: 7.5, gates: 3, dist: 9, rounds: 40, hp: 50000, def: { normale: .65, antica: .45, medioevo: .55, polvere: .55 } },
+    media: { r: 7.5, gates: 3, dist: 9, rounds: 40, hp: 50000, def: { normale: .7, antica: .45, medioevo: .55, polvere: .6 } },
     grande: { r: 11.5, gates: 4, dist: 12, rounds: 75, hp: 80000, def: { normale: .82, antica: .4, medioevo: .45, polvere: .5 } }   // (50 giri fino al 26 dicembre: finiva quasi sempre per tempo scaduto)
   };
   DM.SIEGE_DEF = .6;      // i punti di chi difende se la grandezza non dice altro (nella piccola di più, perché le mura sono vicine; media e grande scese il 26 dicembre da 60%: vinceva troppo chi difende)
@@ -738,7 +738,7 @@
     return (boom ? boom.trim() + ' ' : '') + msg + lit;
   };
 
-  // ---- il capitolo delle Regole (🧪: si legge nel menu Regole solo col Laboratorio acceso) ----
+  // ---- il capitolo delle Regole (nel menu Regole e nel sito) ----
   DM.siegeRulesHTML = function () {
     let an = 0;
     const art = (text, title) => `<p class="art"><b>A.${++an}</b> ${title ? `<b>${title}.</b> ` : ''}${text}</p>`;
@@ -746,8 +746,8 @@
       rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
     const Z = DM.SIEGE, B = DM.BATTLE_SIZES, pc = v => Math.round(v * 100) + '%', n = DM.fmtN;
     const h = s => '<h4>' + s + '</h4>', cm = v => String(v).replace('.', ','), X = Object.keys(Z);
-    return '<section class="rule" id="regA"><h3>🏰 L’Assedio 🧪</h3>' +
-      art('Uno attacca, l’altro difende una città con le mura. È una Battaglia per due, quindi negozio, schieramento, vista e tiri sono quelli del capitolo prima; qui trovi solo quello che cambia. Si sceglie in «Nuova partita», alla voce «Tipo di partita» (per ora solo col 🧪 Laboratorio acceso), e anche nel Multiplayer.', 'Il gioco') +
+    return '<section class="rule" id="regA"><h3>🏰 L’Assedio</h3>' +
+      art('Uno attacca, l’altro difende una città con le mura. È una Battaglia per due, quindi negozio, schieramento, vista e tiri sono quelli del capitolo prima; qui trovi solo quello che cambia. Si sceglie in «Nuova partita», alla voce «Tipo di partita», e anche nel Multiplayer.', 'Il gioco') +
       table(['', 'Mura larghe', 'Porte', 'Vita della città', 'Giri'], X.map(k => [B[k].name, 'circa ' + Z[k].r * 2 + ' cm', Z[k].gates, n(Z[k].hp), Z[k].rounds])) +
       art('Forma delle mura e terreno vengono dal numero mappa. In <b>pianura</b> arrivi alle mura da ogni lato. Su una <b>collina</b> si sale piano, e chi tira da lassù ha la gittata doppia, tranne le macchine da guerra. Le <b>colline fuori dalla città</b> invece raddoppiano la gittata anche a loro: una Catapulta passa da 4 a 8 cm, quindi se ne trovi una davanti alle mura mettici le macchine. Col <b>fiume accanto</b>, da quel lato si passa solo sui ponti. Con la <b>palude intorno</b> si va piano, perciò i giri sono un terzo in più.', 'La città') +
       h('🛍️ Compri') +

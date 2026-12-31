@@ -100,7 +100,7 @@
       }).join('');
       const nT = T.list().length, totT = visibleTrophies().length;
       return `<h2>🏆 Trofei</h2><div class="card total"><b>${nT} di ${totT}</b><small>trofei vinti</small>${meter(nT, totT)}</div>` + '<div class="card"><p class="note"><small>Si vincono contro i bot o contro gli amici online (Multiplayer). I trofei <b>semplici</b> valgono contro avversari di ogni livello; ' +
-        'tutti gli altri solo se <b>tutti gli avversari sono Difficili</b>: bot Difficili o amici online. Le persone sullo stesso telefono contano come avversari facili. I premi sono solo estetici: si scelgono in 🎨 Personalizza.</small></p></div>' + sec +
+        'tutti gli altri solo se <b>tutti gli avversari sono Difficili</b>: bot Difficili o amici online. Le persone sullo stesso telefono contano come avversari facili. I premi sono solo estetici: si scelgono in 🎨 Personalizza. In Battaglia e Assedio, per ora, i trofei non si vincono.</small></p></div>' + sec +
         '<div class="stack">' + b('personalizza', '🎨 Personalizza') + b('home', '← Menu', 'back') + '</div>';
     },
     profilo: () => {
@@ -250,19 +250,19 @@
       const segBtn = (on, k, v, t, hostAct) => `<button type="button"${host ? ` data-m="${hostAct}" data-arg="${v}"` : tip(k, v)} aria-pressed="${on}"${on ? ' class="on"' : ''}>${t}</button>`;
       const ON = DM.NET_OPTS, o = R.opts || {};
       const optSel = k => `<label>${ON[k][0]} <select data-mopt="${k}">${ON[k][1].map((t, v) => `<option value="${v}"${+o[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
-      const bt = O.batType(), bo = R.opts || {};   // 🧪 Battaglia e Assedio (col Laboratorio del capo)
+      const bt = O.batType(), bo = R.opts || {};   // Battaglia e Assedio
       const optKeys = bt !== 'guerra' ? [] : (R.lab ? ['g7'] : []).concat(R.mode === 'classico' ? ['isl'] : ['isl', 'hum', 'temp', 'comp', 'evt']);   // 🧪 g7: la mappa nuova   // 🧪 guerra e pace e la Storia, col Laboratorio del capo, ci sono sempre
       const batBtn = (k, v, t, on, off) => `<button type="button"${host ? ` data-m="mbat" data-arg="${k}=${v}"` : tip('bat:' + k, v)} aria-pressed="${on}"${on ? ' class="on"' : ''}${off ? ' disabled' : ''}>${t}</button>`;
       const BS = DM.BATTLE_SIZES, bs = BS && BS[bo.bs] ? bo.bs : 'piccola', giri = DM.BATTLE_ROUNDS && DM.BATTLE_ROUNDS[bo.giri] ? bo.giri : 'normali';
-      const batCards = !R.lab || rKind === 'regni' || !DM.BATTLE_MODES || !DM.BATTLE_MODES.includes(R.mode) ? '' :
-        '<div class="card"><b>🧪 Tipo di partita</b><span class="seg wide" role="group" aria-label="Tipo di partita">' +
+      const batCards = rKind === 'regni' || !DM.BATTLE_MODES || !DM.BATTLE_MODES.includes(R.mode) ? '' :
+        '<div class="card"><b>Tipo di partita</b><span class="seg wide" role="group" aria-label="Tipo di partita">' +
           batBtn('gt', 'guerra', 'Guerra', bt === 'guerra') + batBtn('gt', 'battaglia', '⚔️ Battaglia', bt === 'battaglia') +
           batBtn('gt', 'assedio', '🏰 Assedio', bt === 'assedio', !(DM.SIEGE_MODES && DM.SIEGE_MODES.includes(R.mode))) + '</span>' +
           (bt === 'battaglia' ? '<small class="sub">Ognuno compra il suo esercito con i punti e lo schiera nella sua zona, senza vedere quello degli altri. Vince chi distrugge tutte le truppe nemiche (o, allo scadere dei giri, chi ne ha di più in campo). Al massimo ' + O.maxNp() + ' giocatori.</small>' :
             bt === 'assedio' ? '<small class="sub">In due: il Giocatore 1 (' + capo + ') attacca, il Giocatore 2 difende la città ' + (R.mode === 'normale' ? 'con barriere, posti di blocco e bunker' : 'con le mura') + '.</small>' : '') + '</div>' +
         (bt === 'guerra' ? '' : '<div class="card"><b>Grandezza</b><span class="seg wide" role="group" aria-label="Grandezza">' +
           Object.keys(BS).map(k => batBtn('bs', k, BS[k].name, bs === k)).join('') + '</span>' +
-          `<small class="sub">${BS[bs].sz === 30 ? '1 foglio' : (BS[bs].sz / 30) ** 2 + ' fogli'} · ${bt === 'assedio' ? 'chi attacca ' + Math.round(BS[bs].pts * (bo.ring ? DM.SIEGE_RING : 1)) + ' punti, chi difende ' + Math.round(BS[bs].pts * DM.siegeDef(bs, '', R.mode === 'normale')) + ' (in pianura ' + Math.round(BS[bs].pts * DM.siegeDef(bs, 'pianura', R.mode)) + ')' : BS[bs].pts + ' punti a testa'} · ${BS[bs].lim} mosse e ${BS[bs].lim} spari per turno</small></div>`) +
+          `<small class="sub">${BS[bs].sz} × ${Math.round(BS[bs].sz * .7)} cm · ${bt === 'assedio' ? 'chi attacca ' + Math.round(BS[bs].pts * (bo.ring ? DM.SIEGE_RING : 1)) + ' punti, chi difende ' + Math.round(BS[bs].pts * DM.siegeDef(bs, '', R.mode)) + ' (in pianura ' + Math.round(BS[bs].pts * DM.siegeDef(bs, 'pianura', R.mode)) + ')' : BS[bs].pts + ' punti a testa'} · ${BS[bs].lim} mosse e ${BS[bs].lim} spari per turno</small></div>`) +
         (bt === 'battaglia' ? '<div class="card"><b>Giri</b><span class="seg wide" role="group" aria-label="Quanti giri">' +
           Object.keys(DM.BATTLE_ROUNDS).map(k => batBtn('giri', k, DM.BATTLE_ROUNDS[k].name, giri === k)).join('') + '</span>' +
           `<small class="sub">${DM.battleRounds(bs, giri) ? 'Al massimo ' + DM.battleRounds(bs, giri) + ' giri.' : 'Senza limite: si combatte finché resta un esercito solo.'}</small></div>` : '') +
@@ -348,7 +348,7 @@
       '<div class="startbar">' + b('inizia', '▶ Inizia', 'go') + '</div><div class="stack">' + b('locale', '← Indietro', 'back') + '</div>'),
     regole: () => '<h2>Regolamento</h2><div class="stack">' + b('home', '← Menu', 'back') + '</div>' +
       '<p class="center"><a href="regole.html" target="_blank" rel="noopener">Apri le regole in una pagina a parte (da condividere)</a></p>' +
-      '<div class="rules" id="indice">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + (DM.anticaRulesHTML ? DM.anticaRulesHTML() : '') + (DM.medioevoRulesHTML ? DM.medioevoRulesHTML() : '') + (DM.polvereRulesHTML ? DM.polvereRulesHTML() : '') + (lab() && DM.battleRulesHTML ? DM.battleRulesHTML() : '') + (lab() && DM.siegeRulesHTML ? DM.siegeRulesHTML() : '') + (lab() && DM.histRulesHTML ? DM.histRulesHTML() : '') + (lab() && DM.dipRulesHTML ? DM.dipRulesHTML() : '') + (lab() && DM.storyRulesHTML ? DM.storyRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div><a class="toidx" href="#indice">↑ Indice</a>'
+      '<div class="rules" id="indice">' + DM.rulesHTML() + (DM.Secrets.hasOrig() && DM.classicRulesHTML ? DM.classicRulesHTML() : '') + (DM.zombieRulesHTML ? DM.zombieRulesHTML() : '') + (DM.anticaRulesHTML ? DM.anticaRulesHTML() : '') + (DM.medioevoRulesHTML ? DM.medioevoRulesHTML() : '') + (DM.polvereRulesHTML ? DM.polvereRulesHTML() : '') + (DM.battleRulesHTML ? DM.battleRulesHTML() : '') + (DM.siegeRulesHTML ? DM.siegeRulesHTML() : '') + (lab() && DM.histRulesHTML ? DM.histRulesHTML() : '') + (lab() && DM.dipRulesHTML ? DM.dipRulesHTML() : '') + (lab() && DM.storyRulesHTML ? DM.storyRulesHTML() : '') + '</div><div class="stack">' + b('home', '← Menu', 'back') + '</div><a class="toidx" href="#indice">↑ Indice</a>'
   };
 
   // trofei che si vedono: quelli del Classico solo dopo averlo sbloccato
@@ -568,27 +568,27 @@
   }
   const redrawWho = () => { const c = $('whoCard'); if (c) c.innerHTML = whoCard(); };
 
-  // ---- 🧪 la Battaglia: tipo di partita e grandezza (solo col Laboratorio, nelle epoche e in Damamondo) ----
-  const isSiege = () => lab() && !regni && gtype === 'assedio' && !!DM.SIEGE_MODES && DM.SIEGE_MODES.includes(mode);   // 🧪 l'Assedio (js/siege.js): in Damamondo (moderno) e nelle epoche antiche
-  const isBat = () => isSiege() || (lab() && !regni && gtype === 'battaglia' && DM.BATTLE_MODES && DM.BATTLE_MODES.includes(mode));
+  // ---- la Battaglia e l'Assedio: tipo di partita e grandezza (nelle epoche e in Damamondo; non in 👑 Regni) ----
+  const isSiege = () => !regni && gtype === 'assedio' && !!DM.SIEGE_MODES && DM.SIEGE_MODES.includes(mode);   // l'Assedio (js/siege.js): in Damamondo (moderno) e nelle epoche antiche
+  const isBat = () => isSiege() || (!regni && gtype === 'battaglia' && DM.BATTLE_MODES && DM.BATTLE_MODES.includes(mode));
   function battleCards() {
-    if (!lab() || regni || !DM.BATTLE_MODES || !DM.BATTLE_MODES.includes(mode)) return '';
+    if (regni || !DM.BATTLE_MODES || !DM.BATTLE_MODES.includes(mode)) return '';
     const seg = (m, cur, list) => list.map(([k, t, off]) => `<button type="button" data-m="${m}" data-arg="${k}" aria-pressed="${cur === k}"${cur === k ? ' class="on"' : ''}${off ? ' disabled' : ''}>${t}</button>`).join('');
     const S = DM.BATTLE_SIZES, z = S[bsize];
-    return '<div class="card"><b>🧪 Tipo di partita</b><span class="seg wide" role="group" aria-label="Tipo di partita">' +
+    return '<div class="card"><b>Tipo di partita</b><span class="seg wide" role="group" aria-label="Tipo di partita">' +
       seg('gtype', gtype, [['guerra', 'Guerra'], ['battaglia', '⚔️ Battaglia'], ['assedio', '🏰 Assedio', !(DM.SIEGE_MODES && DM.SIEGE_MODES.includes(mode))]]) + '</span>' +
       (gtype === 'assedio' ? '<small class="sub">' + (isSiege() && mode === 'normale' ? 'In due: il Giocatore 1 attacca, il Giocatore 2 difende una città di oggi, con barriere di cemento, posti di blocco e bunker. Chi difende ha meno punti e si schiera dentro la città; chi attacca sceglie da che lato arrivare. I Carrarmati aprono le barriere e gli Elicotteri ci volano sopra. Chi attacca vince se tiene la piazza con una truppa di terra per 2 turni o se distrugge la città; chi difende, se resiste fino all’ultimo giro.' : isSiege() ? 'In due: il Giocatore 1 attacca, il Giocatore 2 difende una città con le mura. Chi difende ha meno punti e si schiera dentro le mura; chi attacca sceglie da che lato arrivare e ha le macchine da guerra. Chi attacca vince se tiene la piazza della città per 2 turni o se la distrugge; chi difende, se resiste fino all’ultimo giro.' : 'L’Assedio qui non c’è.') + '</small>' :
       gtype === 'battaglia' ? '<small class="sub">Niente città, miniere e soldi: ognuno ha dei punti per comprare il suo esercito e lo schiera nella sua zona di partenza, senza vedere quello degli altri. Vince chi distrugge tutte le truppe nemiche (o, allo scadere dei giri, chi ne ha di più in campo).</small>' :
         '<small class="sub">La partita di sempre: città, miniere, soldi e conquiste.</small>') + '</div>' +
       (isSiege() ? '<div class="card"><b>Grandezza</b><span class="seg wide" role="group" aria-label="Grandezza dell’assedio">' +
         seg('bsize', bsize, Object.keys(S).map(k => [k, S[k].name])) + '</span>' +
-        `<small class="sub">${z.sz === 30 ? '1 foglio' : (z.sz / 30) ** 2 + ' fogli'} (${z.sz} × ${Math.round(z.sz * .7)} cm) · ${mode === 'normale' ? 'città larga' : 'mura larghe'} circa ${DM.SIEGE[bsize].r * 2} cm · chi attacca ${Math.round(z.pts * (ring ? DM.SIEGE_RING : 1))} punti, chi difende ${Math.round(z.pts * DM.siegeDef(bsize, '', mode))} (in pianura ${Math.round(z.pts * DM.siegeDef(bsize, 'pianura', mode))}) · ${z.lim} mosse e ${z.lim} spari per turno · ${DM.SIEGE[bsize].rounds} giri</small></div>` +
+        `<small class="sub">${z.sz} × ${Math.round(z.sz * .7)} cm · ${mode === 'normale' ? 'città larga' : 'mura larghe'} circa ${DM.SIEGE[bsize].r * 2} cm · chi attacca ${Math.round(z.pts * (ring ? DM.SIEGE_RING : 1))} punti, chi difende ${Math.round(z.pts * DM.siegeDef(bsize, '', mode))} (in pianura ${Math.round(z.pts * DM.siegeDef(bsize, 'pianura', mode))}) · ${z.lim} mosse e ${z.lim} spari per turno · ${DM.SIEGE[bsize].rounds} giri</small></div>` +
         '<div class="card"><b>La città è già circondata?</b><span class="seg wide" role="group" aria-label="La città è già circondata">' +
         seg('ring', ring ? 'si' : 'no', [['no', 'No'], ['si', 'Sì']]) + '</span>' +
         `<small class="sub">${ring ? 'Chi attacca si schiera su tutti e quattro i lati, ma ha l’' + Math.round(DM.SIEGE_RING * 100) + '% dei punti.' : 'Chi attacca arriva da un lato solo, che sceglie lui mettendo la prima truppa.'}</small></div>` : '') +
       (gtype === 'battaglia' ? '<div class="card"><b>Grandezza</b><span class="seg wide" role="group" aria-label="Grandezza della battaglia">' +
         seg('bsize', bsize, Object.keys(S).map(k => [k, S[k].name])) + '</span>' +
-        `<small class="sub">${z.pts} punti a testa · ${z.sz === 30 ? '1 foglio' : (z.sz / 30) ** 2 + ' fogli'} (${z.sz} × ${Math.round(z.sz * .7)} cm) · ${z.lim} mosse e ${z.lim} spari per turno</small></div>` +
+        `<small class="sub">${z.pts} punti a testa · ${z.sz} × ${Math.round(z.sz * .7)} cm · ${z.lim} mosse e ${z.lim} spari per turno</small></div>` +
         '<div class="card"><b>Giri</b><span class="seg wide" role="group" aria-label="Quanti giri">' +
         seg('giri', giri, Object.keys(DM.BATTLE_ROUNDS).map(k => [k, DM.BATTLE_ROUNDS[k].name])) + '</span>' +
         `<small class="sub">${DM.battleRounds(bsize, giri) ? 'Al massimo ' + DM.battleRounds(bsize, giri) + ' giri: allo scadere vince chi ha più punti di truppe in campo.' : 'Senza limite: si combatte finché resta un esercito solo.'}</small></div>` : '');

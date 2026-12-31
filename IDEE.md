@@ -83,7 +83,7 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
   - Assedio (attacco-difesa) coi punti di oggi: piccola 91-53 moderno (col 65% 73-71), 25-23 Antichità, 34-14 Medioevo, 42-6 Polvere;
     media 20-16 moderno, 10-26 Antichità, 19-17 Medioevo, 16-20 Polvere; grande 12-8 moderno.
   - FATTO (31 dicembre, deciso insieme), i punti di chi difende per epoca: piccola moderno 65%, Antichità 70%, Medioevo e Polvere 85%;
-    media moderno 65%, Antichità 45%, Medioevo e Polvere 55%; grande moderno 82%, Antichità 40% (mai meno), Medioevo 45%, Polvere 50%.
+    media moderno 70%, Antichità 45%, Medioevo 55%, Polvere 60%; grande moderno 82%, Antichità 40% (mai meno), Medioevo 45%, Polvere 50%.
 - FATTO (31 dicembre, deciso insieme): nella Battaglia (non nell'Assedio e nelle battaglie storiche) chi resta solo con truppe che non
   possono colpire ha perso (Mongolfiera, Mago). I bot fanno volare la Mongolfiera vicino ai Cannoni.
   Misure dopo (attacco-difesa): Polvere piccola 22-26, media 10-11, grande 6-6; Medioevo piccola 25-23; Antichità grande col 40% 7-13.
@@ -96,8 +96,16 @@ Da leggere all'inizio di ogni chat nuova. Rispondere sempre in italiano.
     davanti alle mura, 8 cm invece di 4). La regola delle colline resta, ora è scritta nelle regole.
   - Misure dopo (attacco-difesa): piccola 26-22 moderno, 28-20 Antichità, 24-24 Medioevo, 23-25 Polvere; media 13-7, 10-10, 12-8, 15-5;
     grande 9-3, 4-8, 7-5, 7-5.
+  - Deciso insieme: nella media chi difende sale di 5 punti nel moderno (dal 65% al 70%: da 28-16 a 23-21) e nella Polvere (dal 55% al
+    60%: da 29-15 a 20-24), perché adesso il bot che attacca sa prendere la piazza.
+- FATTO (31 dicembre, deciso insieme): **Battaglia e Assedio sono aperti a tutti**, in locale e nel Multiplayer, senza Laboratorio.
+  - Le regole sono nel menu Regole, in regole.html (anche nell'indice) e nei file per le AI.
+  - La prima volta un riquadro di 4 righe dice come si compra, come si schiera e come si vince (`js/aiuto.js`); si vede una volta sola
+    per la Battaglia e una per l'Assedio, poi le righe restano nella scheda Aiuto della partita.
+  - Restano nel Laboratorio: Regni, guerra e pace, Storia, mappa nuova e battaglie storiche (a febbraio). Niente trofei per ora.
+  - Manca: la lettera nella Posta con la foto, dopo che l'utente ha provato una Battaglia e un Assedio dal telefono.
 - FATTO (31 dicembre): le regole di Battaglia e Assedio riscritte, più corte e in ordine di gioco (compri, ti schieri, combatti, vinci).
-  Vanno sul sito quando si apre tutto (passo 3).
+  Sono anche sul sito (vedi l'apertura, qui sotto).
 - FATTO (26 dicembre): mentre giocano solo i bot, il pulsante «Pausa» veniva rifatto a ogni mossa (ogni 0,4 secondi) e qualche tocco andava
   perso. Ora resta lo stesso pulsante e cambia solo il messaggio.
 - DECISO (26 dicembre): la cavalleria resta com'è (al giocatore piace e la usa). Gli eserciti pronti si rimettono più avanti, con le

@@ -23,6 +23,8 @@ Si apre `index.html` nel browser: non serve installare niente.
 | `js/classic.js` | la modalità Damamondo Classico (si sblocca con la mappa originale): tabelle, soldi che si teletrasportano, regole nascoste fino allo sblocco |
 | `js/secret.js`, `js/secret-data.js` | le mappe segrete (Easter egg): si trovano con certi numeri mappa e certe opzioni. I contorni delle terre vengono da [Natural Earth](https://www.naturalearthdata.com) (pubblico dominio), tramite il pacchetto world-atlas. C’è anche la mappa originale, ricopiata dai quattro fogli disegnati a mano |
 | `js/bot.js` | i bot (Facile, Normale, Difficile): scelgono kit e Capitale; hanno una "lista della spesa" (truppe e armi che vogliono) e tengono i materiali che servono, vendendo solo il resto; scelgono le miniere per il minerale che manca e mandano un soldato (o il Carro) dove aprirle; i Carri portano tutto in Capitale; comprano anche negli Accampamenti, che mettono sul confine con le terre libere; formano eserciti, sparano, lanciano bombe, difendono la Capitale e attaccano quella nemica più debole; se il nemico è oltre il mare puntano su Elicotteri e Navi. Un'azione alla volta, con le stesse regole delle persone |
+| `js/battle.js`, `js/siege.js` | la Battaglia (due o più eserciti comprati coi punti) e l’Assedio (una città con le mura da prendere o da difendere) |
+| `js/aiuto.js` | l’aiuto della prima volta in Battaglia e in Assedio |
 | `js/render.js` | disegno della mappa |
 | `js/decor.js` | dettagli quando si ingrandisce (opzione): alberi, montagne, onde, minerali, case, disegni delle truppe |
 | `js/minimap.js` | il ritratto della mappa nelle partite salvate (tenuto a parte dalla partita, solo in questo telefono) |

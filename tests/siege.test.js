@@ -1,4 +1,4 @@
-// L'Assedio (🧪 Laboratorio): la città con le mura al centro, le zone, i punti, il negozio, chi vince, i bot.
+// L'Assedio: la città con le mura al centro, le zone, i punti, il negozio, chi vince, i bot.
 const test = require('node:test'), assert = require('node:assert/strict');
 const { DM } = require('./helpers');
 
@@ -560,9 +560,9 @@ test('Assedio moderno, il bot che difende: poco più di metà dei punti in Elico
   });
 });
 
-test('Assedio moderno: i punti di chi difende (60% nella piccola, 65% nella media, 82% nella grande)', () => {
-  assert.deepEqual(['piccola', 'media', 'grande'].map(k => DM.siegeDef(k, '', 'normale')), [.65, .65, .82]);
-  for (const [m, v] of [['antica', [.7, .45, .4]], ['medioevo', [.85, .55, .45]], ['polvere', [.85, .55, .5]]]) assert.deepEqual(['piccola', 'media', 'grande'].map(k => DM.siegeDef(k, '', m)), v, m);
+test('Assedio moderno: i punti di chi difende (65% nella piccola, 70% nella media, 82% nella grande)', () => {
+  assert.deepEqual(['piccola', 'media', 'grande'].map(k => DM.siegeDef(k, '', 'normale')), [.65, .7, .82]);
+  for (const [m, v] of [['antica', [.7, .45, .4]], ['medioevo', [.85, .55, .45]], ['polvere', [.85, .6, .5]]]) assert.deepEqual(['piccola', 'media', 'grande'].map(k => DM.siegeDef(k, '', m)), v, m);
   ['normale', 'medioevo'].forEach(m => { const G = sgame(m, 'media', 10), S = G.bat.siege; assert.equal(G.players[S.def].pts, Math.round(100 * DM.siegeDef('media', S.ground, m)), m); });
 });
 test('Assedio moderno, il bot che difende: gli Elicotteri sparano prima agli Elicotteri nemici, e se sono lontani ci vanno incontro', () => {

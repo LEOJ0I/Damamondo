@@ -490,7 +490,7 @@
     },
     // manda a tutti la stanza (senza i dati interni)
     share() {
-      this.room.lab = labOn() ? 1 : 0;   // 🧪 col Laboratorio del capo: anche Battaglia e Assedio
+      this.room.lab = labOn() ? 1 : 0;   // 🧪 col Laboratorio del capo: Regni, la mappa nuova, guerra e pace e la Storia
       const pub = { code: this.room.code, mode: this.room.mode, np: this.room.np, opts: this.room.opts, lab: this.room.lab, seed: this.room.seed || '', scen: this.room.scen || '', lvl: this.room.lvl || '', started: !!this.inGame,
         seats: this.room.seats.slice(0, this.room.np).map(s => Object.assign({ kind: s.kind, name: s.name || '', title: s.title || '', lvl: s.lvl || '', temp: !!s.temp }, s.side !== undefined ? { side: s.side } : {})) };
       Object.values(this.conns).forEach(k => k.c.send({ t: 'room', room: pub, seat: k.seat }));
@@ -538,11 +538,11 @@
       this.fixBat();
       this.share();
     },
-    // ---- 🧪 Battaglia e Assedio (solo col Laboratorio del capo) ----
+    // ---- Battaglia e Assedio ----
     // room.opts.gt: 'guerra' | 'battaglia' | 'assedio'; bs: la grandezza; giri (Battaglia); ring: la città già circondata (Assedio)
     batType() {
       const R = this.room, gt = R && R.opts && R.opts.gt;
-      if (!R || !R.lab || R.mode === 'scenario' || (R.opts && R.opts.regni)) return 'guerra';
+      if (!R || R.mode === 'scenario' || (R.lab && R.opts && R.opts.regni)) return 'guerra';
       if (gt === 'assedio' && DM.SIEGE_MODES && DM.SIEGE_MODES.includes(R.mode)) return 'assedio';
       if (gt === 'battaglia' && DM.BATTLE_MODES && DM.BATTLE_MODES.includes(R.mode)) return 'battaglia';
       return 'guerra';
@@ -651,7 +651,7 @@
       if (k === 'mode' && v === 'classico' && !(DM.Secrets && DM.Secrets.hasOrig())) return;
       if (k === 'scen' && scenById(v) && scenById(v).lab && !labOn()) return;
       if (k === 'mode' && v === 'regni' && !labOn()) return;
-      if (/^(bat:|opt:g7)/.test(k) && !labOn()) return;   // 🧪 Battaglia e Assedio solo col Laboratorio del capo
+      if (k === 'opt:g7' && !labOn()) return;   // 🧪 la mappa nuova solo col Laboratorio del capo
       this.tips = this.tips.filter(t => !(t.from === from && t.k === k)).concat([{ id: ++this.tipId, from, k, v }]).slice(-6);
       if (DM.Sfx) DM.Sfx.play('select');
       const t = this.tips[this.tips.length - 1], who = this.room.seats[from] ? this.room.seats[from].name : 'Un amico';
@@ -754,7 +754,7 @@
       if (R.lab) { DM.dipSetup(G); DM.storySetup(G); }   // 🧪 col Laboratorio del capo: guerra e pace e la Storia ci sono sempre
       this.launch(G, special);
     },
-    // 🧪 Battaglia e Assedio: il campo viene dalla grandezza e dal numero (niente mappe segrete: lì non ci sono)
+    // Battaglia e Assedio: il campo viene dalla grandezza e dal numero (niente mappe segrete: lì non ci sono)
     startBattle() {
       const R = this.room, o = R.opts, siege = this.batType() === 'assedio';
       if (R.np > this.maxNp()) { this.status = siege ? 'L’Assedio si gioca in due: togli i giocatori in più.' : 'La Battaglia si gioca al massimo in ' + this.maxNp() + '.'; this.changed(); return; }

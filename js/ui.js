@@ -79,6 +79,7 @@
       }
     }
     alliancePrompts();
+    if (DM.batHelp) DM.batHelp(G, !waitNet() && !botNow());   // Battaglia e Assedio: l'aiuto della prima volta (js/aiuto.js)
     if (DM.Film) DM.Film.note(G, filmSlot());   // il film della partita: di chi è la terra in questo turno
     autosave(); savesPanel(); bubble(); cardPop();
     if (DM.FX.ambient) DM.FX.ambient();   // Classico: pioggia, nebbia e vento che si muovono

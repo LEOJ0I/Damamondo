@@ -1,4 +1,4 @@
-// La Battaglia (🧪 Laboratorio): grandezze, prezzi, campo di battaglia, negozio a punti, schieramento nascosto, rinforzi, fine.
+// La Battaglia: grandezze, prezzi, campo di battaglia, negozio a punti, schieramento nascosto, rinforzi, fine.
 const test = require('node:test'), assert = require('node:assert/strict');
 const { DM } = require('./helpers');
 

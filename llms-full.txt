@@ -563,6 +563,133 @@ Territorio | La terra controllata da un giocatore.
 Turno | La parte di gioco di un solo giocatore.
 Giro | I turni di tutti i giocatori, uno dopo l’altro.
 
+## ⚔️ La Battaglia
+
+B.1 Il gioco. Due eserciti, un campo, nessuna città da costruire: compri le truppe coi punti, le schieri e combatti. Giocate da 2 a 4, con amici o bot, in Damamondo, Antichità, Medioevo o Polvere da sparo. Si sceglie in «Nuova partita», alla voce «Tipo di partita», e anche nel Multiplayer.
+
+B.2 Che cosa cambia. Le truppe si muovono e sparano come in Damamondo, ma ognuna per conto suo: gli eserciti non si formano. Non ci sono soldi, miniere, territori e nemmeno le carte dei giri. I trofei qui per ora non si vincono.
+
+B.3 Grandezza e giri. Dalla grandezza dipendono i punti, il campo e quante mosse e quanti spari hai a ogni turno. In «Nuova partita» scegli anche quanti giri dura.
+ | Punti | Campo | Mosse e spari
+Piccola | 50 | 30 × 21 cm | 10
+Media | 100 | 60 × 42 cm | 20
+Grande | 200 | 90 × 63 cm | 40
+Giri | Piccola | Media | Grande
+Pochi | 30 | 40 | 50
+Normali | 60 | 80 | 100
+Tanti | 90 | 120 | 150
+Senza limite | — | — | —
+
+### 🛍️ Compri
+
+B.4 I prezzi. Nel 🛍️ Negozio ogni truppa ha un prezzo in punti. Le navi le trovi solo se nella tua zona c’è acqua; Carri, navi da carico, Aereo Carro e Ariete qui non servono e non si vendono.
+Epoca | Prezzi in punti
+Damamondo | Soldato 1 · Nave 3 · Elicottero 15 · Carrarmato 25 · Sottomarino 4
+Antichità | Spadaccino 1 · Arciere 1 · Legionario 2 · Cavaliere 4 · Elefante 20 · Catapulta 8 · Trireme 3
+Medioevo | Fante 1 · Balestriere 2 · Cavaliere in armatura 3 · Trabucco 8 · Mago 3 · Drago 35 · Drakkar 3
+Polvere da sparo | Moschettiere 1 · Granatiere 1 · Ussaro 2 · Cannone 6 · Mongolfiera 4 · Fregata 3 · Vascello di linea 9
+
+B.5 Il limite delle macchine. Di Catapulte, Trabucchi e Cannoni puoi averne in tutto al massimo uno ogni 50 punti: 1 nella piccola, 2 nella media, 4 nella grande. Contano anche quelli in riserva. Se ne perdi uno, lo puoi ricomprare.
+
+B.6 I rinforzi. Non devi spendere tutto subito. Coi punti che ti restano compri rinforzi durante la battaglia: entrano dalla tua zona di partenza e possono muoversi e sparare dal turno dopo.
+
+### 🚩 Ti schieri
+
+B.7 La tua zona. La tua zona è una striscia di 3 cm: il primo giocatore sta a sinistra, il secondo a destra, il terzo in alto e il quarto in basso. Mettici le truppe dove vuoi, poi premi «Pronto». Gli altri le vedono soltanto quando comincia la battaglia; fino a «Pronto» puoi toglierle e riavere i punti.
+
+B.8 Schiera da solo. Se hai fretta premi «📍 Schiera da solo»: davanti va chi combatte da vicino, dietro chi tira, chi cura e le macchine. Dopo puoi sempre spostare qualcuno.
+
+B.9 Lo spazio. Ogni truppa occupa un cerchio: 0,6 cm la fanteria, 0,8 la cavalleria, 1 cm quelle grandi (macchine, mezzi, navi e chi ha almeno 500 di vita). Due cerchi a terra non si sovrappongono.
+
+### ⚔️ Combatti
+
+B.10 Muoversi. Attraverso le tue truppe e quelle alleate passi, attraverso i nemici no: il gioco trova la strada per girarci intorno. Chi vola passa sopra a tutti.
+
+B.11 Il gruppo. Tocca una truppa e poi 👥 Gruppo, quindi le altre da aggiungere (oppure «➕ Quelle vicine» o «➕ Stesso tipo»). Un tocco sulla mappa e il gruppo parte, tenendo la formazione; con 🎯 Sparano tutte attaccano lo stesso bersaglio. Ogni truppa usa una mossa e uno sparo, salvo nei due casi che seguono.
+
+B.12 ⚔️ La carica. Nel gruppo, chi combatte corpo a corpo e sta vicino agli altri (entro 1 cm) va alla carica: fino a 10 truppe si muovono con una mossa sola, al passo della più lenta.
+
+B.13 🥾 La marcia. Finché non vedi nemici entro 6 cm, anche chi tira da lontano marcia in gruppi di 10 con una mossa sola. Le macchine da guerra vanno sempre da sole.
+
+B.14 Che cosa vedi. Una truppa vede fino a 12 cm (nella piccola 8), chi vola fino a 16 (11), la Mongolfiera fino a 20 (13). Quello che non vedi è sotto un’ombra grigia. Boschi e colline coprono ciò che sta dietro, ma da una collina guardi sopra i boschi, e chi vola guarda sopra ogni cosa.
+
+B.15 Nascosti nel bosco. Chi sta in un bosco si vede solo da 2 cm. Se però spara, lo vedono tutti fino al suo turno seguente.
+
+B.16 Tirare. La gittata va da bordo a bordo dei due cerchi. Chi tira dritto deve vedere il bersaglio. Catapulta, Trabucco, Cannone e Granatiere tirano a parabola, sopra boschi e colline: basta che il bersaglio lo veda una truppa tua o di un alleato.
+
+B.17 Il danno ad area. Alcuni colpi prendono anche i nemici vicini al bersaglio, con metà danno; le tue truppe non si fanno mai male.
+Chi | Dove arriva
+Trabucco | un cerchio largo 1 cm
+Drago | un cerchio largo 1,5 cm
+Catapulta | un cerchio largo 2 cm
+Cannone | un ovale di 1 × 2 cm dietro il bersaglio: la palla rimbalza
+Granatiere | chi è a terra entro 1 cm dal bersaglio
+
+B.18 La cavalleria. Cavaliere, Cavaliere in armatura e Ussaro fanno danno doppio a chi tira da lontano e alle macchine da guerra.
+
+B.19 Il quadrato. Un Moschettiere con almeno altri 2 Moschettieri tuoi entro 1 cm fa il quadrato: dagli Ussari prende metà danno, senza il raddoppio.
+
+B.20 Due eccezioni. Il Drago combatte anche senza Mago. Sulle colline Catapulta, Trabucco e Cannone tirano come in pianura: la gittata doppia l’hanno solo gli altri tiratori (nell’Assedio è diverso).
+
+### 🏆 Vinci
+
+B.21 Restare in piedi. Vince chi resta per ultimo. Sei fuori quando non hai più truppe che possono colpire, né in campo né in riserva, e nemmeno i punti per comprarne: una Mongolfiera o un Mago da soli non bastano.
+
+B.22 Tempo scaduto. Se finiscono i giri vince chi ha più punti di truppe in campo; a pari punti è pareggio.
+
+## 🏰 L’Assedio
+
+A.1 Il gioco. Uno attacca, l’altro difende una città con le mura. È una Battaglia per due, quindi negozio, schieramento, vista e tiri sono quelli del capitolo prima; qui trovi solo quello che cambia. Si sceglie in «Nuova partita», alla voce «Tipo di partita», e anche nel Multiplayer.
+ | Mura larghe | Porte | Vita della città | Giri
+Piccola | circa 9 cm | 2 | 30.000 | 30
+Media | circa 15 cm | 3 | 50.000 | 40
+Grande | circa 23 cm | 4 | 80.000 | 75
+
+A.2 La città. Forma delle mura e terreno vengono dal numero mappa. In pianura arrivi alle mura da ogni lato. Su una collina si sale piano, e chi tira da lassù ha la gittata doppia, tranne le macchine da guerra. Le colline fuori dalla città invece raddoppiano la gittata anche a loro: una Catapulta passa da 4 a 8 cm, quindi se ne trovi una davanti alle mura mettici le macchine. Col fiume accanto, da quel lato si passa solo sui ponti. Con la palude intorno si va piano, perciò i giri sono un terzo in più.
+
+### 🛍️ Compri
+
+A.3 I punti. Chi difende ha le mura gratis e meno punti. In pianura ne riceve un altro 10% di quelli di chi attacca. Le macchine da guerra qui non hanno un limite, e nel Medioevo puoi comprare anche l’Ariete. Navi non ce ne sono.
+Punti | Piccola | Media | Grande
+Chi attacca | 50 | 100 | 200
+Chi difende, Moderna | 33 | 70 | 164
+Chi difende, Antichità | 35 | 45 | 80
+Chi difende, Medioevo | 43 | 55 | 90
+Chi difende, Polvere da sparo | 43 | 60 | 100
+
+A.4 La città circondata. Se in «Nuova partita» scegli «La città è già circondata», chi attacca si mette su tutti e quattro i lati, ma ha l’80% dei punti.
+
+### 🚩 Ti schieri
+
+A.5 Chi difende. Chi difende comincia, dentro le mura. Può anche mettere una truppa direttamente su una torre, o costruire altre torri: tocca un pezzo di muro e «♜ Fai una torre qui» (3 punti l’una, quante ne vuole).
+
+A.6 Chi attacca. Chi attacca si schiera dopo, in una striscia lontana dalle mura 6, 9 o 12 cm (piccola, media, grande). Il lato lo decide la prima truppa che mette.
+
+### ⚔️ Combatti
+
+ | Vita
+Un pezzo di muro (1 cm) | 3.000
+Una porta | 1.500
+Una torre | 4.500
+
+A.7 Le mura. Le mura fermano chi attacca; chi difende entra ed esce dalle porte. A chi sta dietro un muro il corpo a corpo non arriva e chi tira fa metà danno. Le macchine da guerra invece fanno danno pieno, e molto di più a mura e città. Dentro si va veloci come in pianura. La carica e la marcia qui non ci sono.
+
+A.8 Le torri. Se difendi, una truppa a piedi o una macchina entro 1 cm da una torre libera sale con «♜ Sali sulla torre» e usa la mossa. Lassù chi tira da lontano ha la gittata doppia, il corpo a corpo da sotto non lo raggiunge e chi gli tira da fuori fa metà danno (le macchine no). Ce ne sta una per torre. Se la torre crolla, chi c’è sopra perde metà della vita.
+
+A.9 Le scale. Se attacchi, una truppa a piedi entro 0,8 cm da un pezzo di muro sale con «🪜 Scala»: usa mossa e sparo, e per quel turno chi difende la colpisce in pieno. Dal turno dopo può entrare in città o combattere da lassù.
+
+A.10 La Torre d’assedio. Solo chi attacca compra la Torre d’assedio (6 punti, vita 3.000). Non combatte e porta 6 truppe a piedi; quando tocca le mura, chi scende è già dentro la città e in quel turno può combattere, ma non muoversi.
+
+A.11 Il petardo. Nella Polvere da sparo chi attacca ha il Petardiere (3 punti, vita 120). Entro 0,8 cm da una porta usa «💥 Petardo», al posto di mossa e sparo. Chi difende ha un turno per ucciderlo; se non ci riesce, alla fine del turno seguente di chi attacca la porta salta e chiunque sia entro 1 cm prende 100 di danno.
+
+A.12 L’Assedio moderno. Nell’epoca Moderna ci sono barriere di cemento al posto delle mura, posti di blocco al posto delle porte e bunker al posto delle torri, con la stessa vita. Nei bunker entrano solo i Soldati. Mancano le macchine da guerra, la Torre d’assedio e il Petardiere: le barriere le abbattono i Carrarmati (1.500 di danno a colpo). Gli Elicotteri le scavalcano e fanno danno pieno anche a chi sta dietro o in un bunker.
+
+### 🏆 Vinci
+
+A.13 Chi attacca. Se attacchi hai due strade. La prima è tenere la piazza, il cerchio giallo nel centro: alla fine di 2 tuoi turni di fila devi avere lì una truppa di terra, entro 2 cm, senza difensori. La seconda è distruggere la città.
+
+A.14 Chi difende. Se difendi, vinci resistendo fino all’ultimo giro. Tutti e due perdono anche restando senza truppe e senza punti per comprarne.
+
 # Le altre modalità
 
 ## 🏛️ Modalità Antichità

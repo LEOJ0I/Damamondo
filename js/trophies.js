@@ -171,7 +171,7 @@
     const me = DM.trophyMe(G);
     if (me < 0 || G.phase === 'num' || G.phase === 'kit') return;
     const T = DM.Trophies, H = hard(G, me), s = tst(G, me), q = G.players[me];
-    if (G.bat) return;   // 🧪 la Battaglia (Laboratorio): per ora niente trofei
+    if (G.bat) return;   // la Battaglia e l'Assedio: per ora niente trofei
     // modalità Zombie: conta solo "Ultimo umano" (100 ondate superate, non a livello Facile)
     if (G.zb) { if (G.phase === 'play' && G.round > 100 && G.zb.lvl !== 'facile' && !G.zb.cheat && q && !q.out) T.unlock('umano'); return; }
     if (G.sites.some(x => x.o === me && x.k === 'min' && !x.pre)) T.unlock('minatore');   // (negli scenari le miniere di partenza non contano)

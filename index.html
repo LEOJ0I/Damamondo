@@ -144,10 +144,11 @@
         <small id="seedInfo"></small>
       </section>
       <section class="tab" id="helpP" role="tabpanel">
+        <ul class="help" id="helpBat" hidden></ul>
         <ul class="help">
           <li><b>Muovere:</b> tocca una tua truppa, poi dove vuoi portarla. Il cerchio bianco è fin dove arriva.</li>
-          <li><b>Edifici:</b> tocca un tuo edificio per vedere cosa contiene e cosa puoi fare.</li>
-          <li><b>Riserva:</b> le truppe e gli edifici del kit. Le truppe si schierano entro 2 cm dalla Capitale o 1 cm da Città e Accampamenti (navi nei Porti, Aereo Carro negli Aeroporti). Quello che scegli resta selezionato finché ne hai: premi “Deseleziona” per smettere.</li>
+          <li class="nobat"><b>Edifici:</b> tocca un tuo edificio per vedere cosa contiene e cosa puoi fare.</li>
+          <li class="nobat"><b>Riserva:</b> le truppe e gli edifici del kit. Le truppe si schierano entro 2 cm dalla Capitale o 1 cm da Città e Accampamenti (navi nei Porti, Aereo Carro negli Aeroporti). Quello che scegli resta selezionato finché ne hai: premi “Deseleziona” per smettere.</li>
           <li><b>Mappa:</b> trascina con un dito per spostarti, allarga o stringi con due dita (o usa + e −). Sul computer: tieni premuto il tasto sinistro e trascina; la rotellina ingrandisce e rimpicciolisce.</li>
           <li><b>Animazioni:</b> un tocco le salta. Si spengono dalle Impostazioni (ingranaggio).</li>
           <li>Le distanze sono in cm. Se vuoi misurare a occhio, accendi i quadretti da 1 cm nella scheda Vista.</li>
@@ -164,6 +165,14 @@
       <h2 id="mailTitle">📬 Posta</h2>
       <div id="mailBody"></div>
       <div class="r" id="mailBtns"></div>
+    </div>
+  </div>
+  <!-- Battaglia e Assedio: l'aiuto della prima volta (js/aiuto.js) -->
+  <div id="bathelp" class="modal" role="dialog" aria-modal="true" aria-labelledby="bathelpT" hidden>
+    <div class="sheet mailsheet">
+      <h2 id="bathelpT"></h2>
+      <ul class="help" id="bathelpL"></ul>
+      <div class="r"><a class="bhl" id="bathelpR" target="_blank" rel="noopener">Tutte le regole</a><button type="button" class="go" data-bhx>Ho capito</button></div>
     </div>
   </div>
   <!-- 🗣️ la lingua di un popolo (🧪 Laboratorio) -->
@@ -252,6 +261,7 @@
   <script src="js/fx.js"></script>
   <script src="js/cardfx.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/aiuto.js"></script>
   <script src="js/regni.js"></script>
   <script src="js/forma.js"></script>
   <script src="js/mare.js"></script>

@@ -9,7 +9,7 @@ const SITE = 'https://leoj0i.github.io/Damamondo/';
 
 function loadDM() {
   for (const f of ['data', 'classic', 'map', 'game', 'territory', 'troops', 'combat', 'economy', 'buildings', 'transport', 'turn', 'save', 'rules',
-    'antica', 'medioevo', 'polvere', 'zombie', 'scenario-data', 'scenario', 'bot']) {
+    'antica', 'medioevo', 'polvere', 'zombie', 'scenario-data', 'scenario', 'bot', 'battle', 'siege']) {
     require(path.join(ROOT, 'js', f + '.js'));
   }
   globalThis.DM.setMode('normale');
@@ -53,6 +53,8 @@ function modes(DM) {
     `💥 Polvere da sparo (1600–1850): ${troops('polvere')}; la Capitale è la ${names('polvere')[0]}; ci sono 5 tesori da trovare.`,
     `🧟 Zombie: da soli contro ondate di ${(DM.setMode('zombie'), Object.values(DM.ZOMBIES).map(z => z.name).join(', '))}; ogni 10 ondate arriva il Boss.`,
     `⏳ Macchina del tempo: ${DM.SCENARIOS.length} scenari che cominciano in un posto e in un giorno veri, con gli stati già al loro posto (${DM.SCENARIOS.map(s => s.name).join('; ')}). Si sceglie uno stato, gli altri sono bot.`,
+    `⚔️ Battaglia (tipo di partita, in Damamondo e nelle epoche): da 2 a ${DM.BATTLE_MAX_PLAYERS} eserciti su un campo, senza città né soldi. Le truppe si comprano coi punti (${Object.values(DM.BATTLE_SIZES).map(s => s.pts + ' nella ' + s.name.toLowerCase()).join(', ')}), si schierano di nascosto e poi si combatte.`,
+    `🏰 Assedio (tipo di partita, in Damamondo e nelle epoche): in due, uno attacca e l'altro difende una città con le mura. Chi attacca vince tenendo la piazza al centro per ${DM.SIEGE_HOLD} suoi turni di fila o distruggendo la città; chi difende vince se resiste fino all'ultimo giro.`,
     'Classico (Damamondo Classico): una modalità a parte, da non confondere con la modalità normale. È Damamondo com\'era all\'inizio e si sblocca trovando la mappa originale. ' +
       'Non ci sono miniere, minerali, Banco, bacche, Coltivazioni, Aeroporti, strade e Carri; i soldi ci sono ma arrivano solo dalla rendita (la Capitale 20.000 e ogni Città 10.000, ogni 10 giri). ' +
       'Un solo kit, uguale per tutti (la Capitale, 30.000 soldi, 2 Soldati, 10 Porti, 5 pezzi di ponte); 5 truppe (Soldato, Nave, Elicottero, Carrarmato, Sottomarino); solo 5 biomi (Pianura, Mare, Fiumi e laghi, Montagna, Alta montagna), niente vulcani. ' +
@@ -64,7 +66,8 @@ function modes(DM) {
 
 function build() {
   const DM = loadDM();
-  const rules = DM.rulesHTML();
+  // dopo il regolamento normale, i capitoli della Battaglia e dell'Assedio (anche nell'indice)
+  const rules = DM.rulesHTML().replace('</ol></nav>', '<li><a data-i="⚔️" href="#regB">La Battaglia</a></li><li><a data-i="🏰" href="#regA">L’Assedio</a></li></ol></nav>') + DM.battleRulesHTML() + DM.siegeRulesHTML();
   const desc = 'Regole complete di Damamondo, gioco di strategia: kit di partenza, truppe, eserciti, trasporto, città, edifici, miniere, Banco, territori, biomi, bacche e pozioni.';
   const regole = `<!DOCTYPE html>
 <html lang="it">
@@ -149,7 +152,7 @@ ${modes(DM).map(l => '- ' + l).join('\n')}
 Quando si dice «Damamondo» senza altro si parla della modalità normale, non del Classico.
 
 `;
-  // in fondo le regole delle altre modalità (la Battaglia e l'Assedio del Laboratorio no)
+  // in fondo le regole delle altre modalità (la Battaglia e l'Assedio sono già sopra, col regolamento)
   const extra = ['anticaRulesHTML', 'medioevoRulesHTML', 'polvereRulesHTML', 'zombieRulesHTML', 'classicRulesHTML']
     .map(f => htmlToText(DM[f]().replace(/ 🧪/g, ''))).join('\n\n');
   const full = `# Regole di Damamondo\n\n${INTRO}\n\n${FACTS}\n\n${NOT}\n\nFonte: ${SITE}regole.html\n\n${htmlToText(rules)}\n\n# Le altre modalità\n\n${extra}\n`;

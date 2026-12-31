@@ -1,4 +1,4 @@
-// Damamondo – la Battaglia (🧪 Laboratorio): due o più eserciti uno contro l'altro, senza economia.
+// Damamondo – la Battaglia: due o più eserciti uno contro l'altro, senza economia.
 // Si sceglie in Nuova partita (Tipo di partita: Battaglia) nelle epoche e in Damamondo, non nel Classico e con gli zombi.
 //  - La grandezza decide i punti, la mappa e il limite di mosse e spari: piccola 50 punti, 1 foglio (30 × 21 cm), 10;
 //    media 100 punti, 4 fogli (60 × 42), 20; grande 200 punti, 9 fogli (90 × 63), 40 (in scala con i punti).
@@ -650,7 +650,7 @@
     return n ? 'Mossa del gruppo annullata: ' + (n === 1 ? '1 truppa torna' : n + ' truppe tornano') + ' dov’erano.' + (err ? ' Qualcuna no: ' + err.charAt(0).toLowerCase() + err.slice(1) : '') : err || 'Non c’è una mossa del gruppo da annullare.';
   };
 
-  // ---- il capitolo delle Regole (🧪: si legge nel menu Regole solo col Laboratorio acceso) ----
+  // ---- il capitolo delle Regole (nel menu Regole e nel sito) ----
   DM.battleRulesHTML = function () {
     const was = DM.mode;
     let an = 0;
@@ -665,9 +665,9 @@
         return [EP[m], DM.battleKeys(G0).map(t => DM.TROOPS[t].name + ' ' + DM.battlePrice(t)).join(' · ')];
       });
       const P = DM.battleView({ bat: { k: 'piccola' } }), h = s => '<h4>' + s + '</h4>';
-      return '<section class="rule" id="regB"><h3>⚔️ La Battaglia 🧪</h3>' +
-        art('Due eserciti, un campo, nessuna città da costruire: compri le truppe coi punti, le schieri e combatti. Giocate da 2 a ' + DM.BATTLE_MAX_PLAYERS + ', con amici o bot, in Damamondo, Antichità, Medioevo o Polvere da sparo. Si sceglie in «Nuova partita», alla voce «Tipo di partita» (per ora solo col 🧪 Laboratorio acceso), e anche nel Multiplayer.', 'Il gioco') +
-        art('Le truppe si muovono e sparano come in Damamondo, ma ognuna per conto suo: gli eserciti non si formano. Non ci sono soldi, miniere, territori e nemmeno le carte dei giri.', 'Che cosa cambia') +
+      return '<section class="rule" id="regB"><h3>⚔️ La Battaglia</h3>' +
+        art('Due eserciti, un campo, nessuna città da costruire: compri le truppe coi punti, le schieri e combatti. Giocate da 2 a ' + DM.BATTLE_MAX_PLAYERS + ', con amici o bot, in Damamondo, Antichità, Medioevo o Polvere da sparo. Si sceglie in «Nuova partita», alla voce «Tipo di partita», e anche nel Multiplayer.', 'Il gioco') +
+        art('Le truppe si muovono e sparano come in Damamondo, ma ognuna per conto suo: gli eserciti non si formano. Non ci sono soldi, miniere, territori e nemmeno le carte dei giri. I trofei qui per ora non si vincono.', 'Che cosa cambia') +
         art('Dalla grandezza dipendono i punti, il campo e quante mosse e quanti spari hai a ogni turno. In «Nuova partita» scegli anche quanti giri dura.', 'Grandezza e giri') +
         table(['', 'Punti', 'Campo', 'Mosse e spari'], Object.keys(S).map(k => [S[k].name, S[k].pts, S[k].sz + ' × ' + Math.round(S[k].sz * .7) + ' cm', S[k].lim])) +
         table(['Giri'].concat(Object.keys(S).map(k => S[k].name)), Object.keys(DM.BATTLE_ROUNDS).map(g => [DM.BATTLE_ROUNDS[g].name].concat(Object.keys(S).map(k => DM.battleRounds(k, g) || '—')))) +

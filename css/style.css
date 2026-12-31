@@ -91,6 +91,12 @@ details > summary { min-height: 44px; display: flex; align-items: center; cursor
 #leg i.sym { border: 0; text-align: center; font-style: normal; line-height: 20px; }
 #leg i { width: 20px; height: 20px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, .3); flex: none; }
 .help { margin: 0; }
+#bathelpL { list-style: none; padding: 0; margin: 0 0 6px; }
+#bathelpL li { margin: 10px 0; line-height: 1.45; }
+#helpBat { list-style: none; padding: 0; }
+#helpBat[hidden], .help li[hidden] { display: none; }
+#bathelp .r { align-items: center; gap: 14px; }
+#bathelp .bhl { color: inherit; min-height: 44px; display: inline-flex; align-items: center; }
 label.file { display: inline-flex; align-items: center; min-height: 44px; padding: 9px 12px; border: 1px solid var(--bd); border-radius: 11px; background: var(--pn); cursor: pointer; box-shadow: 0 2px 0 var(--bd); }
 label.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 
@@ -222,6 +228,7 @@ p.art > b:first-child { display: inline-block; min-width: 2.4em; color: var(--in
 .toc li { counter-increment: cap; margin: 0; break-inside: avoid; }
 .toc a { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 3px 4px; color: inherit; font-weight: 600; text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--bd) 45%, transparent); }
 .toc a::before { content: counter(cap); flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--sea) 14%, transparent); color: color-mix(in srgb, var(--sea) 65%, var(--fg)); font: 400 16px/1 var(--display); }
+.toc a[data-i]::before { content: attr(data-i); }
 .toc a:hover { background: color-mix(in srgb, var(--sea) 8%, transparent); }
 .tw { overflow-x: auto; margin: 12px 0; border: 1px solid var(--bd); border-radius: 12px; }
 .rules table { border-collapse: collapse; font-size: 14px; line-height: 1.4; min-width: 100%; }
